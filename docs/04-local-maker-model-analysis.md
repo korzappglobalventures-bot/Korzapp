@@ -165,14 +165,14 @@ Unchanged: payment aggregator escrow, delayed split, settlement after eligibilit
 ### 7.2 Self-delivered COD orders
 The seller collects cash. Korza's commission, fees, GST on fees, TCS (Segments A, B) and TDS become a **seller receivable**.
 
-**Ledger postings (₹1,050 COD order, same rates as the PRD example):**
+**Ledger postings (₹1,050 COD order, same rates as the PRD example: 8% product commission, no closing fee per PRD 6.2):**
 
 | Event | Debit | Credit | ₹ |
 |---|---|---|---|
-| Delivered, seller collected cash | Seller receivable | Commission 80; closing fee 20; delivery fee 0 (SELF); GST on fees 18.00; TCS payable 5.00; TDS payable 1.00 | 124.00 |
-| Recovered by netting from prepaid payout | Seller payable | Seller receivable | 124.00 |
+| Delivered, seller collected cash | Seller receivable | Commission 80.00; delivery fee 0 (SELF); GST on commission 14.40; TCS payable 5.00; TDS payable 1.00 | 100.40 |
+| Recovered by netting from prepaid payout | Seller payable | Seller receivable | 100.40 |
 
-(Fees here exclude shipping because the seller delivered; GST on fees = 18% of 100.)
+(No delivery fee to Korza because the seller delivered; GST on commission = 18% of 80. Matches PRD Section 5.10.)
 
 ### 7.3 Recovery policy (client chose netting)
 1. **Net from prepaid payouts** at each settlement run.

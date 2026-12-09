@@ -1,0 +1,572 @@
+# Korza — Phases and Delivery Plan (PHASES.md)
+
+## 1. How to use this document
+
+**Purpose.** `PHASES.md` is the delivery sequence for Korza: what is built and decided in which phase, what must be true to enter and leave each phase, and what to do if a phase fails. It sequences the scope in `03-PRD.md` §10 and Appendix B; it does not change scope. Where this file and the PRD disagree on *what*, the PRD wins; on *how*, `05-system-design.md` wins; on *when*, this file wins.
+
+**Conventions.**
+- Time is relative: **W0** is the day the client approves this plan and the company-formation work starts. No calendar dates appear here. (For orientation only: the baseline notes that DPDP core duties and the e-commerce amendment fall inside or just before the launch window; see §13.)
+- `[TBD]` and `[VERIFY]` mean not decided. Do not guess them (CLAUDE.md rule 5). Every one is logged in §15 with a "needed by" phase.
+- Durations are estimates to confirm in sprint planning (PRD §10).
+- Each phase is written blueprint-style: it can be handed to someone with no prior context. It states goal, scope in/out, entry criteria, work packages, dependencies, parallel lanes, roles, verification, exit gate, rollback/kill criteria and risks.
+- Migration order refers to the DBSCHEMA.md migration sequence (§8 of this file gives the module-by-phase matrix it must match).
+
+**Assumed team (from `01` baseline; confirm).** 8–9 people for the 22–26 week build.
+
+| Role | Count | Owns |
+|---|---|---|
+| Tech lead / architect | 1 | `05` compliance, platform gate, reviews of money/permission code |
+| Backend / database engineers | 2–3 | schema, RPCs, ledger, worker, integrations |
+| Frontend engineers | 2 | storefront (Next.js), seller and admin SPAs |
+| Mobile / PWA engineer | 0–1 | seller delivery mode, offline queue; Expo app in Wave 1 |
+| QA / SDET | 1 | pgTAP, property tests, E2E, load |
+| Product / design | 1 | PRD, UX, Hindi copy review |
+| Founder / ops side | 1+ | approvals, legal, field team, vendor contracts |
+| Seller success (field) | 2–4 `[TBD — budget, PRD §11 item 3]` | seller onboarding, cohort |
+| Finance / CA (external) | retainer | GST rounding, TDS/TCS, deposit accounting |
+
+**Rules for every phase** (apply without repeating): each task meets the Definition of Done in `05` §35; each migration ships with RLS policies and pgTAP tests; money paths ship with idempotency keys, balanced ledger entries and property tests; every user- or money-critical path has metrics and an alert plus a kill switch; Hindi and English strings ship together.
+
+---
+
+## 2. Phase overview
+
+| # | Phase | Window | One-line goal | Exit gate (short) |
+|---|---|---|---|---|
+| 0 | Setup, approvals, demand validation, platform gates | W0–W4 (build starts W2 if gates pass) | Start every long-lead approval, close G1–G5 and the hosting PoC, choose hero categories | All long-lead approvals submitted; G1–G5 decided; hosting decided; hero categories chosen |
+| 1 | Launch MVP build (one city) | W2–W26 (about 22–26 weeks) | Everything marked Launch in PRD §4 | Launch checklist (PRD §10.1) complete; go/no-go signed |
+| 1a | Pre-launch seller cohort | last 6–8 weeks of Phase 1 | 50–100 hand-picked sellers with live listings | ≥ 50 live sellers with ≥ 5 listings each `[TBD]` |
+| 2 | Wave 1 | launch to month 3 | Wallet, rewards, Q&A, AI features, native apps, packaged food | Refunds within 24 h ≥ 98%; payouts match to the paisa; first-sale rate on target |
+| 3 | Wave 2 | months 3–6 | Visual search, size and fit, ads v1, personalisation, perishables if food holds | Repeat rate and seller retention rising |
+| 4 | All-India shipping | after the Wave 1 gate | Courier aggregator, NDR, courier COD remittance | Positive contribution margin per order in the launch city |
+| 5 | Later | months 6–12+ | Second city, membership, B2B, ONDC, live commerce, gated categories | Network runs without founders in the loop |
+
+Phase 1 is split into milestones M0–M6 in §5. Phases 2–5 are intentionally less detailed; they are re-planned at their entry gate with real data (§14).
+
+---
+
+## 3. Critical path and parallel lanes
+
+```mermaid
+flowchart LR
+  subgraph Legal["Legal / approvals lane (long poles)"]
+    A1[W0 Company, PAN, TAN, bank] --> A2[GST e-commerce operator + TCS]
+    A1 --> A3[Domain + website + policy pages]
+    A2 --> A4[PA onboarding + written answers]
+    A2 --> A5[WhatsApp Business verification]
+    A1 --> A6[DLT entity, headers, templates]
+    A1 --> A7[D-U-N-S, Play and Apple org accounts]
+    A4 --> A8[PA sandbox keys]
+    A4 --> A9[PA production + split settlement live]
+    A6 --> A10[SMS OTP live on DLT]
+    A5 --> A11[WhatsApp templates approved]
+  end
+  subgraph Plat["Platform lane"]
+    P1[W0 Gates G1-G5] --> P2{Supabase or RDS/Aurora?}
+    P3[W0 Hosting PoC 2 wk] --> P4{ECS Fargate or Vercel bom1?}
+    P2 --> B1
+    P4 --> B1
+  end
+  subgraph Build["Build lane"]
+    B1[W2 Repo, CI, envs, M0] --> B2[M1 Walking skeleton]
+    B2 --> B3[M2 Money core]
+    B3 --> B4[M3 Delivery + seller]
+    B4 --> B5[M4 Trust, returns, settlement]
+    B5 --> B6[M5 Hardening]
+    B6 --> B7[M6 Go/no-go + launch]
+  end
+  subgraph Biz["Business lane"]
+    C1[W0 Demand validation + hero categories] --> C2[Unit economics per delivery mode]
+    C2 --> C3[Commission and deposit defaults decided]
+    C3 --> C4[Field team + seller cohort W16-W26]
+  end
+  A9 --> B3
+  A10 --> B2
+  A11 --> B4
+  C3 --> B3
+  C4 --> B7
+  A7 --> B7
+```
+
+**Critical path (longest chain to launch):** company → GST → PA onboarding and production approval → money core (M2) → settlement and returns (M4) → hardening and pen test (M5) → go/no-go (M6). If PA production approval is later than W16, M2 cannot be tested end to end and launch slips week for week.
+
+**Parallel lanes that must run from W0:** (1) legal and approvals, (2) platform gates and hosting PoC, (3) demand validation and unit economics, (4) Hinglish eval set and Jaipur geocode bake-off (`02` §13), (5) hiring/contracting of field team and support.
+
+---
+
+## 4. Phase 0 — Setup, approvals, demand validation, platform gates (W0–W4)
+
+**Goal.** By W4 every long-lead approval is submitted, the two open platform decisions (database platform, storefront hosting) are decided on evidence, and the client has chosen the launch city and hero categories. Engineering may start M0 at W2 only when the gates in §4.4 have a decision.
+
+### 4.1 Scope
+- **In:** company and tax registrations, PA and messaging approvals, legal decisions, vendor contracts and rate cards, unit-economics model, demand validation, platform gates G1–G5, hosting PoC, Hinglish eval set, geocode bake-off, hiring.
+- **Out:** product code beyond PoC throwaway and the repo scaffold.
+
+### 4.2 Entry criteria
+- Client approval of the plan and a named owner for each lane.
+- Budget approval for company formation fees and the PoC infrastructure.
+
+### 4.3 Work packages
+
+| ID | Package | Owner | Output / done when |
+|---|---|---|---|
+| P0-1 | Company, PAN, TAN, bank account | Founder | Certificate of incorporation, bank account open |
+| P0-2 | GST registration as e-commerce operator, TCS registration | Founder + CA | GSTIN; operator cannot use composition |
+| P0-3 | Domain, brand name, website with all policy pages (draft), trademark filing | Founder + product | Needed by PA, Meta and app stores; filing (not registration) is enough to launch |
+| P0-4 | PA onboarding (Cashfree primary, Razorpay in parallel) and send the 8 written questions of `02` §12 | Founder + tech lead | Written answers stored in the repo; partner chosen (PRD §11 item 9) |
+| P0-5 | DLT registration (entity, headers, templates incl. OTP) | Founder | Approved templates; first rejection round expected |
+| P0-6 | WhatsApp Business verification and templates | Founder | Verified WABA; templates submitted |
+| P0-7 | D-U-N-S, Google Play and Apple org accounts, privacy policy | Founder | Accounts exist (Expo customer app is Wave 1, but accounts take 2–4 weeks) |
+| P0-8 | Legal decisions: seller GST eligibility (A/B/C), wallet/PPI scope, rider classification, FDI | Founder + lawyer/CA | Written advice; resolves the `[VERIFY — lawyer/CA]` on segments |
+| P0-9 | Vendor contracts and rate cards: **Porter, Shadowfax**, KYC, GSP, telephony, WhatsApp BSP, SMS | Founder | Written rate cards, API access, sandbox/UAT |
+| P0-10 | Unit-economics model per delivery mode (SELF, HYPERLOCAL, PICKUP) using real quotes | Product + finance | Required before build freeze (PRD §6.5) |
+| P0-11 | Demand validation: waitlist, pre-launch social campaign, 3–4 hero categories chosen | Founder + marketing | Hero categories decided; waitlist baseline `[TBD target]` |
+| P0-12 | Hire or contract seller-success team and support | Founder | Names/contracts (PRD §11 items 3, 10) |
+| P0-13 | Platform gates G1–G5 (§4.4) | Tech lead + backend | Recorded decision in `05` §39 and `ARCHITECTURE.md` §5.1 |
+| P0-14 | Storefront hosting PoC, 2 weeks (§4.5) | Tech lead + frontend | Recorded decision in `05` §39 |
+| P0-15 | Hinglish eval set (search, assistant, speech) and Jaipur geocode bake-off | Product + backend | Eval set committed; geocoder chosen. Eval set is the prerequisite for any Wave 1 AI choice |
+| P0-16 | Repo scaffold: Turborepo + pnpm, CI skeleton, dependency-cruiser, branch rules | Tech lead | Repo green on empty modules (starts W2) |
+| P0-17 | Name owners: grievance officer, privacy lead, finance compliance, incident on-call; NCH Convergence application started; CERT-In contact | Founder | Names in a table (PRD §10.1 last item) |
+
+### 4.4 Platform gate (G1–G5) execution
+Run in W0–W2 on a throwaway Supabase project in `ap-south-1`.
+
+| Gate | Test | Pass condition | If it fails |
+|---|---|---|---|
+| G1 | Seed a staging DB to a realistic size (target size `[TBD]`) and run a timed PITR restore | Restore time meets the 1-hour RTO | Move to RDS/Aurora Multi-AZ |
+| G2 | Create a read replica in `ap-south-1` | Replica exists in Mumbai | Move to RDS/Aurora or drop replicas from launch and record the risk |
+| G3 | Raise the SMS/OTP limit; load-test at expected launch volume `[TBD]` | Limit raised and held under test | Use an external OTP/SMS path through the worker |
+| G4 | Business decision | Client accepts no SLA on Pro, or buys Enterprise | Move to RDS/Aurora |
+| G5 | Create all extensions: pg_partman, pgmq, pgvector ≥ 0.8, PostGIS, btree_gist, pg_trgm, pgTAP | All present | Move to RDS/Aurora (pgmq is absent on RDS: replace with relay on the worker or SQS) |
+
+**Decision rule.** All five pass → Supabase. Any fail → RDS/Aurora Multi-AZ Mumbai from day one. Because rule D1 keeps the schema plain Postgres, RLS, RPCs, ledger and outbox schema are unchanged either way; only Auth, API exposure, Storage, queues and functions change (`ARCHITECTURE.md` §5.1). Decision owner: tech lead and founder `[TBD]`.
+
+### 4.5 Hosting PoC (2 weeks, W0–W2)
+Next.js 16.4.x on ECS Fargate (Mumbai) behind CloudFront with a Valkey `cacheHandlers` entry. Test with two instances behind the load balancer: tag invalidation plus explicit CloudFront invalidation, `use cache` consistency, same `NEXT_SERVER_ACTIONS_ENCRYPTION_KEY` and `deploymentId`, PPR shell streaming through CloudFront `[VERIFY]`, Valkey Lua lock parity `[VERIFY]`. **Pass:** a tag revalidation is visible on both instances and at the edge within the agreed bound `[TBD]`. **Fail:** use Vercel `bom1` (needs a DPA and a CERT-In log plan).
+
+### 4.6 Dependencies and parallelism
+All P0 packages are independent except: P0-2 needs P0-1; P0-4, P0-5 (partly), P0-6 and P0-7 need P0-1/P0-2/P0-3; P0-10 needs P0-9 quotes; P0-16 waits for P0-13/14 decisions. Lanes: legal (P0-1…9, 17), business (P0-10…12), platform (P0-13…16).
+
+### 4.7 Verification
+Each approval has a submission receipt stored in the repo's compliance folder. Gates have a written test log. The unit-economics model is reviewed by the CA.
+
+### 4.8 Exit gate (all measurable)
+- [ ] Submission receipts for: GST, PA, DLT, WhatsApp, D-U-N-S/app-store accounts, trademark, NCH application started
+- [ ] Written PA answers received, or escalated with a named fallback `[TBD]`
+- [ ] G1–G5 decided and recorded in `05` §39
+- [ ] Hosting decision recorded
+- [ ] Launch city and 3–4 hero categories chosen by the client
+- [ ] Unit-economics model exists for every delivery mode; commission defaults are decided or a dated decision meeting is booked
+- [ ] Seller-success lead hired or contracted
+
+### 4.9 Rollback / kill criteria
+- **Kill/replan** if the unit-economics model shows negative contribution in every delivery mode at plausible rates, or demand validation misses the agreed waitlist threshold `[TBD]`: stop build spend and re-run brainstorming on the wedge (baseline `[FIX]`: Amazon/Flipkart already refund at pickup; Meesho charges 0% commission).
+- If PA onboarding is refused by both Cashfree and Razorpay: stop; the marketplace split model is the product. Escalate to a lawyer and a third provider (not researched, `02` §11).
+
+### 4.10 Risks
+PA eligibility and hold mechanics (Rs 40 lakh turnover test; day-40 rule); DLT template rejections; Meta verification; legal ambiguity on seller GST eligibility. Mitigation: submit early, keep a named fallback per vendor.
+
+---
+
+## 5. Phase 1 — Launch MVP (W2–W26)
+
+**Goal.** A compliant one-city marketplace with SELF, HYPERLOCAL and PICKUP delivery, seller-collected COD with deposits, weekly settlement and the trust guarantee, in the launch-wave categories. Everything marked Launch in PRD §4 and Appendix B.
+
+**Entry criteria.** Phase 0 exit gate passed (or W2 start with open items explicitly accepted by the client in writing and listed in §15).
+
+**Sequencing principle.** Build a **walking skeleton** first (thin end-to-end path through every layer), then **vertical slices** (one customer-visible capability at a time across schema → RPC → worker → UI → tests → runbook). No module is built "horizontally complete" before another starts, because ledger, inventory and order correctness only show up when they run together.
+
+### 5.1 Milestones
+
+| Milestone | Weeks | Theme | Exit (measurable) |
+|---|---|---|---|
+| M0 Foundations | W2–W4 | Repo, envs, CI, observability, base schema, auth | CI green with all gates in `05` §35/§36; local → staging deploy works; an empty request traces end to end |
+| M1 Walking skeleton | W4–W8 | auth → catalog → cart → COD order → ledger entry → invoice | One COD order placed in staging produces a reservation, an order, a balanced journal entry, a gapless invoice number and an outbox event consumed once |
+| M2 Money core | W8–W13 | Prepaid payments, webhooks, refunds, double-entry hardening, tax, idempotency, state machines | Property tests pass; webhook replay and out-of-order replay yield identical state; one prepaid order to refund works in PA sandbox |
+| M3 Delivery and seller | W12–W18 | Seller panel, KYC, listings, stock types, SELF/HYPERLOCAL/PICKUP, deposits and COD receivables | A seller onboards on a low-end phone, lists, accepts an order, delivers with OTP proof; Porter fails over to Shadowfax in staging |
+| M4 Trust, returns, settlement | W16–W22 | Returns, QC, claims, disputes, trust engine, weekly settlement with maker-checker, admin panel, notifications | Settlement run matches the calculator to the paisa on seeded data; killed worker mid-settlement does not double pay |
+| M5 Hardening | W20–W25 | Performance, load test, chaos drills, pen test, DPDP, dark-pattern audit, legal checks | Load test at 10× peak passes; pen test passed; restore test done; chaos drills pass |
+| M6 Launch | W24–W26 | Go/no-go, soft launch, public launch, hypercare | Go/no-go checklist (§11) all green |
+
+Milestones overlap on purpose (see lanes below). The 22–26 week range is carried from the PRD; the baseline warns that 28 weeks is realistic if approvals slip (`01` timeline note). Treat W26 as the commitment line and decide at the M3 exit whether to re-baseline (§14).
+
+### 5.2 M0 — Foundations (W2–W4)
+
+| Package | Content |
+|---|---|
+| Repo and tooling | Turborepo + pnpm monorepo per PRD A.3 layout; TypeScript strict; ESLint; dependency-cruiser boundaries (apps never import another module's schema) |
+| Environments | `local` (Supabase CLI/Docker, Valkey, worker), `preview` per PR, `staging` (production-like, sized for G1 and load tests), `prod`; secrets in a vault, no secrets in repo (gitleaks) |
+| CI/CD | typecheck, lint, dependency-cruiser, pgTAP, unit, property tests, bundle budgets, Semgrep/Trivy/gitleaks, migrations applied to a fresh DB (`05` §36 CI gates); migrations with `lock_timeout` 5 s |
+| Observability | OpenTelemetry traces, structured logs with correlation id, metrics and dashboards, alerting and on-call rota; error tracking; uptime probes; 180-day India log retention plan (CERT-In) |
+| Base schema | Migrations for `platform` (config, feature_flag, audit_log partitioned, outbox_event, idempotency_key, inbox), `identity`, `compliance` seeds; roles and RLS helpers; seed data |
+| Auth | Mobile OTP (5-min life, 3 tries, 30 s resend, 5/h per number), device binding, SMS-pumping defence, admin 2FA. OTP over DLT-approved SMS needs P0-5; until approved use sandbox/test numbers only |
+| Design system | Tokens, statusMap and shared components per `DESIGN.md` |
+| Worker skeleton | Outbox relay → pgmq lanes, inbox consumers, DLQ on `read_ct`, health endpoint |
+| Exit | See §5.1 |
+
+### 5.3 M1 — Walking skeleton (W4–W8)
+
+**Thin path:** sign in with OTP → browse a seeded product → add to cart → checkout with COD (no payment partner needed) → stock reserved → order created → balanced journal entry → invoice with gapless number → outbox event → notification stub → order visible in a bare seller view and a bare admin view.
+
+| Package | Content | Tables arriving |
+|---|---|---|
+| Catalog slice | category, product, sku, listing, media, hsn_rate (seeded), price | `catalog.*`, `pricing.price`, `pricing.commission_rate` |
+| Inventory slice | Conditional-UPDATE reservation, CHECK constraint, stock movement | `inventory.stock`, `reservation`, `stock_movement` |
+| Cart/checkout slice | Cart RPCs, price re-validation, idempotent place-order RPC | `cart.*`, `oms.order`, `order_item` (with snapshot incl. commission bps and row id), `oms.transition` |
+| Ledger slice | Chart of accounts, journal entry/line, deferred balance trigger, COD pending entries | `ledger.account`, `journal_entry`, `journal_line` |
+| Tax slice | Invoice counter per issuer per FY, invoice and lines, GST split | `tax.invoice_counter`, `invoice`, `invoice_line` |
+| Surfaces | Storefront shell (Cache Components), bare seller and admin SPAs with login | n/a |
+| Tests | One E2E (Playwright) for the COD path; property test: every entry nets to zero; concurrent reserves never below 0 | n/a |
+
+**Exit:** the §5.1 M1 criterion; the pgTAP suite proves cross-seller isolation and that direct writes to protected tables fail. **Rollback:** the skeleton lives behind feature flags and a staging-only database; abandon by dropping the environment.
+
+### 5.4 M2 — Money core (W8–W13)
+
+| Package | Content | Dependency |
+|---|---|---|
+| Payment adapter | Payment intent/attempt, hosted checkout, webhook ingestion on raw body with signature verification, `payments.webhook_event`, inbox idempotency | PA sandbox keys (P0-4) |
+| Refunds | Refund RPC, partial refunds, refund SLA clock | adapter |
+| Ledger hardening | Two-phase pending entries, hot-account sharding, account balances, reconciliation job and `recon_break` | M1 ledger |
+| State machines | Full transition tables for order, shipment, payment, refund, return stubs | M1 |
+| Fee engine | Commission, delivery fee, GST on commission, TCS/TDS computation; SQL = TS to the paisa; GST rounding rule per `05` §24 `[VERIFY — CA]` | CA decision needed by W10 |
+| Saga | Orchestrated checkout and cancellation sagas with compensations | worker |
+| Config | Effective-dated config with exclusion constraints; commission scopes | decisions in §15 |
+| Tests | fast-check property tests (net-zero, netting reversal), provider contract fixtures, replay and out-of-order tests, k6 smoke | n/a |
+
+**Exit:** §5.1 M2 criterion. **Rollback:** payments behind a kill switch that forces COD-only or "checkout paused" banner; ledger migrations are forward-only, with a compensating-entry runbook, never deletes.
+
+### 5.5 M3 — Delivery and seller (W12–W18)
+
+| Package | Content | Tables arriving |
+|---|---|---|
+| Seller onboarding | Assisted KYC, segments A/B/C with intra-state lock for B/C, enrolment number, bank verification, documents | `parties.*` |
+| Listing tools | Stock types (ready, one-of-a-kind, made-to-order with 21-day cap and capacity slots), customisation fields, photo/voice-to-listing basics, pricing helper | `inventory.capacity_*`, `catalog.customisation_field` |
+| Delivery modes | SELF with zones, fee caps `[TBD]`, OTP + GPS + photo proof (offline queue on PWA); HYPERLOCAL via Porter then Shadowfax with fallback; PICKUP with codes | `logistics.*` (except courier) |
+| Deposits and COD | Security deposit, COD limit, netting, COD pause, seller receivable | `ledger.security_deposit`, `deposit_movement`, `seller_receivable`, `hold`, `seller_reserve` |
+| Serviceability | Pincode serviceability, delivery fee bands, COD pincodes | `logistics.pincode`, `serviceability`, `delivery_fee_band` |
+| Notifications | WhatsApp Accept/Reject, SMS fallback (treat `read` as delivered), templates | `platform.notification_log` |
+| Storefront | Shop pages, maker stories, search (Postgres hybrid + RRF), product page, checkout with delivery options | search objects |
+
+**Exit:** §5.1 M3 criterion, plus: SELF delivery tested on low-end phones; store pickup tested; Porter-down chaos drill in staging. **Rollback:** each delivery mode behind its own flag; disabling HYPERLOCAL leaves SELF and PICKUP running.
+
+### 5.6 M4 — Trust, returns, settlement (W16–W22)
+
+| Package | Content | Tables arriving |
+|---|---|---|
+| Returns | Return request, QC result, claim, dispute, refund at verified pickup | `returns.*` |
+| Trust engine | Refund within 24 h of verified pickup, auto-compensation on non-delivery breach, caps and monthly budget `[TBD]` | `compliance.*` rules, ledger entries |
+| Settlement | Weekly runs, eligibility (delivered + return window closed + no open claim), payout, maker-checker, held-amount rules, day-40 rule | `ledger.settlement_run`, `payout` |
+| Admin panel | Delivery exceptions desk, category waves, seller-success console, compliance centre, finance with receivables and deposits, fraud rules | n/a |
+| Reviews, support | Reviews, support tickets and SLA timers, grievance page | `reviews.*`, `support.*` |
+| Compliance | Policy versioning and acceptance, consent ledger, prior-price service, dark-pattern self-audit tooling | `compliance.*` |
+| Tax | Segment A/B/C invoicing, credit notes, TCS, TDS on seller-collected cash, GSTR-8 reporting for Segment C `[VERIFY — CA]` | `tax.*` completion |
+
+**Exit:** §5.1 M4 criterion. **Rollback:** settlement runs in dry-run mode first for two cycles; payouts are manual-release behind maker-checker until dry-run diffs are zero.
+
+### 5.7 M5 — Hardening (W20–W25)
+
+| Area | Checks (all must have written evidence) |
+|---|---|
+| Performance and load | k6: 10× peak on checkout and search, webhook burst; budgets for LCP/INP `[TBD thresholds]`; SMS rate-limit test (G3) |
+| Chaos drills | PA down; Porter down (fails over); WhatsApp down (SMS); worker killed mid-settlement (no double pay); DB restore drill |
+| Security | Book CERT-In empanelled pen test 4–6 weeks ahead (book at W14); fix criticals/highs; WAF, Turnstile, rate limits; secrets rotation; RLS review; Semgrep/Trivy clean |
+| Privacy (DPDP) | Notices, consent ledger, erasure jobs, retention, breach runbook (72 h DPDP, 6 h CERT-In), named privacy lead, PII envelope encryption |
+| Legal and policy | Terms, privacy notice, returns, shipping, seller policy, grievance officer page, versioned; seller agreement covers self-delivery duties, customer-data use, deposit terms and the SLA ladder; display seller details and country of origin |
+| Compliance audits | Dark-pattern self-audit and certificate; NCH Convergence Programme application filed; Segment A/B/C invoicing tested with the CA |
+| Operations | Runbooks per `05` §37 rehearsed; on-call rota; sale-day control room; support team trained |
+| Data | Backups, PITR, restore test passed against the 1-hour RTO; reconciliation clean for 2 consecutive weeks of staging data |
+
+### 5.8 M6 — Go/no-go and launch (W24–W26)
+See §11 (go/no-go), §12 (launch-day plan) and §13 (hypercare).
+
+### 5.9 Parallel lanes inside Phase 1
+- **Lane A, database/ledger:** M0 base schema → M1 ledger → M2 hardening → M4 settlement.
+- **Lane B, storefront:** M0 design system → M1 shell → M3 search/PDP → M4 returns/help/privacy centre.
+- **Lane C, seller/admin SPAs:** M1 bare → M3 seller → M4 admin.
+- **Lane D, integrations/worker:** M0 relay → M2 PA → M3 Porter/Shadowfax/WhatsApp → M4 settlement jobs.
+- **Lane E, QA/ops:** continuous; owns pgTAP, property tests, E2E, then load, chaos and runbooks in M5.
+- **Lane F, field:** cohort recruitment from W16 (see §6).
+
+Constraint: lanes A and D share ledger and inventory RPCs; one engineer reviews every RPC that moves money, stock or status (tech lead).
+
+### 5.10 Phase 1 exit gate
+PRD §10.1 launch checklist complete, plus §11 go/no-go.
+
+### 5.11 Rollback / kill criteria (Phase 1)
+- **Re-baseline trigger:** at the M3 exit, if remaining estimate exceeds the W26 line by more than 3 weeks, cut scope in this order: (1) AI-assisted listing basics to manual, (2) seller analytics, (3) supporting reviews features, (4) Hindi coverage of admin-only strings; never cut ledger correctness, COD gating, trust engine or compliance items.
+- **Do not launch** with any unchecked item in PRD §10.1 or §11, even if the date is passed.
+- **Kill switches** at launch: payments, each delivery mode, COD, checkout, coupons, search, outbound WhatsApp.
+
+### 5.12 Risks (Phase 1)
+Ledger/inventory correctness under sale-day spikes; PA approval and hold mechanics; schedule collision (DLT, Meta, app-store review rounds, DPDP landing at launch); Hindi/Hinglish quality; hyperlocal provider coverage and price in the launch city; fake "delivered" by self-delivering sellers (OTP, GPS, disputes, SLA ladder); unrecovered COD receivables (deposit, limit, pause).
+
+---
+
+## 6. Phase 1a — Pre-launch seller cohort (W16–W26)
+
+**Goal.** Seller supply and listings exist on day one so first customers see a real market.
+
+- **Scope in:** field onboarding of 50–100 hand-picked sellers in clusters; first listings; training on delivery mode; Verified Maker badge checks; seller agreement signing; deposit collection test; demand campaign running (waitlist to launch invitations).
+- **Scope out:** open self-signup (opens after launch hypercare, §13).
+- **Entry criteria:** M3 seller onboarding usable on staging by W16; field team hired (P0-12); seller agreement approved by the lawyer.
+- **Work packages:** (1) cluster map and recruitment list, (2) onboarding sessions with low-end phone checks, (3) listing photo and description support, (4) delivery-mode training and a mock delivery, (5) deposit and COD training, (6) seller WhatsApp group with escalation, (7) weekly cohort review.
+- **Roles:** seller-success lead and 2–4 field agents; product owns the onboarding funnel dashboard.
+- **Verification:** onboarding funnel (invited → KYC complete → first listing → 5 listings → mock order accepted).
+- **Exit gate:** ≥ 50 live sellers with ≥ 5 listings each `[TBD]` (PRD §10); the first-sale tracker is live.
+- **Rollback:** if fewer than half the target at W22, delay public launch rather than launch thin (PRD §2.1 goal 4: sellers who never sell leave). Re-plan with the client.
+- **Risks:** demand without sellers or sellers without buyers; field cost; seller digital literacy.
+
+---
+
+## 7. Approvals and lead-time table (start-by dates relative to W0)
+
+Lead times are estimates `[U]` from `02` §8 unless marked. "Start by" assumes the item is on the critical path; "needed by" is the latest week the approval must be usable.
+
+| # | Item | Lead time | Start by | Needed by | Depends on | Owner | Notes |
+|---|---|---|---|---|---|---|---|
+| 1 | Company, PAN, TAN, bank account | 1–2 wk | W0 | W2 | none | Founder | Gates almost everything |
+| 2 | GST (e-commerce operator) + TCS | 1–3 wk | W1 (after 1) | W5 | 1 | Founder + CA | Operator cannot use composition |
+| 3 | Shops & Establishment, Udyam, PT, PF/ESI | 1–4 wk | W2 | W10 | 1 | Founder | State-specific |
+| 4 | Trademark filing | file now; 8–18 mo to register | W1 | filing before launch | brand name `[TBD]` | Founder | Filing is enough to launch |
+| 5 | PA onboarding + 8 written questions (long) | 2–4+ wk | W2 (questions out W0) | sandbox W6, production W16 | 1, 2, 3 | Founder + tech lead | Production approval gates M2 end-to-end testing |
+| 6 | DLT: entity, headers, templates (long) | 1–2 wk plus rejection rounds | W2 | W10 for OTP in staging with real SMS; W20 for all templates | 1 | Founder | Main schedule risk |
+| 7 | WhatsApp Business verification + templates (long) | 1–3 wk | W3 | W14 for Accept/Reject in staging | 2, 3 | Founder | Needs GST, incorporation, website |
+| 8 | TRAI 1601 series | when onboarding reaches it | W12 | W20 | provider contract | Founder | For service calls |
+| 9 | Google Play and Apple org accounts (D-U-N-S, privacy, deletion) | 2–4 wk incl. review | W2 (D-U-N-S) | W20 for Wave 1 app readiness | 1 | Founder | Complete Android developer verification early |
+| 10 | Grievance, nodal, resident officers; display rules | before launch | W12 | W22 | people hired | Founder | E-Commerce Rules and the amendment `[VERIFY dates]` |
+| 11 | NCH Convergence Programme application | unknown | W4 (ask DoCA) | filed by W22 | 1 | Founder | No public API `[VERIFY]` |
+| 12 | DPDP readiness | build in M0–M5 | W2 | W24 | n/a | Tech lead + privacy lead | Core duties date vs launch window `[VERIFY]` |
+| 13 | CERT-In: point of contact, 180-day logs, 6-hour runbook | before launch | W4 | W22 | n/a | Tech lead | |
+| 14 | Pen test (CERT-In empanelled) | book 4–6 wk ahead | book W14 | test W20–W23 | stable staging | Tech lead | Fix window needed before W25 |
+| 15 | Category licences (FSSAI, BIS, Legal Metrology) | per category | per category | per category | hero categories | Sellers; platform enforces display | Food is Wave 1; none at launch |
+| 16 | Rider classification and insurance; gig-worker rules | legal advice early | W2 | before launch of HYPERLOCAL | lawyer | Founder | Provider riders are the provider's; own-fleet is Not planned |
+| 17 | EPR (CPCB) where applicable | per category | per category | per category | categories | Founder | |
+| 18 | KYC vendor, GSP, Porter, Shadowfax, telephony, BSP contracts | 1–2 wk each | W0 | rate cards W4; sandboxes W8 | none | Founder | Porter webhook and Shadowfax API `[VERIFY]` |
+| 19 | Deposit bank account | 1–2 wk | W4 (after 1) | W16 | 1 | Founder + CA | Needed by deposit test (M3) |
+| 20 | ONDC onboarding | post-launch | after Phase 3 | n/a | n/a | n/a | Optional; catalog stays ONDC-mappable |
+
+If any "needed by" slips by more than 2 weeks, apply the mutation protocol (§14) for the dependent milestone.
+
+---
+
+## 8. Module-by-phase matrix (aligned to schema migration order)
+
+Migration order proposed for DBSCHEMA.md; each row is one or more migrations, each with RLS and pgTAP tests. A schema never references a later schema, except through ids carried in events.
+
+| Order | Schema (module) | Key tables | Arrives | Notes |
+|---|---|---|---|---|
+| 1 | `platform` | config_value, feature_flag, idempotency_key, inbox, outbox_event, notification_log | M0 | extensions, helper functions, pg_partman setup |
+| 2 | `audit` | audit_log (partitioned) | M0 | append-only, optional hash chain |
+| 3 | `identity` | user_profile, role, permission, user_role, device, staff_membership | M0 | |
+| 4 | `compliance` (base) | policy_version, policy_acceptance, consent_record | M0 base; M4 full | dark_pattern_audit, ranking_version arrive M4 |
+| 5 | `parties` | seller (+ segment fields), seller_warehouse, seller_document, seller_bank_account, customer_profile | M1 minimal, M3 full | seller_delivery_settings, self_delivery_zone, maker verification in M3 |
+| 6 | `catalog` | category, product, sku, listing, media, hsn_rate, brand, attribute | M1 | customisation_field in M3 |
+| 7 | `pricing` | price, price_history, commission_rate, commission_rate_request | M1 | coupon, promotion: M4 (coupons) |
+| 8 | `inventory` | stock, reservation, stock_movement | M1 | capacity_plan, capacity_slot in M3 |
+| 9 | `cart` | cart, cart_item | M1 | |
+| 10 | `ledger` (core) | account, account_balance, journal_entry, journal_line | M1 | |
+| 11 | `oms` | order, order_item, transition, shipment (minimal) | M1 | shipment_event, cancellation, saga, saga_step_log in M2–M3 |
+| 12 | `tax` | invoice_counter, invoice, invoice_line | M1 | credit_note, tcs_record, tds_record in M2/M4 |
+| 13 | `payments` | payment_intent, payment_attempt, refund, webhook_event | M2 | partitioned monthly |
+| 14 | `logistics` | pincode, serviceability, delivery_fee_band, provider_account, provider_quote, provider_booking, delivery_proof, pickup_code, tracking_event | M3 | courier_account, awb, ndr_case, cod_remittance only in Phase 4 |
+| 15 | `ledger` (money ops) | security_deposit, deposit_movement, seller_receivable, hold, seller_reserve, settlement_run, payout | M3 (deposits, receivables), M4 (settlement) | |
+| 16 | `returns` | return_request, qc_result, claim, dispute | M4 | |
+| 17 | `reviews`, `support` | review, ticket, message, grievance, sla_timer | M4 | question/answer in Wave 1 |
+| 18 | `growth` | field_visit, seller_cohort, first_sale_tracker | M3 (cohort tracking from W16) | |
+| 19 | `search` | search documents/indexes, query_log | M3 | pgvector only when Wave 1 NL search arrives |
+
+Courier tables are created only in Phase 4. Wallet, rewards, Q&A: Wave 1. Ads, personalisation tables: Wave 2. Rule: do not create tables for later phases ahead of need (YAGNI), except where a launch table must carry a forward-compatible column (e.g. `delivery_mode` includes COURIER from day one, with checks keeping it disabled).
+
+---
+
+## 9. Environments, CI and observability (acceptance by M0)
+
+| Item | Acceptance test |
+|---|---|
+| Local | `supabase start` + seed + worker runs from a clean clone in one documented command |
+| Preview | Every PR gets an isolated preview with migrations applied to a fresh DB |
+| Staging | Production-like sizing and region; synthetic data at realistic volume for G1 and load tests; scrubbed, never real PII |
+| Prod | Two-person approval for deploys and migrations; rollback procedure written; kill switches wired |
+| CI gates | The list in `05` §36 passes; failing any blocks merge |
+| Observability | One trace id from storefront through RPC, outbox, worker and provider call; dashboards for checkout funnel, payment success, outbox lag, DLQ depth, ledger imbalance (must be zero), reservation failures, webhook errors |
+| Alerting | Pages for: ledger imbalance, DLQ growth, recon break above threshold, payment webhook failures, outbox lag, settlement job failure, OTP/SMS failure rate |
+| Secrets | Vault; rotation runbook; gitleaks in CI |
+| Backups | Daily backup, PITR, quarterly restore test; first test before M5 |
+
+---
+
+## 10. Phase 2–5 specifications (summary, re-planned at each entry gate)
+
+### 10.1 Phase 2 — Wave 1 (launch to month 3)
+- **Goal:** retention and trust at scale in the launch city.
+- **Scope in:** wallet and rewards (check PPI scope, P0-8), Q&A, natural-language search (pgvector ≥ 0.8; Hinglish eval set first), AI review summary, Hindi assistant, exchange, more seller WhatsApp actions, seller analytics, fraud models, customer native apps (Expo; accounts from Phase 0), packaging kits, packaged food category (FSSAI).
+- **Scope out:** perishables, ads, courier.
+- **Entry criteria:** Phase 1 hypercare closed (§13); Hinglish eval set exists; legal advice on wallet/PPI in writing.
+- **Work packages:** per feature, each as a vertical slice with its own migration, tests, flag and runbook. Order of build is by measured launch pain, to be set at entry.
+- **Dependencies:** wallet needs ledger accounts and a legal ruling; AI features need the eval set and PII-never-reaches-the-model test; native apps need store accounts and review rounds (2–4 weeks).
+- **Exit gate (PRD §10):** refunds within 24 h ≥ 98%; payouts match to the paisa (100%); first-sale rate on target `[TBD]`.
+- **Rollback:** every Wave 1 feature behind its own flag; a failed AI feature falls back to the Postgres hybrid search or hides the assistant.
+- **Risks:** Hindi quality; wallet regulatory scope; app-store rejection; packaged food compliance (FSSAI display, expiry rules).
+
+### 10.2 Phase 3 — Wave 2 (months 3–6)
+- **Scope in:** visual search, size and fit, ads v1, price-history badges, personalisation, seller pricing suggestions; perishables only if the food wave holds.
+- **Entry:** Wave 1 gate passed; enough orders for ranking signals `[TBD volume]`.
+- **Exit:** repeat rate and seller retention rising (PRD §10); thresholds `[TBD]`.
+- **Rollback:** ads and personalisation behind flags with a ranking-version record (`compliance.ranking_version`) so a change can be reverted and audited; ads must be labelled (dark-pattern rules).
+- **Risks:** ranking fairness and dark-pattern exposure; cold start.
+
+### 10.3 Phase 4 — All-India shipping
+- **Scope in:** courier aggregator, labels, NDR, courier COD remittance, out-of-state rules for Segment A, "ships within [state] only" for B and C.
+- **Entry gate:** positive contribution margin per order in the launch city (PRD §2.1 goal 3, §10); written courier rate cards; Wave 1 gate passed.
+- **Work packages:** courier adapter and tables (`courier_account`, `awb`, `ndr_case`, `cod_remittance`), tax place-of-supply and e-way bill handling `[VERIFY — CA]`, COD remittance reconciliation, serviceability expansion, return-to-origin handling.
+- **Exit:** per PRD §10 it is the gate for All-India; define its own exit as delivery-promise ≥ 90% for COURIER and RTO trending down `[TBD]`.
+- **Rollback:** pincode-level enable/disable; revert to in-city only by flag.
+- **Risks:** RTO and NDR losses; courier COD cash delays; B/C seller state rule enforcement.
+
+### 10.4 Phase 5 — Later (months 6–12+)
+- **Scope in (candidates, not commitments):** second city, membership, B2B, ONDC (catalog and logistics), live commerce, gated categories when verification exists.
+- **Entry:** network runs without founders in the loop (PRD §10); second-city playbook written from Jaipur data.
+- **Plan:** each item gets its own mini-plan at entry; no detailed work packages now.
+
+---
+
+## 11. Go / no-go checklist (end of M5)
+
+Decision meeting at W24. All items must be Yes. Any No needs a dated fix or a delay.
+
+**Product and money**
+- [ ] Walking-skeleton path plus prepaid, COD, refund, return, cancellation and weekly settlement pass E2E in staging and in production smoke
+- [ ] Ledger imbalance is zero; reconciliation clean for 2 consecutive weeks; payout statement equals calculator to the paisa
+- [ ] COD gate, deposit, COD limit, netting and COD pause tested end to end
+- [ ] Trust-engine caps and monthly budget decided and configured `[TBD]`
+
+**Approvals and legal (PRD §10.1)**
+- [ ] Company, GST (e-commerce operator), TCS registration
+- [ ] PA live with split settlement; refund and delayed-release flows tested
+- [ ] DLT and WhatsApp templates approved
+- [ ] Terms, privacy notice, returns, shipping, seller policy and grievance page published and versioned
+- [ ] Categories with HSN, GST rates, return windows and fees configured
+- [ ] Segment A/B/C invoicing, intra-state lock, Segment C GSTR-8 and TDS tested with the CA
+- [ ] Seller agreement covers self-delivery duties, customer-data use, deposit terms and the SLA ladder
+- [ ] NCH Convergence application filed; dark-pattern self-audit done and certificate displayed; prior-price service live
+- [ ] DPDP notices, consent ledger, erasure jobs and breach runbook ready; CERT-In point of contact named
+- [ ] Named owners: grievance officer, privacy lead, finance compliance, incident on-call
+
+**Delivery**
+- [ ] Serviceable and COD pincodes configured; Porter and Shadowfax connected with fallback tested; seller delivery mode tested on low-end phones; store pickup tested
+
+**Platform**
+- [ ] Gates G1–G5 closed with a recorded decision; hosting decision recorded
+- [ ] Load test at 10× peak passed; chaos drills passed; pen test passed (no open critical/high)
+- [ ] Monitoring, alerts, backups, PITR and restore test done; runbooks (`05` §37) rehearsed
+- [ ] Kill switches verified in production
+
+**People and supply**
+- [ ] Pre-launch cohort live (≥ 50 sellers × ≥ 5 listings `[TBD]`); demand campaign running
+- [ ] Seller onboarding guide and Academy basics; support team, SLAs and escalation ready
+
+**Decision record:** date (relative week), decision, named approvers, open risks accepted.
+
+---
+
+## 12. Launch-day plan
+
+1. **Soft launch (W25–W26).** Invite-only: cohort sellers plus waitlist customers in small batches. Cap orders per day `[TBD]` via config. Daily review of money, delivery and support metrics.
+2. **Public launch.** Enable open customer signup; seller signup stays invite-only until hypercare exit.
+3. **Launch-day control room** (per `05` §37): tech lead, on-call engineer, finance compliance owner, seller-success lead and support lead on one channel; roles and a rota written the week before.
+4. **Pre-launch freeze:** no schema or money-path deploys 48 hours before launch except fixes approved by the tech lead.
+5. **Day-of checks:** gateway and webhook health, OTP/SMS delivery, WhatsApp template delivery, provider health (Porter, Shadowfax), outbox lag, DLQ depth, ledger imbalance, stock reservations, kill-switch test.
+6. **Rollback ladder:** (1) flag off the affected feature; (2) pause checkout; (3) COD-only or prepaid-only; (4) revert deploy (forward-compatible migrations only). Every step is rehearsed.
+
+---
+
+## 13. Hypercare and post-launch (launch to launch + 4 weeks)
+
+- **Cadence:** daily standup on metrics for 2 weeks, then twice weekly; a weekly review of the PRD §2.2 metrics with the client.
+- **Watch list:** refund within 24 h of verified pickup; non-delivery compensation without the customer asking (100%); payout equals calculator (100%); delivery-promise hit rate per mode (≥ 90%); COD receivable older than 7 days (< 2% of monthly COD commission); RTO vs prepaid; seller first sale within 30 days; tickets per 100 orders; NCH complaints per 1,000 orders; payment success rate.
+- **Targets are hypotheses:** per PRD §2.2 they are agreed with the client after four weeks of real data `[TBD]`.
+- **Exit from hypercare:** two consecutive weekly settlement runs with no manual correction; no Sev-1 for two weeks; DLQ and recon breaks cleared; backlog of launch bugs triaged.
+- **Then:** open seller self-signup in stages; start the Wave 1 plan with real data (§14 mutation protocol).
+- **Compliance after launch:** the e-commerce amendment and DPDP dates relative to launch are tracked in §15 `[VERIFY]`; the baseline notes that every compliance item is mandatory on launch day.
+
+---
+
+## 14. KPIs per phase (from PRD §2.2 and §10)
+
+| Phase | KPIs and gates | Target |
+|---|---|---|
+| 0 | Approvals submitted; G1–G5 decided; hero categories chosen; waitlist | all submitted; waitlist target `[TBD]` |
+| 1 (build) | Gate pass rate in CI; staging reconciliation; load test | 10× peak passes; ledger imbalance 0 |
+| 1a | Live sellers with ≥ 5 listings | ≥ 50 `[TBD]` |
+| Launch | Active sellers and listings | `[TBD]` (e.g. 50 sellers, 2,000 listings) |
+| Launch | Refund within 24 h of verified pickup | ≥ 98% |
+| Launch | Non-delivery compensation without asking | 100% |
+| Launch | Payout statement vs calculator | 100% to the paisa |
+| Launch | Delivery-promise hit rate per mode | ≥ 90% |
+| Launch | Made-to-order lead-time accuracy | ≥ 90% |
+| Launch | Seller COD receivable > 7 days | < 2% of monthly COD commission |
+| Launch | New sellers with a first sale in 30 days | `[TBD]` (e.g. ≥ 60%) |
+| Launch | Support tickets per 100 orders; NCH complaints per 1,000 | falling month on month |
+| Wave 1 gate | Refunds within 24 h ≥ 98%; payouts to the paisa; first-sale rate | as set |
+| Wave 2 gate | Repeat rate and seller retention | rising (thresholds `[TBD]`) |
+| All-India gate | Contribution margin per order in the launch city | positive (target by month 6) |
+| Later gate | Network runs without founders in the loop | qualitative `[TBD]` |
+
+**North-star** `[TBD — confirm with client]`; suggested: orders delivered on promise with no complaint, per week.
+
+---
+
+## 15. Decision log (`[TBD]` / `[VERIFY]` with "needed by")
+
+| # | Decision / verification | Source | Needed by | Owner |
+|---|---|---|---|---|
+| 1 | Launch city (Jaipur assumed) and 3–4 hero categories | PRD §11 #1 | Phase 0 exit (W4) | Client |
+| 2 | Commission defaults per category, min/max, notice period, base, 0% intro period, COD fee, customer platform fee | PRD §11 #2 | before M2 fee engine (W8) | Client |
+| 3 | Field team budget (2–4 agents) | PRD §11 #3 | Phase 0 exit | Client |
+| 4 | Security deposit amounts and tiers, COD limit cap, forfeit period | PRD §11 #4 | before M3 deposits (W12) | Client |
+| 5 | Self-delivery fee cap per distance band; free-delivery threshold | PRD §11 #5 | before M3 (W12) | Client |
+| 6 | COD policy: caps, prepaid incentive, partial COD, made-to-order advance | PRD §11 #6 | before M1 COD gate (W4) | Client |
+| 7 | Trust promise wording, caps, budget, funder | PRD §11 #7 | before M4 (W16) | Client |
+| 8 | Return windows per category; reverse-delivery payer | PRD §11 #8 | before M4 (W16) | Client |
+| 9 | Payment partner (after written answers) | PRD §11 #9 | W6 | Client + tech lead |
+| 10 | Support model: in-house vs outsourced, hours, languages | PRD §11 #10 | before M4 (W16) | Client |
+| 11 | Named owners: grievance, privacy, finance compliance, on-call | PRD §11 #11 | W22 | Client |
+| 12 | Year-one volume forecast; running and demand budget | PRD §11 #12 | Phase 0 exit | Client |
+| 13 | Investor and FDI status | PRD §11 #13 | Phase 0 exit | Client |
+| 14 | Brand, domain, legal entity name | PRD §11 #14 | W0 (blocks everything) | Client |
+| 15 | North-star metric | PRD §2.2 | Phase 0 exit | Client |
+| 16 | Supabase vs RDS/Aurora (G1–G5) | `05` §38 #2, ARCH §5.1 | W2 | Tech lead |
+| 17 | Storefront hosting after PoC | ARCH §5.2 | W2 | Tech lead |
+| 18 | GST rounding sequence (line vs invoice level) | `05` §24 | W10 | CA |
+| 19 | Cashfree real hold maximum, COD split behaviour, idempotency on split/settle/refund, API version pinning; Razorpay Route not a safe fallback until written confirmation | `05` §38 #5 | W6 | Tech lead |
+| 20 | Porter webhook authentication and payload; Shadowfax API details | `05` §38 #6 | before M3 (W12) | Backend |
+| 21 | WhatsApp receipt timing for SMS fallback threshold | `05` §38 #6 | before M3 notifications (W14) | Backend |
+| 22 | Valkey parity for Lua locks | `05` §38 #7 | PoC (W2) | Tech lead |
+| 23 | Ledger presentation of seller output GST, TDS base, deposit accounting | `05` §38 #8 | before M4 (W16) | CA |
+| 24 | Seller eligibility segments A/B/C | PRD §11 | W4 | Lawyer/CA |
+| 25 | Dates: DPDP core duties and e-commerce amendment relative to launch; Legal Metrology country-of-origin dates conflict | `01` §7 | W8 | Lawyer |
+| 26 | Wallet/PPI scope | `02` §13 | Phase 2 entry | Lawyer |
+| 27 | Rider classification and gig-worker levy | `02` §8 #16 | before HYPERLOCAL launch | Lawyer |
+| 28 | NCH technical integration | `02` §8 #11 | W22 | Founder |
+| 29 | Pre-launch cohort target (≥ 50 sellers × ≥ 5 listings) and other `[TBD]` KPI numbers | PRD §2.2/§10 | W4 | Client |
+| 30 | Day-40 hold rule vs Cashfree facts | `05` §38 | W6 | Tech lead |
+
+---
+
+## 16. Plan mutation protocol
+
+Plans change. Changes are recorded, not silent.
+
+1. **Triggers:** a "needed by" date in §7 slips more than 2 weeks; a gate fails; a decision in §15 changes scope; a milestone exits late by more than 1 week; a new law or vendor change.
+2. **Allowed mutations:** split a milestone; insert a step; skip a step with a recorded reason; reorder steps that have no dependency; abandon a step. Each mutation states: what changes, why, effect on W26 and on the critical path, effect on `PRD`/`05`.
+3. **Never mutate without sign-off:** anything in Design Rules D1–D18; money, permissions, schema contracts; compliance items in PRD §10.1; the order of the walking skeleton before slices.
+4. **Scope-cut order (when time is short):** see §5.11; cut features, never correctness or compliance.
+5. **Who approves:** tech lead for sequencing and technical splits; founder/client for scope or date changes; CA/lawyer for compliance changes.
+6. **Record:** append a line to a change log at the bottom of this file: relative week, change, reason, approver. If a rule, flow, table or event changed, update `05-system-design.md` (and the PRD if scope changed) in the same change (CLAUDE.md rule 4).
+7. **Re-planning checkpoints (mandatory):** end of Phase 0; M1 exit (W8); M3 exit (W18, re-baseline decision); go/no-go (W24); end of hypercare; each phase entry gate.
+8. **Resume protocol for a cold start:** read this file's phase section, its entry criteria and the change log, then the latest exit-gate status; every work package states its own context so it can be executed without reading earlier ones.
+
+### Change log
+| Week | Change | Reason | Approver |
+|---|---|---|---|
+| — | Initial plan | — | — |

@@ -1,0 +1,753 @@
+# Korza: System Design — High-Level and Low-Level (v1, 2026-12-08)
+
+**Status:** Binding engineering design for the build. Companion to `03-PRD.md` (what to build) — this document says **how** to build it.
+**Precedence:** `03-PRD.md` wins on product scope and business rules. This document wins on architecture, data design, flows and engineering conventions. `01` and `02` are background; where they conflict with this document (for example NestJS vs Supabase), this document and the PRD win.
+**Evidence tags:** **[V]** confirmed in a source (listed in Section 40). **[U]** standard practice or design judgement; confirm before relying on an exact number. **[VERIFY]** must be checked before it is built.
+
+**How to use this document for every task**
+
+1. Find the module the task touches (Section 3) and read its rules in Part B.
+2. Check the task against the **Design Rules checklist (Section 0)**. A change that breaks a rule needs an explicit, written exception in the PR.
+3. If the task adds a flow, add it to Part C in the same PR. If it changes a rule, update this document in the same PR.
+
+---
+
+## 0. Design Rules checklist (binding)
+
+| # | Rule |
+|---|---|
+| D1 | One deployable codebase per surface, **one Postgres database**, one schema per module. A module never reads or writes another module's tables; it calls that module's RPCs or reads its views. |
+| D2 | Clients never write money, stock, order/shipment/return status, ledger, config or audit tables. Every such change goes through **one `security definer` RPC** that checks permission, ownership, state and idempotency. |
+| D3 | Every money, refund, payout, booking and webhook operation carries an **idempotency key derived from business identity** (never a fresh random value on retry). |
+| D4 | Money is **integer paise (`bigint`)**, rates are **basis points (`int`)**. No floats in SQL, TypeScript or JSON. Rounding is half-up per order item, in one SQL function mirrored by one TS function with shared golden tests. |
+| D5 | Ledger is **double-entry, append-only**, balanced at commit. Corrections are reversing entries. Nothing updates or deletes a posted line. |
+| D6 | Status changes go only through the module's **transition RPC** (transition table + guard + version check + event row + outbox row, one transaction). |
+| D7 | Every state change that others care about writes an **outbox row in the same transaction**. Consumers are idempotent (inbox table). Delivery is at-least-once. |
+| D8 | **Webhooks: verify → persist (unique event id) → 200 → process async.** Polling and daily reconciliation back up every webhook. |
+| D9 | Stock reserve = **atomic conditional UPDATE + CHECK constraint**; multi-SKU locks in sorted order. Never read-then-write. |
+| D10 | Never decide money, stock or status from a **cache or read replica**. Caches and replicas serve display and reports only. |
+| D11 | Every rule (fees, rates, windows, caps, thresholds) is an **effective-dated row** with a no-overlap exclusion constraint. Orders snapshot the value **and** the row id. |
+| D12 | Every outbound call goes through the **adapter library**: timeout, jittered backoff, retry budget, idempotency key, circuit breaker only where a real fallback exists. |
+| D13 | RLS on every exposed table; policies use `(select auth.uid())` / `(select auth.jwt())`, index the filtered columns, and avoid joins. |
+| D14 | Every privileged write writes an **audit row in the same transaction**. Logs carry request/trace ids, never raw PII. |
+| D15 | No PII leaves India-hosted systems without a DPA; **PII is redacted before any LLM call**; AI never publishes, prices or assigns HSN without a human. |
+| D16 | Every new **event, log or ledger-line table** (append-only, grows with events) is **partitioned from day one** (pg_partman) with a retention policy, as listed in Section 4. Core order-family tables (`order`, `order_item`, `shipment`, `invoice`) stay unpartitioned at launch and are revisited at the volume trigger in Section 4. |
+| D17 | Every feature that can hurt the platform under load has a **kill switch** (config row) and a degradation order (Section 10). |
+| D18 | Every flow has tests at the right layer: pgTAP for RPC/RLS, property tests for money, contract tests for providers, k6 for hot paths (Section 36). |
+
+---
+
+# PART A — HIGH-LEVEL DESIGN
+
+## 1. Quality attributes and scale assumptions
+
+| Attribute | Target | Source |
+|---|---|---|
+| Availability (storefront, checkout) | 99.9% monthly | PRD 8.7 |
+| Product page / search server p95 | < 300 ms | PRD 8.2 |
+| Checkout API p95 (excl. gateway) | < 800 ms | PRD 8.2 |
+| Core Web Vitals (mid-range Android, 4G) | LCP < 2.5 s, INP < 200 ms, CLS < 0.1 | PRD 8.2 |
+| RPO / RTO | ≤ 5 min / ≤ 1 h (PITR gives ~2 min worst case [V]) | PRD 8.7 |
+| Webhook → processed lag p99 | < 60 s | this doc |
+| Refund sent ≤ 24 h after verified pickup | ≥ 98% | PRD 2.2 |
+| Load headroom | 10× normal peak, spike profile | PRD 8.2 |
+
+**Year-one sizing assumption [U, replace with the client's forecast]:** ≤ 1,000 sellers, ≤ 100k SKUs, ≤ 5k orders/day normal, ≤ 50k orders/day on a sale day, ≤ 200 checkout requests/s at spike. Every design choice below holds at 10× this on a single Postgres primary; Section 14 lists the triggers for the next step.
+
+## 2. Component architecture
+
+```
+ Customers / Sellers / Seller delivery staff / Admins
+        │
+ Cloudflare: DNS · WAF · bot management · Turnstile · rate limits · Waiting Room (sale days) · CDN
+        │
+ ┌──────┴─────────────────┬──────────────────────┬──────────────────┬───────────────────────────┐
+ Storefront (Next.js 16,   Seller PWA (Vite SPA,  Admin (Vite SPA,   Inbound webhooks
+ Cache Components, tags,   offline delivery mode) IP allow-list,      PA · Porter · Shadowfax ·
+ Mumbai host)              static on CDN          2FA) static on CDN  WhatsApp · MSG91 · GSP · KYC
+        │                        │                      │                    │
+        └──────────────┬─────────┴──────────────────────┘                    ▼
+                       │  `api` schema (views + RPCs), RLS          Supabase Edge Functions:
+                       ▼                                           verify signature → insert
+ ┌──────────────── Supabase Postgres (ap-south-1 Mumbai, PITR) ───────────── webhook_event → 200
+ │ module schemas: identity parties catalog pricing inventory cart oms payments ledger tax
+ │ logistics returns reviews support trust compliance notify search growth config platform audit
+ │ outbox_event (same txn as state change) · pgmq queues · pg_cron (triggers only)
+ └─────┬─────────────────────────┬──────────────────────────────┬────────────────────────────
+       │ read replica             │ outbox relay                  │ WAL/PITR; nightly logical
+       ▼ (reports/BI, Wave 1)     ▼                               ▼ dump → S3 ap-south-2 (DR)
+  Metabase / admin reports   Worker (Node + TS, ECS Fargate, Mumbai)
+                             ├ outbox relay → pgmq lanes
+                             ├ cache + search invalidation → Next.js revalidateTag
+                             ├ notification dispatcher (WhatsApp → SMS)
+                             ├ provider adapters (PA · Porter→Shadowfax · GSP · KYC · courier)
+                             ├ AI pipeline (LiteLLM gateway · Sarvam · BiRefNet)
+                             └ settlement · reconciliation · pollers · timers
+  Valkey (ElastiCache Mumbai): rate limits · OTP counters · quote cache · single-flight locks · sale-day stock gate — never truth
+  OpenTelemetry → collector in India → traces / metrics / logs (180-day India retention, CERT-In)
+  Secrets: AWS Secrets Manager · PII keys: AWS KMS envelope encryption
+```
+
+**Placement rule (where code runs):**
+
+| Kind of work | Runs in |
+|---|---|
+| Reads for UI | `api` views / read RPCs through PostgREST (RLS) |
+| Any money, stock, status change | Postgres RPC (`security definer`) |
+| Webhook intake, auth hooks, short provider calls on a user request (quote, create payment order) | Edge Function (≤ 400 s wall, 2 s CPU, 256 MB [V]) |
+| Outbound integrations, long jobs, retries, settlement, reconciliation, AI | Worker |
+| Time triggers (sweeper, partition maintenance, enqueue jobs) | pg_cron (≤ 8 concurrent jobs, each < 10 min [V]) |
+
+## 3. Module map (bounded contexts)
+
+| Module (schema) | Owns | Key RPCs (examples) | Emits |
+|---|---|---|---|
+| `identity` | users, roles, permissions, devices, staff membership | `assign_role`, `invite_staff` | `user.*` |
+| `parties` | seller, KYC, segments, bank accounts, delivery settings, zones, customer profile | `submit_kyc`, `approve_seller`, `set_delivery_settings` | `seller.*` |
+| `catalog` | categories (waves, licences), attributes, products, SKUs, listings, media, HSN master | `create_listing`, `publish_listing` | `listing.*` |
+| `pricing` | prices, price history (prior price), commission rates, coupons, promotions, **fee engine** | `compute_order_item_economics`, `set_commission_rate` | `price.changed` |
+| `inventory` | stock, reservations, movements, capacity plans/slots | `reserve`, `commit`, `release`, `book_capacity` | `stock.changed`, `capacity.full` |
+| `cart` | carts | `add_item`, `checkout_preview` | — |
+| `oms` | orders, order items (snapshots), shipments, events, sagas | `place_order`, `transition_shipment`, `cancel_order` | `order.*`, `shipment.*` |
+| `payments` | payment intents/attempts, refunds, webhook events | `apply_payment_captured`, `request_refund` | `payment.*`, `refund.*` |
+| `ledger` | accounts, journal, balances, settlement runs, payouts, holds, reserves, receivables, deposits | `post_entry`, `prepare_settlement`, `approve_settlement` | `settlement.*`, `receivable.*`, `deposit.*` |
+| `tax` | invoices, credit notes, counters, TCS/TDS records | `issue_invoice`, `issue_credit_note` | `invoice.issued` |
+| `logistics` | pincodes, serviceability, fee bands, provider accounts/quotes/bookings, delivery proof, pickup codes, tracking events | `quote_delivery`, `submit_delivery_proof` | `shipment.*` (via oms) |
+| `returns` | return requests, QC, claims, disputes | `request_return`, `record_qc` | `return.*` |
+| `trust` | guarantee timers, promise breaches, compensations, caps | `evaluate_promise` | `promise.breached` |
+| `reviews`, `support` | reviews/Q&A; tickets, grievances, SLA timers | — | `grievance.*` |
+| `compliance` | policy versions, acceptance, consent ledger, dark-pattern audit, ranking versions | `record_consent` | `consent.changed` |
+| `notify` | templates, notification log, preferences | `enqueue_notification` | — |
+| `search` | derived product documents, synonyms, query logs | `search_products` | — |
+| `growth` | field visits, cohorts, first-sale tracking | — | — |
+| `config` / `platform` / `audit` | effective-dated config, feature flags, outbox, inbox, idempotency keys, audit log | `set_config`, `set_flag` | — |
+
+**Boundary enforcement**
+
+- **Database:** each module's RPCs are owned by a per-module role with grants only on its own schema; only `api` is exposed to PostgREST. pgTAP asserts role A cannot touch schema B [V pattern, Section 40].
+- **Code (worker, shared packages):** `dependency-cruiser` in CI: a module is imported only through its `index.ts`; type-only imports count; start from a baseline so only new violations fail [V].
+- **Contracts:** between modules = RPCs + versioned events (`id`, `type`, `version`, `occurred_at`, `actor`, `aggregate_seq`). Never shared tables.
+
+**Extraction triggers (strangler fig, not before):** a module needs a different scaling profile (search, AI, media), a different runtime (Python ML), or a separate team. Route through a facade, run both, shift traffic, delete the old path [V].
+
+## 4. Data architecture
+
+**Write path:** client → `api` RPC → module tables + `outbox_event` + `audit_log` in one transaction.
+
+**Read path (CQRS-lite):**
+
+| Reader | Reads from | Freshness |
+|---|---|---|
+| Storefront listing/PDP/search | `search.product_doc`, `catalog.listing_card` (denormalised, updated by outbox consumer) + Next.js cache | seconds |
+| Cart and checkout | Live normalised tables via RPC (`checkout_preview`, `place_order`) | always live |
+| Seller dashboard | Per-seller daily rollups updated incrementally by consumers | ≤ 1 min |
+| Seller order lists | Live tables with covering partial indexes, keyset pagination | live |
+| Admin/finance reports, Metabase | Read replica (from Wave 1; Supabase replicas need ≥ Small compute, inherit primary size, up to 2 below XL [V]) | replica lag, alerted |
+
+Avoid `REFRESH MATERIALIZED VIEW` on hot paths; if used, `CONCURRENTLY` on a schedule. Read-only RPCs reach replicas only with `rpc(..., { get: true })` [V].
+
+**Partitioning and retention [U intervals]:**
+
+| Table | Partition | Retention |
+|---|---|---|
+| `ledger.journal_entry`, `ledger.journal_line` | monthly | permanent (tax/legal; cold partitions archived, never dropped) [VERIFY — CA] |
+| `oms.shipment_event`, `logistics.tracking_event`, `provider_event_raw` | monthly | 3 years hot → archive |
+| `platform.outbox_event` (published), `platform.inbox` | weekly | 30 days |
+| `payments.webhook_event` | monthly | 8 years (money evidence) [VERIFY] |
+| `audit.audit_log` | monthly | ≥ 180 days hot in India (CERT-In), then archive |
+| `notify.notification_log` | monthly | 1 year |
+| `search.query_log` | weekly | 90 days |
+
+pg_partman `run_maintenance_proc()` hourly via pg_cron; `create_parent` takes an ACCESS EXCLUSIVE lock — run it in migrations only [V]. The partition key must be in every PK/unique constraint, so global-unique keys (idempotency) live in unpartitioned tables.
+
+## 5. Async architecture
+
+```
+RPC txn ─► outbox_event ─► relay (worker, SKIP LOCKED, lease) ─► pgmq lane ─► consumer ─► effect + inbox row (one txn)
+                                                                     │ read_ct > 5
+                                                                     ▼
+                                                                  <lane>_dlq ─► admin ops/finance queue (replay button)
+```
+
+- **Outbox table is the source** (portable to any Postgres); **pgmq is the transport** inside Supabase [V]. pgmq is at-least-once: `read(queue, vt, qty)` hides a message for `vt` seconds; unacknowledged messages reappear with `read_ct+1`. Use `archive` (audit trail), never `pop` for anything that matters [V]. No built-in DLQ — build it on `read_ct` [V].
+- **Lanes (separate queues, separate concurrency):**
+
+| Lane | Priority | Examples |
+|---|---|---|
+| `payments` | highest | capture, refund confirmations, late-capture handling |
+| `orders` | high | accept timers, auto-cancel, saga steps |
+| `delivery` | high | hyperlocal booking/fallback, tracking poll |
+| `notify` | medium | WhatsApp/SMS/email/push |
+| `index` | medium | search docs, cache revalidation, seller rollups |
+| `ai` | low, budget-capped | photo/voice-to-listing |
+| `settlement`, `recon` | singleton (advisory lock) | weekly settlement, daily reconciliation |
+
+- **Ordering:** global order is not guaranteed. Consumers that care use `aggregate_seq` and park out-of-order events.
+- **Retries:** exponential backoff with jitter via `set_vt`; classify errors retryable (5xx, timeout) vs terminal (4xx, validation → DLQ with reason).
+- **Backpressure:** consumers read batches sized to free slots; alert on queue depth and oldest-message age; the AI lane pauses when its budget is spent.
+- **Graceful shutdown:** on SIGTERM stop reading, finish in-flight within ECS `stopTimeout` (≤ 120 s); long jobs checkpoint per seller and resume.
+- **pg_cron** only triggers (sweeper every minute, partition maintenance hourly, enqueue daily/weekly jobs, purge `cron.job_run_details` daily) [V].
+- **Escalation to other tools:** CDC/Debezium only if relay lag breaks its SLO; Temporal only if a saga needs > ~8 steps or week-long human waits.
+
+## 6. Caching strategy
+
+| Layer | Caches | Invalidation |
+|---|---|---|
+| Cloudflare CDN | images (AVIF/WebP transforms), static assets, panel bundles, public HTML shells | purge by URL/tag from the worker |
+| Next.js `'use cache'` + `cacheTag` (requires `cacheComponents`) [V] | product, listing, shop, category, CMS data | outbox → worker → signed route → `revalidateTag(tag, 'max')`; `updateTag` inside Server Actions for read-your-own-writes [V] |
+| `'use cache: private'` [V] | per-user bits (cart count, wishlist hearts) | per request + client router only |
+| Valkey | rate-limit and OTP counters, hyperlocal quotes (10 min), single-flight locks, sale-day stock gate | TTL + explicit delete |
+| Postgres | truth | — |
+
+**Tag scheme:** `product:{id}`, `listing:{id}`, `shop:{id}`, `category:{id}`, `price:{sku}`, `stock:{sku}`, `collection:{id}`, `cms:home`, `policy:{key}`. Long `cacheLife` + tags; never rely on short timers.
+
+**Never cached (D10):** available stock or reservations; price/tax/fees at cart revalidation and checkout; payment status; COD eligibility; seller COD limit; wallet balance; anything personalised at the CDN. PDP may *display* cached price/stock; cart and checkout RPCs are authoritative.
+
+**Stampede protection:** in-process single-flight → Valkey `SET NX` lock with owner token and compare-and-delete → probabilistic early refresh → TTL jitter on bulk-loaded keys [V].
+
+**Multi-instance Next.js:** a custom `cacheHandlers` entry (Valkey-backed) is required once the storefront runs more than one instance [VERIFY].
+
+## 7. Search architecture
+
+**Launch: hybrid search inside Postgres** in one SQL function `search.search_products(query, filters, pincode, page)`:
+
+1. **Normalise** the query: lowercase, strip diacritics, transliterate Devanagari ↔ Latin and keep both forms, apply a spelling-variant dictionary learned from query logs (chappal/chapal, kurta/kurtha), protect brand and craft terms.
+2. **Filter first:** category, price, country of origin, serviceable to pincode, in stock or capacity available, category wave live.
+3. **Three retrievers:** `tsvector` GIN (`simple` config for Hindi/Hinglish tokens), `pg_trgm` GIN for typos, `pgvector` HNSW on BGE-M3 embeddings.
+4. **Fuse with Reciprocal Rank Fusion**, start k ≈ 50–60, tune on Korza's own query set [V].
+5. Optional rerank (bge-reranker-v2-m3) for the top 50 in Wave 1.
+
+- HNSW defaults `m=16`, `ef_construction=64`; filters can starve results, so use pgvector ≥ 0.8 with `set local hnsw.iterative_scan = relaxed_order` inside the RPC (session settings are lost through the transaction pooler) [V].
+- Zero-result queries fall back to an LLM/IndicTrans rewrite (Flipkart reports ~21% of queries are code-mixed [V]).
+- `search.product_doc` is derived from the outbox and can be rebuilt from scratch at any time.
+- **Move to Typesense/Meilisearch (self-hosted Mumbai)** when search p95 > 300 ms at peak, catalog > ~0.5–1M SKUs, or facet load hurts the primary [U]. **OpenSearch** only for learning-to-rank at scale. Both are a new consumer; the write path does not change.
+- "How we rank" page and Sponsored labels read from `compliance.ranking_version`.
+
+## 8. Frontend architecture
+
+### 8.1 Storefront (Next.js 16 App Router)
+
+- `cacheComponents: true`; every route is a **static shell with dynamic parts streamed in Suspense**. Any `cookies()`, `headers()` or `searchParams` read outside Suspense makes the whole route blocking [V].
+- **Pincode personalisation:** read the `pincode` cookie in a small uncached component inside Suspense and pass it as an argument to cached functions (bounded key space). Promise/serviceability cached as `promise(listingId, pincode)` with a short `cacheLife`.
+- **Server Actions** for storefront UI mutations (cart, wishlist, address) — they only call RPCs. **Route handlers** for external callers (revalidate hook, payment return, sitemaps). Payment webhooks stay in Edge Functions.
+- **Auth:** `@supabase/ssr` `createServerClient`; Next.js 16 `proxy.ts` (formerly middleware) refreshes the session with `getClaims()`; matcher limited to `/account`, `/checkout`, `/orders`, `/cart` so catalogue pages never pay for it [V].
+
+| Route | Shell | Cached (`use cache`) | Streamed dynamic | Invalidated by |
+|---|---|---|---|---|
+| `/` | static | CMS layout, collections, New makers | "Delivers today near you" (pincode), recently viewed (private) | `cms:home`, `collection:*` |
+| `/c/[slug]` | static | facets + first page per (category, sort, filters) | pincode badges, price/stock overlay | `category:*`, `listing:*` |
+| `/s` | static frame | popular queries only, short | results | — |
+| `/p/[slug]` | static | product, offers, prior price, reviews summary | pincode promise & fee, COD flag, live stock, other sellers | `product:*`, `price:*`, `stock:*` |
+| `/shop/[slug]` | static | shop profile, maker story, listings | distance, delivers-today | `shop:*` |
+| `/cart` | static frame | — | whole cart (private, revalidated on open) | — |
+| `/checkout` | dynamic, `noindex` | — | everything | — |
+| `/account`, `/orders/*` | static frame | — | all user data | — |
+| legal/help | static | versioned CMS | — | `policy:*` |
+
+### 8.2 Performance budgets (CI-enforced) [U numbers]
+
+- First-load JS ≤ 170 KB gz on PDP/category; CSS + fonts ≤ 100 KB. `size-limit` + Lighthouse CI; RUM via `web-vitals` → PostHog.
+- Server Components by default; client components only for variant picker, add-to-cart, gallery. `next/dynamic` on scroll for maps, reviews, Q&A. Long tasks split with `scheduler.yield()` (fallback `setTimeout`) [V].
+- Images: AVIF → WebP via CDN loader, explicit `sizes`, width/height always set, only the LCP image gets `priority`/`fetchPriority="high"`. Low-data mode (`Save-Data` or cookie) lowers quality and disables carousels/autoplay.
+- Fonts: `next/font`, Latin + Devanagari subsets, two weights, `display: swap` with metric-adjusted fallbacks.
+- Third parties: no tag manager; analytics lazy and only after consent; Turnstile only on login/checkout.
+
+### 8.3 SEO
+
+`Product`/`Offer`/`AggregateRating`/`BreadcrumbList` on PDP; variants as `ProductGroup` + `hasVariant` + `variesBy` [V]. One canonical per product group (`?v=` for variants). Filtered category URLs canonical to the base page except a curated allowlist. `/` English, `/hi/` Hindi with `hreflang` `en-IN`, `hi-IN`, `x-default`; locale passed as an argument to cached functions [V]. Sitemaps via `generateSitemaps()` ≤ 50,000 URLs per file, keyset queries [V].
+
+### 8.4 Seller and admin panels (Vite SPA)
+
+- TanStack Router (file routes, auto code-splitting, zod-validated search params) + TanStack Query (`queryOptions` factories per module in `packages/shared`).
+- **Optimistic updates only for non-money, non-stock actions** (notes, tags, drafts). Accept order, pack, price, stock, refunds, payouts wait for the RPC result, then invalidate [V pattern; rule from D2].
+- Large tables: TanStack Table + Virtual; **keyset pagination** (`WHERE (created_at, id) < ($1,$2) ORDER BY created_at DESC, id DESC LIMIT 50`); no OFFSET, no exact counts on big tables; exports run as worker jobs.
+- Forms: react-hook-form + zod schemas from `packages/shared`; the RPC re-validates. Money inputs are paise integers. The profit calculator calls the **same fee-engine TS module** as tests compare against SQL (Section 24).
+
+### 8.5 Seller delivery mode (offline-first PWA)
+
+- `vite-plugin-pwa` with `injectManifest`; precache shell + delivery routes; images CacheFirst with expiry; "today's drops" NetworkFirst (3 s timeout); never cache mutation responses [V].
+- **IndexedDB outbox (Dexie):** each proof event (OTP check, GPS, photo hash, COD collected, failed attempt) gets a client UUIDv7 `idempotency_key`, device `captured_at` and a monotonic sequence, then is sent to `submit_delivery_proof`, which has a unique constraint on the key. The server rejects events that conflict with the state machine and returns the current state; the client never overwrites server state.
+- **Background Sync is not available on iOS Safari** [V]; the guaranteed path drains the queue on app open, `online`, `visibilitychange` and a foreground timer; UI shows pending count and "Sync now".
+- Geolocation `watchPosition(enableHighAccuracy)` only while a drop is open; store accuracy; re-ask if worse than ~100 m; server checks distance with PostGIS `ST_DWithin` (~200 m). No background location in a PWA — that is the trigger for a native seller app.
+- Camera via `capture="environment"`; compress in a Web Worker (`OffscreenCanvas`, WebP, ~1280 px, ~0.7) → SHA-256 in the event → upload through a signed Storage URL.
+
+### 8.6 Shared frontend packages
+
+`packages/ui` (shadcn/ui + Tailwind v4 `@theme` tokens + Storybook), `packages/i18n` (ICU messages en/hi shared by next-intl and use-intl; CI lint for missing keys; never concatenate fragments), `packages/db-types` (`supabase gen types` in CI, never hand-edited), `packages/shared/api` (hand-written zod-validated wrappers per RPC, because generated RPC types have known gaps [V]).
+
+## 9. Integration architecture
+
+**Adapter library (D12)** used by every outbound call:
+
+| Concern | Rule |
+|---|---|
+| Timeout | per dependency, from measured p99 |
+| Retry | capped exponential backoff with **full jitter**; only idempotent calls or calls with an idempotency key [V] |
+| Retry budget | token bucket per dependency so retries cannot amplify an outage [V] |
+| Circuit breaker | only where a real fallback exists (Porter→Shadowfax, WhatsApp↔SMS→voice OTP, Google→Ola geocode); open state tested in CI [V] |
+| Raw payloads | every request/response and inbound webhook stored (redacted) for replay and reconciliation |
+| Kill switch | each provider can be disabled by a config row |
+
+**Webhook ingest (D8):** verify HMAC over the **raw body** (Cashfree: `x-webhook-timestamp + rawBody`, HMAC-SHA256, Base64; Razorpay: HMAC-SHA256 of raw body vs `X-Razorpay-Signature`) [V]; reject timestamps outside ±5 min; accept old and new secrets during rotation [V]; insert `webhook_event` with PK `(provider, provider_event_id)`; return 200; process from the queue. A valid signature does not stop replays — the unique key does [V].
+
+**Provider anti-corruption layer (hyperlocal, courier):** interface `quote · book · track · cancel · parseWebhook(raw) → CanonicalEvent[] · capabilities {cod, otp, multiDrop, maxWeightKg}`. Canonical statuses with a rank; lower-rank events are stored but do not move the state machine except explicit back-edges (Porter `Reopened` = driver reassignment, not cancel) [V]. Dedupe key `(provider, external_ref, canonical_status, provider_ts)`. Poll any active booking whose last event is older than N minutes (Porter track: max 1 call/min/order [V]). Quote cache key `(provider, pickup_geohash7, drop_geohash7, vehicle, weight_band)`, 10-min TTL.
+
+## 10. Spike, flash-sale and degradation design
+
+1. **Admission (outside in):** Cloudflare Waiting Room on sale routes (FIFO or lottery; Turnstile-failed bots to an endless queue) [V] → per-user/IP **token bucket** in Valkey on add-to-cart, coupon, OTP, checkout → **checkout concurrency cap** per process.
+2. **Hot SKUs:** Valkey `DECR` gate in front of the Postgres reserve; Postgres conditional UPDATE remains the truth (D9).
+3. **Bulkheads:** separate connection budgets and worker lanes: checkout + payment webhooks > order ops > browse > reports/AI.
+4. **Degradation order (shed from the bottom, via kill switches):** recommendations → AI summaries → natural-language search → non-critical notifications → seller analytics refresh. **Never shed:** payment webhooks, order state changes, health checks.
+5. **Rehearse:** k6 spike test at 10× at least 3 weeks before launch and before each sale; every runbook exercised on staging.
+
+## 11. Security architecture
+
+- **Zero trust between components:** clients hold anon key + user JWT only; service role only in the worker and Edge Functions (Secrets Manager); per-module DB roles; reporting role read-only on the replica; dev/MCP roles never write to production.
+- **Admin:** Cloudflare Access or IP allow-list + mandatory 2FA + short sessions (access token ~10 min); fine-grained permissions re-checked in the database for money actions, not only from JWT claims.
+- **Auth hook claims (small):** role keys, `seller_ids`, `admin_perm_version`. The hook keeps required claims (`iss, aud, exp, iat, sub, role, aal, session_id, email, phone, is_anonymous`); execute granted only to `supabase_auth_admin` [V].
+- **PII:** bank, PAN, KYC refs in a `pii` schema encrypted at application level with AWS KMS envelope keys (pgsodium TCE is pending deprecation — do not use [V]); other tables hold tokens or masked values; call masking between parties; PII redacted before LLM calls.
+- **Edge:** WAF managed rules, bot management, Turnstile on OTP/login/coupon/checkout, OTP rate limits per number/device/IP/ASN, +91 allowlist, sent-vs-verified ratio alert (SMS pumping).
+- **Supply chain/CI:** Semgrep, Trivy, gitleaks, Dependabot/Renovate, ZAP; CERT-In empanelled pen test before launch.
+
+## 12. Observability and SLOs
+
+- **Tracing:** OpenTelemetry with W3C `traceparent` across Next.js (`instrumentation.ts`, Node runtime), Edge Functions (Deno OTel over HTTP, explicit propagator) [V], worker (NodeSDK). Put the trace id in RPC arguments / `application_name` so slow queries link to traces. Export to a collector in India.
+- **Metrics:** RED per RPC/route; USE for DB, pooler, Valkey, queues; queue depth and age per lane; replica lag.
+- **SLIs and error budgets:** checkout availability 99.9%; checkout p95 < 800 ms; webhook→processed p99 < 60 s; refund-in-24h ≥ 98%; settlement run success 100%; payment success rate vs baseline. Alert with **multi-window, multi-burn-rate** rules (page at 14.4× over 1 h/5 min and 6× over 6 h/30 min) [V]. Signed error-budget policy freezes feature work when spent.
+- **Business alerts:** payment success drop, order-rate drop, refund timer at 18 h, settlement split near day 40, recon breaks, DLQ growth.
+
+## 13. Environments, backups and DR
+
+- `local` (Supabase CLI), `staging`, `production` — separate Supabase projects, **explicitly in ap-south-1** (choosing the general "South Asia" area may place it elsewhere [V]).
+- Production: Pro plan or higher, **PITR on** (~2 min worst-case RPO; turns off daily backups) [V]; quarterly restore drill into a scratch project with a timed RTO.
+- DR: nightly logical dump + Storage replication to S3 in Hyderabad (ap-south-2). Supabase does not publish failover time, so the 1-hour RTO is **proven by drill** [VERIFY]. Schema stays portable (D1, plain Postgres) so RDS Multi-AZ remains a `pg_dump` away.
+
+## 14. Scaling roadmap (do these in order, only when the trigger fires)
+
+| Step | Trigger | Action |
+|---|---|---|
+| 1 | Any slow query | `pg_stat_statements`, index advisor, `EXPLAIN ANALYZE` |
+| 2 | CPU > 70% sustained after tuning | Bigger compute (launch on Medium/Large) |
+| 3 | Reports/BI load on primary | One read replica for admin/BI |
+| 4 | Catalog read load | More edge caching (tags), not replicas |
+| 5 | Search p95 > 300 ms or > ~1M SKUs | Typesense/Meilisearch consumer |
+| 6 | Event tables too large | Archive cold partitions to S3/Parquet |
+| 7 | Relay lag SLO broken | CDC (logical replication) |
+| 8 | Write throughput beyond largest compute, or contractual HA | RDS/Aurora, then consider extracting search/AI/media services |
+
+---
+
+# PART B — LOW-LEVEL DESIGN
+
+## 15. Conventions
+
+| Item | Convention |
+|---|---|
+| IDs | `uuid` v7 (time-ordered, index-friendly) for entities, **generated in the application** (Supabase default is Postgres 17, which has no native `uuidv7()`; native support arrived in PG18 [V]); `bigserial` for high-volume internal rows (journal lines, events). Public order numbers are separate human codes. |
+| Time | `timestamptz` stored UTC; displayed IST; financial year `YYYY-YY` from 1 April |
+| Money | `*_paise bigint`, `*_bps int`; amounts travel in JSON as integers or strings |
+| Names | `snake_case`; tables singular; RPCs verb_noun (`place_order`); events `aggregate.past_tense` |
+| Status columns | `text` + CHECK (easier to evolve than enums), changed only by transition RPCs |
+| Soft data | `jsonb` only for snapshots, raw payloads and extensible attributes — never for money totals |
+| Concurrency | `version int` on mutable aggregates (optimistic lock) |
+| Errors | RPCs raise with stable codes (`out_of_stock`, `illegal_transition`, `stale_version`, `idempotency_conflict`, `forbidden`); clients map codes, never parse messages |
+| Migrations | `supabase/migrations/` is truth; expand → migrate → contract for breaking changes; `lock_timeout` 5 s |
+
+**Standard RPC template**
+
+```sql
+create function api.<verb_noun>(p_idempotency_key text, ... ) returns <type>
+language plpgsql security definer set search_path = '' as $$
+begin
+  -- 1. authz: actor from (select auth.uid()); permission + ownership check against tables (not only claims)
+  -- 2. idempotency: claim platform.idempotency_key (scope, key, request_hash); replay if completed
+  -- 3. lock rows in a fixed order (FOR UPDATE), check version/state guards
+  -- 4. do the change; write event row, outbox row, audit row (if privileged)
+  -- 5. store response on the idempotency row; return
+end $$;
+revoke all on function api.<verb_noun> from public, anon;  grant execute ... to authenticated;
+```
+
+## 16. Ledger
+
+Reference designs: Square Books (account / entry / posting), Stripe Ledger (immutable log), Modern Treasury (mutable only while pending), TigerBeetle two-phase transfers [V].
+
+```sql
+create table ledger.account (
+  id bigserial primary key,
+  code text not null,          -- seller_payable, seller_receivable, seller_reserve, seller_deposit_liability,
+                               -- commission_revenue, delivery_fee_revenue, gst_output_on_fees, tcs_payable,
+                               -- tds_payable, pa_escrow_clearing, courier_cod_receivable, gateway_fee_expense,
+                               -- promise_payout_expense, customer_refund_payable, wallet_credit_liability,
+                               -- customer_order_liability
+  owner_type text not null check (owner_type in ('platform','seller','customer','provider')),
+  owner_id uuid,
+  normal_side text not null check (normal_side in ('debit','credit')),
+  unique nulls not distinct (code, owner_type, owner_id)   -- platform accounts have null owner_id; plain UNIQUE would allow duplicates
+);
+create table ledger.journal_entry (          -- monthly partitioned (Section 4): PK and unique keys must contain the partition key
+  id bigserial,
+  idempotency_key text not null,            -- 'order_item:{id}:delivered', 'settle:{run}:{seller}'; global uniqueness lives in ledger.journal_key
+  -- primary key (id, effective_at)         -- exact DDL: DBSCHEMA.md §13
+  kind text not null,                       -- sale, fee, refund, netting, reversal, deposit, payout, adjustment
+  status text not null default 'posted' check (status in ('pending','posted','voided')),
+  reverses_id bigint references ledger.journal_entry(id),
+  source_type text, source_id text,
+  effective_at timestamptz not null, created_at timestamptz not null default now(), created_by uuid not null
+);
+create table ledger.journal_line (
+  id bigserial primary key,
+  entry_id bigint not null references ledger.journal_entry(id),
+  account_id bigint not null references ledger.account(id),
+  direction char(1) not null check (direction in ('D','C')),
+  amount_paise bigint not null check (amount_paise > 0)
+);
+-- deferred constraint trigger: sum(D) = sum(C) per entry at commit
+-- triggers reject UPDATE/DELETE on lines and on posted entries (only pending → posted | voided)
+create table ledger.account_balance (account_id bigint not null, shard int not null default 0,   -- shard > 0 only for hot platform accounts
+  posted_paise bigint not null, pending_paise bigint not null, last_line_id bigint not null, version int not null,
+  primary key (account_id, shard));
+-- ledger.journal_key (idempotency_key text primary key, entry_id bigint) is the global unique guard,
+-- because a UNIQUE on a partitioned table must include the partition key. Exact DDL: DBSCHEMA.md §13.
+```
+
+**Rules**
+
+- Money moves only through `ledger.post_entry(key, kind, lines[])`. The unique key in `ledger.journal_key` (inserted in the same transaction) is the final guard against double posting. `post_entry` also checks sum(D) = sum(C) in-function as a backstop, because constraint-trigger propagation to partitions on PG17 is [VERIFY].
+- **Pending (two-phase)** entries for: funds held under delayed split until release; refund initiated → confirmed by webhook; payout initiated → confirmed. Pending resolves exactly once, by posting or voiding.
+- Balances updated in the same transaction for seller accounts; **platform hot accounts** (`pa_escrow_clearing`, `commission_revenue`) computed on demand or sharded into N rows to avoid row contention. Nightly job recomputes balances from lines and alerts on drift.
+- Every seller has payable, receivable, reserve and deposit sub-accounts. Settlement nets receivable against payable **inside one entry**.
+- Example (PRD 6.3, prepaid ₹1,050, 8% commission) — on capture: D `pa_escrow_clearing` 105,000 / C `customer_order_liability` 105,000 (Section 28 step 5). On delivery: D `customer_order_liability` 105,000 / C `seller_payable` 94,960 · C `commission_revenue` 8,000 · C `gst_output_on_fees` 1,440 · C `tcs_payable` 500 · C `tds_payable` 100 (paise). Output GST ₹50 remains the seller's liability inside their payable [VERIFY — CA on presentation].
+
+## 17. Idempotency
+
+```sql
+create table platform.idempotency_key (
+  scope text not null, key text not null,
+  request_hash bytea not null,                  -- sha256 of canonical request; mismatch → 422 idempotency_conflict
+  status text not null default 'in_progress' check (status in ('in_progress','completed','failed')),
+  recovery_point text,                          -- phase marker for multi-step requests
+  response_code int, response_body jsonb,
+  locked_until timestamptz not null default now() + interval '60 seconds',
+  created_at timestamptz not null default now(),
+  primary key (scope, key)
+);
+```
+
+Claim with `INSERT … ON CONFLICT DO NOTHING RETURNING`; if no row: `completed` → replay stored response; `in_progress` with live lease → 409; expired lease → take over with `UPDATE … WHERE locked_until < now()` [V, Stripe/Brandur]. Keys kept 7 days (money keys are also permanent through `journal_entry.idempotency_key`). Outbound calls reuse the same business key, e.g. refund `rf_{return_id}`, release `rel_{run}_{split}` [V].
+
+## 18. Outbox and inbox
+
+```sql
+create table platform.outbox_event (
+  id bigserial primary key,
+  aggregate_type text not null, aggregate_id text not null, aggregate_seq bigint not null,
+  event_type text not null, version int not null default 1,
+  payload jsonb not null, occurred_at timestamptz not null default now(),
+  published_at timestamptz, attempts int not null default 0, locked_until timestamptz,
+  unique (aggregate_type, aggregate_id, aggregate_seq)
+);
+create index on platform.outbox_event (id) where published_at is null;
+create table platform.inbox (consumer text, event_id bigint, processed_at timestamptz default now(),
+  primary key (consumer, event_id));
+```
+
+Relay: `select … where published_at is null and (locked_until is null or locked_until < now()) order by id limit 500 for update skip locked` → set lease → send to pgmq lanes by `event_type` → stamp `published_at`. Consumers write their effect and the `inbox` row in one transaction [V].
+
+## 19. State machines
+
+```sql
+create table oms.transition (
+  machine text, from_state text, to_state text,
+  delivery_mode text not null default '*',                                 -- '*' = any (a PK column cannot be an expression or null)
+  required_permission text, requires_reason bool not null default false,
+  primary key (machine, from_state, to_state, delivery_mode)
+);
+```
+
+One transition RPC per machine (order, shipment, return, seller, seller COD status, saga): `select … for update` → version check (`stale_version`) → transition exists (`illegal_transition`) → permission + **guards in SQL** → update status and `version` → event row → outbox row [V]. Guards examples: `delivered` (SELF) requires a `delivery_proof` with `otp_verified` and GPS within ~200 m; `refunded` requires `return_picked_up`; `packed` requires a pack-proof photo id. Column privileges prevent `UPDATE status` from anywhere else. States and transitions are those in PRD 5.1.
+
+## 20. Sagas
+
+Single database → most steps are local transactions; saga state only where external calls exist (PA, hyperlocal partner, GSP, payouts). **Orchestrated by the worker** [V].
+
+```sql
+create table oms.saga (
+  id uuid primary key, kind text not null,          -- checkout, cancel, return, settlement
+  subject_id text not null, step text not null,
+  status text not null check (status in ('running','compensating','completed','failed','manual')),
+  context jsonb not null, next_attempt_at timestamptz, deadline_at timestamptz not null,
+  attempts int not null default 0, version int not null default 0, unique (kind, subject_id)
+);
+create table oms.saga_step_log (id bigint generated always as identity primary key,
+  saga_id uuid not null references oms.saga(id), step text not null, action text not null check (action in ('do','undo')),
+  result text, idempotency_key text unique, at timestamptz not null default now());
+```
+
+| Saga | Steps → compensations |
+|---|---|
+| Checkout | reserve (→ release) · create payment order (→ expires) · capture → confirm (late capture → re-reserve or auto-refund) |
+| Cancel | cancel partner booking · release stock · refund (two-phase) · reverse ledger |
+| Return | schedule pickup → verified pickup → refund (24 h timer) → QC → claim / recover from seller |
+| Settlement | collect → preview → checker approve → pending entry → PA release (idempotent) → webhook posts or voids (void → requeue) → statement |
+
+Every saga has `deadline_at`; past it → `manual` + ops ticket.
+
+## 21. Inventory and made-to-order capacity
+
+```sql
+create table inventory.stock (sku_id uuid, location_id uuid, on_hand int not null, reserved int not null default 0,
+  primary key (sku_id, location_id), check (reserved >= 0 and on_hand - reserved >= 0));
+create table inventory.reservation (id uuid primary key, order_id uuid, sku_id uuid, location_id uuid,
+  qty int not null check (qty > 0), status text not null check (status in ('held','committed','released','expired')),
+  expires_at timestamptz not null, idempotency_key text unique);
+create index on inventory.reservation (expires_at) where status = 'held';
+
+-- reserve, per SKU in ascending sku_id order; 0 rows → out_of_stock, abort txn
+update inventory.stock set reserved = reserved + $qty
+ where sku_id = $1 and location_id = $2 and on_hand - reserved >= $qty;
+
+create table inventory.capacity_slot (seller_id uuid, sku_group text, day date, capacity int not null, used int not null default 0,
+  primary key (seller_id, sku_group, day), check (used <= capacity));
+-- book earliest day with room within 21 days → sets ready_by; none → listing pauses (capacity.full)
+```
+
+Lifecycle: `held` (15 min) → `committed` on capture / COD confirm → stock deducted on dispatch (`stock_movement` row) → restock after QC pass. pg_cron sweeper every minute releases expired holds with `FOR UPDATE SKIP LOCKED`. One-of-a-kind = `on_hand 1`. Stock changes only through `stock_movement` rows (reconciled daily) [V].
+
+## 22. Gapless invoice numbering
+
+```sql
+create table tax.invoice_counter (issuer_id text, doc_type text, fy text, last_no int not null default 0,
+  primary key (issuer_id, doc_type, fy));
+-- inside the short invoice txn, at dispatch time:
+insert into tax.invoice_counter values ($issuer, 'INV', $fy, 0) on conflict do nothing;
+update tax.invoice_counter set last_no = last_no + 1
+ where issuer_id = $issuer and doc_type = 'INV' and fy = $fy returning last_no;
+alter table tax.invoice add unique (issuer_id, doc_type, fy, number);
+```
+
+Sequences leave gaps on rollback, so a locked counter row is required; never batch [V]. Issuer = seller GSTIN, or enrolment/Udyam number. Separate series per doc type (invoice, bill of supply, credit note). Number format ≤ 16 chars `[A-Z0-9/-]`, asserted. Never delete an invoice; cancel with a credit note.
+
+## 23. Effective-dated config and rates
+
+```sql
+create extension if not exists btree_gist;
+create table pricing.commission_rate (
+  id bigserial primary key,
+  scope text not null check (scope in ('product','category_band','category','platform')), scope_id text not null,
+  rate_bps int not null check (rate_bps between 0 and 5000),
+  valid tstzrange not null, created_by uuid not null, approved_by uuid, check (approved_by <> created_by),
+  exclude using gist (scope with =, scope_id with =, valid with &&)
+);
+```
+
+Same shape for `config_value`, `hsn_rate`, `delivery_fee_band`, TCS/TDS rates, return windows, COD caps [V]. Never edit a live row: close its range and insert a new one. Increases start no earlier than `now() + notice_period` (enforced in the RPC). Lookup at order time: product → category_band → category → platform where `valid @> order_placed_at`. Order items store the **value and the row id**.
+
+## 24. Money math and the fee engine
+
+**[VERIFY — CA]** Sources disagree on whether the GST portal and e-invoice expect per-line rounding or rate-wise totals rounded once. Do not build invoice totals until the CA fixes one sequence; any residual goes to an explicit round-off field, never into hand-edited tax amounts (`RULES.md` §4).
+
+Order of computation per order item (all in paise, half-up once per line):
+
+1. Item price (GST-inclusive or exclusive per config).
+2. Allocate order-level coupons and seller-funded discounts across lines by **largest remainder**, weighted by line value, ties by line index [V].
+3. Taxable value per line.
+4. GST by place of supply: intra-state → total GST first, CGST = floor(half), SGST = remainder; inter-state → IGST.
+5. Commission on taxable value (base per PRD 6.2.7).
+6. GST on fees.
+7. TCS (Segments A, B) and TDS (per PAN, including seller-collected cash).
+
+`pricing.compute_order_item_economics(...)` (SQL) is the single implementation used by settlement; `packages/shared/fee-engine` (TS) is the mirror used by the profit calculator. **Parity test:** 10k randomized carts must match to the paisa.
+
+## 25. Snapshots and audit
+
+`oms.order_item` stores immutable: title, SKU attributes, customisation, seller id, legal name, GSTIN/Udyam, segment, HSN, GST rate bps, place of supply, MRP, price, discount allocation, taxable value, commission bps **and rate row id**, fee config version, stock type, lead time, return policy snapshot, delivery mode, promise. Money and tax never re-join live tables.
+
+```sql
+create table audit.audit_log (
+  id bigserial, at timestamptz not null default now(), actor_id uuid, actor_role text,
+  action text not null, target_type text, target_id text, reason text, request_id text,
+  before jsonb, after jsonb,                    -- PII masked
+  prev_hash bytea, row_hash bytea,              -- optional hash chain; daily anchor to S3 Object Lock
+  primary key (id, at)
+) partition by range (at);
+```
+
+`UPDATE`/`DELETE` revoked; written in the same transaction as every privileged write.
+
+## 26. RLS and authorization
+
+```sql
+-- good: evaluated once per statement, uses index on seller_id
+create policy seller_reads_own on oms.shipment for select to authenticated
+  using ( seller_id = any ( (select api.current_seller_ids()) ) );
+```
+
+- `(select auth.uid())` / `(select auth.jwt())` wrappers; index every policy column; avoid joins — use `security definer` helpers with `set search_path = ''` or the `seller_ids` claim [V]. Clients also pass the filter explicitly (`.eq('seller_id', …)`).
+- Customers see only their own orders; sellers see only shipments where they are the seller, and only the customer data needed for delivery until delivery completes (DPDP minimisation); staff permissions from `identity.staff_membership`.
+- pgTAP tests per policy: cross-seller reads fail; direct writes to ledger/stock/status fail.
+
+## 27. Database settings and connections
+
+| Client | Connection | Notes |
+|---|---|---|
+| Next.js server, Edge Functions | transaction pooler `:6543` | **prepared statements off**; no `SET`, `LISTEN`, advisory locks, cross-txn temp tables [V] |
+| Worker | session mode `:5432` or direct; own DB role; fixed pool 10–20 | needs advisory locks, `LISTEN`, long settlement txns [V] |
+| Migrations, `pg_dump` | direct | |
+
+Rule: direct + pooler backend connections must stay below `max_connections` (Medium 120, Large 160; Auth/Storage/PostgREST share the budget) [V].
+
+| Role | `statement_timeout` | `lock_timeout` | `idle_in_transaction_session_timeout` |
+|---|---|---|---|
+| `anon` | 3 s (default) [V] | — | — |
+| `authenticated` | 5 s [U] | 2 s | 15 s |
+| worker | 60 s | — | — |
+| migrations | — | 5 s | — |
+
+After changing role timeouts: `NOTIFY pgrst, 'reload config'` [V]. Isolation: `READ COMMITTED` for operations protected by conditional updates and row locks; `REPEATABLE READ` for reconciliation and statements; `SERIALIZABLE` only for rare multi-row invariants, with retry on `40001`.
+
+**Index playbook:** B-tree for lookups; **partial** for hot subsets (`shipment(seller_id, promise_at) where status in (…open…)`, `reservation(expires_at) where status='held'`); **covering** (`INCLUDE`) for seller order lists; **BRIN** on `created_at` in append-only partitions; **GIN** on stored `tsvector` and `gin_trgm_ops`; **HNSW** for vectors; **GiST** for PostGIS zones and exclusion constraints. Hot platform counters (sale GMV, coupon totals) sharded into N rows; coupon budgets by conditional `UPDATE … WHERE used < budget`; per-user limit by unique `(coupon_id, user_id)`.
+
+---
+
+# PART C — FLOWS
+
+Placement codes: **RPC** Postgres function · **EF** Edge Function · **W** worker · **CRON** pg_cron.
+
+## 28. Checkout to settlement (happy path)
+
+1. **Revalidate** — RPC `checkout_preview`: price, stock/capacity, serviceability, COD gate (PRD 5.3), delivery mode per shop (PRD 5.9); EF `delivery-quote` if the hyperlocal quote is > 10 min old.
+2. **Place order** — RPC `place_order(idem)`, one txn: order + shipments `pending_payment`; reserve (sorted SKUs); reservations `expires_at = now()+15 min`; snapshot items; outbox `order.placed`.
+3. **Payment order** — EF `create-payment-order`: PA create-order with `order_id = korza order id`, split details, idempotency key; store `pa_order_id`; client opens hosted checkout [V].
+4. **Webhook** — EF `pa-webhook`: verify raw-body HMAC → insert `webhook_event` → enqueue `payments` → 200.
+5. **Capture** — W → RPC `apply_payment_captured`: attempt captured; reservations committed; order `confirmed`; ledger D `pa_escrow_clearing` / C `customer_order_liability`; outbox `payment.captured`. Client success screen only reads this state.
+6. **Notify** — W: customer confirmation; seller WhatsApp Accept/Reject; timers (IVR at ~2 h, auto-cancel at cut-off).
+7. **Seller acts** — RPC `transition_shipment` (also from EF `whatsapp-webhook` after number + PIN check): `seller_accepted` → (made-to-order) `in_production` → `ready` → `packed` (pack-proof photo required).
+8. **Fulfil** — on `shipment.packed` W: SELF → delivery mode; HYPERLOCAL → fresh quote, book via adapter; PICKUP → `ready_for_pickup`, pickup code sent.
+9. **Deliver** — SELF: RPC `submit_delivery_proof` (OTP hash, GPS `ST_DWithin` ~200 m, insert-only proof); HYPERLOCAL: partner webhook → canonical `delivered`. Stock committed → deducted; ledger recognition entry (Section 16); invoice issued (Section 22); return-window timer starts.
+10. **Eligibility** — CRON: `delivered_at + window` passed and no open claim → `settlement_eligible`.
+11. **Settlement (weekly)** — W: preview (fee config at order date, net COD receivable, reserves) → checker approves → pending entry → PA release per split with idempotency key → webhook posts entry → statements. Any split near **day 40** released regardless, with a `seller_reserve` posted. **[VERIFY — vendor]** The 45-day Cashfree hold behind this rule is not confirmed; documented limits are a per-vendor settlement eligibility date (default 2 days, capped by `max_eligibity_date`) [V]. Also: refunds are held when the merchant or vendor balance is below the refund amount [V], and on-demand release needs a ≥ ₹1,000 vendor balance and carries a per-settlement charge [V]. See `ARCHITECTURE.md` §4.1.
+
+## 29. Failure branches
+
+| Case | Handling |
+|---|---|
+| Reservation expires before capture | CRON sweeper releases; order `payment_expired`; PA order expiry handles the payment side |
+| Late capture | RPC re-reserves; success → continue; failure → `cancelled_late_capture` + refund `refund:{payment_id}:late` + customer message |
+| Debited, no webhook | W polls PA at T+5/15/60 min; SUCCESS → apply; FAILED/PENDING past bank auto-reversal → no blind refund; ambiguous → finance ticket |
+| Seller rejects / misses cut-off | cancel shipment, release stock, proportional refund, seller health event, goodwill credit via trust engine |
+| Partner cancels / unavailable | adapter emits `booking_cancelled`; rebook with secondary (max 2 tries); else slot offer / `mode_changed` / ops desk |
+| Delivery failed / refused | SELF/HYPERLOCAL → `returned_to_seller`, refund on seller confirm or after 24 h; COURIER → RTO chain, refund at `rto_received` |
+| Settlement release fails | retry ×3 with same key and backoff → finance queue; page finance if near the PA hold limit |
+| Worker dies mid-job | message reappears after `vt`; idempotent handlers + checkpoints prevent double effects |
+
+## 30. Notification pipeline
+
+Domain event → `notify` lane → dedupe `(template_key, entity_id, recipient, version)` unique in `notification_log` → consent/category check (transactional vs marketing) → quiet hours (marketing 21:00–09:00 IST [U]) → locale (hi/en) → template registry row (`channel`, `provider_template_id`, `dlt_template_id`, `dlt_header`, `variables[]`, `version`; variables validated against DLT slots) → send primary (WhatsApp for alerts, MSG91 SMS for OTP) → receipts via EF webhooks → fallback to SMS only on `failed` or when none of `delivered`/`read` arrives within T. **Treat `read` as delivered**: WhatsApp sends no `delivered` event when the user reads the message with the chat open, and `delivered` and `failed` can both arrive for one message [V] → cost logged per message.
+
+## 31. Reconciliation (W, daily, singleton)
+
+| Job | Compares | Match key |
+|---|---|---|
+| Gateway | PA settlement report ↔ payment attempts ↔ ledger | payment id, amount |
+| Splits | PA vendor report ↔ payouts | transfer/split id |
+| Hyperlocal | partner invoice ↔ bookings | booking id, fare ± tolerance |
+| Courier COD (All-India) | remittance file ↔ delivered COD shipments | AWB, amount |
+| Seller COD | SELF COD deliveries ↔ seller receivables | shipment id |
+| Deposits | deposit bank statement ↔ deposit movements | UTR |
+| Stock | stock ↔ Σ stock movements | SKU, location |
+| Ledger | account balances ↔ Σ lines | account |
+
+Each run writes `recon_run` + `recon_break` (type, severity, amount, suggested fix, owner); breaks open finance tickets. Fixes are always posted adjustments with maker-checker.
+
+## 32. AI listing pipeline
+
+1. Seller uploads 3 photos + Hindi voice note (panel or WhatsApp) to private Storage → `ai_job` row → `ai` lane.
+2. W: strip EXIF/GPS → background removal (self-hosted BiRefNet) → STT (Sarvam) → **PII redaction** (Presidio + recognisers for phone, Aadhaar, PAN, UPI) → LLM via **LiteLLM** (per-key budgets, budget fallbacks to cheaper models, Presidio guardrail [V]) with structured JSON output (title hi/en, category, attributes, description, HSN suggestion + confidence).
+3. Validate: schema, banned claims ("handloom", "GI" without certificate), HSN against the master.
+4. Draft listing `ai_draft`; seller approves in one tap or "हाँ"; HSN needs explicit confirmation; photos labelled "enhanced".
+5. Store prompt version, model, tokens, cost per job; traces in Langfuse; Promptfoo golden Hinglish set in CI.
+
+## 33. Self-delivered COD and deposits (PRD 5.10)
+
+On SELF COD `delivered`: ledger D `seller_receivable` / C commission, GST on fees, TCS, TDS. `parties.seller.cod_status` transitions via its machine: limit check in the COD gate uses **live** receivable + open SELF COD exposure vs (deposit + pending prepaid payouts, capped). Weekly settlement nets receivable from payable in one entry. CRON ageing: any receivable > 7 days → `cod_paused`; > N days → forfeit proposal (maker-checker) against `seller_deposit_liability`.
+
+---
+
+# PART D — QUALITY
+
+## 34. Repository and module code layout
+
+Per PRD Appendix A.3, plus: `packages/shared/fee-engine`, `packages/shared/api` (RPC wrappers), `packages/adapters` (provider adapter library), `packages/db-types` (generated). Worker organised by module (`apps/worker/src/<module>/{consumers,jobs,adapters}`) mirroring DB schemas; dependency-cruiser enforces imports through `index.ts`.
+
+## 35. Definition of done for any task
+
+- [ ] Design Rules D1–D18 respected (or written exception)
+- [ ] Migration in `supabase/migrations/`, types regenerated, RLS policies + pgTAP tests
+- [ ] Money paths: idempotency key, ledger entry balanced, property tests
+- [ ] New events documented (name, version, payload) and consumers idempotent
+- [ ] Metrics/traces for the new path; alert if it is user- or money-critical
+- [ ] Kill switch if it can hurt the platform under load
+- [ ] Hindi and English strings; mobile-first UI; performance budget passes
+- [ ] This document and PRD updated if a rule or flow changed
+
+## 36. Testing strategy
+
+| Layer | Tool | Must cover |
+|---|---|---|
+| DB functions & RLS | pgTAP (Supabase local) | every RPC; cross-seller isolation; direct writes to protected tables fail; illegal transitions rejected |
+| Money invariants | fast-check property tests vs real Postgres (Testcontainers) | every entry nets to zero; fee engine SQL = TS to the paisa; netting + reversal returns to zero; concurrent reserves never below 0 |
+| Unit | Vitest | adapters' status mapping, validation, pure helpers |
+| Provider contracts | sandboxes (Cashfree, Razorpay, Porter UAT) + recorded fixtures | signature verification on raw bodies; duplicate and out-of-order replay gives identical final state |
+| E2E | Playwright | checkout per payment method and delivery mode, return, delivery-mode offline sync, admin maker-checker |
+| Load | k6 | 10× spike on checkout/search, webhook burst |
+| Chaos | staging drills | PA down, Porter down (fails over), WhatsApp down (SMS), worker killed mid-settlement (no double pay) |
+| Reconciliation | seeded mismatches | expected `recon_break` rows |
+| AI | Promptfoo + native-speaker golden set | Hinglish quality, banned claims, PII never reaches the model |
+
+CI gates: typecheck, lint, dependency-cruiser, pgTAP, unit, property tests, bundle budgets, Semgrep/Trivy/gitleaks; migrations applied to a fresh DB.
+
+## 37. Runbooks required at launch
+
+Gateway outage · OTP/SMS outage · WhatsApp outage · hyperlocal provider outage · courier outage · price/stock bug (kill switch + reversal) · data breach (DPDP 72 h, CERT-In 6 h) · DB failover/restore · sale-day control room · DLQ growth · recon break above threshold.
+
+---
+
+# PART E — OPEN ITEMS
+
+## 38. To verify before build
+
+1. ~~Native `uuidv7()`~~ — closed: Supabase default is Postgres 17, so UUIDv7 is generated in the app.
+2. Read replicas in ap-south-1 (need the exact region chosen at project creation; Mumbai support not listed) and a **timed PITR restore** (a restore is an outage of unpublished length; no SLA below Enterprise, no documented failover) — the platform gate G1–G5 in `ARCHITECTURE.md` §5.1 must pass, or move to RDS/Aurora Multi-AZ. Also raise the Supabase SMS limit (default 30/hour per project).
+3. pgvector ≥ 0.8 (iterative scan), PostGIS, pg_partman, pgmq, btree_gist on the Supabase project.
+4. Next.js 16 pinned version: `cacheHandlers` for multi-instance hosting, `generateSitemaps` index, next-intl root params.
+5. Cashfree real hold maximum, split behaviour on COD orders, idempotency on split/settle/refund calls (none documented), and API version pinning; Razorpay Route `on_hold_until` exists but Route access was withdrawn from 1 Jan 2026 for accounts without proofs, so it is not a safe fallback until confirmed in writing.
+6. Porter webhook authentication and payload; Shadowfax API details; WhatsApp receipt timing for fallback threshold.
+7. Valkey parity with Redis for Lua lock scripts.
+8. Ledger presentation of seller output GST, TDS base, deposit accounting — CA.
+
+## 39. Decisions recorded here
+
+| Decision | Choice | Why |
+|---|---|---|
+| Outbox transport | outbox table + relay → pgmq | portable truth + Supabase-native transport |
+| Saga style | orchestrated by worker | one place for state and compensations |
+| Search at launch | Postgres hybrid + RRF | no extra system; derived index allows a later swap |
+| Cache truth boundary | caches/replicas display-only | prevents oversell and double refunds |
+| Hot platform ledger accounts | on-demand / sharded balances | avoids row contention |
+| Panels optimistic updates | non-money only | money waits for the server |
+| PII encryption | app-level envelope (KMS), not pgsodium | pgsodium pending deprecation |
+| Storefront hosting | ECS Fargate (Mumbai) + CloudFront + Valkey `cacheHandlers`; Vercel `bom1` as fallback; 2-week PoC first | full India control and fits the worker stack; OpenNext not ready [V] |
+| Database platform | Supabase only if gates G1–G5 pass, else RDS/Aurora Multi-AZ | no SLA or documented failover below Supabase Enterprise [V] |
+
+## 40. Sources
+
+Supabase: [connecting](https://supabase.com/docs/guides/database/connecting-to-postgres) · [compute and disk](https://supabase.com/docs/guides/platform/compute-and-disk) · [regions](https://supabase.com/docs/guides/platform/regions) · [backups/PITR](https://supabase.com/docs/guides/platform/backups) · [read replicas](https://supabase.com/docs/guides/platform/read-replicas) · [RLS](https://supabase.com/docs/guides/database/postgres/row-level-security) · [RLS performance](https://supabase.com/docs/guides/database/postgres/row-level-security-performance) · [access-token hook](https://supabase.com/docs/guides/auth/auth-hooks/custom-access-token-hook) · [pgmq](https://supabase.com/docs/guides/queues/pgmq) · [cron](https://supabase.com/docs/guides/cron) · [Edge Function limits](https://supabase.com/docs/guides/functions/limits) · [pg_partman](https://supabase.com/docs/guides/database/extensions/pg_partman) · [HNSW](https://supabase.com/docs/guides/ai/vector-indexes/hnsw-indexes) · [hybrid search](https://supabase.com/docs/guides/ai/hybrid-search) · [timeouts](https://supabase.com/docs/guides/database/postgres/timeouts) · [pgsodium](https://supabase.com/docs/guides/database/extensions/pgsodium) · [Vault](https://supabase.com/docs/guides/database/vault) · [SSR Next.js](https://supabase.com/docs/guides/auth/server-side/nextjs) · [type generation](https://supabase.com/docs/guides/api/rest/generating-types) · [pgmq DLQ pattern](https://dev.to/mwiginton/supabase-queues-in-production-dead-letter-queues-retries-and-poison-messages-with-pgmq-28dp)
+
+Ledger and correctness: [Square Books](https://developer.squareup.com/blog/books-an-immutable-double-entry-accounting-database-service/) · [Stripe Ledger](https://stripe.com/blog/ledger-stripe-system-for-tracking-and-validating-money-movement) · [Modern Treasury immutability](https://www.moderntreasury.com/journal/enforcing-immutability-in-your-double-entry-ledger) · [TigerBeetle two-phase](https://docs.tigerbeetle.com/coding/two-phase-transfers/) · [pgledger](https://github.com/pgr0ss/pgledger) · [Stripe idempotency](https://docs.stripe.com/api/idempotent_requests) · [Brandur idempotency keys](https://brandur.org/idempotency-keys) · [outbox (Encore)](https://encore.dev/articles/transactional-outbox-pattern) · [saga (Microsoft)](https://learn.microsoft.com/azure/architecture/reference-architectures/saga/saga) · [saga (AWS)](https://docs.aws.amazon.com/prescriptive-guidance/latest/cloud-design-patterns/saga.html) · [state transitions (thoughtbot)](https://thoughtbot.com/blog/inserting-state-transitions-in-postgres) · [Shopify inventory reservations](https://shopify.engineering/scaling-inventory-reservations) · [invoice numbers vs sequences (Cybertec)](https://www.cybertec-postgresql.com/en/postgresql-sequences-vs-invoice-numbers/) · [temporal constraints](https://betterstack.com/community/guides/databases/postgres-temporal-constraints/) · [largest remainder](https://blog.devgenius.io/the-missing-penny-problem-and-the-1792-voting-rule-that-fixes-it-e1e2fa443c50)
+
+Architecture and resilience: [modular monolith data boundaries](https://milanjovanovic.tech/blog/how-to-keep-your-data-boundaries-intact-in-a-modular-monolith) · [dependency-cruiser boundaries](https://kindatechnical.com/software-architecture/enforcing-module-boundaries-with-archunit-spring-modulith-and-dependency-cruiser.html) · [strangler fig (AWS)](https://docs.aws.amazon.com/prescriptive-guidance/latest/cloud-design-patterns/strangler-fig.html) · [timeouts, retries, jitter (AWS)](https://aws.amazon.com/builders-library/timeouts-retries-and-backoff-with-jitter) · [graceful degradation](https://newrelic.com/blog/best-practices/design-software-for-graceful-degradation) · [Cloudflare Waiting Room](https://www.cloudflare.com/waiting-room) · [cache stampede](https://redis.antirez.com/fundamental/cache-stampede-prevention.html) · [OWASP webhooks](https://cheatsheetseries.owasp.org/cheatsheets/Webhook_Security_Cheat_Sheet.html) · [Standard Webhooks](https://github.com/standard-webhooks/standard-webhooks) · [SRE alerting on SLOs](https://sre.google/workbook/alerting-on-slos/) · [Flipkart Hinglish queries](https://arxiv.org/abs/2208.03713)
+
+Frontend: [Cache Components](https://nextjs.org/docs/app/getting-started/cache-components) · [cacheTag](https://nextjs.org/docs/app/api-reference/functions/cacheTag) · [use cache: private](https://nextjs.org/docs/app/api-reference/directives/use-cache-private) · [generateSitemaps](https://nextjs.org/docs/app/api-reference/functions/generate-sitemaps) · [Next.js OpenTelemetry](https://nextjs.org/docs/app/guides/open-telemetry) · [Trendyol INP](https://web.dev/case-studies/trendyol-inp) · [scheduler.yield](https://developer.chrome.com/blog/use-scheduler-yield) · [Background Sync support](https://caniuse.com/background-sync) · [vite-plugin-pwa injectManifest](https://vite-pwa-org.netlify.app/workbox/inject-manifest) · [product variants structured data](https://developers.google.com/search/docs/appearance/structured-data/product-variants) · [next-intl root params](https://next-intl.dev/blog/nextjs-root-params) · [TanStack optimistic updates](https://github.com/tanstack/query/blob/main/docs/framework/react/guides/optimistic-updates.md)
+
+Integrations: [Cashfree webhook signatures](https://www.cashfree.com/docs/payments/online/webhooks/signature-verification) · [Cashfree on-demand settlement](https://cashfree.com/docs/payments/split/settlements/on-demand) · [Cashfree refunds](https://www.cashfree.com/docs/api-reference/payments/latest/refunds) · [Razorpay settlement hold](https://razorpay.com/docs/api/payments/route/modify-settlement-hold.md) · [Porter API](https://porter.in/api-integrations) · [LiteLLM budgets](https://docs.litellm.ai/docs/proxy/key_budgets) · [LiteLLM budget fallbacks](https://docs.litellm.ai/docs/proxy/budget_fallbacks) · [LiteLLM PII masking](https://docs.litellm.ai/docs/proxy/guardrails/pii_masking_v2)

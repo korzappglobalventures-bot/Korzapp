@@ -4,7 +4,7 @@
 **Changes in v2:** local-seller model (shopkeepers and makers, open to all sellers); four delivery modes at launch (seller self-delivery, hyperlocal partner, courier, store pickup); no own rider fleet in any phase; customer pays delivery; security deposit for seller-collected COD; three stock types with a 21-day made-to-order cap; seller GST segments. Detail and sources: `04-local-maker-model-analysis.md`.
 **Audience:** The client (founders), the engineering and design team, and future hires or investors.
 **Legal entity:** `[TBD — confirm with client]` (company name, CIN, GSTIN). "Korza" is the working product name.
-**Related documents (same folder):** `01-platform-requirements-baseline.md` (detailed rules, corrected state machines, legal register), `02-tech-research.md` (vendors, costs, approvals, verification backlog), `04-local-maker-model-analysis.md` (seller model, delivery modes, money flows, strategy). Where this PRD summarises, those documents hold the detail. Where v2 of this PRD and the baseline disagree on delivery (riders, hubs), this PRD wins.
+**Related documents (same folder):** `01-platform-requirements-baseline.md` (detailed rules, corrected state machines, legal register), `02-tech-research.md` (vendors, costs, approvals, verification backlog), `04-local-maker-model-analysis.md` (seller model, delivery modes, money flows, strategy), **`05-system-design.md` (binding high-level and low-level system design; see Section 13)**. Where this PRD summarises, those documents hold the detail. Where v2 of this PRD and the baseline disagree on delivery (riders, hubs), this PRD wins.
 
 **Markers used in this document**
 
@@ -334,7 +334,7 @@ Shared: `pending_payment → confirmed → seller_accepted → [in_production �
 | PICKUP | `ready_for_pickup → picked_up_by_customer` |
 | COURIER | `ready_to_ship → picked_up → in_transit → out_for_delivery → delivered` |
 
-Branches: `payment_failed`; `cancelled` (before handover, including auto-cancel at the seller cut-off); `capacity_rejected` (made-to-order); `partner_unavailable → partner_booked (fallback) | mode_changed`; `delivery_failed → out_for_delivery | returned_to_seller` (SELF, HYPERLOCAL) or `rto_initiated → rto_in_transit → rto_received → rto_delivered` (COURIER); `pickup_expired → cancelled`; `lost_in_transit`; `damaged_in_transit`; `delivered_disputed`.
+Branches: `payment_failed`; `cancelled` (before handover, including auto-cancel at the seller cut-off); `capacity_rejected` (made-to-order); `partner_unavailable → partner_booked (fallback) | mode_changed`; `delivery_failed → out_for_delivery | returned_to_seller` (SELF, HYPERLOCAL) or `rto_initiated → rto_in_transit → rto_received → rto_delivered` (COURIER); `pickup_expired → cancelled`; `lost_in_transit`; `damaged_in_transit`; `delivered_disputed`; `settlement_eligible` (set by the scheduler after the return window closes with no open claim; feeds the weekly settlement run). Order-level states are derived from shipment states `[TBD — define in 05 §19]`.
 
 **Return:** `return_requested → pickup_scheduled (seller | partner) or dropoff_pending (shop) → return_picked_up → qc_passed → refunded`. Branches: `pickup_rejected`, `qc_failed_claim`, `return_cancelled`, `not_returnable` (custom or perishable, change-of-mind reason). Exchange (Wave 1) adds a linked forward shipment.
 
@@ -668,7 +668,7 @@ Durations are estimates to validate in sprint planning `[TBD — confirm with cl
 
 | Phase | Window (estimate) | Scope | Exit gate |
 |---|---|---|---|
-| **Phase 0: setup, approvals and demand validation** | Weeks 0 to 4, in parallel with build | Company, GST, DLT, Meta verification, PA onboarding and written answers, KYC/GSP contracts, **Porter and Shadowfax contracts**, trademark, unit-economics model per delivery mode, legal decisions (Section 11); **waitlist and pre-launch social campaign; choose 3-4 hero categories; seller-success team hired or contracted** | All long-lead approvals submitted; hero categories chosen |
+| **Phase 0: setup, approvals and demand validation** | Weeks 0 to 4. Approvals and demand validation run in parallel with build; **engineering starts at W2, after the platform gates G1-G5 and the hosting proof of concept are decided** (ARCHITECTURE.md §5, PHASES.md) | Company, GST, DLT, Meta verification, PA onboarding and written answers, KYC/GSP contracts, **Porter and Shadowfax contracts**, trademark, unit-economics model per delivery mode, legal decisions (Section 11); **waitlist and pre-launch social campaign; choose 3-4 hero categories; seller-success team hired or contracted** | All long-lead approvals submitted; hero categories chosen |
 | **Pre-launch seller cohort** | Last 6-8 weeks of build | Field onboarding of 50-100 hand-picked sellers in clusters; first listings; seller training on delivery mode | ≥ 50 live sellers with ≥ 5 listings each `[TBD]` |
 | **Launch (MVP), one city** | About 22 to 26 weeks of build | Everything marked Launch in Section 4: storefront, seller panel with delivery mode, admin, SELF + HYPERLOCAL + PICKUP, deposits and COD receivables, Launch-wave categories | Launch checklist (10.1) complete |
 | **Wave 1** | Launch to month 3 | Wallet, rewards, Q&A, natural-language search, AI review summary, Hindi assistant, exchange, more seller WhatsApp actions, seller analytics, fraud models, customer native apps, packaging kits; **packaged food category (FSSAI)** | Refunds within 24 h ≥ 98%; payouts match to the paisa; first-sale rate on target |
@@ -752,6 +752,31 @@ Known product risks: demand (sellers without buyers); fake "delivered" marks by 
 
 ---
 
+## 13. System Design (binding for every task)
+
+The full high-level design (HLD) and low-level design (LLD) live in **`05-system-design.md`**. They are binding: every feature, fix and task must follow them, and a PR that changes a rule or a flow updates that document in the same PR. This PRD wins on product scope and business rules; `05-system-design.md` wins on architecture, data design, flows and engineering conventions.
+
+**HLD summary**
+
+| Area | Decision |
+|---|---|
+| Shape | Modular monolith: one Supabase Postgres (Mumbai, PITR), one schema per module (Section 3 of 05), only `api` views/RPCs exposed; boundaries enforced by DB roles and dependency-cruiser |
+| Compute placement | Reads via RLS views; every money/stock/status change in a `security definer` RPC; webhooks and short provider calls in Edge Functions; outbound, long and scheduled work in the Node worker on ECS Fargate; pg_cron only as a trigger |
+| Async | Transactional outbox table → relay → pgmq lanes (payments, orders, delivery, notify, index, ai, settlement, recon) → idempotent consumers with inbox table; DLQ on `read_ct`; at-least-once |
+| Reads | CQRS-lite: denormalised storefront and search documents and seller rollups fed by the outbox; read replica for admin/BI; caches and replicas never decide money, stock or status |
+| Caching | Cloudflare CDN → Next.js Cache Components with tag invalidation from outbox events → Valkey (rate limits, quotes, locks) → Postgres truth |
+| Search | Postgres hybrid (FTS + trigram + pgvector BGE-M3) fused with RRF, Hinglish normalisation; Typesense/Meilisearch only on measured triggers |
+| Frontend | Next.js 16 static shells with streamed dynamic parts (per-route table in 05 §8); JS budgets; offline-first seller delivery mode with an IndexedDB outbox |
+| Integrations | One adapter library (timeouts, jittered retries, retry budget, idempotency keys, breakers with real fallbacks); webhook verify → persist → 200 → process; daily reconciliation |
+| Spikes | Waiting Room → token buckets → checkout concurrency cap → hot-SKU gate; bulkheads and a fixed degradation order via kill switches |
+| Reliability | SLOs with multi-burn-rate alerts; OpenTelemetry across all tiers to an India collector; PITR, restore drills, DR copy in Hyderabad |
+
+**LLD summary:** double-entry ledger with deferred balance check and two-phase (pending) entries; idempotency-key table with request hash and stored response; transition tables + one transition RPC per state machine with version checks; orchestrated sagas with deadlines; conditional-update stock reservation with CHECK constraint and capacity slots; gapless invoice counters per issuer per FY; effective-dated rates with exclusion constraints; paise/bps arithmetic with largest-remainder allocation and one fee engine (SQL) mirrored in TS with parity tests; immutable order-item snapshots; append-only audit log.
+
+**Design Rules D1–D18** (05 §0) and the **Definition of Done** (05 §35) apply to every task.
+
+---
+
 ## Appendix A — Technical Map (for engineers)
 
 ### A.1 Stack
@@ -810,14 +835,15 @@ supabase/
 ### A.5 Core tables (by module)
 
 - **identity:** user_profile, role, permission, user_role, device, staff_membership
-- **parties:** seller (tax_segment, enrolment_number, udyam_number, cod_status), seller_warehouse, seller_document, seller_bank_account, seller_maker_verification, seller_delivery_settings, self_delivery_zone (PostGIS polygon), customer_profile
-- **catalog:** category (wave, required_licences), attribute, product, sku (stock_type, lead_time_days, handling_flags), customisation_field, listing, brand, media, hsn_rate (effective-dated)
+- **parties:** seller (tax_segment, enrolment_number, udyam_number, cod_status), seller_warehouse, seller_document, seller_bank_account, seller_maker_verification, seller_delivery_settings, self_delivery_zone (PostGIS polygon), customer_profile, customer_address
+- **catalog:** category (wave, required_licences), attribute, product, sku (stock_type, lead_time_days, handling_flags), customisation_field, listing, listing_card (denormalised read model), brand, media, hsn_rate (effective-dated)
 - **pricing:** price, price_history, commission_rate (scope: product | category | price band | platform; rate_bps; effective_from, effective_to), commission_rate_request, coupon, coupon_redemption, promotion
 - **inventory:** stock, reservation, stock_movement, capacity_plan, capacity_slot
 - **cart:** cart, cart_item
 - **oms:** order, order_item (customisation values, commission_rate_bps snapshot), shipment (delivery_mode, promise_at, slot), shipment_item, shipment_event, cancellation
-- **payments:** payment_intent, payment_attempt, refund, webhook_event
-- **ledger:** ledger_account, journal_entry, journal_line, settlement_run, payout, hold, seller_reserve, seller_receivable, security_deposit, deposit_movement
+- **payments:** payment_intent, payment_attempt, refund, webhook_event, webhook_event_key
+- **trust:** `[TBD]` table list (guarantee rules, promise breaches, compensations, caps). Not defined yet; DBSCHEMA.md has no DDL for it until the client confirms the guarantee rules (PRD §11)
+- **ledger:** account (was ledger_account), account_balance, journal_entry, journal_key, journal_line, settlement_run, payout, hold, seller_reserve, seller_receivable, security_deposit, deposit_movement, recon_run, recon_break
 - **tax:** invoice, invoice_line, credit_note, tcs_record, tds_record
 - **logistics:** pincode, serviceability, delivery_fee_band, provider_account, provider_quote, provider_booking, delivery_proof (otp_verified, gps point, photo, timestamp), pickup_code, courier_account, awb, tracking_event, ndr_case, cod_remittance
 - **growth:** field_visit, seller_cohort, first_sale_tracker
@@ -825,7 +851,10 @@ supabase/
 - **reviews:** review, question, answer
 - **support:** ticket, message, grievance, sla_timer
 - **compliance:** policy_version, policy_acceptance, consent_record, dark_pattern_audit, ranking_version
-- **platform:** config_value (key, value, effective_from), feature_flag, audit_log, outbox_event, notification_log
+- **platform:** config_value (key, value, effective_from), feature_flag, aggregate_counter, outbox_event, inbox, idempotency_key
+- **audit:** audit_log (partitioned), masked_key
+- **notify:** see DBSCHEMA.md §22 (notification_log lives here, per 05 §3)
+- **search:** see DBSCHEMA.md §22 (query_log)
 
 ### A.6 Core events
 

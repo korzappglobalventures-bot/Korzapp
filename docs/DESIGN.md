@@ -1,0 +1,367 @@
+# Korza — Design System Reference
+
+Companion to `CLAUDE.md` (agent guidance), `03-PRD.md` (product), `ARCHITECTURE.md` (technical), `05-system-design.md` (binding engineering design) and `RULES.md` (always/never rules). This document describes **how the product must look and feel**: tokens, layout, components, iconography, per-surface identity, and the compliance rules the UI has to obey.
+
+**Status: planned design, nothing is built yet.** There is no `src/index.css` or component code to verify against. Every value below is a decision or a proposal. When a part ships, replace the wording "planned" with the real file path and record where the code differs.
+
+**Brand is undecided `[TBD — confirm with client]`** (name, domain, logo, colours). The colour values are **neutral placeholders**. Swapping them for the real brand must be a **token-only change** (Section 1.2), with no component edits.
+
+**Evidence tags:** **[V]** confirmed in an official source (listed in Sources). **[U]** design judgement or standard practice. **[VERIFY]** confirm before it is relied on. **[TBD]** a client decision.
+
+---
+
+## 1. Design Tokens
+
+### 1.1 Architecture: three layers, one stylesheet
+
+Source of truth: `packages/ui/src/styles/globals.css`, shared by every app (storefront, seller, admin, customer web views). Tailwind v4 with `@theme inline`; shadcn/ui `style` and `baseColor` identical in every workspace, `iconLibrary: lucide` [V https://ui.shadcn.com/docs/monorepo].
+
+| Layer | Examples | Rule |
+|---|---|---|
+| **Primitive** (raw scale) | `--k-blue-600`, `--k-space-4` | Never used in components. |
+| **Semantic** (purpose) | `--background`, `--foreground`, `--primary`, `--success`, `--warning`, `--info`, `--destructive` | Flip per theme and surface. **Components use only these.** |
+| **Component** (narrow) | `--price-sale`, `--promise-fast`, `--badge-cod-bg` | Only when one component needs its own token. |
+
+- Semantic variables live in `:root` and `.dark`, then map with `@theme inline { --color-primary: var(--primary); }`, the documented pattern for runtime-themed variables [V https://tailwindcss.com/docs/theme, https://ui.shadcn.com/docs/installation/manual]. Use OKLCH values.
+- Dark variant: `@custom-variant dark (&:where(.dark, .dark *));` [V https://tailwindcss.com/docs/dark-mode].
+- Tailwind v4 uses an **empty `tailwind.config`** in shadcn workspaces, and the shared stylesheet registers other packages with `@source "../../../packages/ui"`; without `@source`, classes silently disappear [V https://tailwindcss.com/docs/detecting-classes-in-source-files].
+- **One colour system only.** **No raw hex, no Tailwind palette colours (`blue-600`, `gray-800`) and no `style={{color}}` in components or pages.** Doctylia ended up with two live colour systems (CSS variables and a hardcoded hex scale) and several status-colour clashes; Korza forbids that from day one. CI lint enforces it [U].
+
+### 1.2 Brand placeholder palette (replace when brand is chosen)
+
+All values `[TBD]`. The point is the **roles**, not the hues.
+
+| Role | Light placeholder (OKLCH) | Used for |
+|---|---|---|
+| `--primary` | `0.45 0.16 265` (deep indigo-blue) | Primary CTA, links, active nav, focus ring |
+| `--background` | `0.985 0.004 90` (warm off-white) | Page canvas; neutral so maker photos stand out |
+| `--foreground` | near-black, ≥ 4.5:1 on background | Body text |
+| `--card`, `--secondary`, `--muted`, `--border` | neutral tints of the background | Surfaces, soft fills, dividers |
+| `--success` | `0.52 0.12 165` (teal-green) | Paid, delivered, verified, refunded |
+| `--warning` | `0.62 0.14 75` (amber) | Pending, near-cap, expiring |
+| `--info` | `0.50 0.13 245` (blue) | Neutral information, in-progress |
+| `--destructive` | `0.52 0.19 30` (vermilion) | Errors, cancel, delete, failed |
+| `--accent` | `[TBD]` | Maker/craft accent if the brand has one |
+
+- **Swap test:** changing `globals.css` palette values alone must re-theme every surface. A contrast script in CI checks every foreground/background pair in both themes [U].
+- **Status colours are tuned to differ in lightness as well as hue**, so success and destructive are distinguishable without hue alone. Okabe-Ito is a colour-blind-safe palette for telling *categories* apart, not for encoding meaning [V https://siegal.bio.nyu.edu/color-palette/]. Run a protanopia/deuteranopia simulator pass on badges and charts `[VERIFY]`.
+- **Status never relies on colour alone** (WCAG 1.4.1): every status is **colour + icon + text label** [U].
+- No `--error` alias next to `--destructive` (Doctylia had both); one name per concept.
+
+### 1.3 Single status mapping
+
+All status chips come from **one mapping table** in `packages/ui` (`statusMap`): `machine → status → {token, icon, label key}`, for order, shipment, return, payout, seller, KYC and COD status. A page may not define its own colours for a status. This removes the Doctylia clash where "completed" was royal in one list and success in another.
+
+| Meaning | Token | Examples |
+|---|---|---|
+| Positive / done | `success` | paid, delivered, refunded, verified, KYC approved |
+| Waiting / needs attention | `warning` | pending, packed awaiting pickup, near cap, draft |
+| Negative | `destructive` | cancelled, failed, rejected, disputed, COD paused |
+| In progress / informational | `info` | in production, out for delivery, in review |
+| Neutral / inactive | `muted` | no-show, closed, expired |
+| Sponsored / paid placement | dedicated `--sponsored` token + the word "Sponsored" | ads (Wave 2) |
+| Test / mock mode | `warning` + flask icon | sandbox payments (internal builds only) |
+
+Text on a chip is at least 12 px with 4.5:1 contrast.
+
+### 1.4 Light and dark per surface
+
+| Surface | Default | Notes |
+|---|---|---|
+| Storefront | **Light only at launch** | Photos and maker colours judge best on neutral light; halves QA surface |
+| Seller panel | **Light**, dark optional | Sunlight and one-handed use |
+| **Delivery mode** | **High-contrast "outdoor" theme** (7:1 for text and controls) | Sunlight on low-end screens; no thin grey text, no gradients, no low-opacity surfaces [U] |
+| Admin | Follows system, user can switch | Long desk sessions |
+
+- Strategy `class`-based. The `dark` class is applied to `<html>` by one `usePanelTheme` hook per panel and **removed on unmount**, so it can never leak onto the storefront (Doctylia relied on this and carried unused `dark:` styles on public pages).
+- Dark values are designed with the light ones, not inverted: desaturated, lighter tonal variants, contrast tested separately [U].
+- Doctylia defaulted both panels to dark. Korza does not: seller and delivery staff work outdoors, so light is the default.
+
+### 1.5 Contrast, targets and focus
+
+| Item | Rule |
+|---|---|
+| Text contrast | 4.5:1 (large text 3:1); UI boundaries and icons 3:1 |
+| Delivery mode | 7:1 for primary text and controls [U] |
+| Touch targets | WCAG 2.2 minimum 24×24 px [V https://www.w3.org/WAI/standards-guidelines/wcag/new-in-22/]; **Korza standard: 44 px storefront, 48 px seller panel, 56 px delivery mode primary actions, 8 px gaps** [U] |
+| Focus | Visible 2 px ring, 3:1 against adjacent colours; **never hidden by sticky bars or sheets** (WCAG 2.2 Focus Not Obscured) → sticky header, buy bar and bottom nav set `scroll-padding` [V same W3C page] |
+| Motion | `prefers-reduced-motion` disables parallax, hover-lift, auto-carousels and entrance animation; essential feedback stays |
+
+### 1.6 Typography
+
+**Primary family: Noto Sans (Latin) + Noto Sans Devanagari**, both variable, same design family, full Devanagari coverage, OFL licence [V https://fontsource.org/fonts/noto-sans-devanagari/about]. Fallback candidates: **Hind** (UI-oriented, Devanagari + Latin, Devanagari sits slightly smaller than Latin caps [V https://fonts.google.com/specimen/Hind/about]) and **Mukta** (tall x-height [V https://fontsource.org/fonts/mukta/cdn]). **Decide in a half-day bake-off on a real 2 GB Android phone** `[VERIFY]`.
+
+| Rule | Value |
+|---|---|
+| Families | One family, two scripts; 2–3 weights (400, 500, 700); no display or second brand font at launch |
+| Loading | `next/font` self-hosted, subsets `latin` + `devanagari`, `display: swap`, `adjustFontFallback` on by default [V https://nextjs.org/docs/app/api-reference/components/font]; confirm the subset split in the build output `[VERIFY]` |
+| Budget | CSS + fonts ≤ 100 KB on first load; preload only the active locale's file, lazy-load the other script; **measure the real woff2 sizes** [U] |
+| Scale (rem) | 12 / 14 / **16 body** / 18 / 20 / 24 / 30 / 36; body never below 16 px on mobile; delivery mode body 18 px minimum |
+| Line height | Latin body 1.5, headings 1.2; **Hindi body ≥ 1.6, headings ≥ 1.3** via an `[lang="hi"]` rule (Devanagari needs vertical room for the headline bar and vowel marks) [U] |
+| Hindi text | Never `uppercase` (no case in Devanagari), never negative letter-spacing |
+| Numbers | `tabular-nums` on prices, totals, tables [V https://tailwindcss.com/docs/font-variant-numeric]; **Western digits (0–9) in Hindi UI too**, because buyers, sellers and riders read prices that way [U] |
+| Money format | `Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR' })` gives lakh/crore grouping [V MDN https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Intl/NumberFormat]; confirm the exact output for `105000` and for `hi-IN` in the target runtimes `[VERIFY]` and add golden tests shared with the money formatters. Store paise, format only at the edge. Symbol `₹` (never "Rs") |
+| Compact forms (1L, 1Cr) | Admin dashboards only, never prices |
+
+### 1.7 Spacing, radius, shadow, z-index
+
+- **Spacing:** 4 px base (4, 8, 12, 16, 24, 32, 48); Tailwind default scale, no custom spacing keys.
+- **Container:** max 1280 on desktop; line length 35–60 characters on mobile, 60–75 on desktop.
+- **Radius:** one `--radius` token, scaled with `calc`, as shadcn does [V]. Cards `rounded-xl`, controls `rounded-md`, pills `rounded-full`.
+- **Shadow:** three elevation levels only; flat on low-end devices; no large blurred shadows on lists.
+- **z-index scale:** 0 content · 10 sticky · 20 dropdown · 40 sheet · 50 modal · 60 toast.
+- **Breakpoints:** 360 (design floor), 480, 768, 1024, 1280. Mobile-first. Use `dvh`, not `100vh`.
+
+### 1.8 Motion
+
+150–300 ms, exits ~60–70% of enters, ease-out entering and ease-in leaving; animate `transform` and `opacity` only. Skeletons (not spinners) for lists and cards after 300 ms with reserved space (explicit size or aspect-ratio) so CLS stays under 0.1; spinners only inside buttons.
+
+**Avoid on 2 GB devices:** `backdrop-filter` blur, large shadows, full-screen gradients, autoplay video, heavy Lottie, carousels with many mounted slides, animating layout properties, more than ~2 animated elements per view, long lists without virtualisation (virtualise past ~50 rows). A **low-data mode** (cookie or `Save-Data`) lowers image quality and disables autoplay and carousels [U].
+
+---
+
+## 2. Layout Conventions
+
+### 2.1 Storefront
+
+- **Product grid:** 2 columns at 360, 3 at 768, 4–5 at 1024+. Cards keep a fixed image aspect ratio.
+- **Product page:** gallery → price block → delivery promise → seller block → details. **Sticky bottom buy bar** on mobile (price + Add to cart + Buy now) with `safe-area-inset-bottom` padding and matching `scroll-padding-bottom`.
+- **Checkout:** one scrolling page with numbered sections (Address → Delivery per shop → Payment → Review). **Full price break-up visible from the first screen**, delivery fee per shop, COD fee, platform fee and taxes; **no pre-ticked add-ons** (PRD 4.1, dark-pattern rules in Section 6). A mixed cart shows one delivery card per shop.
+- Pincode is set early and persists; every listing shows deliverability and promise for it.
+
+### 2.2 Seller panel
+
+Mobile-first, bottom navigation of at most five items (Orders, Catalog, Delivery, Payments, More). One large primary action per screen. Accept/Reject buttons are full width, 56 px high. Desktop adds a sidebar; the same routes and components.
+
+### 2.3 Delivery mode (one-handed, sunlight, low-end Android)
+
+- Primary actions sit in the **bottom third** (thumb zone): 56 px buttons, 12 px gaps.
+- **OTP pad:** custom numeric pad, 4×3 grid, keys ≥ 64 px, 24 px digits, `inputMode="numeric"`, press feedback within 100 ms.
+- **Sync strip** pinned at the top: Online / Offline (changes saved) / "3 pending" / "Sync now". Pending proof events are never hidden; each shows pending / sent / rejected-with-reason.
+- "Arrived", "Delivered", "Failed" are large, distinct states; a confirm step only for irreversible actions.
+- No gradients, no translucency, no thin grey text; icons always paired with a label.
+
+### 2.4 Admin
+
+- **Every list page uses the table + card pattern:** a real `<table>` inside `<Card className="hidden md:block">` plus a parallel `<div className="md:hidden space-y-2">` of cards. **No exceptions** (Doctylia exempted Appointments, Billing, Blog and Support, then drifted).
+- Dense rows (40 px), sticky header, `tabular-nums`, filters stored in the URL.
+- **Keyset pagination UI:** Previous / Next with a page-size selector and an estimate ("Showing 50 of ~12,400"). No page-number jumper and no exact totals on large tables (matches `05-system-design.md` §8.4).
+- Record detail opens in a `Sheet`; short forms in a `Dialog`; destructive or money actions in an `AlertDialog` (Section 3.7).
+
+### 2.5 Side-by-side vs stacking
+
+Text + image pairs on marketing and maker pages stack on small screens unless the pair is a comparison; **choose per component and write it down in the component's story**. Do not copy Doctylia's "never stack" rule: it was only partly applied there and caused regressions. Data tables always follow Section 2.4.
+
+### 2.6 Containers and padding
+
+Panel `main`: `p-4 md:p-6`; headers `h-14 px-4 md:px-6`. Storefront sections `container mx-auto px-4`. Do not wrap flush card chrome in extra page padding.
+
+---
+
+## 3. Component Patterns
+
+Primitives are shadcn/ui in `packages/ui/src/components/ui/*`; product components in `packages/ui/src/components/product/*`. Each has one meaning, one shape and one place. Variants live in the package, not in pages.
+
+### 3.1 Product and marketplace components
+
+| Component | Rule |
+|---|---|
+| **Product card** | Image (fixed ratio, blur/dominant-colour placeholder), 2-line title, price block, delivery-promise chip, Verified Maker mark if earned. One tap target; no hover-only actions. |
+| **Price block** | Selling price large; MRP struck through; **prior price (lowest in the last 30 days) shown whenever a discount is shown**; discount % only if the prior-price rule is satisfied; GST-inclusive label; `tabular-nums`. Never a struck-through price that is not a real MRP or prior price. |
+| **Delivery-promise chip** | Icon + text ("Today 4–7 pm" / "Ready by 14 Dec"); one icon per mode (SELF, HYPERLOCAL, PICKUP, COURIER). **Date or slot only; no confidence % until enough per-lane history exists** (baseline §5). |
+| **COD badge** | Icon + "COD available" / "Prepaid only", reason on tap; neutral colour; COD fee shown up front. |
+| **Seller identity block** | Shop name, city, GSTIN **or Udyam number**, address, email, Verified Maker mark; same prominence as Korza on invoices (Section 6). |
+| **Verified Maker badge** | Shape + label, not colour alone; shown only when verified; "Handmade"/"Made locally" claims require it. |
+| **Stock-type badge** | Ready / One of a kind / Made to order with the "Ready by" date. |
+| **Sponsored label** | The word "Sponsored" on the card and in results; never styled like an organic result or review. |
+| **Maker story card** | Maker face/name, city, short story, craft tags, "How it's made" video; GI/handloom shown only with a verified certificate. |
+
+### 3.2 Status badges
+
+One mapping table (Section 1.3); chips are `bg-{token}/10 text-{token}` plus icon and label at ≥ 12 px. A chip never invents its own colour.
+
+### 3.3 Empty, loading and error states
+
+One shared `EmptyState` (icon, title, one hint line, optional single action). Loading: skeleton after 300 ms; spinner only inside buttons. Errors say what happened and what to do next ("Payment is still processing. Check My Orders in a minute."), never "Something went wrong" alone. **Check for a query error before showing an empty state** (an empty list must never hide a failure).
+
+### 3.4 Toasts
+
+Auto-dismiss 3–5 s, `aria-live="polite"`, never steal focus, undo for reversible actions. Errors on money actions also show a persistent inline message, not a toast alone.
+
+### 3.5 Buttons
+
+| Variant | Use |
+|---|---|
+| `default` | The one primary action per view |
+| `secondary`, `outline`, `ghost` | Supporting actions, filters, toolbars |
+| `destructive` | Confirmed delete/cancel only |
+| `link` | In-text navigation |
+
+Heights follow Section 1.5 targets. Loading shows spinner + label ("Placing order…") and the button is `disabled`; every async action ends in success or a visible error (bounded timeouts in `RULES.md`). No marketing-only button variants in product UI.
+
+### 3.6 Forms
+
+- Visible labels (no placeholder-only), `*` for required, error under the field (`text-xs text-destructive`), validate on blur, focus the first invalid field on submit, an error summary for many errors.
+- **`DigitsInput`** for phone, OTP, pincode, age, integer quantity (`type="text"`, `inputMode="numeric"`, strips `\D` on type, paste and autofill). **`MoneyInput`** holds a **paise integer**, shows ₹ with `en-IN` grouping, single decimal point. **Never `<input type="number">`** (accepts `e`, `+`, `-`).
+- **Address form:** pincode first (triggers serviceability), then locality, house, landmark (encouraged), **pin-drop map with an explicit confirm step**, optional DIGIPIN; an inline address-quality hint ("add a landmark to speed delivery"). The map never auto-submits on move.
+- **Consent controls:** unticked, one purpose per control, plain wording, withdrawal as easy as giving (Section 6).
+
+### 3.7 Dialog, sheet, alert dialog
+
+| Primitive | Use |
+|---|---|
+| `Dialog` | Short forms and confirmations |
+| `Sheet` (bottom on mobile, side on desktop) | Record detail and long editors (order, return, KYC case, listing) |
+| `AlertDialog` | Deletes and money-changing actions; **typed confirmation** for dangerous ones (settlement approve, forfeiture, bulk rate change) |
+
+All Radix-based with focus trap and Escape. Maker-checker actions show who prepared and who is approving.
+
+### 3.8 Maps, uploads, offline
+
+- **Maps:** a static preview until the user taps, then lazy-load the interactive map; always a text address and "Open in Maps".
+- **Photo capture:** `capture="environment"`, on-device compression (WebP, ~1280 px), guided overlays for the four shots, a mandatory scale shot, retry queue with progress, **"Enhanced" label** on AI-cleaned photos.
+- **Offline/sync indicators:** Online / Offline / Syncing N shown as icon + text; each queued proof item shows its own state.
+
+### 3.9 Metric cards and charts
+
+One metric-card pattern per surface, not three: a `Card` with a small tinted icon tile, uppercase 10–12 px label, `font-heading` value and an optional trend; no full-bleed gradient cards in product UI. Charts: Recharts, colours from semantic tokens only, patterns or direct labels in addition to colour, a table alternative for screen readers. One shared donut and one shared line component.
+
+### 3.10 Avatars in lists
+
+Initial-letter avatar `w-9 h-9 rounded-full bg-primary/10 text-primary font-bold`; maker photos where available. One style everywhere.
+
+---
+
+## 4. Iconography
+
+**Library: `lucide-react` only** (matches shadcn `iconLibrary: lucide` [V]). One stroke width (1.5 or 2), sizes from tokens (16 / 20 / 24), no emoji as icons, no mixing filled and outline at one level. Every icon-only button has an `aria-label`. The ui-ux-pro-max skill defaults to Phosphor; **Korza does not adopt that default**.
+
+| Context | Size | Colour |
+|---|---|---|
+| Nav, menu, buttons | 16–20 | `foreground` / `primary` when active |
+| Status chips | 12–16 | status token |
+| Empty states | 32–48 | `muted-foreground` at reduced opacity |
+| Delivery mode | 24 | with a visible label always |
+
+Logo assets: `[TBD brand]`; ship light and dark variants and swap with `dark:hidden` / `hidden dark:block`.
+
+---
+
+## 5. Per-Surface Visual Identity
+
+All surfaces share **one token set and one component library**; they differ only by theme values and density, never by a separate palette.
+
+| Surface | Mood | Default theme | Density |
+|---|---|---|---|
+| **Storefront** | Warm, craft-led, photo-first; calm chrome so products and makers carry the colour | Light | Comfortable |
+| **Seller panel** | Practical, friendly, large targets, Hindi-first copy | Light (dark optional) | Comfortable |
+| **Delivery mode** | Utilitarian, maximum contrast, minimal chrome | High-contrast outdoor | Spacious |
+| **Admin** | Neutral, data-dense, auditable | System | Dense |
+
+- **Storefront:** server-rendered with streamed dynamic parts; photo quality drives the look; maker stories and Verified Maker marks are first-class, not decoration. Language switch in the header on every page.
+- **Seller panel:** WhatsApp-style simplicity for first-time sellers; voice/photo listing assistant is a prominent entry; profit calculator sits beside every price field.
+- **Admin:** table + card pattern everywhere; maker-checker flows are visually explicit; audit trail one click away from any record.
+- **Auth and onboarding:** global light tokens; the panel theme hook must not leave `dark` on `<html>` after sign-out `[VERIFY by test]`.
+
+---
+
+## 6. Compliance-Driven UI Rules (India)
+
+These are UI **MUST / MUST NOT** rules. Research summaries came from law-firm and government summaries, not the gazette text; every item needs a lawyer's confirmation **[VERIFY — lawyer]** before launch. The yearly dark-pattern self-audit and displayed certificate required by the E-Commerce (Amendment) Rules 2026 (notified 9 Sep 2026, in force 1 Jan 2027) [V Khaitan, Chambers, India Briefing] use these rules as the audit checklist.
+
+### 6.1 Dark patterns (CCPA Guidelines 2023, 13 patterns)
+
+| Pattern | UI rule |
+|---|---|
+| False urgency / scarcity | Countdowns and "only N left" only when backed by real server stock or end times; never random or client-generated |
+| Basket sneaking | No pre-added items, insurance, donations or gift wrap; add-ons unticked |
+| Confirm shaming | Neutral decline wording ("No thanks"); no guilt copy |
+| Forced action | No account, app install, marketing consent or extra purchase as a condition of checkout |
+| Subscription trap / SaaS billing | (Later) show renewal date and price before charge; cancel in no more steps than sign-up |
+| Interface interference | Accept and decline buttons have equal visual weight; no hidden or low-contrast close/cancel |
+| Bait and switch | Charge the price shown; if price or stock changes, the cart says what changed |
+| Drip pricing | Full break-up on the first checkout screen; no fee appears on a later step |
+| Disguised advertisement | Paid placements labelled "Sponsored"; never styled as organic results or reviews |
+| Nagging | Cap repeated prompts (notifications, install, rating) and honour dismissal |
+| Trick question | No double negatives or reversed checkbox logic |
+| Rogue malware | Not applicable to web/PWA; never bundle installs with a purchase |
+| Annual audit | Documented pre-launch audit with screenshots, certificate placeholder on the compliance page, re-audit yearly and after any checkout redesign |
+
+### 6.2 Listing and checkout disclosures
+
+- **Seller identity on every listing:** name, address, email, and GSTIN **or** Udyam number; seller named on the invoice at the **same prominence** as Korza [V Rule 6(5)(j) summaries].
+- **Pre-purchase data shown, not hidden behind a tab:** country of origin, best-before/use-before date, return and refund terms, warranty, delivery details, return shipping cost, payment modes; importer details where relevant.
+- **Packaged goods:** MRP inclusive of taxes, net quantity, manufacturer/packer/importer, consumer care (Legal Metrology) `[VERIFY]` for handmade and custom items.
+- **Prior price:** lowest price of the preceding 30 days shown with any discount.
+- **Ranking:** a "How we rank" page lists the main factors in descending order of importance; sponsored results labelled.
+- **No bundled unrelated fees** (loyalty/membership excepted).
+- **Country-of-origin filter:** build at launch (sources conflict on a 1 Jul 2027 date).
+- **Grievance:** officer page, 48-hour acknowledgement, one-month resolution, a copy of the recorded complaint to the complainant.
+- **Custom and perishable items:** non-returnable terms shown **before** payment; "Ready by" date shown for made-to-order.
+
+### 6.3 Privacy (DPDP Act and Rules 2025; main duties ~13 May 2027)
+
+- Standalone notice at collection in plain language, itemised data with a purpose per item, **not buried in Terms**; available in English and Hindi (Eighth Schedule languages).
+- Consent specific, **unticked**, per purpose, separate from order terms; a direct withdrawal link, as easy as giving.
+- Under-18 data needs verifiable guardian consent; no profiling or ad targeting of minors `[VERIFY exemptions]`.
+- Privacy centre: access, export, erasure, account deletion, retention shown per purpose.
+
+### 6.4 Accessibility
+
+Target **WCAG 2.1 AA** (2.2 target-size and focus-not-obscured where cheap): contrast, labels, keyboard use, focus order, screen-reader names, 200% text scaling, Hindi screen-reader checks. The RPwD Act 2016 applies to private service providers but does not name WCAG; GIGW/IS 17802 binding force on private firms is unsettled `[VERIFY]`.
+
+### 6.5 Trust UX
+
+- Maker name, face, city and Verified Maker mark on the shop and listing; badge only when verified.
+- Refund promise in plain words: "refund sent within 24 hours of verified pickup", plus an "expected in your account by" date; no "instant" claim for COD refunds until UPI/bank details are verified.
+- COD: fee shown up front, a short reason for any confirmation step; never block or shame COD.
+- **Delivery code**, not "OTP", with "share only with the person delivering"; not shown until the seller marks "arrived".
+- Address quality score is internal; the customer only sees a helpful hint, never a judgement.
+
+### 6.6 Hindi and Hinglish UX
+
+- Language switch visible in the header on every page, persisted in the account, a cookie and the URL (`/hi/`); never reset by login or checkout.
+- Search accepts Devanagari, Latin and mixed spelling, "Did you mean", brand names never translated.
+- Seller voice input: a large labelled mic button with a visible recording state and a text fallback; AI drafts always need seller approval; HSN needs explicit confirmation.
+- All strings in ICU messages with placeholders; **never concatenate fragments**; numbers and dates formatted at the edge; allow Hindi text expansion (no fixed-width buttons or tabs, wrap instead of truncate, test at Hindi plus 200% scaling).
+- Use logical CSS properties (`ms-`, `ps-`) so a future RTL language stays cheap; RTL is not needed now.
+
+---
+
+## 7. Known Risks / Sharp Edges (planned state)
+
+1. **Brand undecided `[TBD]`:** the palette is a placeholder; keep the swap a token-only change and verify with the contrast script.
+2. **Devanagari details are only partly sourced:** line-heights, woff2 sizes and `next/font` subset behaviour need the real-device bake-off.
+3. **`Intl` output for `hi-IN` and `105000` is unverified;** add golden tests shared with the SQL/TS money formatters.
+4. **Colour-blind safety and sunlight legibility** are design judgement, not tested; run simulator and outdoor device passes.
+5. **48/56 px targets and 7:1 contrast** are Korza choices above the WCAG minimum and cost space on small phones; check dense seller tables.
+6. **Two theme systems drift** (the Doctylia failure): semantic tokens only, one status table, CI lint.
+7. **Tailwind v4 monorepo:** a missing `@source` for `packages/ui` silently drops classes; keep every `components.json` consistent [V].
+8. **Compliance wording** comes from secondary sources; rows marked `[VERIFY]` must be confirmed against the gazette before the audit certificate is published.
+9. **The ui-ux-pro-max skill is app-UI oriented** and defaults to other icon sets and styles; treat it as input, not law.
+10. **AI-enhanced photos** can mislead buyers; "Enhanced" label and raw photo requirement must be visible in the UI.
+
+---
+
+## 8. Quick map for a new contributor
+
+| I need to… | Start here |
+|---|---|
+| Change a brand colour | `packages/ui/src/styles/globals.css` semantic tokens only; run the contrast script |
+| Add a status chip | Add the status to `statusMap` in `packages/ui`; never colour a chip in a page |
+| Add an admin list page | Table + card pattern (Section 2.4) and keyset pagination; copy a finished list page |
+| Add a money or digit field | `MoneyInput` (paise) or `DigitsInput`; never `type="number"` |
+| Add a storefront price | Use the price block; prior price whenever a discount shows |
+| Add a delivery-mode screen | 56 px targets, outdoor theme, sync strip, label on every icon |
+| Add a consent or marketing control | Unticked, one purpose, plain wording, withdrawal link (Section 6.3) |
+| Add an animation | `transform`/`opacity` only, reduced-motion safe, none on low-end critical paths |
+| Add a string | ICU message in `packages/i18n` (en + hi); no concatenation |
+| Check compliance before release | Section 6 plus the audit checklist in `RULES.md` |
+
+When `CLAUDE.md` and this file disagree, **this file and `RULES.md` win** for UI; `05-system-design.md` wins for architecture.
+
+---
+
+## Sources
+
+[Tailwind theme](https://tailwindcss.com/docs/theme) · [dark mode](https://tailwindcss.com/docs/dark-mode) · [class detection / @source](https://tailwindcss.com/docs/detecting-classes-in-source-files) · [font-variant-numeric](https://tailwindcss.com/docs/font-variant-numeric) · [shadcn manual install](https://ui.shadcn.com/docs/installation/manual) · [shadcn monorepo](https://ui.shadcn.com/docs/monorepo) · [WCAG 2.2 what's new](https://www.w3.org/WAI/standards-guidelines/wcag/new-in-22/) · [Okabe-Ito palette](https://siegal.bio.nyu.edu/color-palette/) · [Noto Sans Devanagari](https://fontsource.org/fonts/noto-sans-devanagari/about) · [Hind](https://fonts.google.com/specimen/Hind/about) · [Mukta](https://fontsource.org/fonts/mukta/cdn) · [Next.js font API](https://nextjs.org/docs/app/api-reference/components/font) · [MDN Intl.NumberFormat](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Intl/NumberFormat) · [CLDR Hindi numbers](https://www.unicode.org/cldr/charts/49/verify/numbers/hi_Latn.html) · [Mondaq on CCPA dark patterns](https://www.mondaq.com/india/consumer-trading-unfair-trading/1398262/ccpa-issues-guidelines-for-prevention-and-regulation-of-dark-patterns-2023-effective-30-november-2023) · [JSA dark patterns](https://jsalaw.com/wp-content/uploads/2023/12/JSA-Prism-Consumer-Protection-Guidelines-for-Prevention-and-Regulation-of-Dark-Patterns-20233-Final.pdf) · [Internet Freedom Foundation on the audit certificate](https://internetfreedom.in/a-certificate-is-not-compliance-and-the-e-commerce-amendment-rules-2026-forget-that/) · [Khaitan on the 2026 Amendment](https://www.khaitanco.com/sites/default/files/2026-09/Ergo_E-Commerce%20Amendment%20Rules_18%20September%202026.pdf) · [India Briefing](https://www.india-briefing.com/news/india-ecommerce-amendment-rules-2026-key-changes-47308.html/) · [Chambers](https://chambers.com/articles/india-s-new-e-commerce-rules-what-the-consumer-protection-e-commerce-amendment-rules-2026) · [PIB Legal Metrology](https://pib.gov.in/PressReleasePage.aspx?PRID=1494121) · [PIB DPDP backgrounder](https://pib.gov.in/PressReleasePage.aspx?PRID=2190655) · [Taxmann on DPDP Rule 3](https://www.taxmann.com/post/blog/privacy-notice-dpdp-act-rule-3) · [Deque on RPwD](https://www.deque.com/blog/how-the-rights-of-persons-with-disabilities-act-rpwd-impacts-digital-accessibility-in-india)
