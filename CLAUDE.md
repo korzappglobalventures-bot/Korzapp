@@ -1,6 +1,6 @@
 # Korza — instructions for every task
 
-Korza is a local multi-vendor marketplace for India. All planning documents live in [docs/](docs/). Start with [docs/README.md](docs/README.md) for the index and reading order. Nothing is built yet: the repo holds planning docs only.
+Korza is a local multi-vendor marketplace for India. All planning documents live in [docs/](docs/). Start with [docs/README.md](docs/README.md) for the index and reading order. The repo folders are scaffolded per [docs/STRUCTURE.md](docs/STRUCTURE.md) (apps, packages, supabase, tests, scripts, infra) but contain no code and no installed dependencies yet. Do not install packages or pin versions unless asked (P0-16 in `docs/PHASES.md`).
 
 ## Source of truth (highest wins)
 
@@ -8,7 +8,7 @@ Korza is a local multi-vendor marketplace for India. All planning documents live
 2. `docs/05-system-design.md` — how to build (binding HLD/LLD, Design Rules D1–D18, Definition of Done §35).
 3. `docs/RULES.md` — checkable ALWAYS/NEVER rules and the "done?" checklist.
 4. `docs/DBSCHEMA.md` — exact DDL, RLS, seeds, migration order.
-5. `docs/ARCHITECTURE.md`, `docs/DESIGN.md`, `docs/PHASES.md` — wiring, UI, delivery sequence.
+5. `docs/STRUCTURE.md`, `docs/ARCHITECTURE.md`, `docs/DESIGN.md`, `docs/PHASES.md` — wiring, UI, delivery sequence.
 6. `docs/01`, `02`, `04` — background and detail.
 
 If two documents disagree, the higher one wins and the lower one is fixed in the same change.
@@ -21,6 +21,7 @@ If two documents disagree, the higher one wins and the lower one is fixed in the
 | Edge Functions, money, permissions, caching, personal data | `RULES.md` plus `05` §15–§24 |
 | Tables, RPCs, RLS, migrations | `DBSCHEMA.md` (module section, §4 patterns, §24 checklist, §26 order) |
 | UI | `DESIGN.md` |
+| Where a file goes, folder rules | `docs/STRUCTURE.md` and the `README.md` inside the folder |
 | Planning, scoping, "what next" | `PHASES.md` (entry/exit gates, decision log) |
 | Infrastructure, hosting, vendors | `ARCHITECTURE.md` (gates G1–G5, risks) |
 

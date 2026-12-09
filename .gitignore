@@ -1,0 +1,25 @@
+node_modules/
+.pnpm-store/
+.turbo/
+dist/
+.next/
+out/
+coverage/
+*.tsbuildinfo
+.env
+.env.*
+!.env.example
+.DS_Store
+Thumbs.db
+supabase/.branches/
+supabase/.temp/
+.vercel/
+.idea/
+.vscode/*
+!.vscode/extensions.json
+
+# Local AI-tool state, not project source. NEVER commit (settings.local.json can hold secrets).
+.claude/settings.local.json
+.agents/
+.aider-desk/
+skills-lock.json

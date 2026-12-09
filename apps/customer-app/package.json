@@ -1,0 +1,7 @@
+{
+  "name": "@korza/customer-app",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Expo customer apps (Wave 1)",
+  "type": "module"
+}

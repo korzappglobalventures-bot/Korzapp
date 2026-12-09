@@ -678,7 +678,7 @@ On SELF COD `delivered`: ledger D `seller_receivable` / C commission, GST on fee
 
 ## 34. Repository and module code layout
 
-Per PRD Appendix A.3, plus: `packages/shared/fee-engine`, `packages/shared/api` (RPC wrappers), `packages/adapters` (provider adapter library), `packages/db-types` (generated). Worker organised by module (`apps/worker/src/<module>/{consumers,jobs,adapters}`) mirroring DB schemas; dependency-cruiser enforces imports through `index.ts`.
+Per PRD Appendix A.3, plus: `packages/shared/fee-engine`, `packages/shared/api` (RPC wrappers), `packages/adapters` (provider adapter library), `packages/db-types` (generated). Worker organised by module (`apps/worker/src/<module>/{consumers,jobs,adapters}`) mirroring DB schemas, with shared plumbing in `apps/worker/src/core`; the folder map is `STRUCTURE.md`; dependency-cruiser enforces imports through `index.ts`.
 
 ## 35. Definition of done for any task
 

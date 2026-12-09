@@ -1,0 +1,22 @@
+node_modules
+.pnpm-store
+.turbo
+.next
+dist
+out
+coverage
+*.tsbuildinfo
+pnpm-lock.yaml
+
+# Generated, never hand-edited (docs/RULES.md section 13)
+packages/db-types/src
+
+# Markdown is hand-formatted (tables, checklists); do not let Prettier reflow it.
+*.md
+**/*.md
+
+# Tool/vendor-owned files, not ours to reformat.
+.agents
+.claude
+.husky/_
+.mcp.json

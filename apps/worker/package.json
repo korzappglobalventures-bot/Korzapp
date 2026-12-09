@@ -1,0 +1,24 @@
+{
+  "name": "@korza/worker",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Node + TypeScript worker on ECS Fargate",
+  "type": "module",
+  "dependencies": {
+    "@korza/adapters": "workspace:*",
+    "@korza/shared": "workspace:*",
+    "@opentelemetry/api": "1.10.0",
+    "@opentelemetry/auto-instrumentations-node": "0.84.1",
+    "@opentelemetry/exporter-trace-otlp-http": "0.302.0",
+    "@opentelemetry/sdk-node": "0.302.0",
+    "ioredis": "6.1.1",
+    "pg": "8.23.1",
+    "pino": "10.4.0",
+    "uuid": "14.0.3",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@types/pg": "8.23.1",
+    "tsx": "4.23.15"
+  }
+}

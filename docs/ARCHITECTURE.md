@@ -92,6 +92,8 @@ Full per-route cache table: `05-system-design.md` §8.1.
 
 ### 2.2 Monorepo layout (Turborepo + pnpm)
 
+The folders now exist; the full map, dependency rules and "where does it go" table are in `STRUCTURE.md`.
+
 ```
 apps/        storefront · seller · admin · worker · customer-app (Wave 1)
 packages/    ui · i18n · shared (types, permission map, zod, money/tax helpers, fee-engine, api wrappers)

@@ -1,0 +1,2 @@
+gitleaks protect --staged --redact -v
+pnpm exec lint-staged

@@ -826,7 +826,13 @@ supabase/
   migrations/      schema truth
   functions/       Edge Functions (webhooks, auth hooks, integrations)
   tests/           pgTAP tests for RLS and RPC
+  seed/            seed data (roles, chart of accounts, transitions, config keys)
+tests/             e2e, load, property, chaos, recon, ai (cross-system)
+scripts/           codegen and repo checks
+infra/             deployment definitions [TBD tool]
 ```
+
+Full map and rules: `STRUCTURE.md`. Additional packages: `adapters` (provider library, server only) and `db-types` (generated).
 
 ### A.4 Edge Functions (launch)
 
