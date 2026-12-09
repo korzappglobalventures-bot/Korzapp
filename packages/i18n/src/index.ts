@@ -1,0 +1,37 @@
+// ICU message catalogues, en and hi (docs/05-system-design.md section 8.6). One catalogue shared by
+// next-intl (storefront) and use-intl (seller, admin). Messages are whole sentences with ICU
+// placeholders: NEVER build a sentence by concatenating fragments (docs/RULES.md section 8).
+import enAccount from "../locales/en/account.json";
+import enAuth from "../locales/en/auth.json";
+import enCommon from "../locales/en/common.json";
+import hiAccount from "../locales/hi/account.json";
+import hiAuth from "../locales/hi/auth.json";
+import hiCommon from "../locales/hi/common.json";
+
+export const locales = ["en", "hi"] as const;
+export type Locale = (typeof locales)[number];
+export const defaultLocale: Locale = "en";
+
+export function isLocale(value: unknown): value is Locale {
+  return typeof value === "string" && (locales as readonly string[]).includes(value);
+}
+
+export const catalogues = {
+  en: { common: enCommon, auth: enAuth, account: enAccount },
+  hi: { common: hiCommon, auth: hiAuth, account: hiAccount },
+} as const;
+
+export type Namespace = keyof (typeof catalogues)["en"];
+
+/**
+ * The messages for one locale, limited to the namespaces a page needs so the client bundle only
+ * carries what that route renders.
+ */
+export function getMessages<N extends Namespace>(
+  locale: Locale,
+  namespaces: readonly N[],
+): { [K in N]: (typeof catalogues)["en"][K] } {
+  const out = {} as { [K in N]: (typeof catalogues)["en"][K] };
+  for (const ns of namespaces) out[ns] = catalogues[locale][ns];
+  return out;
+}

@@ -5,6 +5,22 @@ import type { NextConfig } from "next";
 const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
+  // Workspace packages ship TypeScript source (no build step), so Next must compile them.
+  transpilePackages: ["@korza/ui", "@korza/shared", "@korza/i18n"],
+  async rewrites() {
+    // English is unprefixed (/login), Hindi is /hi/login. Both render from the single
+    // app/[locale] segment; this maps the unprefixed URL onto locale "en" so the pages stay
+    // statically prerendered (no cookie or header based locale). The proxy runs BEFORE this.
+    return {
+      beforeFiles: [
+        { source: "/", destination: "/en" },
+        { source: "/login", destination: "/en/login" },
+        { source: "/account", destination: "/en/account" },
+      ],
+      afterFiles: [],
+      fallback: [],
+    };
+  },
 };
 
 export default nextConfig;

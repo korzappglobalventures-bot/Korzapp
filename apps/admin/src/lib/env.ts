@@ -1,0 +1,15 @@
+// Vite inlines import.meta.env.VITE_* at build time, so each variable is read literally (no
+// dynamic lookup). Only public values belong here: the publishable key is safe in the browser,
+// the secret key is never exposed to this app.
+function required(name: string, value: string | undefined): string {
+  if (!value) throw new Error(`Missing environment variable ${name} (see apps/admin/.env.example)`);
+  return value;
+}
+
+export const env = {
+  supabaseUrl: required("VITE_SUPABASE_URL", import.meta.env.VITE_SUPABASE_URL),
+  supabasePublishableKey: required(
+    "VITE_SUPABASE_PUBLISHABLE_KEY",
+    import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY,
+  ),
+};

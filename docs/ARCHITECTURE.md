@@ -151,7 +151,7 @@ Functions in `supabase/functions/<name>/index.ts`; shared Deno code in `_shared/
 
 | Function | Trigger | Role |
 |---|---|---|
-| `auth-send-sms` | Supabase Auth Send SMS hook | DLT SMS via MSG91, WhatsApp OTP fallback; replaces Supabase's built-in SMS. Exact hook config key is **[VERIFY]** against the installed Supabase CLI/project version before wiring live (scaffolded, not yet wired; local dev uses `auth.sms.test_otp` instead) |
+| `auth-send-sms` | Supabase Auth Send SMS hook | DLT SMS via MSG91, WhatsApp OTP fallback; replaces Supabase's built-in SMS. Hook key verified against the CLI 3.5.0 config schema: `auth.hook.send_sms` (`enabled`, `uri`, `secrets`) plus `functions.auth-send-sms.verify_jwt=false` in `supabase/config.jsonc`. **Built and deployed (2026-12-09)** with a sandbox provider (sends nothing) and a dormant MSG91 adapter that waits on DLT approval P0-5; the hosted hook is enabled in the dashboard, not via config. Fixed test OTPs come from Supabase test numbers (Auth skips the hook for them). Setup, env contract and go-live steps: `supabase/functions/auth-send-sms/README.md` |
 | `create-payment-order` | Storefront | Create PA order with split and idempotency key; store `pa_order_id` |
 
 **Not an Edge Function:** the custom-claims hook is implemented as a Postgres function, `identity.custom_access_token_hook(jsonb) returns jsonb`, wired via `auth.hook.custom_access_token` in `supabase/config.jsonc` — Supabase's documented pattern for this specific hook type (no HTTP round trip, works offline). This changes the PRD Appendix A.4 list (`auth-custom-claims` is not a `supabase/functions/*` entry); see `docs/DBSCHEMA.md` migration `0004_identity`.

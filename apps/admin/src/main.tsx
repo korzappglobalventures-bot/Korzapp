@@ -1,6 +1,9 @@
+import { getMessages } from "@korza/i18n";
 import { StrictMode } from "react";
 import ReactDOM from "react-dom/client";
 import { RouterProvider, createRouter } from "@tanstack/react-router";
+import { IntlProvider } from "use-intl";
+import { SessionProvider } from "./features/auth/session";
 import { routeTree } from "./routeTree.gen";
 import "./index.css";
 
@@ -12,11 +15,19 @@ declare module "@tanstack/react-router" {
   }
 }
 
+// Admin is English only (internal staff); the shared catalogues still carry Hindi if that changes.
+const locale = "en";
+const messages = getMessages(locale, ["auth", "account", "common"]);
+
 const rootElement = document.getElementById("root")!;
 if (!rootElement.innerHTML) {
   ReactDOM.createRoot(rootElement).render(
     <StrictMode>
-      <RouterProvider router={router} />
+      <IntlProvider locale={locale} messages={messages}>
+        <SessionProvider>
+          <RouterProvider router={router} />
+        </SessionProvider>
+      </IntlProvider>
     </StrictMode>,
   );
 }

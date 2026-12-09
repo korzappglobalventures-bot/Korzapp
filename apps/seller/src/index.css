@@ -1,2 +1,5 @@
+/* Tokens live in packages/ui (docs/DESIGN.md section 1.1); this file only imports them and
+ * registers the sources Tailwind must scan: this app and the shared UI package. */
 @import "@korza/ui/styles/globals.css";
 @source "../src";
+@source "../../../packages/ui/src";

@@ -583,6 +583,9 @@ importers:
 
   packages/ui:
     dependencies:
+      '@korza/shared':
+        specifier: workspace:*
+        version: link:../shared
       class-variance-authority:
         specifier: 0.7.1
         version: 0.7.1
@@ -602,6 +605,9 @@ importers:
         specifier: 1.4.0
         version: 1.4.0
     devDependencies:
+      '@korza/i18n':
+        specifier: workspace:*
+        version: link:../i18n
       '@storybook/addon-a11y':
         specifier: 11.0.3
         version: 11.0.3(storybook@11.0.3(@types/react@19.3.3)(prettier@3.10.2)(react@19.3.1))

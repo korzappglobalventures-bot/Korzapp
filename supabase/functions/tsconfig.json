@@ -1,0 +1,13 @@
+{
+  // Local typecheck for Edge Functions: `pnpm exec tsc -p supabase/functions`. Functions run on
+  // Deno in production, so code here sticks to web-standard APIs (fetch, WebCrypto) and declares
+  // the few Deno globals it touches in each function's index.ts. Tests run under Vitest in Node.
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "allowImportingTsExtensions": true,
+    "lib": ["ES2023", "DOM"],
+    "types": ["node"]
+  },
+  "include": ["./**/*.ts"]
+}

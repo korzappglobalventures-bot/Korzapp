@@ -2,3 +2,8 @@
  * registers this app's own source files so Tailwind sees classes used here. */
 @import "@korza/ui/styles/globals.css";
 @source "../../src";
+
+/* Fonts: the Devanagari face follows the Latin one so mixed text falls back correctly. */
+html {
+  font-family: var(--font-latin), var(--font-devanagari), system-ui, sans-serif;
+}

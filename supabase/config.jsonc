@@ -346,6 +346,17 @@
         "enabled": true,
         "uri": "pg-functions://postgres/identity/custom_access_token_hook",
       },
+      // Send SMS hook -> Edge Function supabase/functions/auth-send-sms (key verified against the
+      // CLI config schema: auth.hook.send_sms). OFF by default: with it off, Auth never calls the
+      // function and only the fixed `test_otp` numbers above can sign in locally. To exercise the
+      // function locally set enabled=true and put SEND_SMS_HOOK_SECRET (v1,whsec_<base64>) plus
+      // APP_ENV=local in supabase/functions/.env (gitignored). The HOSTED project is configured in
+      // Dashboard > Authentication > Hooks, not here (see supabase/functions/auth-send-sms/README.md).
+      "send_sms": {
+        "enabled": false,
+        "uri": "http://host.docker.internal:54321/functions/v1/auth-send-sms",
+        "secrets": "env(SEND_SMS_HOOK_SECRET)",
+      },
     },
 
     // Multi-factor-authentication is available to Supabase Pro plan [VERIFY — confirm on the hosted
@@ -465,6 +476,15 @@
     // "secrets": {
     //   "secret_key": "env(SECRET_VALUE)"
     // },
+  },
+
+  // Per-function settings. auth-send-sms is called by Supabase Auth (a hook), never by a signed-in
+  // user, so there is no JWT to verify. Its authorization is the Standard Webhooks signature,
+  // checked in code before any work (docs/RULES.md section 6; negative tests in handler.test.ts).
+  "functions": {
+    "auth-send-sms": {
+      "verify_jwt": false,
+    },
   },
 
   "analytics": {

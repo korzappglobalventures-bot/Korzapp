@@ -1,0 +1,59 @@
+// Next.js 16 proxy (formerly middleware). Its ONLY job: refresh the Supabase session cookie and
+// send signed-out visitors away from pages that need a session. The matcher is limited to those
+// paths so catalogue pages never pay for it (docs/05-system-design.md 8.1, docs/RULES.md section 7).
+// Keep it light: no database calls, no heavy work.
+import { createServerClient } from "@supabase/ssr";
+import { NextResponse, type NextRequest } from "next/server";
+import { supabaseEnv } from "./lib/env";
+
+export async function proxy(request: NextRequest) {
+  let response = NextResponse.next({ request });
+  const { url, publishableKey } = supabaseEnv();
+
+  const supabase = createServerClient(url, publishableKey, {
+    cookies: {
+      getAll: () => request.cookies.getAll(),
+      setAll: (cookiesToSet, headers) => {
+        for (const { name, value } of cookiesToSet) request.cookies.set(name, value);
+        response = NextResponse.next({ request });
+        for (const { name, value, options } of cookiesToSet)
+          response.cookies.set(name, value, options);
+        // Cache headers keep a CDN from storing a response that carries a session.
+        for (const [key, value] of Object.entries(headers)) response.headers.set(key, value);
+      },
+    },
+  });
+
+  // getClaims() validates the JWT and refreshes it when it is close to expiry. Nothing may run
+  // between creating the client and this call, or sessions get dropped at random.
+  const { data } = await supabase.auth.getClaims();
+
+  if (!data?.claims) {
+    const { pathname, search } = request.nextUrl;
+    const loginPath = pathname.startsWith("/hi/") ? "/hi/login" : "/login";
+    const redirect = request.nextUrl.clone();
+    redirect.pathname = loginPath;
+    redirect.search = `?next=${encodeURIComponent(pathname + search)}`;
+    const redirectResponse = NextResponse.redirect(redirect);
+    // Carry any cookies the refresh attempt set (for example clearing a dead session).
+    for (const cookie of response.cookies.getAll()) redirectResponse.cookies.set(cookie);
+    return redirectResponse;
+  }
+
+  return response;
+}
+
+export const config = {
+  // Paths that need a session, with and without the Hindi prefix. The proxy runs BEFORE the
+  // locale rewrite in next.config.ts, so it sees the URL the browser asked for.
+  matcher: [
+    "/account/:path*",
+    "/checkout/:path*",
+    "/orders/:path*",
+    "/cart/:path*",
+    "/hi/account/:path*",
+    "/hi/checkout/:path*",
+    "/hi/orders/:path*",
+    "/hi/cart/:path*",
+  ],
+};

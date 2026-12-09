@@ -1,7 +1,21 @@
 // Real route table: docs/ARCHITECTURE.md section 2.1 (dashboard, customers, sellers, catalog, ...).
-// Built out starting at M1 (docs/PHASES.md). This root route just proves routing works.
+// Built out starting at M1 (docs/PHASES.md).
 import { createRootRoute, Outlet } from "@tanstack/react-router";
+import { useTranslations } from "use-intl";
 
-export const Route = createRootRoute({
-  component: () => <Outlet />,
-});
+function Root() {
+  const t = useTranslations("common");
+  return (
+    <>
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-2 focus:top-2 focus:z-50 focus:rounded-md focus:bg-background focus:px-3 focus:py-2 focus:text-foreground focus:ring-2 focus:ring-ring"
+      >
+        {t("skipToContent")}
+      </a>
+      <Outlet />
+    </>
+  );
+}
+
+export const Route = createRootRoute({ component: Root });
