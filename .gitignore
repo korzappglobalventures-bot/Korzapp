@@ -23,3 +23,9 @@ supabase/.temp/
 .agents/
 .aider-desk/
 skills-lock.json
+docs/
+
+# Throwaway DB scripts that read real credentials from .env (migration/test runners). Never commit.
+apps/worker/_*.mjs
+apps/worker/_*.sql
+apps/worker/_*.ts

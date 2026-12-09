@@ -4,6 +4,13 @@
   "private": true,
   "description": "Vite + React seller panel (PWA) with delivery mode",
   "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc -p tsconfig.json --noEmit && vite build",
+    "preview": "vite preview",
+    "lint": "eslint src",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
   "dependencies": {
     "@hookform/resolvers": "7.0.12",
     "@korza/i18n": "workspace:*",

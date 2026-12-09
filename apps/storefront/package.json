@@ -4,6 +4,13 @@
   "private": true,
   "description": "Next.js 16 customer site (Cache Components), PWA",
   "type": "module",
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "eslint src",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
   "dependencies": {
     "@hookform/resolvers": "7.0.12",
     "@korza/i18n": "workspace:*",

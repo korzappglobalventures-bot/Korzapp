@@ -1,0 +1,128 @@
+name: CI
+
+# Gate list per docs/05-system-design.md section 36 and docs/PHASES.md M0:
+# typecheck, lint, dependency-cruiser, pgTAP, unit, property tests, bundle budgets,
+# Semgrep/Trivy/gitleaks, migrations applied to a fresh DB.
+#
+# Status: lint/typecheck/depcruise/secrets-scan run real checks today. The migrations+pgTAP job
+# runs the real migrations in supabase/migrations/ against a fresh local stack. Bundle-budget and
+# E2E jobs are placeholders (continue-on-error) until apps/* have buildable pages (Wave/M1+).
+
+on:
+  push:
+    branches: ["main"]
+  pull_request:
+    types: [opened, synchronize, reopened]
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  PNPM_VERSION: "12.28.0"
+  NODE_VERSION: "24"
+
+jobs:
+  lint-typecheck-depcruise:
+    name: Lint, typecheck, dependency boundaries
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: ${{ env.PNPM_VERSION }}
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: "pnpm"
+
+      - name: Install dependencies (frozen lockfile)
+        run: pnpm install --frozen-lockfile
+
+      - name: Lint
+        run: pnpm run lint
+
+      - name: Typecheck
+        run: pnpm run typecheck
+
+      - name: Dependency-cruiser (module boundaries, docs/STRUCTURE.md)
+        run: pnpm run depcheck
+
+      - name: Prettier check
+        run: pnpm exec prettier --check .
+
+  secrets-and-vuln-scan:
+    name: gitleaks + Trivy
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # gitleaks scans full history
+
+      - name: gitleaks
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Trivy filesystem scan
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          scan-type: fs
+          scan-ref: .
+          severity: CRITICAL,HIGH
+          exit-code: "1"
+
+  # Semgrep's free GitHub Action requires no token for public rulesets; private/custom rules
+  # need SEMGREP_APP_TOKEN, which does not exist yet (secrets vault is [TBD], docs/PHASES.md).
+  semgrep:
+    name: Semgrep
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    container:
+      image: semgrep/semgrep
+    steps:
+      - uses: actions/checkout@v4
+      - run: semgrep ci --config auto
+        continue-on-error: true # soft until a Semgrep App token exists; still reports findings
+
+  migrations-and-pgtap:
+    name: Migrations on a fresh DB + pgTAP
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 3.5.0
+
+      - name: Start local Supabase stack and apply migrations
+        run: supabase start
+
+      - name: Run pgTAP tests (supabase/tests/**)
+        run: supabase test db
+
+      - name: Stop stack
+        if: always()
+        run: supabase stop
+
+  # Placeholders: real once apps/* build real pages and tests/ has content (docs/STRUCTURE.md).
+  bundle-budgets:
+    name: Bundle budgets (size-limit, Lighthouse CI)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - run: echo "No buildable app yet; wired once apps/storefront has pages (docs/PHASES.md M1)."
+    continue-on-error: true
+
+  e2e-and-property-tests:
+    name: Playwright E2E + fast-check property tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - run: echo "No RPCs/UI yet to exercise; wired once the M1 walking skeleton lands."
+    continue-on-error: true

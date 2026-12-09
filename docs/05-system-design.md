@@ -739,6 +739,7 @@ Gateway outage · OTP/SMS outage · WhatsApp outage · hyperlocal provider outag
 | PII encryption | app-level envelope (KMS), not pgsodium | pgsodium pending deprecation |
 | Storefront hosting | ECS Fargate (Mumbai) + CloudFront + Valkey `cacheHandlers`; Vercel `bom1` as fallback; 2-week PoC first | full India control and fits the worker stack; OpenNext not ready [V] |
 | Database platform | Supabase only if gates G1–G5 pass, else RDS/Aurora Multi-AZ | no SLA or documented failover below Supabase Enterprise [V] |
+| Dev Supabase project region | `jdcnfxvvqmokionjwcxn` is `ap-northeast-2` (Seoul), used 2026-12-09 to test migrations since local Docker was unavailable | **Dev/scratch only.** D15 requires India-hosted storage for PII; production must be re-provisioned in `ap-south-1` (Mumbai) before any real user row exists. Decided with the user; tracked as decision log item in `PHASES.md` §15. |
 
 ## 40. Sources
 

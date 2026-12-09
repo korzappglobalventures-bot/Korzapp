@@ -10,6 +10,7 @@ pnpm-lock.yaml
 
 # Generated, never hand-edited (docs/RULES.md section 13)
 packages/db-types/src
+**/routeTree.gen.ts
 
 # Markdown is hand-formatted (tables, checklists); do not let Prettier reflow it.
 *.md

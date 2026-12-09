@@ -1,0 +1,172 @@
+/* Korza design tokens. Source of truth per docs/DESIGN.md section 1.
+ * Three layers: primitive (--k-*, never used in components) -> semantic (--background,
+ * --primary, ...; components use ONLY these) -> component (narrow, e.g. --price-sale).
+ *
+ * BRAND IS UNDECIDED [TBD -- confirm with client]. Every colour value below is a neutral
+ * placeholder (docs/DESIGN.md section 1.2). Swapping the brand must be a token-only change:
+ * never hardcode a hex value or a Tailwind palette colour (blue-600, gray-800) in a component.
+ */
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  /* ---- semantic: light (placeholder palette, docs/DESIGN.md 1.2) ---- */
+  --background: oklch(0.985 0.004 90);
+  --foreground: oklch(0.18 0.01 265);
+  --card: oklch(0.99 0.002 90);
+  --card-foreground: var(--foreground);
+  --secondary: oklch(0.95 0.006 90);
+  --secondary-foreground: var(--foreground);
+  --muted: oklch(0.93 0.006 90);
+  --muted-foreground: oklch(0.45 0.01 265);
+  --border: oklch(0.88 0.006 90);
+  --input: var(--border);
+  --ring: var(--primary);
+
+  --primary: oklch(0.45 0.16 265); /* deep indigo-blue */
+  --primary-foreground: oklch(0.98 0.004 90);
+
+  --success: oklch(0.52 0.12 165); /* teal-green: paid, delivered, verified, refunded */
+  --success-foreground: oklch(0.98 0.004 90);
+  --warning: oklch(0.62 0.14 75); /* amber: pending, near-cap, expiring */
+  --warning-foreground: oklch(0.18 0.01 265);
+  --info: oklch(0.5 0.13 245); /* blue: neutral info, in-progress */
+  --info-foreground: oklch(0.98 0.004 90);
+  --destructive: oklch(0.52 0.19 30); /* vermilion: errors, cancel, delete, failed */
+  --destructive-foreground: oklch(0.98 0.004 90);
+
+  /* accent: brand/craft accent, no value assigned until brand is chosen */
+  --accent: var(--secondary);
+  --accent-foreground: var(--foreground);
+
+  /* component-level: only where one component needs its own token (docs/DESIGN.md 1.1) */
+  --price-sale: var(--destructive);
+  --promise-fast: var(--success);
+  --badge-cod-bg: var(--warning);
+  --sponsored: oklch(0.55 0.1 95); /* dedicated token, paired with the word "Sponsored", Wave 2 */
+
+  --radius: 0.625rem;
+}
+
+.dark {
+  /* Designed alongside the light values, not inverted (docs/DESIGN.md 1.4). Admin-only at
+   * launch -- storefront and seller stay light-only / light-default per the same section. */
+  --background: oklch(0.19 0.01 265);
+  --foreground: oklch(0.96 0.004 90);
+  --card: oklch(0.23 0.012 265);
+  --card-foreground: var(--foreground);
+  --secondary: oklch(0.27 0.012 265);
+  --secondary-foreground: var(--foreground);
+  --muted: oklch(0.27 0.012 265);
+  --muted-foreground: oklch(0.7 0.01 265);
+  --border: oklch(0.32 0.012 265);
+  --input: var(--border);
+  --ring: var(--primary);
+
+  --primary: oklch(0.62 0.14 265);
+  --primary-foreground: oklch(0.15 0.01 265);
+
+  --success: oklch(0.6 0.11 165);
+  --success-foreground: oklch(0.15 0.01 265);
+  --warning: oklch(0.68 0.13 75);
+  --warning-foreground: oklch(0.15 0.01 265);
+  --info: oklch(0.6 0.12 245);
+  --info-foreground: oklch(0.15 0.01 265);
+  --destructive: oklch(0.6 0.17 30);
+  --destructive-foreground: oklch(0.15 0.01 265);
+
+  --accent: var(--secondary);
+  --accent-foreground: var(--foreground);
+
+  --price-sale: var(--destructive);
+  --promise-fast: var(--success);
+  --badge-cod-bg: var(--warning);
+  --sponsored: oklch(0.65 0.09 95);
+}
+
+/* "Outdoor" high-contrast theme for the seller delivery-mode route group (docs/DESIGN.md 1.4,
+ * 1.5): 7:1 contrast, no thin grey text, no gradients, no low-opacity surfaces. Applied via a
+ * `.theme-outdoor` class on the delivery-mode route root, independent of .dark. */
+.theme-outdoor {
+  --background: oklch(1 0 0);
+  --foreground: oklch(0.08 0 0);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.08 0 0);
+  --border: oklch(0.3 0 0);
+  --muted: oklch(0.94 0 0);
+  --muted-foreground: oklch(0.25 0 0);
+  --primary: oklch(0.32 0.18 265);
+  --primary-foreground: oklch(1 0 0);
+  --success: oklch(0.38 0.14 165);
+  --warning: oklch(0.45 0.16 75);
+  --destructive: oklch(0.4 0.2 30);
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-success: var(--success);
+  --color-success-foreground: var(--success-foreground);
+  --color-warning: var(--warning);
+  --color-warning-foreground: var(--warning-foreground);
+  --color-info: var(--info);
+  --color-info-foreground: var(--info-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+
+  --color-price-sale: var(--price-sale);
+  --color-promise-fast: var(--promise-fast);
+  --color-badge-cod-bg: var(--badge-cod-bg);
+  --color-sponsored: var(--sponsored);
+
+  --radius-lg: var(--radius);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-full: 9999px;
+}
+
+/* Registers this package's own class usage with consuming apps' Tailwind build. Each app's
+ * globals.css must ALSO add this @source line pointing at packages/ui, or classes used only
+ * inside packages/ui components silently disappear (docs/DESIGN.md 1.1, section 7 risk #1). */
+@source "../../src";
+
+/* Hindi typography overrides (docs/DESIGN.md 1.6): no uppercase, no negative letter-spacing,
+ * taller line-height for Devanagari's vowel marks. */
+[lang="hi"] {
+  line-height: 1.6;
+}
+[lang="hi"] :is(h1, h2, h3, h4, h5, h6) {
+  line-height: 1.3;
+}
+[lang="hi"] * {
+  text-transform: none !important;
+  letter-spacing: normal !important;
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+  body {
+    @apply bg-background text-foreground;
+  }
+  /* Prices, totals and table numbers: tabular figures, Western digits even in Hindi UI
+   * (docs/DESIGN.md 1.6). Apply this class, never a bare font-variant-numeric utility per-call. */
+  .tabular-figures {
+    font-variant-numeric: tabular-nums;
+  }
+}

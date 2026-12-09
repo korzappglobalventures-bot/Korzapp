@@ -151,9 +151,11 @@ Functions in `supabase/functions/<name>/index.ts`; shared Deno code in `_shared/
 
 | Function | Trigger | Role |
 |---|---|---|
-| `auth-send-sms` | Supabase Auth Send SMS hook | DLT SMS via MSG91, WhatsApp OTP fallback; replaces Supabase's built-in SMS [V] |
-| `auth-custom-claims` | Access-token hook | Adds role keys, `seller_ids`, `admin_perm_version`; execute granted only to `supabase_auth_admin` [V] |
+| `auth-send-sms` | Supabase Auth Send SMS hook | DLT SMS via MSG91, WhatsApp OTP fallback; replaces Supabase's built-in SMS. Exact hook config key is **[VERIFY]** against the installed Supabase CLI/project version before wiring live (scaffolded, not yet wired; local dev uses `auth.sms.test_otp` instead) |
 | `create-payment-order` | Storefront | Create PA order with split and idempotency key; store `pa_order_id` |
+
+**Not an Edge Function:** the custom-claims hook is implemented as a Postgres function, `identity.custom_access_token_hook(jsonb) returns jsonb`, wired via `auth.hook.custom_access_token` in `supabase/config.jsonc` — Supabase's documented pattern for this specific hook type (no HTTP round trip, works offline). This changes the PRD Appendix A.4 list (`auth-custom-claims` is not a `supabase/functions/*` entry); see `docs/DBSCHEMA.md` migration `0004_identity`.
+
 | `pa-webhook` | Payment aggregator | Payments, refunds, vendor settlements, deposit payments |
 | `hyperlocal-webhook` | Porter / Shadowfax | Booking and tracking events → provider adapter queue |
 | `courier-webhook` | Courier aggregator (All-India) | Same pattern |
@@ -302,7 +304,7 @@ Async job on the `ai` lane: strip EXIF/GPS → self-hosted background removal �
 | G2 | A read replica can be created in `ap-south-1` |
 | G3 | OTP/SMS rate limit raised and load-tested for launch volume |
 | G4 | Business accepts no contractual SLA on Pro, or buys Enterprise |
-| G5 | pg_partman, pgmq, pgvector (≥ 0.8), PostGIS, btree_gist, pg_trgm, pgTAP confirmed on the project |
+| G5 | pg_partman, pgmq, pgvector (≥ 0.8), PostGIS, btree_gist, pg_trgm, pgTAP confirmed on the project. **Partly verified 2026-12-09** on the dev project `jdcnfxvvqmokionjwcxn` (Free plan, Seoul): PostgreSQL 17.12 with pg_partman 5.3.1, pgmq 1.5.1, pgvector 0.8.2, PostGIS 3.3.7, btree_gist 1.7, pg_trgm 1.6, pgcrypto 1.3, pg_cron 1.6.4 and pgTAP 1.3.3 all created by migration `0001` and used by `0002`–`0003`. Still open: `ltree` (not created yet), re-checking on the Mumbai production project and plan tier, and the PG17 constraint-trigger-on-partition question (DBSCHEMA C-7). |
 
 **If RDS/Aurora is chosen:** replace Auth (Cognito or self-hosted GoTrue), PostgREST (self-hosted or a thin API layer), Storage (S3), Queues (SQS, or relay on the worker), Edge Functions (Lambda or the worker). RLS, RPCs, ledger and outbox schema carry over unchanged because they are plain Postgres (rule D1). Decision owner: `[TBD]`; record the outcome in `05-system-design.md` §39.
 

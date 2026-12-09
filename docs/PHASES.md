@@ -137,7 +137,7 @@ Run in W0–W2 on a throwaway Supabase project in `ap-south-1`.
 | G2 | Create a read replica in `ap-south-1` | Replica exists in Mumbai | Move to RDS/Aurora or drop replicas from launch and record the risk |
 | G3 | Raise the SMS/OTP limit; load-test at expected launch volume `[TBD]` | Limit raised and held under test | Use an external OTP/SMS path through the worker |
 | G4 | Business decision | Client accepts no SLA on Pro, or buys Enterprise | Move to RDS/Aurora |
-| G5 | Create all extensions: pg_partman, pgmq, pgvector ≥ 0.8, PostGIS, btree_gist, pg_trgm, pgTAP | All present | Move to RDS/Aurora (pgmq is absent on RDS: replace with relay on the worker or SQS) |
+| G5 | Create all extensions: pg_partman, pgmq, pgvector ≥ 0.8, PostGIS, btree_gist, pg_trgm, pgTAP | All present. **Result so far:** all present and working on the Seoul dev project (versions in `ARCHITECTURE.md` §5.1); repeat on the Mumbai project before this gate closes | Move to RDS/Aurora (pgmq is absent on RDS: replace with relay on the worker or SQS) |
 
 **Decision rule.** All five pass → Supabase. Any fail → RDS/Aurora Multi-AZ Mumbai from day one. Because rule D1 keeps the schema plain Postgres, RLS, RPCs, ledger and outbox schema are unchanged either way; only Auth, API exposure, Storage, queues and functions change (`ARCHITECTURE.md` §5.1). Decision owner: tech lead and founder `[TBD]`.
 
@@ -197,7 +197,7 @@ Milestones overlap on purpose (see lanes below). The 22–26 week range is carri
 | Repo and tooling | Turborepo + pnpm monorepo per PRD A.3 layout; TypeScript strict; ESLint; dependency-cruiser boundaries (apps never import another module's schema) |
 | Environments | `local` (Supabase CLI/Docker, Valkey, worker), `preview` per PR, `staging` (production-like, sized for G1 and load tests), `prod`; secrets in a vault, no secrets in repo (gitleaks) |
 | CI/CD | typecheck, lint, dependency-cruiser, pgTAP, unit, property tests, bundle budgets, Semgrep/Trivy/gitleaks, migrations applied to a fresh DB (`05` §36 CI gates); migrations with `lock_timeout` 5 s |
-| Observability | OpenTelemetry traces, structured logs with correlation id, metrics and dashboards, alerting and on-call rota; error tracking; uptime probes; 180-day India log retention plan (CERT-In) |
+| Observability | OpenTelemetry traces, structured logs with correlation id, metrics and dashboards, alerting and on-call rota; error tracking; uptime probes; 180-day India log retention plan (CERT-In). **Known gap (2026-12-09):** the worker is ESM, so OpenTelemetry auto-instrumentation needs the `node --import` loader hook and the SDK started before `pg`/`http` load; today it starts from `index.ts` and will not reliably emit those spans. Fix when the collector is chosen (see `apps/worker/src/core/otel.ts`) |
 | Base schema | Migrations for `platform` (config, feature_flag, audit_log partitioned, outbox_event, idempotency_key, inbox), `identity`, `compliance` seeds; roles and RLS helpers; seed data |
 | Auth | Mobile OTP (5-min life, 3 tries, 30 s resend, 5/h per number), device binding, SMS-pumping defence, admin 2FA. OTP over DLT-approved SMS needs P0-5; until approved use sandbox/test numbers only |
 | Design system | Tokens, statusMap and shared components per `DESIGN.md` |
@@ -550,6 +550,7 @@ Decision meeting at W24. All items must be Yes. Any No needs a dated fix or a de
 | 28 | NCH technical integration | `02` §8 #11 | W22 | Founder |
 | 29 | Pre-launch cohort target (≥ 50 sellers × ≥ 5 listings) and other `[TBD]` KPI numbers | PRD §2.2/§10 | W4 | Client |
 | 30 | Day-40 hold rule vs Cashfree facts | `05` §38 | W6 | Tech lead |
+| 31 | Re-provision the dev Supabase project (`jdcnfxvvqmokionjwcxn`, Seoul `ap-northeast-2`) in `ap-south-1` Mumbai before any real user data exists (D15, DPDP) | `05` §39 | before any non-dev seller/customer signs up | Tech lead |
 
 ---
 

@@ -1,0 +1,29 @@
+// Worker entrypoint. docs/PHASES.md M0 scope only: health endpoint + outbox relay skeleton.
+// Queue consumers, sagas, timers and settlement/recon singletons (docs/ARCHITECTURE.md 3.2) land
+// module by module as their schemas arrive (see apps/worker/src/<module>/{consumers,jobs,adapters}).
+import { startOtel, stopOtel } from "./core/otel.js";
+import { startHealthServer } from "./core/health.js";
+import { startOutboxRelay } from "./platform/jobs/outbox-relay.js";
+import { closePool } from "./core/db.js";
+import { logger } from "./core/logger.js";
+
+// NOTE: static imports are hoisted, so this runs after every import above has loaded. That is fine
+// while no collector exists; see the ESM note in core/otel.ts before relying on auto-instrumentation.
+startOtel();
+
+const server = startHealthServer();
+const stopRelay = startOutboxRelay();
+
+async function shutdown(signal: string) {
+  logger.info({ signal }, "worker shutting down");
+  stopRelay();
+  server.close();
+  await closePool();
+  await stopOtel();
+  process.exit(0);
+}
+
+process.on("SIGTERM", () => void shutdown("SIGTERM"));
+process.on("SIGINT", () => void shutdown("SIGINT"));
+
+logger.info("korza-worker started");

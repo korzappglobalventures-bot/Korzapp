@@ -59,7 +59,7 @@ create extension if not exists pg_cron;                           -- triggers on
 create extension if not exists pgtap with schema extensions;      -- test DB only
 ```
 
-**Availability is platform gate G5** (`ARCHITECTURE.md` §5.1): `pg_partman`, `pgmq`, `pgvector ≥ 0.8`, PostGIS, `btree_gist`, `pg_trgm`, `pgTAP` must be confirmed on the actual project before migration 0001 is frozen. If G1–G5 fail and the platform moves to RDS/Aurora, `pgmq` and `pg_cron` are replaced (outbox table stays the portable truth; transport becomes SQS/worker polling) and no table in this file changes. `unaccent` and `fuzzystrmatch` are deliberately not required.
+**Verified on the hosted dev project (2026-12-09):** every extension above except `ltree` creates and works on Supabase PostgreSQL 17.12 (pg_partman 5.3.1, pgmq 1.5.1, pgvector 0.8.2, PostGIS 3.3.7); migrations `0001`–`0005` are applied there and covered by the pgTAP tests in `supabase/tests/`. **Availability is platform gate G5** (`ARCHITECTURE.md` §5.1): `pg_partman`, `pgmq`, `pgvector ≥ 0.8`, PostGIS, `btree_gist`, `pg_trgm`, `pgTAP` must be confirmed on the actual project before migration 0001 is frozen. If G1–G5 fail and the platform moves to RDS/Aurora, `pgmq` and `pg_cron` are replaced (outbox table stays the portable truth; transport becomes SQS/worker polling) and no table in this file changes. `unaccent` and `fuzzystrmatch` are deliberately not required.
 
 ### 2.2 Schemas
 
@@ -113,7 +113,7 @@ Non-module roles: `authenticated`, `anon` (Supabase), `service_role` (worker/ops
 ### 3.2 Cross-module foreign key rule
 
 1. **Inside a schema:** real FKs, `ON DELETE RESTRICT`.
-2. **Across schemas:** a real FK is allowed only to the **primary key of an aggregate root of the owning module** (`parties.seller(id)`, `oms.order(id)`, `oms.shipment(id)`, `catalog.sku(id)`, `identity.user_profile(id)`). Never `CASCADE`. Never to a partitioned table, never to `config`/`platform`.
+2. **Across schemas:** a real FK is allowed only to the **primary key of an aggregate root of the owning module** (`parties.seller(id)`, `oms.order(id)`, `oms.shipment(id)`, `catalog.sku(id)`, `identity.user_profile(user_id)`). Never `CASCADE`. Never to a partitioned table, never to `config`/`platform`.
 3. **Append-only partitioned or high-volume tables** (`journal_line`, `shipment_event`, `tracking_event`, `outbox_event`, `audit_log`, `webhook_event`) hold the id of the thing they describe as a plain column (`source_type` + `source_id`), **no FK**. Integrity comes from the RPC that writes them.
 4. **Soft references** (`target_type` + `target_id text`) are used by `audit_log`, `ticket`, `consent_record` and `notification_log` because they point at many modules.
 5. A module reads another module's data only through that module's RPC or event. Joining across schemas is allowed **inside the module-owner RPC for reporting reads on the replica only**; it is never done in an RLS policy.
@@ -256,11 +256,16 @@ $$;
 
 create function api.has_permission(p_key text) returns boolean
 language sql stable security definer set search_path = '' as $$
+  -- identity.permission is the role->permission mapping itself (role_id, code), not a separate
+  -- lookup joined through a role_permission table; see section 5.
   select exists (
     select 1 from identity.user_role ur
-      join identity.role_permission rp on rp.role_id = ur.role_id
-      join identity.permission p on p.id = rp.permission_id
-     where ur.user_id = (select auth.uid()) and ur.revoked_at is null and p.key = p_key)
+      join identity.permission p on p.role_id = ur.role_id
+     where ur.user_id = (select auth.uid()) and ur.revoked_at is null and p.code = p_key
+    union
+    select 1 from identity.staff_membership sm
+      join identity.permission p on p.role_id = sm.role_id
+     where sm.user_id = (select auth.uid()) and sm.status = 'active' and p.code = p_key)
 $$;
 ```
 
@@ -321,7 +326,7 @@ Column privileges: `REVOKE UPDATE (status, version) ON <table> FROM authenticate
 
 **Owner RPCs.** `assign_role`, `revoke_role`, `invite_staff`, `accept_staff_invite`, `register_device`, `revoke_device`. Helper (security definer, stable): `api.current_seller_ids()`, `api.has_permission(text)`.
 
-**Tables (6).** `user_profile` → `user_role` ← `role` → `permission` (via `role_permission`, kept inside `permission` as a `role_id` column, see DDL); `device`; `staff_membership` (admin/ops staff and seller-side staff).
+**Tables (6).** `user_profile` → `user_role` ← `role` → `permission` (the role-to-permission mapping itself: `permission(role_id, code)`, no separate `role_permission` join table); `device`; `staff_membership` (admin/ops staff and seller-side staff).
 
 **Cross-module FK rule (applies to every module in this file).** FK constraints exist only **inside one schema**. A reference to another module's row is a plain `uuid` column with a `-- ref: <schema>.<table>` comment and an index; integrity is held by the owning RPC plus a nightly orphan-check job (05 §3 "never shared tables"). The one exception is `user_id`, which references `auth.users(id)` only from `identity.user_profile`. Other modules store `user_id uuid` without FK.
 
@@ -330,6 +335,7 @@ create schema if not exists identity;
 
 create table identity.user_profile (
   user_id       uuid primary key references auth.users(id) on delete restrict,
+  kind          text not null default 'customer' check (kind in ('customer','seller_staff','platform_staff','system')),
   display_name  text,
   phone_e164    text unique check (phone_e164 ~ '^\+[1-9][0-9]{7,14}$'),
   email         text,                       -- PII: encrypted/masked in logs
@@ -350,7 +356,7 @@ create table identity.role (
 
 create table identity.permission (
   role_id uuid not null references identity.role(id) on delete cascade,
-  code    text not null check (code ~ '^[a-z_]+\.[a-z_]+$'),     -- e.g. settlement.approve
+  code    text not null check (code ~ '^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)+$'),     -- dotted, 2+ segments, e.g. settlement.approve, sellers.kyc.review, refunds.approve.l1
   primary key (role_id, code)
 );
 
@@ -2199,7 +2205,7 @@ create table growth.field_visit (
   id uuid primary key,
   seller_id uuid references parties.seller(id),    -- null for a prospect not yet created
   prospect_name text, prospect_phone_enc bytea,    -- app-level envelope encryption (05 §39); PII class P2
-  visited_by uuid not null references identity.user_profile(id),
+  visited_by uuid not null references identity.user_profile(user_id),
   purpose text not null check (purpose in ('prospect','kyc_assist','maker_verification','training','photo_shoot','followup')),
   visited_at timestamptz not null,
   location geography(point, 4326),
@@ -2247,7 +2253,7 @@ create table reviews.review (
   order_item_id uuid not null unique references oms.order_item(id),   -- one review per purchased item
   product_id uuid not null references catalog.product(id),
   seller_id uuid not null references parties.seller(id),
-  customer_id uuid not null references identity.user_profile(id),
+  customer_id uuid not null references identity.user_profile(user_id),
   rating smallint not null check (rating between 1 and 5),
   title text check (char_length(title) <= 120),
   body text check (char_length(body) <= 4000),
@@ -2270,7 +2276,7 @@ create index on reviews.review (status, created_at) where status = 'pending';
 create table reviews.question (
   id uuid primary key,
   product_id uuid not null references catalog.product(id),
-  customer_id uuid not null references identity.user_profile(id),
+  customer_id uuid not null references identity.user_profile(user_id),
   body text not null check (char_length(body) between 5 and 1000),
   status text not null default 'pending' check (status in ('pending','published','rejected','removed')),
   created_at timestamptz not null default now(), version int not null default 0
@@ -2281,7 +2287,7 @@ create index on reviews.question (customer_id);
 create table reviews.answer (
   id uuid primary key,
   question_id uuid not null references reviews.question(id),
-  answered_by uuid not null references identity.user_profile(id),
+  answered_by uuid not null references identity.user_profile(user_id),
   answerer_type text not null check (answerer_type in ('seller','customer','staff')),
   body text not null check (char_length(body) between 2 and 2000),
   status text not null default 'pending' check (status in ('pending','published','rejected','removed')),
@@ -2305,7 +2311,7 @@ PRD: tickets from customers and sellers with SLAs; grievance register with **48-
 create table support.ticket (
   id uuid primary key,
   ticket_no text not null unique,                       -- human code, e.g. 'T-2027-000123' [U format]
-  requester_id uuid not null references identity.user_profile(id),
+  requester_id uuid not null references identity.user_profile(user_id),
   requester_type text not null check (requester_type in ('customer','seller')),
   seller_id uuid references parties.seller(id),
   order_id uuid references oms.order(id), shipment_id uuid references oms.shipment(id),
@@ -2314,7 +2320,7 @@ create table support.ticket (
   status text not null default 'open'
     check (status in ('open','pending_customer','pending_seller','pending_internal','resolved','closed')),
   channel text not null check (channel in ('app','web','whatsapp','phone','email','field')),
-  assigned_to uuid references identity.user_profile(id),
+  assigned_to uuid references identity.user_profile(user_id),
   subject text not null check (char_length(subject) <= 200),
   resolved_at timestamptz, closed_at timestamptz,
   version int not null default 0, created_at timestamptz not null default now()
@@ -2328,7 +2334,7 @@ create index on support.ticket (status, priority, created_at) where status not i
 create table support.message (
   id bigint generated always as identity primary key,
   ticket_id uuid not null references support.ticket(id),
-  author_id uuid references identity.user_profile(id),       -- null = system / bot
+  author_id uuid references identity.user_profile(user_id),       -- null = system / bot
   author_type text not null check (author_type in ('customer','seller','staff','bot','system')),
   body text not null check (char_length(body) <= 8000),
   is_internal boolean not null default false,                -- staff-only note, hidden from requester
@@ -2341,7 +2347,7 @@ create index on support.message (author_id) where author_id is not null;
 create table support.grievance (
   id uuid primary key,
   grievance_no text not null unique,
-  complainant_id uuid references identity.user_profile(id),
+  complainant_id uuid references identity.user_profile(user_id),
   complainant_name text, complainant_contact_enc bytea,      -- for non-registered complainants; PII class P2
   against_type text not null check (against_type in ('seller','platform','delivery','listing','other')),
   seller_id uuid references parties.seller(id), order_id uuid references oms.order(id),
@@ -2355,7 +2361,7 @@ create table support.grievance (
   acknowledge_due_at timestamptz not null,                   -- received_at + 48 h  (set by RPC)
   resolve_due_at timestamptz not null,                       -- received_at + 1 month (set by RPC)
   copy_sent_at timestamptz,                                  -- complainant copy of the recorded complaint
-  resolution text, handled_by uuid references identity.user_profile(id),
+  resolution text, handled_by uuid references identity.user_profile(user_id),
   version int not null default 0
 );
 create index on support.grievance (status, resolve_due_at) where status not in ('resolved','rejected');
@@ -2408,19 +2414,19 @@ create index on compliance.policy_version (policy_key, effective_from desc);
 
 create table compliance.policy_acceptance (
   id bigint generated always as identity primary key,
-  user_id uuid not null references identity.user_profile(id),
+  user_id uuid not null references identity.user_profile(user_id),
   policy_version_id uuid not null references compliance.policy_version(id),
   accepted_at timestamptz not null default now(),
   channel text not null check (channel in ('web','app','panel','assisted','whatsapp')),
   ip_hash bytea, user_agent_hash bytea,         -- hashed, not raw
-  assisted_by uuid references identity.user_profile(id),  -- field staff who recorded it for the seller
+  assisted_by uuid references identity.user_profile(user_id),  -- field staff who recorded it for the seller
   unique (user_id, policy_version_id)
 );
 create index on compliance.policy_acceptance (policy_version_id);
 
 create table compliance.consent_record (            -- the consent LEDGER: one row per change
   id bigint generated always as identity primary key,
-  user_id uuid not null references identity.user_profile(id),
+  user_id uuid not null references identity.user_profile(user_id),
   purpose text not null check (purpose in
     ('marketing_whatsapp','marketing_sms','marketing_email','marketing_push','personalisation',
      'analytics','location','contact_sync','ai_processing')),
@@ -2526,7 +2532,8 @@ create table platform.outbox_event (
   published_at timestamptz, attempts int not null default 0, locked_until timestamptz,
   primary key (id)
 ) partition by range (id);                              -- integer partitioning, see conflict C2
-select partman.create_parent('platform.outbox_event', 'id', 'range', '1000000'); -- interval per partition [U]
+select partman.create_parent(p_parent_table => 'platform.outbox_event', p_control => 'id',
+  p_interval => '1000000', p_type => 'range');   -- ids per partition [U]
 create index on platform.outbox_event (id) where published_at is null;
 create index on platform.outbox_event (aggregate_type, aggregate_id, aggregate_seq);
 
@@ -2534,7 +2541,8 @@ create table platform.inbox (
   consumer text not null, event_id bigint not null, processed_at timestamptz not null default now(),
   primary key (consumer, event_id)
 ) partition by range (event_id);
-select partman.create_parent('platform.inbox', 'event_id', 'range', '1000000');
+select partman.create_parent(p_parent_table => 'platform.inbox', p_control => 'event_id',
+  p_interval => '1000000', p_type => 'range');
 ```
 
 05 §4 says "weekly" partitions for both. A time key is impossible for `inbox` (dedupe must hold across partitions) and breaks the `(aggregate_type, aggregate_id, aggregate_seq)` unique key for `outbox_event`. Integer-range partitioning on `id`/`event_id` keeps the PK inside the key; ordering uniqueness is guaranteed by `aggregate_counter` (row lock). Retention: drop partitions whose max `id` is older than 30 days (pg_partman `retention` on integer needs a boundary job; implemented as a cron job that finds the lowest `id` with `occurred_at >= now() - 30 days`) [U] (conflict C2).
@@ -2552,7 +2560,8 @@ create table audit.audit_log (
   prev_hash bytea, row_hash bytea,                       -- optional hash chain, daily anchor to S3 Object Lock
   primary key (id, at)
 ) partition by range (at);
-select partman.create_parent('audit.audit_log', 'at', 'range', 'monthly');
+select partman.create_parent(p_parent_table => 'audit.audit_log', p_control => 'at',
+  p_interval => '1 month', p_type => 'range');
 create index on audit.audit_log using brin (at);
 create index on audit.audit_log (target_type, target_id, at desc);
 create index on audit.audit_log (actor_id, at desc);
@@ -2565,7 +2574,7 @@ Hash chain (optional, [U] off in Launch): `row_hash = sha256(prev_hash || canoni
 
 ```sql
 create table audit.masked_key (key text primary key);   -- seeded: phone, email, pan, aadhaar, gstin?, account_no, ifsc?, address_line, otp, upi_vpa
-create function audit.mask_pii(j jsonb) returns jsonb language sql immutable set search_path = '' as $$
+create function audit.mask_pii(j jsonb) returns jsonb language sql stable security definer set search_path = '' as $$
   select coalesce(jsonb_object_agg(k, case when exists (select 1 from audit.masked_key m where m.key = k)
                                            then to_jsonb('***'::text) else v end), '{}'::jsonb)
   from jsonb_each(j) as t(k, v)
@@ -2620,7 +2629,7 @@ create table notify.template (
 create index on notify.template (template_key, channel, locale) where status = 'approved';
 
 create table notify.preference (
-  user_id uuid primary key references identity.user_profile(id),
+  user_id uuid primary key references identity.user_profile(user_id),
   locale text not null default 'hi' check (locale in ('hi','en')),
   channel_order text[] not null default '{whatsapp,sms}',
   quiet_hours_start time, quiet_hours_end time,        -- marketing default 21:00–09:00 IST [U]
@@ -2646,7 +2655,8 @@ create table notify.notification_log (
   fallback_of bigint,                                  -- id of the failed primary
   primary key (id, at)
 ) partition by range (at);
-select partman.create_parent('notify.notification_log', 'at', 'range', 'monthly');
+select partman.create_parent(p_parent_table => 'notify.notification_log', p_control => 'at',
+  p_interval => '1 month', p_type => 'range');
 create index on notify.notification_log (user_id, at desc);
 create index on notify.notification_log (provider, provider_message_id);   -- webhook receipts
 create index on notify.notification_log using brin (at);
@@ -2691,7 +2701,8 @@ create table search.query_log (
   result_count int, clicked_product_id uuid, ranking_version_id uuid, latency_ms int, pincode_prefix text,
   primary key (id, at)
 ) partition by range (at);
-select partman.create_parent('search.query_log', 'at', 'range', 'weekly');
+select partman.create_parent(p_parent_table => 'search.query_log', p_control => 'at',
+  p_interval => '1 week', p_type => 'range');
 create index on search.query_log using brin (at);
 ```
 
@@ -2748,8 +2759,15 @@ Seeds are migrations (`NNNN_seed_*.sql`), idempotent (`on conflict do nothing`).
 ### 25.1 System actors
 
 ```sql
--- fixed uuids so audit rows are stable across environments
-insert into identity.user_profile(id, kind, display_name) values
+-- fixed uuids so audit rows are stable across environments. identity.user_profile.user_id has an
+-- FK to auth.users(id), so the matching auth.users row is seeded first (service_role/migrator only).
+insert into auth.users(id, email, email_confirmed_at, created_at, updated_at, aud, role) values
+  ('00000000-0000-7000-8000-000000000001', 'system@korza.internal', now(), now(), now(), 'authenticated', 'authenticated'),
+  ('00000000-0000-7000-8000-000000000002', 'worker@korza.internal', now(), now(), now(), 'authenticated', 'authenticated'),
+  ('00000000-0000-7000-8000-000000000003', 'cron@korza.internal',   now(), now(), now(), 'authenticated', 'authenticated')
+on conflict do nothing;
+
+insert into identity.user_profile(user_id, kind, display_name) values
   ('00000000-0000-7000-8000-000000000001', 'system', 'system'),
   ('00000000-0000-7000-8000-000000000002', 'system', 'worker'),
   ('00000000-0000-7000-8000-000000000003', 'system', 'cron')
@@ -2764,7 +2782,7 @@ on conflict do nothing;
 
 `sellers.kyc.review`, `sellers.suspend`, `listings.moderate`, `orders.view`, `orders.override_status`, `refunds.approve.l1`, `refunds.approve.l2`, `wallet.adjust`, `fees.edit`, `settlement.prepare`, `settlement.approve`, `config.edit`, `grievance.manage`, `fraud.review`, `cms.edit`, `admins.manage`, `audit.view`, `sellers.onboard_assisted`, `sellers.verify_maker`, `delivery.exceptions`, `delivery.mode_override`, `deposits.manage`, `deposits.refund.approve`, `cod.limit.edit`.
 
-Seller-staff modules (PRD 3.6) are separate: dashboard, catalog, inventory, pricing, orders, delivery, returns, payments(view), reports, store settings, staff (owner only), support. Role → permission mapping is [TBD — client] and seeded as a reviewed matrix in `0004_seed_rbac.sql`. Rule enforced in SQL: any key ending `.approve` / `settlement.approve` requires `created_by <> approved_by` on the approved row.
+Seller-staff modules (PRD 3.6) are separate: dashboard, catalog, inventory, pricing, orders, delivery, returns, payments(view), reports, store settings, staff (owner only), support. Role → permission mapping is [TBD — client] and seeded as a draft matrix in `0005_seed_rbac.sql`, marked for review. Rule enforced in SQL: any key ending `.approve` / `settlement.approve` requires `created_by <> approved_by` on the approved row.
 
 ### 25.4 State transition rows (`oms.transition`)
 
@@ -2859,7 +2877,7 @@ Matches the walking-skeleton sequence (checkout → pay → ledger → settle on
 | 0001 | `0001_extensions_schemas_roles` | extensions (§2.1), schemas (§2.2), module owner roles, `api` schema, grants baseline | G5 pass |
 | 0002 | `0002_platform_core` | `idempotency_key`, `aggregate_counter`, `outbox_event`, `inbox` (+partman), `config_value`, `feature_flag`, `audit_log` (+partman), `masked_key`, `mask_pii`, audit trigger fn | 0001 |
 | 0003 | `0003_queues_cron` | pgmq queues + DLQs, cron jobs (sweepers, partman maintenance, `cron.job_run_details` purge) | 0002 |
-| 0004 | `0004_identity` | user_profile, role, permission, role_permission, user_role, device, staff_membership, helper fns (`current_seller_ids`, `has_permission`), access-token hook | 0001 |
+| 0004 | `0004_identity` | user_profile, role, permission (role->code mapping), user_role, device, staff_membership, helper fns (`current_seller_ids`, `has_permission`), access-token hook | 0001 |
 | 0005 | `0005_seed_rbac` | roles, permissions, system actors (§25.1–25.3) | 0004 |
 | 0006 | `0006_parties` | seller, warehouse, documents, bank account, maker verification, delivery settings, zones (PostGIS), customer_profile | 0004 |
 | 0007 | `0007_catalog` | category, attribute, product, sku, customisation_field, listing, brand, media, hsn_rate | 0006 |
@@ -2974,10 +2992,18 @@ Recipient identity in `notification_log`/`notification_dedupe` is a **hash** (`r
 | C-5 | 05 D16 vs §4 | D16 said partition every growing table; §4 partitions only event/log tables. | **Fixed in 05 D16** (event/log/ledger-line tables only; order family revisited at a volume trigger). |
 | C-6 | PRD A.5 | `ledger_account` vs `ledger.account`. | **Fixed in PRD A.5.** |
 | C-7 | PG17 | Constraint-trigger propagation to partitions unverified. | Open [VERIFY] (test in the G5 platform gate). |
+| C-8 | §17–22 (growth/reviews/support/compliance/notify) | Every FK to the identity module wrote `identity.user_profile(id)`, but the PK column in §5 is `user_id`, not `id`. Found while writing migration `0004_identity`. | **Fixed**: all 14 occurrences changed to `identity.user_profile(user_id)`. |
+| C-9 | §4.7 vs §5 | `api.has_permission` joined through a non-existent `identity.role_permission` table; §5's actual model collapses role→permission into `identity.permission(role_id, code)` directly. | **Fixed**: rewritten against the real 2-table model; also checks `staff_membership` so seller/platform staff roles work, not only `user_role`. |
+| C-10 | §5 vs §25.1 | `identity.user_profile` has no `kind` or `id` column (its PK is `user_id`), but the system-actor seed inserted `(id, kind, display_name)`. System actors also need a row in `auth.users` first (the FK target) — not obvious from the seed alone. | **Fixed**: added `kind text` to `identity.user_profile` (customer/seller_staff/platform_staff/system); seed now inserts matching `auth.users` rows before the profile rows. |
+| C-11 | §21.3, 21.4, 22 | `partman.create_parent` was called with the pg_partman 4.x argument order (`type` before `interval`) and 4.x keywords (`'monthly'`, `'weekly'`). pg_partman 5.x is `create_parent(p_parent_table, p_control, p_interval, p_type DEFAULT 'range', …)` and wants a real interval (`'1 month'`). Positional use also breaks across versions, and `interval := …` is a syntax error because `interval` is a reserved type keyword. Found by running migration 0002 on the hosted project. | **Fixed**: all calls use named `p_*` arguments (valid in 4.x and 5.x) and real intervals. §11, §13, §15 were already correct. |
+| C-12 | §5 vs §25.3 | `identity.permission.code` was constrained to `^[a-z_]+\.[a-z_]+$` (exactly one dot, no digits), but the PRD 3.5 keys seeded in §25.3 include `sellers.kyc.review`, `refunds.approve.l1/l2`, `deposits.refund.approve`, `cod.limit.edit` — 5 of 24 keys would be rejected. Found by testing the seed keys against the constraint before running `0005`. | **Fixed**: constraint now allows 2+ dotted segments with digits. |
+| C-13 | §2.1 / migrations | The hosted migrating role is not a superuser. `ALTER … OWNER TO r_*` and pg_partman maintenance on tables a module role owns need the migrating role to be able to `SET ROLE` to that role; PG16+ does not grant this even to a role's creator. | **Fixed in `0001`**: `grant r_* to current_user` after creating each module role. |
+| C-14 | §3.1 / §4.7 vs hosted Supabase | The design has each module role own its `security definer` functions, including the shared `api.*` helpers (`api.current_seller_ids`, `api.has_permission`). `ALTER FUNCTION … OWNER TO r_identity` fails with `permission denied for schema api` (the new owner needs `CREATE` on the schema), and even if allowed the functions call `auth.uid()` while module roles have no `USAGE` on Supabase's `auth` schema, so they would fail at runtime. Found running `0004` on the hosted project. | **Fixed in `0004`**: `api.*` helpers stay owned by the migrating role; module-schema functions (e.g. `identity.custom_access_token_hook`) are still owned by their module role. Revisit in `0023_rls_hardening`. |
+| C-15 | §21.3, §21.5 / migration `0002` | `platform.aggregate_counter` and `audit.masked_key` were created without `enable row level security`, breaking RULES §6 (RLS in the creating migration, even in non-exposed schemas). Separately, `audit.mask_pii` was `SECURITY INVOKER`: once `masked_key` has RLS on, a non-owner caller reads zero keys and gets PII back **unmasked** (fail-open). Caught by the pgTAP suite on its first run (2 of 119 tests failed). | **Fixed**: RLS enabled on both tables and `mask_pii` made `SECURITY DEFINER` (execute still revoked from clients). New generic test `rls/002_every_table_has_rls` fails if any table in any module schema lacks RLS, so future migrations are guarded automatically. |
 
 ### 29.2 Proposed additions not yet in 05 / PRD
 
-`growth.seller_cohort_member`, `platform.aggregate_counter`, `notify.notification_dedupe`, `audit.masked_key`, `identity.role_permission`, `compliance.erasure_request` (user, status, plan, completed_at; append-only, not defined yet), `payments.webhook_event_dedupe`. Each needs a one-line add to `05` §3 and PRD A.5 in the same change.
+`growth.seller_cohort_member`, `platform.aggregate_counter`, `notify.notification_dedupe`, `audit.masked_key`, `compliance.erasure_request` (user, status, plan, completed_at; append-only, not defined yet), `payments.webhook_event_dedupe`. Each needs a one-line add to `05` §3 and PRD A.5 in the same change.
 
 ### 29.3 Assumptions `[U]`
 

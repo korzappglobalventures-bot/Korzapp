@@ -4,6 +4,18 @@
   "private": true,
   "description": "shadcn/ui + Tailwind v4 tokens, statusMap, product components",
   "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./styles/globals.css": "./src/styles/globals.css"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "lint": "eslint src"
+  },
+  "peerDependencies": {
+    "react": ">=19",
+    "react-dom": ">=19"
+  },
   "dependencies": {
     "class-variance-authority": "0.7.1",
     "clsx": "2.1.1",

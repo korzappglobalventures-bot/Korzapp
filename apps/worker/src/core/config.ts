@@ -1,0 +1,66 @@
+// Worker configuration, loaded once from environment and validated. Never read process.env
+// directly elsewhere in the worker (docs/RULES.md: shared validation, single source of truth).
+import { existsSync } from "node:fs";
+import { z } from "zod";
+
+const EnvSchema = z
+  .object({
+    NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
+    // Direct connection or session-mode pooler — NEVER the transaction pooler (docs/ARCHITECTURE.md 3.2).
+    DATABASE_URL: z.string().min(1, "DATABASE_URL is required"),
+    // TLS to Postgres. Configured here, NOT through ?sslmode= in the URL: pg treats sslmode=require as
+    // verify-full, which fails against Supabase unless its CA is supplied (see apps/worker/README.md).
+    //   verify-full  verify the server certificate (default; required in production)
+    //   no-verify    encrypt but do not verify the certificate (local dev against a hosted DB only)
+    //   disable      no TLS (local Docker Postgres)
+    DATABASE_SSL: z.enum(["verify-full", "no-verify", "disable"]).default("verify-full"),
+    // PEM file of the CA that signed the server certificate (Supabase: Project Settings > Database > SSL).
+    DATABASE_SSL_CA_FILE: z.string().min(1).optional(),
+    WORKER_POOL_MIN: z.coerce.number().int().min(1).default(2),
+    WORKER_POOL_MAX: z.coerce.number().int().min(1).default(10), // 10-20 per docs/ARCHITECTURE.md 3.2
+    HEALTH_PORT: z.coerce.number().int().min(1).default(8080),
+    LOG_LEVEL: z.enum(["trace", "debug", "info", "warn", "error", "fatal"]).default("info"),
+    OTEL_EXPORTER_OTLP_ENDPOINT: z.string().optional(), // unset = no exporter is configured
+  })
+  .superRefine((cfg, ctx) => {
+    if (cfg.NODE_ENV === "production" && cfg.DATABASE_SSL !== "verify-full") {
+      ctx.addIssue({
+        code: "custom",
+        path: ["DATABASE_SSL"],
+        message:
+          "must be verify-full in production (certificate verification cannot be turned off)",
+      });
+    }
+  });
+
+export type WorkerConfig = z.infer<typeof EnvSchema>;
+
+/** Pure: validates an environment object. Throws `invalid_worker_config: ...` with every problem listed. */
+export function parseConfig(env: Record<string, string | undefined>): WorkerConfig {
+  const parsed = EnvSchema.safeParse(env);
+  if (!parsed.success) {
+    throw new Error(
+      `invalid_worker_config: ${parsed.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`).join("; ")}`,
+    );
+  }
+  return parsed.data;
+}
+
+/**
+ * Local-development convenience: load ./.env if present. Never in production, and process.loadEnvFile
+ * does not override variables that are already set, so a real environment always wins.
+ */
+function loadDevEnvFile(): void {
+  if (process.env["NODE_ENV"] === "production") return;
+  if (existsSync(".env")) process.loadEnvFile(".env");
+}
+
+let cached: WorkerConfig | undefined;
+
+/** Loads .env (dev only), validates process.env once and caches the result. */
+export function loadConfig(): WorkerConfig {
+  if (cached) return cached;
+  loadDevEnvFile();
+  cached = parseConfig(process.env);
+  return cached;
+}

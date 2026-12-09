@@ -3,6 +3,7 @@
   "private": true,
   "version": "0.0.0",
   "description": "Korza: local multi-vendor marketplace for India. Planning docs in docs/.",
+  "packageManager": "pnpm@12.28.0",
   "scripts": {
     "prepare": "husky",
     "build": "turbo run build",

@@ -1,6 +1,6 @@
 # Korza — instructions for every task
 
-Korza is a local multi-vendor marketplace for India. All planning documents live in [docs/](docs/). Start with [docs/README.md](docs/README.md) for the index and reading order. The repo folders are scaffolded per [docs/STRUCTURE.md](docs/STRUCTURE.md) (apps, packages, supabase, tests, scripts, infra) but contain no code and no installed dependencies yet. Do not install packages or pin versions unless asked (P0-16 in `docs/PHASES.md`).
+Korza is a local multi-vendor marketplace for India. All planning documents live in [docs/](docs/). Start with [docs/README.md](docs/README.md) for the index and reading order. The repo follows [docs/STRUCTURE.md](docs/STRUCTURE.md). Dependencies are installed and pinned ([docs/DEPENDENCIES.md](docs/DEPENDENCIES.md)); do not add or bump packages unless asked. Current state: phase M0 (`docs/PHASES.md` §5.2). The storefront, seller and admin apps are runnable shells, the worker has a health endpoint and outbox relay, and migrations `supabase/migrations/0001`–`0005` are applied to the hosted dev database with pgTAP tests in `supabase/tests/`. Everything else is not built yet.
 
 ## Source of truth (highest wins)
 
