@@ -1,3 +1,5 @@
+"use client";
+
 import { useEffect, useState } from "react";
 
 /** True only after `active` has stayed true for `ms`; avoids skeleton flicker on fast loads (DESIGN 3.3). */
