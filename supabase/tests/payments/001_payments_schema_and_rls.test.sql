@@ -284,7 +284,7 @@ select is((select count(*)::int from payments.webhook_event), 2, 'both webhook e
 
 -- ---------- clients cannot touch the tables or schema ----------
 set local role authenticated;
-select set_config('request.jwt.claims', '{"sub":"aaaaaaaa-0000-7000-8000-0000000000a1","role":"authenticated"}', true);
+select set_config('request.jwt.claims', '{"sub":"aaaaaaaa-0000-7000-8000-0000000000a1","role":"authenticated","aal":"aal2"}', true);
 select throws_ok($$select 1 from payments.payment_intent$$, '42501', null, 'authenticated cannot read intents directly');
 select throws_ok($$select 1 from payments.webhook_event$$, '42501', null, 'authenticated cannot read webhook events');
 select throws_ok($$insert into payments.payment_intent (id, order_id, method, amount_paise, expires_at, idempotency_key)
@@ -317,7 +317,7 @@ grant select on payments.payment_intent, payments.payment_attempt, payments.refu
                 payments.webhook_event_key, payments.webhook_event to authenticated;
 
 set local role authenticated;
-select set_config('request.jwt.claims', '{"sub":"f1f1f1f1-0000-7000-8000-0000000000f1","role":"authenticated"}', true);
+select set_config('request.jwt.claims', '{"sub":"f1f1f1f1-0000-7000-8000-0000000000f1","role":"authenticated","aal":"aal2"}', true);
 select is((select count(*)::int from payments.payment_intent), 3, 'finance staff read every intent');
 select is((select count(*)::int from payments.payment_attempt), 6, 'finance staff read every attempt');
 select is((select count(*)::int from payments.refund), 3, 'finance staff read every refund');
@@ -325,12 +325,12 @@ select is((select count(*)::int from payments.webhook_event_key), 0, 'finance st
 select is((select count(*)::int from payments.webhook_event), 0, 'finance staff cannot read webhook events (no policy)');
 select throws_ok($$update payments.payment_intent set status = 'captured'$$, '42501', null, 'finance staff cannot write intents');
 
-select set_config('request.jwt.claims', '{"sub":"5e5e5e5e-0000-7000-8000-0000000000e5","role":"authenticated"}', true);
+select set_config('request.jwt.claims', '{"sub":"5e5e5e5e-0000-7000-8000-0000000000e5","role":"authenticated","aal":"aal2"}', true);
 select is((select count(*)::int from payments.payment_intent), 0, 'a seller owner sees no intents');
 select is((select count(*)::int from payments.payment_attempt), 0, 'a seller owner sees no attempts');
 select is((select count(*)::int from payments.refund), 0, 'a seller owner sees no refunds');
 
-select set_config('request.jwt.claims', '{"sub":"c3c3c3c3-0000-7000-8000-0000000000c3","role":"authenticated"}', true);
+select set_config('request.jwt.claims', '{"sub":"c3c3c3c3-0000-7000-8000-0000000000c3","role":"authenticated","aal":"aal2"}', true);
 select is((select count(*)::int from payments.payment_intent), 0, 'a customer sees no intents through the table (customer reads are via api.my_payments, not built here)');
 reset role;
 

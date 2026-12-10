@@ -552,7 +552,7 @@ grant select on oms.transition, oms."order", oms.order_item, oms.shipment, oms.s
 set local role authenticated;
 
 -- customer C1: sees their own order only, and nothing else in oms
-select set_config('request.jwt.claims', '{"sub":"c1000000-0000-7000-8000-0000000000c1","role":"authenticated"}', true);
+select set_config('request.jwt.claims', '{"sub":"c1000000-0000-7000-8000-0000000000c1","role":"authenticated","aal":"aal2"}', true);
 select is((select array_agg(order_no order by order_no) from oms."order" where order_no like 'PGT-%'), array['PGT-C1']::text[],
           'I. customer 1 sees exactly their own orders (not customer 2''s)');
 select is((select count(*)::int from oms."order" where customer_id = 'c2000000-0000-7000-8000-0000000000c2'), 0, 'I. customer 1 cannot read customer 2''s order, even by filtering for it');
@@ -565,11 +565,11 @@ select is((select count(*)::int from oms.transition) + (select count(*)::int fro
           'I. a customer reads no transition, saga or saga_step_log');
 
 -- customer C2
-select set_config('request.jwt.claims', '{"sub":"c2000000-0000-7000-8000-0000000000c2","role":"authenticated"}', true);
+select set_config('request.jwt.claims', '{"sub":"c2000000-0000-7000-8000-0000000000c2","role":"authenticated","aal":"aal2"}', true);
 select is((select array_agg(order_no) from oms."order" where order_no like 'PGT-%'), array['PGT-C2']::text[], 'I. customer 2 sees exactly their own order');
 
 -- seller 1 (owner of seller a1): own shipments and own order items only; no orders (no ship_to PII), nothing else
-select set_config('request.jwt.claims', '{"sub":"aa000000-0000-7000-8000-0000000000aa","role":"authenticated"}', true);
+select set_config('request.jwt.claims', '{"sub":"aa000000-0000-7000-8000-0000000000aa","role":"authenticated","aal":"aal2"}', true);
 select is((select count(*)::int from oms.shipment where order_id::text like '01000000-%' and seller_id <> 'a1000000-0000-7000-8000-0000000000a1'), 0,
           'I. seller 1 sees no shipment of another seller');
 select is((select count(*)::int from oms.shipment where order_id = '01000000-0000-7000-8000-000000000001'), 31, 'I. seller 1 sees their 31 shipments');
@@ -585,7 +585,7 @@ select is((select count(*)::int from oms.transition) + (select count(*)::int fro
           'I. a seller reads no transition, saga or saga_step_log');
 
 -- seller 2
-select set_config('request.jwt.claims', '{"sub":"ab000000-0000-7000-8000-0000000000ab","role":"authenticated"}', true);
+select set_config('request.jwt.claims', '{"sub":"ab000000-0000-7000-8000-0000000000ab","role":"authenticated","aal":"aal2"}', true);
 select is((select array_agg(id order by id) from oms.shipment where order_id = '01000000-0000-7000-8000-000000000002'),
           array['03000000-0000-7000-8000-000000000002', '03000000-0000-7000-8000-000000000003']::uuid[], 'I. seller 2 sees their two shipments');
 select is((select count(*)::int from oms.shipment where order_id = '01000000-0000-7000-8000-000000000001'), 0, 'I. seller 2 cannot read seller 1''s shipments');
@@ -593,7 +593,7 @@ select is((select array_agg(id order by id) from oms.order_item where id::text l
           array['02000000-0000-7000-8000-000000000003', '02000000-0000-7000-8000-000000000004']::uuid[], 'I. seller 2 sees only their own order items');
 
 -- staff with orders.view (support_agent)
-select set_config('request.jwt.claims', '{"sub":"dd000000-0000-7000-8000-0000000000dd","role":"authenticated"}', true);
+select set_config('request.jwt.claims', '{"sub":"dd000000-0000-7000-8000-0000000000dd","role":"authenticated","aal":"aal2"}', true);
 select is((select count(*)::int from oms.shipment where order_id::text like '01000000-%'), 33, 'I. staff with orders.view read every shipment (31 + 2)');
 select is((select count(*)::int from oms.order_item where id::text like '02000000-%'), 5, 'I. staff with orders.view read every order item');
 select is((select count(*)::int from oms.shipment_item where shipment_id::text like '03000000-%'), 3, 'I. staff with orders.view read the shipment items');
@@ -604,10 +604,10 @@ select is((select count(*)::int from oms.saga where id::text like '05000000-%'),
 select is((select count(*)::int from oms.cancellation), 0, 'I. staff read no cancellation row directly');
 
 -- a revoked grant and an unrelated user see nothing at all
-select set_config('request.jwt.claims', '{"sub":"de000000-0000-7000-8000-0000000000de","role":"authenticated"}', true);
+select set_config('request.jwt.claims', '{"sub":"de000000-0000-7000-8000-0000000000de","role":"authenticated","aal":"aal2"}', true);
 select is((select count(*)::int from oms.shipment where order_id::text like '01000000-%') + (select count(*)::int from oms.order_item where id::text like '02000000-%'), 0,
           'I. a user whose orders.view grant was revoked sees nothing');
-select set_config('request.jwt.claims', '{"sub":"ee000000-0000-7000-8000-0000000000ee","role":"authenticated"}', true);
+select set_config('request.jwt.claims', '{"sub":"ee000000-0000-7000-8000-0000000000ee","role":"authenticated","aal":"aal2"}', true);
 select is((select count(*)::int from oms."order" where order_no like 'PGT-%') + (select count(*)::int from oms.shipment where order_id::text like '01000000-%')
           + (select count(*)::int from oms.order_item where id::text like '02000000-%') + (select count(*)::int from oms.shipment_event
               where shipment_id::text like '03000000-%'), 0, 'I. an unrelated user sees nothing');
@@ -617,10 +617,10 @@ select throws_ok($$insert into oms."order" (id, order_no, customer_id, payment_m
     grand_total_paise, fee_config_snapshot, placed_idem_key, expires_at)
   values (gen_random_uuid(), 'HACK', 'ee000000-0000-7000-8000-0000000000ee', 'prepaid', '07', '{}', 0, 0, '{}', 'hack', now())$$,
   '42501', null, 'I. clients cannot insert orders directly');
-select set_config('request.jwt.claims', '{"sub":"c1000000-0000-7000-8000-0000000000c1","role":"authenticated"}', true);
+select set_config('request.jwt.claims', '{"sub":"c1000000-0000-7000-8000-0000000000c1","role":"authenticated","aal":"aal2"}', true);
 select throws_ok($$update oms."order" set status = 'confirmed' where id = '01000000-0000-7000-8000-000000000001'$$,
   '42501', null, 'I. a customer cannot update an order status directly');
-select set_config('request.jwt.claims', '{"sub":"aa000000-0000-7000-8000-0000000000aa","role":"authenticated"}', true);
+select set_config('request.jwt.claims', '{"sub":"aa000000-0000-7000-8000-0000000000aa","role":"authenticated","aal":"aal2"}', true);
 select throws_ok($$update oms.shipment set status = 'delivered' where id = '03000000-0000-7000-8000-000000000001'$$,
   '42501', null, 'I. a seller cannot update shipment.status directly (only transition_shipment may)');
 select throws_ok($$delete from oms.shipment where id = '03000000-0000-7000-8000-000000000001'$$, '42501', null, 'I. a seller cannot delete a shipment');

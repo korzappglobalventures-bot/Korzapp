@@ -370,7 +370,7 @@ grant select on tax.invoice_counter, tax.invoice, tax.invoice_line, tax.credit_n
 
 set local role authenticated;
 
-select set_config('request.jwt.claims', '{"sub":"aa000000-0000-7000-8000-0000000000aa","role":"authenticated"}', true);
+select set_config('request.jwt.claims', '{"sub":"aa000000-0000-7000-8000-0000000000aa","role":"authenticated","aal":"aal2"}', true);
 select is((select array_agg(number order by number) from tax.invoice),
           array['INV/2026-27/1','INV/2026-27/2']::text[], 'a seller sees only their own invoices');
 select is((select count(*)::int from tax.invoice_line), 0, 'a seller cannot read invoice_line (no policy)');
@@ -379,14 +379,14 @@ select is((select count(*)::int from tax.invoice_counter), 0, 'a seller cannot r
 select is((select count(*)::int from tax.tcs_record), 0, 'a seller cannot read tcs_record');
 select is((select count(*)::int from tax.tds_record), 0, 'a seller cannot read tds_record');
 
-select set_config('request.jwt.claims', '{"sub":"bb000000-0000-7000-8000-0000000000bb","role":"authenticated"}', true);
+select set_config('request.jwt.claims', '{"sub":"bb000000-0000-7000-8000-0000000000bb","role":"authenticated","aal":"aal2"}', true);
 select ok((select count(*)::int from tax.invoice_counter) >= 1, 'finance staff (tax.read) read invoice_counter');
 select is((select count(*)::int from tax.tcs_record), 2, 'finance staff read tcs_record');
 select is((select count(*)::int from tax.tds_record), 2, 'finance staff read tds_record');
 select is((select count(*)::int from tax.invoice), 0, 'finance staff have no invoice policy (seller scope only)');
 select is((select count(*)::int from tax.credit_note), 0, 'finance staff cannot read credit_note directly');
 
-select set_config('request.jwt.claims', '{"sub":"cc000000-0000-7000-8000-0000000000cc","role":"authenticated"}', true);
+select set_config('request.jwt.claims', '{"sub":"cc000000-0000-7000-8000-0000000000cc","role":"authenticated","aal":"aal2"}', true);
 select is((select count(*)::int from tax.invoice), 0, 'an unrelated user sees no invoices');
 select is((select count(*)::int from tax.invoice_counter), 0, 'an unrelated user sees no counters');
 select is((select count(*)::int from tax.tcs_record), 0, 'an unrelated user sees no tcs records');

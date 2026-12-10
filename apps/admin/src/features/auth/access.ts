@@ -1,5 +1,7 @@
-// Role gate for the admin app: asks the server who this user is (api.has_permission /
-// api.current_seller_ids), see @korza/shared permissions/access. UX guard only; RLS and RPCs still
+// Role gate for the admin app: asks the server who this user is (api.holds_permission /
+// api.current_seller_ids), see @korza/shared permissions/access. It uses holds_permission, NOT has_permission: since 0040
+// has_permission denies platform permissions below AAL2, and this gate must run at AAL1 so the user can be sent to the
+// TOTP step. holds_permission only answers "does this user hold an admin role"; the server still authorises every data call. UX guard only; RLS and RPCs still
 // authorise every data call. The 'api' schema must be in the project's exposed schemas, otherwise
 // these calls error and the gate fails closed ("error" status, never access).
 import { checkAdminAccess, type AccessRpc, type AccessStatus } from "@korza/shared";
@@ -9,7 +11,7 @@ const api = () => supabase.schema("api");
 
 const rpc: AccessRpc = {
   hasPermission: (key) =>
-    api().rpc("has_permission", { p_key: key }) as ReturnType<AccessRpc["hasPermission"]>,
+    api().rpc("holds_permission", { p_key: key }) as ReturnType<AccessRpc["hasPermission"]>,
   currentSellerIds: () =>
     api().rpc("current_seller_ids") as ReturnType<AccessRpc["currentSellerIds"]>,
 };

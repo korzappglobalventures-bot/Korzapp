@@ -56,7 +56,7 @@ select is(identity.custom_access_token_hook(jsonb_build_object('user_id', 'aaaaa
 
 -- ---------- as user A (platform finance_checker) ----------
 set local role authenticated;
-select set_config('request.jwt.claims', '{"sub":"aaaaaaaa-0000-7000-8000-000000000001","role":"authenticated"}', true);
+select set_config('request.jwt.claims', '{"sub":"aaaaaaaa-0000-7000-8000-000000000001","role":"authenticated","aal":"aal2"}', true);
 
 select is(api.has_permission('settlement.approve'), true, 'A (finance_checker) holds settlement.approve');
 select is(api.has_permission('settlement.prepare'), false, 'A cannot also prepare a settlement (maker/checker)');
@@ -64,13 +64,13 @@ select is(api.has_permission('config.edit'), false, 'A''s REVOKED super_admin gr
 select is(api.current_seller_ids(), '{}'::uuid[], 'platform staff have no seller scope');
 
 -- ---------- as user B (seller owner) ----------
-select set_config('request.jwt.claims', '{"sub":"bbbbbbbb-0000-7000-8000-000000000002","role":"authenticated"}', true);
+select set_config('request.jwt.claims', '{"sub":"bbbbbbbb-0000-7000-8000-000000000002","role":"authenticated","aal":"aal2"}', true);
 select is(api.current_seller_ids(), array['cccccccc-0000-7000-8000-00000000000c']::uuid[],
           'B sees only their own seller id, not A''s or anyone else''s');
 select is(api.has_permission('settlement.approve'), false, 'B holds no platform permission');
 
 -- ---------- as user D (seller staff) ----------
-select set_config('request.jwt.claims', '{"sub":"dddddddd-0000-7000-8000-000000000004","role":"authenticated"}', true);
+select set_config('request.jwt.claims', '{"sub":"dddddddd-0000-7000-8000-000000000004","role":"authenticated","aal":"aal2"}', true);
 select is(api.current_seller_ids(), array['eeeeeeee-0000-7000-8000-00000000000e']::uuid[],
           'an active staff membership grants seller scope; a suspended one does not');
 
