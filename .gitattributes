@@ -1,0 +1,15 @@
+# Normalise line endings: the repo stores LF, and checkouts on every OS keep LF. Without this, Windows
+# (core.autocrlf=true) warns "LF will be replaced by CRLF" on every add and shows files as modified when
+# only the line ending differs, which also makes lint-staged fail to restore unstaged changes.
+* text=auto eol=lf
+
+# Binary files: never convert.
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.ico binary
+*.webp binary
+*.woff binary
+*.woff2 binary
+*.zip binary
+*.pdf binary
