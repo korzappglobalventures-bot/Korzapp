@@ -1,0 +1,231 @@
+import { getMessages, isLocale, type Locale } from "@korza/i18n";
+import { formatPaise } from "@korza/shared";
+import { Breadcrumb, Gallery, PriceBlock, SellerBlock, Skeleton, StockBadge } from "@korza/ui";
+import type { Metadata } from "next";
+import { notFound } from "next/navigation";
+import { Suspense } from "react";
+import { AddToCartPanel, type PanelSku } from "../../../../../features/cart/add-to-cart-panel";
+import { IntlProvider } from "../../../../../i18n/intl-provider";
+import { getProduct } from "../../../../../features/catalog/api";
+import { catalogT, type CatalogT } from "../../../../../features/catalog/catalog-t";
+import { imageUrl } from "../../../../../features/catalog/image-url";
+import { categoryPath, localePath } from "../../../../../features/catalog/paths";
+import type { Product, Sku } from "../../../../../features/catalog/types";
+
+type Params = Promise<{ locale: string; slug: string }>;
+
+const isAbsolute = (u: string | null): u is string => !!u && /^https?:\/\//.test(u);
+
+function firstImages(product: Product) {
+  return product.media
+    .filter((m) => m.kind === "image")
+    .map((m) => ({ url: imageUrl(m.path), alt: m.alt ?? product.title }))
+    .filter((i): i is { url: string; alt: string } => i.url !== null);
+}
+
+export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
+  const { locale, slug } = await params;
+  if (!isLocale(locale)) return {};
+  const product = await getProduct(slug);
+  if (!product) return {};
+  const t = catalogT(locale);
+  const description =
+    product.description?.trim().slice(0, 160) ||
+    t("seo.productFallbackDescription", {
+      title: product.title,
+      seller: product.seller.displayName,
+    });
+  const images = firstImages(product).filter((i) => isAbsolute(i.url));
+  return {
+    title: product.title,
+    description,
+    openGraph: {
+      title: product.title,
+      description,
+      type: "website",
+      ...(images.length ? { images: images.map((i) => ({ url: i.url, alt: i.alt })) } : {}),
+    },
+  };
+}
+
+function variantText(sku: Sku, fallback: string): string {
+  const parts = Object.values(sku.variant).filter(
+    (v): v is string | number => typeof v === "string" || typeof v === "number",
+  );
+  return parts.length ? parts.join(" / ") : fallback;
+}
+
+function skuStock(sku: Sku, t: CatalogT): { label: string; tone: "ok" | "info" | "muted" } {
+  if (!sku.inStock) return { label: t("stock.outOfStock"), tone: "muted" };
+  if (sku.stockType === "made_to_order") {
+    return {
+      label:
+        sku.leadTimeDays && sku.leadTimeDays > 0
+          ? t("stock.madeToOrder", { days: sku.leadTimeDays })
+          : t("stock.madeToOrderPlain"),
+      tone: "info",
+    };
+  }
+  return { label: t("stock.readyToShip"), tone: "ok" };
+}
+
+/** Product JSON-LD. `<` and line separators are escaped so the JSON can never close the script tag. */
+function jsonLd(product: Product, images: string[]): string {
+  const prices = product.skus.map((s) => s.pricePaise);
+  const low = Math.min(...prices);
+  const high = Math.max(...prices);
+  const rupees = (paise: number) => (paise / 100).toFixed(2);
+  const availability = `https://schema.org/${product.inStock ? "InStock" : "OutOfStock"}`;
+  const offers =
+    low === high
+      ? { "@type": "Offer", priceCurrency: "INR", price: rupees(low), availability }
+      : {
+          "@type": "AggregateOffer",
+          priceCurrency: "INR",
+          lowPrice: rupees(low),
+          highPrice: rupees(high),
+          offerCount: product.skus.length,
+          availability,
+        };
+  const data = {
+    "@context": "https://schema.org",
+    "@type": "Product",
+    name: product.title,
+    ...(product.description ? { description: product.description } : {}),
+    ...(product.brand ? { brand: { "@type": "Brand", name: product.brand } } : {}),
+    ...(images.length ? { image: images } : {}),
+    offers,
+  };
+  return JSON.stringify(data)
+    .replace(/</g, "\\u003c")
+    .replace(/\u2028/g, "\\u2028")
+    .replace(/\u2029/g, "\\u2029");
+}
+
+function countryName(code: string, locale: Locale): string {
+  try {
+    return new Intl.DisplayNames([locale], { type: "region" }).of(code) ?? code;
+  } catch {
+    return code;
+  }
+}
+
+async function ProductBody({ params }: { params: Params }) {
+  const { locale: rawLocale, slug } = await params;
+  if (!isLocale(rawLocale)) notFound();
+  const locale: Locale = rawLocale;
+  const product = await getProduct(slug); // throws on RPC failure; null only for not_found
+  if (!product) notFound();
+  const t = catalogT(locale);
+
+  const skus = product.skus; // ordered by price ascending
+  const lowest = skus[0]!;
+  const differ = skus.some((s) => s.pricePaise !== lowest.pricePaise);
+  const images = firstImages(product);
+  const stock = product.inStock
+    ? { label: t("stock.inStock"), tone: "ok" as const }
+    : { label: t("stock.outOfStock"), tone: "muted" as const };
+  const showVariants = skus.length > 1 || Object.keys(lowest.variant).length > 0;
+  const priceLabel = formatPaise(lowest.pricePaise, locale);
+  const mrpLabel =
+    lowest.mrpPaise > lowest.pricePaise ? formatPaise(lowest.mrpPaise, locale) : undefined;
+  const crumbs = [
+    { label: t("breadcrumb.home"), href: localePath(locale, "/") },
+    ...product.categoryPath.map((c) => ({ label: c.name, href: categoryPath(locale, c.slug) })),
+    { label: product.title },
+  ];
+  const panelSkus: PanelSku[] = skus.map((sku) => {
+    const st = skuStock(sku, t);
+    return {
+      skuId: sku.skuId,
+      label: variantText(sku, product.title),
+      priceLabel: formatPaise(sku.pricePaise, locale),
+      mrpLabel: sku.mrpPaise > sku.pricePaise ? formatPaise(sku.mrpPaise, locale) : null,
+      stockLabel: st.label,
+      tone: st.tone,
+      inStock: sku.inStock,
+      maxQty: sku.maxQty,
+    };
+  });
+  const fromProps = differ ? { fromLabel: t("product.from") } : {};
+  // PLACEHOLDER [VERIFY - CA]: the GST label ("inclusive of GST" or similar) goes here once the
+  // CA confirms tax_mode; the RPC currently returns 'placeholder_no_gst', so no tax wording is shown.
+  const mrpProps = mrpLabel ? { mrpLabel } : {};
+
+  return (
+    <>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: jsonLd(product, images.map((i) => i.url).filter(isAbsolute)),
+        }}
+      />
+      <Breadcrumb label={t("breadcrumb.label")} items={crumbs} />
+
+      <div className="grid gap-8 md:grid-cols-2">
+        <Gallery images={images} emptyLabel={t("product.noImage")} />
+
+        <div className="flex flex-col gap-5">
+          <h1 className="text-2xl font-bold md:text-3xl">{product.title}</h1>
+          <PriceBlock priceLabel={priceLabel} {...mrpProps} {...fromProps} />
+          <div>
+            <StockBadge label={stock.label} tone={stock.tone} />
+          </div>
+
+          <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
+            {product.brand ? (
+              <>
+                <dt className="text-muted-foreground">{t("product.brand")}</dt>
+                <dd>{product.brand}</dd>
+              </>
+            ) : null}
+            {product.originCountry ? (
+              <>
+                <dt className="text-muted-foreground">{t("product.origin")}</dt>
+                <dd>{countryName(product.originCountry, locale)}</dd>
+              </>
+            ) : null}
+          </dl>
+          {product.isMakerMade ? <p className="text-sm">{t("product.makerMade")}</p> : null}
+
+          <IntlProvider locale={locale} messages={getMessages(locale, ["checkout"])}>
+            <AddToCartPanel
+              locale={locale}
+              slug={slug}
+              skus={panelSkus}
+              showOptions={showVariants}
+              optionsHeading={t("product.variantsHeading")}
+            />
+          </IntlProvider>
+
+          {product.description ? (
+            <section aria-labelledby="description-heading" className="flex flex-col gap-2">
+              <h2 id="description-heading" className="text-lg font-semibold">
+                {t("product.descriptionHeading")}
+              </h2>
+              <p className="whitespace-pre-line">{product.description}</p>
+            </section>
+          ) : null}
+
+          <SellerBlock
+            heading={t("product.soldBy")}
+            name={product.seller.displayName}
+            details={[]}
+          />
+        </div>
+      </div>
+    </>
+  );
+}
+
+// Static shell; the slug is runtime data so it is read inside <Suspense>. getProduct is
+// `use cache` (tags: catalog, product:{slug}) so the data is shared between visitors.
+export default function ProductPage({ params }: { params: Params }) {
+  return (
+    <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 pb-40 pt-8 md:pb-8">
+      <Suspense fallback={<Skeleton className="h-96 w-full" />}>
+        <ProductBody params={params} />
+      </Suspense>
+    </div>
+  );
+}

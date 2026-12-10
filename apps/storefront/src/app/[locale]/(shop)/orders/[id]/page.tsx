@@ -1,0 +1,200 @@
+import { isLocale, type Locale } from "@korza/i18n";
+import { formatPaise } from "@korza/shared";
+import { Alert, buttonVariants, Card, Skeleton, StatusChip } from "@korza/ui";
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { Suspense } from "react";
+import { localePath } from "../../../../../features/catalog/paths";
+import { getMyOrder } from "../../../../../features/orders/api";
+import { ordersT, statusLabel } from "../../../../../features/orders/orders-t";
+import { withSignIn } from "../../../../../lib/auth-guard";
+
+type Params = Promise<{ locale: string; id: string }>;
+type Search = Promise<{ placed?: string | string[] }>;
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
+  const { locale } = await params;
+  if (!isLocale(locale)) return {};
+  return { title: ordersT(locale)("title"), robots: { index: false } };
+}
+
+function formatDate(iso: string, locale: Locale): string {
+  return new Intl.DateTimeFormat(locale === "hi" ? "hi-IN" : "en-IN", {
+    dateStyle: "medium",
+    timeStyle: "short",
+    timeZone: "Asia/Kolkata",
+  }).format(new Date(iso));
+}
+
+async function OrderBody({ params, searchParams }: { params: Params; searchParams: Search }) {
+  const { locale: rawLocale, id } = await params;
+  if (!isLocale(rawLocale) || !UUID.test(id)) notFound();
+  const locale: Locale = rawLocale;
+  const placed = (await searchParams).placed;
+  const justPlaced = (Array.isArray(placed) ? placed[0] : placed) === "1";
+  const t = ordersT(locale);
+  const money = (p: number) => formatPaise(p, locale);
+
+  const order = await withSignIn(locale, `/orders/${id}`, () => getMyOrder(id));
+  if (!order) notFound();
+
+  return (
+    <>
+      {justPlaced ? (
+        <Alert variant="success">
+          <p className="font-medium">{t("detail.placedBanner", { orderNo: order.orderNo })}</p>
+          <p>{order.status === "confirmed" ? t("detail.confirmedHint") : t("detail.placedHint")}</p>
+          {order.status === "confirmed" ? <p>{t("detail.placedHint")}</p> : null}
+        </Alert>
+      ) : null}
+
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-bold md:text-3xl">
+            {t("orderNo", { orderNo: order.orderNo })}
+          </h1>
+          <p className="text-sm text-muted-foreground">
+            {t("placedOn", { date: formatDate(order.placedAt, locale) })}
+          </p>
+        </div>
+        <StatusChip
+          machine="order"
+          status={order.status}
+          label={statusLabel(t, "status", order.status)}
+        />
+      </div>
+
+      <section aria-labelledby="items-heading" className="flex flex-col gap-2">
+        <h2 id="items-heading" className="text-lg font-semibold">
+          {t("detail.itemsHeading")}
+        </h2>
+        <Card className="px-4">
+          <ul className="divide-y divide-border">
+            {order.items.map((i, n) => (
+              <li key={n} className="flex flex-wrap justify-between gap-3 py-3">
+                <div>
+                  <p className="font-medium">{i.title}</p>
+                  {i.variant ? <p className="text-sm text-muted-foreground">{i.variant}</p> : null}
+                  <p className="text-sm text-muted-foreground">
+                    {t("detail.qty", { qty: i.qty })} ·{" "}
+                    {t("detail.each", { price: money(i.unitPricePaise) })}
+                  </p>
+                </div>
+                <p className="font-semibold tabular-nums">{money(i.lineTotalPaise)}</p>
+              </li>
+            ))}
+          </ul>
+        </Card>
+      </section>
+
+      {order.shipments.length > 0 ? (
+        <section aria-labelledby="ship-heading" className="flex flex-col gap-2">
+          <h2 id="ship-heading" className="text-lg font-semibold">
+            {t("detail.shipmentsHeading")}
+          </h2>
+          <ul className="flex flex-col gap-2">
+            {order.shipments.map((s) => (
+              <li key={s.shipmentId}>
+                <Card className="flex flex-wrap items-center justify-between gap-3 p-4">
+                  <div>
+                    <p className="font-medium">
+                      {t("detail.shipmentFrom", { seller: s.sellerName })}
+                    </p>
+                    <p className="text-sm text-muted-foreground">
+                      {statusLabel(t, "deliveryMode", s.deliveryMode ?? "unknown")}
+                    </p>
+                  </div>
+                  <StatusChip
+                    machine="shipment"
+                    status={s.status}
+                    label={statusLabel(t, "shipmentStatus", s.status)}
+                  />
+                </Card>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
+
+      {order.invoices.length > 0 ? (
+        <section aria-labelledby="inv-heading" className="flex flex-col gap-2">
+          <h2 id="inv-heading" className="text-lg font-semibold">
+            {t("detail.invoicesHeading")}
+          </h2>
+          <ul className="flex flex-col gap-1 text-sm">
+            {order.invoices.map((v) => (
+              <li key={v.number}>
+                {t("detail.invoiceLine", { number: v.number })} ·{" "}
+                {t("detail.invoiceStatus", { status: statusLabel(t, "invoiceStatus", v.status) })}
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
+
+      <section aria-labelledby="totals-heading" className="flex flex-col gap-2">
+        <h2 id="totals-heading" className="text-lg font-semibold">
+          {t("detail.totalsHeading")}
+        </h2>
+        <Card className="p-4">
+          <dl className="grid grid-cols-[1fr_auto] gap-x-4 gap-y-2 text-sm">
+            <dt>{t("detail.items")}</dt>
+            <dd className="text-right tabular-nums">{money(order.totals.itemsPaise)}</dd>
+            <dt>{t("detail.deliveryFee")}</dt>
+            <dd className="text-right tabular-nums">{money(order.totals.deliveryFeePaise)}</dd>
+            <dt>{t("detail.codFee")}</dt>
+            <dd className="text-right tabular-nums">{money(order.totals.codFeePaise)}</dd>
+            {order.totals.roundOffPaise !== 0 ? (
+              <>
+                <dt>{t("detail.roundOff")}</dt>
+                <dd className="text-right tabular-nums">
+                  {order.totals.roundOffPaise < 0 ? "\u2212" : ""}
+                  {money(Math.abs(order.totals.roundOffPaise))}
+                </dd>
+              </>
+            ) : null}
+            <dt>{t("detail.taxes")}</dt>
+            {/* PLACEHOLDER [VERIFY - CA]: tax_mode 'placeholder_no_gst'; no GST wording until confirmed. */}
+            <dd className="text-right text-muted-foreground">{t("detail.taxesNote")}</dd>
+            <dt className="border-t border-border pt-2 text-base font-semibold">
+              {t("detail.grandTotal")}
+            </dt>
+            <dd className="border-t border-border pt-2 text-right text-base font-semibold tabular-nums">
+              {money(order.totals.grandTotalPaise)}
+            </dd>
+            <dt>{t("detail.paymentMethod")}</dt>
+            <dd className="text-right">
+              {order.paymentMethod === "cod" ? t("payCod") : t("payPrepaid")}
+            </dd>
+          </dl>
+        </Card>
+      </section>
+
+      <Link
+        href={localePath(locale, "/orders")}
+        className={buttonVariants({ variant: "outline", className: "self-start" })}
+      >
+        {t("detail.back")}
+      </Link>
+    </>
+  );
+}
+
+export default function OrderPage({
+  params,
+  searchParams,
+}: {
+  params: Params;
+  searchParams: Search;
+}) {
+  return (
+    <div className="mx-auto flex w-full max-w-3xl flex-col gap-6 px-4 pb-8 pt-8">
+      <Suspense fallback={<Skeleton className="h-96 w-full" />}>
+        <OrderBody params={params} searchParams={searchParams} />
+      </Suspense>
+    </div>
+  );
+}

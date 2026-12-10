@@ -1,0 +1,68 @@
+import { getMessages, isLocale, type Locale } from "@korza/i18n";
+import { buttonVariants, EmptyState, Skeleton } from "@korza/ui";
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { Suspense } from "react";
+import { getCartView } from "../../../../features/cart/api";
+import { checkoutT } from "../../../../features/cart/t";
+import { localePath } from "../../../../features/catalog/paths";
+import { getMyAddresses } from "../../../../features/checkout/addresses";
+import { CheckoutClient } from "../../../../features/checkout/checkout-client";
+import { IntlProvider } from "../../../../i18n/intl-provider";
+import { withSignIn } from "../../../../lib/auth-guard";
+
+type Params = Promise<{ locale: string }>;
+
+export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
+  const { locale } = await params;
+  if (!isLocale(locale)) return {};
+  return { title: checkoutT(locale)("checkout.title"), robots: { index: false } };
+}
+
+async function CheckoutBody({ locale }: { locale: Locale }) {
+  const t = checkoutT(locale);
+  const cart = await withSignIn(locale, "/checkout", getCartView);
+  const back = (
+    <Link
+      href={localePath(locale, cart.lineCount === 0 ? "/" : "/cart")}
+      className={buttonVariants()}
+    >
+      {cart.lineCount === 0 ? t("cart.emptyAction") : t("checkout.backToCart")}
+    </Link>
+  );
+  if (cart.lineCount === 0) {
+    return (
+      <EmptyState title={t("checkout.emptyTitle")} hint={t("checkout.emptyHint")} action={back} />
+    );
+  }
+  if (!cart.ok) {
+    return (
+      <EmptyState
+        role="alert"
+        title={t("checkout.blockedTitle")}
+        hint={t("checkout.blockedHint")}
+        action={back}
+      />
+    );
+  }
+  const addresses = await withSignIn(locale, "/checkout", getMyAddresses);
+  return (
+    <IntlProvider locale={locale} messages={getMessages(locale, ["checkout"])}>
+      <CheckoutClient locale={locale} cart={cart} addresses={addresses} />
+    </IntlProvider>
+  );
+}
+
+export default async function CheckoutPage({ params }: { params: Params }) {
+  const { locale } = await params;
+  if (!isLocale(locale)) notFound();
+  return (
+    <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 pb-8 pt-8">
+      <h1 className="text-2xl font-bold md:text-3xl">{checkoutT(locale)("checkout.title")}</h1>
+      <Suspense fallback={<Skeleton className="h-96 w-full" />}>
+        <CheckoutBody locale={locale} />
+      </Suspense>
+    </div>
+  );
+}

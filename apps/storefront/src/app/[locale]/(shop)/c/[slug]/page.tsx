@@ -1,0 +1,137 @@
+import { isLocale, type Locale } from "@korza/i18n";
+import {
+  Breadcrumb,
+  EmptyState,
+  PaginationNav,
+  ProductGridSkeleton,
+  buttonVariants,
+} from "@korza/ui";
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { Suspense } from "react";
+import { getCategories, getProducts } from "../../../../../features/catalog/api";
+import { catalogT } from "../../../../../features/catalog/catalog-t";
+import { categoryPath, localePath, parsePage } from "../../../../../features/catalog/paths";
+import { ProductList } from "../../../../../features/catalog/product-list";
+
+type Params = Promise<{ locale: string; slug: string }>;
+type SearchParams = Promise<{ page?: string | string[] }>;
+
+export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
+  const { locale, slug } = await params;
+  if (!isLocale(locale)) return {};
+  const t = catalogT(locale);
+  const category = (await getCategories()).find((c) => c.slug === slug);
+  if (!category) return {};
+  const title = t("seo.categoryTitle", { name: category.name });
+  const description = t("seo.categoryDescription", { name: category.name });
+  return { title, description, openGraph: { title, description } };
+}
+
+async function CategoryBody({
+  params,
+  searchParams,
+}: {
+  params: Params;
+  searchParams: SearchParams;
+}) {
+  const [{ locale: rawLocale, slug }, sp] = await Promise.all([params, searchParams]);
+  if (!isLocale(rawLocale)) notFound();
+  const locale: Locale = rawLocale;
+  const t = catalogT(locale);
+  const page = parsePage(sp.page);
+
+  // Errors from either read throw to error.tsx; only a successful call may show the empty state.
+  const [categories, products] = await Promise.all([
+    getCategories(),
+    getProducts({ categorySlug: slug, page }),
+  ]);
+  const category = categories.find((c) => c.slug === slug);
+  if (!products || !category) notFound();
+  if (page > 1 && products.items.length === 0) notFound();
+
+  const byId = new Map(categories.map((c) => [c.id, c]));
+  const trail: typeof categories = [];
+  for (
+    let c: (typeof categories)[number] | undefined = category;
+    c;
+    c = c.parentId ? byId.get(c.parentId) : undefined
+  ) {
+    trail.unshift(c);
+    if (trail.length > 8) break;
+  }
+  const crumbs = [
+    { label: t("breadcrumb.home"), href: localePath(locale, "/") },
+    ...trail.map((c, i) =>
+      i === trail.length - 1
+        ? { label: c.name }
+        : { label: c.name, href: categoryPath(locale, c.slug) },
+    ),
+  ];
+
+  const hasPrev = page > 1;
+  const hasNext = products.offset + products.items.length < products.total;
+
+  return (
+    <>
+      <Breadcrumb label={t("breadcrumb.label")} items={crumbs} />
+      <header className="flex flex-col gap-1">
+        <h1 className="text-3xl font-bold">{category.name}</h1>
+        <p className="text-muted-foreground">
+          {t("category.resultCount", { total: products.total })}
+        </p>
+      </header>
+      {products.items.length === 0 ? (
+        <EmptyState
+          title={t("category.emptyTitle")}
+          hint={t("category.emptyHint")}
+          action={
+            <Link href={localePath(locale, "/")} className={buttonVariants()}>
+              {t("category.emptyAction")}
+            </Link>
+          }
+        />
+      ) : (
+        <>
+          <ProductList items={products.items} locale={locale} t={t} />
+          <PaginationNav
+            label={t("pagination.label")}
+            status={t("pagination.status", { page })}
+            {...(hasPrev
+              ? {
+                  prev: {
+                    href: categoryPath(locale, slug, page - 1),
+                    label: t("pagination.previous"),
+                  },
+                }
+              : {})}
+            {...(hasNext
+              ? {
+                  next: { href: categoryPath(locale, slug, page + 1), label: t("pagination.next") },
+                }
+              : {})}
+          />
+        </>
+      )}
+    </>
+  );
+}
+
+// The page itself is a static shell. Slug and ?page= are runtime data, so they are read inside
+// <Suspense>; the catalogue reads are `use cache` (tags: catalog, category:{slug}) and shared.
+export default function CategoryPage({
+  params,
+  searchParams,
+}: {
+  params: Params;
+  searchParams: SearchParams;
+}) {
+  return (
+    <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 py-8">
+      <Suspense fallback={<ProductGridSkeleton />}>
+        <CategoryBody params={params} searchParams={searchParams} />
+      </Suspense>
+    </div>
+  );
+}
