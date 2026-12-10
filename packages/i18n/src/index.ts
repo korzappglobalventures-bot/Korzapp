@@ -2,9 +2,15 @@
 // next-intl (storefront) and use-intl (seller, admin). Messages are whole sentences with ICU
 // placeholders: NEVER build a sentence by concatenating fragments (docs/RULES.md section 8).
 import enAccount from "../locales/en/account.json";
+import enCatalog from "../locales/en/catalog.json";
+import enCheckout from "../locales/en/checkout.json";
+import enOrders from "../locales/en/orders.json";
 import enAuth from "../locales/en/auth.json";
 import enCommon from "../locales/en/common.json";
 import hiAccount from "../locales/hi/account.json";
+import hiCatalog from "../locales/hi/catalog.json";
+import hiCheckout from "../locales/hi/checkout.json";
+import hiOrders from "../locales/hi/orders.json";
 import hiAuth from "../locales/hi/auth.json";
 import hiCommon from "../locales/hi/common.json";
 
@@ -17,8 +23,22 @@ export function isLocale(value: unknown): value is Locale {
 }
 
 export const catalogues = {
-  en: { common: enCommon, auth: enAuth, account: enAccount },
-  hi: { common: hiCommon, auth: hiAuth, account: hiAccount },
+  en: {
+    common: enCommon,
+    auth: enAuth,
+    account: enAccount,
+    catalog: enCatalog,
+    checkout: enCheckout,
+    orders: enOrders,
+  },
+  hi: {
+    common: hiCommon,
+    auth: hiAuth,
+    account: hiAccount,
+    catalog: hiCatalog,
+    checkout: hiCheckout,
+    orders: hiOrders,
+  },
 } as const;
 
 export type Namespace = keyof (typeof catalogues)["en"];

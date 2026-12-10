@@ -1,0 +1,79 @@
+{
+  "nav": {
+    "homeLabel": "Korza home",
+    "account": "Account",
+    "language": "Language",
+    "primary": "Main",
+    "cart": "Cart",
+    "cartWithCount": "Cart, {count, plural, one {# item} other {# items}}",
+    "orders": "Orders"
+  },
+  "footer": {
+    "tagline": "Korza is a marketplace for local sellers and makers across India."
+  },
+  "home": {
+    "heroTitle": "Local makers, near you",
+    "heroSubtitle": "Shop handmade and homegrown products straight from sellers in your city.",
+    "categoriesHeading": "Browse by category",
+    "productsHeading": "Fresh from local makers"
+  },
+  "breadcrumb": {
+    "label": "Breadcrumb",
+    "home": "Home"
+  },
+  "stock": {
+    "inStock": "In stock",
+    "outOfStock": "Out of stock",
+    "madeToOrder": "Made to order, ready in {days, plural, one {# day} other {# days}}",
+    "madeToOrderPlain": "Made to order",
+    "readyToShip": "Ready to ship"
+  },
+  "pagination": {
+    "label": "Pagination",
+    "previous": "Previous page",
+    "next": "Next page",
+    "status": "Page {page}"
+  },
+  "category": {
+    "resultCount": "{total, plural, one {# product} other {# products}}",
+    "emptyTitle": "No products here yet",
+    "emptyHint": "Sellers have not listed anything in this category. Try another category or come back soon.",
+    "emptyAction": "Browse all products"
+  },
+  "list": {
+    "emptyTitle": "No products yet",
+    "emptyHint": "New products from local makers are added every day. Please check back soon."
+  },
+  "error": {
+    "title": "We could not load the products",
+    "hint": "Something went wrong on our side. Your cart is safe. Please try again in a moment.",
+    "retry": "Try again"
+  },
+  "notFound": {
+    "title": "We could not find that page",
+    "hint": "The product may have been removed, or the link may be wrong. Browse our products to find something similar.",
+    "action": "Go to home"
+  },
+  "product": {
+    "from": "From",
+    "mrpLabel": "MRP",
+    "variantsHeading": "Options",
+    "descriptionHeading": "About this product",
+    "detailsHeading": "Product details",
+    "brand": "Brand",
+    "origin": "Country of origin",
+    "makerMade": "Made by the seller",
+    "soldBy": "Sold by",
+    "paymentNote": "Payment options are shown at checkout.",
+    "addToCart": "Add to cart",
+    "noImage": "No photo available",
+    "imagesLabel": "Photos of {title}"
+  },
+  "seo": {
+    "siteTitle": "Korza: local sellers and makers across India",
+    "siteDescription": "Shop handmade and homegrown products from local sellers across India on Korza.",
+    "categoryTitle": "{name} from local sellers",
+    "categoryDescription": "Shop {name} from local sellers and makers on Korza.",
+    "productFallbackDescription": "Buy {title} from {seller} on Korza."
+  }
+}
