@@ -100,11 +100,39 @@ describe("authed layout", () => {
     expect(await screen.findByRole("banner")).toBeTruthy();
   });
 
-  it("does not show the bottom nav while there is only one destination", async () => {
+  it("shows the bottom nav with Home and Orders, and marks Home as the current page on /", async () => {
     signedInSeller();
     renderApp("/");
     await screen.findByRole("banner");
-    expect(screen.queryByRole("navigation")).toBeNull();
+    const nav = screen.getByRole("navigation", { name: "Main navigation" });
+    const home = within(nav).getByRole("link", { name: "Home" });
+    const orders = within(nav).getByRole("link", { name: "Orders" });
+    expect(orders.getAttribute("href")).toBe("/orders");
+    expect(home.getAttribute("aria-current")).toBe("page");
+    expect(orders.getAttribute("aria-current")).toBeNull();
+  });
+
+  it.each(["/orders", "/orders/6f1f5a38-0000-4000-8000-000000000001"])(
+    "marks Orders as the current page on %s",
+    async (path) => {
+      signedInSeller();
+      renderApp(path);
+      const nav = await screen.findByRole("navigation", { name: "Main navigation" });
+      expect(within(nav).getByRole("link", { name: "Orders" }).getAttribute("aria-current")).toBe(
+        "page",
+      );
+      expect(
+        within(nav).getByRole("link", { name: "Home" }).getAttribute("aria-current"),
+      ).toBeNull();
+    },
+  );
+
+  it("Orders in the nav is labelled in Hindi too", async () => {
+    window.localStorage.setItem("korza.locale", "hi");
+    signedInSeller();
+    renderApp("/");
+    const nav = await screen.findByRole("navigation", { name: "मुख्य नेविगेशन" });
+    expect(within(nav).getByRole("link", { name: "ऑर्डर" })).toBeTruthy();
   });
 });
 

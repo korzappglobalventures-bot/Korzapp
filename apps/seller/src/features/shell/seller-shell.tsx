@@ -15,6 +15,14 @@ export function SellerShell({ children }: { children: ReactNode }) {
   const pathname = useRouterState({ select: (state) => state.location.pathname });
   const navItems: BottomNavItem[] = [
     { key: "home", label: t("navHome"), icon: navIcons.home, href: "/", active: pathname === "/" },
+    {
+      key: "orders",
+      label: t("navOrders"),
+      icon: navIcons.orders,
+      href: "/orders",
+      // The list, a detail page and any later sub-route all count as Orders.
+      active: pathname === "/orders" || pathname.startsWith("/orders/"),
+    },
   ];
 
   return (
@@ -34,7 +42,11 @@ export function SellerShell({ children }: { children: ReactNode }) {
       navItems={navItems}
       navLabel={t("navigation")}
       renderNavLink={({ item, className, children: content }) => (
-        <Link to="/" className={className} aria-current={item.active ? "page" : undefined}>
+        <Link
+          to={item.key === "orders" ? "/orders" : "/"}
+          className={className}
+          aria-current={item.active ? "page" : undefined}
+        >
           {content}
         </Link>
       )}
