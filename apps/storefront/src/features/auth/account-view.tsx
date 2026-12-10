@@ -17,8 +17,10 @@ function SignOutButton() {
 export function AccountView({
   maskedPhone,
   signOutAction,
+  ordersHref,
 }: {
   maskedPhone: string;
+  ordersHref: string;
   signOutAction: () => Promise<void>;
 }) {
   const t = useTranslations("account");
@@ -26,6 +28,12 @@ export function AccountView({
     <div className="space-y-4">
       <h1 className="text-xl font-semibold">{t("title")}</h1>
       <p>{t("signedInAs", { phone: maskedPhone })}</p>
+      <a
+        href={ordersHref}
+        className="inline-flex min-h-11 items-center underline underline-offset-4"
+      >
+        {t("ordersLink")}
+      </a>
       <form action={signOutAction}>
         <SignOutButton />
       </form>
