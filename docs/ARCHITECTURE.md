@@ -210,7 +210,7 @@ Key invariants: one shipment per seller and pickup address; order items snapshot
 ### 3.4 RLS patterns (planned)
 
 - **Customer-scoped:** `customer_id = (select auth.uid())`.
-- **Seller-scoped:** `seller_id = any ((select api.current_seller_ids()))`, with `seller_id` indexed on every seller-owned table; clients also pass the filter explicitly so the planner uses the index [V].
+- **Seller-scoped:** `seller_id = any (coalesce((select api.current_seller_ids()), '{}'::uuid[]))`, with `seller_id` indexed on every seller-owned table; clients also pass the filter explicitly so the planner uses the index [V].
 - **Seller staff:** additive policies keyed on `staff_has_permission(uid, 'module.action')`; fine distinctions (for example cancel vs edit) enforced by a trigger, not a single policy.
 - **Admin:** permission check against tables, with audit rows in the same transaction.
 - **Public:** serviceable, live listings only; shop and maker pages.

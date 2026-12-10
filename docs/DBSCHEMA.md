@@ -272,7 +272,7 @@ $$;
 | Pattern | Policy body | Used by |
 |---|---|---|
 | **Owner (customer)** | `using (customer_id = (select auth.uid()))` | cart, order, review (own), ticket (own), consent_record (own), notification_log (own) |
-| **Seller-scoped** | `using (seller_id = any ((select api.current_seller_ids())))` | shipment, listing, field_visit (read own), first_sale_tracker (read own) |
+| **Seller-scoped** | `using (seller_id = any (coalesce((select api.current_seller_ids()), '{}'::uuid[])))` | shipment, listing, field_visit (read own), first_sale_tracker (read own) |
 | **Staff / admin** | `using ((select api.has_permission('orders.view')))` — permission checked **in the table**, not only the JWT claim (RULES §6) | admin read paths |
 | **Public read** | `to anon, authenticated using (status = 'published')` | reviews (published), policy_version (current), ranking_version, listing_card |
 | **Deny-all** | RLS on, **no policy** | ledger, platform, audit, pgmq, internal tables |
@@ -553,7 +553,7 @@ create index customer_address_user on parties.customer_address (user_id) where d
 -- RLS
 alter table parties.seller enable row level security;
 create policy seller_reads_own on parties.seller for select to authenticated
-  using (id = any ((select api.current_seller_ids())));
+  using (id = any (coalesce((select api.current_seller_ids()), '{}'::uuid[])));
 -- public storefront reads a view/denormalised card (catalog.listing_card), never parties.seller directly.
 alter table parties.seller_warehouse        enable row level security;
 alter table parties.seller_document         enable row level security;
@@ -561,12 +561,12 @@ alter table parties.seller_bank_account     enable row level security;
 alter table parties.seller_maker_verification enable row level security;
 alter table parties.seller_delivery_settings enable row level security;
 alter table parties.self_delivery_zone      enable row level security;
-create policy own_rows on parties.seller_warehouse for select to authenticated using (seller_id = any ((select api.current_seller_ids())));
-create policy own_rows on parties.seller_document for select to authenticated using (seller_id = any ((select api.current_seller_ids())));
-create policy own_rows on parties.seller_bank_account for select to authenticated using (seller_id = any ((select api.current_seller_ids())));
-create policy own_rows on parties.seller_maker_verification for select to authenticated using (seller_id = any ((select api.current_seller_ids())));
-create policy own_rows on parties.seller_delivery_settings for select to authenticated using (seller_id = any ((select api.current_seller_ids())));
-create policy own_rows on parties.self_delivery_zone for select to authenticated using (seller_id = any ((select api.current_seller_ids())));
+create policy own_rows on parties.seller_warehouse for select to authenticated using (seller_id = any (coalesce((select api.current_seller_ids()), '{}'::uuid[])));
+create policy own_rows on parties.seller_document for select to authenticated using (seller_id = any (coalesce((select api.current_seller_ids()), '{}'::uuid[])));
+create policy own_rows on parties.seller_bank_account for select to authenticated using (seller_id = any (coalesce((select api.current_seller_ids()), '{}'::uuid[])));
+create policy own_rows on parties.seller_maker_verification for select to authenticated using (seller_id = any (coalesce((select api.current_seller_ids()), '{}'::uuid[])));
+create policy own_rows on parties.seller_delivery_settings for select to authenticated using (seller_id = any (coalesce((select api.current_seller_ids()), '{}'::uuid[])));
+create policy own_rows on parties.self_delivery_zone for select to authenticated using (seller_id = any (coalesce((select api.current_seller_ids()), '{}'::uuid[])));
 alter table parties.customer_profile enable row level security;
 alter table parties.customer_address enable row level security;
 create policy own_profile on parties.customer_profile for select to authenticated using (user_id = (select auth.uid()));
@@ -580,7 +580,7 @@ revoke select (account_no_enc) on parties.seller_bank_account from authenticated
 
 **Invariants & tests.**
 - Segment A requires a GSTIN; B and C sellers can only sell intra-state (checked in `place_order`; `home_state_code` is the input).
-- A seller cannot be `approved` without `approved_by ≠ owner_user_id`; at most one verified primary bank account (unique partial index).
+- A seller cannot be `approved` without `approved_by ≠ owner_user_id` (enforced by the named check `seller_approver_not_owner`, C-21); at most one verified primary bank account (unique partial index).
 - Delivery mode `COURIER` unavailable until the All-India flag is on; `cod_status='enabled'` requires an active deposit in `ledger.security_deposit` (checked in `set_cod_status`).
 - pgTAP: seller A cannot read seller B's documents/bank rows; `authenticated` cannot select `account_no_enc`; direct `update parties.seller set status` fails.
 - Point-in-polygon lookup (`ST_Covers`) uses the GiST index; test with EXPLAIN in the pipeline.
@@ -601,7 +601,7 @@ create schema if not exists catalog;
 create table catalog.category (
   id uuid primary key, parent_id uuid references catalog.category(id),
   slug text not null unique, name text not null,
-  path ltree,                                              -- [VERIFY] extension available (G5); fallback: materialised path text
+  path text,                                               -- materialised path (ltree is not available on the hosted project, C-20); btree text_pattern_ops index
   wave int not null default 1 check (wave between 1 and 3),
   required_licences text[] not null default '{}',          -- e.g. fssai, drug licence; gate in publish_listing
   restricted boolean not null default false,
@@ -709,8 +709,8 @@ create policy public_read on catalog.listing_card for select to anon, authentica
 alter table catalog.product enable row level security;
 alter table catalog.sku enable row level security;
 alter table catalog.listing enable row level security;
-create policy seller_reads_own on catalog.product for select to authenticated using (seller_id = any ((select api.current_seller_ids())));
-create policy seller_reads_own on catalog.listing for select to authenticated using (seller_id = any ((select api.current_seller_ids())));
+create policy seller_reads_own on catalog.product for select to authenticated using (seller_id = any (coalesce((select api.current_seller_ids()), '{}'::uuid[])));
+create policy seller_reads_own on catalog.listing for select to authenticated using (seller_id = any (coalesce((select api.current_seller_ids()), '{}'::uuid[])));
 -- sku/customisation_field/media carry no seller_id: seller reads go through api.list_my_skus() (security definer). No joins in policies.
 alter table catalog.customisation_field enable row level security;
 alter table catalog.media enable row level security;
@@ -825,8 +825,8 @@ alter table pricing.coupon enable row level security;
 alter table pricing.coupon_redemption enable row level security;
 alter table pricing.promotion enable row level security;
 alter table pricing.price_history enable row level security;
-create policy seller_reads_own_coupon on pricing.coupon for select to authenticated using (seller_id = any ((select api.current_seller_ids())));
-create policy seller_reads_own_promo  on pricing.promotion for select to authenticated using (seller_id = any ((select api.current_seller_ids())));
+create policy seller_reads_own_coupon on pricing.coupon for select to authenticated using (seller_id = any (coalesce((select api.current_seller_ids()), '{}'::uuid[])));
+create policy seller_reads_own_promo  on pricing.promotion for select to authenticated using (seller_id = any (coalesce((select api.current_seller_ids()), '{}'::uuid[])));
 create policy own_redemptions on pricing.coupon_redemption for select to authenticated using (user_id = (select auth.uid()));
 -- price and commission_rate: no direct policies; prices exposed through catalog.listing_card + api RPCs; sellers see their own commission via api.get_my_commission().
 ```
@@ -910,9 +910,9 @@ alter table inventory.stock_movement enable row level security;
 alter table inventory.capacity_plan enable row level security;
 alter table inventory.capacity_slot enable row level security;
 alter table inventory.reservation enable row level security;
-create policy seller_reads_own on inventory.stock for select to authenticated using (seller_id = any ((select api.current_seller_ids())));
-create policy seller_reads_own on inventory.capacity_plan for select to authenticated using (seller_id = any ((select api.current_seller_ids())));
-create policy seller_reads_own on inventory.capacity_slot for select to authenticated using (seller_id = any ((select api.current_seller_ids())));
+create policy seller_reads_own on inventory.stock for select to authenticated using (seller_id = any (coalesce((select api.current_seller_ids()), '{}'::uuid[])));
+create policy seller_reads_own on inventory.capacity_plan for select to authenticated using (seller_id = any (coalesce((select api.current_seller_ids()), '{}'::uuid[])));
+create policy seller_reads_own on inventory.capacity_slot for select to authenticated using (seller_id = any (coalesce((select api.current_seller_ids()), '{}'::uuid[])));
 -- stock_movement and reservation: no client policy (internal); sellers see movements via api.list_stock_movements().
 ```
 
@@ -1024,7 +1024,7 @@ create table oms.transition (
 -- so '*' is stored explicitly (NOT NULL DEFAULT '*').
 ```
 
-Seed rows come from PRD 5.1 (see seed file `supabase/seed/transitions.sql`; contents below are the **only** allowed edges).
+Seed rows come from PRD 5.1 (see seed migration `0014_seed_transitions_coa.sql`; contents below are the **only** allowed edges).
 
 | Machine | Allowed edges (abridged; full list in the seed file) |
 |---|---|
@@ -1251,9 +1251,9 @@ grant select on oms."order", oms.order_item, oms.shipment, oms.shipment_item, om
 create policy customer_reads_own_order on oms."order" for select to authenticated
   using (customer_id = (select auth.uid()));
 create policy seller_reads_own_shipment on oms.shipment for select to authenticated
-  using (seller_id = any ((select api.current_seller_ids())));
+  using (seller_id = any (coalesce((select api.current_seller_ids()), '{}'::uuid[])));
 create policy staff_reads_shipment on oms.shipment for select to authenticated
-  using ((select api.has_permission('orders.read')));
+  using ((select api.has_permission('orders.view')));
 -- order_item / shipment_item / shipment_event policies mirror the above through the denormalised
 -- seller_id (order_item.seller_id) or via security-definer helper api.can_see_shipment(shipment_id); no joins in policies.
 -- Customer PII in ship_to is NOT exposed to sellers before delivery: sellers read via api.seller_shipment_view
@@ -1657,7 +1657,7 @@ alter table ledger.deposit_movement enable row level security;
 grant select on ledger.payout, ledger.hold, ledger.seller_reserve, ledger.seller_receivable,
                 ledger.security_deposit, ledger.deposit_movement to authenticated;
 create policy seller_reads_own_payout on ledger.payout for select to authenticated
-  using (seller_id = any ((select api.current_seller_ids())));
+  using (seller_id = any (coalesce((select api.current_seller_ids()), '{}'::uuid[])));
 -- same one-line policy on hold, seller_reserve, seller_receivable, security_deposit;
 -- deposit_movement carries no seller_id → expose through api.my_deposit_movements (security-definer helper, no join in policy).
 create policy finance_reads_runs on ledger.settlement_run for select to authenticated
@@ -1850,7 +1850,7 @@ update tax.invoice_counter set last_no = last_no + 1
 -- fy computed in IST: case when (now() at time zone 'Asia/Kolkata')::date >= make_date(extract(year from ...),4,1) ...
 ```
 
-**RLS.** Enabled on all six; sellers read own invoices (`seller_id = any((select api.current_seller_ids()))`) and credit notes via `api.my_credit_notes`; customers read invoices of their orders via a security-definer helper (invoice PII). `invoice_counter`, `tcs_record`, `tds_record`: finance/staff via `api.has_permission('tax.read')`. No client writes anywhere.
+**RLS.** Enabled on all six; sellers read own invoices (`seller_id = any (coalesce((select api.current_seller_ids()), '{}'::uuid[]))`) and credit notes via `api.my_credit_notes`; customers read invoices of their orders via a security-definer helper (invoice PII). `invoice_counter`, `tcs_record`, `tds_record`: finance/staff via `api.has_permission('tax.read')`. No client writes anywhere.
 
 **Retention.** 8 years minimum [VERIFY — CA]; unpartitioned at launch (≈ orders volume); partition `tcs_record`/`tds_record` by FY if > [TBD] rows.
 
@@ -2160,7 +2160,7 @@ create index on returns.dispute (seller_id, status) where status in ('open','sel
 create index on returns.dispute (customer_id, created_at desc);
 ```
 
-**RLS.** Enabled on all four. Customer reads own `return_request`/`dispute` (`customer_id = (select auth.uid())`); seller reads own (`seller_id = any((select api.current_seller_ids()))`); `claim`, `qc_result` seller-visible via `api.seller_returns` (view). Writes only through RPCs; `status` updates by transition RPC only (column privilege revoked; `transition_return` uses `oms.transition` machine `'return'`). Refund trigger: transition to `return_picked_up` requires `qc_result.otp_verified` **or** a staff override with reason; sets `refund_due_at = now() + 24 h` (value from config_value, not hardcoded).
+**RLS.** Enabled on all four. Customer reads own `return_request`/`dispute` (`customer_id = (select auth.uid())`); seller reads own (`seller_id = any (coalesce((select api.current_seller_ids()), '{}'::uuid[]))`); `claim`, `qc_result` seller-visible via `api.seller_returns` (view). Writes only through RPCs; `status` updates by transition RPC only (column privilege revoked; `transition_return` uses `oms.transition` machine `'return'`). Refund trigger: transition to `return_picked_up` requires `qc_result.otp_verified` **or** a staff override with reason; sets `refund_due_at = now() + 24 h` (value from config_value, not hardcoded).
 
 **Retention.** Kept with the order for the consumer-law/tax window (8 years [VERIFY — CA/lawyer]); not partitioned at launch.
 
@@ -2788,7 +2788,7 @@ Seller-staff modules (PRD 3.6) are separate: dashboard, catalog, inventory, pric
 
 ### 25.4 State transition rows (`oms.transition`)
 
-Full set generated from PRD 5.1 into `0005_seed_transitions.sql`. Examples:
+Full set generated from PRD 5.1 into `0014_seed_transitions_coa.sql` (C-23: today only the rows printed below; `order` machine `[TBD]`). Examples:
 
 ```sql
 insert into oms.transition(machine, from_state, to_state, delivery_mode, required_permission, requires_reason, guard) values
@@ -2844,7 +2844,7 @@ Per-seller accounts, created by `api.approve_seller` (`owner_type = 'seller'`): 
 
 | key | type | status |
 |---|---|---|
-| `commission.default_bps` | bps | [TBD — client] |
+| ~~`commission.default_bps`~~ | — | **superseded (C-17)**: platform default 1% (100 bps) lives in `pricing.commission_rate` (client, 2026-12-10) |
 | `commission.notice_days` | int | [TBD — client] |
 | `cod.enabled`, `cod.max_order_paise`, `cod.seller_limit_paise` | bool/paise | [TBD — client] |
 | `cod.receivable_pause_days` | int | **7** (PRD 5.10: debt older than 7 days) |
@@ -2899,9 +2899,12 @@ Matches the walking-skeleton sequence (checkout → pay → ledger → settle on
 | 0021 | `0021_growth` | §17 | 0006 |
 | 0022 | `0022_seed_config_flags` | §25.6, §25.7 | 0002 |
 | 0023 | `0023_rls_hardening` | revoke/grant sweep, `security_invoker` on all views, exposed-schema assertion | all |
+| 0030 | `0030_rpc_cart` | `api.add_item`, `update_item_qty`, `remove_item`, `clear_cart`, `get_cart`, `checkout_preview` (GST placeholder, C-25) | 0012, 0008, 0009 |
+| 0031 | `0031_rpc_place_order` | `api.place_order` (COD only, GST placeholder, C-25) | 0030, 0011–0014 |
+| 0032 | `0032_rpc_confirm_cod` | `api.confirm_cod_order_core` (worker only), `api.confirm_cod_order` (customer, M1 skeleton stand-in; C-25) | 0031 |
 | 0024+ | indexes `*_concurrently` | one non-transactional file per index | tables exist |
 
-Walking-skeleton cut (Phase 1 in PHASES.md): 0001–0003, 0004–0005, 0006 (minimal), 0007 (minimal), 0009, 0010, 0011, 0012, 0014, 0016 (settlement). Files stay in this numeric order even if built earlier than their neighbours; gaps are not allowed.
+Walking-skeleton cut (Phase 1 in PHASES.md): 0001–0003, 0004–0005, 0006 (minimal data, full tables), 0007 (minimal data, full tables), 0008, 0009, 0010, 0011, 0012, 0013, 0014, 0016 (settlement). Files stay in this numeric order even if built earlier than their neighbours; gaps are not allowed.
 
 ---
 
@@ -2993,7 +2996,7 @@ Recipient identity in `notification_log`/`notification_dedupe` is a **hash** (`r
 | C-4 | 05 §16 | `account_balance` lacked a shard. | **Fixed in 05** (`shard` in PK). |
 | C-5 | 05 D16 vs §4 | D16 said partition every growing table; §4 partitions only event/log tables. | **Fixed in 05 D16** (event/log/ledger-line tables only; order family revisited at a volume trigger). |
 | C-6 | PRD A.5 | `ledger_account` vs `ledger.account`. | **Fixed in PRD A.5.** |
-| C-7 | PG17 | Constraint-trigger propagation to partitions unverified. | Open [VERIFY] (test in the G5 platform gate). |
+| C-7 | PG17 | Constraint-trigger propagation to partitions unverified. | **Verified (2026-12-10)** on the hosted dev project (PG17): `create constraint trigger … deferrable initially deferred` on a partitioned parent succeeds and the trigger is cloned onto each partition. `ledger.post_entry` still repeats the balance check in-function (defence in depth). Still to prove under load: concurrent posts (Testcontainers property tests, §27). |
 | C-8 | §17–22 (growth/reviews/support/compliance/notify) | Every FK to the identity module wrote `identity.user_profile(id)`, but the PK column in §5 is `user_id`, not `id`. Found while writing migration `0004_identity`. | **Fixed**: all 14 occurrences changed to `identity.user_profile(user_id)`. |
 | C-9 | §4.7 vs §5 | `api.has_permission` joined through a non-existent `identity.role_permission` table; §5's actual model collapses role→permission into `identity.permission(role_id, code)` directly. | **Fixed**: rewritten against the real 2-table model; also checks `staff_membership` so seller/platform staff roles work, not only `user_role`. |
 | C-10 | §5 vs §25.1 | `identity.user_profile` has no `kind` or `id` column (its PK is `user_id`), but the system-actor seed inserted `(id, kind, display_name)`. System actors also need a row in `auth.users` first (the FK target) — not obvious from the seed alone. | **Fixed**: added `kind text` to `identity.user_profile` (customer/seller_staff/platform_staff/system); seed now inserts matching `auth.users` rows before the profile rows. |
@@ -3002,6 +3005,16 @@ Recipient identity in `notification_log`/`notification_dedupe` is a **hash** (`r
 | C-13 | §2.1 / migrations | The hosted migrating role is not a superuser. `ALTER … OWNER TO r_*` and pg_partman maintenance on tables a module role owns need the migrating role to be able to `SET ROLE` to that role; PG16+ does not grant this even to a role's creator. | **Fixed in `0001`**: `grant r_* to current_user` after creating each module role. |
 | C-14 | §3.1 / §4.7 vs hosted Supabase | The design has each module role own its `security definer` functions, including the shared `api.*` helpers (`api.current_seller_ids`, `api.has_permission`). `ALTER FUNCTION … OWNER TO r_identity` fails with `permission denied for schema api` (the new owner needs `CREATE` on the schema), and even if allowed the functions call `auth.uid()` while module roles have no `USAGE` on Supabase's `auth` schema, so they would fail at runtime. Found running `0004` on the hosted project. | **Fixed in `0004`**: `api.*` helpers stay owned by the migrating role; module-schema functions (e.g. `identity.custom_access_token_hook`) are still owned by their module role. Revisit in `0023_rls_hardening`. |
 | C-15 | §21.3, §21.5 / migration `0002` | `platform.aggregate_counter` and `audit.masked_key` were created without `enable row level security`, breaking RULES §6 (RLS in the creating migration, even in non-exposed schemas). Separately, `audit.mask_pii` was `SECURITY INVOKER`: once `masked_key` has RLS on, a non-owner caller reads zero keys and gets PII back **unmasked** (fail-open). Caught by the pgTAP suite on its first run (2 of 119 tests failed). | **Fixed**: RLS enabled on both tables and `mask_pii` made `SECURITY DEFINER` (execute still revoked from clients). New generic test `rls/002_every_table_has_rls` fails if any table in any module schema lacks RLS, so future migrations are guarded automatically. |
+| C-16 | §26 walking-skeleton cut vs migration table | The walking-skeleton sentence omitted `0008_pricing`, but `0011_oms_core` depends on 0006–0010 and PHASES §M1 puts `pricing.price`, `price_history`, `commission_rate`, `commission_rate_request` in M1. | **Fixed (2026-12-10)**: 0008 is in the skeleton. It is built in full as specified (all 7 tables); only the RPCs and `compute_order_item_economics` (GST rounding `[VERIFY — CA]`) wait. |
+| C-17 | §25.6 `commission.default_bps` vs §8 lookup | The platform default commission had two homes: a `commission.default_bps` config key and the `pricing.commission_rate` platform-scope row that the order lookup (product → category_band → category → platform) reads. Two sources of truth would drift. | **Decided (2026-12-10, client)**: default is **1% (100 bps) for everything**, changeable by the super admin. The single source is the seeded `pricing.commission_rate` row (scope `platform`, 100 bps, maker≠checker on every later change). `commission.default_bps` is **superseded**: do not seed it. Notice period stays `[TBD — client]`. |
+| C-18 | §4.7, §6–§9 RLS policies, `05` §RLS pattern, ARCHITECTURE | The documented policy form `seller_id = any ((select api.current_seller_ids()))` does not parse as an array comparison: PG reads the double parentheses as a set-subquery and raises `operator does not exist: uuid = uuid[]`. Reproduced on the hosted PG17 (2026-12-10) before any migration used it. | **Fixed everywhere**: use `seller_id = any (coalesce((select api.current_seller_ids()), '{}'::uuid[]))`. It keeps the once-per-query InitPlan caching and works. |
+| C-19 | §13.3 / 0010 | `platform.tg_forbid_mutation()` is defined in §11 (migration 0011), after the ledger; and the ledger must write the outbox (D7) without policies on `platform` tables. | **0010 deviates**: a ledger-local `ledger.tg_forbid_mutation()`, and one generic helper `platform.emit_outbox_event(...)` (security definer, owned by r_platform, executable by r_ledger only) created in 0010. `post_entry` takes a required `p_created_by` and optional `p_reverses_id / p_reverses_created_at`; it returns `ledger.entry_ref`. A reversal must target a posted entry, at most once, and mirror its lines exactly. The deferred balance trigger is security definer (it fires at COMMIT as the posting role). **Accepted risk:** members of `r_ledger` (including the migrating `postgres`) can still TRUNCATE or DROP a partition directly; event triggers need superuser. Mitigation: only non-owner roles run in production, retention is `keep`. |
+| C-20 | §2.1, §7 / 0007 | `ltree` is not available on the hosted project, so `catalog.category.path` is `text`. Also: `listing_card` is a table (the read model), `hsn_rate` uses an identity id with a format check and a non-empty/bounded `valid`, extra FK-column indexes were added (§24 rule). `product_category` index is `(category_id, status)`. | **0007 deviates** as listed. Public `using (true)` on `brand`/`attribute` is as the spec says; whether unverified seller brands should be public is a product decision. |
+| C-21 | §6 / 0006 | §6 says 8 tables but lists 9 (`customer_address`); §3.1 lists 8. The §6 invariant "approved_by ≠ owner_user_id" had no DDL. The §4.4 audit trigger cannot be attached to `seller_bank_account` from 0006 (needs EXECUTE on `audit.trg_row_change`, owned by r_audit). | **0006 builds 9 tables**; added check `seller_approver_not_owner`; audit trigger on `seller_bank_account` is deferred to the hardening migration (0023); `r_parties` gets USAGE on schema `extensions` (PostGIS types for its future RPCs); `anon` is also revoked on `account_no_enc`. |
+| C-22 | §9 / 0009 | `inventory` may not read `platform` (rule 3.2), so it cannot read `reservation.hold_minutes` nor write the outbox. §9 deducts stock at dispatch but has no dispatch RPC and no `dispatched` reservation state. | **0009**: `reserve(...)` takes `p_hold_minutes` from the caller (oms reads the config); oms writes the outbox event; the functions are internal (revoked from public, anon, authenticated, service_role). `release` is also allowed on a committed reservation (cancel before dispatch). New error code `reservation_not_active`. **Open design decision:** how and when `on_hand` is decremented at dispatch (movement type `sale_dispatch`, state model). Decide before M3 delivery; not needed for the COD skeleton. |
+| C-23 | §11, §25.4, §25.5, §26 / 0011, 0014 | (a) `platform.tg_forbid_mutation()` does not exist, so oms has a local `oms.tg_forbid_mutation()` (C-19 pattern). (b) §11.6 staff policy key `orders.read` is not in the 0005 seed; `orders.view` is. (c) FKs are explicit `ON DELETE RESTRICT`; extra index `shipment (seller_id, created_at desc)` for RLS; no `grant select to authenticated` (only `api` is exposed). (d) Seller read on `shipment_item` / `shipment_event` waits for `api.can_see_shipment`; staff read added. (e) §11.4 guard functions are not created in 0011 (they need logistics tables). (f) 0014 seeds only the 25 rows §25.4 prints and the 10 platform accounts of §25.5; the `order` machine and remaining PRD 5.1 branches are `[TBD]` and not invented. (g) The §26 walking-skeleton sentence omitted `0013_tax` although M1 includes the invoice slice and gaps are not allowed. | **Fixed/decided (2026-12-10)** as listed; 0013 is in the skeleton. Seed file is `0014_seed_transitions_coa.sql` (not `0005_...` / `supabase/seed/transitions.sql`). |
+| C-24 | §10, §12, §14 / 0012, 0013 | (a) Payments FKs `ON DELETE RESTRICT`; `cart_item` keeps `ON DELETE CASCADE` as §10 writes it (retention purge), against the §2 rule. (b) Index `cart (user_id)` added. (c) `finance.read` (§12, §13) and `tax.read` (§14) are not in the 0005 permission seed, so those policies grant nothing until seeded; the customer read path (`api.my_payments` over `api.current_order_ids()`) is deferred. (d) Webhook tables have no `service_role` grant; access arrives via a later RPC. (e) Tax: local `tax.tg_forbid_mutation()`; `tax.tg_invoice_limited_update` allows only `status` (issued→cancelled), `pdf_path`, `irn`; insert-only `invoice_line`; extra `fy`-format, non-negative GST component and credit-note igst-vs-cgst/sgst checks; truncate guards. (f) `tax.allocate_invoice_no(issuer, doc_type, fy)` (security definer, r_worker) provides the gapless number; no number format is defined, none invented. (g) `payments.webhook_event_dedupe` in §29.2 is built as `webhook_event_key`. | **Decided (2026-12-10)**. Seed `finance.read` and `tax.read` with the RBAC hardening migration. Optional hardening: forbid lowering `invoice_counter.last_no`. |
+| C-25 | §26, §3.2 / 0030, 0031 | (a) §26 gave the owner RPCs no migration slot (the 0015–0023 slots are module tables). RPC migrations for the M1 skeleton use a separate range starting at 0030 so they do not collide with unbuilt modules. (b) Cross-module orchestration (`api.place_order`, `checkout_preview`) must read catalog, pricing, inventory, parties, cart and write oms, inventory, platform; rule 3.2 forbids that for module roles. These functions live in `api`, are `security definer`, owned by `postgres` (member of every `r_*` role), and are the only code allowed to cross modules. (c) **GST placeholder (owner, 2026-12-10)**: until the CA fixes the rounding sequence `[VERIFY — CA]`, totals = items + delivery fee (0, `[TBD]`) + COD fee (0, `[TBD]`); all GST components are 0; `checkout_preview` returns `tax_mode: placeholder_no_gst`. Must be replaced before any real order. (d) `place_order` is COD only; invoice allocation and the COD ledger posting are a later step. (e) COD order stays `pending_payment` with reservations `held` (15 min) because the order machine is `[TBD]` and PRD 5.3 requires a pre-dispatch confirmation for non-trusted COD; a later COD-confirmation RPC must call `inventory.commit` before expiry (**open: owner to confirm**). (f) Delivery mode is picked SELF → HYPERLOCAL → PICKUP from seller settings; no zone/serviceability checks until 0015. COD gate enforces only: made-to-order/customised lines, SELF seller `cod_status`, flag `cod.disabled`, config `cod.max_order_paise` when an approved row exists. (g) `place_order` takes an extra `p_expected_total_paise`; mismatch raises `price_changed`. (h) Ids use `gen_random_uuid()` (PG17 has no uuidv7); order_no is `KZ-` + 10 hex chars. (i) `order_item` wants `{hi,en}` titles but the catalog has one title column: `en` only for now. (j) **0032 COD confirmation (owner chose to build it, 2026-12-10):** `api.confirm_cod_order_core` (worker/postgres only) commits the held reservations and moves order and shipments `pending_payment → confirmed`; an expired hold raises `reservation_expired` and changes nothing (late path is a later step). `api.confirm_cod_order` lets the customer confirm their own order as an **M1 skeleton stand-in** for the WhatsApp/OTP check; it defeats the PRD 5.3 risk control for non-trusted customers, so revoke it from `authenticated` when the real flow exists. `api` usage granted to `r_worker`. No trusted-customer rule is defined, none invented. | **Decided (2026-12-10)** as listed. |
 
 ### 29.2 Proposed additions not yet in 05 / PRD
 

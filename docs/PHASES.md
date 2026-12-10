@@ -524,6 +524,7 @@ Decision meeting at W24. All items must be Yes. Any No needs a dated fix or a de
 |---|---|---|---|---|
 | 1 | Launch city (Jaipur assumed) and 3–4 hero categories | PRD §11 #1 | Phase 0 exit (W4) | Client |
 | 2 | Commission defaults per category, min/max, notice period, base, 0% intro period, COD fee, customer platform fee | PRD §11 #2 | before M2 fee engine (W8) | Client |
+|  | ↳ **Partly decided 2026-12-10 (client):** platform default commission **1% for everything**, editable by the super admin. Still open: per-category rates, min/max, notice period, commission base, intro period, COD fee, customer platform fee. | | before M2 fee engine (W8) | Client |
 | 3 | Field team budget (2–4 agents) | PRD §11 #3 | Phase 0 exit | Client |
 | 4 | Security deposit amounts and tiers, COD limit cap, forfeit period | PRD §11 #4 | before M3 deposits (W12) | Client |
 | 5 | Self-delivery fee cap per distance band; free-delivery threshold | PRD §11 #5 | before M3 (W12) | Client |
