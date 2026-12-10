@@ -14,6 +14,23 @@
 begin;
 set local lock_timeout = '5s';
 
+-- ===== DEV GUARD: refuse to run anywhere that is not marked as the dev database =====
+-- The hosted dev project carries one inert marker row (inserted by hand, once; see supabase/seed/README.md):
+--   platform.config_value key 'env.name', scope 'global', value "dev". It is unapproved (approved_by null), and every
+--   business read of config_value requires approved_by not null, so nothing but this guard ever sees it.
+-- A database without the marker (production, staging) raises here, the transaction aborts and nothing below runs.
+do $guard$
+begin
+  if not exists (
+    select 1 from platform.config_value c
+     where c.key = 'env.name' and c.scope = 'global' and c.value = '"dev"'::jsonb and c.valid @> now()
+  ) then
+    raise exception 'dev_demo.sql refused: this database has no env.name=dev marker (DEV ONLY seed)'
+      using errcode = 'P0001';
+  end if;
+end
+$guard$;
+
 -- helper: deterministic demo uuid (session-local, vanishes with the connection)
 create or replace function pg_temp.demo_id(p_kind int, p_n int) returns uuid
 language sql immutable as $$
@@ -183,5 +200,21 @@ select gen_random_uuid(), u.id, 'seller', pg_temp.demo_id(1, t.seller_n),
  where not exists (
    select 1 from identity.staff_membership m
     where m.user_id = u.id and m.seller_id = pg_temp.demo_id(1, t.seller_n) and m.status in ('invited', 'active'));
+
+-- ===== dev admin login (DEV ONLY) =====
+-- Links sandbox test phone 9999900003 to the platform role 'ops_admin' (permissions seeded in 0005: orders.view,
+-- orders.override_status, sellers.kyc.review, sellers.suspend, delivery.exceptions, delivery.mode_override, fraud.review),
+-- so the admin app (5175) lets it in and the orders view opens. Same rule as the seller logins: linked only if its auth
+-- user already exists (sign in once at the admin login with OTP 123456, then re-run this seed). Idempotent.
+-- The account still enrols its own TOTP factor on first sign-in (admin 2FA); the seed never pre-enrols one.
+insert into identity.staff_membership (id, user_id, org_scope, seller_id, role_id, status, invited_by, mfa_enrolled)
+select gen_random_uuid(), u.id, 'platform', null,
+       '00000000-0000-7000-9000-000000000006'::uuid, 'active', '00000000-0000-7000-8000-000000000001'::uuid, false
+  from auth.users u
+ where u.phone = '919999900003'
+   and not exists (
+     select 1 from identity.staff_membership m
+      where m.user_id = u.id and m.role_id = '00000000-0000-7000-9000-000000000006'::uuid
+        and m.seller_id is null and m.status in ('invited', 'active'));
 
 commit;

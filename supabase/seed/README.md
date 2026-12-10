@@ -11,3 +11,24 @@ Demo ids follow `dede<kind>-0000-7000-8000-<12 digit n>`: kind 0001 seller, 0002
 (Rangoli Home Studio, COD on) and `...0002` (Annapurna Pantry, COD off). SKU with plenty of stock (120 Brass Diya set):
 `dede0007-0000-7000-8000-000000000003`; out-of-stock SKU (Besan Ladoo): `dede0007-0000-7000-8000-000000000009`.
 Owner user ids have no auth user behind them. Test customers sign in with the test phone numbers.
+
+## Dev guard and how to run the seed
+
+`dev_demo.sql` starts with a guard: it raises (and the transaction aborts, so nothing is written) unless the database has the dev
+marker, an inert `platform.config_value` row `env.name = "dev"` (unapproved, so no business code ever reads it). Insert it by hand,
+once, on the hosted DEV project only. Never insert it on production or staging:
+
+```sql
+insert into platform.config_value (key, scope, value, value_type, valid, created_by, reason)
+values ('env.name', 'global', '"dev"'::jsonb, 'text', tstzrange('2026-01-01+00', null),
+        '00000000-0000-7000-8000-000000000001', 'DEV marker: allows supabase/seed/dev_demo.sql to run')
+on conflict do nothing;
+```
+
+Run the seed without Docker: Supabase Dashboard of the dev project, SQL Editor, new query, paste the whole of `dev_demo.sql`, Run.
+
+Test logins (sandbox OTP 123456, each added under Authentication > Providers > Phone > Test Phone Numbers on hosted):
+`9999900001` seller owner (Rangoli), `9999900002` seller owner (Annapurna), `9999900003` admin, platform role `ops_admin`
+(`orders.view`, `orders.override_status`, `sellers.kyc.review`, `sellers.suspend`, `delivery.exceptions`,
+`delivery.mode_override`, `fraud.review`). A login is linked only if its auth user exists: sign in once, then re-run the seed.
+The admin account enrols its own TOTP on first sign-in.
