@@ -100,39 +100,56 @@ describe("authed layout", () => {
     expect(await screen.findByRole("banner")).toBeTruthy();
   });
 
-  it("shows the bottom nav with Home and Orders, and marks Home as the current page on /", async () => {
+  // jsdom applies no CSS, so both navs are in the DOM. In a browser exactly one is visible: the
+  // bottom bar below md (md:hidden) and the sidebar from md up (md:block).
+  const navs = async (name = "Main navigation") => {
+    await screen.findByRole("banner");
+    const all = await screen.findAllByRole("navigation", { name });
+    expect(all).toHaveLength(2);
+    const bottom = all.find((nav) => nav.className.includes("md:hidden"));
+    const side = all.find((nav) => nav.className.includes("md:block"));
+    if (!bottom || !side) throw new Error("expected one bottom nav and one sidebar");
+    return { bottom, side };
+  };
+
+  it("has Home and Orders in both the bottom nav and the sidebar, with Home current on /", async () => {
     signedInSeller();
     renderApp("/");
-    await screen.findByRole("banner");
-    const nav = screen.getByRole("navigation", { name: "Main navigation" });
-    const home = within(nav).getByRole("link", { name: "Home" });
-    const orders = within(nav).getByRole("link", { name: "Orders" });
-    expect(orders.getAttribute("href")).toBe("/orders");
-    expect(home.getAttribute("aria-current")).toBe("page");
-    expect(orders.getAttribute("aria-current")).toBeNull();
+    const { bottom, side } = await navs();
+    for (const nav of [bottom, side]) {
+      const home = within(nav).getByRole("link", { name: "Home" });
+      const orders = within(nav).getByRole("link", { name: "Orders" });
+      expect(orders.getAttribute("href")).toBe("/orders");
+      expect(home.getAttribute("aria-current")).toBe("page");
+      expect(orders.getAttribute("aria-current")).toBeNull();
+    }
   });
 
   it.each(["/orders", "/orders/6f1f5a38-0000-4000-8000-000000000001"])(
-    "marks Orders as the current page on %s",
+    "marks Orders as the current page on %s, in both navs",
     async (path) => {
       signedInSeller();
       renderApp(path);
-      const nav = await screen.findByRole("navigation", { name: "Main navigation" });
-      expect(within(nav).getByRole("link", { name: "Orders" }).getAttribute("aria-current")).toBe(
-        "page",
-      );
-      expect(
-        within(nav).getByRole("link", { name: "Home" }).getAttribute("aria-current"),
-      ).toBeNull();
+      const { bottom, side } = await navs();
+      for (const nav of [bottom, side]) {
+        expect(within(nav).getByRole("link", { name: "Orders" }).getAttribute("aria-current")).toBe(
+          "page",
+        );
+        expect(
+          within(nav).getByRole("link", { name: "Home" }).getAttribute("aria-current"),
+        ).toBeNull();
+      }
     },
   );
 
-  it("Orders in the nav is labelled in Hindi too", async () => {
+  it("labels the navs in Hindi too", async () => {
     window.localStorage.setItem("korza.locale", "hi");
     signedInSeller();
     renderApp("/");
-    const nav = await screen.findByRole("navigation", { name: "मुख्य नेविगेशन" });
-    expect(within(nav).getByRole("link", { name: "ऑर्डर" })).toBeTruthy();
+    const { bottom, side } = await navs("मुख्य नेविगेशन");
+    for (const nav of [bottom, side]) {
+      expect(within(nav).getByRole("link", { name: "ऑर्डर" })).toBeTruthy();
+    }
   });
 });
 
