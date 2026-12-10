@@ -113,6 +113,14 @@ pnpm --filter @korza/seller add dexie@4.4.7 workbox-window@7.4.1
 pnpm --filter @korza/seller add -D vite-plugin-pwa@2.0.0 workbox-build@7.4.1 @vite-pwa/assets-generator@2.0.0
 ```
 
+Component tests (dev/test only, both panels; exact versions, no `^`; not in the root). jsdom gives Vitest a DOM; Testing Library renders and drives components. `@testing-library/dom` is a required peer of `@testing-library/react`. jsdom 31 needs Node ^22.22.2, ^24.15.0 or >=26, which the repo's Node 24 satisfies.
+
+```powershell
+foreach ($app in @("seller","admin")) {
+  pnpm --filter "@korza/$app" add -D -E jsdom@31.0.1 @testing-library/react@16.3.3 @testing-library/dom@10.4.2 @testing-library/user-event@14.6.14
+}
+```
+
 `@tanstack/react-table` 9 is a major version ahead of what most tutorials show; check its API at setup. PostHog and Sentry for the panels are `[TBD]` as above.
 
 ## 6. `apps/worker` (Node + TypeScript)
