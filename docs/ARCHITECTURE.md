@@ -123,7 +123,7 @@ supabase/    migrations (schema truth) · functions (Edge) · tests (pgTAP)
 |---|---|---|
 | **Customer** | `identity.user_profile`, mobile OTP | buying, orders, privacy centre |
 | **Seller account and staff** | `parties.seller` (owner), `identity.staff_membership` (staff with module permissions, PRD 3.6) | seller panel and delivery mode |
-| **Platform admin** | `identity.role` + `identity.permission` (keys such as `sellers.kyc.review`, `settlement.approve`; PRD 3.5), email + mandatory 2FA | admin panel |
+| **Platform admin** | `identity.role` + `identity.permission` (keys such as `sellers.kyc.review`, `settlement.approve`; PRD 3.5), mobile OTP + mandatory TOTP 2FA (AAL2) | admin panel |
 
 - A person may hold several (a customer who is also a seller). A seller **staff** member sees only the seller they belong to; a **delivery** staff permission exposes delivery mode only (no prices, no payouts).
 - Authorization is **RLS plus RPC checks against tables**, not the JWT alone. Claims are small: role keys, `seller_ids`, `admin_perm_version`; admin money actions re-check permissions in the database because a revoked permission stays in a JWT until it expires [V pattern].

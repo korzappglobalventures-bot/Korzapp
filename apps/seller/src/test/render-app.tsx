@@ -1,3 +1,4 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render } from "@testing-library/react";
 import { createMemoryHistory, createRouter, RouterProvider } from "@tanstack/react-router";
 import { SessionProvider } from "../features/auth/session";
@@ -10,10 +11,14 @@ export function renderApp(path: string) {
     routeTree,
     history: createMemoryHistory({ initialEntries: [path] }),
   });
+  // A fresh client per render, and no retries, so a failing call shows its error state at once.
+  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   const utils = render(
     <LocaleProvider>
       <SessionProvider>
-        <RouterProvider router={router} />
+        <QueryClientProvider client={queryClient}>
+          <RouterProvider router={router} />
+        </QueryClientProvider>
       </SessionProvider>
     </LocaleProvider>,
   );

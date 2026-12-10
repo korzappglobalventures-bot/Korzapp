@@ -13,10 +13,11 @@
     "lint": "turbo run lint",
     "typecheck": "turbo run typecheck",
     "test": "turbo run test",
+    "test:e2e": "playwright test",
     "depcheck": "depcruise apps packages --config .dependency-cruiser.cjs",
     "secretscan": "gitleaks protect --staged --redact -v",
     "test:property": "vitest run tests/property",
-    "test:e2e": "playwright test"
+    "test:e2e:cod": "playwright test -c playwright.cod.config.ts"
   },
   "devDependencies": {
     "@axe-core/playwright": "4.14.1",

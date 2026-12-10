@@ -32,6 +32,6 @@ apps/worker/_*.mjs
 apps/worker/_*.sql
 apps/worker/_*.ts
 
-# Playwright
-playwright-report/
+# Playwright output
 test-results/
+playwright-report/

@@ -17,8 +17,13 @@ async function expectNoRawKeys(page: Page) {
 }
 
 async function signIn(page: Page, url: string, phone: string) {
-  await page.goto(url);
-  await page.getByLabel("Mobile number").fill(phone);
+  await page.goto(url, { waitUntil: "networkidle" });
+  const phoneField = page.getByLabel("Mobile number");
+  // A cold dev server can hydrate after the first keystrokes and reset the field: retry until it sticks.
+  await expect(async () => {
+    await phoneField.fill(phone);
+    await expect(phoneField).toHaveValue(phone, { timeout: 1_000 });
+  }).toPass({ timeout: 30_000 });
   await page.getByRole("button", { name: "Send code" }).click();
   await page.getByLabel("6-digit code").fill(OTP);
   await page.getByRole("button", { name: "Verify and continue" }).click();

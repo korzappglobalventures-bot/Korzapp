@@ -1,34 +1,57 @@
-import { defineConfig, devices } from "@playwright/test";
+import { defineConfig } from "@playwright/test";
 
-// M1 walking-skeleton end-to-end tests (docs/PHASES.md 5.3). They drive the real storefront (3100) and
-// seller app (5174) against the hosted DEV Supabase project, signing in with the sandbox test numbers
-// (OTP 123456, auth-send-sms sandbox provider). Run: pnpm run test:e2e. Existing dev servers are reused.
+// End-to-end tests (docs/05-system-design.md section 36). For now only the signed-out half of the
+// login flow runs: it needs no hosted project, because /login and the redirect from / read the
+// session from local storage and never reach Supabase. The Supabase values below are fake on
+// purpose; if a test ever contacted them it would fail loudly instead of touching a real project.
+const FAKE_SUPABASE_ENV = {
+  VITE_SUPABASE_URL: "http://127.0.0.1:54321",
+  VITE_SUPABASE_PUBLISHABLE_KEY: "e2e-fake-publishable-key",
+};
+
+const PWA_SPEC = "**/pwa.spec.ts";
+// The COD checkout spec needs real dev servers and the dev Supabase project: playwright.cod.config.ts.
+const COD_SPEC = "**/cod-checkout.spec.ts";
+const MOBILE_VIEWPORT = { width: 360, height: 800 };
+
 export default defineConfig({
-  testDir: "tests/e2e",
-  fullyParallel: false,
-  workers: 1,
-  retries: 0,
-  timeout: 120_000,
-  expect: { timeout: 20_000 },
-  reporter: [["list"], ["html", { open: "never", outputFolder: "playwright-report" }]],
-  outputDir: "test-results",
-  use: {
-    baseURL: "http://localhost:3100",
-    trace: "retain-on-failure",
-    screenshot: "only-on-failure",
-    ...devices["Desktop Chrome"],
-  },
+  testDir: "./tests/e2e",
+  testMatch: "**/*.spec.ts",
+  fullyParallel: true,
+  forbidOnly: !!process.env["CI"],
+  retries: process.env["CI"] ? 1 : 0,
+  reporter: [["list"], ["html", { open: "never" }]],
+  use: { browserName: "chromium", viewport: MOBILE_VIEWPORT, trace: "retain-on-failure" },
+  projects: [
+    { name: "seller", testIgnore: [PWA_SPEC, COD_SPEC], use: { baseURL: "http://localhost:5174" } },
+    { name: "admin", testIgnore: [PWA_SPEC, COD_SPEC], use: { baseURL: "http://localhost:5175" } },
+    // The seller PWA only exists in a production build, so it runs against `vite preview`.
+    { name: "pwa", testMatch: PWA_SPEC, use: { baseURL: "http://localhost:4174" } },
+  ],
+  // Started on demand. An already running dev server is reused (it keeps your own env, which is
+  // fine for these tests); a server Playwright starts gets the fake env above.
   webServer: [
     {
-      command: "pnpm --filter @korza/storefront dev",
-      url: "http://localhost:3100/login",
-      reuseExistingServer: true,
+      // Always a fresh production build, so the service worker under test matches the source.
+      command:
+        "pnpm --filter @korza/seller exec vite build && pnpm --filter @korza/seller exec vite preview --port 4174 --strictPort",
+      url: "http://localhost:4174/login",
+      reuseExistingServer: false,
+      env: FAKE_SUPABASE_ENV,
       timeout: 180_000,
     },
     {
       command: "pnpm --filter @korza/seller dev",
       url: "http://localhost:5174/login",
       reuseExistingServer: true,
+      env: FAKE_SUPABASE_ENV,
+      timeout: 120_000,
+    },
+    {
+      command: "pnpm --filter @korza/admin dev",
+      url: "http://localhost:5175/login",
+      reuseExistingServer: true,
+      env: FAKE_SUPABASE_ENV,
       timeout: 120_000,
     },
   ],

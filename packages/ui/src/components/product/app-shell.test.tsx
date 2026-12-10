@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import { AppHeader } from "./app-header";
 import { AppShell } from "./app-shell";
 import { BOTTOM_NAV_MAX_ITEMS, BottomNav, type BottomNavItem } from "./bottom-nav";
+import { SideNav } from "./side-nav";
 
 const item = (key: string, active = false): BottomNavItem => ({
   key,
@@ -74,6 +75,45 @@ describe("BottomNav", () => {
   });
 });
 
+describe("SideNav", () => {
+  const render = (list: readonly BottomNavItem[]) =>
+    renderToStaticMarkup(<SideNav items={list} label="Main navigation" />);
+
+  it("renders nothing for zero or one item", () => {
+    expect(render([])).toBe("");
+    expect(render(items(1))).toBe("");
+  });
+
+  it("renders a labelled nav landmark from two items, with the same rules as BottomNav", () => {
+    const out = render(items(2));
+    expect(out).toContain("<nav");
+    expect(out).toContain('aria-label="Main navigation"');
+    expect(out.match(/<li/g)?.length).toBe(2);
+    expect(render(items(8)).match(/<li/g)?.length).toBe(BOTTOM_NAV_MAX_ITEMS);
+  });
+
+  it("pairs every icon with a visible label, hides the icon, and has 48 px targets", () => {
+    const out = render(items(3));
+    expect(out.match(/<svg/g)?.length).toBe(3);
+    expect(out.match(/aria-hidden="true"/g)?.length).toBe(3);
+    expect(out).toContain("<span>Label home</span>");
+    expect(out).toContain("min-h-12");
+  });
+
+  it("marks only the active item as the current page", () => {
+    const out = render([item("home", true), item("p1")]);
+    expect(out.match(/aria-current="page"/g)?.length).toBe(1);
+  });
+
+  it("is hidden below md and shown from md up, the opposite of BottomNav", () => {
+    const side = render(items(2));
+    expect(side).toContain("hidden");
+    expect(side).toContain("md:block");
+    expect(side).not.toContain("md:hidden");
+    expect(renderToStaticMarkup(<BottomNav items={items(2)} label="x" />)).toContain("md:hidden");
+  });
+});
+
 describe("AppShell", () => {
   const shell = (n: number) =>
     renderToStaticMarkup(
@@ -92,5 +132,25 @@ describe("AppShell", () => {
     expect(shell(1)).not.toContain("pb-20");
     expect(shell(2)).toContain("pb-20");
     expect(shell(2)).toContain("<nav");
+  });
+
+  it("shows one nav per breakpoint from the same items: a sidebar and a bottom bar", () => {
+    const out = shell(2);
+    expect(out.match(/<nav/g)?.length).toBe(2);
+    expect(out.match(/md:hidden/g)?.length).toBe(1);
+    expect(out.match(/md:block/g)?.length).toBe(1);
+    expect(out.match(/<li/g)?.length).toBe(4);
+  });
+
+  it("renders neither nav, and reserves no room, with a single destination", () => {
+    const out = shell(1);
+    expect(out).not.toContain("<nav");
+    expect(out).not.toContain("md:pb-0");
+  });
+
+  it("puts the sidebar before the page content and the header before both", () => {
+    const out = shell(2);
+    expect(out.indexOf("<header")).toBeLessThan(out.indexOf("<nav"));
+    expect(out.indexOf("<nav")).toBeLessThan(out.indexOf("<main"));
   });
 });

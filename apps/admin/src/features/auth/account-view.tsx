@@ -4,8 +4,6 @@ import { Link } from "@tanstack/react-router";
 import { useTranslations } from "use-intl";
 import { useSession } from "./session";
 
-// TODO(admin 2FA): admin accounts must additionally enrol and verify TOTP and reach AAL2
-// (supabase.auth.mfa) before any admin screen is usable. Phone OTP alone is AAL1. Not built yet.
 export function AccountView() {
   const t = useTranslations("account");
   const to = useTranslations("orders");

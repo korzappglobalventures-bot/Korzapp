@@ -1,0 +1,30 @@
+{
+  "enroll": {
+    "title": "Set up two-factor authentication",
+    "description": "Admin accounts need a second step when signing in. Scan this QR code with an authenticator app (for example Google Authenticator, Authy or Microsoft Authenticator), then enter the 6-digit code it shows.",
+    "preparing": "Preparing your setup…",
+    "qrAlt": "QR code that adds Korza Admin to your authenticator app",
+    "manualHint": "Can't scan the code? Enter this key in your app instead:",
+    "submit": "Turn on two-factor authentication",
+    "submitting": "Checking code…",
+    "startFailed": "We could not start the setup. Check your connection and try again.",
+    "retry": "Try again"
+  },
+  "verify": {
+    "title": "Enter your authentication code",
+    "description": "Open your authenticator app and enter the 6-digit code for Korza Admin.",
+    "submit": "Verify",
+    "submitting": "Verifying…"
+  },
+  "code": {
+    "label": "Authentication code",
+    "hint": "6 digits from your authenticator app",
+    "invalid": "Enter the 6-digit code.",
+    "wrong": "That code is not correct. Check your app and try again.",
+    "expired": "That code has expired. Enter the current code from your app.",
+    "rateLimited": "Too many attempts. Wait a few minutes and try again.",
+    "network": "Could not reach the server. Check your connection and try again.",
+    "unavailable": "Something went wrong. Try again.",
+    "noFactor": "No authenticator is set up for this account. Sign out and sign in again to set one up."
+  }
+}
