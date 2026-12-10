@@ -3,3 +3,10 @@
 @import "@korza/ui/styles/globals.css";
 @source "../src";
 @source "../../../packages/ui/src";
+
+/* Sticky header (h-14) and fixed bottom nav (min-h-14 + safe area) must not hide focused elements
+ * (WCAG 2.2 Focus Not Obscured, docs/DESIGN.md section 1.5). */
+html {
+  scroll-padding-top: 4rem;
+  scroll-padding-bottom: 6rem;
+}

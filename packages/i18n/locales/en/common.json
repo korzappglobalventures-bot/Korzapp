@@ -1,5 +1,9 @@
 {
   "brand": "Korza",
   "language": "Language",
-  "skipToContent": "Skip to main content"
+  "skipToContent": "Skip to main content",
+  "sellerApp": "Seller",
+  "adminApp": "Admin",
+  "navigation": "Main navigation",
+  "navHome": "Home"
 }

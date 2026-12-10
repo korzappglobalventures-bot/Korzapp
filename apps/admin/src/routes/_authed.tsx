@@ -1,6 +1,7 @@
 import { createFileRoute, Outlet, redirect } from "@tanstack/react-router";
 import { getAccess } from "../features/auth/access";
 import { NoAccess } from "../features/auth/no-access";
+import { AdminShell } from "../features/shell/admin-shell";
 import { supabase } from "../lib/supabase";
 
 // Pathless layout: everything under routes/_authed/ requires a session AND an admin permission.
@@ -18,5 +19,11 @@ export const Route = createFileRoute("/_authed")({
 
 function AuthedLayout() {
   const { access } = Route.useRouteContext();
-  return access === "allowed" ? <Outlet /> : <NoAccess reason={access} />;
+  return access === "allowed" ? (
+    <AdminShell>
+      <Outlet />
+    </AdminShell>
+  ) : (
+    <NoAccess reason={access} />
+  );
 }

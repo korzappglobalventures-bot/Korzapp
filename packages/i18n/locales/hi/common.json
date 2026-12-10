@@ -1,5 +1,9 @@
 {
   "brand": "Korza",
   "language": "भाषा",
-  "skipToContent": "मुख्य सामग्री पर जाएँ"
+  "skipToContent": "मुख्य सामग्री पर जाएँ",
+  "sellerApp": "विक्रेता",
+  "adminApp": "एडमिन",
+  "navigation": "मुख्य नेविगेशन",
+  "navHome": "होम"
 }
