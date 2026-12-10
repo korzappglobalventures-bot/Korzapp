@@ -8,6 +8,7 @@
     "submit": "Turn on two-factor authentication",
     "submitting": "Checking code…",
     "startFailed": "We could not start the setup. Check your connection and try again.",
+    "noEmail": "This admin account has no email address, so the authenticator code cannot be created. Ask a Korza owner to add one.",
     "retry": "Try again"
   },
   "verify": {

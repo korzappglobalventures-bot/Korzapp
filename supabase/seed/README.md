@@ -32,3 +32,9 @@ Test logins (sandbox OTP 123456, each added under Authentication > Providers > P
 (`orders.view`, `orders.override_status`, `sellers.kyc.review`, `sellers.suspend`, `delivery.exceptions`,
 `delivery.mode_override`, `fraud.review`). A login is linked only if its auth user exists: sign in once, then re-run the seed.
 The admin account enrols its own TOTP on first sign-in.
+
+**Every admin account needs an email.** Supabase Auth uses the account email as the TOTP QR code label. A phone-only
+account gets HTTP 500 `{"code":"unexpected_failure","message":"Error generating QR Code"}` on `POST /auth/v1/factors`, and
+enrolment cannot start. The email is not used to sign in (admins sign in with phone OTP plus TOTP). The seed sets
+`admin-test@korza.dev` on `9999900003` (only if the email is empty). The enrol screen now says "This admin account has no
+email address..." for this case.

@@ -14,6 +14,7 @@ export type MfaErrorCode =
   | "rate_limited"
   | "network"
   | "unavailable"
+  | "no_email"
   | "no_factor";
 
 export type MfaResult<T = undefined> = { ok: true; value: T } | { ok: false; error: MfaErrorCode };
@@ -52,6 +53,28 @@ export function mapMfaError(error: unknown): MfaErrorCode {
 
 export type EnrollSetup = { factorId: string; qrCode: string; secret: string };
 
+/**
+ * Supabase Auth builds the TOTP QR code with the account email as its label. A phone-only account has none, and
+ * enrolment fails with HTTP 500 { code: "unexpected_failure", message: "Error generating QR Code" }. Name that
+ * case (account without an email) so the screen can say what to do, instead of "check your connection".
+ */
+async function mapEnrollError(error: unknown): Promise<MfaErrorCode> {
+  const e = (error ?? {}) as { code?: unknown; message?: unknown };
+  const isQrFailure =
+    e.code === "unexpected_failure" &&
+    typeof e.message === "string" &&
+    e.message.includes("generating QR Code");
+  if (isQrFailure) {
+    try {
+      const { data } = await supabase.auth.getSession();
+      if (data.session && !data.session.user.email) return "no_email";
+    } catch {
+      // fall through to the generic mapping
+    }
+  }
+  return mapMfaError(error);
+}
+
 /** Removes half-finished setups, then starts a fresh TOTP enrolment. */
 export async function startEnrollment(): Promise<MfaResult<EnrollSetup>> {
   try {
@@ -63,7 +86,7 @@ export async function startEnrollment(): Promise<MfaResult<EnrollSetup>> {
       }
     }
     const { data, error } = await supabase.auth.mfa.enroll({ factorType: "totp", issuer: ISSUER });
-    if (error || !data) return { ok: false, error: mapMfaError(error) };
+    if (error || !data) return { ok: false, error: await mapEnrollError(error) };
     return {
       ok: true,
       value: { factorId: data.id, qrCode: data.totp.qr_code, secret: data.totp.secret },

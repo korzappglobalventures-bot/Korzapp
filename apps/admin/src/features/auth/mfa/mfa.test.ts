@@ -1,5 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { resetSupabaseMock, setAal, supabaseMock } from "../../../test/supabase-mock";
+import {
+  fakeSession,
+  resetSupabaseMock,
+  setAal,
+  setSession,
+  supabaseMock,
+} from "../../../test/supabase-mock";
 import {
   decideMfaStep,
   getMfaStep,
@@ -74,6 +80,24 @@ describe("startEnrollment", () => {
 
   it("maps an enrol failure without leaking provider text", async () => {
     mfa.enroll.mockResolvedValue({ data: null, error: { message: "secret detail", status: 500 } });
+    expect(await startEnrollment()).toEqual({ ok: false, error: "unavailable" });
+  });
+});
+
+describe("startEnrollment without an email", () => {
+  const qrFailure = {
+    code: "unexpected_failure",
+    message: "Error generating QR Code",
+    status: 500,
+  };
+  it("names the phone-only account case", async () => {
+    setSession(fakeSession()); // phone only, no email
+    mfa.enroll.mockResolvedValue({ data: null, error: qrFailure });
+    expect(await startEnrollment()).toEqual({ ok: false, error: "no_email" });
+  });
+  it("keeps the generic error when the account does have an email", async () => {
+    setSession({ ...fakeSession(), user: { id: "u", email: "a@b.c" } } as never);
+    mfa.enroll.mockResolvedValue({ data: null, error: qrFailure });
     expect(await startEnrollment()).toEqual({ ok: false, error: "unavailable" });
   });
 });

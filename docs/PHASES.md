@@ -555,6 +555,7 @@ Decision meeting at W24. All items must be Yes. Any No needs a dated fix or a de
 | 29 | Pre-launch cohort target (≥ 50 sellers × ≥ 5 listings) and other `[TBD]` KPI numbers | PRD §2.2/§10 | W4 | Client |
 | 30 | Day-40 hold rule vs Cashfree facts | `05` §38 | W6 | Tech lead |
 | 31 | Re-provision the dev Supabase project (`jdcnfxvvqmokionjwcxn`, Seoul `ap-northeast-2`) in `ap-south-1` Mumbai before any real user data exists (D15, DPDP) | `05` §39 | before any non-dev seller/customer signs up | Tech lead |
+| 32 | Every admin account must have an email, used only as the TOTP account label (Supabase Auth returns 500 "Error generating QR Code" for a phone-only user, found 2026-12-10). Admins still sign in with phone OTP plus TOTP. Assisted admin onboarding must collect an email. The enrol screen shows a clear message when it is missing | `05` §39 | before the first real admin is created | Tech lead |
 
 ---
 

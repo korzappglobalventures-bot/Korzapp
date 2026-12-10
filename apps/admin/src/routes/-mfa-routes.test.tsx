@@ -157,6 +157,19 @@ describe("enrol screen", () => {
     expect(await screen.findByAltText(/QR code/)).toBeTruthy();
   });
 
+  it("says the account needs an email when Auth cannot build the QR code", async () => {
+    signedInAdmin(); // phone-only session
+    setAal("enroll");
+    mfa.enroll.mockResolvedValueOnce({
+      data: null,
+      error: { code: "unexpected_failure", message: "Error generating QR Code", status: 500 },
+    });
+    renderApp("/mfa/enroll");
+    const alert = await screen.findByRole("alert");
+    expect(alert.textContent).toContain("has no email address");
+    expect(alert.textContent).not.toContain("connection");
+  });
+
   it("lets the user sign out from the enrol screen", async () => {
     signedInAdmin();
     setAal("enroll");

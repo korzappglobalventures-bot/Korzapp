@@ -207,6 +207,17 @@ select gen_random_uuid(), u.id, 'seller', pg_temp.demo_id(1, t.seller_n),
 -- so the admin app (5175) lets it in and the orders view opens. Same rule as the seller logins: linked only if its auth
 -- user already exists (sign in once at the admin login with OTP 123456, then re-run this seed). Idempotent.
 -- The account still enrols its own TOTP factor on first sign-in (admin 2FA); the seed never pre-enrols one.
+-- Supabase Auth needs an email on the account to build the TOTP QR code (a phone-only user gets HTTP 500 "Error
+-- generating QR Code"), so the seed gives it a dev email. Not used for login (phone OTP + TOTP); only the TOTP label.
+-- Idempotent: only fills an empty email, and never takes an address another user already has.
+update auth.users u
+   set email = 'admin-test@korza.dev',
+       email_confirmed_at = coalesce(u.email_confirmed_at, now()),
+       updated_at = now()
+ where u.phone = '919999900003'
+   and u.email is null
+   and not exists (select 1 from auth.users o where o.email = 'admin-test@korza.dev');
+
 insert into identity.staff_membership (id, user_id, org_scope, seller_id, role_id, status, invited_by, mfa_enrolled)
 select gen_random_uuid(), u.id, 'platform', null,
        '00000000-0000-7000-9000-000000000006'::uuid, 'active', '00000000-0000-7000-8000-000000000001'::uuid, false
