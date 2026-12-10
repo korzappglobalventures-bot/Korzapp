@@ -580,7 +580,7 @@ create table audit.audit_log (
 ```sql
 -- good: evaluated once per statement, uses index on seller_id
 create policy seller_reads_own on oms.shipment for select to authenticated
-  using ( seller_id = any ( (select api.current_seller_ids()) ) );
+  using ( seller_id = any (coalesce((select api.current_seller_ids()), '{}'::uuid[])) );
 ```
 
 - `(select auth.uid())` / `(select auth.jwt())` wrappers; index every policy column; avoid joins — use `security definer` helpers with `set search_path = ''` or the `seller_ids` claim [V]. Clients also pass the filter explicitly (`.eq('seller_id', …)`).
