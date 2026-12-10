@@ -89,21 +89,39 @@ function DeleteAddress({ addressId, name, t }: { addressId: string; name: string
   );
 }
 
+function valuesOf(a: AddressItem | undefined): Record<AddressField, string> {
+  if (!a) return EMPTY;
+  return {
+    name: a.name,
+    phone: toNationalDigits(a.phoneE164),
+    line1: a.line1,
+    line2: a.line2 ?? "",
+    landmark: a.landmark ?? "",
+    city: a.city,
+    state: a.stateCode,
+    pincode: a.pincode,
+  };
+}
+
+/** Add form (no `address`) or edit form (pre-filled from `address`; submits its id). */
 function AddressForm({
   locale,
   t,
+  address,
   onSaved,
   onCancel,
 }: {
   locale: Locale;
   t: T;
+  address?: AddressItem;
   onSaved: (addressId: string) => void;
   onCancel: (() => void) | null;
 }) {
+  const editing = address !== undefined;
   const [state, formAction, pending] = useActionState<SaveAddressState, FormData>(saveAddress, {
     status: "idle",
   });
-  const [values, setValues] = useState<Record<AddressField, string>>(EMPTY);
+  const [values, setValues] = useState<Record<AddressField, string>>(() => valuesOf(address));
   const set = (f: AddressField) => (v: string) => setValues((cur) => ({ ...cur, [f]: v }));
   const states = useMemo(() => sortedStates(locale), [locale]);
 
@@ -114,6 +132,11 @@ function AddressForm({
     refs.current[f] = el;
   };
 
+  // Editing: the form replaces the address card, so move focus into it.
+  useEffect(() => {
+    if (editing) refs.current.name?.focus();
+  }, [editing]);
+
   // Errors: focus the first invalid field (document order); a general error focuses its own message.
   const seq = state.status === "idle" ? 0 : state.seq;
   const fieldErrors = state.status === "error" ? state.fieldErrors : undefined;
@@ -123,14 +146,13 @@ function AddressForm({
     if (first) refs.current[first]?.focus();
   }, [seq, fieldErrors]);
 
-  // Saved: hand the new address to the picker and clear the form.
+  // Saved: hand the saved address to the picker.
   const savedId = state.status === "ok" ? state.addressId : null;
   const handledSeq = useRef(0);
   useEffect(() => {
     if (!savedId || handledSeq.current === seq) return;
     handledSeq.current = seq; // once per result: a later radio choice must not be overridden
-    setValues(EMPTY);
-    onSaved(savedId);
+    onSaved(savedId); // the parent closes this form (add or edit), so no reset is needed
   }, [seq, savedId, onSaved]);
 
   const err = (f: AddressField) => {
@@ -145,7 +167,10 @@ function AddressForm({
       noValidate
       className="flex flex-col gap-4 rounded-md border border-border p-4"
     >
-      <h3 className="text-base font-semibold">{t("address.formHeading")}</h3>
+      <h3 className="text-base font-semibold">
+        {editing ? t("address.editHeading") : t("address.formHeading")}
+      </h3>
+      {editing ? <input type="hidden" name="addressId" value={address.addressId} /> : null}
 
       <Field label={t("address.name")} required error={err("name")}>
         {(c) => (
@@ -276,6 +301,19 @@ function AddressForm({
         )}
       </Field>
 
+      {editing ? (
+        <label className="flex min-h-11 items-center gap-3 text-sm">
+          <input
+            type="checkbox"
+            name="makeDefault"
+            defaultChecked={address.isDefault}
+            disabled={address.isDefault}
+            className="size-5 shrink-0 accent-primary"
+          />
+          {t("address.makeDefault")}
+        </label>
+      ) : null}
+
       {generalError ? (
         <ActionMessage key={seq} variant="error">
           <p>{t(errorMessageKey(generalError))}</p>
@@ -284,7 +322,7 @@ function AddressForm({
 
       <div className="flex flex-wrap gap-2">
         <Button type="submit" loading={pending}>
-          {pending ? t("address.saving") : t("address.save")}
+          {pending ? t("address.saving") : editing ? t("address.saveEdit") : t("address.save")}
         </Button>
         {onCancel ? (
           <Button type="button" variant="outline" onClick={onCancel}>
@@ -314,11 +352,27 @@ export function AddressSection({
 }) {
   const t = useTranslations("checkout");
   const [adding, setAdding] = useState(false);
-  const showForm = adding || addresses.length === 0;
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const showForm = (adding || addresses.length === 0) && editingId === null;
+  const editingAddress = addresses.find((a) => a.addressId === editingId);
+  const returnFocusTo = useRef<string | null>(null);
+
+  // After closing an edit form, put focus back on that address's Edit button.
+  useEffect(() => {
+    if (editingId !== null || !returnFocusTo.current) return;
+    document.getElementById(returnFocusTo.current)?.focus();
+    returnFocusTo.current = null;
+  }, [editingId]);
+
+  function closeEdit() {
+    if (editingId) returnFocusTo.current = `edit-${editingId}`;
+    setEditingId(null);
+  }
 
   function saved(id: string) {
     onSelect(id);
     setAdding(false);
+    closeEdit();
   }
 
   return (
@@ -330,6 +384,18 @@ export function AddressSection({
           </legend>
           {addresses.map((a) => {
             const id = `addr-${a.addressId}`;
+            if (a.addressId === editingId && editingAddress) {
+              return (
+                <AddressForm
+                  key={a.addressId}
+                  locale={locale}
+                  t={t}
+                  address={editingAddress}
+                  onSaved={saved}
+                  onCancel={closeEdit}
+                />
+              );
+            }
             return (
               <div
                 key={a.addressId}
@@ -363,7 +429,21 @@ export function AddressSection({
                     <span className="text-sm text-muted-foreground">{showPhone(a.phoneE164)}</span>
                   </label>
                 </div>
-                <DeleteAddress addressId={a.addressId} name={a.name} t={t} />
+                <div className="flex flex-wrap items-start gap-2">
+                  <Button
+                    id={`edit-${a.addressId}`}
+                    type="button"
+                    variant="outline"
+                    onClick={() => {
+                      setAdding(false);
+                      setEditingId(a.addressId);
+                    }}
+                    aria-label={t("address.editLabel", { name: a.name })}
+                  >
+                    {t("address.edit")}
+                  </Button>
+                  <DeleteAddress addressId={a.addressId} name={a.name} t={t} />
+                </div>
               </div>
             );
           })}
@@ -386,7 +466,10 @@ export function AddressSection({
           type="button"
           variant="outline"
           className="self-start"
-          onClick={() => setAdding(true)}
+          onClick={() => {
+            setEditingId(null);
+            setAdding(true);
+          }}
         >
           {t("address.add")}
         </Button>

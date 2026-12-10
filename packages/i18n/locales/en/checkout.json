@@ -135,7 +135,12 @@
         "required": "Enter your 6-digit PIN code.",
         "invalid": "Enter a valid 6-digit PIN code. It cannot start with 0."
       }
-    }
+    },
+    "edit": "Edit",
+    "editLabel": "Edit the address for {name}",
+    "editHeading": "Edit delivery address",
+    "saveEdit": "Save changes",
+    "makeDefault": "Use as my default address"
   },
   "errors": {
     "generic": "Something went wrong on our side. Please try again in a moment.",

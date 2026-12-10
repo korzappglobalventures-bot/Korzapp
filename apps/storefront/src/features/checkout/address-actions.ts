@@ -63,6 +63,14 @@ export async function saveAddress(
     return { status: "error", code: "invalid_input", seq: seqNow(), fieldErrors };
   }
 
+  // Edit: an existing address id. Create (no id) always becomes the default; on edit it follows the
+  // checkbox (the RPC keeps the current default as default regardless).
+  const rawId = formData.get("addressId");
+  const editId = typeof rawId === "string" && rawId !== "" ? rawId : null;
+  if (editId !== null && !UUID.test(editId))
+    return { status: "error", code: "invalid_input", seq: seqNow() };
+  const makeDefault = editId === null ? true : formData.get("makeDefault") === "on";
+
   if (!(await signedIn())) return { status: "error", code: "not_authenticated", seq: seqNow() };
 
   try {
@@ -76,8 +84,8 @@ export async function saveAddress(
         p_city: v.city,
         p_state_code: v.state,
         p_pincode: v.pincode,
-        p_make_default: true,
-        p_address_id: null,
+        p_make_default: makeDefault,
+        p_address_id: editId,
       }),
       "save_address response",
     );
