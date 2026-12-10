@@ -1,0 +1,175 @@
+{
+  "add": {
+    "legend": "Choose an option",
+    "quantity": "Quantity",
+    "button": "Add to cart",
+    "adding": "Adding to cart…",
+    "unavailable": "This option is out of stock, so it cannot be added.",
+    "added": "Added to cart. You now have {qty} of this item in your cart.",
+    "viewCart": "View cart",
+    "paymentNote": "Payment options are shown at checkout."
+  },
+  "cart": {
+    "title": "Your cart",
+    "empty": "Your cart is empty",
+    "emptyHint": "Add something you like and it will show up here.",
+    "emptyAction": "Browse products",
+    "shopHeading": "Shop {n}",
+    "shopSubtotal": "Subtotal for this shop",
+    "qtyLabel": "Quantity of {title}",
+    "decrease": "Decrease quantity of {title}",
+    "increase": "Increase quantity of {title}",
+    "remove": "Remove",
+    "removeLabel": "Remove {title} from cart",
+    "clear": "Clear cart",
+    "clearing": "Clearing…",
+    "unitPrice": "{price} each",
+    "lineTotal": "Line total",
+    "summaryHeading": "Order summary",
+    "subtotal": "Items",
+    "delivery": "Delivery fee",
+    "deliveryLater": "Worked out at checkout",
+    "total": "Total so far",
+    "proceed": "Proceed to checkout",
+    "blockedHint": "Fix the items marked above to continue. You can lower the quantity or remove them.",
+    "problem": {
+      "unavailable": "This item is no longer available. Remove it to continue.",
+      "out_of_stock": "Only {available, plural, one {# unit is} other {# units are}} available. Lower the quantity or remove this item.",
+      "out_of_stock_none": "This item is out of stock. Remove it to continue.",
+      "price_changed": "The price changed from {before} to {after}. You will pay {after} each."
+    },
+    "updating": "Updating your cart…",
+    "updated": "Cart updated.",
+    "cleared": "Cart cleared."
+  },
+  "checkout": {
+    "title": "Checkout",
+    "backToCart": "Back to cart",
+    "emptyTitle": "There is nothing to check out",
+    "emptyHint": "Your cart is empty. Add something first.",
+    "blockedTitle": "Some items need your attention",
+    "blockedHint": "Go back to your cart to fix the items marked there, then come back to checkout.",
+    "step1": "Delivery address",
+    "step1Note": "Choose a delivery address for this order, or add a new one. Your order is delivered to the address you pick.",
+    "step2": "Delivery by shop",
+    "step2Shop": "Shop {n}",
+    "step2Items": "{count, plural, one {# item} other {# items}}",
+    "step2Fee": "Delivery fee: {fee}",
+    "step2Note": "Delivery fees are not charged yet. The final delivery fee, if any, is shown here before you place the order.",
+    "step3": "Payment",
+    "step3Cod": "Cash on delivery",
+    "step3CodHint": "Pay in cash when your order arrives. Please keep the exact amount ready.",
+    "step3Soon": "Online payment (UPI, cards) is coming soon.",
+    "step4": "Review and place order",
+    "items": "Items",
+    "deliveryFee": "Delivery fee",
+    "codFee": "Cash on delivery fee",
+    "taxes": "Taxes",
+    "taxesNote": "Tax details are not calculated yet and will appear on your invoice.",
+    "total": "Total to pay",
+    "totalNote": "You pay this amount in cash on delivery.",
+    "place": "Place order",
+    "placing": "Placing order…",
+    "confirmPlace": "Confirm new total and place order",
+    "priceChangedTotal": "The new total is {total}. Check it and place your order again to confirm.",
+    "viewOrder": "View this order",
+    "errorHeading": "Your order was not placed",
+    "errorHeadingPartial": "Your order was placed but not confirmed yet",
+    "needAddress": "Choose or add a delivery address above to place your order."
+  },
+  "address": {
+    "chooseLegend": "Choose where to deliver this order",
+    "none": "You have no saved address yet. Add one to continue.",
+    "defaultBadge": "(default)",
+    "add": "Add a new address",
+    "formHeading": "New delivery address",
+    "name": "Full name",
+    "phone": "Mobile number",
+    "phoneHint": "The delivery person may call this number.",
+    "line1": "House, flat or building and street",
+    "line1Hint": "For example: 12, Gandhi Nagar, Station Road",
+    "line2": "Area or locality (optional)",
+    "landmark": "Landmark (optional)",
+    "landmarkHint": "For example: near the temple. It helps the delivery person find you.",
+    "city": "City or town",
+    "state": "State",
+    "statePlaceholder": "Choose your state",
+    "pincode": "PIN code",
+    "save": "Save and use this address",
+    "saving": "Saving address…",
+    "cancel": "Cancel",
+    "delete": "Delete",
+    "deleteLabel": "Delete the address for {name}",
+    "deleteConfirm": "Delete the address for {name}? This cannot be undone.",
+    "deleteYes": "Yes, delete",
+    "deleteKeep": "Keep it",
+    "deleting": "Deleting…",
+    "fieldError": {
+      "name": {
+        "required": "Enter your full name.",
+        "invalid": "Use at most 120 characters for the name."
+      },
+      "phone": {
+        "required": "Enter your 10-digit mobile number.",
+        "invalid": "Enter a valid 10-digit mobile number that starts with 6, 7, 8 or 9."
+      },
+      "line1": {
+        "required": "Enter your house, flat or building and street.",
+        "invalid": "Use at most 120 characters for this line."
+      },
+      "line2": {
+        "invalid": "Use at most 120 characters for the area."
+      },
+      "landmark": {
+        "invalid": "Use at most 120 characters for the landmark."
+      },
+      "city": {
+        "required": "Enter your city or town.",
+        "invalid": "Use at most 120 characters for the city."
+      },
+      "state": {
+        "required": "Choose your state.",
+        "invalid": "Choose your state from the list."
+      },
+      "pincode": {
+        "required": "Enter your 6-digit PIN code.",
+        "invalid": "Enter a valid 6-digit PIN code. It cannot start with 0."
+      }
+    }
+  },
+  "errors": {
+    "generic": "Something went wrong on our side. Please try again in a moment.",
+    "network": "We could not reach the server. Check your connection and try again.",
+    "forbidden": "Please sign in again to continue.",
+    "not_authenticated": "Please sign in again to continue.",
+    "invalid_input": "Something in your request was not valid. Refresh the page and try again.",
+    "qty_limit": "You can buy at most 20 of one item at a time. Lower the quantity and try again.",
+    "not_found": "We could not find that. Refresh the page and try again.",
+    "unavailable": "One of the items is no longer available. Go back to your cart and remove it.",
+    "out_of_stock": "One of the items is out of stock. Go back to your cart, lower the quantity or remove it.",
+    "cart_empty": "Your cart is empty. Add something to your cart first.",
+    "price_changed": "A price changed since you opened this page. Check the new total below and place your order again.",
+    "cod_not_available": "Cash on delivery is not available for this order. Remove the items that cannot be paid for on delivery, or try again later.",
+    "interstate_not_allowed": "One of the sellers cannot deliver to your state. Go back to your cart and remove their items.",
+    "commission_rate_missing": "We cannot take this order right now because of a setup problem on our side. Please try again later.",
+    "seller_tax_id_missing": "We cannot take an order for one of the items right now because of a setup problem on the seller's side. Please try again later or remove that item.",
+    "delivery_mode_unavailable": "One of the sellers has no delivery option set up yet. Go back to your cart and remove their items.",
+    "idempotency_conflict": "This order request does not match the one we already received. Refresh the page and place your order again.",
+    "request_in_progress": "Your order is still being placed. Wait a few seconds and try again; you will not be charged twice.",
+    "checkout_disabled": "Ordering is paused for a short while. Please try again later.",
+    "payment_method_not_supported": "Only cash on delivery is available right now.",
+    "address_required": "Add a delivery address to place your order. Choose one above or add a new one.",
+    "address_not_found": "We could not find that delivery address. Choose another address and try again.",
+    "reservation_expired": "We could not hold your items long enough to confirm the order. Open the order to see what happened, or add the items to your cart again.",
+    "invalid_state": "Choose your state from the list and try again.",
+    "order_no_generation_failed": "We could not create your order number. Please try again.",
+    "address_limit": "You can save at most 10 addresses. Delete one you no longer use, then try again.",
+    "invalid_phone": "Enter a valid 10-digit mobile number and try again.",
+    "invalid_pincode": "Enter a valid 6-digit PIN code and try again."
+  },
+  "error": {
+    "title": "We could not load this page",
+    "hint": "Something went wrong on our side. Your cart is safe. Please try again in a moment.",
+    "retry": "Try again"
+  }
+}

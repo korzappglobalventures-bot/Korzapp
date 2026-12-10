@@ -13,7 +13,11 @@ async function AccountBody({ locale }: { locale: Locale }) {
   const { data } = await supabase.auth.getClaims();
   const phone = typeof data?.claims?.phone === "string" ? data.claims.phone : "";
   return (
-    <AccountView maskedPhone={maskIndianMobile(phone)} signOutAction={signOut.bind(null, locale)} />
+    <AccountView
+      maskedPhone={maskIndianMobile(phone)}
+      signOutAction={signOut.bind(null, locale)}
+      ordersHref={locale === "hi" ? "/hi/orders" : "/orders"}
+    />
   );
 }
 

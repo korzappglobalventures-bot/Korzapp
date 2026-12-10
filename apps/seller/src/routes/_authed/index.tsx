@@ -1,5 +1,6 @@
 import { maskIndianMobile } from "@korza/shared";
-import { createFileRoute } from "@tanstack/react-router";
+import { buttonVariants } from "@korza/ui";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useTranslations } from "use-intl";
 
 export const Route = createFileRoute("/_authed/")({ component: Home });
@@ -7,6 +8,7 @@ export const Route = createFileRoute("/_authed/")({ component: Home });
 function Home() {
   const { session } = Route.useRouteContext();
   const t = useTranslations("account");
+  const to = useTranslations("orders");
   const phone = session.user.phone ?? "";
 
   return (
@@ -17,6 +19,9 @@ function Home() {
     >
       <h1 className="text-xl font-semibold">{t("title")}</h1>
       <p>{t("signedInAs", { phone: maskIndianMobile(phone) })}</p>
+      <Link to="/orders" className={buttonVariants({ size: "xl", block: true })}>
+        {to("seller.openOrders")}
+      </Link>
     </main>
   );
 }

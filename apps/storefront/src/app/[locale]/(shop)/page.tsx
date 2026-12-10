@@ -1,0 +1,74 @@
+import { isLocale } from "@korza/i18n";
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { getCategories, getProducts } from "../../../features/catalog/api";
+import { catalogT } from "../../../features/catalog/catalog-t";
+import { categoryPath } from "../../../features/catalog/paths";
+import { ProductList } from "../../../features/catalog/product-list";
+import { EmptyState } from "@korza/ui";
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ locale: string }>;
+}): Promise<Metadata> {
+  const { locale } = await params;
+  if (!isLocale(locale)) return {};
+  const t = catalogT(locale);
+  return {
+    title: t("seo.siteTitle"),
+    description: t("seo.siteDescription"),
+    openGraph: { title: t("seo.siteTitle"), description: t("seo.siteDescription") },
+  };
+}
+
+// Static + cached: the product and category reads are `use cache` (tags: catalog, categories),
+// so this route prerenders and revalidates in the background.
+export default async function HomePage({ params }: { params: Promise<{ locale: string }> }) {
+  const { locale } = await params;
+  if (!isLocale(locale)) notFound();
+  const t = catalogT(locale);
+  const [categories, products] = await Promise.all([getCategories(), getProducts({ page: 1 })]);
+  const topLevel = categories.filter((c) => c.depth === 1);
+
+  return (
+    <div className="mx-auto flex w-full max-w-6xl flex-col gap-10 px-4 py-8">
+      <section className="flex flex-col gap-2">
+        <h1 className="text-3xl font-bold">{t("home.heroTitle")}</h1>
+        <p className="max-w-2xl text-lg text-muted-foreground">{t("home.heroSubtitle")}</p>
+      </section>
+
+      {topLevel.length > 0 ? (
+        <section aria-labelledby="home-categories" className="flex flex-col gap-3">
+          <h2 id="home-categories" className="text-xl font-semibold">
+            {t("home.categoriesHeading")}
+          </h2>
+          <ul className="flex flex-wrap gap-2">
+            {topLevel.map((c) => (
+              <li key={c.id}>
+                <Link
+                  href={categoryPath(locale, c.slug)}
+                  className="inline-flex min-h-11 items-center rounded-md border border-border px-4 hover:bg-accent"
+                >
+                  {c.name}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
+
+      <section aria-labelledby="home-products" className="flex flex-col gap-4">
+        <h2 id="home-products" className="text-xl font-semibold">
+          {t("home.productsHeading")}
+        </h2>
+        {products && products.items.length > 0 ? (
+          <ProductList items={products.items} locale={locale} t={t} />
+        ) : (
+          <EmptyState title={t("list.emptyTitle")} hint={t("list.emptyHint")} />
+        )}
+      </section>
+    </div>
+  );
+}

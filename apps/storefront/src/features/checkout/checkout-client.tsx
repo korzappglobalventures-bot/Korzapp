@@ -1,0 +1,261 @@
+"use client";
+
+import type { Locale } from "@korza/i18n";
+import { formatPaise } from "@korza/shared";
+import { Button, Card } from "@korza/ui";
+import { useTranslations } from "next-intl";
+import Link from "next/link";
+import { useActionState, useRef, useState } from "react";
+import { ActionMessage } from "../cart/action-message";
+import type { PlaceOrderState } from "../cart/action-types";
+import { errorMessageKey } from "../cart/errors";
+import type { CartView } from "../cart/types";
+import { localePath } from "../catalog/paths";
+import { placeOrder } from "./actions";
+import { AddressSection } from "./address-section";
+import type { AddressItem } from "./address-types";
+
+function StepHeading({ n, id, children }: { n: number; id: string; children: string }) {
+  return (
+    <h2 id={id} className="flex items-center gap-3 text-lg font-semibold">
+      <span
+        aria-hidden="true"
+        className="inline-flex size-8 shrink-0 items-center justify-center rounded-full bg-primary text-sm text-primary-foreground"
+      >
+        {n}
+      </span>
+      {children}
+    </h2>
+  );
+}
+
+export function CheckoutClient({
+  locale,
+  cart,
+  addresses,
+}: {
+  locale: Locale;
+  cart: CartView;
+  addresses: AddressItem[];
+}) {
+  const t = useTranslations("checkout");
+  const [state, formAction, pending] = useActionState<PlaceOrderState, FormData>(placeOrder, {
+    status: "idle",
+  });
+
+  // The total the customer has seen and agreed to. After a price_changed failure the live total
+  // becomes the new expectation, so the next press of the button is the re-confirmation.
+  const expected =
+    state.status === "error" && state.code === "price_changed" && state.newTotalPaise !== undefined
+      ? state.newTotalPaise
+      : cart.totalPaise;
+  const priceChanged = state.status === "error" && state.code === "price_changed";
+
+  // The chosen address: the customer's pick if it still exists, else the default, else the first.
+  const [picked, setPicked] = useState<string | null>(null);
+  const addressId =
+    addresses.find((a) => a.addressId === picked)?.addressId ??
+    addresses.find((a) => a.isDefault)?.addressId ??
+    addresses[0]?.addressId ??
+    null;
+
+  // ONE idempotency key per checkout attempt, per expected total and per address. Double clicks and retries
+  // after a lost response re-send the SAME key; a new total (price_changed) is a new attempt.
+  const attempt = useRef<{ total: number; addressId: string; key: string } | null>(null);
+  function submit(fd: FormData) {
+    if (!addressId) return; // the button is disabled without an address; this guards Enter-key submits
+    if (
+      !attempt.current ||
+      attempt.current.total !== expected ||
+      attempt.current.addressId !== addressId
+    ) {
+      attempt.current = { total: expected, addressId, key: crypto.randomUUID() };
+    }
+    fd.set("key", attempt.current.key);
+    fd.set("expectedTotal", String(expected));
+    fd.set("addressId", addressId);
+    formAction(fd);
+  }
+
+  const money = (p: number) => formatPaise(p, locale);
+
+  return (
+    <div className="grid gap-6 lg:grid-cols-[1fr_22rem]">
+      {/* Full price break-up from the first screen (docs/DESIGN.md 2.1, 6.2). First on mobile. */}
+      <aside
+        aria-labelledby="breakup-heading"
+        className="order-first h-fit lg:order-last lg:sticky lg:top-4"
+      >
+        <Card className="flex flex-col gap-3 p-4">
+          <h2 id="breakup-heading" className="text-lg font-semibold">
+            {t("cart.summaryHeading")}
+          </h2>
+          <dl className="grid grid-cols-[1fr_auto] gap-x-4 gap-y-2 text-sm">
+            <dt>{t("checkout.items")}</dt>
+            <dd className="text-right tabular-nums">{money(cart.subtotalPaise)}</dd>
+            <dt>{t("checkout.deliveryFee")}</dt>
+            <dd className="text-right tabular-nums">{money(cart.deliveryFeePaise)}</dd>
+            <dt>{t("checkout.codFee")}</dt>
+            <dd className="text-right tabular-nums">{money(cart.codFeePaise)}</dd>
+            <dt>{t("checkout.taxes")}</dt>
+            {/* PLACEHOLDER [VERIFY - CA]: tax_mode is 'placeholder_no_gst'. Do NOT print
+                "inclusive of GST" until the CA confirms the tax treatment. */}
+            <dd className="text-right text-muted-foreground">{t("checkout.taxesNote")}</dd>
+            <dt className="border-t border-border pt-2 text-base font-semibold">
+              {t("checkout.total")}
+            </dt>
+            <dd className="border-t border-border pt-2 text-right text-base font-semibold tabular-nums">
+              {money(cart.totalPaise)}
+            </dd>
+          </dl>
+          <p className="text-sm text-muted-foreground">{t("checkout.totalNote")}</p>
+        </Card>
+      </aside>
+
+      <div className="flex flex-col gap-6">
+        <section aria-labelledby="step-address" className="flex flex-col gap-2">
+          <StepHeading n={1} id="step-address">
+            {t("checkout.step1")}
+          </StepHeading>
+          <p className="text-sm text-muted-foreground">{t("checkout.step1Note")}</p>
+          <AddressSection
+            locale={locale}
+            addresses={addresses}
+            selectedId={addressId}
+            onSelect={setPicked}
+          />
+        </section>
+
+        <section aria-labelledby="step-delivery" className="flex flex-col gap-2">
+          <StepHeading n={2} id="step-delivery">
+            {t("checkout.step2")}
+          </StepHeading>
+          <ul className="flex flex-col gap-2">
+            {cart.groups.map((g, i) => (
+              <li key={g.sellerId} className="rounded-md border border-border p-3">
+                <p className="font-medium">
+                  {t("checkout.step2Shop", { n: i + 1 })}
+                  <span className="font-normal text-muted-foreground">
+                    {" · "}
+                    {t("checkout.step2Items", { count: g.lines.reduce((n, l) => n + l.qty, 0) })}
+                  </span>
+                </p>
+                <p className="text-sm">
+                  {t("checkout.step2Fee", { fee: money(g.deliveryFeePaise) })}
+                </p>
+              </li>
+            ))}
+          </ul>
+          <p className="text-sm text-muted-foreground">{t("checkout.step2Note")}</p>
+        </section>
+
+        <section aria-labelledby="step-payment" className="flex flex-col gap-2">
+          <StepHeading n={3} id="step-payment">
+            {t("checkout.step3")}
+          </StepHeading>
+          <fieldset className="rounded-md border border-border p-3">
+            <legend className="sr-only">{t("checkout.step3")}</legend>
+            <div className="flex min-h-11 items-start gap-3">
+              <input
+                id="pay-cod"
+                type="radio"
+                name="payment"
+                value="cod"
+                checked
+                onChange={() => undefined}
+                className="mt-1 size-5 accent-primary"
+              />
+              <label htmlFor="pay-cod">
+                <span className="block font-medium">{t("checkout.step3Cod")}</span>
+                <span className="block text-sm text-muted-foreground">
+                  {t("checkout.step3CodHint")}
+                </span>
+              </label>
+            </div>
+          </fieldset>
+          <p className="text-sm text-muted-foreground">{t("checkout.step3Soon")}</p>
+        </section>
+
+        <form action={submit} aria-labelledby="step-review" className="flex flex-col gap-3">
+          <input type="hidden" name="locale" value={locale} />
+          <StepHeading n={4} id="step-review">
+            {t("checkout.step4")}
+          </StepHeading>
+          {cart.groups.map((g, i) => (
+            <div key={g.sellerId} className="rounded-md border border-border p-3">
+              <p className="mb-1 font-medium">{t("checkout.step2Shop", { n: i + 1 })}</p>
+              <ul className="divide-y divide-border">
+                {g.lines.map((l) => (
+                  <li key={l.itemId} className="flex justify-between gap-3 py-2 text-sm">
+                    <span>
+                      {l.title} <span className="text-muted-foreground">× {l.qty}</span>
+                    </span>
+                    <span className="tabular-nums">
+                      {l.lineTotalPaise === null ? "" : money(l.lineTotalPaise)}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
+
+          <p className="flex justify-between text-base font-semibold">
+            <span>{t("checkout.total")}</span>
+            <span className="tabular-nums">{money(expected)}</span>
+          </p>
+
+          {/* Result of the last attempt: inline, stays on screen, focused when it is an error. */}
+          {state.status === "error" ? (
+            <ActionMessage key={state.seq} variant="error">
+              <p className="font-medium">
+                {state.orderId ? t("checkout.errorHeadingPartial") : t("checkout.errorHeading")}
+              </p>
+              <p>{t(errorMessageKey(state.code))}</p>
+              {priceChanged && state.newTotalPaise !== undefined ? (
+                <p className="mt-1 font-medium">
+                  {t("checkout.priceChangedTotal", { total: money(state.newTotalPaise) })}
+                </p>
+              ) : null}
+              {state.orderId ? (
+                <p className="mt-1">
+                  <Link
+                    href={localePath(locale, `/orders/${state.orderId}`)}
+                    className="font-medium underline underline-offset-4"
+                  >
+                    {t("checkout.viewOrder")}
+                  </Link>
+                </p>
+              ) : null}
+            </ActionMessage>
+          ) : null}
+
+          {addressId ? null : (
+            <p id="place-needs-address" className="text-sm text-muted-foreground">
+              {t("checkout.needAddress")}
+            </p>
+          )}
+          <Button
+            type="submit"
+            size="lg"
+            block
+            loading={pending}
+            disabled={!addressId}
+            aria-describedby={addressId ? undefined : "place-needs-address"}
+          >
+            {pending
+              ? t("checkout.placing")
+              : priceChanged
+                ? t("checkout.confirmPlace")
+                : t("checkout.place")}
+          </Button>
+          <Link
+            href={localePath(locale, "/cart")}
+            className="inline-flex min-h-11 items-center self-start underline underline-offset-4"
+          >
+            {t("checkout.backToCart")}
+          </Link>
+        </form>
+      </div>
+    </div>
+  );
+}

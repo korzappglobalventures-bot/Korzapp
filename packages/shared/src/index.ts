@@ -5,3 +5,4 @@ export * from "./errors/auth";
 export * from "./permissions/access";
 export * from "./validation/phone";
 export * from "./validation/safe-next";
+export * from "./money/format";

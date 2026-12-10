@@ -10,5 +10,6 @@
   "checkFailedTitle": "Could not check your access",
   "checkFailedBody": "Something went wrong while checking your access. Check your connection and try again.",
   "retry": "Try again",
+  "ordersLink": "Your orders",
   "contactKorza": "Contact Korza"
 }

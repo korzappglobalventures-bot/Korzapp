@@ -19,7 +19,10 @@ function readStoredLocale(): Locale {
 
 export function LocaleProvider({ children }: { children: ReactNode }) {
   const [locale, setLocaleState] = useState<Locale>(readStoredLocale);
-  const messages = useMemo(() => getMessages(locale, ["auth", "account", "common"]), [locale]);
+  const messages = useMemo(
+    () => getMessages(locale, ["auth", "account", "common", "orders"]),
+    [locale],
+  );
 
   useEffect(() => {
     document.documentElement.lang = locale;

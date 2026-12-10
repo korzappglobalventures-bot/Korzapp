@@ -1,0 +1,396 @@
+"use client";
+
+import type { Locale } from "@korza/i18n";
+import { toNationalDigits } from "@korza/shared";
+import { Button, DigitsInput, Field, Input, inputClassName } from "@korza/ui";
+import { useTranslations } from "next-intl";
+import { useActionState, useEffect, useMemo, useRef, useState } from "react";
+import { ActionMessage } from "../cart/action-message";
+import { errorMessageKey } from "../cart/errors";
+import { deleteAddress, saveAddress } from "./address-actions";
+import {
+  ADDRESS_FIELDS,
+  type AddressField,
+  type AddressItem,
+  type DeleteAddressState,
+  type SaveAddressState,
+} from "./address-types";
+import { sortedStates, stateName } from "./india-states";
+
+type T = ReturnType<typeof useTranslations>;
+
+const EMPTY = {
+  name: "",
+  phone: "",
+  line1: "",
+  line2: "",
+  landmark: "",
+  city: "",
+  state: "",
+  pincode: "",
+} satisfies Record<AddressField, string>;
+
+/** "+919876543210" -> "+91 98765 43210" */
+function showPhone(e164: string): string {
+  const n = toNationalDigits(e164);
+  return n.length === 10 ? `+91 ${n.slice(0, 5)} ${n.slice(5)}` : e164;
+}
+
+function DeleteAddress({ addressId, name, t }: { addressId: string; name: string; t: T }) {
+  const [state, formAction, pending] = useActionState<DeleteAddressState, FormData>(deleteAddress, {
+    status: "idle",
+  });
+  const [confirming, setConfirming] = useState(false);
+  const keepRef = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (confirming) keepRef.current?.focus();
+  }, [confirming]);
+
+  if (!confirming) {
+    return (
+      <div className="flex flex-col gap-2">
+        <Button
+          type="button"
+          variant="outline"
+          onClick={() => setConfirming(true)}
+          aria-label={t("address.deleteLabel", { name })}
+        >
+          {t("address.delete")}
+        </Button>
+        {state.status === "error" ? (
+          <p role="alert" className="text-sm text-destructive">
+            {t(errorMessageKey(state.code))}
+          </p>
+        ) : null}
+      </div>
+    );
+  }
+  return (
+    <form
+      action={formAction}
+      className="flex flex-col gap-2 rounded-md border border-border bg-muted/50 p-3"
+    >
+      <input type="hidden" name="addressId" value={addressId} />
+      <p className="text-sm font-medium">{t("address.deleteConfirm", { name })}</p>
+      <div className="flex flex-wrap gap-2">
+        <Button type="submit" variant="destructive" loading={pending}>
+          {pending ? t("address.deleting") : t("address.deleteYes")}
+        </Button>
+        <Button ref={keepRef} type="button" variant="outline" onClick={() => setConfirming(false)}>
+          {t("address.deleteKeep")}
+        </Button>
+      </div>
+      {state.status === "error" ? (
+        <p role="alert" className="text-sm text-destructive">
+          {t(errorMessageKey(state.code))}
+        </p>
+      ) : null}
+    </form>
+  );
+}
+
+function AddressForm({
+  locale,
+  t,
+  onSaved,
+  onCancel,
+}: {
+  locale: Locale;
+  t: T;
+  onSaved: (addressId: string) => void;
+  onCancel: (() => void) | null;
+}) {
+  const [state, formAction, pending] = useActionState<SaveAddressState, FormData>(saveAddress, {
+    status: "idle",
+  });
+  const [values, setValues] = useState<Record<AddressField, string>>(EMPTY);
+  const set = (f: AddressField) => (v: string) => setValues((cur) => ({ ...cur, [f]: v }));
+  const states = useMemo(() => sortedStates(locale), [locale]);
+
+  const refs = useRef<Partial<Record<AddressField, HTMLInputElement | HTMLSelectElement | null>>>(
+    {},
+  );
+  const bind = (f: AddressField) => (el: HTMLInputElement | HTMLSelectElement | null) => {
+    refs.current[f] = el;
+  };
+
+  // Errors: focus the first invalid field (document order); a general error focuses its own message.
+  const seq = state.status === "idle" ? 0 : state.seq;
+  const fieldErrors = state.status === "error" ? state.fieldErrors : undefined;
+  useEffect(() => {
+    if (!fieldErrors) return;
+    const first = ADDRESS_FIELDS.find((f) => fieldErrors[f]);
+    if (first) refs.current[first]?.focus();
+  }, [seq, fieldErrors]);
+
+  // Saved: hand the new address to the picker and clear the form.
+  const savedId = state.status === "ok" ? state.addressId : null;
+  const handledSeq = useRef(0);
+  useEffect(() => {
+    if (!savedId || handledSeq.current === seq) return;
+    handledSeq.current = seq; // once per result: a later radio choice must not be overridden
+    setValues(EMPTY);
+    onSaved(savedId);
+  }, [seq, savedId, onSaved]);
+
+  const err = (f: AddressField) => {
+    const kind = fieldErrors?.[f];
+    return kind ? t(`address.fieldError.${f}.${kind}`) : undefined;
+  };
+  const generalError = state.status === "error" && !fieldErrors ? state.code : null;
+
+  return (
+    <form
+      action={formAction}
+      noValidate
+      className="flex flex-col gap-4 rounded-md border border-border p-4"
+    >
+      <h3 className="text-base font-semibold">{t("address.formHeading")}</h3>
+
+      <Field label={t("address.name")} required error={err("name")}>
+        {(c) => (
+          <Input
+            {...c}
+            ref={bind("name")}
+            name="name"
+            autoComplete="name"
+            value={values.name}
+            onChange={(e) => set("name")(e.target.value)}
+            maxLength={120}
+          />
+        )}
+      </Field>
+
+      <Field label={t("address.phone")} hint={t("address.phoneHint")} required error={err("phone")}>
+        {(c) => (
+          <div className="flex items-center gap-2">
+            <span
+              aria-hidden="true"
+              className="inline-flex h-11 shrink-0 items-center rounded-md border border-input bg-muted px-3 text-base"
+            >
+              +91
+            </span>
+            <DigitsInput
+              {...c}
+              ref={bind("phone")}
+              name="phone"
+              autoComplete="tel-national"
+              value={values.phone}
+              onValueChange={set("phone")}
+              maxDigits={10}
+              sanitize={toNationalDigits}
+            />
+          </div>
+        )}
+      </Field>
+
+      <Field label={t("address.line1")} hint={t("address.line1Hint")} required error={err("line1")}>
+        {(c) => (
+          <Input
+            {...c}
+            ref={bind("line1")}
+            name="line1"
+            autoComplete="address-line1"
+            value={values.line1}
+            onChange={(e) => set("line1")(e.target.value)}
+            maxLength={120}
+          />
+        )}
+      </Field>
+
+      <Field label={t("address.line2")} error={err("line2")}>
+        {(c) => (
+          <Input
+            {...c}
+            ref={bind("line2")}
+            name="line2"
+            autoComplete="address-line2"
+            value={values.line2}
+            onChange={(e) => set("line2")(e.target.value)}
+            maxLength={120}
+          />
+        )}
+      </Field>
+
+      <Field label={t("address.landmark")} hint={t("address.landmarkHint")} error={err("landmark")}>
+        {(c) => (
+          <Input
+            {...c}
+            ref={bind("landmark")}
+            name="landmark"
+            autoComplete="off"
+            value={values.landmark}
+            onChange={(e) => set("landmark")(e.target.value)}
+            maxLength={120}
+          />
+        )}
+      </Field>
+
+      <Field label={t("address.city")} required error={err("city")}>
+        {(c) => (
+          <Input
+            {...c}
+            ref={bind("city")}
+            name="city"
+            autoComplete="address-level2"
+            value={values.city}
+            onChange={(e) => set("city")(e.target.value)}
+            maxLength={120}
+          />
+        )}
+      </Field>
+
+      <Field label={t("address.state")} required error={err("state")}>
+        {(c) => (
+          <select
+            {...c}
+            ref={bind("state")}
+            name="state"
+            autoComplete="address-level1"
+            value={values.state}
+            onChange={(e) => set("state")(e.target.value)}
+            className={inputClassName}
+          >
+            <option value="">{t("address.statePlaceholder")}</option>
+            {states.map((s) => (
+              <option key={s.code} value={s.code}>
+                {locale === "hi" ? s.nameHi : s.name} ({s.code})
+              </option>
+            ))}
+          </select>
+        )}
+      </Field>
+
+      <Field label={t("address.pincode")} required error={err("pincode")}>
+        {(c) => (
+          <DigitsInput
+            {...c}
+            ref={bind("pincode")}
+            name="pincode"
+            autoComplete="postal-code"
+            value={values.pincode}
+            onValueChange={set("pincode")}
+            maxDigits={6}
+            className="max-w-40"
+          />
+        )}
+      </Field>
+
+      {generalError ? (
+        <ActionMessage key={seq} variant="error">
+          <p>{t(errorMessageKey(generalError))}</p>
+        </ActionMessage>
+      ) : null}
+
+      <div className="flex flex-wrap gap-2">
+        <Button type="submit" loading={pending}>
+          {pending ? t("address.saving") : t("address.save")}
+        </Button>
+        {onCancel ? (
+          <Button type="button" variant="outline" onClick={onCancel}>
+            {t("address.cancel")}
+          </Button>
+        ) : null}
+      </div>
+    </form>
+  );
+}
+
+/**
+ * Checkout section 1. Saved addresses as a radio list (the default is preselected by the parent)
+ * and an add form. Lives OUTSIDE the place-order <form> (forms cannot nest); the parent passes the
+ * chosen id to the order form as a hidden field.
+ */
+export function AddressSection({
+  locale,
+  addresses,
+  selectedId,
+  onSelect,
+}: {
+  locale: Locale;
+  addresses: AddressItem[];
+  selectedId: string | null;
+  onSelect: (id: string) => void;
+}) {
+  const t = useTranslations("checkout");
+  const [adding, setAdding] = useState(false);
+  const showForm = adding || addresses.length === 0;
+
+  function saved(id: string) {
+    onSelect(id);
+    setAdding(false);
+  }
+
+  return (
+    <div className="flex flex-col gap-3">
+      {addresses.length > 0 ? (
+        <fieldset className="flex flex-col gap-2">
+          <legend className="mb-1 text-sm text-muted-foreground">
+            {t("address.chooseLegend")}
+          </legend>
+          {addresses.map((a) => {
+            const id = `addr-${a.addressId}`;
+            return (
+              <div
+                key={a.addressId}
+                className="flex flex-col gap-3 rounded-md border border-border p-3 sm:flex-row sm:items-start sm:justify-between"
+              >
+                <div className="flex min-h-11 items-start gap-3">
+                  <input
+                    id={id}
+                    type="radio"
+                    name="address"
+                    value={a.addressId}
+                    checked={selectedId === a.addressId}
+                    onChange={() => onSelect(a.addressId)}
+                    className="mt-1 size-5 shrink-0 accent-primary"
+                  />
+                  <label htmlFor={id} className="flex flex-col gap-0.5">
+                    <span className="font-medium">
+                      {a.name}
+                      {a.isDefault ? (
+                        <span className="ml-2 text-sm font-normal text-muted-foreground">
+                          {t("address.defaultBadge")}
+                        </span>
+                      ) : null}
+                    </span>
+                    <span className="text-sm">
+                      {[a.line1, a.line2, a.landmark].filter(Boolean).join(", ")}
+                    </span>
+                    <span className="text-sm">
+                      {a.city}, {stateName(a.stateCode, locale)} {a.pincode}
+                    </span>
+                    <span className="text-sm text-muted-foreground">{showPhone(a.phoneE164)}</span>
+                  </label>
+                </div>
+                <DeleteAddress addressId={a.addressId} name={a.name} t={t} />
+              </div>
+            );
+          })}
+        </fieldset>
+      ) : (
+        <p className="rounded-md border border-border bg-muted/50 p-3 text-sm">
+          {t("address.none")}
+        </p>
+      )}
+
+      {showForm ? (
+        <AddressForm
+          locale={locale}
+          t={t}
+          onSaved={saved}
+          onCancel={addresses.length > 0 ? () => setAdding(false) : null}
+        />
+      ) : (
+        <Button
+          type="button"
+          variant="outline"
+          className="self-start"
+          onClick={() => setAdding(true)}
+        >
+          {t("address.add")}
+        </Button>
+      )}
+    </div>
+  );
+}
