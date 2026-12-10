@@ -1,11 +1,13 @@
 import { StrictMode } from "react";
 import ReactDOM from "react-dom/client";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { RouterProvider, createRouter } from "@tanstack/react-router";
 import { SessionProvider } from "./features/auth/session";
 import { LocaleProvider } from "./i18n/locale-provider";
 import { routeTree } from "./routeTree.gen";
 import "./index.css";
 
+const queryClient = new QueryClient({ defaultOptions: { queries: { staleTime: 15_000 } } });
 const router = createRouter({ routeTree });
 
 declare module "@tanstack/react-router" {
@@ -20,7 +22,9 @@ if (!rootElement.innerHTML) {
     <StrictMode>
       <LocaleProvider>
         <SessionProvider>
-          <RouterProvider router={router} />
+          <QueryClientProvider client={queryClient}>
+            <RouterProvider router={router} />
+          </QueryClientProvider>
         </SessionProvider>
       </LocaleProvider>
     </StrictMode>,

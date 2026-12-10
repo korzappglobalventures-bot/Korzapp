@@ -1,0 +1,44 @@
+import { StatusChip, formatDateTime, formatRelative } from "@korza/ui";
+import { formatPaise } from "@korza/shared";
+import { Link } from "@tanstack/react-router";
+import { useTranslations } from "use-intl";
+import { useOrdersLocale, useShipmentStatusLabel } from "./hooks";
+import type { SellerOrderSummary } from "./schema";
+
+/** One shipment as a large tap target (whole card is the link, 48px+ tall). */
+export function OrderCard({ order }: { order: SellerOrderSummary }) {
+  const t = useTranslations("orders");
+  const locale = useOrdersLocale();
+  const label = useShipmentStatusLabel();
+  const cod = order.payment_method === "cod";
+  return (
+    <Link
+      to="/orders/$shipmentId"
+      params={{ shipmentId: order.shipment_id }}
+      className="block min-h-14 rounded-xl border border-border bg-card p-4 text-card-foreground hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+    >
+      <div className="flex items-start justify-between gap-3">
+        <p className="text-lg font-semibold">{t("seller.orderNo", { no: order.order_no })}</p>
+        <StatusChip machine="shipment" status={order.status} label={label(order.status)} />
+      </div>
+      <p className="mt-1 text-base text-muted-foreground">
+        {t("seller.items", { count: order.item_count })} ·{" "}
+        <span className="tabular-nums">
+          {t("seller.total", { amount: formatPaise(order.total_paise, locale) })}
+        </span>
+      </p>
+      {cod && order.cod_amount_paise > 0 ? (
+        <p className="mt-1 text-base font-medium tabular-nums">
+          {t("seller.codToCollect", { amount: formatPaise(order.cod_amount_paise, locale) })}
+        </p>
+      ) : null}
+      <p className="mt-1 text-sm text-muted-foreground">
+        <time dateTime={order.placed_at} title={formatDateTime(order.placed_at, locale)}>
+          {t("seller.placed", { relative: formatRelative(order.placed_at, locale) })}
+        </time>
+        {" · "}
+        {formatDateTime(order.placed_at, locale)}
+      </p>
+    </Link>
+  );
+}

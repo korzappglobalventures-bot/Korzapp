@@ -1,0 +1,212 @@
+import { formatPaise } from "@korza/shared";
+import {
+  Button,
+  Card,
+  EmptyState,
+  Skeleton,
+  StatusChip,
+  buttonVariants,
+  cn,
+  formatDateTime,
+  useDelayed,
+} from "@korza/ui";
+import { Link, useNavigate } from "@tanstack/react-router";
+import { useTranslations } from "use-intl";
+import { ORDER_STATUS_FILTERS, type OrdersSearch, type OrderStatusFilter } from "./filters";
+import { useAdminOrders, useOrderStatusLabel } from "./hooks";
+import type { AdminOrder } from "./schema";
+
+const LOCALE = "en" as const; // admin is English only (main.tsx)
+
+function StatusFilter({ value }: { value: OrderStatusFilter | undefined }) {
+  const t = useTranslations("orders");
+  const label = useOrderStatusLabel();
+  const navigate = useNavigate();
+  return (
+    <div className="flex items-center gap-2">
+      <label htmlFor="order-status" className="text-sm font-medium">
+        {t("admin.filterLabel")}
+      </label>
+      <select
+        id="order-status"
+        value={value ?? ""}
+        onChange={(e) => {
+          const status = ORDER_STATUS_FILTERS.find((s) => s === e.target.value);
+          void navigate({ to: "/orders", search: status ? { status } : {} });
+        }}
+        className="h-11 rounded-md border border-border bg-background px-3 text-sm md:h-9"
+      >
+        <option value="">{t("admin.filterAll")}</option>
+        {ORDER_STATUS_FILTERS.map((s) => (
+          <option key={s} value={s}>
+            {label(s)}
+          </option>
+        ))}
+      </select>
+    </div>
+  );
+}
+
+function Rows({ items }: { items: AdminOrder[] }) {
+  const t = useTranslations("orders");
+  const label = useOrderStatusLabel();
+  const fulfil = (o: AdminOrder) =>
+    t("admin.fulfilment", { shipments: o.shipment_count, sellers: o.seller_count });
+  return (
+    <>
+      <Card className="hidden overflow-x-auto md:block">
+        <table className="w-full text-sm">
+          <caption className="sr-only">{t("admin.tableLabel")}</caption>
+          <thead>
+            <tr className="border-b border-border text-left text-muted-foreground">
+              <th scope="col" className="px-3 py-2 font-medium">
+                {t("admin.columns.orderNo")}
+              </th>
+              <th scope="col" className="px-3 py-2 font-medium">
+                {t("admin.columns.status")}
+              </th>
+              <th scope="col" className="px-3 py-2 font-medium">
+                {t("admin.columns.payment")}
+              </th>
+              <th scope="col" className="px-3 py-2 text-right font-medium">
+                {t("admin.columns.total")}
+              </th>
+              <th scope="col" className="px-3 py-2 font-medium">
+                {t("admin.columns.fulfilment")}
+              </th>
+              <th scope="col" className="px-3 py-2 font-medium">
+                {t("admin.columns.placed")}
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {items.map((o) => (
+              <tr key={o.order_id} className="border-b border-border last:border-0">
+                <th scope="row" className="px-3 py-2 text-left font-medium tabular-nums">
+                  {o.order_no}
+                </th>
+                <td className="px-3 py-2">
+                  <StatusChip machine="order" status={o.status} label={label(o.status)} />
+                </td>
+                <td className="px-3 py-2">{t(`paymentMethod.${o.payment_method}`)}</td>
+                <td className="px-3 py-2 text-right tabular-nums">
+                  {formatPaise(o.grand_total_paise, LOCALE)}
+                </td>
+                <td className="px-3 py-2 tabular-nums">{fulfil(o)}</td>
+                <td className="px-3 py-2 tabular-nums">{formatDateTime(o.placed_at, LOCALE)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </Card>
+      <ul className="space-y-2 md:hidden">
+        {items.map((o) => (
+          <li key={o.order_id}>
+            <Card className="space-y-1 p-3">
+              <div className="flex items-start justify-between gap-2">
+                <p className="font-medium tabular-nums">{o.order_no}</p>
+                <StatusChip machine="order" status={o.status} label={label(o.status)} />
+              </div>
+              <p className="text-sm tabular-nums">
+                {formatPaise(o.grand_total_paise, LOCALE)} ·{" "}
+                {t(`paymentMethod.${o.payment_method}`)}
+              </p>
+              <p className="text-sm text-muted-foreground">{fulfil(o)}</p>
+              <p className="text-sm text-muted-foreground tabular-nums">
+                {formatDateTime(o.placed_at, LOCALE)}
+              </p>
+            </Card>
+          </li>
+        ))}
+      </ul>
+    </>
+  );
+}
+
+export function OrdersView({ search }: { search: OrdersSearch }) {
+  const t = useTranslations("orders");
+  const { status, page = 1 } = search;
+  const q = useAdminOrders(status, search.page);
+  const showSkeleton = useDelayed(q.isPending);
+
+  let body;
+  // Error before empty, so a failed or forbidden load never reads as "no orders".
+  if (q.isError) {
+    const forbidden = q.error.message === "forbidden";
+    body = (
+      <EmptyState
+        role="alert"
+        title={t("admin.errorTitle")}
+        hint={forbidden ? t("admin.errorForbidden") : t("admin.errorHint")}
+        action={
+          forbidden ? undefined : <Button onClick={() => void q.refetch()}>{t("retry")}</Button>
+        }
+      />
+    );
+  } else if (q.isPending) {
+    body = showSkeleton ? (
+      <div className="space-y-2">
+        {[0, 1, 2, 3, 4].map((i) => (
+          <Skeleton key={i} className="h-10 w-full" />
+        ))}
+      </div>
+    ) : null;
+  } else if (q.data.items.length === 0) {
+    body = (
+      <EmptyState
+        title={status ? t("admin.emptyFiltered") : t("admin.empty")}
+        hint={t("admin.emptyHint")}
+      />
+    );
+  } else {
+    const { total, offset, items } = q.data;
+    const hasPrev = page > 1;
+    const hasNext = offset + items.length < total;
+    const btn = (off: boolean) =>
+      cn(
+        buttonVariants({ variant: "outline", size: "sm" }),
+        "min-h-11 md:min-h-9",
+        off && "invisible",
+      );
+    body = (
+      <>
+        <Rows items={items} />
+        <nav aria-label={t("pager.label")} className="flex items-center justify-between gap-3">
+          <Link
+            to="/orders"
+            search={{ ...(status ? { status } : {}), ...(page > 2 ? { page: page - 1 } : {}) }}
+            rel="prev"
+            className={btn(!hasPrev)}
+            aria-hidden={!hasPrev}
+            tabIndex={hasPrev ? undefined : -1}
+          >
+            {t("pager.previous")}
+          </Link>
+          <span className="text-sm text-muted-foreground tabular-nums">
+            {t("admin.showing", { shown: offset + items.length, total })}
+          </span>
+          <Link
+            to="/orders"
+            search={{ ...(status ? { status } : {}), page: page + 1 }}
+            rel="next"
+            className={btn(!hasNext)}
+            aria-hidden={!hasNext}
+            tabIndex={hasNext ? undefined : -1}
+          >
+            {t("pager.next")}
+          </Link>
+        </nav>
+      </>
+    );
+  }
+
+  return (
+    <div className="space-y-4">
+      <StatusFilter value={status} />
+      <div aria-live="polite" aria-busy={q.isFetching} className="space-y-4">
+        {q.isPending ? <p className="sr-only">{t("loading")}</p> : null}
+        {body}
+      </div>
+    </div>
+  );
+}
