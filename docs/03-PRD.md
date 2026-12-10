@@ -159,7 +159,7 @@ Korza's internal team. The **super admin** creates sub-admin roles from fine-gra
 - Run fraud queues, moderation and compliance tasks (dark-pattern audit, policy versions, consent records)
 - See an audit log of every privileged action
 
-**Auth:** email plus mandatory 2FA, optional IP allow-list, short sessions.
+**Auth:** mobile OTP plus mandatory TOTP 2FA (AAL2) for every admin role, optional IP allow-list, short sessions.
 
 ### 3.5 Admin permission catalogue (launch)
 
