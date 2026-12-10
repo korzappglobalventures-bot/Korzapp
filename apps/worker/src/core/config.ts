@@ -19,6 +19,7 @@ const EnvSchema = z
     WORKER_POOL_MIN: z.coerce.number().int().min(1).default(2),
     WORKER_POOL_MAX: z.coerce.number().int().min(1).default(10), // 10-20 per docs/ARCHITECTURE.md 3.2
     HEALTH_PORT: z.coerce.number().int().min(1).default(8080),
+    NOTIFY_POLL_INTERVAL_MS: z.coerce.number().int().min(100).default(1000), // notify consumer poll gap
     LOG_LEVEL: z.enum(["trace", "debug", "info", "warn", "error", "fatal"]).default("info"),
     OTEL_EXPORTER_OTLP_ENDPOINT: z.string().optional(), // unset = no exporter is configured
   })

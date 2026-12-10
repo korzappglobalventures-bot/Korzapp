@@ -4,6 +4,8 @@
 import { startOtel, stopOtel } from "./core/otel.js";
 import { startHealthServer } from "./core/health.js";
 import { startOutboxRelay } from "./platform/jobs/outbox-relay.js";
+import { startOrderEventsConsumer } from "./notify/consumers/order-events.js";
+import { loadConfig } from "./core/config.js";
 import { closePool } from "./core/db.js";
 import { logger } from "./core/logger.js";
 
@@ -13,10 +15,12 @@ startOtel();
 
 const server = startHealthServer();
 const stopRelay = startOutboxRelay();
+const stopNotify = startOrderEventsConsumer(loadConfig().NOTIFY_POLL_INTERVAL_MS);
 
 async function shutdown(signal: string) {
   logger.info({ signal }, "worker shutting down");
   stopRelay();
+  stopNotify();
   server.close();
   await closePool();
   await stopOtel();

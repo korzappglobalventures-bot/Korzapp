@@ -12,6 +12,16 @@ describe("parseConfig", () => {
     expect(cfg.WORKER_POOL_MAX).toBe(10);
     expect(cfg.HEALTH_PORT).toBe(8080);
     expect(cfg.LOG_LEVEL).toBe("info");
+    expect(cfg.NOTIFY_POLL_INTERVAL_MS).toBe(1000);
+  });
+
+  it("validates NOTIFY_POLL_INTERVAL_MS", () => {
+    expect(
+      parseConfig({ DATABASE_URL: DB, NOTIFY_POLL_INTERVAL_MS: "250" }).NOTIFY_POLL_INTERVAL_MS,
+    ).toBe(250);
+    expect(() => parseConfig({ DATABASE_URL: DB, NOTIFY_POLL_INTERVAL_MS: "5" })).toThrow(
+      /NOTIFY_POLL_INTERVAL_MS/,
+    );
   });
 
   it("coerces numeric settings from strings", () => {

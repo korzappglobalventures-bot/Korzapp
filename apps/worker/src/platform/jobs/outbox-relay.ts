@@ -26,6 +26,15 @@ const LANE_BY_PREFIX: Array<[prefix: string, lane: string]> = [
 ];
 const DEFAULT_LANE = "notify";
 
+// Events that ALSO fan out to the notify lane (additive: the primary lane still gets them for its own
+// consumers, e.g. OMS on "orders"). Keeps the notification consumer from stealing messages.
+const NOTIFY_FANOUT = new Set(["order.placed", "order.confirmed"]);
+
+function lanesFor(eventType: string): string[] {
+  const lane = laneFor(eventType);
+  return NOTIFY_FANOUT.has(eventType) && lane !== "notify" ? [lane, "notify"] : [lane];
+}
+
 function laneFor(eventType: string): string {
   for (const [prefix, lane] of LANE_BY_PREFIX) {
     if (eventType.startsWith(prefix)) return lane;
@@ -62,20 +71,19 @@ export async function relayOutboxOnce(): Promise<number> {
     );
 
     for (const row of rows) {
-      const lane = laneFor(row.event_type);
-      await client.query(`select pgmq.send($1, $2::jsonb)`, [
-        lane,
-        JSON.stringify({
-          event_id: row.id,
-          event_type: row.event_type,
-          aggregate_type: row.aggregate_type,
-          aggregate_id: row.aggregate_id,
-          aggregate_seq: row.aggregate_seq,
-          payload: row.payload,
-          occurred_at: row.occurred_at,
-          actor_id: row.actor_id,
-        }),
-      ]);
+      const body = JSON.stringify({
+        event_id: row.id,
+        event_type: row.event_type,
+        aggregate_type: row.aggregate_type,
+        aggregate_id: row.aggregate_id,
+        aggregate_seq: row.aggregate_seq,
+        payload: row.payload,
+        occurred_at: row.occurred_at,
+        actor_id: row.actor_id,
+      });
+      for (const lane of lanesFor(row.event_type)) {
+        await client.query(`select pgmq.send($1, $2::jsonb)`, [lane, body]);
+      }
     }
 
     if (rows.length > 0) {
