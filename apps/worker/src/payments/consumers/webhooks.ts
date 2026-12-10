@@ -1,0 +1,239 @@
+// Payments webhook consumer (docs/05-system-design.md s28 step 4-5, D8). Reads webhook messages from the pgmq `payments` lane:
+//   { kind: "webhook", provider, raw_body, headers }
+// and, per message and in ONE transaction: verify the signature (the payload is never trusted before that), record the event
+// (dedupe through payments.record_webhook_event), apply it (api.apply_payment_captured / apply_payment_failed), mark it, archive.
+// Failures roll the transaction back, so the dedupe key is NOT consumed and the message reappears after the visibility timeout;
+// past MAX_READS it goes to payments_dlq (docs/DBSCHEMA.md 4.3). An unverified body is recorded as evidence (signature_ok = false,
+// never claims the dedupe key) and dropped. Outbox events the relay publishes to the same lane (payment.*, refund.*) are archived
+// without action here: no other consumer reads this lane yet. When one is added, fan out like NOTIFY_FANOUT in the relay.
+import { createHash } from "node:crypto";
+import { z } from "zod";
+import { loadConfig } from "../../core/config.js";
+import { getPool } from "../../core/db.js";
+import { logger } from "../../core/logger.js";
+import { buildMockProvider } from "../adapters/mock-provider.js";
+import { type PaymentProvider, WebhookParseError } from "../adapters/provider.js";
+import type { Db, Log, PoolLike } from "../types.js";
+
+const QUEUE = "payments";
+const DLQ = "payments_dlq";
+const VISIBILITY_SECONDS = 30;
+const BATCH_SIZE = 20;
+const MAX_READS = 5;
+
+const WebhookMessage = z.object({
+  kind: z.literal("webhook"),
+  provider: z.string().min(1).max(64),
+  raw_body: z
+    .string()
+    .min(1)
+    .max(256 * 1024),
+  headers: z.record(z.string(), z.string()).default({}),
+});
+
+interface PgmqRow {
+  msg_id: string;
+  read_ct: number;
+  message: unknown;
+}
+
+export type ProviderRegistry = ReadonlyMap<string, PaymentProvider>;
+
+async function archive(db: Db, row: PgmqRow): Promise<void> {
+  await db.query(`select pgmq.archive($1, $2::bigint)`, [QUEUE, row.msg_id]);
+}
+
+async function deadLetter(db: Db, row: PgmqRow): Promise<void> {
+  await db.query(`select pgmq.send($1, $2::jsonb)`, [DLQ, JSON.stringify(row.message ?? null)]);
+  await archive(db, row);
+}
+
+async function inTx(client: Db, fn: () => Promise<void>): Promise<void> {
+  await client.query("begin");
+  try {
+    await fn();
+    await client.query("commit");
+  } catch (err) {
+    await client.query("rollback").catch(() => undefined);
+    throw err;
+  }
+}
+
+async function handleOne(
+  client: Db,
+  row: PgmqRow,
+  providers: ProviderRegistry,
+  log: Log,
+): Promise<void> {
+  const kind = (row.message as { kind?: unknown } | null)?.kind;
+  if (kind !== "webhook") {
+    await archive(client, row);
+    log.info({ msg_id: row.msg_id }, "payments consumer: not a webhook message, archived");
+    return;
+  }
+  const msg = WebhookMessage.safeParse(row.message);
+  if (!msg.success) {
+    log.warn({ msg_id: row.msg_id }, "payments consumer: malformed webhook message sent to DLQ");
+    await deadLetter(client, row);
+    return;
+  }
+  const { provider: providerName, raw_body: rawBody } = msg.data;
+  const headers = Object.fromEntries(
+    Object.entries(msg.data.headers).map(([k, v]) => [k.toLowerCase(), v]),
+  );
+  const provider = providers.get(providerName);
+  if (!provider) {
+    log.warn(
+      { msg_id: row.msg_id, provider: providerName },
+      "payments consumer: unknown provider, sent to DLQ",
+    );
+    await deadLetter(client, row);
+    return;
+  }
+
+  // 1. signature first: nothing from the body is used before this
+  if (!provider.verifyWebhookSignature(rawBody, headers)) {
+    const digest = createHash("sha256").update(rawBody, "utf8").digest("hex");
+    await inTx(client, async () => {
+      await client.query(`select payments.record_webhook_event($1, $2, $3, false, $4::jsonb)`, [
+        providerName,
+        `unverified:${digest}`,
+        "unverified",
+        JSON.stringify({ reason: "bad_signature", body_sha256: digest }), // the body itself is not stored
+      ]);
+      await archive(client, row);
+    });
+    log.warn(
+      { msg_id: row.msg_id, provider: providerName },
+      "payments consumer: bad signature, event ignored",
+    );
+    return;
+  }
+
+  // 2. parse the verified body; a verified but unreadable body cannot succeed on retry
+  let ev;
+  try {
+    ev = provider.parseWebhook(rawBody);
+  } catch (err) {
+    if (err instanceof WebhookParseError) {
+      log.warn(
+        { msg_id: row.msg_id, provider: providerName, reason: err.message },
+        "payments consumer: unreadable webhook sent to DLQ",
+      );
+      await deadLetter(client, row);
+      return;
+    }
+    throw err;
+  }
+
+  // 3. record + apply + archive atomically
+  await inTx(client, async () => {
+    const rec = await client.query(
+      `select payments.record_webhook_event($1, $2, $3, true, $4::jsonb) as r`,
+      [providerName, ev.eventId, ev.eventType, JSON.stringify(ev.redactedPayload)],
+    );
+    const recorded = rec.rows[0]?.r as
+      { duplicate?: boolean; webhook_event_id?: number | string } | undefined;
+    if (!recorded || recorded.duplicate) {
+      log.info(
+        { event_id: ev.eventId, provider: providerName },
+        "payments consumer: duplicate webhook skipped",
+      );
+      await archive(client, row);
+      return;
+    }
+    let result: string | undefined;
+    if (ev.kind === "captured") {
+      const r = await client.query(
+        `select api.apply_payment_captured($1, $2, $3, $4::bigint, $5) as r`,
+        [providerName, ev.providerOrderId, ev.providerPaymentId, String(ev.amountPaise), ev.method],
+      );
+      result = (r.rows[0]?.r as { result?: string } | undefined)?.result;
+    } else if (ev.kind === "failed") {
+      const r = await client.query(`select api.apply_payment_failed($1, $2, $3, $4) as r`, [
+        providerName,
+        ev.providerOrderId,
+        ev.providerPaymentId,
+        ev.failureCode,
+      ]);
+      result = (r.rows[0]?.r as { result?: string } | undefined)?.result;
+    }
+    await client.query(`select payments.mark_webhook_event($1::bigint, $2)`, [
+      String(recorded.webhook_event_id),
+      ev.kind === "other" ? "ignored" : "processed",
+    ]);
+    await archive(client, row);
+    const line = { event_id: ev.eventId, event_type: ev.eventType, provider: providerName, result };
+    if (
+      result === "amount_mismatch" ||
+      result === "duplicate_capture" ||
+      result === "cancelled_late_capture"
+    ) {
+      log.warn(line, "payments consumer: webhook applied, needs finance attention");
+    } else {
+      log.info(line, "payments consumer: webhook applied");
+    }
+  });
+}
+
+/** One poll pass. Returns the number of messages read. Never throws for a bad message. */
+export async function consumePaymentsOnce(
+  providers: ProviderRegistry,
+  pool: PoolLike = getPool() as unknown as PoolLike,
+  log: Log = logger,
+): Promise<number> {
+  const client = await pool.connect();
+  try {
+    const { rows } = await client.query(
+      `select msg_id, read_ct, message from pgmq.read($1, $2, $3)`,
+      [QUEUE, VISIBILITY_SECONDS, BATCH_SIZE],
+    );
+    for (const row of rows as PgmqRow[]) {
+      try {
+        await handleOne(client, row, providers, log);
+      } catch (err) {
+        log.error(
+          { err, msg_id: row.msg_id, read_ct: row.read_ct },
+          "payments consumer: handler failed",
+        );
+        if (row.read_ct > MAX_READS) {
+          await deadLetter(client, row).catch((e: unknown) =>
+            log.error({ err: e, msg_id: row.msg_id }, "payments consumer: DLQ move failed"),
+          );
+        }
+      }
+    }
+    return rows.length;
+  } finally {
+    client.release();
+  }
+}
+
+/** Providers enabled by configuration. The mock is off in production unless MOCK_PA_WEBHOOK_SECRET is set. */
+export function buildProviderRegistry(cfg = loadConfig()): ProviderRegistry {
+  const m = new Map<string, PaymentProvider>();
+  const mock = buildMockProvider(cfg);
+  if (mock) m.set(mock.name, mock);
+  return m;
+}
+
+/** Starts the poll loop; returns a stop function (no new pass starts after it is called). */
+export function startPaymentsConsumer(providers: ProviderRegistry, intervalMs = 1000): () => void {
+  let stopped = false;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const tick = async () => {
+    if (stopped) return;
+    let n = 0;
+    try {
+      n = await consumePaymentsOnce(providers);
+    } catch (err) {
+      logger.error({ err }, "payments consumer: poll failed");
+    }
+    if (!stopped) timer = setTimeout(() => void tick(), n >= BATCH_SIZE ? 0 : intervalMs);
+  };
+  void tick();
+  return () => {
+    stopped = true;
+    if (timer) clearTimeout(timer);
+  };
+}
