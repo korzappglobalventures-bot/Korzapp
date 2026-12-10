@@ -9,6 +9,7 @@ const FAKE_SUPABASE_ENV = {
   VITE_SUPABASE_PUBLISHABLE_KEY: "e2e-fake-publishable-key",
 };
 
+const PWA_SPEC = "**/pwa.spec.ts";
 const MOBILE_VIEWPORT = { width: 360, height: 800 };
 
 export default defineConfig({
@@ -20,12 +21,23 @@ export default defineConfig({
   reporter: [["list"], ["html", { open: "never" }]],
   use: { browserName: "chromium", viewport: MOBILE_VIEWPORT, trace: "retain-on-failure" },
   projects: [
-    { name: "seller", use: { baseURL: "http://localhost:5174" } },
-    { name: "admin", use: { baseURL: "http://localhost:5175" } },
+    { name: "seller", testIgnore: PWA_SPEC, use: { baseURL: "http://localhost:5174" } },
+    { name: "admin", testIgnore: PWA_SPEC, use: { baseURL: "http://localhost:5175" } },
+    // The seller PWA only exists in a production build, so it runs against `vite preview`.
+    { name: "pwa", testMatch: PWA_SPEC, use: { baseURL: "http://localhost:4174" } },
   ],
   // Started on demand. An already running dev server is reused (it keeps your own env, which is
   // fine for these tests); a server Playwright starts gets the fake env above.
   webServer: [
+    {
+      // Always a fresh production build, so the service worker under test matches the source.
+      command:
+        "pnpm --filter @korza/seller exec vite build && pnpm --filter @korza/seller exec vite preview --port 4174 --strictPort",
+      url: "http://localhost:4174/login",
+      reuseExistingServer: false,
+      env: FAKE_SUPABASE_ENV,
+      timeout: 180_000,
+    },
     {
       command: "pnpm --filter @korza/seller dev",
       url: "http://localhost:5174/login",
