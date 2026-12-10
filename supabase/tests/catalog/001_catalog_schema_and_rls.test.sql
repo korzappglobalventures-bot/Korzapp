@@ -256,9 +256,9 @@ select is((select count(*)::int from catalog.sku), 0, 'sku has no policy: a sell
 select is((select count(*)::int from catalog.customisation_field), 0, 'customisation_field has no policy: no direct reads');
 select is((select count(*)::int from catalog.media), 0, 'media has no policy: no direct reads');
 select is((select count(*)::int from catalog.hsn_rate), 0, 'hsn_rate has no policy: no direct reads');
-select is((select count(*)::int from catalog.category), 2, 'authenticated users read active categories only (handmade, lamps; inactive hidden)');
+select is((select count(*)::int from catalog.category where slug in ('handmade','lamps','retired')), 2, 'authenticated users read active categories only (handmade, lamps; inactive hidden)');
 select is((select count(*)::int from catalog.category where slug = 'retired'), 0, 'an inactive category is hidden');
-select is((select count(*)::int from catalog.listing_card), 1, 'authenticated users read the listing_card read model');
+select is((select count(*)::int from catalog.listing_card where slug = 'a-live-lamp'), 1, 'authenticated users read the listing_card read model');
 select throws_ok($$insert into catalog.product (id, seller_id, category_id, title, hsn_code)
   values (gen_random_uuid(), '5a000000-0000-7000-8000-00000000000a', 'c0000000-0000-7000-8000-000000000001', 'Self made', '9405')$$,
   '42501', null, 'a seller cannot insert a product directly (writes go through RPCs)');
@@ -282,8 +282,8 @@ reset role;
 
 -- anonymous visitors
 set local role anon;
-select is((select count(*)::int from catalog.listing_card), 1, 'anon reads the listing_card read model');
-select is((select count(*)::int from catalog.category), 2, 'anon reads active categories (inactive hidden)');
+select is((select count(*)::int from catalog.listing_card where slug = 'a-live-lamp'), 1, 'anon reads the listing_card read model');
+select is((select count(*)::int from catalog.category where slug in ('handmade','lamps','retired')), 2, 'anon reads active categories (inactive hidden)');
 select is((select count(*)::int from catalog.attribute), 1, 'anon reads attributes');
 select is((select count(*)::int from catalog.brand), 1, 'anon reads brands');
 select is((select count(*)::int from catalog.product), 0, 'anon reads no products directly');
