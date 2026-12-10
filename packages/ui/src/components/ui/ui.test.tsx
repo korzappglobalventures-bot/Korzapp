@@ -3,7 +3,8 @@ import type { ReactElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import { Alert } from "./alert";
-import { Button } from "./button";
+import { cn } from "../../lib/cn";
+import { Button, buttonVariants } from "./button";
 import { DigitsInput } from "./digits-input";
 import { Field } from "./field";
 import { Input } from "./input";
@@ -98,6 +99,42 @@ describe("Button", () => {
 
   it("keeps the 44 px touch target by default", () => {
     expect(html(<Button>Go</Button>)).toContain("h-11");
+  });
+
+  it("keeps the link variant at the size's height (44 px default, 48 px seller lg)", () => {
+    // tailwind-merge drops the variant's `h-auto` in favour of the size's explicit height;
+    // `min-h-11` stays as a 44 px floor, which never exceeds either size.
+    const def = cn(buttonVariants({ variant: "link" }));
+    expect(def).toContain("h-11");
+    expect(def).not.toContain("h-auto");
+    const lg = cn(buttonVariants({ variant: "link", size: "lg" }));
+    expect(lg).toContain("h-12");
+    expect(lg).not.toContain("h-auto");
+  });
+});
+
+describe("Input size", () => {
+  it("is 44 px by default and 48 px with size=lg", () => {
+    expect(html(<Input />)).toContain("h-11");
+    expect(html(<Input />)).not.toContain("h-12");
+    const lg = html(<Input size="lg" />);
+    expect(lg).toContain("h-12");
+    expect(lg).not.toContain("h-11");
+  });
+
+  it("keeps 16 px text at both sizes and does not leak size to the DOM", () => {
+    for (const out of [html(<Input />), html(<Input size="lg" />)]) {
+      expect(out).toContain("text-base");
+      expect(out).not.toContain("size=");
+    }
+  });
+
+  it("lets DigitsInput pass the size down", () => {
+    const base = <DigitsInput value="" onValueChange={() => {}} maxDigits={6} />;
+    expect(html(base)).toContain("h-11");
+    expect(
+      html(<DigitsInput value="" onValueChange={() => {}} maxDigits={6} size="lg" />),
+    ).toContain("h-12");
   });
 });
 
