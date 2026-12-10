@@ -3,7 +3,7 @@
 -- Korza demo data seed (2 sellers, 3 categories, 8 products, 13 SKUs, prices, stock, listings, listing cards).
 -- NOT a migration: it lives outside supabase/migrations on purpose so it can never reach production.
 -- Idempotent: fixed UUIDs and `on conflict do nothing` everywhere, so re-running changes nothing that exists.
--- One transaction (begin ... commit). Run as the migrating role (postgres): it inherits the module owner roles
+-- One transaction (a single DO block). Run as the migrating role (postgres): it inherits the module owner roles
 -- and bypasses RLS, exactly like the 0008 platform-commission seed insert.
 -- Demo ids are 'dede<kind>-0000-7000-8000-<12 digit n>' with kind 0001 seller, 0002 owner user, 0003 approver user,
 -- 0004 warehouse, 0005 category, 0006 product, 0007 sku, 0008 listing, 0009 media.
@@ -11,25 +11,25 @@
 -- All money is bigint paise (19900 = Rs 199). GST is a placeholder project-wide: no tax rows are seeded.
 -- The platform 1% commission row from 0008 is NOT touched.
 -- ============================================================================================================
-begin;
-set local lock_timeout = '5s';
+-- Runs as ONE statement (a single DO block), on purpose: the Supabase Dashboard SQL Editor can split a pasted script into
+-- separate statements / transactions, which dropped the ON COMMIT DROP temp tables and the pg_temp helper between statements
+-- (ERROR 42P01 relation "_demo_prod" does not exist). One DO block is atomic on any client: all or nothing, no begin/commit.
+do $seed$
+begin
+perform set_config('lock_timeout', '5s', true);
 
 -- ===== DEV GUARD: refuse to run anywhere that is not marked as the dev database =====
 -- The hosted dev project carries one inert marker row (inserted by hand, once; see supabase/seed/README.md):
 --   platform.config_value key 'env.name', scope 'global', value "dev". It is unapproved (approved_by null), and every
 --   business read of config_value requires approved_by not null, so nothing but this guard ever sees it.
--- A database without the marker (production, staging) raises here, the transaction aborts and nothing below runs.
-do $guard$
-begin
-  if not exists (
-    select 1 from platform.config_value c
-     where c.key = 'env.name' and c.scope = 'global' and c.value = '"dev"'::jsonb and c.valid @> now()
-  ) then
-    raise exception 'dev_demo.sql refused: this database has no env.name=dev marker (DEV ONLY seed)'
-      using errcode = 'P0001';
-  end if;
-end
-$guard$;
+-- A database without the marker (production, staging) raises here and nothing below runs.
+if not exists (
+  select 1 from platform.config_value c
+   where c.key = 'env.name' and c.scope = 'global' and c.value = '"dev"'::jsonb and c.valid @> now()
+) then
+  raise exception 'dev_demo.sql refused: this database has no env.name=dev marker (DEV ONLY seed)'
+    using errcode = 'P0001';
+end if;
 
 -- helper: deterministic demo uuid (session-local, vanishes with the connection)
 create or replace function pg_temp.demo_id(p_kind int, p_n int) returns uuid
@@ -217,4 +217,5 @@ select gen_random_uuid(), u.id, 'platform', null,
       where m.user_id = u.id and m.role_id = '00000000-0000-7000-9000-000000000006'::uuid
         and m.seller_id is null and m.status in ('invited', 'active'));
 
-commit;
+end
+$seed$;

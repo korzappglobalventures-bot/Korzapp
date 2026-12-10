@@ -25,7 +25,7 @@ values ('env.name', 'global', '"dev"'::jsonb, 'text', tstzrange('2026-01-01+00',
 on conflict do nothing;
 ```
 
-Run the seed without Docker: Supabase Dashboard of the dev project, SQL Editor, new query, paste the whole of `dev_demo.sql`, Run.
+Run the seed without Docker: Supabase Dashboard of the dev project, SQL Editor, new query, paste the whole of `dev_demo.sql`, Run. The file is one `do $seed$ ... end $seed$;` block on purpose: the editor may split a script into separate statements, which would drop the temp tables the seed uses (42P01 `_demo_prod`). Do not add `begin`/`commit` or split it.
 
 Test logins (sandbox OTP 123456, each added under Authentication > Providers > Phone > Test Phone Numbers on hosted):
 `9999900001` seller owner (Rangoli), `9999900002` seller owner (Annapurna), `9999900003` admin, platform role `ops_admin`
