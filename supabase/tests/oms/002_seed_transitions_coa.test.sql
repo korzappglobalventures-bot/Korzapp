@@ -9,7 +9,13 @@ select ok(exists (select 1 from oms.transition where machine='seller' and to_sta
 select is((select count(*) from ledger.account where owner_type='platform')::int, 10, '10 platform accounts');
 select is((select normal_side from ledger.account where code='pa_escrow_clearing' and owner_type='platform'), 'debit', 'escrow clearing is debit-normal');
 select is((select normal_side from ledger.account where code='commission_revenue' and owner_type='platform'), 'credit', 'commission revenue is credit-normal');
-select is((select count(*) from ledger.account where owner_type <> 'platform')::int, 0, 'no per-seller/provider accounts seeded');
+-- Per-seller / customer accounts are created on demand (ledger.ensure_seller_accounts, order flows), so the
+-- database may legitimately hold some. The seed itself must only own the platform accounts: every one of the
+-- 10 spec codes exists exactly once.
+select is((select count(distinct code) from ledger.account where owner_type = 'platform' and code in (
+  'pa_escrow_clearing','commission_revenue','delivery_fee_revenue','gst_output_on_fees','tcs_payable',
+  'tds_payable','gateway_fee_expense','promise_payout_expense','customer_refund_payable','wallet_credit_liability'))::int,
+  10, 'all 10 spec platform accounts exist once each');
 
 select * from finish();
 rollback;
