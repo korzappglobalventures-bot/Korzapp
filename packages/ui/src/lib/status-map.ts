@@ -136,6 +136,25 @@ export const statusMap: Record<Machine, Record<string, StatusEntry>> = {
     // Order-level states are derived from shipment states and still [TBD] -- see
     // docs/DBSCHEMA.md section 29 / docs/PHASES.md section 15. Placeholder entries only.
     placed: { token: "info", icon: Loader2, labelKey: "status.order.placed" },
+    // oms.order.status CHECK values (docs/DBSCHEMA.md section 11.2, migration 0011).
+    pending_payment: { token: "warning", icon: Clock, labelKey: "status.order.pending_payment" },
+    confirmed: { token: "success", icon: CheckCircle2, labelKey: "status.order.confirmed" },
+    payment_failed: {
+      token: "destructive",
+      icon: XCircle,
+      labelKey: "status.order.payment_failed",
+    },
+    payment_expired: {
+      token: "muted",
+      icon: MinusCircle,
+      labelKey: "status.order.payment_expired",
+    },
+    cancelled_late_capture: {
+      token: "destructive",
+      icon: Ban,
+      labelKey: "status.order.cancelled_late_capture",
+    },
+    closed: { token: "muted", icon: MinusCircle, labelKey: "status.order.closed" },
     completed: { token: "success", icon: CheckCircle2, labelKey: "status.order.completed" },
     cancelled: { token: "destructive", icon: Ban, labelKey: "status.order.cancelled" },
   },

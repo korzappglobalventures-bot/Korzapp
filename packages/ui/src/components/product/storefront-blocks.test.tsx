@@ -1,0 +1,174 @@
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, it } from "vitest";
+import { Breadcrumb } from "./breadcrumb";
+import { EmptyState } from "./empty-state";
+import { Gallery } from "./gallery";
+import { PaginationNav } from "./pagination-nav";
+import { PriceBlock } from "./price-block";
+import { ProductCard } from "./product-card";
+import { ProductGrid, ProductGridItem } from "./product-grid";
+import { ProductGridSkeleton } from "./product-card-skeleton";
+import { SellerBlock } from "./seller-block";
+import { StockBadge } from "./stock-badge";
+import { Skeleton } from "../ui/skeleton";
+
+describe("ProductCard", () => {
+  it("is one link with lazy image, title and price", () => {
+    const out = renderToStaticMarkup(
+      <ProductCard
+        href="/p/1"
+        title="Clay pot"
+        priceLabel="₹199"
+        imageUrl="/a.jpg"
+        imageAlt="Pot"
+      />,
+    );
+    expect(out.match(/<a /g)).toHaveLength(1);
+    expect(out).toContain('href="/p/1"');
+    expect(out).toContain('loading="lazy"');
+    expect(out).toContain('decoding="async"');
+    expect(out).toContain('alt="Pot"');
+    expect(out).toContain("tabular-nums");
+    expect(out).toContain("line-clamp-2");
+  });
+  it("shows a placeholder and no img without an image", () => {
+    const out = renderToStaticMarkup(
+      <ProductCard href="/p/1" title="Clay pot" priceLabel="₹199" imageUrl={null} />,
+    );
+    expect(out).not.toContain("<img");
+    expect(out).toContain("image-placeholder");
+  });
+  it("renders the out-of-stock text", () => {
+    const out = renderToStaticMarkup(
+      <ProductCard
+        href="/p/1"
+        title="T"
+        priceLabel="₹1"
+        stockLabel="Out of stock"
+        stockTone="muted"
+      />,
+    );
+    expect(out).toContain("Out of stock");
+  });
+});
+
+describe("ProductGrid", () => {
+  it("renders a list with responsive columns", () => {
+    const out = renderToStaticMarkup(
+      <ProductGrid>
+        <ProductGridItem>x</ProductGridItem>
+      </ProductGrid>,
+    );
+    expect(out).toContain('<ul role="list"');
+    expect(out).toContain("grid-cols-2");
+    expect(out).toContain("xl:grid-cols-5");
+    expect(out).toContain("<li");
+  });
+});
+
+describe("PriceBlock", () => {
+  it("shows MRP struck through only when given, never a percentage", () => {
+    const withMrp = renderToStaticMarkup(
+      <PriceBlock priceLabel="₹80" mrpLabel="₹100" fromLabel="From" taxNote="Incl. GST" />,
+    );
+    expect(withMrp).toContain("<s ");
+    expect(withMrp).toContain("From");
+    expect(withMrp).toContain("Incl. GST");
+    expect(withMrp).not.toContain("%");
+    const without = renderToStaticMarkup(<PriceBlock priceLabel="₹80" />);
+    expect(without).not.toContain("<s ");
+  });
+});
+
+describe("StockBadge", () => {
+  it("always carries the label and a token class", () => {
+    const out = renderToStaticMarkup(<StockBadge label="Only 2 left" tone="warn" />);
+    expect(out).toContain("Only 2 left");
+    expect(out).toContain("bg-warning/10 text-warning");
+  });
+});
+
+describe("SellerBlock", () => {
+  it("renders name and a definition list", () => {
+    const out = renderToStaticMarkup(
+      <SellerBlock
+        heading="Sold by"
+        name="Asha Crafts"
+        details={[{ label: "GSTIN", value: "22AAAAA0000A1Z5" }]}
+      />,
+    );
+    expect(out).toContain("Asha Crafts");
+    expect(out).toContain("<dl");
+    expect(out).toContain("<dt");
+    expect(out).toContain("22AAAAA0000A1Z5");
+  });
+});
+
+describe("EmptyState", () => {
+  it("defaults to role=status and supports alert", () => {
+    expect(renderToStaticMarkup(<EmptyState title="Nothing" hint="Try later" />)).toContain(
+      'role="status"',
+    );
+    expect(renderToStaticMarkup(<EmptyState title="Failed" role="alert" />)).toContain(
+      'role="alert"',
+    );
+  });
+});
+
+describe("Skeleton", () => {
+  it("is aria-hidden and honours reduced motion", () => {
+    const out = renderToStaticMarkup(<Skeleton className="h-4" />);
+    expect(out).toContain('aria-hidden="true"');
+    expect(out).toContain("motion-reduce:animate-none");
+  });
+  it("grid skeleton renders count items", () => {
+    expect(renderToStaticMarkup(<ProductGridSkeleton count={3} />).match(/<li/g)).toHaveLength(3);
+  });
+});
+
+describe("Gallery", () => {
+  it("shows the empty label with no images", () => {
+    const out = renderToStaticMarkup(<Gallery images={[]} emptyLabel="No photos" />);
+    expect(out).toContain("No photos");
+    expect(out).not.toContain("<img");
+  });
+  it("renders main image and thumbnail links", () => {
+    const out = renderToStaticMarkup(
+      <Gallery
+        images={[
+          { url: "/1.jpg", alt: "One" },
+          { url: "/2.jpg", alt: "Two" },
+        ]}
+        emptyLabel="x"
+      />,
+    );
+    expect(out).toContain('href="/1.jpg"');
+    expect(out).toContain('href="/2.jpg"');
+  });
+});
+
+describe("Breadcrumb", () => {
+  it("marks the last item as the current page", () => {
+    const out = renderToStaticMarkup(
+      <Breadcrumb label="Breadcrumb" items={[{ label: "Home", href: "/" }, { label: "Pots" }]} />,
+    );
+    expect(out).toContain('<nav aria-label="Breadcrumb"');
+    expect(out).toContain("<ol");
+    expect(out).toMatch(/aria-current="page"[^>]*>Pots/);
+    expect(out).toContain('href="/"');
+  });
+});
+
+describe("PaginationNav", () => {
+  it("renders only the supplied sides", () => {
+    const out = renderToStaticMarkup(
+      <PaginationNav label="Pages" next={{ href: "?c=2", label: "Next" }} />,
+    );
+    expect(out).toContain("Next");
+    expect(out).not.toContain("Previous");
+    expect(out.match(/<a /g)).toHaveLength(1);
+  });
+  it("renders nothing when neither side exists", () => {
+    expect(renderToStaticMarkup(<PaginationNav label="Pages" />)).toBe("");
+  });
+});

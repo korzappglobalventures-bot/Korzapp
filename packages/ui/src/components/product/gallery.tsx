@@ -1,0 +1,62 @@
+import { cn } from "../../lib/cn";
+
+/** No-JS gallery: first image large, thumbnails are plain links to the full image. */
+export function Gallery({
+  images,
+  emptyLabel,
+  className,
+}: {
+  images: ReadonlyArray<{ url: string; alt: string }>;
+  emptyLabel: string;
+  className?: string;
+}) {
+  const [first, ...rest] = images;
+  if (!first) {
+    return (
+      <div
+        className={cn(
+          "flex aspect-[4/3] w-full items-center justify-center rounded-xl bg-muted p-4 text-center text-muted-foreground",
+          className,
+        )}
+      >
+        {emptyLabel}
+      </div>
+    );
+  }
+  return (
+    <div className={cn("flex flex-col gap-3", className)}>
+      <div className="aspect-[4/3] w-full overflow-hidden rounded-xl bg-muted">
+        <img
+          src={first.url}
+          alt={first.alt}
+          width={800}
+          height={600}
+          decoding="async"
+          className="size-full object-cover"
+        />
+      </div>
+      {rest.length > 0 ? (
+        <ul className="flex flex-wrap gap-2">
+          {images.map((img) => (
+            <li key={img.url}>
+              <a
+                href={img.url}
+                className="block size-16 overflow-hidden rounded-md border border-border focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+              >
+                <img
+                  src={img.url}
+                  alt={img.alt}
+                  width={64}
+                  height={64}
+                  loading="lazy"
+                  decoding="async"
+                  className="size-full object-cover"
+                />
+              </a>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+    </div>
+  );
+}
