@@ -104,5 +104,11 @@
     "title": "We could not load your orders",
     "hint": "Something went wrong on our side. Your orders are safe. Please try again in a moment.",
     "retry": "Try again"
+  },
+  "seller": {
+    "openOrders": "Your orders"
+  },
+  "admin": {
+    "title": "Orders"
   }
 }

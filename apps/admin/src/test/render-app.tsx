@@ -5,7 +5,7 @@ import { IntlProvider } from "use-intl";
 import { SessionProvider } from "../features/auth/session";
 import { routeTree } from "../routeTree.gen";
 
-const messages = getMessages("en", ["auth", "account", "common"]);
+const messages = getMessages("en", ["auth", "account", "common", "orders"]);
 
 /** Mounts the real route tree and providers at `path`, with an in-memory history. */
 export function renderApp(path: string) {
