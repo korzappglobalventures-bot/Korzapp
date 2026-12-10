@@ -13,6 +13,7 @@
     "lint": "turbo run lint",
     "typecheck": "turbo run typecheck",
     "test": "turbo run test",
+    "test:e2e": "playwright test",
     "depcheck": "depcruise apps packages --config .dependency-cruiser.cjs",
     "secretscan": "gitleaks protect --staged --redact -v"
   },
