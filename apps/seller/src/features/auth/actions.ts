@@ -8,6 +8,7 @@ import {
   type AuthErrorCode,
 } from "@korza/shared";
 import { supabase } from "../../lib/supabase";
+import { clearAccessCache } from "./access";
 
 type Result = { ok: true } | { ok: false; error: AuthErrorCode };
 
@@ -46,5 +47,6 @@ export async function verifyOtp(input: { phone: string; code: string }): Promise
 }
 
 export async function signOut(): Promise<void> {
+  clearAccessCache();
   await supabase.auth.signOut();
 }

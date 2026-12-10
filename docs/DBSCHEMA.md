@@ -2784,6 +2784,8 @@ on conflict do nothing;
 
 Seller-staff modules (PRD 3.6) are separate: dashboard, catalog, inventory, pricing, orders, delivery, returns, payments(view), reports, store settings, staff (owner only), support. Role → permission mapping is [TBD — client] and seeded as a draft matrix in `0005_seed_rbac.sql`, marked for review. Rule enforced in SQL: any key ending `.approve` / `settlement.approve` requires `created_by <> approved_by` on the approved row.
 
+> **App entry gate (2026-12-09).** The admin SPA admits a user who holds at least one of `orders.view`, `listings.moderate`, `fees.edit`, `settlement.approve`, `grievance.manage`, `audit.view`, `sellers.onboard_assisted` (`ADMIN_ENTRY_PERMISSIONS` in `packages/shared/src/permissions/access.ts`), checked with `api.has_permission`. Every platform role in the draft mapping above holds at least one. If the client changes the role mapping, update that list in the same change. A single `api.is_platform_staff()` helper would be cleaner but needs its own migration; 0006 is reserved for `parties` and gaps are not allowed (§26), so add it when the identity module is next revisited. The seller SPA uses `api.current_seller_ids()` non-empty.
+
 ### 25.4 State transition rows (`oms.transition`)
 
 Full set generated from PRD 5.1 into `0005_seed_transitions.sql`. Examples:

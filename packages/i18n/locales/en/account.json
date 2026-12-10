@@ -2,5 +2,11 @@
   "title": "Your account",
   "signedInAs": "Signed in as {phone}",
   "signOut": "Sign out",
-  "signingOut": "Signing out…"
+  "signingOut": "Signing out…",
+  "noAccessTitle": "No access to this app",
+  "noAccessAdmin": "This account is not an admin account. Sign in with an admin number, or sign out.",
+  "noAccessSeller": "This number is not linked to a seller account yet. Sign in with your seller number, or sign out.",
+  "checkFailedTitle": "Could not check your access",
+  "checkFailedBody": "Something went wrong while checking your access. Check your connection and try again.",
+  "retry": "Try again"
 }

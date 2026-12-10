@@ -216,6 +216,8 @@ Milestones overlap on purpose (see lanes below). The 22–26 week range is carri
 | Ledger slice | Chart of accounts, journal entry/line, deferred balance trigger, COD pending entries | `ledger.account`, `journal_entry`, `journal_line` |
 | Tax slice | Invoice counter per issuer per FY, invoice and lines, GST split | `tax.invoice_counter`, `invoice`, `invoice_line` |
 | Surfaces | Storefront shell (Cache Components), bare seller and admin SPAs with login | n/a |
+
+> **Progress (2026-12-09):** phone-OTP login is built in all three apps against the `auth-send-sms` hook (sandbox provider; test numbers 9999900001/2 use OTP 123456). Seller and admin have a role gate that fails closed. Still open in this row: admin 2FA (TOTP, AAL2), real SMS (P0-5), the seller onboarding path that creates a seller scope, and the hosted project's exposed-schemas setting must include `api` for the gate's RPC calls.
 | Tests | One E2E (Playwright) for the COD path; property test: every entry nets to zero; concurrent reserves never below 0 | n/a |
 
 **Exit:** the §5.1 M1 criterion; the pgTAP suite proves cross-seller isolation and that direct writes to protected tables fail. **Rollback:** the skeleton lives behind feature flags and a staging-only database; abandon by dropping the environment.
