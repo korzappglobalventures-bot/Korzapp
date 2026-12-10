@@ -31,3 +31,7 @@ docs/
 apps/worker/_*.mjs
 apps/worker/_*.sql
 apps/worker/_*.ts
+
+# Playwright
+playwright-report/
+test-results/
