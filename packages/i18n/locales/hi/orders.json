@@ -53,7 +53,49 @@
     "closed": "बंद",
     "placed": "दिया गया",
     "completed": "पूरा हुआ",
-    "unknown": "स्थिति उपलब्ध नहीं"
+    "unknown": "स्थिति उपलब्ध नहीं",
+    "shipment": {
+      "pending_payment": "भुगतान का इंतज़ार",
+      "payment_failed": "भुगतान नहीं हुआ",
+      "confirmed": "आपकी पुष्टि का इंतज़ार",
+      "seller_accepted": "स्वीकार किया",
+      "in_production": "तैयार हो रहा है",
+      "ready": "तैयार",
+      "packed": "पैक हो गया",
+      "out_for_delivery": "डिलीवरी के लिए निकला",
+      "partner_booked": "डिलीवरी पार्टनर बुक",
+      "partner_assigned": "डिलीवरी पार्टनर तय",
+      "partner_unavailable": "कोई पार्टनर उपलब्ध नहीं",
+      "mode_changed": "डिलीवरी का तरीका बदला",
+      "ready_for_pickup": "लेने के लिए तैयार",
+      "picked_up_by_customer": "ग्राहक ने ले लिया",
+      "pickup_expired": "लेने का समय निकल गया",
+      "ready_to_ship": "भेजने के लिए तैयार",
+      "picked_up": "उठा लिया गया",
+      "in_transit": "रास्ते में",
+      "delivered": "डिलीवर हो गया",
+      "delivery_failed": "डिलीवरी नहीं हो सकी",
+      "returned_to_seller": "आपको वापस मिला",
+      "rto_initiated": "वापसी शुरू हुई",
+      "rto_in_transit": "आपके पास वापस आ रहा है",
+      "rto_received": "वापसी मिल गई",
+      "rto_delivered": "वापसी पहुँच गई",
+      "cancelled": "रद्द",
+      "capacity_rejected": "ऑर्डर नहीं ले सके",
+      "lost_in_transit": "रास्ते में खो गया",
+      "damaged_in_transit": "रास्ते में खराब हुआ",
+      "delivered_disputed": "डिलीवरी पर विवाद",
+      "settlement_eligible": "डिलीवर हो गया"
+    },
+    "order": {
+      "pending_payment": "भुगतान का इंतज़ार",
+      "payment_failed": "भुगतान नहीं हुआ",
+      "payment_expired": "भुगतान का समय निकल गया",
+      "confirmed": "पुष्ट",
+      "cancelled": "रद्द",
+      "cancelled_late_capture": "रद्द (देर से भुगतान)",
+      "closed": "बंद"
+    }
   },
   "shipmentStatus": {
     "pending_payment": "पुष्टि का इंतज़ार",
@@ -106,9 +148,76 @@
     "retry": "फिर कोशिश करें"
   },
   "seller": {
-    "openOrders": "आपके ऑर्डर"
+    "openOrders": "आपके ऑर्डर",
+    "title": "आपके ऑर्डर",
+    "backHome": "होम पर वापस",
+    "back": "ऑर्डर सूची पर वापस",
+    "orderNo": "ऑर्डर {no}",
+    "items": "{count, plural, one {# आइटम} other {# आइटम}}",
+    "total": "कुल {amount}",
+    "codToCollect": "{amount} नकद लेने हैं",
+    "placed": "{relative} मिला",
+    "placedExact": "{when} को मिला",
+    "itemsHeading": "आइटम",
+    "variant": "प्रकार: {variant}",
+    "qty": "मात्रा {qty}",
+    "each": "{amount} प्रति",
+    "summary": "सारांश",
+    "delivery": "डिलीवरी",
+    "deliveryMode": {
+      "SELF": "आप खुद पहुँचाएँगे",
+      "HYPERLOCAL": "लोकल डिलीवरी पार्टनर",
+      "PICKUP": "ग्राहक खुद लेगा",
+      "COURIER": "कूरियर"
+    },
+    "payment": "भुगतान",
+    "codLabel": "नकद लेना है",
+    "grandTotal": "कुल",
+    "nextNote": "स्वीकार और अस्वीकार करने की सुविधा जल्द आ रही है। अभी आप अपने ऑर्डर देख सकते हैं।",
+    "notFoundTitle": "ऑर्डर नहीं मिला",
+    "notFoundHint": "हो सकता है यह ऑर्डर आपका न हो, या लिंक गलत हो।",
+    "detailError": "यह ऑर्डर लोड नहीं हो सका",
+    "errorTitle": "आपके ऑर्डर लोड नहीं हो सके",
+    "errorHint": "कुछ गड़बड़ हो गई। कृपया फिर कोशिश करें।",
+    "emptyFiltered": "इस स्थिति का कोई ऑर्डर नहीं",
+    "empty": "अभी कोई ऑर्डर नहीं",
+    "emptyHint": "नए ऑर्डर यहाँ दिखेंगे।",
+    "filterLabel": "स्थिति से ऑर्डर छाँटें",
+    "filterAll": "सभी"
   },
   "admin": {
-    "title": "ऑर्डर"
+    "title": "ऑर्डर",
+    "readOnly": "केवल देखने के लिए सूची",
+    "filterLabel": "स्थिति",
+    "filterAll": "सभी स्थितियाँ",
+    "tableLabel": "ऑर्डर",
+    "columns": {
+      "orderNo": "ऑर्डर",
+      "status": "स्थिति",
+      "payment": "भुगतान",
+      "total": "कुल",
+      "fulfilment": "फुलफिलमेंट",
+      "placed": "दिया गया"
+    },
+    "fulfilment": "{shipments, plural, one {# शिपमेंट} other {# शिपमेंट}} · {sellers, plural, one {# विक्रेता} other {# विक्रेता}}",
+    "errorTitle": "ऑर्डर लोड नहीं हो सके",
+    "errorForbidden": "आपको ऑर्डर देखने की अनुमति नहीं है।",
+    "errorHint": "कुछ गड़बड़ हो गई। फिर कोशिश करें।",
+    "emptyFiltered": "इस स्थिति का कोई ऑर्डर नहीं",
+    "empty": "अभी कोई ऑर्डर नहीं",
+    "emptyHint": "ग्राहकों के ऑर्डर देने पर वे यहाँ दिखेंगे।",
+    "showing": "{total} में से {shown} दिख रहे हैं"
+  },
+  "loading": "लोड हो रहा है…",
+  "retry": "फिर कोशिश करें",
+  "pager": {
+    "label": "पेज",
+    "previous": "पिछला",
+    "next": "अगला",
+    "pageOf": "पेज {page}"
+  },
+  "paymentMethod": {
+    "cod": "कैश ऑन डिलीवरी",
+    "prepaid": "ऑनलाइन भुगतान"
   }
 }

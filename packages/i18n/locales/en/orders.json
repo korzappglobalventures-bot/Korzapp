@@ -53,7 +53,49 @@
     "closed": "Closed",
     "placed": "Placed",
     "completed": "Completed",
-    "unknown": "Status unavailable"
+    "unknown": "Status unavailable",
+    "shipment": {
+      "pending_payment": "Awaiting payment",
+      "payment_failed": "Payment failed",
+      "confirmed": "Awaiting your confirmation",
+      "seller_accepted": "Accepted",
+      "in_production": "Being made",
+      "ready": "Ready",
+      "packed": "Packed",
+      "out_for_delivery": "Out for delivery",
+      "partner_booked": "Partner booked",
+      "partner_assigned": "Partner assigned",
+      "partner_unavailable": "No partner available",
+      "mode_changed": "Delivery method changed",
+      "ready_for_pickup": "Ready for pickup",
+      "picked_up_by_customer": "Picked up by customer",
+      "pickup_expired": "Pickup expired",
+      "ready_to_ship": "Ready to ship",
+      "picked_up": "Picked up",
+      "in_transit": "In transit",
+      "delivered": "Delivered",
+      "delivery_failed": "Delivery failed",
+      "returned_to_seller": "Returned to you",
+      "rto_initiated": "Return started",
+      "rto_in_transit": "Returning to you",
+      "rto_received": "Return received",
+      "rto_delivered": "Return delivered",
+      "cancelled": "Cancelled",
+      "capacity_rejected": "Could not take order",
+      "lost_in_transit": "Lost in transit",
+      "damaged_in_transit": "Damaged in transit",
+      "delivered_disputed": "Delivery disputed",
+      "settlement_eligible": "Delivered"
+    },
+    "order": {
+      "pending_payment": "Awaiting payment",
+      "payment_failed": "Payment failed",
+      "payment_expired": "Payment expired",
+      "confirmed": "Confirmed",
+      "cancelled": "Cancelled",
+      "cancelled_late_capture": "Cancelled (late payment)",
+      "closed": "Closed"
+    }
   },
   "shipmentStatus": {
     "pending_payment": "Awaiting confirmation",
@@ -106,9 +148,76 @@
     "retry": "Try again"
   },
   "seller": {
-    "openOrders": "Your orders"
+    "openOrders": "Your orders",
+    "title": "Your orders",
+    "backHome": "Back to home",
+    "back": "Back to orders",
+    "orderNo": "Order {no}",
+    "items": "{count, plural, one {# item} other {# items}}",
+    "total": "Total {amount}",
+    "codToCollect": "Collect {amount} in cash",
+    "placed": "Placed {relative}",
+    "placedExact": "Placed on {when}",
+    "itemsHeading": "Items",
+    "variant": "Variant: {variant}",
+    "qty": "Qty {qty}",
+    "each": "{amount} each",
+    "summary": "Summary",
+    "delivery": "Delivery",
+    "deliveryMode": {
+      "SELF": "You deliver",
+      "HYPERLOCAL": "Local delivery partner",
+      "PICKUP": "Customer picks up",
+      "COURIER": "Courier"
+    },
+    "payment": "Payment",
+    "codLabel": "Cash to collect",
+    "grandTotal": "Total",
+    "nextNote": "Accept and reject are coming soon. For now you can view your orders.",
+    "notFoundTitle": "Order not found",
+    "notFoundHint": "This order may not be yours, or the link is wrong.",
+    "detailError": "Could not load this order",
+    "errorTitle": "Could not load your orders",
+    "errorHint": "Something went wrong. Please try again.",
+    "emptyFiltered": "No orders with this status",
+    "empty": "No orders yet",
+    "emptyHint": "New orders will show up here.",
+    "filterLabel": "Filter orders by status",
+    "filterAll": "All"
   },
   "admin": {
-    "title": "Orders"
+    "title": "Orders",
+    "readOnly": "Read-only list",
+    "filterLabel": "Status",
+    "filterAll": "All statuses",
+    "tableLabel": "Orders",
+    "columns": {
+      "orderNo": "Order",
+      "status": "Status",
+      "payment": "Payment",
+      "total": "Total",
+      "fulfilment": "Fulfilment",
+      "placed": "Placed"
+    },
+    "fulfilment": "{shipments, plural, one {# shipment} other {# shipments}} · {sellers, plural, one {# seller} other {# sellers}}",
+    "errorTitle": "Could not load orders",
+    "errorForbidden": "You do not have permission to view orders.",
+    "errorHint": "Something went wrong. Try again.",
+    "emptyFiltered": "No orders with this status",
+    "empty": "No orders yet",
+    "emptyHint": "Orders will appear here once customers place them.",
+    "showing": "Showing {shown} of {total}"
+  },
+  "loading": "Loading…",
+  "retry": "Try again",
+  "pager": {
+    "label": "Pages",
+    "previous": "Previous",
+    "next": "Next",
+    "pageOf": "Page {page}"
+  },
+  "paymentMethod": {
+    "cod": "Cash on delivery",
+    "prepaid": "Paid online"
   }
 }
