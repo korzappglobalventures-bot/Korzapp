@@ -170,4 +170,18 @@ select pg_temp.demo_id(8, p.n), pg_temp.demo_id(1, p.seller_n), 'demo-' || p.slu
   join lateral (select bool_or(k.on_hand > 0) as in_stock from _demo_sku k where k.prod_n = p.n) agg on true
 on conflict do nothing;
 
+-- ===== dev seller logins (DEV ONLY) =====
+-- Links the sandbox test phone numbers to the demo sellers as 'seller_owner', so the seller app (5174) lets them in:
+--   9999900001 -> Rangoli Home Studio (COD enabled)      9999900002 -> Annapurna Pantry (COD disabled)
+-- A number is linked only if its auth user already exists: sign in once at the storefront/seller login (OTP 123456),
+-- then re-run this seed. Idempotent.
+insert into identity.staff_membership (id, user_id, org_scope, seller_id, role_id, status, invited_by, mfa_enrolled)
+select gen_random_uuid(), u.id, 'seller', pg_temp.demo_id(1, t.seller_n),
+       '00000000-0000-7000-9000-000000000002'::uuid, 'active', '00000000-0000-7000-8000-000000000001'::uuid, false
+  from (values ('919999900001', 1), ('919999900002', 2)) as t(phone, seller_n)
+  join auth.users u on u.phone = t.phone
+ where not exists (
+   select 1 from identity.staff_membership m
+    where m.user_id = u.id and m.seller_id = pg_temp.demo_id(1, t.seller_n) and m.status in ('invited', 'active'));
+
 commit;
