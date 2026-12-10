@@ -14,6 +14,14 @@ export const supabaseMock = {
     signOut: vi.fn(),
     signInWithOtp: vi.fn(),
     verifyOtp: vi.fn(),
+    mfa: {
+      enroll: vi.fn(),
+      challenge: vi.fn(),
+      verify: vi.fn(),
+      listFactors: vi.fn(),
+      unenroll: vi.fn(),
+      getAuthenticatorAssuranceLevel: vi.fn(),
+    },
   },
   /** `supabase.schema("api").rpc(name, args)`: the access gate's only server call. */
   rpc: vi.fn<(name: string, args?: unknown) => Promise<Reply>>(),
@@ -35,7 +43,20 @@ export function setSession(session: Session | null): void {
 export function resetSupabaseMock(): void {
   current = null;
   const { auth, rpc, schema } = supabaseMock;
-  for (const fn of [...Object.values(auth), rpc, schema]) fn.mockReset();
+  const { mfa, ...authFns } = auth;
+  for (const fn of [...Object.values(authFns), ...Object.values(mfa), rpc, schema]) fn.mockReset();
+  setAal("aal2");
+  mfa.listFactors.mockResolvedValue({ data: { all: [], totp: [] }, error: null });
+  mfa.unenroll.mockResolvedValue({ data: {}, error: null });
+  mfa.challenge.mockResolvedValue({ data: { id: "challenge-1" }, error: null });
+  mfa.verify.mockResolvedValue({ data: {}, error: null });
+  mfa.enroll.mockResolvedValue({
+    data: {
+      id: "factor-new",
+      totp: { qr_code: "data:image/svg+xml;utf8,<svg/>", secret: "ABCDEFGHIJKLMNOP" },
+    },
+    error: null,
+  });
   auth.getSession.mockImplementation(async () => ({ data: { session: current }, error: null }));
   auth.onAuthStateChange.mockImplementation((listener) => {
     listener("INITIAL_SESSION", current);
@@ -60,4 +81,18 @@ export function setPermissions(held: string[] | "error"): void {
       ? { data: held.includes((args as { p_key: string }).p_key), error: null }
       : { data: null, error: { message: "rpc failed" } },
   );
+}
+
+/** The session's assurance level: "aal2" (done), "verify" (a factor exists), "enroll" (none), "error". */
+export function setAal(level: "aal2" | "verify" | "enroll" | "error"): void {
+  supabaseMock.auth.mfa.getAuthenticatorAssuranceLevel.mockImplementation(async () => {
+    if (level === "error") return { data: null, error: { message: "aal failed" } };
+    return {
+      data: {
+        currentLevel: level === "aal2" ? "aal2" : "aal1",
+        nextLevel: level === "enroll" ? "aal1" : "aal2",
+      },
+      error: null,
+    };
+  });
 }

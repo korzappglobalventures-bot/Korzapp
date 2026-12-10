@@ -1,5 +1,6 @@
 import { createFileRoute, Outlet, redirect } from "@tanstack/react-router";
 import { getAccess } from "../features/auth/access";
+import { getMfaStep } from "../features/auth/mfa/mfa";
 import { NoAccess } from "../features/auth/no-access";
 import { AdminShell } from "../features/shell/admin-shell";
 import { supabase } from "../lib/supabase";
@@ -12,7 +13,18 @@ export const Route = createFileRoute("/_authed")({
     if (!data.session) {
       throw redirect({ to: "/login", search: { next: location.href } });
     }
-    return { access: await getAccess(data.session.user.id) };
+    const access = await getAccess(data.session.user.id);
+    if (access !== "allowed") return { access };
+    // Phone OTP gives AAL1; every admin screen needs the TOTP step (AAL2) as well.
+    const step = await getMfaStep();
+    if (step === "error") return { access: "error" as const };
+    if (step !== "ok") {
+      throw redirect({
+        to: step === "enroll" ? "/mfa/enroll" : "/mfa/verify",
+        search: { next: location.href },
+      });
+    }
+    return { access };
   },
   component: AuthedLayout,
 });
