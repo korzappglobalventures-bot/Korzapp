@@ -1,2 +1,7 @@
 @import "@korza/ui/styles/globals.css";
 @source "../src";
+
+/* Sticky header (h-14) must not hide focused elements (WCAG 2.2 Focus Not Obscured). */
+html {
+  scroll-padding-top: 4rem;
+}

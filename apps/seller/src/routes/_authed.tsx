@@ -1,6 +1,7 @@
 import { createFileRoute, Outlet, redirect } from "@tanstack/react-router";
 import { getAccess } from "../features/auth/access";
 import { NoAccess } from "../features/auth/no-access";
+import { SellerShell } from "../features/shell/seller-shell";
 import { supabase } from "../lib/supabase";
 
 // Pathless layout: everything under routes/_authed requires a session AND a seller scope. The
@@ -19,5 +20,11 @@ export const Route = createFileRoute("/_authed")({
 
 function AuthedLayout() {
   const { access } = Route.useRouteContext();
-  return access === "allowed" ? <Outlet /> : <NoAccess reason={access} />;
+  return access === "allowed" ? (
+    <SellerShell>
+      <Outlet />
+    </SellerShell>
+  ) : (
+    <NoAccess reason={access} />
+  );
 }

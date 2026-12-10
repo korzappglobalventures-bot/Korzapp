@@ -4,10 +4,12 @@
   "signOut": "Sign out",
   "signingOut": "Signing out…",
   "noAccessTitle": "No access to this app",
+  "noSellerTitle": "No seller account yet",
   "noAccessAdmin": "This account is not an admin account. Sign in with an admin number, or sign out.",
-  "noAccessSeller": "This number is not linked to a seller account yet. Sign in with your seller number, or sign out.",
+  "noAccessSeller": "This number isn't linked to a seller account yet. Contact Korza to get set up, or sign in with a different number.",
   "checkFailedTitle": "Could not check your access",
   "checkFailedBody": "Something went wrong while checking your access. Check your connection and try again.",
   "retry": "Try again",
-  "ordersLink": "Your orders"
+  "ordersLink": "Your orders",
+  "contactKorza": "Contact Korza"
 }

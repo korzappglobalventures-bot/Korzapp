@@ -1,9 +1,7 @@
 import { maskIndianMobile } from "@korza/shared";
-import { Button, buttonVariants } from "@korza/ui";
-import { Link, useNavigate } from "@tanstack/react-router";
-import { useState } from "react";
+import { buttonVariants } from "@korza/ui";
+import { Link } from "@tanstack/react-router";
 import { useTranslations } from "use-intl";
-import { signOut } from "./actions";
 import { useSession } from "./session";
 
 // TODO(admin 2FA): admin accounts must additionally enrol and verify TOTP and reach AAL2
@@ -11,9 +9,7 @@ import { useSession } from "./session";
 export function AccountView() {
   const t = useTranslations("account");
   const to = useTranslations("orders");
-  const navigate = useNavigate();
   const { session } = useSession();
-  const [pending, setPending] = useState(false);
   const maskedPhone = maskIndianMobile(session?.user.phone ?? "");
 
   return (
@@ -23,18 +19,6 @@ export function AccountView() {
       <Link to="/orders" className={buttonVariants()}>
         {to("admin.title")}
       </Link>
-      <Button
-        type="button"
-        variant="outline"
-        loading={pending}
-        onClick={async () => {
-          setPending(true);
-          await signOut();
-          await navigate({ to: "/login", replace: true });
-        }}
-      >
-        {pending ? t("signingOut") : t("signOut")}
-      </Button>
     </main>
   );
 }

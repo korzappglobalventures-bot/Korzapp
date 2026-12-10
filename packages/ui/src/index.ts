@@ -12,6 +12,9 @@ export * from "./components/ui/input";
 export * from "./components/ui/label";
 export * from "./components/ui/spinner";
 
+export * from "./components/product/app-header";
+export * from "./components/product/app-shell";
+export * from "./components/product/bottom-nav";
 export * from "./components/product/auth-messages";
 export * from "./components/product/auth-shell";
 export * from "./components/product/phone-otp-flow";
