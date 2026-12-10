@@ -3,7 +3,7 @@
 -- Korza demo data seed (2 sellers, 3 categories, 8 products, 13 SKUs, prices, stock, listings, listing cards).
 -- NOT a migration: it lives outside supabase/migrations on purpose so it can never reach production.
 -- Idempotent: fixed UUIDs and `on conflict do nothing` everywhere, so re-running changes nothing that exists.
--- One transaction (begin ... commit). Run as the migrating role (postgres): it inherits the module owner roles
+-- One transaction (a single DO block). Run as the migrating role (postgres): it inherits the module owner roles
 -- and bypasses RLS, exactly like the 0008 platform-commission seed insert.
 -- Demo ids are 'dede<kind>-0000-7000-8000-<12 digit n>' with kind 0001 seller, 0002 owner user, 0003 approver user,
 -- 0004 warehouse, 0005 category, 0006 product, 0007 sku, 0008 listing, 0009 media.
@@ -11,8 +11,25 @@
 -- All money is bigint paise (19900 = Rs 199). GST is a placeholder project-wide: no tax rows are seeded.
 -- The platform 1% commission row from 0008 is NOT touched.
 -- ============================================================================================================
-begin;
-set local lock_timeout = '5s';
+-- Runs as ONE statement (a single DO block), on purpose: the Supabase Dashboard SQL Editor can split a pasted script into
+-- separate statements / transactions, which dropped the ON COMMIT DROP temp tables and the pg_temp helper between statements
+-- (ERROR 42P01 relation "_demo_prod" does not exist). One DO block is atomic on any client: all or nothing, no begin/commit.
+do $seed$
+begin
+perform set_config('lock_timeout', '5s', true);
+
+-- ===== DEV GUARD: refuse to run anywhere that is not marked as the dev database =====
+-- The hosted dev project carries one inert marker row (inserted by hand, once; see supabase/seed/README.md):
+--   platform.config_value key 'env.name', scope 'global', value "dev". It is unapproved (approved_by null), and every
+--   business read of config_value requires approved_by not null, so nothing but this guard ever sees it.
+-- A database without the marker (production, staging) raises here and nothing below runs.
+if not exists (
+  select 1 from platform.config_value c
+   where c.key = 'env.name' and c.scope = 'global' and c.value = '"dev"'::jsonb and c.valid @> now()
+) then
+  raise exception 'dev_demo.sql refused: this database has no env.name=dev marker (DEV ONLY seed)'
+    using errcode = 'P0001';
+end if;
 
 -- helper: deterministic demo uuid (session-local, vanishes with the connection)
 create or replace function pg_temp.demo_id(p_kind int, p_n int) returns uuid
@@ -184,4 +201,32 @@ select gen_random_uuid(), u.id, 'seller', pg_temp.demo_id(1, t.seller_n),
    select 1 from identity.staff_membership m
     where m.user_id = u.id and m.seller_id = pg_temp.demo_id(1, t.seller_n) and m.status in ('invited', 'active'));
 
-commit;
+-- ===== dev admin login (DEV ONLY) =====
+-- Links sandbox test phone 9999900003 to the platform role 'ops_admin' (permissions seeded in 0005: orders.view,
+-- orders.override_status, sellers.kyc.review, sellers.suspend, delivery.exceptions, delivery.mode_override, fraud.review),
+-- so the admin app (5175) lets it in and the orders view opens. Same rule as the seller logins: linked only if its auth
+-- user already exists (sign in once at the admin login with OTP 123456, then re-run this seed). Idempotent.
+-- The account still enrols its own TOTP factor on first sign-in (admin 2FA); the seed never pre-enrols one.
+-- Supabase Auth needs an email on the account to build the TOTP QR code (a phone-only user gets HTTP 500 "Error
+-- generating QR Code"), so the seed gives it a dev email. Not used for login (phone OTP + TOTP); only the TOTP label.
+-- Idempotent: only fills an empty email, and never takes an address another user already has.
+update auth.users u
+   set email = 'admin-test@korza.dev',
+       email_confirmed_at = coalesce(u.email_confirmed_at, now()),
+       updated_at = now()
+ where u.phone = '919999900003'
+   and u.email is null
+   and not exists (select 1 from auth.users o where o.email = 'admin-test@korza.dev');
+
+insert into identity.staff_membership (id, user_id, org_scope, seller_id, role_id, status, invited_by, mfa_enrolled)
+select gen_random_uuid(), u.id, 'platform', null,
+       '00000000-0000-7000-9000-000000000006'::uuid, 'active', '00000000-0000-7000-8000-000000000001'::uuid, false
+  from auth.users u
+ where u.phone = '919999900003'
+   and not exists (
+     select 1 from identity.staff_membership m
+      where m.user_id = u.id and m.role_id = '00000000-0000-7000-9000-000000000006'::uuid
+        and m.seller_id is null and m.status in ('invited', 'active'));
+
+end
+$seed$;

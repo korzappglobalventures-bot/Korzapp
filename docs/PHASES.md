@@ -218,7 +218,7 @@ Milestones overlap on purpose (see lanes below). The 22–26 week range is carri
 | Surfaces | Storefront shell (Cache Components), bare seller and admin SPAs with login | n/a |
 
 > **Progress (2026-12-09):** phone-OTP login is built in all three apps against the `auth-send-sms` hook (sandbox provider; test numbers 9999900001/2 use OTP 123456). Seller and admin have a role gate that fails closed. Still open in this row: admin 2FA (TOTP, AAL2), real SMS (P0-5), the seller onboarding path that creates a seller scope, and the hosted project's exposed-schemas setting must include `api` for the gate's RPC calls.
-> **Progress (2026-12-10):** the database foundation (migrations 0001–0014, 0030–0037) and the COD thin path are built and tested at the database level: catalog browse, cart, `place_order`, COD confirmation, pending ledger entry, gapless invoice (placeholder tax), outbox events, order reads, addresses. Storefront pages (catalog, cart, checkout, orders) and bare seller/admin order views are built; CI is green. Still open for M1: the manual end-to-end run, the notification stub (worker), property tests (ledger nets to zero; concurrent reserves), the Playwright COD test, an admin test account, admin 2FA, seller onboarding.
+> **Progress (2026-12-10):** the database foundation (migrations 0001–0014, 0030–0037) and the COD thin path are built and tested at the database level: catalog browse, cart, `place_order`, COD confirmation, pending ledger entry, gapless invoice (placeholder tax), outbox events, order reads, addresses. Storefront pages (catalog, cart, checkout, orders) and bare seller/admin order views are built; CI is green. Still open for M1: the manual end-to-end run, the notification stub (worker), property tests (ledger nets to zero; concurrent reserves), the Playwright COD test, admin 2FA, seller onboarding. Dev admin test account added (2026-12-10): phone 9999900003, role ops_admin, in `supabase/seed/dev_demo.sql` behind a dev-marker guard.
 | Tests | One E2E (Playwright) for the COD path; property test: every entry nets to zero; concurrent reserves never below 0 | n/a |
 
 **Exit:** the §5.1 M1 criterion; the pgTAP suite proves cross-seller isolation and that direct writes to protected tables fail. **Rollback:** the skeleton lives behind feature flags and a staging-only database; abandon by dropping the environment.
@@ -555,6 +555,7 @@ Decision meeting at W24. All items must be Yes. Any No needs a dated fix or a de
 | 29 | Pre-launch cohort target (≥ 50 sellers × ≥ 5 listings) and other `[TBD]` KPI numbers | PRD §2.2/§10 | W4 | Client |
 | 30 | Day-40 hold rule vs Cashfree facts | `05` §38 | W6 | Tech lead |
 | 31 | Re-provision the dev Supabase project (`jdcnfxvvqmokionjwcxn`, Seoul `ap-northeast-2`) in `ap-south-1` Mumbai before any real user data exists (D15, DPDP) | `05` §39 | before any non-dev seller/customer signs up | Tech lead |
+| 32 | Every admin account must have an email, used only as the TOTP account label (Supabase Auth returns 500 "Error generating QR Code" for a phone-only user, found 2026-12-10). Admins still sign in with phone OTP plus TOTP. Assisted admin onboarding must collect an email. The enrol screen shows a clear message when it is missing | `05` §39 | before the first real admin is created | Tech lead |
 
 ---
 

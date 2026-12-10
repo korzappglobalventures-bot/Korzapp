@@ -11,6 +11,7 @@ const ERROR_KEYS = {
   network: "code.network",
   unavailable: "code.unavailable",
   no_factor: "code.noFactor",
+  no_email: "code.unavailable", // only raised by enrolment start; never shown here
 } as const satisfies Record<MfaErrorCode, string>;
 
 /** The 6-digit code field and submit button shared by enrolment and verification. */

@@ -4,13 +4,19 @@ import { useRouter } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { useTranslations } from "use-intl";
 import { CodeForm } from "./code-form";
-import { startEnrollment, submitCode, type EnrollSetup, type MfaResult } from "./mfa";
+import {
+  startEnrollment,
+  submitCode,
+  type EnrollSetup,
+  type MfaErrorCode,
+  type MfaResult,
+} from "./mfa";
 
 /** First-time TOTP setup: QR code, manual key, then the first code to prove the app works. */
 export function EnrollForm({ next }: { next: string | undefined }) {
   const t = useTranslations("mfa");
   const router = useRouter();
-  const [setup, setSetup] = useState<EnrollSetup | "failed" | null>(null);
+  const [setup, setSetup] = useState<EnrollSetup | MfaErrorCode | null>(null);
   const [attempt, setAttempt] = useState(0);
   // One enrolment per attempt, even if the effect runs twice (StrictMode).
   const started = useRef<{ attempt: number; promise: Promise<MfaResult<EnrollSetup>> } | null>(
@@ -23,7 +29,7 @@ export function EnrollForm({ next }: { next: string | undefined }) {
       started.current = { attempt, promise: startEnrollment() };
     }
     void started.current.promise.then((result) => {
-      if (active) setSetup(result.ok ? result.value : "failed");
+      if (active) setSetup(result.ok ? result.value : result.error);
     });
     return () => {
       active = false;
@@ -31,10 +37,10 @@ export function EnrollForm({ next }: { next: string | undefined }) {
   }, [attempt]);
 
   if (setup === null) return <p role="status">{t("enroll.preparing")}</p>;
-  if (setup === "failed") {
+  if (typeof setup === "string") {
     return (
       <div className="space-y-4">
-        <p role="alert">{t("enroll.startFailed")}</p>
+        <p role="alert">{setup === "no_email" ? t("enroll.noEmail") : t("enroll.startFailed")}</p>
         <Button
           type="button"
           block

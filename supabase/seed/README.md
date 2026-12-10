@@ -32,3 +32,34 @@ for phone-only users (see DBSCHEMA C-32). Never run it in production; real admin
    Codes are 6 digits, 30 s period; `--watch` reprints each period. If few seconds remain, wait for the next code.
 5. Enter the code to enrol. Later sign-ins use the verify screen: same command with the same secret (keep the secret
    in a scratch note; it is not shown again).
+
+> **Two admin test logins exist, on purpose.** `9999900003` is seeded by `dev_demo.sql` (below). `9999900001` is also a
+> platform `ops_admin` through `dev_admin.sql` (above), on top of being the Rangoli seller owner. Either works; both need
+> an email on the auth user and enrol their own TOTP.
+
+## Dev guard and how to run the seed
+
+`dev_demo.sql` starts with a guard: it raises (and the transaction aborts, so nothing is written) unless the database has the dev
+marker, an inert `platform.config_value` row `env.name = "dev"` (unapproved, so no business code ever reads it). Insert it by hand,
+once, on the hosted DEV project only. Never insert it on production or staging:
+
+```sql
+insert into platform.config_value (key, scope, value, value_type, valid, created_by, reason)
+values ('env.name', 'global', '"dev"'::jsonb, 'text', tstzrange('2026-01-01+00', null),
+        '00000000-0000-7000-8000-000000000001', 'DEV marker: allows supabase/seed/dev_demo.sql to run')
+on conflict do nothing;
+```
+
+Run the seed without Docker: Supabase Dashboard of the dev project, SQL Editor, new query, paste the whole of `dev_demo.sql`, Run. The file is one `do $seed$ ... end $seed$;` block on purpose: the editor may split a script into separate statements, which would drop the temp tables the seed uses (42P01 `_demo_prod`). Do not add `begin`/`commit` or split it.
+
+Test logins (sandbox OTP 123456, each added under Authentication > Providers > Phone > Test Phone Numbers on hosted):
+`9999900001` seller owner (Rangoli), `9999900002` seller owner (Annapurna), `9999900003` admin, platform role `ops_admin`
+(`orders.view`, `orders.override_status`, `sellers.kyc.review`, `sellers.suspend`, `delivery.exceptions`,
+`delivery.mode_override`, `fraud.review`). A login is linked only if its auth user exists: sign in once, then re-run the seed.
+The admin account enrols its own TOTP on first sign-in.
+
+**Every admin account needs an email.** Supabase Auth uses the account email as the TOTP QR code label. A phone-only
+account gets HTTP 500 `{"code":"unexpected_failure","message":"Error generating QR Code"}` on `POST /auth/v1/factors`, and
+enrolment cannot start. The email is not used to sign in (admins sign in with phone OTP plus TOTP). The seed sets
+`admin-test@korza.dev` on `9999900003` (only if the email is empty). The enrol screen now says "This admin account has no
+email address..." for this case.
