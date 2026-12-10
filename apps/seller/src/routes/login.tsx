@@ -1,5 +1,5 @@
 import { OTP_LENGTH, OTP_RESEND_COOLDOWN_SECONDS, safeNextPath } from "@korza/shared";
-import { AuthShell, PhoneOtpForm, buildAuthMessages, type AuthMessages } from "@korza/ui";
+import { AuthShell, Button, PhoneOtpForm, buildAuthMessages, type AuthMessages } from "@korza/ui";
 import { createFileRoute, redirect, useNavigate } from "@tanstack/react-router";
 import { useMemo } from "react";
 import { useTranslations } from "use-intl";
@@ -36,18 +36,19 @@ function LoginPage() {
     <AuthShell
       brand={<span className="text-xl font-semibold">{tc("brand")}</span>}
       footer={
-        <button
-          type="button"
+        <Button
+          variant="link"
+          size="lg"
           lang={other.code}
-          className="min-h-12 px-3 underline underline-offset-4"
           onClick={() => setLocale(other.code as "en" | "hi")}
         >
           {other.label}
-        </button>
+        </Button>
       }
     >
       <PhoneOtpForm
         messages={messages}
+        size="lg"
         otpLength={OTP_LENGTH}
         resendCooldownSeconds={OTP_RESEND_COOLDOWN_SECONDS}
         onSendOtp={sendOtp}

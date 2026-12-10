@@ -28,14 +28,7 @@ function Home() {
     >
       <h1 className="text-xl font-semibold">{t("title")}</h1>
       <p>{t("signedInAs", { phone: maskIndianMobile(phone) })}</p>
-      <Button
-        type="button"
-        variant="outline"
-        block
-        className="min-h-12"
-        loading={pending}
-        onClick={onSignOut}
-      >
+      <Button type="button" variant="outline" block size="lg" loading={pending} onClick={onSignOut}>
         {pending ? t("signingOut") : t("signOut")}
       </Button>
     </main>

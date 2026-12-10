@@ -21,6 +21,8 @@ export interface PhoneOtpFormProps {
   onSuccess: () => void;
   otpLength: number;
   resendCooldownSeconds: number;
+  /** Touch-target size of every control: "default" 44 px (storefront, admin), "lg" 48 px (seller). */
+  size?: "default" | "lg";
   className?: string;
 }
 
@@ -36,6 +38,7 @@ export function PhoneOtpForm({
   onSuccess,
   otpLength,
   resendCooldownSeconds,
+  size = "default",
   className,
 }: PhoneOtpFormProps) {
   const [state, dispatch] = useReducer(flowReducer, initialFlowState);
@@ -138,12 +141,18 @@ export function PhoneOtpForm({
         >
           {(control) => (
             <div className="flex gap-2">
-              <span className="flex h-11 items-center rounded-md border border-border bg-muted px-3 text-base text-muted-foreground">
+              <span
+                className={cn(
+                  "flex items-center rounded-md border border-border bg-muted px-3 text-base text-muted-foreground",
+                  size === "lg" ? "h-12" : "h-11",
+                )}
+              >
                 +91
               </span>
               <DigitsInput
                 {...control}
                 ref={phoneRef}
+                size={size}
                 name="phone"
                 className="min-w-0 flex-1"
                 autoComplete="tel-national"
@@ -157,7 +166,7 @@ export function PhoneOtpForm({
             </div>
           )}
         </Field>
-        <Button type="submit" block loading={state.pending === "send"}>
+        <Button type="submit" block size={size} loading={state.pending === "send"}>
           {state.pending === "send" ? messages.phone.submitting : messages.phone.submit}
         </Button>
       </form>
@@ -192,6 +201,7 @@ export function PhoneOtpForm({
           <DigitsInput
             {...control}
             ref={codeRef}
+            size={size}
             name="code"
             className="text-center text-2xl tabular-nums"
             autoComplete="one-time-code"
@@ -203,14 +213,24 @@ export function PhoneOtpForm({
           />
         )}
       </Field>
-      <Button type="submit" block loading={state.pending === "verify" || state.done}>
+      <Button type="submit" block size={size} loading={state.pending === "verify" || state.done}>
         {state.pending === "verify" || state.done ? messages.otp.submitting : messages.otp.submit}
       </Button>
       <div className="flex flex-wrap items-center justify-between gap-x-4">
-        <Button variant="link" disabled={busy} onClick={() => dispatch({ type: "changeNumber" })}>
+        <Button
+          variant="link"
+          size={size}
+          disabled={busy}
+          onClick={() => dispatch({ type: "changeNumber" })}
+        >
           {messages.otp.changeNumber}
         </Button>
-        <Button variant="link" disabled={busy || seconds > 0} onClick={() => void sendCode(true)}>
+        <Button
+          variant="link"
+          size={size}
+          disabled={busy || seconds > 0}
+          onClick={() => void sendCode(true)}
+        >
           {seconds > 0 ? messages.otp.resendIn(seconds) : messages.otp.resend}
         </Button>
       </div>

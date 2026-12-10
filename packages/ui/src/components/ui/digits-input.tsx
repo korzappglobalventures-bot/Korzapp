@@ -1,9 +1,9 @@
-import type { InputHTMLAttributes, Ref } from "react";
-import { Input } from "./input";
+import type { Ref } from "react";
+import { Input, type InputProps } from "./input";
 
 export interface DigitsInputProps extends Omit<
-  InputHTMLAttributes<HTMLInputElement>,
-  "value" | "onChange" | "type" | "maxLength"
+  InputProps,
+  "value" | "onChange" | "type" | "maxLength" | "ref"
 > {
   value: string;
   /** Receives the sanitised value on every keystroke, paste and autofill. */

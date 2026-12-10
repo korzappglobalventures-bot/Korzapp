@@ -19,9 +19,10 @@ function translatorFor(locale: "en" | "hi"): AuthTranslate {
   };
 }
 
-const render = (locale: "en" | "hi" = "en") =>
+const render = (locale: "en" | "hi" = "en", size?: "default" | "lg") =>
   renderToStaticMarkup(
     <PhoneOtpForm
+      {...(size ? { size } : {})}
       messages={buildAuthMessages(translatorFor(locale), 6)}
       onSendOtp={async () => ({ ok: true })}
       onVerifyOtp={async () => ({ ok: true })}
@@ -66,6 +67,18 @@ describe("PhoneOtpForm (first render)", () => {
     expect(out).not.toContain('type="number"');
     expect(out).toContain("+91");
     expect(out).toContain('type="submit"');
+  });
+
+  it("uses 44 px controls by default: input, +91 prefix and submit button", () => {
+    const out = render();
+    expect(out.match(/\bh-11\b/g)?.length).toBe(3);
+    expect(out).not.toContain("h-12");
+  });
+
+  it("uses 48 px controls with size=lg: input, +91 prefix and submit button", () => {
+    const out = render("en", "lg");
+    expect(out.match(/\bh-12\b/g)?.length).toBe(3);
+    expect(out).not.toContain("h-11");
   });
 
   it("links the label and the hint to the phone input", () => {
