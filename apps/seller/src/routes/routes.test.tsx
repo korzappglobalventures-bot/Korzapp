@@ -81,7 +81,7 @@ describe("authed layout", () => {
     setSession(fakeSession());
     setSellerScope([]);
     renderApp("/");
-    expect(await screen.findByText("No access to this app")).toBeTruthy();
+    expect(await screen.findByText("No seller account yet")).toBeTruthy();
     expect(screen.queryByRole("banner")).toBeNull();
     expect(screen.queryByText(/Signed in as/)).toBeNull();
     expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
