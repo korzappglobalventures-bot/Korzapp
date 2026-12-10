@@ -25,9 +25,26 @@ export const sellerOrderPageSchema = z.object({
 });
 export type SellerOrderPage = z.infer<typeof sellerOrderPageSchema>;
 
+/**
+ * The server returns the item's SKU attributes as a JSON object (e.g. {"pack":"Set of 4"}); older shapes
+ * sent a plain string. Either way the screen shows one line of text: the values joined by " / ".
+ */
+const variantText = z
+  .union([z.string(), z.record(z.string(), z.unknown())])
+  .nullish()
+  .transform((v) => {
+    if (v == null) return undefined;
+    if (typeof v === "string") return v || undefined;
+    const text = Object.values(v)
+      .filter((x) => x != null && x !== "")
+      .map(String)
+      .join(" / ");
+    return text || undefined;
+  });
+
 export const sellerOrderLineSchema = z.object({
   title: z.string(),
-  variant: z.string().nullish(),
+  variant: variantText,
   qty: z.number().int().positive(),
   unit_price_paise: paise,
   line_total_paise: paise,
@@ -50,3 +67,13 @@ export type SellerOrderDetail = z.infer<typeof sellerOrderDetailSchema>;
 export function detailTotalPaise(d: SellerOrderDetail): number {
   return d.total_paise ?? d.items.reduce((sum, i) => sum + i.line_total_paise, 0);
 }
+
+/** Body of api.seller_accept_shipment / api.seller_reject_shipment (migration 0038). */
+export const shipmentActionSchema = z.object({
+  shipment_id: z.string(),
+  status: z.string(),
+});
+export type ShipmentActionResult = z.infer<typeof shipmentActionSchema>;
+
+/** Longest reason the server accepts (0038). */
+export const REJECT_REASON_MAX = 200;

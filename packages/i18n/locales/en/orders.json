@@ -173,7 +173,6 @@
     "payment": "Payment",
     "codLabel": "Cash to collect",
     "grandTotal": "Total",
-    "nextNote": "Accept and reject are coming soon. For now you can view your orders.",
     "notFoundTitle": "Order not found",
     "notFoundHint": "This order may not be yours, or the link is wrong.",
     "detailError": "Could not load this order",
@@ -183,7 +182,27 @@
     "empty": "No orders yet",
     "emptyHint": "New orders will show up here.",
     "filterLabel": "Filter orders by status",
-    "filterAll": "All"
+    "filterAll": "All",
+    "actions": {
+      "heading": "Your decision",
+      "hint": "Accept the order if you can make and send it. Reject only if an item is out of stock or you are at capacity. Rejections count against your cancellation rate.",
+      "accept": "Accept order",
+      "accepting": "Accepting…",
+      "reject": "Reject order",
+      "rejecting": "Rejecting…",
+      "confirmReject": "Yes, reject this order",
+      "cancel": "Go back",
+      "reasonLabel": "Why are you rejecting this order?",
+      "reasonHint": "For example: out of stock, or no capacity. Up to {max} characters.",
+      "reasonRequired": "Write a short reason to reject this order.",
+      "accepted": "Order accepted. The customer can see that you are preparing it.",
+      "rejected": "Order rejected. The stock was released and the customer will be told.",
+      "errorNotFound": "This order was not found. It may not be yours.",
+      "errorInvalidState": "This order has already changed, so it cannot be accepted or rejected now. The page has been refreshed.",
+      "errorInvalidInput": "Please write a reason of up to 200 characters.",
+      "errorSignedOut": "You are signed out. Sign in again and try once more.",
+      "errorGeneric": "Something went wrong and nothing was changed. Please try again."
+    }
   },
   "admin": {
     "title": "Orders",

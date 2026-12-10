@@ -111,5 +111,14 @@ test.describe.serial("COD checkout, end to end", () => {
     await expect(page.getByText(orderNo).first()).toBeVisible();
     await expectNoRawKeys(page);
     await expect(page.getByText(/Collect .* in cash/).first()).toBeVisible();
+
+    // Open the order and accept it: the shipment moves to "Accepted" and the buttons go away.
+    await page.getByText(orderNo).first().click();
+    await expectNoRawKeys(page);
+    await page.getByRole("button", { name: "Accept order" }).click();
+    await expect(page.getByText(/Order accepted/).first()).toBeVisible();
+    await expect(page.getByRole("button", { name: "Accept order" })).toHaveCount(0);
+    await expect(page.getByText("Accepted", { exact: true }).first()).toBeVisible();
+    await expectNoRawKeys(page);
   });
 });

@@ -5,7 +5,6 @@ import {
   StatusChip,
   formatDateTime,
   useDelayed,
-  Alert,
   Button,
 } from "@korza/ui";
 import { formatPaise } from "@korza/shared";
@@ -13,6 +12,7 @@ import { useTranslations } from "use-intl";
 import { OrdersApiError } from "./api";
 import { useOrdersLocale, useSellerOrder, useShipmentStatusLabel } from "./hooks";
 import { detailTotalPaise } from "./schema";
+import { ShipmentActions } from "./shipment-actions";
 
 export function OrderDetail({ shipmentId }: { shipmentId: string }) {
   const t = useTranslations("orders");
@@ -114,7 +114,7 @@ export function OrderDetail({ shipmentId }: { shipmentId: string }) {
         </dl>
       </Card>
 
-      <Alert variant="info">{t("seller.nextNote")}</Alert>
+      <ShipmentActions shipmentId={shipmentId} status={d.status} />
     </div>
   );
 }

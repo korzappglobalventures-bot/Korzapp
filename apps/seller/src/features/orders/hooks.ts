@@ -1,7 +1,7 @@
-import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useLocale } from "../../i18n/locale-provider";
 import { useTranslations } from "use-intl";
-import { fetchSellerOrder, fetchSellerOrders } from "./api";
+import { acceptShipment, fetchSellerOrder, fetchSellerOrders, rejectShipment } from "./api";
 import type { SellerStatusFilter } from "./filters";
 
 export function useSellerOrders(status: SellerStatusFilter | undefined, page: number | undefined) {
@@ -32,4 +32,28 @@ export function useShipmentStatusLabel() {
 
 export function useOrdersLocale() {
   return useLocale().locale;
+}
+
+/** Accept / reject a shipment, then refresh the detail and every list page (statuses and filters change). */
+function useShipmentAction<V>(shipmentId: string, run: (v: V) => Promise<unknown>) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: run,
+    // a refused call (e.g. invalid_state: someone else already acted) means the screen is stale
+    onError: () => qc.invalidateQueries({ queryKey: ["seller-order", shipmentId] }),
+    onSuccess: async () => {
+      await Promise.all([
+        qc.invalidateQueries({ queryKey: ["seller-order", shipmentId] }),
+        qc.invalidateQueries({ queryKey: ["seller-orders"] }),
+      ]);
+    },
+  });
+}
+
+export function useAcceptShipment(shipmentId: string) {
+  return useShipmentAction<void>(shipmentId, () => acceptShipment(shipmentId));
+}
+
+export function useRejectShipment(shipmentId: string) {
+  return useShipmentAction<string>(shipmentId, (reason) => rejectShipment(shipmentId, reason));
 }
