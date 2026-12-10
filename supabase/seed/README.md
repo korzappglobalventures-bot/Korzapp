@@ -18,7 +18,8 @@ Owner user ids have no auth user behind them. Test customers sign in with the te
 accepts ...0001 and ...0002, OTP `123456`) to a **platform** membership with role `ops_admin` (holds `orders.view`,
 the permission the admin role gate checks), status `active`, `mfa_enrolled = false`. The same number is also the demo
 seller 1 owner, so one login works in both the seller and admin apps. Idempotent; the number is linked only if its auth
-user already exists. Never run it in production; real admins must use a real authenticator app.
+user already exists. It also gives that auth user a placeholder email (`dev-admin@korza.invalid`): TOTP enrolment fails
+for phone-only users (see DBSCHEMA C-32). Never run it in production; real admins must use a real authenticator app.
 
 1. Open the admin app (http://localhost:5175) and sign in with 9999900001 and OTP `123456`. This creates the auth user
    if it is new. You will be refused by the role gate; that is expected.
