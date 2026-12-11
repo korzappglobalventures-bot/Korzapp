@@ -77,9 +77,9 @@ select throws_ok(
     values (gen_random_uuid(), gen_random_uuid(), 'x', 'Bad Slug', 'C', 'E', '07')$$,
   '23514', null, 'slug must be lowercase letters, digits and dashes');
 select throws_ok(
-  $$insert into parties.seller (id, owner_user_id, display_name, slug, tax_segment, home_state_code)
-    values (gen_random_uuid(), gen_random_uuid(), 'x', 'seg-a-nogstin', 'A', '07')$$,
-  '23514', null, 'tax segment A requires a GSTIN');
+  $$insert into parties.seller (id, owner_user_id, display_name, slug, tax_segment, home_state_code, status)
+    values (gen_random_uuid(), gen_random_uuid(), 'x', 'seg-a-nogstin', 'A', '07', 'kyc_pending')$$,
+  '23514', null, 'tax segment A requires a GSTIN once the application is submitted (drafts are exempt, C-53)');
 select throws_ok(
   $$insert into parties.seller (id, owner_user_id, display_name, slug, tax_segment, gstin, home_state_code)
     values (gen_random_uuid(), gen_random_uuid(), 'x', 'bad-gstin', 'A', '27aapfu0939f1zv', '27')$$,
