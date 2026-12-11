@@ -1,0 +1,341 @@
+import { Alert, Button, Card, Field, Input, inputClassName } from "@korza/ui";
+import { useState, type FormEvent } from "react";
+import { useTranslations } from "use-intl";
+import { encryptPan, type DetailsPatch } from "./api";
+import { mapActionError, type ActionErrorKey } from "./create-error";
+import {
+  useRecordConsent,
+  useSubmitApplication,
+  useUpdateApplication,
+  useUploadDocument,
+} from "./hooks";
+import type { Application } from "./schema";
+
+const PAN = /^[A-Z]{5}[0-9]{4}[A-Z]$/;
+const GSTIN = /^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/;
+const DOC_TYPES = [
+  "pan",
+  "gst_certificate",
+  "udyam",
+  "enrolment",
+  "fssai",
+  "aadhaar_masked",
+  "shop_licence",
+  "photo_id",
+  "other",
+] as const;
+
+/** djb2: stable for equal input. An idempotency key is the form id plus this, so a retry of the same input reuses the key. */
+function hash(value: unknown): string {
+  let h = 5381;
+  for (const ch of JSON.stringify(value)) h = ((h * 33) ^ ch.charCodeAt(0)) >>> 0;
+  return h.toString(16);
+}
+
+function ErrorLine({ error }: { error: ActionErrorKey | null }) {
+  const t = useTranslations("onboarding");
+  return error ? <Alert variant="error">{t(`actions.errors.${error}` as never)}</Alert> : null;
+}
+
+function DetailsForm({ app }: { app: Application }) {
+  const t = useTranslations("onboarding");
+  const update = useUpdateApplication();
+  const [formId] = useState(() => crypto.randomUUID());
+  const [legalName, setLegalName] = useState(app.legal_name ?? "");
+  const [gstin, setGstin] = useState(app.gstin ?? "");
+  const [enrolment, setEnrolment] = useState(app.enrolment_number ?? "");
+  const [udyam, setUdyam] = useState(app.udyam_number ?? "");
+  const [pan, setPan] = useState("");
+  const [error, setError] = useState<ActionErrorKey | null>(null);
+  const [fieldError, setFieldError] = useState<{ gstin?: string; pan?: string }>({});
+  const [done, setDone] = useState(false);
+
+  const submit = async (e: FormEvent) => {
+    e.preventDefault();
+    setError(null);
+    setDone(false);
+    const panValue = pan.trim().toUpperCase();
+    const gstinValue = gstin.trim().toUpperCase();
+    const errors: { gstin?: string; pan?: string } = {};
+    if (panValue && !PAN.test(panValue)) errors.pan = t("actions.errors.panInvalid");
+    if (gstinValue && !GSTIN.test(gstinValue)) errors.gstin = t("actions.errors.gstinInvalid");
+    setFieldError(errors);
+    if (errors.pan || errors.gstin) return;
+
+    const patch: DetailsPatch = {};
+    const same = (a: string, b: string | null) => a.trim() === (b ?? "");
+    if (!same(legalName, app.legal_name)) patch.legal_name = legalName.trim() || null;
+    if (app.tax_segment === "A" && !same(gstinValue, app.gstin)) patch.gstin = gstinValue || null;
+    if (app.tax_segment === "C" && !same(enrolment, app.enrolment_number))
+      patch.enrolment_number = enrolment.trim() || null;
+    if (!same(udyam, app.udyam_number)) patch.udyam_number = udyam.trim() || null;
+    try {
+      if (panValue) patch.pan = await encryptPan(app.seller_id, panValue);
+      if (Object.keys(patch).length === 0) {
+        setDone(true);
+        return;
+      }
+      await update.mutateAsync({
+        sellerId: app.seller_id,
+        expectedVersion: app.version,
+        patch,
+        idempotencyKey: `${formId}-${app.version}-${hash(patch)}`,
+      });
+      setPan("");
+      setDone(true);
+    } catch (err) {
+      setError(mapActionError(err));
+    }
+  };
+
+  return (
+    <Card className="p-4">
+      <h2 className="mb-1 text-base font-semibold">{t("actions.detailsTitle")}</h2>
+      <p className="mb-3 text-sm text-muted-foreground">{t("actions.detailsHint")}</p>
+      <form onSubmit={(e) => void submit(e)} noValidate className="space-y-4">
+        <ErrorLine error={error} />
+        {done ? <Alert variant="success">{t("actions.saved")}</Alert> : null}
+        <Field label={t("actions.legalName")}>
+          {(control) => (
+            <Input
+              size="lg"
+              {...control}
+              value={legalName}
+              onChange={(e) => setLegalName(e.target.value)}
+            />
+          )}
+        </Field>
+        {app.tax_segment === "A" ? (
+          <Field label={t("actions.gstin")} error={fieldError.gstin}>
+            {(control) => (
+              <Input
+                size="lg"
+                autoCapitalize="characters"
+                {...control}
+                value={gstin}
+                onChange={(e) => setGstin(e.target.value)}
+              />
+            )}
+          </Field>
+        ) : null}
+        {app.tax_segment === "C" ? (
+          <Field label={t("actions.enrolment")}>
+            {(control) => (
+              <Input
+                size="lg"
+                {...control}
+                value={enrolment}
+                onChange={(e) => setEnrolment(e.target.value)}
+              />
+            )}
+          </Field>
+        ) : null}
+        <Field label={t("actions.udyam")}>
+          {(control) => (
+            <Input
+              size="lg"
+              {...control}
+              value={udyam}
+              onChange={(e) => setUdyam(e.target.value)}
+            />
+          )}
+        </Field>
+        <Field
+          label={`${t("actions.pan")}${app.pan_last4 ? ` (${t("status.details.masked", { last4: app.pan_last4 })})` : ""}`}
+          hint={t("actions.panHint")}
+          error={fieldError.pan}
+        >
+          {(control) => (
+            <Input
+              size="lg"
+              autoCapitalize="characters"
+              autoComplete="off"
+              {...control}
+              value={pan}
+              onChange={(e) => setPan(e.target.value)}
+            />
+          )}
+        </Field>
+        <Button type="submit" size="lg" className="w-full" disabled={update.isPending}>
+          {update.isPending ? t("actions.saving") : t("actions.save")}
+        </Button>
+      </form>
+    </Card>
+  );
+}
+
+function UploadForm({ app }: { app: Application }) {
+  const t = useTranslations("onboarding");
+  const upload = useUploadDocument();
+  const [formId] = useState(() => crypto.randomUUID());
+  const [docType, setDocType] = useState<string>(app.required_documents[0] ?? "pan");
+  const [file, setFile] = useState<File | null>(null);
+  const [error, setError] = useState<ActionErrorKey | "fileMissing" | null>(null);
+  const [done, setDone] = useState(false);
+
+  const submit = async (e: FormEvent) => {
+    e.preventDefault();
+    setError(null);
+    setDone(false);
+    if (!file) {
+      setError("fileMissing");
+      return;
+    }
+    try {
+      await upload.mutateAsync({
+        sellerId: app.seller_id,
+        docType,
+        file,
+        idempotencyKey: `${formId}-${app.documents.length}-${docType}`,
+      });
+      setFile(null);
+      setDone(true);
+    } catch (err) {
+      setError(mapActionError(err));
+    }
+  };
+
+  return (
+    <Card className="p-4">
+      <h2 className="mb-1 text-base font-semibold">{t("actions.documentsTitle")}</h2>
+      {app.required_documents.length > 0 ? (
+        <p className="mb-3 text-sm text-muted-foreground">
+          {t("actions.required", {
+            types: app.required_documents
+              .map((d) =>
+                t.has(`status.documents.types.${d}` as never)
+                  ? t(`status.documents.types.${d}` as never)
+                  : d,
+              )
+              .join(", "),
+          })}
+        </p>
+      ) : null}
+      <form onSubmit={(e) => void submit(e)} noValidate className="space-y-4">
+        {error ? <Alert variant="error">{t(`actions.errors.${error}` as never)}</Alert> : null}
+        {done ? <Alert variant="success">{t("actions.uploaded")}</Alert> : null}
+        <Field label={t("actions.docType")}>
+          {(control) => (
+            <select
+              className={`${inputClassName} h-12`}
+              {...control}
+              value={docType}
+              onChange={(e) => setDocType(e.target.value)}
+            >
+              {DOC_TYPES.map((d) => (
+                <option key={d} value={d}>
+                  {t(`status.documents.types.${d}` as never)}
+                </option>
+              ))}
+            </select>
+          )}
+        </Field>
+        <Field label={t("actions.file")} hint={t("actions.fileHint")}>
+          {(control) => (
+            <input
+              type="file"
+              accept="application/pdf,image/jpeg,image/png,image/webp"
+              className={`${inputClassName} h-12 py-2`}
+              {...control}
+              onChange={(e) => setFile(e.target.files?.[0] ?? null)}
+            />
+          )}
+        </Field>
+        <Button type="submit" size="lg" className="w-full" disabled={upload.isPending}>
+          {upload.isPending ? t("actions.uploading") : t("actions.upload")}
+        </Button>
+      </form>
+    </Card>
+  );
+}
+
+function missingLabel(key: string, t: ReturnType<typeof useTranslations>): string {
+  if (key.startsWith("document:")) {
+    const type = key.slice("document:".length);
+    return t("actions.missing.document", {
+      type: t.has(`status.documents.types.${type}` as never)
+        ? t(`status.documents.types.${type}` as never)
+        : type,
+    });
+  }
+  return t.has(`actions.missing.${key}` as never) ? t(`actions.missing.${key}` as never) : key;
+}
+
+function SubmitPanel({ app }: { app: Application }) {
+  const t = useTranslations("onboarding");
+  const consent = useRecordConsent();
+  const submit = useSubmitApplication();
+  const [formId] = useState(() => crypto.randomUUID());
+  const [ticked, setTicked] = useState(app.consent.recorded);
+  const [error, setError] = useState<ActionErrorKey | null>(null);
+  const gaps = app.missing.filter((m) => m !== "consent");
+  const busy = consent.isPending || submit.isPending;
+
+  const onSubmit = async () => {
+    setError(null);
+    try {
+      let current = app;
+      if (!app.consent.recorded) {
+        current = await consent.mutateAsync({
+          sellerId: app.seller_id,
+          idempotencyKey: `${formId}-consent`,
+        });
+      }
+      await submit.mutateAsync({
+        sellerId: current.seller_id,
+        expectedVersion: current.version,
+        idempotencyKey: `${formId}-submit-${current.version}`,
+      });
+    } catch (err) {
+      setError(mapActionError(err));
+    }
+  };
+
+  return (
+    <Card className="p-4">
+      <h2 className="mb-2 text-base font-semibold">{t("actions.submitTitle")}</h2>
+      <div className="space-y-4">
+        <ErrorLine error={error} />
+        {gaps.length > 0 ? (
+          <div role="status" aria-label={t("actions.missingTitle")}>
+            <p className="text-sm font-medium">{t("actions.missingTitle")}</p>
+            <ul className="list-disc pl-5 text-sm text-muted-foreground">
+              {gaps.map((g) => (
+                <li key={g}>{missingLabel(g, t)}</li>
+              ))}
+            </ul>
+          </div>
+        ) : null}
+        <label className="flex min-h-12 cursor-pointer items-start gap-3">
+          <input
+            type="checkbox"
+            className="mt-1 size-5"
+            checked={ticked}
+            disabled={app.consent.recorded}
+            onChange={(e) => setTicked(e.target.checked)}
+          />
+          <span className="text-sm">{t("actions.consent")}</span>
+        </label>
+        <Button
+          size="lg"
+          className="w-full"
+          disabled={busy || !ticked || gaps.length > 0}
+          onClick={() => void onSubmit()}
+        >
+          {busy ? t("actions.submitting") : t("actions.submit")}
+        </Button>
+      </div>
+    </Card>
+  );
+}
+
+/** Shown while the application is editable (status applied or kyc_info_needed): details, document upload, consent and submit. */
+export function ApplicationActions({ app }: { app: Application }) {
+  return (
+    <div className="space-y-4">
+      <DetailsForm app={app} />
+      <UploadForm app={app} />
+      <SubmitPanel key={`${app.seller_id}-${app.version}-${app.missing.join()}`} app={app} />
+    </div>
+  );
+}

@@ -12,6 +12,7 @@ import {
 import { Link } from "@tanstack/react-router";
 import { useLocale, useTranslations } from "use-intl";
 import { ApplicationApiError } from "./api";
+import { ApplicationActions } from "./application-actions";
 import { useApplication } from "./hooks";
 import type { Application } from "./schema";
 import { trackerSteps } from "./steps";
@@ -161,6 +162,9 @@ function Documents({ app }: { app: Application }) {
                 <p className="text-sm text-muted-foreground">
                   {t("status.documents.added", { date: formatDateTime(d.created_at, locale) })}
                 </p>
+                {d.status === "rejected" && d.reason ? (
+                  <p className="text-sm text-destructive">{d.reason}</p>
+                ) : null}
               </div>
               <span
                 className={`rounded-full border px-2.5 py-1 text-xs font-medium ${
@@ -240,6 +244,7 @@ export function ApplicationPage() {
       </Card>
       <Details app={app} />
       <Documents app={app} />
+      {app.can_edit ? <ApplicationActions app={app} /> : null}
     </div>
   );
 }
