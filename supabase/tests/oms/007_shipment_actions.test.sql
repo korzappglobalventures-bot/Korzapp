@@ -281,13 +281,13 @@ select is((select o.status from oms."order" o where o.id = (select id from ord w
 select is((select st.reserved from inventory.stock st where st.sku_id = 'a3800000-0000-7000-8000-000000000002'), 0, 'G. S2 sku reserved back to 0');
 
 -- ============================================================================
--- H. Prepaid shipments are refused (the refund flow is not built): nothing changes
+-- H. A prepaid shipment with no captured payment is refused (0045 refunds paid ones; this fixture has no intent): nothing changes
 -- ============================================================================
 update oms.shipment set status = 'confirmed', payment_method = 'prepaid' where id = (select id from sh where tag = 'p4s1');
 set local role authenticated;
 select set_config('request.jwt.claims', '{"sub":"c3800000-0000-7000-8000-0000000000e1","role":"authenticated"}', true);
 select throws_ok(format($q$select api.seller_reject_shipment(%L, 'out of stock')$q$, (select id from sh where tag = 'p4s1')), 'P0001', 'invalid_state',
-                 'H. rejecting a prepaid shipment: invalid_state');
+                 'H. rejecting a prepaid shipment without a captured payment: invalid_state');
 reset role;
 select is((select s.status from oms.shipment s where s.id = (select id from sh where tag = 'p4s1')), 'confirmed', 'H. the prepaid shipment is unchanged');
 select is((select count(*)::int from oms.cancellation c where c.shipment_id = (select id from sh where tag = 'p4s1')), 0, 'H. no cancellation row for it');
