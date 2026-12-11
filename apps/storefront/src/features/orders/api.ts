@@ -42,6 +42,8 @@ export type OrderDetail = {
     deliveryMode: string | null;
   }[];
   invoices: { number: string; status: string }[];
+  /** Server says the customer may cancel now (migration 0042); false when the key is absent. */
+  canCancel: boolean;
 };
 
 export async function getMyOrders(page: number, limit: number): Promise<OrderPage> {
@@ -128,5 +130,6 @@ export async function getMyOrder(orderId: string): Promise<OrderDetail | null> {
       const v = rec(r, "invoice");
       return { number: str(v["number"], "number"), status: str(v["status"], "status") };
     }),
+    canCancel: o["can_cancel"] === true,
   };
 }
