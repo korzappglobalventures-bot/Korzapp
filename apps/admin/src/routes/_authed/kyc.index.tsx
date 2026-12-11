@@ -3,7 +3,7 @@ import { useTranslations } from "use-intl";
 import { parseKycSearch } from "../../features/kyc/filters";
 import { KycView } from "../../features/kyc/kyc-view";
 
-export const Route = createFileRoute("/_authed/kyc")({
+export const Route = createFileRoute("/_authed/kyc/")({
   validateSearch: parseKycSearch,
   component: KycPage,
 });

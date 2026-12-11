@@ -192,5 +192,58 @@
       "unavailable": "This is not available yet. Please try again later.",
       "unknown": "Something went wrong. Please try again."
     }
+  },
+  "review": {
+    "back": "Back to the queue",
+    "loadError": "Could not load this application",
+    "notFound": "This application was not found",
+    "forbidden": "You do not have access to review applications.",
+    "own": "This is your own application. Another reviewer must decide it.",
+    "notPending": "This application is not waiting for review (status: {status}).",
+    "agent": "Created by a field agent",
+    "detailsTitle": "Application",
+    "legalName": "Legal name",
+    "segment": "Tax segment",
+    "state": "State",
+    "gstin": "GSTIN",
+    "enrolment": "Enrolment number",
+    "udyam": "Udyam number",
+    "pan": "PAN",
+    "bank": "Bank account",
+    "notAdded": "Not added",
+    "documentsTitle": "Documents",
+    "noDocuments": "No documents uploaded.",
+    "view": "View",
+    "viewing": "Opening…",
+    "verify": "Verify",
+    "reject": "Reject",
+    "confirmReject": "Confirm rejection",
+    "cancel": "Cancel",
+    "docReason": "Reason for the seller",
+    "decisionTitle": "Decision",
+    "reason": "Reason (shown to the seller)",
+    "reasonHint": "Required to reject or to ask for more information.",
+    "approve": "Approve",
+    "askInfo": "Ask for more information",
+    "rejectApplication": "Reject application",
+    "working": "Saving…",
+    "done": "Decision saved.",
+    "docStatus": {
+      "uploaded": "Not reviewed",
+      "verified": "Verified",
+      "rejected": "Rejected",
+      "expired": "Expired"
+    },
+    "errors": {
+      "network": "Could not reach the server. Try again.",
+      "forbidden": "You are not allowed to do this.",
+      "stale": "This application changed. We reloaded it; check and try again.",
+      "notReviewable": "This application is no longer waiting for review.",
+      "makerChecker": "You cannot review an application you created or own.",
+      "documentsPending": "Verify every document first. A rejected or unreviewed document blocks approval.",
+      "reasonRequired": "Write a reason first.",
+      "viewFailed": "Could not open the document.",
+      "unknown": "Something went wrong. Try again."
+    }
   }
 }
