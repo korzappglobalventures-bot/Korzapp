@@ -145,7 +145,7 @@ select is((select count(*)::int from jsonb_array_elements(api.list_products() ->
 
 select set_config('request.jwt.claims', '{"sub":"0a580000-0000-7000-8000-000000000001","role":"authenticated"}', true);
 select is(api.seller_get_product(current_setting('t.p')::uuid) ->> 'listing_status', 'live', 'the listing is live');
-select throws_ok(format($select api.seller_change_product_status(%L, 'archive', 7, 'w-st-0')$, current_setting('t.p')), 'P0001', 'invalid_state', 'a live product must be paused before archiving');
+select throws_ok(format($$select api.seller_change_product_status(%L, 'archive', 7, 'w-st-0')$$, current_setting('t.p')), 'P0001', 'invalid_state', 'a live product must be paused before archiving');
 select is(api.seller_change_product_status(current_setting('t.p')::uuid, 'pause', 7, 'w-st-1') ->> 'status', 'paused', 'paused');
 select is(api.seller_get_product(current_setting('t.p')::uuid) ->> 'listing_status', 'paused', 'listing paused');
 select is(api.seller_change_product_status(current_setting('t.p')::uuid, 'resume', 8, 'w-st-2') ->> 'status', 'published', 'resumed');
