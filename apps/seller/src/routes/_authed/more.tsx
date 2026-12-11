@@ -8,6 +8,7 @@ export const Route = createFileRoute("/_authed/more")({ component: MorePage });
 function MorePage() {
   const t = useTranslations("store");
   const o = useTranslations("onboarding");
+  const p = useTranslations("products");
   return (
     <main
       id="main-content"
@@ -24,6 +25,17 @@ function MorePage() {
             <Card className="space-y-1 p-4">
               <p className="text-base font-medium">{t("more.storeProfile")}</p>
               <p className="text-sm text-muted-foreground">{t("more.storeProfileHint")}</p>
+            </Card>
+          </Link>
+        </li>
+        <li>
+          <Link
+            to="/products"
+            className="block min-h-14 rounded-lg outline-offset-2 focus-visible:outline-2 focus-visible:outline-ring"
+          >
+            <Card className="space-y-1 p-4">
+              <p className="text-base font-medium">{p("more.title")}</p>
+              <p className="text-sm text-muted-foreground">{p("more.hint")}</p>
             </Card>
           </Link>
         </li>
