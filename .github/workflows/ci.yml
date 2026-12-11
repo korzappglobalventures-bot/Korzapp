@@ -104,7 +104,11 @@ jobs:
         run: supabase start
 
       - name: Run pgTAP tests (supabase/tests/**)
-        run: supabase test db
+        run: |
+          supabase test db > pgtap.out 2>&1 && { cat pgtap.out; exit 0; }
+          cat pgtap.out
+          grep -E 'not ok|Failed|# |ERROR|rror:' pgtap.out | head -60 | while IFS= read -r l; do echo "::error::$l"; done
+          exit 1
 
       - name: Stop stack
         if: always()
