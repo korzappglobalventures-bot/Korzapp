@@ -66,7 +66,13 @@ function Rows({ items }: { items: KycItem[] }) {
             {items.map((i) => (
               <tr key={i.seller_id} className="border-b border-border last:border-0">
                 <th scope="row" className="px-3 py-2 text-left font-medium">
-                  {i.display_name}
+                  <Link
+                    to="/kyc/$sellerId"
+                    params={{ sellerId: i.seller_id }}
+                    className="underline-offset-2 hover:underline"
+                  >
+                    {i.display_name}
+                  </Link>
                   {i.created_by_is_agent ? (
                     <span className="ml-2 rounded-full border border-border bg-muted px-2 py-0.5 text-xs font-normal">
                       {t("kyc.agent")}
@@ -88,7 +94,13 @@ function Rows({ items }: { items: KycItem[] }) {
           <li key={i.seller_id}>
             <Card className="space-y-1 p-3">
               <div className="flex items-start justify-between gap-2">
-                <p className="font-medium">{i.display_name}</p>
+                <Link
+                  to="/kyc/$sellerId"
+                  params={{ sellerId: i.seller_id }}
+                  className="inline-flex min-h-11 items-center font-medium"
+                >
+                  {i.display_name}
+                </Link>
                 <p className="text-sm tabular-nums text-muted-foreground">{l.age(i)}</p>
               </div>
               <p className="text-sm">

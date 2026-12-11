@@ -1,0 +1,32 @@
+{
+  "title": "My products",
+  "backHome": "Home",
+  "retry": "Try again",
+  "filterLabel": "Filter by status",
+  "filterAll": "All",
+  "status": {
+    "draft": "Draft",
+    "in_review": "In review",
+    "published": "Live",
+    "paused": "Paused",
+    "rejected": "Rejected",
+    "archived": "Archived"
+  },
+  "searchLabel": "Search your products",
+  "searchPlaceholder": "Search by title",
+  "search": "Search",
+  "noPrice": "No price set",
+  "priceRange": "{min} to {max}",
+  "noSkus": "No variants yet",
+  "madeToOrder": "Made to order",
+  "stock": "{count} in stock",
+  "lowStock": "Low stock",
+  "empty": "You have no products yet",
+  "emptyHint": "Products you add will appear here.",
+  "emptyFiltered": "No products match",
+  "errorTitle": "Could not load your products",
+  "errorHint": "Check your connection and try again.",
+  "loadMore": "Load more",
+  "loadingMore": "Loading…",
+  "more": { "title": "My products", "hint": "See your products, prices and stock" }
+}

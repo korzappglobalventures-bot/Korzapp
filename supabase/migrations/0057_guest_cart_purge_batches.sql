@@ -1,4 +1,4 @@
--- 0056_guest_cart_purge_batches.sql
+-- 0057_guest_cart_purge_batches.sql
 -- Source: docs/DBSCHEMA.md 10 and C-54 (amended). Optimisation of 0054 after it was applied to shared dev.
 --
 -- The hourly purge of 0054 deleted every expired guest cart in one statement: after a traffic spike (or a long gap) that

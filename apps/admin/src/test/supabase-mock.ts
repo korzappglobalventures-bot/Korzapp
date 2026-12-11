@@ -26,6 +26,8 @@ export const supabaseMock = {
   /** `supabase.schema("api").rpc(name, args)`: the access gate's only server call. */
   rpc: vi.fn<(name: string, args?: unknown) => Promise<Reply>>(),
   schema: vi.fn(),
+  /** `supabase.functions.invoke(name, { body })`: the signed-URL Edge Function. */
+  functions: { invoke: vi.fn() },
 };
 
 let current: Session | null = null;
@@ -44,7 +46,14 @@ export function resetSupabaseMock(): void {
   current = null;
   const { auth, rpc, schema } = supabaseMock;
   const { mfa, ...authFns } = auth;
-  for (const fn of [...Object.values(authFns), ...Object.values(mfa), rpc, schema]) fn.mockReset();
+  for (const fn of [
+    ...Object.values(authFns),
+    ...Object.values(mfa),
+    rpc,
+    schema,
+    supabaseMock.functions.invoke,
+  ])
+    fn.mockReset();
   setAal("aal2");
   mfa.listFactors.mockResolvedValue({ data: { all: [], totp: [] }, error: null });
   mfa.unenroll.mockResolvedValue({ data: {}, error: null });

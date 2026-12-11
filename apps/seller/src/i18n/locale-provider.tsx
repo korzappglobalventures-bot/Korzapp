@@ -21,7 +21,16 @@ export function LocaleProvider({ children }: { children: ReactNode }) {
   const [locale, setLocaleState] = useState<Locale>(readStoredLocale);
   const messages = useMemo(
     () =>
-      getMessages(locale, ["auth", "account", "common", "orders", "pwa", "store", "onboarding"]),
+      getMessages(locale, [
+        "auth",
+        "account",
+        "common",
+        "orders",
+        "pwa",
+        "store",
+        "onboarding",
+        "products",
+      ]),
     [locale],
   );
 
