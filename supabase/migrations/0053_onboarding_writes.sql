@@ -87,13 +87,13 @@ declare
 begin
   select * into s from parties.seller where id = p_seller_id;
   if not found then return '{}'; end if;
-  if s.legal_name is null or btrim(s.legal_name) = '' then v_gaps := v_gaps || 'legal_name'; end if;
-  if s.pan_enc is null then v_gaps := v_gaps || 'pan'; end if;
-  if s.tax_segment = 'A' and s.gstin is null then v_gaps := v_gaps || 'gstin'; end if;
-  if s.tax_segment = 'C' and s.enrolment_number is null then v_gaps := v_gaps || 'enrolment_number'; end if;
-  if s.tax_segment = 'C' and (s.udyam_number is null or btrim(s.udyam_number) = '') then v_gaps := v_gaps || 'udyam_number'; end if;
+  if s.legal_name is null or btrim(s.legal_name) = '' then v_gaps := array_append(v_gaps, 'legal_name'::text); end if;
+  if s.pan_enc is null then v_gaps := array_append(v_gaps, 'pan'::text); end if;
+  if s.tax_segment = 'A' and s.gstin is null then v_gaps := array_append(v_gaps, 'gstin'::text); end if;
+  if s.tax_segment = 'C' and s.enrolment_number is null then v_gaps := array_append(v_gaps, 'enrolment_number'::text); end if;
+  if s.tax_segment = 'C' and (s.udyam_number is null or btrim(s.udyam_number) = '') then v_gaps := array_append(v_gaps, 'udyam_number'::text); end if;
   if not exists (select 1 from parties.seller_application_event e where e.seller_id = s.id and e.kind = 'consent_recorded') then
-    v_gaps := v_gaps || 'consent';
+    v_gaps := array_append(v_gaps, 'consent'::text);
   end if;
   foreach v_type in array parties.required_documents(s.tax_segment) loop
     if not exists (select 1 from parties.seller_document d where d.seller_id = s.id and d.doc_type = v_type and d.status in ('uploaded', 'verified')) then
