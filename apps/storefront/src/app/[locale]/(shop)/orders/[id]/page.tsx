@@ -7,14 +7,17 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { localePath } from "../../../../../features/catalog/paths";
 import { getMyOrder } from "../../../../../features/orders/api";
+import { mockPaymentsEnabled } from "../../../../../features/checkout/mock-payments";
 import { CancelOrder } from "../../../../../features/orders/cancel-order";
 import { ordersT, statusLabel } from "../../../../../features/orders/orders-t";
+import { PayNow } from "../../../../../features/orders/pay-now";
 import { IntlProvider } from "../../../../../i18n/intl-provider";
 import { withSignIn } from "../../../../../lib/auth-guard";
 
 type Params = Promise<{ locale: string; id: string }>;
 type Search = Promise<{
   placed?: string | string[];
+  paid?: string | string[];
   cancelled?: string | string[];
   cancelError?: string | string[];
 }>;
@@ -45,6 +48,7 @@ async function OrderBody({ params, searchParams }: { params: Params; searchParam
   const locale: Locale = rawLocale;
   const search = await searchParams;
   const justPlaced = first(search.placed) === "1";
+  const justPaid = first(search.paid) === "1";
   const justCancelled = first(search.cancelled) === "1";
   const cancelError = CANCEL_ERRORS.find((c) => c === first(search.cancelError));
   const t = ordersT(locale);
@@ -52,6 +56,7 @@ async function OrderBody({ params, searchParams }: { params: Params; searchParam
 
   const order = await withSignIn(locale, `/orders/${id}`, () => getMyOrder(id));
   if (!order) notFound();
+  const awaitingPayment = order.paymentMethod === "prepaid" && order.status === "pending_payment";
 
   return (
     <>
@@ -62,7 +67,10 @@ async function OrderBody({ params, searchParams }: { params: Params; searchParam
         </Alert>
       ) : null}
       {cancelError ? <Alert variant="error">{t(`cancel.errors.${cancelError}`)}</Alert> : null}
-      {justPlaced ? (
+      {justPaid && order.status === "confirmed" ? (
+        <Alert variant="success">{t("awaitingPayment.paidBanner")}</Alert>
+      ) : null}
+      {justPlaced && !awaitingPayment ? (
         <Alert variant="success">
           <p className="font-medium">{t("detail.placedBanner", { orderNo: order.orderNo })}</p>
           <p>{order.status === "confirmed" ? t("detail.confirmedHint") : t("detail.placedHint")}</p>
@@ -82,11 +90,18 @@ async function OrderBody({ params, searchParams }: { params: Params; searchParam
         <StatusChip
           machine="order"
           status={order.status}
-          label={statusLabel(t, "status", order.status)}
+          label={
+            awaitingPayment ? t("awaitingPayment.status") : statusLabel(t, "status", order.status)
+          }
         />
       </div>
 
-      {/* PAY-NOW SPOT: the prepaid "Pay now" control (features/orders/pay-now.tsx) is wired here by the owner, shown for a prepaid pending_payment order. */}
+      {awaitingPayment && mockPaymentsEnabled() ? (
+        <div className="flex flex-col gap-2">
+          <p>{t("awaitingPayment.hint")}</p>
+          <PayNow orderId={order.orderId} locale={locale} label={t("awaitingPayment.payNow")} />
+        </div>
+      ) : null}
 
       {order.canCancel ? (
         <IntlProvider locale={locale} messages={getMessages(locale, ["orders"])}>

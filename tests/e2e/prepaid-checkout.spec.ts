@@ -89,7 +89,7 @@ test.describe.serial("prepaid checkout on the mock provider", () => {
 
     // The test payment page: clearly marked, amount and order number shown.
     await expect(page).toHaveURL(/\/pay\/[0-9a-f-]{36}/);
-    await expect(page.getByText("TEST MODE")).toBeVisible();
+    await expect(page.getByText("TEST MODE", { exact: true })).toBeVisible();
     await expect(page.getByText(/KZ-[0-9A-F]+/i).first()).toBeVisible();
     await expectNoRawKeys(page);
 
@@ -110,7 +110,10 @@ test.describe.serial("prepaid checkout on the mock provider", () => {
     await page.getByRole("button", { name: "Place order and pay" }).click();
     await expect(page).toHaveURL(/\/pay\/[0-9a-f-]{36}/);
     const payUrl = page.url();
-    const orderNo = /KZ-[0-9A-F]+/i.exec((await page.locator("body").innerText()) ?? "")?.[0] ?? "";
+    // The page streams in behind a skeleton: wait for the order number before reading it.
+    const orderLine = page.getByText(/KZ-[0-9A-F]+/i).first();
+    await expect(orderLine).toBeVisible();
+    const orderNo = /KZ-[0-9A-F]+/i.exec((await orderLine.textContent()) ?? "")?.[0] ?? "";
     expect(orderNo).not.toBe("");
 
     await page.getByRole("button", { name: "Fail this payment (test)" }).click();
@@ -126,7 +129,8 @@ test.describe.serial("prepaid checkout on the mock provider", () => {
     const orderId = /\/pay\/([0-9a-f-]{36})/.exec(payUrl)?.[1] ?? "";
     await page.goto(`/orders/${orderId}`);
     await expect(page.getByText(orderNo).first()).toBeVisible();
-    await expect(page.getByText(/Awaiting (payment|confirmation)/).first()).toBeVisible();
+    await expect(page.getByText("Awaiting payment", { exact: true }).first()).toBeVisible();
+    await expect(page.getByRole("link", { name: "Pay now (test mode)" })).toBeVisible();
     await expect(page.getByText("Confirmed", { exact: true })).toHaveCount(0);
     await expectNoRawKeys(page);
   });

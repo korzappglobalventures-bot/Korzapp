@@ -24,6 +24,8 @@ export default defineConfig({
     {
       command: "pnpm --filter @korza/storefront dev",
       url: "http://localhost:3100/login",
+      // The prepaid spec needs the mock payment option; an already running server must have it set too.
+      env: { PAYMENTS_MOCK_ENABLED: "1" },
       reuseExistingServer: true,
       timeout: 180_000,
     },

@@ -223,7 +223,7 @@ select throws_ok(format($$select api.get_my_order(%L)$$, (select id from ord whe
 reset role;
 
 select is((select array_agg(k order by k) from jsonb_object_keys((select r from res where tag = 'go_a1')) k),
-          array['invoices', 'items', 'order_id', 'order_no', 'payment_method', 'placed_at', 'shipments', 'status', 'tax_mode', 'totals'],
+          array['can_cancel', 'invoices', 'items', 'order_id', 'order_no', 'payment_method', 'placed_at', 'shipments', 'status', 'tax_mode', 'totals'],
           'F. get_my_order top-level keys are exactly the contract keys');
 select is((select array_agg(k order by k) from jsonb_object_keys((select r -> 'totals' from res where tag = 'go_a1')) k),
           array['cod_fee_paise', 'delivery_fee_paise', 'grand_total_paise', 'items_paise', 'round_off_paise'], 'F. totals keys are exactly the contract keys');

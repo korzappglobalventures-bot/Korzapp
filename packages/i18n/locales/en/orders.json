@@ -258,5 +258,11 @@
   "paymentMethod": {
     "cod": "Cash on delivery",
     "prepaid": "Paid online"
+  },
+  "awaitingPayment": {
+    "status": "Awaiting payment",
+    "hint": "Your items are held for a short time. Pay to confirm your order.",
+    "payNow": "Pay now (test mode)",
+    "paidBanner": "Payment received (test mode). Your order is confirmed."
   }
 }
