@@ -48,9 +48,9 @@ create policy pack_proof_select on storage.objects for select to authenticated
              else false end);
 
 -- ---------------------------------------------------------------------------------------------------------------------
--- Helpers (not callable by clients)
+-- Helpers (not callable by clients). They live in schema parties, not oms: a test pins every oms function to owner r_oms, and these read catalog, tax and platform.
 -- ---------------------------------------------------------------------------------------------------------------------
-create function oms.lock_seller_shipment(p_shipment_id uuid) returns oms.shipment
+create function parties.lock_seller_shipment(p_shipment_id uuid) returns oms.shipment
 language plpgsql security definer set search_path = '' as $$
 declare s oms.shipment%rowtype;
 begin
@@ -62,14 +62,14 @@ begin
   return s;
 end $$;
 
-create function oms.is_made_to_order(p_shipment_id uuid) returns boolean
+create function parties.is_made_to_order(p_shipment_id uuid) returns boolean
 language sql stable security definer set search_path = '' as $$
   select coalesce(bool_or(i.stock_type = 'made_to_order'), false)
     from oms.shipment_item si join oms.order_item i on i.id = si.order_item_id where si.shipment_id = p_shipment_id
 $$;
 
 -- One step: the seeded edge is read, the row is moved, one event and one outbox event are written.
-create function oms.seller_step(s oms.shipment, p_to text, p_event text) returns void
+create function parties.seller_step(s oms.shipment, p_to text, p_event text) returns void
 language plpgsql security definer set search_path = '' as $$
 begin
   if not exists (select 1 from oms.transition t where t.machine = 'shipment' and t.from_state = s.status and t.to_state = p_to
@@ -84,13 +84,13 @@ begin
     (select auth.uid()));
 end $$;
 
-create function oms.seller_shipment_json(p_shipment_id uuid) returns jsonb
+create function parties.seller_shipment_json(p_shipment_id uuid) returns jsonb
 language plpgsql stable security definer set search_path = '' as $$
 declare s oms.shipment%rowtype; v_mto boolean; v_proof text; v_next text[] := '{}';
 begin
   select * into s from oms.shipment where id = p_shipment_id;
   if not found then return null; end if;
-  v_mto := oms.is_made_to_order(s.id);
+  v_mto := parties.is_made_to_order(s.id);
   select m.storage_path into v_proof from catalog.media m where m.id = s.pack_proof_media_id;
   if s.status = 'seller_accepted' and v_mto then v_next := array_append(v_next, 'start_production'); end if;
   if s.status = 'in_production' then v_next := array_append(v_next, 'mark_ready'); end if;
@@ -107,8 +107,8 @@ begin
                             from oms.shipment_event e where e.shipment_id = s.id), '[]'::jsonb));
 end $$;
 
-revoke all on function oms.lock_seller_shipment(uuid), oms.is_made_to_order(uuid), oms.seller_step(oms.shipment, text, text),
-  oms.seller_shipment_json(uuid) from public, anon, authenticated;
+revoke all on function parties.lock_seller_shipment(uuid), parties.is_made_to_order(uuid), parties.seller_step(oms.shipment, text, text),
+  parties.seller_shipment_json(uuid) from public, anon, authenticated;
 
 -- ---------------------------------------------------------------------------------------------------------------------
 -- api.seller_shipment_actions
@@ -122,31 +122,31 @@ begin
                   and s.seller_id = any (coalesce((select api.current_seller_ids()), '{}'::uuid[]))) then
     raise exception 'not_found' using errcode = 'P0001';
   end if;
-  return oms.seller_shipment_json(p_shipment_id);
+  return parties.seller_shipment_json(p_shipment_id);
 end $$;
 
 create function api.seller_start_production(p_shipment_id uuid) returns jsonb
 language plpgsql security definer set search_path = '' as $$
 declare s oms.shipment%rowtype;
 begin
-  s := oms.lock_seller_shipment(p_shipment_id);
-  if s.status = 'in_production' then return oms.seller_shipment_json(s.id); end if;
-  if s.status <> 'seller_accepted' or not oms.is_made_to_order(s.id) then
+  s := parties.lock_seller_shipment(p_shipment_id);
+  if s.status = 'in_production' then return parties.seller_shipment_json(s.id); end if;
+  if s.status <> 'seller_accepted' or not parties.is_made_to_order(s.id) then
     raise exception 'invalid_state' using errcode = 'P0001', detail = 'shipment status is ' || s.status;
   end if;
-  perform oms.seller_step(s, 'in_production', 'shipment.in_production');
-  return oms.seller_shipment_json(s.id);
+  perform parties.seller_step(s, 'in_production', 'shipment.in_production');
+  return parties.seller_shipment_json(s.id);
 end $$;
 
 create function api.seller_mark_ready(p_shipment_id uuid) returns jsonb
 language plpgsql security definer set search_path = '' as $$
 declare s oms.shipment%rowtype;
 begin
-  s := oms.lock_seller_shipment(p_shipment_id);
-  if s.status = 'ready' then return oms.seller_shipment_json(s.id); end if;
+  s := parties.lock_seller_shipment(p_shipment_id);
+  if s.status = 'ready' then return parties.seller_shipment_json(s.id); end if;
   if s.status <> 'in_production' then raise exception 'invalid_state' using errcode = 'P0001', detail = 'shipment status is ' || s.status; end if;
-  perform oms.seller_step(s, 'ready', 'shipment.ready');
-  return oms.seller_shipment_json(s.id);
+  perform parties.seller_step(s, 'ready', 'shipment.ready');
+  return parties.seller_shipment_json(s.id);
 end $$;
 
 -- The photo must already be in the private bucket under this seller and this shipment. Each photo becomes a media row (kept as evidence);
@@ -158,14 +158,14 @@ begin
   if p_storage_path is null or p_storage_path !~ '^sellers/[0-9a-f-]{36}/shipments/[0-9a-f-]{36}/[0-9a-f-]{36}\.webp$' then
     raise exception 'invalid_input' using errcode = 'P0001';
   end if;
-  s := oms.lock_seller_shipment(p_shipment_id);
+  s := parties.lock_seller_shipment(p_shipment_id);
   if split_part(p_storage_path, '/', 2) <> s.seller_id::text or split_part(p_storage_path, '/', 4) <> s.id::text
      or not exists (select 1 from storage.objects o where o.bucket_id = 'pack-proof' and o.name = p_storage_path) then
     raise exception 'invalid_input' using errcode = 'P0001';
   end if;
   v_full := 'pack-proof/' || p_storage_path;
   select id into v_media from catalog.media where storage_path = v_full and owner_type = 'shipment';
-  if found then return oms.seller_shipment_json(s.id); end if;       -- replay
+  if found then return parties.seller_shipment_json(s.id); end if;       -- replay
   if s.status not in ('seller_accepted', 'ready', 'packed') then
     raise exception 'invalid_state' using errcode = 'P0001', detail = 'shipment status is ' || s.status;
   end if;
@@ -174,36 +174,36 @@ begin
   update oms.shipment set pack_proof_media_id = v_media, version = version + 1 where id = s.id;
   insert into oms.shipment_event (shipment_id, from_status, to_status, actor_id, actor_role, reason, source, payload)
   values (s.id, s.status, s.status, (select auth.uid()), 'seller', 'pack_proof_added', 'rpc', jsonb_build_object('media_id', v_media));
-  return oms.seller_shipment_json(s.id);
+  return parties.seller_shipment_json(s.id);
 end $$;
 
 create function api.seller_mark_packed(p_shipment_id uuid) returns jsonb
 language plpgsql security definer set search_path = '' as $$
 declare s oms.shipment%rowtype;
 begin
-  s := oms.lock_seller_shipment(p_shipment_id);
-  if s.status = 'packed' then return oms.seller_shipment_json(s.id); end if;
-  if s.status = 'seller_accepted' and oms.is_made_to_order(s.id) then
+  s := parties.lock_seller_shipment(p_shipment_id);
+  if s.status = 'packed' then return parties.seller_shipment_json(s.id); end if;
+  if s.status = 'seller_accepted' and parties.is_made_to_order(s.id) then
     raise exception 'invalid_state' using errcode = 'P0001', detail = 'made-to-order shipments go through in_production and ready first';
   end if;
   if s.status not in ('seller_accepted', 'ready') then raise exception 'invalid_state' using errcode = 'P0001', detail = 'shipment status is ' || s.status; end if;
   if s.pack_proof_media_id is null then raise exception 'pack_proof_required' using errcode = 'P0001'; end if;
-  perform oms.seller_step(s, 'packed', 'shipment.packed');
-  return oms.seller_shipment_json(s.id);
+  perform parties.seller_step(s, 'packed', 'shipment.packed');
+  return parties.seller_shipment_json(s.id);
 end $$;
 
 create function api.seller_dispatch(p_shipment_id uuid) returns jsonb
 language plpgsql security definer set search_path = '' as $$
 declare s oms.shipment%rowtype; v_to text;
 begin
-  s := oms.lock_seller_shipment(p_shipment_id);
+  s := parties.lock_seller_shipment(p_shipment_id);
   v_to := case s.delivery_mode when 'SELF' then 'out_for_delivery' when 'PICKUP' then 'ready_for_pickup' else null end;
   if v_to is null then raise exception 'mode_not_supported' using errcode = 'P0001'; end if;
-  if s.status = v_to then return oms.seller_shipment_json(s.id); end if;
+  if s.status = v_to then return parties.seller_shipment_json(s.id); end if;
   if s.status <> 'packed' then raise exception 'invalid_state' using errcode = 'P0001', detail = 'shipment status is ' || s.status; end if;
   if s.pack_proof_media_id is null then raise exception 'pack_proof_required' using errcode = 'P0001'; end if;
-  perform oms.seller_step(s, v_to, 'shipment.' || v_to);
-  return oms.seller_shipment_json(s.id);
+  perform parties.seller_step(s, v_to, 'shipment.' || v_to);
+  return parties.seller_shipment_json(s.id);
 end $$;
 
 -- ---------------------------------------------------------------------------------------------------------------------

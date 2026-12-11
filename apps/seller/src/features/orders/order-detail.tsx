@@ -12,6 +12,7 @@ import { useTranslations } from "use-intl";
 import { OrdersApiError } from "./api";
 import { useOrdersLocale, useSellerOrder, useShipmentStatusLabel } from "./hooks";
 import { detailTotalPaise } from "./schema";
+import { FulfilmentPanel } from "../fulfilment/fulfilment-panel";
 import { ShipmentActions } from "./shipment-actions";
 
 export function OrderDetail({ shipmentId }: { shipmentId: string }) {
@@ -115,6 +116,7 @@ export function OrderDetail({ shipmentId }: { shipmentId: string }) {
       </Card>
 
       <ShipmentActions shipmentId={shipmentId} status={d.status} />
+      <FulfilmentPanel shipmentId={shipmentId} />
     </div>
   );
 }
