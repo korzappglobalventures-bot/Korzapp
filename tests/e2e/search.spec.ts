@@ -137,13 +137,14 @@ test.describe("search", () => {
     await page.getByLabel("Sort by").selectOption("price_asc");
     await page.getByRole("button", { name: "Apply" }).click();
     await expect(page).toHaveURL(/sort=price_asc/);
+    await expect.poll(async () => (await prices()).length).toBeGreaterThan(1);
     const asc = await prices();
-    expect(asc.length).toBeGreaterThan(1);
     expect(asc).toEqual([...asc].sort((a, b) => a - b));
 
     await page.getByLabel("Sort by").selectOption("price_desc");
     await page.getByRole("button", { name: "Apply" }).click();
     await expect(page).toHaveURL(/sort=price_desc/);
+    await expect.poll(async () => (await prices()).join(",")).not.toBe(asc.join(","));
     const desc = await prices();
     expect(desc).toEqual([...desc].sort((a, b) => b - a));
   });
@@ -151,14 +152,14 @@ test.describe("search", () => {
   test("no results shows the empty state, not an error", async ({ page }) => {
     await page.goto("/search?q=zzqxjvkw");
     await expect(page.getByText("No products found for “zzqxjvkw”")).toBeVisible();
-    await expect(page.getByRole("alert")).toHaveCount(0);
+    await expect(page.locator('[role="alert"]:not(#__next-route-announcer__)')).toHaveCount(0);
     await expectNoRawKeys(page);
   });
 
   test("an empty query shows the prompt", async ({ page }) => {
     await page.goto("/search");
     await expect(page.getByText("What are you looking for?")).toBeVisible();
-    await expect(page.getByRole("alert")).toHaveCount(0);
+    await expect(page.locator('[role="alert"]:not(#__next-route-announcer__)')).toHaveCount(0);
     await expectNoRawKeys(page);
   });
 
