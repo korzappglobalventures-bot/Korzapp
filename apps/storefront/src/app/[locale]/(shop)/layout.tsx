@@ -6,6 +6,7 @@ import { CartLink, CartLinkPlain } from "../../../features/cart/cart-link";
 import { catalogT } from "../../../features/catalog/catalog-t";
 import { LanguageSwitch } from "../../../features/catalog/language-switch";
 import { localePath } from "../../../features/catalog/paths";
+import { SearchBox, SearchBoxPlain } from "../../../features/search/search-box";
 
 // Chrome for the public shop pages (home, category, product). Login and account keep their own
 // AuthShell and sit outside this route group. Static: it reads nothing per request.
@@ -27,7 +28,7 @@ export default async function ShopLayout({
       <header className="border-b border-border bg-background">
         <nav
           aria-label={t("nav.primary")}
-          className="mx-auto flex w-full max-w-6xl items-center justify-between gap-3 px-4 py-2"
+          className="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-x-3 gap-y-1 px-4 py-2"
         >
           <Link
             href={localePath(locale, "/")}
@@ -36,6 +37,11 @@ export default async function ShopLayout({
           >
             {brand}
           </Link>
+          <div className="order-last w-full md:order-none md:max-w-md md:flex-1">
+            <Suspense fallback={<SearchBoxPlain locale={locale} />}>
+              <SearchBox locale={locale} />
+            </Suspense>
+          </div>
           <div className="flex items-center gap-2">
             <Suspense
               fallback={

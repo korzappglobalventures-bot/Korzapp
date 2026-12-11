@@ -29,30 +29,30 @@ export class CatalogError extends Error {
 
 type Json = Record<string, unknown>;
 
-function rec(v: unknown, what: string): Json {
+export function rec(v: unknown, what: string): Json {
   if (typeof v !== "object" || v === null || Array.isArray(v))
     throw new CatalogError(`unexpected ${what}`);
   return v as Json;
 }
-function arr(v: unknown, what: string): unknown[] {
+export function arr(v: unknown, what: string): unknown[] {
   if (!Array.isArray(v)) throw new CatalogError(`unexpected ${what}`);
   return v;
 }
-function str(v: unknown, what: string): string {
+export function str(v: unknown, what: string): string {
   if (typeof v !== "string") throw new CatalogError(`unexpected ${what}`);
   return v;
 }
-function num(v: unknown, what: string): number {
+export function num(v: unknown, what: string): number {
   if (typeof v !== "number" || !Number.isFinite(v)) throw new CatalogError(`unexpected ${what}`);
   return v;
 }
-function bool(v: unknown, what: string): boolean {
+export function bool(v: unknown, what: string): boolean {
   if (typeof v !== "boolean") throw new CatalogError(`unexpected ${what}`);
   return v;
 }
-const optStr = (v: unknown, what: string) => (v == null ? null : str(v, what));
+export const optStr = (v: unknown, what: string) => (v == null ? null : str(v, what));
 
-function ref(v: unknown, what: string) {
+export function ref(v: unknown, what: string) {
   const o = rec(v, what);
   return {
     id: str(o["id"], `${what}.id`),
@@ -60,7 +60,7 @@ function ref(v: unknown, what: string) {
     name: str(o["name"], `${what}.name`),
   };
 }
-function seller(v: unknown) {
+export function seller(v: unknown) {
   const o = rec(v, "seller");
   return {
     id: str(o["id"], "seller.id"),
@@ -84,29 +84,32 @@ function parseCategories(data: unknown): Category[] {
   });
 }
 
-function parseImage(v: unknown): ProductImage | null {
+export function parseImage(v: unknown): ProductImage | null {
   if (v == null) return null;
   const o = rec(v, "image");
   return { path: str(o["path"], "image.path"), alt: optStr(o["alt"], "image.alt") };
 }
 
+/** One product card as returned by api.list_products and api.search_products. */
+export function parseProductItem(raw: unknown): ProductSummary {
+  const i = rec(raw, "product item");
+  return {
+    listingId: str(i["listing_id"], "listing_id"),
+    productId: str(i["product_id"], "product_id"),
+    slug: str(i["slug"], "slug"),
+    title: str(i["title"], "title"),
+    pricePaise: num(i["price_paise"], "price_paise"),
+    mrpPaise: num(i["mrp_paise"], "mrp_paise"),
+    inStock: bool(i["in_stock"], "in_stock"),
+    image: parseImage(i["image"]),
+    category: ref(i["category"], "category"),
+    seller: seller(i["seller"]),
+  };
+}
+
 function parseProductPage(data: unknown): ProductPage {
   const o = rec(data, "products response");
-  const items: ProductSummary[] = arr(o["items"], "items").map((raw) => {
-    const i = rec(raw, "product item");
-    return {
-      listingId: str(i["listing_id"], "listing_id"),
-      productId: str(i["product_id"], "product_id"),
-      slug: str(i["slug"], "slug"),
-      title: str(i["title"], "title"),
-      pricePaise: num(i["price_paise"], "price_paise"),
-      mrpPaise: num(i["mrp_paise"], "mrp_paise"),
-      inStock: bool(i["in_stock"], "in_stock"),
-      image: parseImage(i["image"]),
-      category: ref(i["category"], "category"),
-      seller: seller(i["seller"]),
-    };
-  });
+  const items: ProductSummary[] = arr(o["items"], "items").map(parseProductItem);
   return {
     total: num(o["total"], "total"),
     limit: num(o["limit"], "limit"),

@@ -1,0 +1,77 @@
+{
+  "box": {
+    "label": "Search products",
+    "placeholder": "Search products",
+    "submit": "Search",
+    "suggestionsLabel": "Search suggestions",
+    "suggestionsCount": "{count, plural, one {# suggestion available} other {# suggestions available}}. Use the up and down arrow keys to choose.",
+    "kind": {
+      "query": "Search",
+      "category": "Category",
+      "product": "Product"
+    }
+  },
+  "seo": {
+    "title": "Search",
+    "titleWithQuery": "Search results for {query}",
+    "description": "Search products from local sellers and makers on Korza."
+  },
+  "page": {
+    "heading": "Search",
+    "headingWithQuery": "Results for “{query}”",
+    "promptTitle": "What are you looking for?",
+    "promptHint": "Type a product, a maker or a category in the search box. You can search in English, Hindi or both.",
+    "promptAction": "Browse all products",
+    "status": "{count, plural, =0 {No products on this page} one {# product on this page} other {# products on this page}} for “{query}”. {hasMore, select, true {More results are available.} other {This is the last page.}}",
+    "invalidTitle": "We could not search for that",
+    "invalidHint": "Try a shorter search with plain words, for example “diya” or “ladoo”.",
+    "emptyTitle": "No products found for “{query}”",
+    "emptyHint": "Check the spelling, try a shorter or more general word, or remove some filters.",
+    "emptyFilteredHint": "No product matches your filters. Remove a filter or try a more general word.",
+    "emptyAction": "Browse all products",
+    "clearFiltersAction": "Clear filters",
+    "errorTitle": "We could not load the search results",
+    "errorHint": "Something went wrong on our side, not with your search. Please try again in a moment.",
+    "errorRetry": "Try again",
+    "loading": "Loading search results",
+    "howWeRank": "How we rank search results"
+  },
+  "filters": {
+    "heading": "Filters and sort",
+    "category": "Category",
+    "categoryAny": "All categories",
+    "categoryOption": "{name} ({count})",
+    "priceHeading": "Price in rupees",
+    "priceMin": "Minimum price (₹)",
+    "priceMax": "Maximum price (₹)",
+    "priceRange": "Matching prices run from {min} to {max}.",
+    "origin": "Country of origin",
+    "originAny": "Any country",
+    "originOption": "{name} ({count})",
+    "inStockOnly": "Show only products in stock",
+    "sort": "Sort by",
+    "sortOptions": {
+      "relevance": "Most relevant",
+      "price_asc": "Price: low to high",
+      "price_desc": "Price: high to low",
+      "newest": "Newest first"
+    },
+    "apply": "Apply",
+    "clear": "Clear filters",
+    "active": "{count, plural, one {# filter applied} other {# filters applied}}"
+  },
+  "pagination": {
+    "label": "Search results pages",
+    "previous": "Previous page",
+    "next": "Next page",
+    "status": "Page {page}"
+  },
+  "rank": {
+    "title": "How we rank search results",
+    "description": "How Korza orders the products you see in search.",
+    "heading": "How we rank search results",
+    "intro": "This page will explain, in plain words, how Korza decides which products appear first when you search.",
+    "placeholder": "The full explanation is being prepared and will be published on this page.",
+    "back": "Back to search"
+  }
+}

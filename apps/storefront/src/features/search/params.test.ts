@@ -1,0 +1,214 @@
+import { describe, expect, it } from "vitest";
+import {
+  decodeTrail,
+  emptyState,
+  encodeTrail,
+  nextPageState,
+  normalizeQuery,
+  pageNumber,
+  paiseToRupees,
+  parseSearchParams,
+  previousPageState,
+  rupeesToPaise,
+  searchHref,
+  toRpcArgs,
+  toSearchParams,
+} from "./params";
+
+describe("rupees <-> paise", () => {
+  it.each([
+    ["199", 19900],
+    ["199.5", 19950],
+    ["199.05", 19905],
+    ["1,999", 199900],
+    ["0", 0],
+    [" 12 ", 1200],
+  ])("%s -> %i paise", (input, paise) => {
+    expect(rupeesToPaise(input)).toBe(paise);
+  });
+
+  it.each(["", "abc", "-5", "1e3", "12.345", "1.", ".5", "1234567890", "+5"])(
+    "rejects %j",
+    (input) => {
+      expect(rupeesToPaise(input)).toBeNull();
+    },
+  );
+
+  it("formats paise back to the URL form", () => {
+    expect(paiseToRupees(19900)).toBe("199");
+    expect(paiseToRupees(19950)).toBe("199.50");
+    expect(paiseToRupees(19905)).toBe("199.05");
+    expect(paiseToRupees(0)).toBe("0");
+  });
+
+  it("round-trips", () => {
+    for (const p of [0, 1, 99, 100, 12345, 99999900]) {
+      expect(rupeesToPaise(paiseToRupees(p))).toBe(p);
+    }
+  });
+});
+
+describe("normalizeQuery", () => {
+  it("trims and collapses whitespace", () => {
+    expect(normalizeQuery("  brass   diya \n set ")).toBe("brass diya set");
+  });
+  it("keeps Devanagari and mixed text intact", () => {
+    expect(normalizeQuery("दीया set")).toBe("दीया set");
+  });
+  it("caps the length by code point", () => {
+    const long = "दी".repeat(200);
+    expect(Array.from(normalizeQuery(long)).length).toBeLessThanOrEqual(100);
+  });
+  it("handles undefined", () => {
+    expect(normalizeQuery(undefined)).toBe("");
+  });
+});
+
+describe("parseSearchParams", () => {
+  it("returns defaults for an empty URL", () => {
+    expect(parseSearchParams({})).toEqual(emptyState());
+  });
+
+  it("reads every param", () => {
+    const s = parseSearchParams({
+      q: "diya",
+      category: "handicrafts",
+      min: "100",
+      max: "900.50",
+      origin: "in",
+      stock: "1",
+      sort: "price_asc",
+      after: "C2",
+      trail: "C1",
+    });
+    expect(s).toEqual({
+      q: "diya",
+      category: "handicrafts",
+      minPaise: 10000,
+      maxPaise: 90050,
+      origin: "IN",
+      inStockOnly: true,
+      sort: "price_asc",
+      after: "C2",
+      trail: ["C1"],
+    });
+  });
+
+  it("ignores bad values instead of failing", () => {
+    const s = parseSearchParams({
+      category: "bad slug!",
+      min: "abc",
+      origin: "INDIA",
+      stock: "yes",
+      sort: "random",
+      after: "has space",
+    });
+    expect(s).toEqual(emptyState());
+  });
+
+  it("swaps an inverted price range", () => {
+    const s = parseSearchParams({ min: "500", max: "100" });
+    expect([s.minPaise, s.maxPaise]).toEqual([10000, 50000]);
+  });
+
+  it("takes the first of a repeated param", () => {
+    expect(parseSearchParams({ q: ["one", "two"] }).q).toBe("one");
+  });
+
+  it("drops a trail that has no current cursor", () => {
+    expect(parseSearchParams({ trail: "C1" }).trail).toEqual([]);
+  });
+});
+
+describe("cursor trail", () => {
+  it("encodes and decodes cursors that contain commas and symbols", () => {
+    const cursors = ["a,b", "x=y/z+1", "plain"];
+    expect(decodeTrail(encodeTrail(cursors))).toEqual(cursors);
+  });
+
+  it("drops the whole trail when one entry is malformed", () => {
+    expect(decodeTrail("ok,%E0%A4%A")).toEqual([]);
+    expect(decodeTrail("ok,has%20space")).toEqual([]);
+  });
+
+  it("walks forward and back through pages", () => {
+    const p1 = parseSearchParams({ q: "diya" });
+    expect(pageNumber(p1)).toBe(1);
+    expect(previousPageState(p1)).toBeNull();
+
+    const p2 = nextPageState(p1, "C1");
+    expect(p2.after).toBe("C1");
+    expect(p2.trail).toEqual([]);
+    expect(pageNumber(p2)).toBe(2);
+
+    const p3 = nextPageState(p2, "C2");
+    expect(p3.after).toBe("C2");
+    expect(p3.trail).toEqual(["C1"]);
+    expect(pageNumber(p3)).toBe(3);
+
+    const back2 = previousPageState(p3);
+    expect(back2).toMatchObject({ after: "C1", trail: [] });
+    const back1 = previousPageState(back2!);
+    expect(back1).toMatchObject({ after: null, trail: [] });
+    expect(pageNumber(back1!)).toBe(1);
+  });
+
+  it("survives a URL round trip", () => {
+    const p3 = nextPageState(nextPageState(parseSearchParams({ q: "diya" }), "C,1"), "C2/=");
+    const url = searchHref("en", p3);
+    const params = Object.fromEntries(new URL(url, "http://x").searchParams);
+    expect(parseSearchParams(params)).toEqual(p3);
+    expect(p3.trail).toEqual(["C,1"]);
+  });
+});
+
+describe("URL and RPC building", () => {
+  it("omits defaults and keeps the locale prefix", () => {
+    expect(searchHref("en", { q: "diya" })).toBe("/search?q=diya");
+    expect(searchHref("hi", { q: "दीया" })).toBe(`/hi/search?q=${encodeURIComponent("दीया")}`);
+  });
+
+  it("writes filters in a stable order", () => {
+    const s = {
+      ...emptyState("diya"),
+      category: "c",
+      minPaise: 10000,
+      origin: "IN",
+      inStockOnly: true,
+      sort: "newest" as const,
+    };
+    expect(toSearchParams(s).toString()).toBe(
+      "q=diya&category=c&min=100&origin=IN&stock=1&sort=newest",
+    );
+  });
+
+  it("maps state to the RPC contract", () => {
+    const s = {
+      ...emptyState("diya"),
+      category: "c",
+      minPaise: 10000,
+      maxPaise: 50000,
+      origin: "IN",
+      inStockOnly: true,
+      sort: "price_desc" as const,
+      after: "C1",
+    };
+    expect(toRpcArgs(s)).toEqual({
+      p_query: "diya",
+      p_filters: {
+        category_slug: "c",
+        price_min_paise: 10000,
+        price_max_paise: 50000,
+        origin_country: "IN",
+        in_stock_only: true,
+      },
+      p_sort: "price_desc",
+      p_limit: 24,
+      p_after: "C1",
+    });
+  });
+
+  it("sends an empty filters object when none are set", () => {
+    expect(toRpcArgs(emptyState("diya")).p_filters).toEqual({});
+  });
+});

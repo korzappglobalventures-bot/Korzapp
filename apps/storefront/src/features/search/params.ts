@@ -1,0 +1,202 @@
+import type { Locale } from "@korza/i18n";
+import { localePath } from "../catalog/paths";
+
+// Pure helpers for the search URL. No server-only or React imports so unit tests can load them.
+// The URL is the single source of truth for a search (shareable, back-button safe):
+//   /search?q=diya&category=pooja&min=100&max=900&origin=IN&stock=1&sort=price_asc&after=C2&trail=C1
+// Prices live in the URL as rupees (what the shopper typed); the RPC gets integer paise.
+
+export const SORTS = ["relevance", "price_asc", "price_desc", "newest"] as const;
+export type SortKey = (typeof SORTS)[number];
+
+export const SEARCH_PAGE_SIZE = 24;
+export const MAX_QUERY_LENGTH = 100;
+/** Minimum characters before the autocomplete asks for suggestions. */
+export const MIN_SUGGEST_LENGTH = 2;
+const MAX_CURSOR_LENGTH = 512;
+const MAX_TRAIL = 40;
+const MAX_PAISE = 99_999_999_999; // 9 digits of rupees; far above any real price, stops overflow
+
+export type SearchState = {
+  q: string;
+  category: string | null;
+  minPaise: number | null;
+  maxPaise: number | null;
+  origin: string | null;
+  inStockOnly: boolean;
+  sort: SortKey;
+  /** Cursor that fetches the page being shown; null on the first page. */
+  after: string | null;
+  /** Cursors of the pages before this one (excluding the first page), oldest first. */
+  trail: string[];
+};
+
+export type RawParams = Record<string, string | string[] | undefined>;
+
+const first = (v: string | string[] | undefined): string | undefined =>
+  Array.isArray(v) ? v[0] : v;
+
+/** Trim, collapse whitespace, cap the length (by code point, so Devanagari never splits). */
+export function normalizeQuery(value: string | undefined): string {
+  const collapsed = (value ?? "").replace(/\s+/g, " ").trim();
+  const chars = Array.from(collapsed);
+  return chars.length > MAX_QUERY_LENGTH
+    ? chars.slice(0, MAX_QUERY_LENGTH).join("").trim()
+    : collapsed;
+}
+
+/** "199", "199.5", "1,999.00" -> integer paise. Anything else (empty, negative, letters) -> null. */
+export function rupeesToPaise(input: string | undefined): number | null {
+  if (input === undefined) return null;
+  const s = input.replace(/[,\s]/g, "");
+  const m = /^(\d{1,9})(?:\.(\d{1,2}))?$/.exec(s);
+  if (!m) return null;
+  const paise = Number(m[1]) * 100 + Number((m[2] ?? "").padEnd(2, "0") || "0");
+  return paise <= MAX_PAISE ? paise : null;
+}
+
+/** Integer paise -> the plain rupee string used in the URL and the price inputs ("199", "199.50"). */
+export function paiseToRupees(paise: number): string {
+  const whole = Math.floor(paise / 100);
+  const frac = paise % 100;
+  return frac === 0 ? String(whole) : `${whole}.${String(frac).padStart(2, "0")}`;
+}
+
+function parseCursor(value: string | undefined): string | null {
+  if (value === undefined) return null;
+  // Opaque to us, but it ends up in a URL and a jsonb argument: bound it and drop control chars.
+  if (value.length === 0 || value.length > MAX_CURSOR_LENGTH) return null;
+  // eslint-disable-next-line no-control-regex -- rejecting control characters is the point
+  if (/[\u0000-\u001f\u007f\s]/.test(value)) return null;
+  return value;
+}
+
+export function encodeTrail(trail: readonly string[]): string {
+  return trail.map((c) => encodeURIComponent(c)).join(",");
+}
+
+export function decodeTrail(value: string | undefined): string[] {
+  if (!value) return [];
+  const out: string[] = [];
+  for (const part of value.split(",").slice(0, MAX_TRAIL)) {
+    let decoded: string;
+    try {
+      decoded = decodeURIComponent(part);
+    } catch {
+      return []; // a mangled trail is dropped whole; Previous then goes to the first page
+    }
+    const cursor = parseCursor(decoded);
+    if (cursor === null) return [];
+    out.push(cursor);
+  }
+  return out;
+}
+
+/** Reads the URL's search params into a safe state. Unknown or malformed values fall back to defaults. */
+export function parseSearchParams(sp: RawParams): SearchState {
+  const category = first(sp["category"]);
+  const origin = first(sp["origin"]);
+  const sort = first(sp["sort"]);
+  let minPaise = rupeesToPaise(first(sp["min"]));
+  let maxPaise = rupeesToPaise(first(sp["max"]));
+  if (minPaise !== null && maxPaise !== null && minPaise > maxPaise) {
+    [minPaise, maxPaise] = [maxPaise, minPaise];
+  }
+  const after = parseCursor(first(sp["after"]));
+  return {
+    q: normalizeQuery(first(sp["q"])),
+    category: category && /^[A-Za-z0-9_-]{1,80}$/.test(category) ? category : null,
+    minPaise,
+    maxPaise,
+    origin: origin && /^[A-Za-z]{2}$/.test(origin) ? origin.toUpperCase() : null,
+    inStockOnly: first(sp["stock"]) === "1",
+    sort: (SORTS as readonly string[]).includes(sort ?? "") ? (sort as SortKey) : "relevance",
+    after,
+    // A trail without a current cursor makes no sense (nothing to go "back" from).
+    trail: after ? decodeTrail(first(sp["trail"])) : [],
+  };
+}
+
+export function activeFilterCount(s: SearchState): number {
+  return (
+    (s.category ? 1 : 0) +
+    (s.minPaise !== null || s.maxPaise !== null ? 1 : 0) +
+    (s.origin ? 1 : 0) +
+    (s.inStockOnly ? 1 : 0)
+  );
+}
+
+/** Canonical query string for a state (defaults omitted). Paging params only when set. */
+export function toSearchParams(s: SearchState): URLSearchParams {
+  const p = new URLSearchParams();
+  if (s.q) p.set("q", s.q);
+  if (s.category) p.set("category", s.category);
+  if (s.minPaise !== null) p.set("min", paiseToRupees(s.minPaise));
+  if (s.maxPaise !== null) p.set("max", paiseToRupees(s.maxPaise));
+  if (s.origin) p.set("origin", s.origin);
+  if (s.inStockOnly) p.set("stock", "1");
+  if (s.sort !== "relevance") p.set("sort", s.sort);
+  if (s.after) p.set("after", s.after);
+  if (s.after && s.trail.length > 0) p.set("trail", encodeTrail(s.trail));
+  return p;
+}
+
+export function emptyState(q = ""): SearchState {
+  return {
+    q,
+    category: null,
+    minPaise: null,
+    maxPaise: null,
+    origin: null,
+    inStockOnly: false,
+    sort: "relevance",
+    after: null,
+    trail: [],
+  };
+}
+
+export function searchHref(locale: Locale, s: Partial<SearchState> & { q: string }): string {
+  const qs = toSearchParams({ ...emptyState(), ...s }).toString();
+  return localePath(locale, `/search${qs ? `?${qs}` : ""}`);
+}
+
+/** The same search with every filter removed (query and sort kept, back on the first page). */
+export function clearedFilters(s: SearchState): SearchState {
+  return { ...emptyState(s.q), sort: s.sort };
+}
+
+/** 1-based page number of the page the state points at. */
+export function pageNumber(s: SearchState): number {
+  return s.after ? s.trail.length + 2 : 1;
+}
+
+/** State of the page after this one, given the `next_cursor` the RPC returned. */
+export function nextPageState(s: SearchState, nextCursor: string): SearchState {
+  const trail = s.after ? [...s.trail, s.after].slice(-MAX_TRAIL) : [];
+  return { ...s, after: nextCursor, trail };
+}
+
+/** State of the page before this one, or null on the first page. */
+export function previousPageState(s: SearchState): SearchState | null {
+  if (!s.after) return null;
+  if (s.trail.length === 0) return { ...s, after: null, trail: [] };
+  const after = s.trail[s.trail.length - 1] ?? null;
+  return { ...s, after, trail: s.trail.slice(0, -1) };
+}
+
+/** Arguments for api.search_products (never the pincode: the storefront has no location yet). */
+export function toRpcArgs(s: SearchState) {
+  const filters: Record<string, unknown> = {};
+  if (s.category) filters["category_slug"] = s.category;
+  if (s.minPaise !== null) filters["price_min_paise"] = s.minPaise;
+  if (s.maxPaise !== null) filters["price_max_paise"] = s.maxPaise;
+  if (s.origin) filters["origin_country"] = s.origin;
+  if (s.inStockOnly) filters["in_stock_only"] = true;
+  return {
+    p_query: s.q,
+    p_filters: filters,
+    p_sort: s.sort,
+    p_limit: SEARCH_PAGE_SIZE,
+    p_after: s.after,
+  };
+}
