@@ -10,8 +10,12 @@ const FAKE_SUPABASE_ENV = {
 };
 
 const PWA_SPEC = "**/pwa.spec.ts";
-// The COD checkout spec needs real dev servers and the dev Supabase project: playwright.cod.config.ts.
-const COD_SPEC = "**/cod-checkout.spec.ts";
+// These specs need real dev servers and the dev Supabase project: playwright.cod.config.ts.
+const DEV_PROJECT_SPECS = [
+  "**/cod-checkout.spec.ts",
+  "**/prepaid-checkout.spec.ts",
+  "**/cancel-order.spec.ts",
+];
 const MOBILE_VIEWPORT = { width: 360, height: 800 };
 
 export default defineConfig({
@@ -23,8 +27,16 @@ export default defineConfig({
   reporter: [["list"], ["html", { open: "never" }]],
   use: { browserName: "chromium", viewport: MOBILE_VIEWPORT, trace: "retain-on-failure" },
   projects: [
-    { name: "seller", testIgnore: [PWA_SPEC, COD_SPEC], use: { baseURL: "http://localhost:5174" } },
-    { name: "admin", testIgnore: [PWA_SPEC, COD_SPEC], use: { baseURL: "http://localhost:5175" } },
+    {
+      name: "seller",
+      testIgnore: [PWA_SPEC, ...DEV_PROJECT_SPECS],
+      use: { baseURL: "http://localhost:5174" },
+    },
+    {
+      name: "admin",
+      testIgnore: [PWA_SPEC, ...DEV_PROJECT_SPECS],
+      use: { baseURL: "http://localhost:5175" },
+    },
     // The seller PWA only exists in a production build, so it runs against `vite preview`.
     { name: "pwa", testMatch: PWA_SPEC, use: { baseURL: "http://localhost:4174" } },
   ],
