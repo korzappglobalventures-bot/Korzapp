@@ -28,5 +28,105 @@
   "errorHint": "Check your connection and try again.",
   "loadMore": "Load more",
   "loadingMore": "Loading…",
-  "more": { "title": "My products", "hint": "See your products, prices and stock" }
+  "more": {
+    "title": "My products",
+    "hint": "See your products, prices and stock"
+  },
+  "addProduct": "Add a product",
+  "newTitle": "New product",
+  "back": "Back to products",
+  "form": {
+    "title": "Product details",
+    "name": "Product name",
+    "nameHint": "3 to 200 characters",
+    "category": "Category",
+    "categoryPlaceholder": "Choose a category",
+    "description": "Description",
+    "hsn": "HSN code",
+    "hsnHint": "4 to 8 digits. Check it with your CA; we do not suggest one.",
+    "maker": "I made this myself",
+    "origin": "Country of origin (2 letters)",
+    "create": "Create product",
+    "creating": "Creating…",
+    "save": "Save changes",
+    "saving": "Saving…",
+    "saved": "Saved."
+  },
+  "sku": {
+    "title": "Variants and stock",
+    "empty": "No variants yet. Add at least one.",
+    "add": "Add a variant",
+    "edit": "Edit",
+    "cancel": "Cancel",
+    "code": "Your SKU code",
+    "type": "Stock type",
+    "types": {
+      "ready": "Ready stock",
+      "one_of_a_kind": "One of a kind",
+      "made_to_order": "Made to order"
+    },
+    "leadTime": "Days to make (1 to 21)",
+    "mrp": "MRP (₹)",
+    "weight": "Weight (grams)",
+    "flags": "Handling",
+    "flag": {
+      "fragile": "Fragile",
+      "perishable": "Perishable",
+      "liquid": "Liquid",
+      "hazardous": "Hazardous",
+      "oversize": "Oversize"
+    },
+    "active": "Show this variant",
+    "save": "Save variant",
+    "saving": "Saving…",
+    "inactive": "Hidden"
+  },
+  "money": {
+    "selling": "Selling price (₹)",
+    "mrpLabel": "MRP (₹)",
+    "savePrice": "Save price",
+    "currentPrice": "Selling price {amount}",
+    "noPrice": "No price yet"
+  },
+  "stockForm": {
+    "onHand": "Quantity in stock",
+    "threshold": "Warn me at or below",
+    "save": "Save stock",
+    "current": "{onHand} on hand, {available} available",
+    "madeToOrder": "Made to order: no stock to keep.",
+    "needsWarehouse": "Add a pickup address first."
+  },
+  "actions": {
+    "title": "Publish",
+    "submit": "Send for review",
+    "submitting": "Sending…",
+    "pause": "Pause",
+    "resume": "Resume",
+    "archive": "Archive",
+    "inReview": "Waiting for review. You can still change price and stock.",
+    "live": "This product is live.",
+    "paused": "This product is paused.",
+    "archived": "This product is archived.",
+    "rejected": "Not approved: {reason}",
+    "missingTitle": "Before you can send it for review",
+    "missing": {
+      "sku": "Add at least one variant",
+      "price": "Set a price for {sku}",
+      "category_licence": "This category needs a licence check, so it cannot be listed yet"
+    },
+    "done": "Done."
+  },
+  "errors": {
+    "network": "Could not reach the server. Try again.",
+    "notFound": "We could not find this product.",
+    "notEditable": "This product cannot be changed in its current status.",
+    "stale": "This product changed. We reloaded it; check and try again.",
+    "invalid": "Please check the values and try again.",
+    "duplicateSku": "You already have a variant with this code.",
+    "incomplete": "Some required items are still missing.",
+    "invalidState": "That is not possible in the current status.",
+    "noWarehouse": "Add a pickup address in your store settings first.",
+    "notActive": "Your store is not approved yet, so you cannot list products.",
+    "unknown": "Something went wrong. Try again."
+  }
 }

@@ -1,5 +1,6 @@
 import { supabase } from "../../lib/supabase";
 import { PRODUCTS_PAGE_SIZE, type ProductStatus } from "./filters";
+import { categoriesSchema, productDetailSchema, type ProductDetail } from "./detail-schema";
 import { productsPageSchema, type ProductsCursor, type ProductsPage } from "./schema";
 
 /** PostgREST errors carry the machine code in `message`. */
@@ -20,3 +21,132 @@ export async function fetchSellerProducts(
   if (error) throw new ProductsApiError(error.message);
   return productsPageSchema.parse(data);
 }
+
+// ---------- listing tools (migration 0057): every write answers with the whole product ----------
+async function callProduct(name: string, args: Record<string, unknown>): Promise<ProductDetail> {
+  const { data, error } = await supabase.schema("api").rpc(name, args);
+  if (error) throw new ProductsApiError(error.message);
+  return productDetailSchema.parse(data);
+}
+
+export const fetchProduct = (productId: string) =>
+  callProduct("seller_get_product", { p_product_id: productId });
+
+/** The caller's seller id (an owner has exactly one). */
+export async function fetchSellerId(): Promise<string> {
+  const { data, error } = await supabase.schema("api").rpc("current_seller_ids");
+  if (error) throw new ProductsApiError(error.message);
+  const id = Array.isArray(data) ? (data[0] as unknown) : null;
+  if (typeof id !== "string") throw new ProductsApiError("not_found");
+  return id;
+}
+
+export async function fetchCategories() {
+  const { data, error } = await supabase.schema("api").rpc("list_categories");
+  if (error) throw new ProductsApiError(error.message);
+  return categoriesSchema.parse(data).categories;
+}
+
+export interface ProductFields {
+  title: string;
+  description: string | null;
+  category_id: string;
+  hsn_code: string;
+  is_maker_made: boolean;
+  origin_country: string;
+}
+
+export const createProduct = (a: {
+  sellerId: string;
+  fields: ProductFields;
+  idempotencyKey: string;
+}) =>
+  callProduct("seller_create_product", {
+    p_seller_id: a.sellerId,
+    p_title: a.fields.title,
+    p_category_id: a.fields.category_id,
+    p_description: a.fields.description,
+    p_hsn_code: a.fields.hsn_code,
+    p_is_maker_made: a.fields.is_maker_made,
+    p_origin_country: a.fields.origin_country,
+    p_attributes: {},
+    p_idempotency_key: a.idempotencyKey,
+  });
+
+export const updateProduct = (a: {
+  productId: string;
+  expectedVersion: number;
+  patch: Partial<ProductFields>;
+  idempotencyKey: string;
+}) =>
+  callProduct("seller_update_product", {
+    p_product_id: a.productId,
+    p_expected_version: a.expectedVersion,
+    p_patch: a.patch,
+    p_idempotency_key: a.idempotencyKey,
+  });
+
+export const saveSku = (a: {
+  productId: string;
+  skuId: string | null;
+  expectedVersion: number | null;
+  sku: Record<string, unknown>;
+  idempotencyKey: string;
+}) =>
+  callProduct("seller_save_sku", {
+    p_product_id: a.productId,
+    p_sku_id: a.skuId,
+    p_expected_version: a.expectedVersion,
+    p_sku: a.sku,
+    p_idempotency_key: a.idempotencyKey,
+  });
+
+export const setPrice = (a: {
+  skuId: string;
+  sellingPaise: number;
+  mrpPaise: number;
+  idempotencyKey: string;
+}) =>
+  callProduct("seller_set_price", {
+    p_sku_id: a.skuId,
+    p_selling_paise: a.sellingPaise,
+    p_mrp_paise: a.mrpPaise,
+    p_idempotency_key: a.idempotencyKey,
+  });
+
+export const setStock = (a: {
+  skuId: string;
+  onHand: number;
+  threshold: number | null;
+  idempotencyKey: string;
+}) =>
+  callProduct("seller_set_stock", {
+    p_sku_id: a.skuId,
+    p_on_hand: a.onHand,
+    p_low_stock_threshold: a.threshold,
+    p_idempotency_key: a.idempotencyKey,
+  });
+
+export const submitProduct = (a: {
+  productId: string;
+  expectedVersion: number;
+  idempotencyKey: string;
+}) =>
+  callProduct("seller_submit_product", {
+    p_product_id: a.productId,
+    p_expected_version: a.expectedVersion,
+    p_idempotency_key: a.idempotencyKey,
+  });
+
+export const changeProductStatus = (a: {
+  productId: string;
+  action: "pause" | "resume" | "archive";
+  expectedVersion: number;
+  idempotencyKey: string;
+}) =>
+  callProduct("seller_change_product_status", {
+    p_product_id: a.productId,
+    p_action: a.action,
+    p_expected_version: a.expectedVersion,
+    p_idempotency_key: a.idempotencyKey,
+  });

@@ -1,5 +1,18 @@
-import { useInfiniteQuery } from "@tanstack/react-query";
-import { fetchSellerProducts } from "./api";
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  changeProductStatus,
+  createProduct,
+  fetchCategories,
+  fetchProduct,
+  fetchSellerId,
+  fetchSellerProducts,
+  saveSku,
+  setPrice,
+  setStock,
+  submitProduct,
+  updateProduct,
+} from "./api";
+import type { ProductDetail } from "./detail-schema";
 import type { ProductStatus } from "./filters";
 import type { ProductsCursor } from "./schema";
 
@@ -12,3 +25,44 @@ export function useSellerProducts(status: ProductStatus | undefined, query: stri
     retry: 1,
   });
 }
+
+// ---------- listing tools ----------
+const detailKey = (id: string) => ["seller-product", id] as const;
+
+export function useProduct(productId: string) {
+  return useQuery({
+    queryKey: detailKey(productId),
+    queryFn: () => fetchProduct(productId),
+    retry: (count, err) => err.message !== "not_found" && count < 1,
+  });
+}
+
+export const useCategories = () =>
+  useQuery({ queryKey: ["categories"], queryFn: fetchCategories, staleTime: 5 * 60_000 });
+
+export const useSellerId = () =>
+  useQuery({ queryKey: ["seller-id"], queryFn: fetchSellerId, staleTime: Infinity });
+
+/** A write answers with the whole product: the cache is replaced from the server's answer and the list is refreshed. */
+function useProductWrite<A>(fn: (args: A) => Promise<ProductDetail>) {
+  const qc = useQueryClient();
+  return useMutation<ProductDetail, Error, A>({
+    mutationFn: fn,
+    onSuccess: (product) => {
+      qc.setQueryData(detailKey(product.product_id), product);
+      void qc.invalidateQueries({ queryKey: ["seller-products"] });
+    },
+    onError: (e) => {
+      if (["stale_version", "not_editable"].includes(e.message))
+        void qc.invalidateQueries({ queryKey: ["seller-product"] });
+    },
+  });
+}
+
+export const useCreateProduct = () => useProductWrite(createProduct);
+export const useUpdateProduct = () => useProductWrite(updateProduct);
+export const useSaveSku = () => useProductWrite(saveSku);
+export const useSetPrice = () => useProductWrite(setPrice);
+export const useSetStock = () => useProductWrite(setStock);
+export const useSubmitProduct = () => useProductWrite(submitProduct);
+export const useChangeProductStatus = () => useProductWrite(changeProductStatus);
