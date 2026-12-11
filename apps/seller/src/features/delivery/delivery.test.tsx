@@ -1,0 +1,183 @@
+import { screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { clearAccessCache } from "../auth/access";
+import { renderApp } from "../../test/render-app";
+import { fakeSession, resetSupabaseMock, setSession, supabaseMock } from "../../test/supabase-mock";
+import { mapDeliveryError } from "./errors";
+
+vi.mock("../../lib/supabase", async () => ({
+  supabase: (await import("../../test/supabase-mock")).supabaseMock,
+}));
+
+const SELLER = "5e600000-0000-7000-8000-000000000001";
+const settings = (over: Record<string, unknown> = {}) => ({
+  seller_id: SELLER,
+  self_enabled: false,
+  pickup_enabled: false,
+  self_fee_paise: null,
+  self_free_above_paise: null,
+  pickup_hours: null,
+  self_fee_cap_paise: null,
+  zone_count: 0,
+  has_pickup_address: true,
+  version: 0,
+  can_edit: true,
+  ...over,
+});
+
+type Handler = (args: Record<string, unknown>) => unknown;
+function serve(handlers: Record<string, Handler>) {
+  supabaseMock.rpc.mockImplementation(async (name, args) => {
+    if (name === "current_seller_ids") return { data: [SELLER], error: null };
+    const h = handlers[name];
+    if (!h) return { data: null, error: { message: "unexpected rpc " + name } };
+    const out = h((args ?? {}) as Record<string, unknown>);
+    return out instanceof Error
+      ? { data: null, error: { message: out.message } }
+      : { data: out, error: null };
+  });
+}
+const calls = (name: string) => supabaseMock.rpc.mock.calls.filter((c) => c[0] === name);
+
+beforeEach(() => {
+  resetSupabaseMock();
+  clearAccessCache();
+  setSession(fakeSession());
+});
+
+describe("mapDeliveryError", () => {
+  it("maps server codes", () => {
+    expect(mapDeliveryError(new Error("fee_above_cap"))).toBe("feeAboveCap");
+    expect(mapDeliveryError(new Error("stale_version"))).toBe("stale");
+    expect(mapDeliveryError(new Error("no_warehouse"))).toBe("noWarehouse");
+    expect(mapDeliveryError(new Error("Failed to fetch"))).toBe("network");
+  });
+});
+
+describe("delivery settings", () => {
+  it("turns SELF on with a fee, sending paise and the version it loaded", async () => {
+    serve({
+      get_delivery_settings: () => settings(),
+      set_delivery_settings: () =>
+        settings({
+          self_enabled: true,
+          self_fee_paise: 4000,
+          self_free_above_paise: 50000,
+          version: 1,
+        }),
+    });
+    const user = userEvent.setup();
+    renderApp("/settings/delivery");
+    await user.click(await screen.findByLabelText("I deliver orders myself"));
+    await user.type(screen.getByLabelText(/Delivery fee/), "40");
+    await user.type(screen.getByLabelText(/Free delivery above/), "500");
+    await user.click(screen.getByRole("button", { name: "Save settings" }));
+    await waitFor(() => expect(calls("set_delivery_settings")).toHaveLength(1));
+    expect(calls("set_delivery_settings")[0]![1]).toMatchObject({
+      p_seller_id: SELLER,
+      p_expected_version: 0,
+      p_patch: { self_enabled: true, self_fee_paise: 4000, self_free_above_paise: 50000 },
+    });
+    expect(await screen.findByText("Settings saved.")).toBeTruthy();
+  });
+
+  it("will not save SELF without a fee, and says the area is not set", async () => {
+    serve({ get_delivery_settings: () => settings() });
+    const user = userEvent.setup();
+    renderApp("/settings/delivery");
+    await user.click(await screen.findByLabelText("I deliver orders myself"));
+    expect(screen.getByText(/delivery area is not set yet/)).toBeTruthy();
+    await user.click(screen.getByRole("button", { name: "Save settings" }));
+    expect(await screen.findByText("Please check the values and try again.")).toBeTruthy();
+    expect(calls("set_delivery_settings")).toHaveLength(0);
+  });
+
+  it("shows the Korza fee cap when one is configured, and explains a refusal", async () => {
+    serve({
+      get_delivery_settings: () =>
+        settings({
+          self_enabled: true,
+          self_fee_paise: 3000,
+          version: 1,
+          self_fee_cap_paise: 5000,
+        }),
+      set_delivery_settings: () => new Error("fee_above_cap"),
+    });
+    const user = userEvent.setup();
+    renderApp("/settings/delivery");
+    expect(await screen.findByText(/Korza allows up to/)).toBeTruthy();
+    const fee = screen.getByLabelText(/Delivery fee/);
+    await user.clear(fee);
+    await user.type(fee, "60");
+    await user.click(screen.getByRole("button", { name: "Save settings" }));
+    expect(await screen.findByText("This fee is above what Korza allows.")).toBeTruthy();
+  });
+
+  it("shows no cap text while the client has not set one", async () => {
+    serve({
+      get_delivery_settings: () => settings({ self_enabled: true, self_fee_paise: 0, version: 1 }),
+    });
+    renderApp("/settings/delivery");
+    expect(await screen.findByText(/Enter 0 for free delivery/)).toBeTruthy();
+    expect(screen.queryByText(/Korza allows up to/)).toBeNull();
+  });
+
+  it("saves pickup hours for the days that are ticked", async () => {
+    serve({
+      get_delivery_settings: () => settings(),
+      set_delivery_settings: () => settings({ pickup_enabled: true, version: 1 }),
+    });
+    const user = userEvent.setup();
+    renderApp("/settings/delivery");
+    await user.click(await screen.findByLabelText("Customers can collect from my shop"));
+    await user.click(screen.getByLabelText("Monday"));
+    await user.click(screen.getByRole("button", { name: "Save settings" }));
+    await waitFor(() => expect(calls("set_delivery_settings")).toHaveLength(1));
+    const patch = (calls("set_delivery_settings")[0]![1] as { p_patch: Record<string, unknown> })
+      .p_patch;
+    expect(patch.pickup_enabled).toBe(true);
+    expect(patch.pickup_hours).toMatchObject({
+      mon: { open: "10:00", close: "18:00" },
+      tue: null,
+      sun: null,
+    });
+  });
+
+  it("asks for at least one open day before calling the server", async () => {
+    serve({ get_delivery_settings: () => settings() });
+    const user = userEvent.setup();
+    renderApp("/settings/delivery");
+    await user.click(await screen.findByLabelText("Customers can collect from my shop"));
+    await user.click(screen.getByRole("button", { name: "Save settings" }));
+    expect(await screen.findByText(/at least one open day/)).toBeTruthy();
+    expect(calls("set_delivery_settings")).toHaveLength(0);
+  });
+
+  it("is read only before the store is approved", async () => {
+    serve({ get_delivery_settings: () => settings({ can_edit: false }) });
+    renderApp("/settings/delivery");
+    expect(await screen.findByText(/once your store is approved/)).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Save settings" })).toBeNull();
+    expect((screen.getByLabelText("I deliver orders myself") as HTMLInputElement).disabled).toBe(
+      true,
+    );
+  });
+
+  it("warns when there is no pickup address", async () => {
+    serve({ get_delivery_settings: () => settings({ has_pickup_address: false }) });
+    renderApp("/settings/delivery");
+    expect(
+      await screen.findByText("Add a pickup address in your store settings first."),
+    ).toBeTruthy();
+  });
+
+  it("shows an error, with retry, when the load fails", async () => {
+    serve({ get_delivery_settings: () => new Error("boom") });
+    renderApp("/settings/delivery");
+    expect(
+      await screen.findByText("Could not load your delivery settings", {}, { timeout: 4000 }),
+    ).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Try again" })).toBeTruthy();
+  });
+});
