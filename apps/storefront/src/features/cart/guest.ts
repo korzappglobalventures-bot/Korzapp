@@ -1,7 +1,7 @@
 import "server-only";
 import { cookies } from "next/headers";
 
-// Guest cart token (DBSCHEMA 10, C-53). A random bearer token in an httpOnly cookie; the database keeps only its
+// Guest cart token (DBSCHEMA 10, C-57). A random bearer token in an httpOnly cookie; the database keeps only its
 // sha256 hash. It carries no personal data. It lives as long as the guest-cart retention (7 days, C-54) and is
 // renewed on every add. Cookies can only be written from Server Actions and Route Handlers, never while rendering.
 
