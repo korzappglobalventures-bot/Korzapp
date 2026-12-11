@@ -67,10 +67,26 @@ refund status).
 2. **Score them** in two steps: `node tests/search/score.mjs --print-sql > tests/search/_run.sql`, run that SQL on the dev database (no `psql` here: `node apps/worker/_q.mjs tests/search/_run.sql > tests/search/_results.json` prints the one JSON line the scorer reads), then `node tests/search/score.mjs --results tests/search/_results.json`. Look at MRR, NDCG@10 and the zero-result rate; send the misses back as synonym or normaliser rules.
 3. **Confirm the two `[TBD]` values** (DBSCHEMA C-51), as `platform.config_value` rows or by accepting the defaults: `search.query_log.dedupe_seconds` = 10 and `search.query_log.max_per_minute` = 600.
 4. **Have a native Hindi speaker review the starter synonyms** (`search.synonym`, migration 0049) and approve or change them.
-5. **Open: concurrency at 30,000 products collapses at 10 clients** on the dev database (5 clients are fine: 17 searches/s, p95 405 ms; 10 clients: p50 about 20 s, CPU-bound, cause unconfirmed, probably the small dev compute being throttled; C-52). Re-run `supabase/seed/dev_search_load.sql` committed (then `dev_search_load_cleanup.sql`) on the compute size you will use in production, or in a quiet window, before relying on any capacity number.
+5. **Open: capacity on production compute, and the candidate window.** The 10-client "collapse" was other sessions running test suites on the same small dev instance, not a search defect (C-52 has the log evidence). Quiet-instance figure on dev compute: 5 concurrent searches about 22 searches/s, p95 about 145 ms; throughput peaks near 8 concurrent (about 27/s) and falls beyond. To decide: (a) shrink the candidate window from 1000 to 300 (saves about 35% of a call, loses recall for filtered searches), (b) re-run the ladder on the compute size you will use in production (needs a committed load window, `dev_search_load_cleanup.sql` afterwards). Do not run test suites while a load window is open.
 6. **Seller onboarding write migration:** it was planned as 0048; search took 0048 to 0052 and 0055, so the seller onboarding write RPCs use **0053** (docs updated; `apps/seller` comments still say 0048 and are left alone). Guest cart takes 0054.
 
 ## 7. Before production
 
 - **Guest cart abuse limits (C-59, deferred):** guest cart creation needs a Cloudflare Turnstile check in the add-to-cart Server Action and a per-IP limit at the edge. Until then only the global database cap guards it.
 - **Three `[TBD]` guest cart values, no approved `config_value` rows seeded (built-in defaults apply):** `cart.guest_retention_days` = 7 days, `cart.guest_create_per_minute` = 120, `cart.guest_max_lines` = 50. The owner confirms them and approves rows (two-person rule). If retention changes, change `GUEST_RETENTION_DAYS` in `apps/storefront/src/features/cart/guest.ts` too.
+
+## 7. Search: before production
+
+Remove or review these before the first production deploy. None of them belongs in a production database or release.
+
+| Item | What to do |
+|---|---|
+| `supabase/seed/dev_search_load.sql` and `dev_search_load_cleanup.sql` | Dev-only load data (30,000 products, ids `10ad…`, slugs `zzload-*`). Both refuse to run without the `env.name = dev` marker. Never run on production; keep out of any production seed path. Check `select count(*) from catalog.product where id::text like '10ad0006-%'` is 0. |
+| `supabase/seed/dev_demo.sql` | Dev demo catalogue (2 sellers, 8 products) and the test-number links; dev only. |
+| `search.synonym` starter rows (migration 0049, about 41 clusters) | A native Hindi speaker reviews every row; they are migration rows, not curated data. |
+| `search.query_log.dedupe_seconds` (10) and `search.query_log.max_per_minute` (600) | `[TBD]` dev defaults (C-51). Confirm or add approved `platform.config_value` rows. |
+| `pg_cron` jobs `search-refresh-docs` (every minute), `search-refresh-suggestions` (hourly), `search-rebuild-nightly` (03:00 IST, batched) | Confirm they exist on the production database and that the worker role can run them; replace the minute job by the outbox consumer when catalog events exist (C-47). |
+| `tests/search/golden-queries.json` | Add real Hinglish queries and re-score; the current 56 were tuned together with the rules. |
+| Load-test method | Needs a committed seed on a database nobody else is using; use production-size compute and a quiet instance. The scratch scripts live in `apps/worker` (`_`-prefixed, not committed). |
+| `search.live_rows` approved-seller check (C-49) | Widen with the other readers when the seller `live` status gets an edge. |
+| Production compute size | Re-measure the capacity ladder (C-52); the dev figures do not carry over. |
