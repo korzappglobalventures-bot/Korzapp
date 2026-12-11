@@ -75,7 +75,14 @@
     "viewOrder": "View this order",
     "errorHeading": "Your order was not placed",
     "errorHeadingPartial": "Your order was placed but not confirmed yet",
-    "needAddress": "Choose or add a delivery address above to place your order."
+    "needAddress": "Choose or add a delivery address above to place your order.",
+    "step3Online": "Pay online (test mode)",
+    "step3OnlineHint": "You pay now on a test payment page. No real money is charged.",
+    "step3TestNotice": "Test mode: no real money is charged.",
+    "reviewPayOnline": "You pay online now. After you place the order you go to the payment page.",
+    "totalNoteOnline": "You pay this amount online now (test mode).",
+    "placeAndPay": "Place order and pay",
+    "placingAndPay": "Placing order and opening payment…"
   },
   "address": {
     "chooseLegend": "Choose where to deliver this order",
@@ -170,11 +177,30 @@
     "order_no_generation_failed": "We could not create your order number. Please try again.",
     "address_limit": "You can save at most 10 addresses. Delete one you no longer use, then try again.",
     "invalid_phone": "Enter a valid 10-digit mobile number and try again.",
-    "invalid_pincode": "Enter a valid 6-digit PIN code and try again."
+    "invalid_pincode": "Enter a valid 6-digit PIN code and try again.",
+    "dev_only": "Test payments are not available here.",
+    "no_payment_intent": "There is no open payment for this order. Refresh the page and try again.",
+    "order_expired": "The time to pay for this order has run out. Your items were released. Add them to your cart again to order.",
+    "provider_not_supported": "This payment option is not available right now. Please try again later."
   },
   "error": {
     "title": "We could not load this page",
     "hint": "Something went wrong on our side. Your cart is safe. Please try again in a moment.",
     "retry": "Try again"
+  },
+  "pay": {
+    "title": "Pay for your order",
+    "orderNo": "Order {orderNo}",
+    "amountLabel": "Amount to pay",
+    "testBannerTitle": "TEST MODE",
+    "testBannerHint": "This is a test payment page. No real money is charged and no bank or card is used.",
+    "payButton": "Pay {amount} (test)",
+    "failButton": "Fail this payment (test)",
+    "working": "Working on your test payment…",
+    "failedHeading": "The test payment failed",
+    "failedHint": "Nothing was charged. Your order is still waiting for payment, so you can try again.",
+    "holdNote": "Your items are held for a short time while the order waits for payment.",
+    "viewOrder": "View this order",
+    "backToOrders": "Back to your orders"
   }
 }

@@ -50,10 +50,12 @@ export const config = {
     "/account/:path*",
     "/checkout/:path*",
     "/orders/:path*",
+    "/pay/:path*",
     "/cart/:path*",
     "/hi/account/:path*",
     "/hi/checkout/:path*",
     "/hi/orders/:path*",
+    "/hi/pay/:path*",
     "/hi/cart/:path*",
   ],
 };

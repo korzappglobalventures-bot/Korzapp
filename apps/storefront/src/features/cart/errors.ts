@@ -30,6 +30,10 @@ export const KNOWN_ERROR_CODES = [
   "reservation_expired",
   "invalid_state",
   "order_no_generation_failed",
+  "dev_only",
+  "no_payment_intent",
+  "order_expired",
+  "provider_not_supported",
 ] as const;
 
 export function errorMessageKey(code: string): string {

@@ -1,10 +1,11 @@
 "use server";
 
-// Place a cash-on-delivery order. Flow (docs/05-system-design.md section 28):
-//   1. validate inputs (idempotency key uuid, expected total integer paise, locale)
-//   2. api.place_order(key, 'cod', address_id, expected_total)   -- reserves stock, converts the cart
-//   3. api.confirm_cod_order(order_id)                      -- M1 skeleton confirmation
-//   4. redirect to /orders/{id}?placed=1
+// Place an order. Flow (docs/05-system-design.md section 28):
+//   1. validate inputs (idempotency key uuid, expected total integer paise, locale, payment method)
+//   2. api.place_order(key, 'cod' | 'prepaid', address_id, expected_total)   -- reserves stock, converts the cart
+//   COD:     3. api.confirm_cod_order(order_id)  -- M1 skeleton confirmation; 4. redirect to /orders/{id}?placed=1
+//   PREPAID: 3. api.create_payment_intent(order_id, key)  -- mock provider; 4. redirect to /pay/{id} (test payment page)
+//            Prepaid is offered only while PAYMENTS_MOCK_ENABLED=1 (server env); otherwise it is refused here.
 // Idempotency: the client keeps ONE key per checkout attempt (and per expected total). A double
 // click or a retry after a lost response re-sends the SAME key, so the database replays the first
 // result instead of placing a second order. If step 3 fails after step 2 succeeded, the retry
@@ -16,6 +17,7 @@ import { callRpc, num, rec, RpcError, str } from "../../lib/rpc";
 import { createClient } from "../../lib/supabase/server";
 import type { PlaceOrderState } from "../cart/action-types";
 import { localePath } from "../catalog/paths";
+import { mockPaymentsEnabled } from "./mock-payments";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const seqNow = () => Date.now();
@@ -59,6 +61,9 @@ export async function placeOrder(
   const addressId = formData.get("addressId");
   if (typeof addressId !== "string" || !UUID.test(addressId)) return err("address_required");
 
+  const prepaid = formData.get("payment") === "prepaid";
+  if (prepaid && !mockPaymentsEnabled()) return err("payment_method_not_supported");
+
   const supabase = await createClient();
   const { data: claims } = await supabase.auth.getClaims();
   if (!claims?.claims)
@@ -71,7 +76,7 @@ export async function placeOrder(
     const placed = rec(
       await callRpc("place_order", {
         p_idempotency_key: key,
-        p_payment_method: "cod",
+        p_payment_method: prepaid ? "prepaid" : "cod",
         p_address_id: addressId, // the address chosen in checkout section 1 (the database checks it is the caller's)
         p_expected_total_paise: expectedTotal,
       }),
@@ -85,6 +90,19 @@ export async function placeOrder(
       return err("price_changed", newTotalPaise === undefined ? {} : { newTotalPaise });
     }
     return err(e instanceof RpcError ? e.code : "network");
+  }
+
+  if (prepaid) {
+    try {
+      // Same key family as the order: a retry after a lost response replays place_order, then this call again.
+      await callRpc("create_payment_intent", {
+        p_order_id: orderId,
+        p_idempotency_key: `pi-${key}`,
+      });
+    } catch (e) {
+      return err(e instanceof RpcError ? e.code : "network", { orderId });
+    }
+    redirect(localePath(locale, `/pay/${orderId}`));
   }
 
   try {

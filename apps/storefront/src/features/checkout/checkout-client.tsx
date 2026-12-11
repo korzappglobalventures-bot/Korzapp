@@ -33,10 +33,13 @@ export function CheckoutClient({
   locale,
   cart,
   addresses,
+  mockPayments = false,
 }: {
   locale: Locale;
   cart: CartView;
   addresses: AddressItem[];
+  /** Server env PAYMENTS_MOCK_ENABLED=1: also offer "Pay online (test mode)". Cash on delivery stays the default. */
+  mockPayments?: boolean;
 }) {
   const t = useTranslations("checkout");
   const [state, formAction, pending] = useActionState<PlaceOrderState, FormData>(placeOrder, {
@@ -51,6 +54,10 @@ export function CheckoutClient({
       : cart.totalPaise;
   const priceChanged = state.status === "error" && state.code === "price_changed";
 
+  // Payment method. COD is the default and the only option unless the mock provider is switched on.
+  const [payment, setPayment] = useState<"cod" | "prepaid">("cod");
+  const online = mockPayments && payment === "prepaid";
+
   // The chosen address: the customer's pick if it still exists, else the default, else the first.
   const [picked, setPicked] = useState<string | null>(null);
   const addressId =
@@ -61,17 +68,29 @@ export function CheckoutClient({
 
   // ONE idempotency key per checkout attempt, per expected total and per address. Double clicks and retries
   // after a lost response re-send the SAME key; a new total (price_changed) is a new attempt.
-  const attempt = useRef<{ total: number; addressId: string; key: string } | null>(null);
+  const attempt = useRef<{
+    total: number;
+    addressId: string;
+    payment: string;
+    key: string;
+  } | null>(null);
   function submit(fd: FormData) {
     if (!addressId) return; // the button is disabled without an address; this guards Enter-key submits
     if (
       !attempt.current ||
       attempt.current.total !== expected ||
-      attempt.current.addressId !== addressId
+      attempt.current.addressId !== addressId ||
+      attempt.current.payment !== (online ? "prepaid" : "cod")
     ) {
-      attempt.current = { total: expected, addressId, key: crypto.randomUUID() };
+      attempt.current = {
+        total: expected,
+        addressId,
+        payment: online ? "prepaid" : "cod",
+        key: crypto.randomUUID(),
+      };
     }
     fd.set("key", attempt.current.key);
+    fd.set("payment", online ? "prepaid" : "cod");
     fd.set("expectedTotal", String(expected));
     fd.set("addressId", addressId);
     formAction(fd);
@@ -95,8 +114,12 @@ export function CheckoutClient({
             <dd className="text-right tabular-nums">{money(cart.subtotalPaise)}</dd>
             <dt>{t("checkout.deliveryFee")}</dt>
             <dd className="text-right tabular-nums">{money(cart.deliveryFeePaise)}</dd>
-            <dt>{t("checkout.codFee")}</dt>
-            <dd className="text-right tabular-nums">{money(cart.codFeePaise)}</dd>
+            {online ? null : (
+              <>
+                <dt>{t("checkout.codFee")}</dt>
+                <dd className="text-right tabular-nums">{money(cart.codFeePaise)}</dd>
+              </>
+            )}
             <dt>{t("checkout.taxes")}</dt>
             {/* PLACEHOLDER [VERIFY - CA]: tax_mode is 'placeholder_no_gst'. Do NOT print
                 "inclusive of GST" until the CA confirms the tax treatment. */}
@@ -108,7 +131,9 @@ export function CheckoutClient({
               {money(cart.totalPaise)}
             </dd>
           </dl>
-          <p className="text-sm text-muted-foreground">{t("checkout.totalNote")}</p>
+          <p className="text-sm text-muted-foreground">
+            {online ? t("checkout.totalNoteOnline") : t("checkout.totalNote")}
+          </p>
         </Card>
       </aside>
 
@@ -159,10 +184,10 @@ export function CheckoutClient({
               <input
                 id="pay-cod"
                 type="radio"
-                name="payment"
+                name="payment-choice"
                 value="cod"
-                checked
-                onChange={() => undefined}
+                checked={!online}
+                onChange={() => setPayment("cod")}
                 className="mt-1 size-5 accent-primary"
               />
               <label htmlFor="pay-cod">
@@ -172,8 +197,31 @@ export function CheckoutClient({
                 </span>
               </label>
             </div>
+            {mockPayments ? (
+              <div className="mt-2 flex min-h-11 items-start gap-3">
+                <input
+                  id="pay-online"
+                  type="radio"
+                  name="payment-choice"
+                  value="prepaid"
+                  checked={online}
+                  onChange={() => setPayment("prepaid")}
+                  className="mt-1 size-5 accent-primary"
+                />
+                <label htmlFor="pay-online">
+                  <span className="block font-medium">{t("checkout.step3Online")}</span>
+                  <span className="block text-sm text-muted-foreground">
+                    {t("checkout.step3OnlineHint")}
+                  </span>
+                </label>
+              </div>
+            ) : null}
           </fieldset>
-          <p className="text-sm text-muted-foreground">{t("checkout.step3Soon")}</p>
+          {mockPayments ? (
+            <p className="text-sm font-medium">{t("checkout.step3TestNotice")}</p>
+          ) : (
+            <p className="text-sm text-muted-foreground">{t("checkout.step3Soon")}</p>
+          )}
         </section>
 
         <form action={submit} aria-labelledby="step-review" className="flex flex-col gap-3">
@@ -203,6 +251,11 @@ export function CheckoutClient({
             <span>{t("checkout.total")}</span>
             <span className="tabular-nums">{money(expected)}</span>
           </p>
+          {online ? (
+            <p className="text-sm">
+              {t("checkout.reviewPayOnline")} {t("checkout.step3TestNotice")}
+            </p>
+          ) : null}
 
           {/* Result of the last attempt: inline, stays on screen, focused when it is an error. */}
           {state.status === "error" ? (
@@ -243,10 +296,14 @@ export function CheckoutClient({
             aria-describedby={addressId ? undefined : "place-needs-address"}
           >
             {pending
-              ? t("checkout.placing")
+              ? online
+                ? t("checkout.placingAndPay")
+                : t("checkout.placing")
               : priceChanged
                 ? t("checkout.confirmPlace")
-                : t("checkout.place")}
+                : online
+                  ? t("checkout.placeAndPay")
+                  : t("checkout.place")}
           </Button>
           <Link
             href={localePath(locale, "/cart")}
