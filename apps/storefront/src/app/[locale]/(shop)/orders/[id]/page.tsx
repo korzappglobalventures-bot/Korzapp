@@ -8,7 +8,12 @@ import { Suspense } from "react";
 import { localePath } from "../../../../../features/catalog/paths";
 import { getMyOrder } from "../../../../../features/orders/api";
 import { mockPaymentsEnabled } from "../../../../../features/checkout/mock-payments";
+import { getMyAddresses } from "../../../../../features/checkout/addresses";
+import { stateName } from "../../../../../features/checkout/india-states";
 import { CancelOrder } from "../../../../../features/orders/cancel-order";
+import { ChangeAddress, type AddressChoice } from "../../../../../features/orders/change-address";
+import { OrderTimelineView } from "../../../../../features/orders/order-timeline";
+import { getOrderTimeline } from "../../../../../features/orders/tracking-api";
 import { ordersT, statusLabel } from "../../../../../features/orders/orders-t";
 import { PayNow } from "../../../../../features/orders/pay-now";
 import { RefundAutoRefresh } from "../../../../../features/orders/refund-auto-refresh";
@@ -20,6 +25,7 @@ type Search = Promise<{
   placed?: string | string[];
   paid?: string | string[];
   cancelled?: string | string[];
+  addressChanged?: string | string[];
   cancelError?: string | string[];
 }>;
 
@@ -70,12 +76,43 @@ async function OrderBody({ params, searchParams }: { params: Params; searchParam
   const justPlaced = first(search.placed) === "1";
   const justPaid = first(search.paid) === "1";
   const justCancelled = first(search.cancelled) === "1";
+  const justChangedAddress = first(search.addressChanged) === "1";
   const cancelError = CANCEL_ERRORS.find((c) => c === first(search.cancelError));
   const t = ordersT(locale);
   const money = (p: number) => formatPaise(p, locale);
 
-  const order = await withSignIn(locale, `/orders/${id}`, () => getMyOrder(id));
-  if (!order) notFound();
+  // two reads, one round trip each, in parallel: no per-shipment calls
+  const [order, timeline] = await withSignIn(locale, `/orders/${id}`, () =>
+    Promise.all([getMyOrder(id), getOrderTimeline(id)]),
+  );
+  if (!order || !timeline) notFound();
+  // Same-state saved addresses other than the current one, offered only when the server says a change is allowed.
+  const choices: AddressChoice[] = timeline.canChangeAddress
+    ? (await getMyAddresses())
+        .filter(
+          (a) =>
+            a.stateCode === timeline.placeOfSupplyState &&
+            a.addressId !== timeline.shipTo.addressId,
+        )
+        .map((a) => ({
+          addressId: a.addressId,
+          label: a.name,
+          detail: [
+            a.line1,
+            a.line2,
+            a.landmark,
+            `${a.city}, ${stateName(a.stateCode, locale)} ${a.pincode}`,
+          ]
+            .filter(Boolean)
+            .join(", "),
+        }))
+    : [];
+  const hasInvoice = order.invoices.length > 0;
+  // Prepaid orders are invoiced later (no time promised); a cancelled or failed order never will be.
+  const invoicePending =
+    !hasInvoice &&
+    order.paymentMethod === "prepaid" &&
+    (order.status === "pending_payment" || order.status === "confirmed");
   const refundsInProgress = order.refunds.some(
     (r) => r.status === "initiated" || r.status === "pending",
   );
@@ -93,6 +130,7 @@ async function OrderBody({ params, searchParams }: { params: Params; searchParam
           </p>
         </Alert>
       ) : null}
+      {justChangedAddress ? <Alert variant="success">{t("address.success")}</Alert> : null}
       {cancelError ? <Alert variant="error">{t(`cancel.errors.${cancelError}`)}</Alert> : null}
       {justPaid && order.status === "confirmed" ? (
         <Alert variant="success">{t("awaitingPayment.paidBanner")}</Alert>
@@ -139,6 +177,36 @@ async function OrderBody({ params, searchParams }: { params: Params; searchParam
           />
         </IntlProvider>
       ) : null}
+
+      <OrderTimelineView timeline={timeline} t={t} locale={locale} />
+
+      <section aria-labelledby="address-section-heading" className="flex flex-col gap-2">
+        <h2 id="address-section-heading" className="text-lg font-semibold">
+          {t("address.heading")}
+        </h2>
+        <Card className="flex flex-col gap-1 p-4">
+          <p className="font-medium">{timeline.shipTo.name}</p>
+          <p className="text-sm text-muted-foreground">
+            {[timeline.shipTo.line1, timeline.shipTo.line2, timeline.shipTo.landmark]
+              .filter(Boolean)
+              .join(", ")}
+          </p>
+          <p className="text-sm text-muted-foreground">
+            {timeline.shipTo.city}, {stateName(timeline.shipTo.stateCode, locale)}{" "}
+            {timeline.shipTo.pincode}
+          </p>
+          {timeline.addressChangedAt ? (
+            <p className="text-sm text-muted-foreground">
+              {t("address.changedNote", { date: formatDate(timeline.addressChangedAt, locale) })}
+            </p>
+          ) : null}
+        </Card>
+        {timeline.canChangeAddress ? (
+          <IntlProvider locale={locale} messages={getMessages(locale, ["orders"])}>
+            <ChangeAddress locale={locale} orderId={order.orderId} choices={choices} />
+          </IntlProvider>
+        ) : null}
+      </section>
 
       <section
         aria-labelledby={order.refunds.length > 0 ? "refunds-heading" : undefined}
@@ -236,19 +304,33 @@ async function OrderBody({ params, searchParams }: { params: Params; searchParam
         </section>
       ) : null}
 
-      {order.invoices.length > 0 ? (
+      {hasInvoice || invoicePending ? (
         <section aria-labelledby="inv-heading" className="flex flex-col gap-2">
           <h2 id="inv-heading" className="text-lg font-semibold">
             {t("detail.invoicesHeading")}
           </h2>
-          <ul className="flex flex-col gap-1 text-sm">
-            {order.invoices.map((v) => (
-              <li key={v.number}>
-                {t("detail.invoiceLine", { number: v.number })} ·{" "}
-                {t("detail.invoiceStatus", { status: statusLabel(t, "invoiceStatus", v.status) })}
-              </li>
-            ))}
-          </ul>
+          {hasInvoice ? (
+            <>
+              <ul className="flex flex-col gap-1 text-sm">
+                {order.invoices.map((v) => (
+                  <li key={v.number}>
+                    {t("detail.invoiceLine", { number: v.number })} ·{" "}
+                    {t("detail.invoiceStatus", {
+                      status: statusLabel(t, "invoiceStatus", v.status),
+                    })}
+                  </li>
+                ))}
+              </ul>
+              <Link
+                href={localePath(locale, `/orders/${order.orderId}/invoice`)}
+                className={buttonVariants({ variant: "outline", className: "self-start" })}
+              >
+                {t("invoice.view")}
+              </Link>
+            </>
+          ) : (
+            <p className="text-sm text-muted-foreground">{t("invoice.unavailable")}</p>
+          )}
         </section>
       ) : null}
 

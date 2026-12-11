@@ -10,7 +10,7 @@ Update the status column in the same change that builds an item.
 OTP sign-in (en, hi) · home with categories and a product grid · category pages · product page (gallery, variants,
 seller identity with GSTIN, stock badges, structured data) · cart with live price and stock re-checks · checkout
 (address book, COD, test-mode online payment) · orders list and detail (cancel before the seller accepts, "Pay now",
-refund status).
+refund status, order timeline, address change, invoice view).
 
 ## 2. Left in the PRD §4.1 Launch list
 
@@ -18,7 +18,7 @@ refund status).
 |---|---|---|---|
 | Search | Phase 1 done (0048-0052; query-log rate limit C-51, load numbers C-50 and C-52): header box with autocomplete, `/search` with filters (category, price, country of origin, in stock), sort, keyset paging, "How we rank" placeholder. **Left:** brand and rating filters (no data), pincode serviceability, "Did you mean", vector search, real ranking text | Phase 2 items blocked on data | partly built |
 | Guest cart | Cart needs a login; PRD says browsing is open and buying needs OTP, so a guest cart merged on sign-in (`merge_guest_cart` in DBSCHEMA §10) | Built (0054, 0058, C-54, C-55, C-59): add to cart signed out, cart page, sign in to checkout, merge notice. Left: Turnstile on guest cart creation (no keys), per-IP limit at the edge | done |
-| Order tracking | No timeline from the recorded shipment events; no invoice download (seller named as prominently as Korza); no "change address once before dispatch" | Timeline yes; invoice needs a PDF renderer | open |
+| Order tracking | Built (0059, C-60): timeline from recorded shipment events, one address change before dispatch (same state only), printable invoice at `/orders/{id}/invoice`. Still missing: events for packed / shipped / out for delivery / delivered (no writer, see §8), live partner tracking link, ETA and masked call, pickup code | Seller module for the missing events | partly built |
 | Account and privacy centre | Only a stub: profile, address book page, "log out everywhere", marketing-consent toggles, data export, erasure, account deletion (DPDP) | Mostly yes | open |
 | Legal pages and footer | No footer links: Terms, Privacy, Return and refund policy, Shipping, grievance officer page (48 h acknowledgement, DESIGN 6.2) | Structure and form yes; legal text from client/lawyer | open |
 | Help and support | No help centre, no ticket on an order | Yes (ticket tables not built) | open |
@@ -90,3 +90,11 @@ Remove or review these before the first production deploy. None of them belongs 
 | Load-test method | Needs a committed seed on a database nobody else is using; use production-size compute and a quiet instance. The scratch scripts live in `apps/worker` (`_`-prefixed, not committed). |
 | `search.live_rows` approved-seller check (C-49) | Widen with the other readers when the seller `live` status gets an edge. |
 | Production compute size | Re-measure the capacity ladder (C-52); the dev figures do not carry over. |
+
+## 8. Order tracking: open items
+
+- **No writer for packed / shipped / out for delivery / delivered.** The timeline shows these four steps as "Not yet" with no date because nothing records them. The seller module needs RPCs that call `oms.transition` and write `oms.shipment_event` (the shipment machine rows beyond `confirmed -> seller_accepted` are `[TBD]`). That module belongs to the seller-app owner; the storefront needs no change once the events exist (the step mapping is in `api.get_my_order_timeline`, migration 0059).
+- **`[TBD]` made-to-order states.** The address change is allowed only while a shipment is `confirmed` or `seller_accepted` (`oms.address_change_states()`). Whether `in_production` and `ready` should also allow it is not decided; adding them is a one-line change in that function.
+- **`[VERIFY - CA]` address change across states.** Refused today (`state_change_not_allowed`, "contact support"); a different state changes place of supply and GST. Also: how an address change should reach an invoice already issued (today the invoice keeps the address at issue time).
+- **Address book management page.** There is none: the order page offers only saved addresses in the same state, and a customer adds one during checkout. A page under Account (add, edit, delete, default) would remove that detour.
+- **Prepaid invoices.** A prepaid order gets no invoice until prepaid invoicing is built; the order page says "Invoice will be available once your order is dispatched" without a time. The invoice text, numbering format and doc-type labels stay `[VERIFY - lawyer/CA]`.

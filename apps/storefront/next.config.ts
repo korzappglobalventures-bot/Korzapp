@@ -24,6 +24,7 @@ const nextConfig: NextConfig = {
         { source: "/checkout", destination: "/en/checkout" },
         { source: "/orders", destination: "/en/orders" },
         { source: "/orders/:id", destination: "/en/orders/:id" },
+        { source: "/orders/:id/invoice", destination: "/en/orders/:id/invoice" },
         { source: "/pay/:orderId", destination: "/en/pay/:orderId" },
       ],
       afterFiles: [],
