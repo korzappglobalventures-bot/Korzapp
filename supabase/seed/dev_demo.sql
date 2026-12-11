@@ -192,9 +192,9 @@ on conflict do nothing;
 --   9999900001 -> Rangoli Home Studio (COD enabled)      9999900002 -> Annapurna Pantry (COD disabled)
 -- A number is linked only if its auth user already exists: sign in once at the storefront/seller login (OTP 123456),
 -- then re-run this seed. Idempotent.
-insert into identity.staff_membership (id, user_id, org_scope, seller_id, role_id, status, invited_by, mfa_enrolled)
+insert into identity.staff_membership (id, user_id, org_scope, seller_id, role_id, status, invited_by)
 select gen_random_uuid(), u.id, 'seller', pg_temp.demo_id(1, t.seller_n),
-       '00000000-0000-7000-9000-000000000002'::uuid, 'active', '00000000-0000-7000-8000-000000000001'::uuid, false
+       '00000000-0000-7000-9000-000000000002'::uuid, 'active', '00000000-0000-7000-8000-000000000001'::uuid
   from (values ('919999900001', 1), ('919999900002', 2)) as t(phone, seller_n)
   join auth.users u on u.phone = t.phone
  where not exists (
@@ -218,9 +218,9 @@ update auth.users u
    and u.email is null
    and not exists (select 1 from auth.users o where o.email = 'admin-test@korza.dev');
 
-insert into identity.staff_membership (id, user_id, org_scope, seller_id, role_id, status, invited_by, mfa_enrolled)
+insert into identity.staff_membership (id, user_id, org_scope, seller_id, role_id, status, invited_by)
 select gen_random_uuid(), u.id, 'platform', null,
-       '00000000-0000-7000-9000-000000000006'::uuid, 'active', '00000000-0000-7000-8000-000000000001'::uuid, false
+       '00000000-0000-7000-9000-000000000006'::uuid, 'active', '00000000-0000-7000-8000-000000000001'::uuid
   from auth.users u
  where u.phone = '919999900003'
    and not exists (

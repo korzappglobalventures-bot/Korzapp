@@ -103,7 +103,7 @@ insert into identity.user_role (user_id, role_id, granted_by) values
 --    B1: CB, S2 only (1 x Clay pot = 20000)
 -- ============================================================================
 set local role authenticated;
-select set_config('request.jwt.claims', '{"sub":"c1360000-0000-7000-8000-000000000001","role":"authenticated"}', true);
+select set_config('request.jwt.claims', '{"sub":"c1360000-0000-7000-8000-000000000001","role":"authenticated","aal":"aal2"}', true);
 insert into res select 'a1', api.place_order('ord-k-a1', 'cod', 'ad360000-0000-7000-8000-000000000001');
 reset role;
 insert into cart.cart (id, user_id, pincode) values ('ca360000-0000-7000-8000-000000000002', 'c1360000-0000-7000-8000-000000000001', '302001');
@@ -111,9 +111,9 @@ insert into cart.cart_item (id, cart_id, sku_id, seller_id, qty, customisation, 
   ('cb360000-0000-7000-8000-000000000003', 'ca360000-0000-7000-8000-000000000002', 'a1360000-0000-7000-8000-000000000001', '51360000-0000-7000-8000-000000000001', 1, '{}', 50000),
   ('cb360000-0000-7000-8000-000000000004', 'ca360000-0000-7000-8000-000000000002', 'a1360000-0000-7000-8000-000000000003', '51360000-0000-7000-8000-000000000002', 1, '{}', 20000);
 set local role authenticated;
-select set_config('request.jwt.claims', '{"sub":"c1360000-0000-7000-8000-000000000001","role":"authenticated"}', true);
+select set_config('request.jwt.claims', '{"sub":"c1360000-0000-7000-8000-000000000001","role":"authenticated","aal":"aal2"}', true);
 insert into res select 'a2', api.place_order('ord-k-a2', 'cod', 'ad360000-0000-7000-8000-000000000001');
-select set_config('request.jwt.claims', '{"sub":"c1360000-0000-7000-8000-000000000002","role":"authenticated"}', true);
+select set_config('request.jwt.claims', '{"sub":"c1360000-0000-7000-8000-000000000002","role":"authenticated","aal":"aal2"}', true);
 insert into res select 'b1', api.place_order('ord-k-b1', 'cod', 'ad360000-0000-7000-8000-000000000002');
 reset role;
 
@@ -151,7 +151,7 @@ select throws_ok($$select api.my_orders()$$, 'P0001', 'not_authenticated', 'D. m
 select throws_ok($$select api.get_my_order('00000000-0000-7000-8000-000000000001')$$, 'P0001', 'not_authenticated', 'D. get_my_order without a subject: not_authenticated');
 select throws_ok($$select api.seller_orders()$$, 'P0001', 'not_authenticated', 'D. seller_orders without a subject: not_authenticated');
 select throws_ok($$select api.admin_orders()$$, 'P0001', 'not_authenticated', 'D. admin_orders without a subject: not_authenticated');
-select set_config('request.jwt.claims', '{"sub":"c1360000-0000-7000-8000-000000000001","role":"authenticated"}', true);
+select set_config('request.jwt.claims', '{"sub":"c1360000-0000-7000-8000-000000000001","role":"authenticated","aal":"aal2"}', true);
 select throws_ok($$select api.my_orders(0)$$, 'P0001', 'invalid_input', 'D. my_orders limit 0 is invalid_input');
 select throws_ok($$select api.my_orders(-5)$$, 'P0001', 'invalid_input', 'D. my_orders negative limit is invalid_input');
 select throws_ok($$select api.my_orders(null)$$, 'P0001', 'invalid_input', 'D. my_orders null limit is invalid_input');
@@ -167,15 +167,15 @@ reset role;
 -- E. api.my_orders
 -- ============================================================================
 set local role authenticated;
-select set_config('request.jwt.claims', '{"sub":"c1360000-0000-7000-8000-000000000001","role":"authenticated"}', true);
+select set_config('request.jwt.claims', '{"sub":"c1360000-0000-7000-8000-000000000001","role":"authenticated","aal":"aal2"}', true);
 insert into res select 'my_a', api.my_orders();
 insert into res select 'my_a_p1', api.my_orders(1, 0);
 insert into res select 'my_a_p2', api.my_orders(1, 1);
 insert into res select 'my_a_p3', api.my_orders(1, 2);
 insert into res select 'my_a_big', api.my_orders(500, 0);
-select set_config('request.jwt.claims', '{"sub":"c1360000-0000-7000-8000-000000000002","role":"authenticated"}', true);
+select set_config('request.jwt.claims', '{"sub":"c1360000-0000-7000-8000-000000000002","role":"authenticated","aal":"aal2"}', true);
 insert into res select 'my_b', api.my_orders();
-select set_config('request.jwt.claims', '{"sub":"c1360000-0000-7000-8000-0000000000e5","role":"authenticated"}', true);
+select set_config('request.jwt.claims', '{"sub":"c1360000-0000-7000-8000-0000000000e5","role":"authenticated","aal":"aal2"}', true);
 insert into res select 'my_none', api.my_orders();
 reset role;
 
@@ -211,14 +211,14 @@ select is((select jsonb_typeof(r -> 'total') || '/' || jsonb_typeof(r -> 'items'
 -- F. api.get_my_order
 -- ============================================================================
 set local role authenticated;
-select set_config('request.jwt.claims', '{"sub":"c1360000-0000-7000-8000-000000000001","role":"authenticated"}', true);
+select set_config('request.jwt.claims', '{"sub":"c1360000-0000-7000-8000-000000000001","role":"authenticated","aal":"aal2"}', true);
 insert into res select 'go_a1', api.get_my_order((select id from ord where tag = 'a1'));
 insert into res select 'go_a2', api.get_my_order((select id from ord where tag = 'a2'));
 select throws_ok(format($$select api.get_my_order(%L)$$, (select id from ord where tag = 'b1')), 'P0001', 'not_found', 'F. CA cannot read CB''s order: not_found');
 select throws_ok($$select api.get_my_order('99360000-0000-7000-8000-000000000001')$$, 'P0001', 'not_found', 'F. an unknown order id: not_found');
-select set_config('request.jwt.claims', '{"sub":"c1360000-0000-7000-8000-000000000002","role":"authenticated"}', true);
+select set_config('request.jwt.claims', '{"sub":"c1360000-0000-7000-8000-000000000002","role":"authenticated","aal":"aal2"}', true);
 select throws_ok(format($$select api.get_my_order(%L)$$, (select id from ord where tag = 'a1')), 'P0001', 'not_found', 'F. CB cannot read CA''s order: not_found');
-select set_config('request.jwt.claims', '{"sub":"c1360000-0000-7000-8000-0000000000e1","role":"authenticated"}', true);
+select set_config('request.jwt.claims', '{"sub":"c1360000-0000-7000-8000-0000000000e1","role":"authenticated","aal":"aal2"}', true);
 select throws_ok(format($$select api.get_my_order(%L)$$, (select id from ord where tag = 'a1')), 'P0001', 'not_found', 'F. seller staff cannot read a customer order via the customer RPC');
 reset role;
 
@@ -258,7 +258,7 @@ insert into tax.invoice (id, issuer_id, issuer_type, seller_id, doc_type, fy, nu
   ('1d360000-0000-7000-8000-000000000002', 'PLATFORM-GSTIN', 'platform', '51360000-0000-7000-8000-000000000001', 'FEE', '2026-27', 'PGT-FEE-1',
    (select id from ord where tag = 'a1'), null, '08', 100, 100);
 set local role authenticated;
-select set_config('request.jwt.claims', '{"sub":"c1360000-0000-7000-8000-000000000001","role":"authenticated"}', true);
+select set_config('request.jwt.claims', '{"sub":"c1360000-0000-7000-8000-000000000001","role":"authenticated","aal":"aal2"}', true);
 insert into res select 'go_a1_inv', api.get_my_order((select id from ord where tag = 'a1'));
 reset role;
 select is((select r -> 'invoices' from res where tag = 'go_a1_inv'), '[{"number": "PGT-INV-1", "status": "issued"}]'::jsonb,
@@ -268,7 +268,7 @@ select is((select r -> 'invoices' from res where tag = 'go_a1_inv'), '[{"number"
 -- G. api.seller_orders
 -- ============================================================================
 set local role authenticated;
-select set_config('request.jwt.claims', '{"sub":"c1360000-0000-7000-8000-0000000000e1","role":"authenticated"}', true);
+select set_config('request.jwt.claims', '{"sub":"c1360000-0000-7000-8000-0000000000e1","role":"authenticated","aal":"aal2"}', true);
 insert into res select 'so_s1', api.seller_orders();
 insert into res select 'so_s1_p1', api.seller_orders(1, 0);
 insert into res select 'so_s1_p2', api.seller_orders(1, 1);
@@ -276,11 +276,11 @@ insert into res select 'so_s1_conf', api.seller_orders(20, 0, 'confirmed');
 insert into res select 'so_s1_pend', api.seller_orders(20, 0, 'pending_payment');
 insert into res select 'so_s1_none', api.seller_orders(20, 0, 'delivered');
 insert into res select 'so_s1_big', api.seller_orders(999);
-select set_config('request.jwt.claims', '{"sub":"c1360000-0000-7000-8000-0000000000e2","role":"authenticated"}', true);
+select set_config('request.jwt.claims', '{"sub":"c1360000-0000-7000-8000-0000000000e2","role":"authenticated","aal":"aal2"}', true);
 insert into res select 'so_s2', api.seller_orders();
-select set_config('request.jwt.claims', '{"sub":"c1360000-0000-7000-8000-0000000000e5","role":"authenticated"}', true);
+select set_config('request.jwt.claims', '{"sub":"c1360000-0000-7000-8000-0000000000e5","role":"authenticated","aal":"aal2"}', true);
 insert into res select 'so_nomem', api.seller_orders();
-select set_config('request.jwt.claims', '{"sub":"c1360000-0000-7000-8000-000000000001","role":"authenticated"}', true);
+select set_config('request.jwt.claims', '{"sub":"c1360000-0000-7000-8000-000000000001","role":"authenticated","aal":"aal2"}', true);
 insert into res select 'so_cust', api.seller_orders();
 reset role;
 
@@ -324,19 +324,19 @@ select is((select count(*)::int from res where tag in ('so_s1', 'so_s2', 'so_s1_
 -- H. api.get_seller_order
 -- ============================================================================
 set local role authenticated;
-select set_config('request.jwt.claims', '{"sub":"c1360000-0000-7000-8000-0000000000e1","role":"authenticated"}', true);
+select set_config('request.jwt.claims', '{"sub":"c1360000-0000-7000-8000-0000000000e1","role":"authenticated","aal":"aal2"}', true);
 insert into res select 'gs_a2_s1', api.get_seller_order((select id from ship where tag = 'a2_s1'));
 insert into res select 'gs_a1_s1', api.get_seller_order((select id from ship where tag = 'a1_s1'));
 select throws_ok(format($$select api.get_seller_order(%L)$$, (select id from ship where tag = 'a2_s2')), 'P0001', 'not_found',
                  'H. S1 staff cannot read S2''s shipment of the same order: not_found');
 select throws_ok(format($$select api.get_seller_order(%L)$$, (select id from ship where tag = 'b1_s2')), 'P0001', 'not_found', 'H. S1 staff cannot read another order''s S2 shipment');
 select throws_ok($$select api.get_seller_order('99360000-0000-7000-8000-000000000002')$$, 'P0001', 'not_found', 'H. an unknown shipment: not_found');
-select set_config('request.jwt.claims', '{"sub":"c1360000-0000-7000-8000-0000000000e2","role":"authenticated"}', true);
+select set_config('request.jwt.claims', '{"sub":"c1360000-0000-7000-8000-0000000000e2","role":"authenticated","aal":"aal2"}', true);
 insert into res select 'gs_a2_s2', api.get_seller_order((select id from ship where tag = 'a2_s2'));
 select throws_ok(format($$select api.get_seller_order(%L)$$, (select id from ship where tag = 'a2_s1')), 'P0001', 'not_found', 'H. S2 staff cannot read S1''s shipment');
-select set_config('request.jwt.claims', '{"sub":"c1360000-0000-7000-8000-0000000000e5","role":"authenticated"}', true);
+select set_config('request.jwt.claims', '{"sub":"c1360000-0000-7000-8000-0000000000e5","role":"authenticated","aal":"aal2"}', true);
 select throws_ok(format($$select api.get_seller_order(%L)$$, (select id from ship where tag = 'a1_s1')), 'P0001', 'not_found', 'H. a user with no membership gets not_found');
-select set_config('request.jwt.claims', '{"sub":"c1360000-0000-7000-8000-000000000001","role":"authenticated"}', true);
+select set_config('request.jwt.claims', '{"sub":"c1360000-0000-7000-8000-000000000001","role":"authenticated","aal":"aal2"}', true);
 select throws_ok(format($$select api.get_seller_order(%L)$$, (select id from ship where tag = 'a1_s1')), 'P0001', 'not_found', 'H. the customer who placed the order gets not_found on the seller RPC');
 reset role;
 
@@ -362,7 +362,7 @@ select is((select count(*)::int from res where tag in ('gs_a2_s1', 'gs_a1_s1', '
 -- I. api.admin_orders
 -- ============================================================================
 set local role authenticated;
-select set_config('request.jwt.claims', '{"sub":"c1360000-0000-7000-8000-0000000000e3","role":"authenticated"}', true);
+select set_config('request.jwt.claims', '{"sub":"c1360000-0000-7000-8000-0000000000e3","role":"authenticated","aal":"aal2"}', true);
 insert into res select 'ad_all', api.admin_orders(50, 0);
 insert into res select 'ad_conf', api.admin_orders(50, 0, 'confirmed');
 insert into res select 'ad_p1', api.admin_orders(1, 0);
@@ -371,13 +371,13 @@ insert into res select 'ad_big', api.admin_orders(1000);
 select throws_ok($$select api.admin_orders(0)$$, 'P0001', 'invalid_input', 'I. admin_orders limit 0 is invalid_input');
 select throws_ok($$select api.admin_orders(10, -1)$$, 'P0001', 'invalid_input', 'I. admin_orders negative offset is invalid_input');
 select throws_ok($$select api.admin_orders(10, 0, '')$$, 'P0001', 'invalid_input', 'I. admin_orders empty status is invalid_input');
-select set_config('request.jwt.claims', '{"sub":"c1360000-0000-7000-8000-0000000000e4","role":"authenticated"}', true);
+select set_config('request.jwt.claims', '{"sub":"c1360000-0000-7000-8000-0000000000e4","role":"authenticated","aal":"aal2"}', true);
 select throws_ok($$select api.admin_orders()$$, 'P0001', 'forbidden', 'I. platform staff without orders.view: forbidden');
-select set_config('request.jwt.claims', '{"sub":"c1360000-0000-7000-8000-0000000000e1","role":"authenticated"}', true);
+select set_config('request.jwt.claims', '{"sub":"c1360000-0000-7000-8000-0000000000e1","role":"authenticated","aal":"aal2"}', true);
 select throws_ok($$select api.admin_orders()$$, 'P0001', 'forbidden', 'I. seller staff: forbidden');
-select set_config('request.jwt.claims', '{"sub":"c1360000-0000-7000-8000-000000000001","role":"authenticated"}', true);
+select set_config('request.jwt.claims', '{"sub":"c1360000-0000-7000-8000-000000000001","role":"authenticated","aal":"aal2"}', true);
 select throws_ok($$select api.admin_orders()$$, 'P0001', 'forbidden', 'I. a customer: forbidden');
-select set_config('request.jwt.claims', '{"sub":"c1360000-0000-7000-8000-0000000000e5","role":"authenticated"}', true);
+select set_config('request.jwt.claims', '{"sub":"c1360000-0000-7000-8000-0000000000e5","role":"authenticated","aal":"aal2"}', true);
 select throws_ok($$select api.admin_orders()$$, 'P0001', 'forbidden', 'I. a user with no roles: forbidden');
 reset role;
 

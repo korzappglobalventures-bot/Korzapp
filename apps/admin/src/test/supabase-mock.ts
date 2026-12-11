@@ -72,12 +72,12 @@ export function resetSupabaseMock(): void {
 }
 
 /**
- * What `api.has_permission(p_key)` answers: the permission keys the user holds, or "error" for a
+ * What `api.holds_permission(p_key)` answers (the role gate; has_permission needs AAL2): the permission keys the user holds, or "error" for a
  * failed call.
  */
 export function setPermissions(held: string[] | "error"): void {
   supabaseMock.rpc.mockImplementation(async (name, args) =>
-    name === "has_permission" && held !== "error"
+    name === "holds_permission" && held !== "error"
       ? { data: held.includes((args as { p_key: string }).p_key), error: null }
       : { data: null, error: { message: "rpc failed" } },
   );

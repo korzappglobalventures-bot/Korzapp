@@ -21,7 +21,7 @@ describe("admin getAccess", () => {
     setPermissions(["audit.view"]);
     expect(await getAccess("user-1")).toBe("allowed");
     expect(supabaseMock.schema).toHaveBeenCalledWith("api");
-    expect(supabaseMock.rpc).toHaveBeenCalledWith("has_permission", expect.any(Object));
+    expect(supabaseMock.rpc).toHaveBeenCalledWith("holds_permission", expect.any(Object));
   });
 
   it("checks every entry permission before denying", async () => {
