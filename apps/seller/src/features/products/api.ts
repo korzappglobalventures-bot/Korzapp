@@ -1,4 +1,5 @@
 import { supabase } from "../../lib/supabase";
+import { productImagePath } from "./product-image";
 import { PRODUCTS_PAGE_SIZE, type ProductStatus } from "./filters";
 import { categoriesSchema, productDetailSchema, type ProductDetail } from "./detail-schema";
 import { productsPageSchema, type ProductsCursor, type ProductsPage } from "./schema";
@@ -21,6 +22,33 @@ export async function fetchSellerProducts(
   if (error) throw new ProductsApiError(error.message);
   return productsPageSchema.parse(data);
 }
+
+/** Uploads a compressed photo to the public product-media bucket, then records it (migration 0059). */
+export async function addProductImage(a: {
+  productId: string;
+  sellerId: string;
+  blob: Blob;
+  alt: string | null;
+  idempotencyKey: string;
+}): Promise<ProductDetail> {
+  const path = productImagePath(a.sellerId, crypto.randomUUID());
+  const { error: upError } = await supabase.storage
+    .from("product-media")
+    .upload(path, a.blob, { contentType: "image/webp", upsert: false });
+  if (upError) throw new ProductsApiError("network");
+  return callProduct("seller_add_product_image", {
+    p_product_id: a.productId,
+    p_storage_path: path,
+    p_alt_text: a.alt,
+    p_idempotency_key: a.idempotencyKey,
+  });
+}
+
+export const removeProductImage = (a: { mediaId: string; idempotencyKey: string }) =>
+  callProduct("seller_remove_product_image", {
+    p_media_id: a.mediaId,
+    p_idempotency_key: a.idempotencyKey,
+  });
 
 // ---------- listing tools (migration 0057): every write answers with the whole product ----------
 async function callProduct(name: string, args: Record<string, unknown>): Promise<ProductDetail> {

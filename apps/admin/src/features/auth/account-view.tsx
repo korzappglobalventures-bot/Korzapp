@@ -8,6 +8,7 @@ export function AccountView() {
   const t = useTranslations("account");
   const to = useTranslations("orders");
   const k = useTranslations("onboarding");
+  const m = useTranslations("moderation");
   const { session } = useSession();
   const maskedPhone = maskIndianMobile(session?.user.phone ?? "");
 
@@ -20,6 +21,9 @@ export function AccountView() {
       </Link>
       <Link to="/kyc" className={buttonVariants({ variant: "outline" })}>
         {k("kyc.title")}
+      </Link>
+      <Link to="/moderation" className={buttonVariants({ variant: "outline" })}>
+        {m("title")}
       </Link>
     </main>
   );

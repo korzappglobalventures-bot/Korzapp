@@ -49,7 +49,7 @@ select set_config('t.p', api.seller_create_product('5e580000-0000-7000-8000-0000
 select ok(current_setting('t.p') ~ '^[0-9a-f-]{36}$', 'product created');
 select is(api.seller_get_product(current_setting('t.p')::uuid) ->> 'status', 'draft', 'starts as draft');
 select is((api.seller_get_product(current_setting('t.p')::uuid) ->> 'version')::int, 1, 'version 1');
-select is(api.seller_get_product(current_setting('t.p')::uuid) -> 'missing', '["sku"]'::jsonb, 'a draft with no SKU cannot be submitted');
+select is(api.seller_get_product(current_setting('t.p')::uuid) -> 'missing', '["sku", "image"]'::jsonb, 'a draft with no SKU or photo cannot be submitted');
 select is(api.seller_create_product('5e580000-0000-7000-8000-000000000001', 'Blue Pot', 'ca580000-0000-7000-8000-000000000001',
   'Hand made', '6912', true, 'IN', '{"material":"clay"}', 'w-c-1') ->> 'replayed', 'true', 'same key replays');
 select throws_ok($$select api.seller_create_product('5e580000-0000-7000-8000-000000000001', 'Other', 'ca580000-0000-7000-8000-000000000001', null, '6912', false, 'IN', '{}', 'w-c-1')$$, 'P0001', 'idempotency_conflict', 'same key, different body');
@@ -75,7 +75,7 @@ select throws_ok(format($$select api.seller_update_product(%L, 2, '{"hsn_code":"
 select set_config('t.k1', (api.seller_save_sku(current_setting('t.p')::uuid, null, null,
   '{"seller_sku":"POT-1","stock_type":"ready","mrp_paise":100000,"weight_g":900,"dims_mm":[100,100,150],"handling_flags":["fragile"]}', 'w-k-1') -> 'skus' -> 0 ->> 'sku_id'), true);
 select ok(current_setting('t.k1') ~ '^[0-9a-f-]{36}$', 'SKU created');
-select is(api.seller_get_product(current_setting('t.p')::uuid) -> 'missing', '["price:POT-1"]'::jsonb, 'an unpriced active SKU blocks submit');
+select is(api.seller_get_product(current_setting('t.p')::uuid) -> 'missing', '["price:POT-1", "image"]'::jsonb, 'an unpriced active SKU blocks submit');
 select throws_ok(format($$select api.seller_save_sku(%L, null, null, '{"seller_sku":"POT-1","stock_type":"ready","mrp_paise":5}', 'w-k-2')$$, current_setting('t.p')), 'P0001', 'duplicate_sku', 'duplicate seller_sku');
 select throws_ok(format($$select api.seller_save_sku(%L, null, null, '{"seller_sku":"POT-2","stock_type":"made_to_order","lead_time_days":30,"mrp_paise":5}', 'w-k-3')$$, current_setting('t.p')), 'P0001', 'invalid_input', 'lead time over the 21-day cap');
 select throws_ok(format($$select api.seller_save_sku(%L, null, null, '{"seller_sku":"POT-2","stock_type":"made_to_order","mrp_paise":5}', 'w-k-4')$$, current_setting('t.p')), 'P0001', 'invalid_input', 'made to order needs a lead time');
@@ -87,7 +87,7 @@ select throws_ok(format($$select api.seller_save_sku(%L, %L, 1, '{"weight_g":1}'
 select throws_ok(format($$select api.seller_save_sku(%L, %L, 2, '{"mrp_paise":1}', 'w-k-9')$$, current_setting('t.p'), current_setting('t.k1')), 'P0001', 'invalid_input', 'MRP changes go through set_price');
 
 select is(api.seller_set_price(current_setting('t.k1')::uuid, 49900, 100000, 'w-pr-1') -> 'skus' -> 0 ->> 'selling_paise', '49900', 'price set');
-select is(api.seller_get_product(current_setting('t.p')::uuid) -> 'missing', '[]'::jsonb, 'nothing blocks submit now');
+select is(api.seller_get_product(current_setting('t.p')::uuid) -> 'missing', '["image"]'::jsonb, 'only the photo blocks submit now');
 select is(api.seller_set_price(current_setting('t.k1')::uuid, 45000, 100000, 'w-pr-2') -> 'skus' -> 0 ->> 'selling_paise', '45000', 'price changed');
 select throws_ok(format($$select api.seller_set_price(%L, 120000, 100000, 'w-pr-3')$$, current_setting('t.k1')), 'P0001', 'invalid_input', 'selling price above MRP');
 select throws_ok(format($$select api.seller_set_price(%L, 0, 100000, 'w-pr-4')$$, current_setting('t.k1')), 'P0001', 'invalid_input', 'zero price');
@@ -119,6 +119,12 @@ select set_config('request.jwt.claims', '{"sub":"0a580000-0000-7000-8000-0000000
 -- ============================================================================
 -- C. submit, moderator review, status changes (product versions: 2 after the title edit)
 -- ============================================================================
+reset role;
+insert into storage.objects (bucket_id, name) values
+  ('product-media', 'sellers/5e580000-0000-7000-8000-000000000001/products/b5800000-0000-7000-8000-0000000000f1.webp');
+set local role authenticated;
+select set_config('request.jwt.claims', '{"sub":"0a580000-0000-7000-8000-000000000001","role":"authenticated"}', true);
+select is(api.seller_add_product_image(current_setting('t.p')::uuid, 'sellers/5e580000-0000-7000-8000-000000000001/products/b5800000-0000-7000-8000-0000000000f1.webp', 'Blue pot', 'w-i-1') -> 'missing', '[]'::jsonb, 'a photo clears the last blocker');
 select throws_ok(format($$select api.seller_submit_product(%L, 1, 'w-sb-0')$$, current_setting('t.p')), 'P0001', 'stale_version', 'stale version');
 select is(api.seller_submit_product(current_setting('t.p')::uuid, 2, 'w-sb-1') ->> 'status', 'in_review', 'draft -> in_review');
 select is(api.seller_get_product(current_setting('t.p')::uuid) ->> 'listing_status', 'in_review', 'a listing row exists');
@@ -160,7 +166,7 @@ select throws_ok(format($$select api.seller_get_product(%L)$$, current_setting('
 -- gated categories cannot be self-published
 select set_config('request.jwt.claims', '{"sub":"0a580000-0000-7000-8000-000000000001","role":"authenticated"}', true);
 select set_config('t.g', api.seller_create_product('5e580000-0000-7000-8000-000000000001', 'Gated Thing', 'ca580000-0000-7000-8000-000000000002', null, '6912', false, 'IN', '{}', 'w-g-1') ->> 'product_id', true);
-select is(api.seller_get_product(current_setting('t.g')::uuid) -> 'missing', '["sku", "category_licence"]'::jsonb, 'a gated category blocks submit');
+select is(api.seller_get_product(current_setting('t.g')::uuid) -> 'missing', '["sku", "image", "category_licence"]'::jsonb, 'a gated category blocks submit');
 
 select * from finish();
 rollback;

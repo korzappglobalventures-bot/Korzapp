@@ -112,7 +112,8 @@
     "missing": {
       "sku": "Add at least one variant",
       "price": "Set a price for {sku}",
-      "category_licence": "This category needs a licence check, so it cannot be listed yet"
+      "category_licence": "This category needs a licence check, so it cannot be listed yet",
+      "image": "Add at least one photo"
     },
     "done": "Done."
   },
@@ -128,5 +129,34 @@
     "noWarehouse": "Add a pickup address in your store settings first.",
     "notActive": "Your store is not approved yet, so you cannot list products.",
     "unknown": "Something went wrong. Try again."
+  },
+  "images": {
+    "title": "Photos",
+    "empty": "No photos yet. Add at least one clear photo.",
+    "main": "Main photo",
+    "remove": "Remove",
+    "file": "Photo",
+    "hint": "A photo from your phone is fine. We shrink it before sending.",
+    "alt": "What the photo shows (optional)",
+    "upload": "Add photo",
+    "uploading": "Uploading…",
+    "full": "You have added the maximum of 8 photos.",
+    "errors": {
+      "network": "Could not reach the server. Try again.",
+      "notFound": "We could not find this product.",
+      "notEditable": "Photos cannot be changed in this status.",
+      "stale": "This product changed. We reloaded it; try again.",
+      "invalid": "That photo could not be saved.",
+      "duplicateSku": "Something went wrong. Try again.",
+      "incomplete": "Something went wrong. Try again.",
+      "invalidState": "That is not possible in the current status.",
+      "noWarehouse": "Something went wrong. Try again.",
+      "notActive": "Your store is not approved yet.",
+      "tooManyImages": "You have added the maximum of 8 photos.",
+      "imageType": "Choose a photo (JPG, PNG or WebP).",
+      "imageTooLarge": "This photo could not be made small enough. Try another one.",
+      "fileMissing": "Choose a photo first.",
+      "unknown": "Something went wrong. Try again."
+    }
   }
 }

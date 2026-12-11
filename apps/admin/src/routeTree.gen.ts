@@ -17,6 +17,8 @@ import { Route as MfaEnrollRouteImport } from './routes/mfa.enroll'
 import { Route as MfaVerifyRouteImport } from './routes/mfa.verify'
 import { Route as AuthedKycIndexRouteImport } from './routes/_authed/kyc.index'
 import { Route as AuthedKycSellerIdRouteImport } from './routes/_authed/kyc.$sellerId'
+import { Route as AuthedModerationIndexRouteImport } from './routes/_authed/moderation.index'
+import { Route as AuthedModerationProductIdRouteImport } from './routes/_authed/moderation.$productId'
 
 const AuthedRoute = AuthedRouteImport.update({
   id: '/_authed',
@@ -57,6 +59,17 @@ const AuthedKycSellerIdRoute = AuthedKycSellerIdRouteImport.update({
   path: '/kyc/$sellerId',
   getParentRoute: () => AuthedRoute,
 } as any)
+const AuthedModerationIndexRoute = AuthedModerationIndexRouteImport.update({
+  id: '/moderation/',
+  path: '/moderation/',
+  getParentRoute: () => AuthedRoute,
+} as any)
+const AuthedModerationProductIdRoute =
+  AuthedModerationProductIdRouteImport.update({
+    id: '/moderation/$productId',
+    path: '/moderation/$productId',
+    getParentRoute: () => AuthedRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof AuthedIndexRoute
@@ -65,7 +78,9 @@ export interface FileRoutesByFullPath {
   '/mfa/enroll': typeof MfaEnrollRoute
   '/mfa/verify': typeof MfaVerifyRoute
   '/kyc/$sellerId': typeof AuthedKycSellerIdRoute
+  '/moderation/$productId': typeof AuthedModerationProductIdRoute
   '/kyc/': typeof AuthedKycIndexRoute
+  '/moderation/': typeof AuthedModerationIndexRoute
 }
 export interface FileRoutesByTo {
   '/login': typeof LoginRoute
@@ -74,7 +89,9 @@ export interface FileRoutesByTo {
   '/mfa/verify': typeof MfaVerifyRoute
   '/': typeof AuthedIndexRoute
   '/kyc/$sellerId': typeof AuthedKycSellerIdRoute
+  '/moderation/$productId': typeof AuthedModerationProductIdRoute
   '/kyc': typeof AuthedKycIndexRoute
+  '/moderation': typeof AuthedModerationIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -85,7 +102,9 @@ export interface FileRoutesById {
   '/mfa/verify': typeof MfaVerifyRoute
   '/_authed/': typeof AuthedIndexRoute
   '/_authed/kyc/$sellerId': typeof AuthedKycSellerIdRoute
+  '/_authed/moderation/$productId': typeof AuthedModerationProductIdRoute
   '/_authed/kyc/': typeof AuthedKycIndexRoute
+  '/_authed/moderation/': typeof AuthedModerationIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -96,7 +115,9 @@ export interface FileRouteTypes {
     | '/mfa/enroll'
     | '/mfa/verify'
     | '/kyc/$sellerId'
+    | '/moderation/$productId'
     | '/kyc/'
+    | '/moderation/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/login'
@@ -105,7 +126,9 @@ export interface FileRouteTypes {
     | '/mfa/verify'
     | '/'
     | '/kyc/$sellerId'
+    | '/moderation/$productId'
     | '/kyc'
+    | '/moderation'
   id:
     | '__root__'
     | '/_authed'
@@ -115,7 +138,9 @@ export interface FileRouteTypes {
     | '/mfa/verify'
     | '/_authed/'
     | '/_authed/kyc/$sellerId'
+    | '/_authed/moderation/$productId'
     | '/_authed/kyc/'
+    | '/_authed/moderation/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -183,6 +208,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthedKycSellerIdRouteImport
       parentRoute: typeof AuthedRoute
     }
+    '/_authed/moderation/': {
+      id: '/_authed/moderation/'
+      path: '/moderation'
+      fullPath: '/moderation/'
+      preLoaderRoute: typeof AuthedModerationIndexRouteImport
+      parentRoute: typeof AuthedRoute
+    }
+    '/_authed/moderation/$productId': {
+      id: '/_authed/moderation/$productId'
+      path: '/moderation/$productId'
+      fullPath: '/moderation/$productId'
+      preLoaderRoute: typeof AuthedModerationProductIdRouteImport
+      parentRoute: typeof AuthedRoute
+    }
   }
 }
 
@@ -190,14 +229,18 @@ interface AuthedRouteChildren {
   AuthedOrdersRoute: typeof AuthedOrdersRoute
   AuthedIndexRoute: typeof AuthedIndexRoute
   AuthedKycSellerIdRoute: typeof AuthedKycSellerIdRoute
+  AuthedModerationProductIdRoute: typeof AuthedModerationProductIdRoute
   AuthedKycIndexRoute: typeof AuthedKycIndexRoute
+  AuthedModerationIndexRoute: typeof AuthedModerationIndexRoute
 }
 
 const AuthedRouteChildren: AuthedRouteChildren = {
   AuthedOrdersRoute: AuthedOrdersRoute,
   AuthedIndexRoute: AuthedIndexRoute,
   AuthedKycSellerIdRoute: AuthedKycSellerIdRoute,
+  AuthedModerationProductIdRoute: AuthedModerationProductIdRoute,
   AuthedKycIndexRoute: AuthedKycIndexRoute,
+  AuthedModerationIndexRoute: AuthedModerationIndexRoute,
 }
 
 const AuthedRouteWithChildren =

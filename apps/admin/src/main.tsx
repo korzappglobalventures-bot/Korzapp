@@ -19,7 +19,15 @@ declare module "@tanstack/react-router" {
 
 // Admin is English only (internal staff); the shared catalogues still carry Hindi if that changes.
 const locale = "en";
-const messages = getMessages(locale, ["auth", "account", "common", "orders", "mfa", "onboarding"]);
+const messages = getMessages(locale, [
+  "auth",
+  "account",
+  "common",
+  "orders",
+  "mfa",
+  "onboarding",
+  "moderation",
+]);
 
 const rootElement = document.getElementById("root")!;
 if (!rootElement.innerHTML) {

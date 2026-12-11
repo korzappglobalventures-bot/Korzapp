@@ -11,6 +11,7 @@ import enSearch from "../locales/en/search.json";
 import enStore from "../locales/en/store.json";
 import enOnboarding from "../locales/en/onboarding.json";
 import enProducts from "../locales/en/products.json";
+import enModeration from "../locales/en/moderation.json";
 import enAuth from "../locales/en/auth.json";
 import enCommon from "../locales/en/common.json";
 import hiAccount from "../locales/hi/account.json";
@@ -23,6 +24,7 @@ import hiSearch from "../locales/hi/search.json";
 import hiStore from "../locales/hi/store.json";
 import hiOnboarding from "../locales/hi/onboarding.json";
 import hiProducts from "../locales/hi/products.json";
+import hiModeration from "../locales/hi/moderation.json";
 import hiAuth from "../locales/hi/auth.json";
 import hiCommon from "../locales/hi/common.json";
 
@@ -48,6 +50,7 @@ export const catalogues = {
     store: enStore,
     onboarding: enOnboarding,
     products: enProducts,
+    moderation: enModeration,
   },
   hi: {
     common: hiCommon,
@@ -62,6 +65,7 @@ export const catalogues = {
     store: hiStore,
     onboarding: hiOnboarding,
     products: hiProducts,
+    moderation: hiModeration,
   },
 } as const;
 

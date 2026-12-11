@@ -38,6 +38,16 @@ export const productDetailSchema = z.object({
   review_reason: z.string().nullable(),
   listing_status: z.string().nullable(),
   skus: z.array(skuSchema),
+  images: z
+    .array(
+      z.object({
+        id: z.string(),
+        path: z.string(),
+        alt: z.string().nullable(),
+        position: z.number(),
+      }),
+    )
+    .default([]),
   can_edit: z.boolean(),
   can_submit: z.boolean(),
   missing: z.array(z.string()),

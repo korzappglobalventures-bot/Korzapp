@@ -8,6 +8,9 @@ export type ProductErrorKey =
   | "duplicateSku"
   | "incomplete"
   | "invalidState"
+  | "tooManyImages"
+  | "imageType"
+  | "imageTooLarge"
   | "noWarehouse"
   | "notActive"
   | "unknown";
@@ -30,6 +33,8 @@ export function mapProductError(error: unknown): ProductErrorKey {
       return "incomplete";
     case "invalid_state":
       return "invalidState";
+    case "too_many_images":
+      return "tooManyImages";
     case "no_warehouse":
       return "noWarehouse";
     case "seller_not_active":
