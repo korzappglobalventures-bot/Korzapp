@@ -171,7 +171,7 @@ select is(api.can_upload_kyc_document('b4600000-0000-7000-8000-0000000000a1'), t
 -- C. Store profile follows the new status names
 -- ============================================================================
 select is((api.get_my_store('b4600000-0000-7000-8000-0000000000a1') ->> 'can_edit')::boolean, true, 'the owner can edit while kyc_info_needed');
-select lives_ok($$select api.update_store_profile('b4600000-0000-7000-8000-0000000000a1', 0, '{"description":"hello"}'::jsonb, 'pgt-onb-1')$$,
+select lives_ok($$select api.update_store_profile('b4600000-0000-7000-8000-0000000000a1', 0, '{"grievance_email":"asha@example.com"}'::jsonb, 'pgt-onb-1')$$,
                 'the store profile can be saved while kyc_info_needed');
 reset role;
 update parties.seller set status = 'on_hold' where id = 'b4600000-0000-7000-8000-0000000000a1';
