@@ -16,8 +16,8 @@ refund status).
 
 | Area | What is missing | Buildable now? | Status |
 |---|---|---|---|
-| Search | Built (0048-0050): header box with autocomplete, `/search` with filters (category, price, country of origin, in stock), sort, keyset paging, "How we rank" placeholder. **Left:** brand and rating filters (no data), pincode serviceability, "Did you mean", vector search, real ranking text | Phase 2 items blocked on data | partly built |
-| Guest cart | Cart needs a login; PRD says browsing is open and buying needs OTP, so a guest cart merged on sign-in (`merge_guest_cart` in DBSCHEMA §10) | Built on branch `feat/guest-cart` (0053, C-53..C-55): add to cart signed out, cart page, sign in to checkout, merge notice. Left: Turnstile on guest cart creation (no keys), per-IP limit at the edge | built, pending apply |
+| Search | Phase 1 done (0048-0052; query-log rate limit C-51, load numbers C-50 and C-52): header box with autocomplete, `/search` with filters (category, price, country of origin, in stock), sort, keyset paging, "How we rank" placeholder. **Left:** brand and rating filters (no data), pincode serviceability, "Did you mean", vector search, real ranking text | Phase 2 items blocked on data | partly built |
+| Guest cart | Cart needs a login; PRD says browsing is open and buying needs OTP, so a guest cart merged on sign-in (`merge_guest_cart` in DBSCHEMA §10) | Built on branch `feat/guest-cart` (0054, C-53..C-55): add to cart signed out, cart page, sign in to checkout, merge notice. Left: Turnstile on guest cart creation (no keys), per-IP limit at the edge | built, pending apply |
 | Order tracking | No timeline from the recorded shipment events; no invoice download (seller named as prominently as Korza); no "change address once before dispatch" | Timeline yes; invoice needs a PDF renderer | open |
 | Account and privacy centre | Only a stub: profile, address book page, "log out everywhere", marketing-consent toggles, data export, erasure, account deletion (DPDP) | Mostly yes | open |
 | Legal pages and footer | No footer links: Terms, Privacy, Return and refund policy, Shipping, grievance officer page (48 h acknowledgement, DESIGN 6.2) | Structure and form yes; legal text from client/lawyer | open |
@@ -43,7 +43,7 @@ refund status).
 
 ## 4. Suggested order
 
-1. Search with filters (biggest gap).
+1. ~~Search with filters~~ (phase 1 done; phase 2 below).
 2. Order timeline and tracking.
 3. Guest cart with merge on sign-in.
 4. Account page and address book.
@@ -60,3 +60,12 @@ refund status).
 - **Seller app routes** belong to the seller-module owner: storefront work never touches them.
 - **Blocked on the client or others** (do not build yet): real payments (Cashfree keys), real SMS/WhatsApp (DLT, MSG91),
   GST and fee engine (CA), the full order state machine (`[TBD]` states), the served-pincode list, legal text.
+
+## 6. Search: what the owner must do (phase 1 closing)
+
+1. **Add real Hinglish queries** to `tests/search/golden-queries.json` (what customers really type, with the product titles they should find). The current 56 were written and tuned by the same hands as the rules, so the score is optimistic.
+2. **Score them** in two steps: `node tests/search/score.mjs --print-sql > tests/search/_run.sql`, run that SQL on the dev database (no `psql` here: `node apps/worker/_q.mjs tests/search/_run.sql > tests/search/_results.json` prints the one JSON line the scorer reads), then `node tests/search/score.mjs --results tests/search/_results.json`. Look at MRR, NDCG@10 and the zero-result rate; send the misses back as synonym or normaliser rules.
+3. **Confirm the two `[TBD]` values** (DBSCHEMA C-51), as `platform.config_value` rows or by accepting the defaults: `search.query_log.dedupe_seconds` = 10 and `search.query_log.max_per_minute` = 600.
+4. **Have a native Hindi speaker review the starter synonyms** (`search.synonym`, migration 0049) and approve or change them.
+5. **Decide whether to allow a committed load test:** concurrency at 30,000 products needs the load seed committed to the shared dev database for a few minutes, then removed with `dev_search_load_cleanup.sql` (C-52). Say yes and it is a 10-minute job; today it is not done.
+6. **Seller onboarding write migration:** it was planned as 0048; search took 0048 to 0052, so it becomes 0053 (docs updated; `apps/seller` comments still say 0048).

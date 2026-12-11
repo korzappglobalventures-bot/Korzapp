@@ -7,7 +7,11 @@ import { cookies } from "next/headers";
 
 export const GUEST_COOKIE = "korza_guest";
 const TOKEN = /^[A-Za-z0-9_-]{32,128}$/;
-const MAX_AGE_SECONDS = 7 * 24 * 60 * 60; // matches cart.guest_retention_days default; [TBD] owner
+// One constant for the cookie lifetime. It must equal the database retention `cart.guest_retention_days`
+// (default 7 days, DBSCHEMA 10 and C-54, `[TBD]` owner): a cookie that outlives its purged cart only points at
+// nothing, but a shorter one orphans a cart the visitor could still have. Change both together.
+const GUEST_RETENTION_DAYS = 7;
+const GUEST_COOKIE_MAX_AGE_SECONDS = GUEST_RETENTION_DAYS * 24 * 60 * 60;
 
 /** The guest token of this browser, or null. Safe to call while rendering. */
 export async function readGuestToken(): Promise<string | null> {
@@ -29,7 +33,7 @@ export async function ensureGuestToken(): Promise<string> {
     sameSite: "lax",
     secure: process.env.NODE_ENV === "production",
     path: "/",
-    maxAge: MAX_AGE_SECONDS,
+    maxAge: GUEST_COOKIE_MAX_AGE_SECONDS,
   });
   return token;
 }

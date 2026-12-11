@@ -134,7 +134,7 @@ select is((api.kyc_queue('kyc_info_needed') -> 'items' -> 0 ->> 'documents_pendi
 select is(api.kyc_queue('kyc_info_needed') -> 'items' -> 0 ->> 'pan_last4', '234F', 'queue: masked PAN');
 select is(api.kyc_queue('kyc_info_needed') -> 'items' -> 0 ->> 'bank_last4', '4321', 'queue: masked bank');
 select ok(api.kyc_queue('kyc_info_needed')::text !~ '(pan_enc|account_no|storage_path|phone|owner_user_id)', 'queue: no ciphertext, account number, storage path, phone or owner id');
-select is((select array_agg(x ->> 'seller_id') from jsonb_array_elements(api.kyc_queue('approved') -> 'items') x),
+select is((select array_agg(x ->> 'seller_id') from jsonb_array_elements(api.kyc_queue('approved') -> 'items') x where x ->> 'seller_id' like 'b4700000-%'),
           array['b4700000-0000-7000-8000-0000000000a7'], 'queue: the approved tab');
 
 -- keyset pagination

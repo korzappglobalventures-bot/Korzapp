@@ -1,4 +1,4 @@
--- pgTAP: guest cart (migration 0053): api.guest_add_item, guest_update_item_qty, guest_remove_item, guest_cart_count,
+-- pgTAP: guest cart (migration 0054): api.guest_add_item, guest_update_item_qty, guest_remove_item, guest_cart_count,
 -- guest_cart_preview, merge_guest_cart, cart.purge_guest_carts; checkout_preview refactor (cart.preview_for).
 -- docs/DBSCHEMA.md section 10 and C-53..C-55; docs/03-PRD.md 4.1.
 -- Everything runs in one rolled-back transaction. Counts are scoped to this file's fixture ids and tokens (the dev

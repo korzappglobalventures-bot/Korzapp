@@ -58,8 +58,11 @@ test.describe("search", () => {
     await page.goto("/");
     const box = page.getByRole("combobox", { name: "Search products" });
     await expect(box).toHaveAttribute("aria-expanded", "false");
-    // A cold dev server can hydrate after the first keystrokes: retry until suggestions show.
+    // A cold dev server can hydrate after the first keystrokes, and a first suggest request can be
+    // lost. Every attempt must be a real change of the field: filling "diy" over "diy" fires no
+    // change event, so the retry would never ask again. Clear first, then type.
     await expect(async () => {
+      await box.fill("");
       await box.fill("diy");
       await expect(page.getByRole("option").first()).toBeVisible({ timeout: 2_000 });
     }).toPass({ timeout: 30_000 });
