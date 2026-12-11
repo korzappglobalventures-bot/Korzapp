@@ -58,20 +58,22 @@ describe("mapMfaError", () => {
 });
 
 describe("startEnrollment", () => {
-  it("removes stale unverified factors, then enrols", async () => {
+  it("removes every existing TOTP factor, verified or not, then enrols", async () => {
     mfa.listFactors.mockResolvedValue({
       data: {
         all: [
-          { id: "stale", factor_type: "totp", status: "unverified" },
-          { id: "keep", factor_type: "totp", status: "verified" },
+          { id: "stale-unverified", factor_type: "totp", status: "unverified" },
+          { id: "stale-verified", factor_type: "totp", status: "verified" },
+          { id: "other-factor-type", factor_type: "phone", status: "verified" },
         ],
         totp: [],
       },
       error: null,
     });
     const result = await startEnrollment();
-    expect(mfa.unenroll).toHaveBeenCalledTimes(1);
-    expect(mfa.unenroll).toHaveBeenCalledWith({ factorId: "stale" });
+    expect(mfa.unenroll).toHaveBeenCalledTimes(2);
+    expect(mfa.unenroll).toHaveBeenCalledWith({ factorId: "stale-unverified" });
+    expect(mfa.unenroll).toHaveBeenCalledWith({ factorId: "stale-verified" });
     expect(result).toEqual({
       ok: true,
       value: { factorId: "factor-new", qrCode: expect.any(String), secret: "ABCDEFGHIJKLMNOP" },
@@ -106,9 +108,32 @@ describe("getVerifiedFactorId", () => {
   it("returns no_factor when none is verified", async () => {
     expect(await getVerifiedFactorId()).toEqual({ ok: false, error: "no_factor" });
   });
-  it("returns the first verified factor", async () => {
-    mfa.listFactors.mockResolvedValue({ data: { all: [], totp: [{ id: "f1" }] }, error: null });
+
+  it("returns the only verified factor", async () => {
+    mfa.listFactors.mockResolvedValue({
+      data: { all: [], totp: [{ id: "f1", created_at: "2026-12-11T05:51:07.000Z" }] },
+      error: null,
+    });
     expect(await getVerifiedFactorId()).toEqual({ ok: true, value: "f1" });
+  });
+
+  // Regression: an account can end up with more than one verified TOTP factor (a stale one left
+  // behind before startEnrollment started cleaning those up too). Challenging the wrong one
+  // rejects an otherwise-correct code forever, so the newest factor must win regardless of the
+  // order listFactors returns them in.
+  it("picks the most recently created verified factor, whatever order the array is in", async () => {
+    mfa.listFactors.mockResolvedValue({
+      data: {
+        all: [],
+        totp: [
+          { id: "newest", created_at: "2026-12-11T05:51:07.000Z" },
+          { id: "oldest", created_at: "2026-11-01T00:00:00.000Z" },
+          { id: "middle", created_at: "2026-12-01T00:00:00.000Z" },
+        ],
+      },
+      error: null,
+    });
+    expect(await getVerifiedFactorId()).toEqual({ ok: true, value: "newest" });
   });
 });
 
