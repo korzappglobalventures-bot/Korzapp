@@ -251,7 +251,7 @@ select (p.n - 1)::bigint * 3 + j, p.n, j, 'ZZL-' || p.n || '-' || j,
        case when p.mto then 7 end,
        100 + (pg_temp.h(p.n * 3 + j, 'wt') % 2000)::int,
        m.mrp,
-       greatest(100, (round(m.mrp * (60 + pg_temp.h(p.n * 3 + j, 'disc') % 41) / 10000.0)::bigint) * 100),
+       greatest(100, (floor(m.mrp * (60 + pg_temp.h(p.n * 3 + j, 'disc') % 41) / 10000.0)::bigint) * 100),
        case when p.oos or p.mto then 0 else 1 + (pg_temp.h(p.n * 3 + j, 'stock') % 200)::int end
   from _ld_prod p
   cross join generate_series(1, 3) as j

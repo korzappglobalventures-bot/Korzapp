@@ -220,6 +220,7 @@ RPC txn ─► outbox_event ─► relay (worker, SKIP LOCKED, lease) ─► pgm
 - HNSW defaults `m=16`, `ef_construction=64`; filters can starve results, so use pgvector ≥ 0.8 with `set local hnsw.iterative_scan = relaxed_order` inside the RPC (session settings are lost through the transaction pooler) [V].
 - Zero-result queries fall back to an LLM/IndicTrans rewrite (Flipkart reports ~21% of queries are code-mixed [V]).
 - `search.product_doc` is derived from the outbox and can be rebuilt from scratch at any time.
+- **Built at M1 (0048-0050, DBSCHEMA C-43..C-48):** one phonetic Latin key for Latin, Hinglish and Devanagari text (same function for documents and queries); `product_doc` holds stable text only and price, stock and purchasability are joined live for the candidate window; trigram runs only when fewer than 12 exact hits exist; RRF k = 60; keyset paging with `has_more` (no totals); facets from the window; the document is refreshed by pg_cron until the catalog outbox projector exists. Vector retrieval, rerank and pincode serviceability are Phase 2.
 - **Move to Typesense/Meilisearch (self-hosted Mumbai)** when search p95 > 300 ms at peak, catalog > ~0.5–1M SKUs, or facet load hurts the primary [U]. **OpenSearch** only for learning-to-rank at scale. Both are a new consumer; the write path does not change.
 - "How we rank" page and Sponsored labels read from `compliance.ranking_version`.
 

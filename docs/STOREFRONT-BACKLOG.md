@@ -16,7 +16,7 @@ refund status).
 
 | Area | What is missing | Buildable now? | Status |
 |---|---|---|---|
-| Search | No search box, results page, filters (price, brand, rating, **country of origin** = Legal Metrology), sort, or "How we rank" page | Yes: DB function + UI | open |
+| Search | Built (0048-0050): header box with autocomplete, `/search` with filters (category, price, country of origin, in stock), sort, keyset paging, "How we rank" placeholder. **Left:** brand and rating filters (no data), pincode serviceability, "Did you mean", vector search, real ranking text | Phase 2 items blocked on data | partly built |
 | Guest cart | Cart needs a login; PRD says browsing is open and buying needs OTP, so a guest cart merged on sign-in (`merge_guest_cart` in DBSCHEMA §10) | Yes | open |
 | Order tracking | No timeline from the recorded shipment events; no invoice download (seller named as prominently as Korza); no "change address once before dispatch" | Timeline yes; invoice needs a PDF renderer | open |
 | Account and privacy centre | Only a stub: profile, address book page, "log out everywhere", marketing-consent toggles, data export, erasure, account deletion (DPDP) | Mostly yes | open |
