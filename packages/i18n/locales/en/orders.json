@@ -242,7 +242,7 @@
     "successHintPaid": "We will refund the amount you paid. Details are under Refunds below.",
     "errors": {
       "invalid_state": "The seller has already accepted this order, so it can no longer be cancelled here.",
-      "refund_required": "This order was paid online. Refunds are not available yet; please contact support.",
+      "refund_required": "This order was paid online and cannot be cancelled here right now. Nothing was changed.",
       "not_found": "We could not find this order. It may belong to another account.",
       "not_authenticated": "You are signed out. Sign in again and try once more.",
       "invalid_input": "Please keep the reason to 200 characters or fewer.",
