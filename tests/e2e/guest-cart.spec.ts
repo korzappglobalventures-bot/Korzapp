@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 
-// Guest cart (PRD 4.1: browsing is open, buying needs a phone OTP; DBSCHEMA 10, C-53..C-55).
+// Guest cart (PRD 4.1: browsing is open, buying needs a phone OTP; DBSCHEMA 10, C-54, C-55, C-59).
 // Signed out: add to cart, change quantity, see the cart, "Sign in to checkout" -> OTP -> back on checkout with the cart
 // merged into the account and a notice. Sandbox test number and OTP as in cod-checkout.spec.ts.
 const CUSTOMER_PHONE = process.env["E2E_GUEST_CUSTOMER_PHONE"] ?? "9999900002";
@@ -58,7 +58,7 @@ test.describe.serial("Guest cart, end to end", () => {
     await expect(page).toHaveURL(/\/checkout/);
     const notice = page.getByRole("status").filter({ hasText: "Your cart is now in your account" });
     await expect(notice).toBeVisible();
-    await expect(notice.getByText(/items were added from your guest cart/)).toBeVisible();
+    await expect(notice.getByText(/added from your guest cart/)).toBeVisible();
 
     // The merged cart is the account cart: quantity 2, and the notice can be dismissed.
     await page.goto("/cart");

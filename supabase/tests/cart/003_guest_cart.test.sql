@@ -1,6 +1,6 @@
 -- pgTAP: guest cart (migration 0054): api.guest_add_item, guest_update_item_qty, guest_remove_item, guest_cart_count,
 -- guest_cart_preview, merge_guest_cart, cart.purge_guest_carts; checkout_preview refactor (cart.preview_for).
--- docs/DBSCHEMA.md section 10 and C-53..C-55; docs/03-PRD.md 4.1.
+-- docs/DBSCHEMA.md section 10 and C-54, C-55, C-59; docs/03-PRD.md 4.1.
 -- Everything runs in one rolled-back transaction. Counts are scoped to this file's fixture ids and tokens (the dev
 -- database is shared). Tokens are fake low-entropy strings.
 set lock_timeout = '5s';
@@ -32,8 +32,8 @@ select is(has_function_privilege(r.rname, f.fn, 'EXECUTE'), false, r.rname || ' 
   from (values ('anon'), ('authenticated'), ('service_role')) r(rname)
  cross join (values ('cart.purge_guest_carts()'), ('cart.preview_for(uuid)'), ('cart.token_hash(text)'),
                     ('cart.config_int(text, int, int, int)')) f(fn);
-select is((select count(*)::int from cron.job where jobname = 'purge-guest-carts' and schedule = '17 * * * *'), 1,
-          'pg_cron job purge-guest-carts is scheduled hourly');
+select is((select count(*)::int from cron.job where jobname = 'purge-guest-carts' and schedule = '*/10 * * * *'), 1,
+          'pg_cron job purge-guest-carts runs every 10 minutes (0058)');
 
 -- ---------- fixtures ----------
 insert into parties.seller (id, owner_user_id, display_name, slug, tax_segment, home_state_code, status, approved_at, approved_by)
@@ -261,6 +261,16 @@ values ('cart.guest_retention_days', 'global', '5'::jsonb, 'int', tstzrange('202
         '5ea10000-0000-7000-8000-0000000000c1', '5ea10000-0000-7000-8000-0000000000c2', 'pgTAP: retention');
 select cart.purge_guest_carts();
 select is((select count(*)::int from cart.cart where id = 'ca5a0000-0000-7000-8000-000000000002'), 0, 'retention 5 days: the 6-day-old guest cart is purged');
+
+-- ---------- bounded batches (0058): one call deletes at most 1000 carts, oldest first ----------
+insert into cart.cart (id, guest_token_hash, updated_at, created_at)
+select gen_random_uuid(), 'bulk-' || lpad(n::text, 6, '0') || repeat('0', 30),
+       now() - interval '400 days' + make_interval(secs => n), now() - interval '401 days'
+  from generate_series(1, 1100) n;
+select is((select cart.purge_guest_carts()), 1000, 'a purge call deletes at most 1000 carts');
+select is((select count(*)::int from cart.cart where guest_token_hash like 'bulk-%'), 100, 'the remaining 100 wait for the next run');
+select cmp_ok((select cart.purge_guest_carts()), '>=', 100, 'the next call drains the rest');
+select is((select count(*)::int from cart.cart where guest_token_hash like 'bulk-%'), 0, 'all bulk fixtures are gone');
 
 select * from finish();
 rollback;

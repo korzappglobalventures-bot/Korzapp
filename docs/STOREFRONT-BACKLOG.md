@@ -17,7 +17,7 @@ refund status).
 | Area | What is missing | Buildable now? | Status |
 |---|---|---|---|
 | Search | Phase 1 done (0048-0052; query-log rate limit C-51, load numbers C-50 and C-52): header box with autocomplete, `/search` with filters (category, price, country of origin, in stock), sort, keyset paging, "How we rank" placeholder. **Left:** brand and rating filters (no data), pincode serviceability, "Did you mean", vector search, real ranking text | Phase 2 items blocked on data | partly built |
-| Guest cart | Cart needs a login; PRD says browsing is open and buying needs OTP, so a guest cart merged on sign-in (`merge_guest_cart` in DBSCHEMA §10) | Built on branch `feat/guest-cart` (0054, C-53..C-55): add to cart signed out, cart page, sign in to checkout, merge notice. Left: Turnstile on guest cart creation (no keys), per-IP limit at the edge | built, pending apply |
+| Guest cart | Cart needs a login; PRD says browsing is open and buying needs OTP, so a guest cart merged on sign-in (`merge_guest_cart` in DBSCHEMA §10) | Built (0054, 0058, C-54, C-55, C-59): add to cart signed out, cart page, sign in to checkout, merge notice. Left: Turnstile on guest cart creation (no keys), per-IP limit at the edge | done |
 | Order tracking | No timeline from the recorded shipment events; no invoice download (seller named as prominently as Korza); no "change address once before dispatch" | Timeline yes; invoice needs a PDF renderer | open |
 | Account and privacy centre | Only a stub: profile, address book page, "log out everywhere", marketing-consent toggles, data export, erasure, account deletion (DPDP) | Mostly yes | open |
 | Legal pages and footer | No footer links: Terms, Privacy, Return and refund policy, Shipping, grievance officer page (48 h acknowledgement, DESIGN 6.2) | Structure and form yes; legal text from client/lawyer | open |
@@ -69,3 +69,8 @@ refund status).
 4. **Have a native Hindi speaker review the starter synonyms** (`search.synonym`, migration 0049) and approve or change them.
 5. **Open: concurrency at 30,000 products collapses at 10 clients** on the dev database (5 clients are fine: 17 searches/s, p95 405 ms; 10 clients: p50 about 20 s, CPU-bound, cause unconfirmed, probably the small dev compute being throttled; C-52). Re-run `supabase/seed/dev_search_load.sql` committed (then `dev_search_load_cleanup.sql`) on the compute size you will use in production, or in a quiet window, before relying on any capacity number.
 6. **Seller onboarding write migration:** it was planned as 0048; search took 0048 to 0052 and 0055, so the seller onboarding write RPCs use **0053** (docs updated; `apps/seller` comments still say 0048 and are left alone). Guest cart takes 0054.
+
+## 7. Before production
+
+- **Guest cart abuse limits (C-59, deferred):** guest cart creation needs a Cloudflare Turnstile check in the add-to-cart Server Action and a per-IP limit at the edge. Until then only the global database cap guards it.
+- **Three `[TBD]` guest cart values, no approved `config_value` rows seeded (built-in defaults apply):** `cart.guest_retention_days` = 7 days, `cart.guest_create_per_minute` = 120, `cart.guest_max_lines` = 50. The owner confirms them and approves rows (two-person rule). If retention changes, change `GUEST_RETENTION_DAYS` in `apps/storefront/src/features/cart/guest.ts` too.

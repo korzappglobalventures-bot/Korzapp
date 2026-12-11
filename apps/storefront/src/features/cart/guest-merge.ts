@@ -61,7 +61,13 @@ export async function mergeGuestCartAfterSignIn(
         capped: note.capped,
         dropped: note.dropped,
       } satisfies MergeNote),
-      { httpOnly: true, sameSite: "lax", path: "/", maxAge: NOTICE_MAX_AGE_SECONDS },
+      {
+        httpOnly: true,
+        sameSite: "lax",
+        secure: process.env.NODE_ENV === "production",
+        path: "/",
+        maxAge: NOTICE_MAX_AGE_SECONDS,
+      },
     );
   } catch {
     // keep the guest token: the cart is not lost, only not merged yet
