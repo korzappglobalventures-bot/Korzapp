@@ -1,0 +1,245 @@
+import { GST_STATES } from "@korza/shared";
+import {
+  Alert,
+  Button,
+  Card,
+  EmptyState,
+  Skeleton,
+  buttonVariants,
+  formatDateTime,
+  useDelayed,
+} from "@korza/ui";
+import { Link } from "@tanstack/react-router";
+import { useLocale, useTranslations } from "use-intl";
+import { ApplicationApiError } from "./api";
+import { useApplication } from "./hooks";
+import type { Application } from "./schema";
+import { trackerSteps } from "./steps";
+
+const SEGMENT_LABEL: Record<string, string> = { A: "segmentA", B: "segmentB", C: "segmentC" };
+
+function Tracker({ status }: { status: string }) {
+  const t = useTranslations("onboarding");
+  const steps = trackerSteps(status);
+  return (
+    <ol aria-label={t("status.steps.label")} className="space-y-2">
+      {steps.map((s) => (
+        <li key={s.key} className="flex min-h-11 items-center gap-3">
+          <span
+            aria-hidden="true"
+            className={`flex size-6 items-center justify-center rounded-full border text-xs ${
+              s.state === "done"
+                ? "border-success bg-success/15"
+                : s.state === "current"
+                  ? "border-primary bg-primary/15"
+                  : "border-border"
+            }`}
+          >
+            {s.state === "done" ? "✓" : s.state === "current" ? "●" : ""}
+          </span>
+          <span className={s.state === "todo" ? "text-muted-foreground" : "font-medium"}>
+            {t(`status.steps.${s.key}` as never)}
+          </span>
+          <span className="sr-only">
+            {s.state === "done"
+              ? t("status.steps.done")
+              : s.state === "current"
+                ? t("status.steps.current")
+                : t("status.steps.todo")}
+          </span>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+function Banner({ app }: { app: Application }) {
+  const t = useTranslations("onboarding");
+  switch (app.status) {
+    case "kyc_info_needed":
+      return (
+        <Alert variant="error">
+          <p className="font-medium">{t("status.needsInfoTitle")}</p>
+          {app.info_request?.reason ? (
+            <p>{t("status.needsInfoReason", { reason: app.info_request.reason })}</p>
+          ) : null}
+        </Alert>
+      );
+    case "rejected":
+      return (
+        <Alert variant="error">
+          <p className="font-medium">{t("status.rejectedTitle")}</p>
+          {app.decision?.reason ? (
+            <p>{t("status.rejectedReason", { reason: app.decision.reason })}</p>
+          ) : null}
+        </Alert>
+      );
+    case "approved":
+    case "live":
+    case "warned":
+      return (
+        <Alert variant="success">
+          <p className="font-medium">{t("status.approvedTitle")}</p>
+          <p>{t("status.approvedHint")}</p>
+        </Alert>
+      );
+    case "kyc_pending":
+      return <Alert variant="info">{t("status.inReviewHint")}</Alert>;
+    case "applied":
+      return <Alert variant="info">{t("status.draftHint")}</Alert>;
+    default:
+      return null;
+  }
+}
+
+function Row({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="flex justify-between gap-4 py-1.5 text-sm">
+      <dt className="text-muted-foreground">{label}</dt>
+      <dd className="text-right font-medium">{value}</dd>
+    </div>
+  );
+}
+
+function Details({ app }: { app: Application }) {
+  const t = useTranslations("onboarding");
+  const none = t("status.details.notAdded");
+  const state = GST_STATES.find((s) => s.code === app.home_state_code)?.name ?? app.home_state_code;
+  const segment = SEGMENT_LABEL[app.tax_segment];
+  return (
+    <Card className="p-4">
+      <h2 className="mb-1 text-base font-semibold">{t("status.details.title")}</h2>
+      <dl className="divide-y divide-border">
+        <Row label={t("status.details.legalName")} value={app.legal_name ?? none} />
+        <Row
+          label={t("status.details.segment")}
+          value={segment ? t(`create.${segment}` as never) : app.tax_segment}
+        />
+        <Row label={t("status.details.state")} value={state} />
+        {app.tax_segment === "A" ? (
+          <Row label={t("status.details.gstin")} value={app.gstin ?? none} />
+        ) : null}
+        {app.tax_segment === "C" ? (
+          <Row label={t("status.details.enrolment")} value={app.enrolment_number ?? none} />
+        ) : null}
+        <Row label={t("status.details.udyam")} value={app.udyam_number ?? none} />
+        <Row
+          label={t("status.details.pan")}
+          value={app.pan_last4 ? t("status.details.masked", { last4: app.pan_last4 }) : none}
+        />
+        <Row
+          label={t("status.details.bank")}
+          value={app.bank ? t("status.details.masked", { last4: app.bank.account_last4 }) : none}
+        />
+      </dl>
+    </Card>
+  );
+}
+
+function Documents({ app }: { app: Application }) {
+  const t = useTranslations("onboarding");
+  const locale = useLocale() === "hi" ? "hi" : "en";
+  const typeLabel = (type: string) =>
+    t.has(`status.documents.types.${type}` as never)
+      ? t(`status.documents.types.${type}` as never)
+      : type;
+  const statusLabel = (status: string) =>
+    t.has(`status.documents.status.${status}` as never)
+      ? t(`status.documents.status.${status}` as never)
+      : status;
+  return (
+    <Card className="p-4">
+      <h2 className="mb-2 text-base font-semibold">{t("status.documents.title")}</h2>
+      {app.documents.length === 0 ? (
+        <p className="text-sm text-muted-foreground">{t("status.documents.empty")}</p>
+      ) : (
+        <ul className="divide-y divide-border">
+          {app.documents.map((d) => (
+            <li key={d.id} className="flex min-h-12 items-center justify-between gap-3 py-2">
+              <div>
+                <p className="font-medium">{typeLabel(d.doc_type)}</p>
+                <p className="text-sm text-muted-foreground">
+                  {t("status.documents.added", { date: formatDateTime(d.created_at, locale) })}
+                </p>
+              </div>
+              <span
+                className={`rounded-full border px-2.5 py-1 text-xs font-medium ${
+                  d.status === "verified"
+                    ? "border-success/50 bg-success/10"
+                    : d.status === "rejected" || d.status === "expired"
+                      ? "border-destructive/50 bg-destructive/10"
+                      : "border-border bg-muted"
+                }`}
+              >
+                {statusLabel(d.status)}
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </Card>
+  );
+}
+
+/** /onboarding/status: skeleton, error and not-found states, then the tracker, the details and the document list. */
+export function ApplicationPage() {
+  const t = useTranslations("onboarding");
+  const q = useApplication();
+  const showSkeleton = useDelayed(q.isPending);
+
+  if (q.isError) {
+    const notFound = q.error instanceof ApplicationApiError && q.error.message === "not_found";
+    return notFound ? (
+      <EmptyState
+        title={t("status.notFoundTitle")}
+        hint={t("status.notFoundHint")}
+        action={
+          <Link to="/onboarding" className={buttonVariants({ size: "lg" })}>
+            {t("status.createStore")}
+          </Link>
+        }
+      />
+    ) : (
+      <EmptyState
+        role="alert"
+        title={t("status.loadError")}
+        hint={t("status.loadErrorHint")}
+        action={
+          <Button size="lg" onClick={() => void q.refetch()}>
+            {t("retry")}
+          </Button>
+        }
+      />
+    );
+  }
+  if (q.isPending) {
+    return showSkeleton ? (
+      <div className="space-y-4" aria-busy="true">
+        <Skeleton className="h-24 w-full" />
+        <Skeleton className="h-40 w-full" />
+        <Skeleton className="h-32 w-full" />
+      </div>
+    ) : null;
+  }
+
+  const app = q.data;
+  const badge = t.has(`status.badge.${app.status}` as never)
+    ? t(`status.badge.${app.status}` as never)
+    : app.status;
+  return (
+    <div className="space-y-4">
+      <div className="flex items-center justify-between gap-3">
+        <p className="text-lg font-semibold">{app.display_name}</p>
+        <span className="rounded-full border border-border bg-muted px-3 py-1 text-sm font-medium">
+          {badge}
+        </span>
+      </div>
+      <Banner app={app} />
+      <Card className="p-4">
+        <Tracker status={app.status} />
+      </Card>
+      <Details app={app} />
+      <Documents app={app} />
+    </div>
+  );
+}

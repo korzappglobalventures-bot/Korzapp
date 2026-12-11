@@ -7,6 +7,7 @@ export const Route = createFileRoute("/_authed/more")({ component: MorePage });
 /** The "More" destination of the bottom bar: a short list of settings pages. Items are added as their routes land. */
 function MorePage() {
   const t = useTranslations("store");
+  const o = useTranslations("onboarding");
   return (
     <main
       id="main-content"
@@ -23,6 +24,17 @@ function MorePage() {
             <Card className="space-y-1 p-4">
               <p className="text-base font-medium">{t("more.storeProfile")}</p>
               <p className="text-sm text-muted-foreground">{t("more.storeProfileHint")}</p>
+            </Card>
+          </Link>
+        </li>
+        <li>
+          <Link
+            to="/onboarding/status"
+            className="block min-h-14 rounded-lg outline-offset-2 focus-visible:outline-2 focus-visible:outline-ring"
+          >
+            <Card className="space-y-1 p-4">
+              <p className="text-base font-medium">{o("more.title")}</p>
+              <p className="text-sm text-muted-foreground">{o("more.hint")}</p>
             </Card>
           </Link>
         </li>

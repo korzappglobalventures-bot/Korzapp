@@ -1,0 +1,144 @@
+{
+  "title": "Your application",
+  "back": "Back",
+  "retry": "Try again",
+  "more": {
+    "title": "Your application",
+    "hint": "See where your store application stands"
+  },
+  "create": {
+    "title": "Create your store",
+    "intro": "Tell us the basics. You will add your documents next.",
+    "name": "Store name",
+    "nameHint": "3 to 60 characters. Customers see this name.",
+    "segment": "Your tax registration",
+    "segmentA": "Regular GST registration",
+    "segmentB": "Composition scheme",
+    "segmentC": "Not registered for GST",
+    "state": "State",
+    "statePlaceholder": "Choose your state",
+    "continue": "Continue",
+    "creating": "Creating…",
+    "errors": {
+      "nameLength": "Store name must be 3 to 60 characters.",
+      "segmentRequired": "Choose your tax registration.",
+      "stateRequired": "Choose your state."
+    },
+    "saveErrors": {
+      "network": "Check your connection and try again. Nothing was created twice.",
+      "forbidden": "You do not have permission to create a store.",
+      "alreadyHasStore": "You already have a store application.",
+      "unavailable": "Creating a store is not available yet. Please try again later.",
+      "invalid": "Some details were not accepted. Check them and try again.",
+      "unknown": "We could not create your store. Please try again."
+    }
+  },
+  "status": {
+    "loadError": "We could not load your application.",
+    "loadErrorHint": "Check your connection and try again.",
+    "notFoundTitle": "No application yet",
+    "notFoundHint": "Create your store to start the application.",
+    "createStore": "Create your store",
+    "badge": {
+      "applied": "Draft",
+      "kyc_pending": "In review",
+      "kyc_info_needed": "Needs your input",
+      "approved": "Approved",
+      "live": "Live",
+      "warned": "Warning",
+      "on_hold": "On hold",
+      "rejected": "Not approved",
+      "suspended": "Suspended",
+      "closed": "Closed"
+    },
+    "steps": {
+      "label": "Application progress",
+      "submitted": "Submitted",
+      "inReview": "In review",
+      "decision": "Decision",
+      "done": "Done",
+      "current": "Current step",
+      "todo": "Not yet"
+    },
+    "draftHint": "Your application is a draft. Add your details and documents, then submit it.",
+    "inReviewHint": "We are checking your application. This usually takes one working day.",
+    "needsInfoTitle": "We need something from you",
+    "needsInfoReason": "Reason: {reason}",
+    "rejectedTitle": "Your application was not approved",
+    "rejectedReason": "Reason: {reason}",
+    "approvedTitle": "Your application is approved",
+    "approvedHint": "Your store is ready to be set up.",
+    "details": {
+      "title": "Your details",
+      "legalName": "Legal name",
+      "segment": "Tax registration",
+      "state": "State",
+      "gstin": "GSTIN",
+      "enrolment": "Enrolment number",
+      "udyam": "Udyam number",
+      "pan": "PAN",
+      "bank": "Bank account",
+      "notAdded": "Not added yet",
+      "masked": "ending {last4}"
+    },
+    "documents": {
+      "title": "Documents",
+      "empty": "No documents uploaded yet.",
+      "added": "Added {date}",
+      "types": {
+        "pan": "PAN card",
+        "gst_certificate": "GST certificate",
+        "udyam": "Udyam certificate",
+        "enrolment": "E-commerce enrolment",
+        "fssai": "FSSAI licence",
+        "aadhaar_masked": "Aadhaar (masked copy)",
+        "shop_licence": "Shop licence",
+        "photo_id": "Photo ID",
+        "other": "Other document"
+      },
+      "status": {
+        "uploaded": "Uploaded",
+        "verified": "Verified",
+        "rejected": "Not accepted",
+        "expired": "Expired"
+      }
+    }
+  },
+  "kyc": {
+    "title": "Seller applications",
+    "intro": "Applications waiting for a decision, oldest first.",
+    "tabsLabel": "Application status",
+    "tabs": {
+      "kyc_pending": "In review",
+      "kyc_info_needed": "Needs info",
+      "approved": "Approved",
+      "rejected": "Not approved"
+    },
+    "tableLabel": "Seller applications",
+    "columns": {
+      "store": "Store",
+      "segment": "Tax",
+      "state": "State",
+      "pan": "PAN",
+      "documents": "Documents",
+      "age": "Waiting"
+    },
+    "segment": {
+      "A": "Regular GST",
+      "B": "Composition",
+      "C": "Unregistered"
+    },
+    "age": "{hours}h",
+    "documentsCount": "{count} documents",
+    "documentsPending": "{count} to review",
+    "agent": "Added by a field agent",
+    "notAdded": "Not added",
+    "masked": "ending {last4}",
+    "empty": "Nothing waiting here.",
+    "loadMore": "Load more",
+    "loadingMore": "Loading…",
+    "errorTitle": "We could not load the applications.",
+    "errorHint": "Check your connection and try again.",
+    "errorForbidden": "You do not have permission to review seller applications."
+  }
+}

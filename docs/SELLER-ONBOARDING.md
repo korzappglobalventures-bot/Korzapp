@@ -1,6 +1,6 @@
 # Seller onboarding and KYC
 
-Status: schema built (`0046`, C-40 to C-42) and read RPCs built (`0047`, C-43, with the Edge Function `kyc-document-url`). Write and review RPCs (`0048`), the two other Edge Functions and the Hindi review are not built. Source of truth for scope is PRD §11 (Onboarding and KYC, Seller management and KYC queue); this file records the decisions and the next specs.
+Status: schema built (`0046`, C-40 to C-42) and read RPCs built (`0047`, C-43, with the Edge Function `kyc-document-url`). Screens built (read-only): seller `/onboarding` (create form), `/onboarding/status` (tracker, details, document list) and admin `/kyc` (queue). The create form calls `api.create_seller_application`, which does not exist until `0048`, so it shows "not available yet" until then. Write and review RPCs (`0048`), the two other Edge Functions, upload, submit and review screens, and the Hindi review are not built. Source of truth for scope is PRD §11 (Onboarding and KYC, Seller management and KYC queue); this file records the decisions and the next specs.
 
 Every value marked **[TBD]** is a question for the client, the CA or the lawyer. It is not a default.
 

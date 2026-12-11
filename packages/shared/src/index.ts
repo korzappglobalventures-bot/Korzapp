@@ -7,3 +7,4 @@ export * from "./validation/phone";
 export * from "./validation/safe-next";
 export * from "./money/format";
 export * from "./validation/store-profile";
+export * from "./validation/onboarding";
