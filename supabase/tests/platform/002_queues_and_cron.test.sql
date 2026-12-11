@@ -13,7 +13,9 @@ select is(
   16, 'all 8 lanes and their 8 dead-letter queues exist');
 
 select lives_ok($$select pgmq.send('orders', '{"probe":true}'::jsonb)$$, 'a message can be enqueued on the orders lane');
-select is((select message ->> 'probe' from pgmq.read('orders', 30, 1)), 'true', 'the message can be read back');
+-- The lane may already hold real order events (the relay forwards them; the dev database has some), so read a batch
+-- and look for the probe instead of assuming it is the oldest message. The read is rolled back with the test.
+select is((select count(*)::int from pgmq.read('orders', 30, 1000) m where m.message ->> 'probe' = 'true'), 1, 'the message can be read back');
 
 -- ---------- scheduled jobs ----------
 select is(
