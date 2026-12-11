@@ -1,5 +1,5 @@
 -- 0050_search_functions
--- Source: 05 section 7, DBSCHEMA 22.2, C-43..C-47. Depends on 0033 (the "purchasable" definition, card shape), 0048, 0049.
+-- Source: 05 section 7, DBSCHEMA 22.2, C-44..C-48. Depends on 0033 (the "purchasable" definition, card shape), 0048, 0049.
 --
 -- search.build_query(key)       phonetic key -> tsquery text (AND of token groups, each group = token OR its synonyms)
 -- search.candidates(...)        retrieval + fusion: weighted FTS ('simple', phonetic form) -> pg_trgm only when the
@@ -20,10 +20,10 @@
 --             in_stock: {in, out}}}
 -- Filters (jsonb p_filters): category_slug, price_min_paise, price_max_paise, origin_country (2 letters), in_stock_only.
 -- p_sort: relevance | price_asc | price_desc | newest. p_limit 1..60 (clamped). p_after: opaque cursor from next_cursor.
--- p_pincode: accepted and ignored (no serviceability data yet, C-45).
+-- p_pincode: accepted and ignored (no serviceability data yet, C-46).
 -- Error codes (SQLSTATE P0001, message = code): invalid_input, not_found (unknown category).
 --
--- Facet semantics (C-45): categories are the products' own categories (not rolled up) and ignore the category filter;
+-- Facet semantics (C-46): categories are the products' own categories (not rolled up) and ignore the category filter;
 -- origin ignores the origin filter; price min/max ignore the price filter; in_stock ignores the stock filter, so the
 -- panel always offers a way to widen. When a category or origin filter is set a second retrieval without those two
 -- filters feeds the facets (only then).
@@ -32,7 +32,7 @@ set lock_timeout = '5s';
 
 -- ===== query -> tsquery text =====
 -- Filler words (Hindi particles and English function words) are dropped when at least one other word remains, so
--- "lakdi ka hathi" and "diya for diwali" are not blocked by "ka" / "for" (C-45). The AND query keeps every other word
+-- "lakdi ka hathi" and "diya for diwali" are not blocked by "ka" / "for" (C-46). The AND query keeps every other word
 -- (prefix match for words of 3+ letters, plus synonyms). The OR fallback (only used when nothing else matched) uses
 -- whole words of 3+ letters that are not numbers, no prefixes: "iphone 15 pro" must not match every "product".
 create function search.build_query(p_key text) returns jsonb
@@ -87,7 +87,7 @@ declare
   v_trg uuid[] := '{}';
 begin
   -- A function-level SET of pg_trgm.* is refused on the hosted project (permission denied), so the threshold is set
-  -- for this transaction here (C-47). It drives the `<%` operator below: 0.4 for keys of 5+ letters (one-letter typos
+  -- for this transaction here (C-48). It drives the `<%` operator below: 0.4 for keys of 5+ letters (one-letter typos
   -- in a 5-letter word score exactly 0.5), stricter 0.55 for short keys so "men" does not match "pen".
   perform set_config('pg_trgm.word_similarity_threshold', case when char_length(p_qkey) >= 5 then '0.4' else '0.55' end, true);
   select array_agg(f.product_id order by f.r desc, f.product_id) into v_fts
@@ -134,7 +134,7 @@ begin
 end $$;
 
 -- ===== live join (purchasable as in 0033) =====
--- Set-based on purpose (C-49): a per-product LATERAL made the planner probe the btree_gist exclusion index of
+-- Set-based on purpose (C-50): a per-product LATERAL made the planner probe the btree_gist exclusion index of
 -- pricing.price, ~520 buffers per probe (3.5 s for 1000 candidates at 30k products). Collecting the SKU ids first and
 -- reading price and stock with `sku_id = any (array(...))` uses the btree (0051) and the stock primary key: 45 ms.
 create function search.live_rows(p_ids uuid[])

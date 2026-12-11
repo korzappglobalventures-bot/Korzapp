@@ -1,6 +1,6 @@
 # Seller onboarding and KYC
 
-Status: schema built (migration `0046`, DBSCHEMA C-40 to C-42). Read RPCs (`0047`) are a spec only. Owner and admin write RPCs, Edge Functions and all screens are not built. Source of truth for scope is PRD §11 (Onboarding and KYC, Seller management and KYC queue); this file records the decisions and the next specs.
+Status: schema built (`0046`, C-40 to C-42) and read RPCs built (`0047`, C-43, with the Edge Function `kyc-document-url`). Screens built (read-only): seller `/onboarding` (create form), `/onboarding/status` (tracker, details, document list) and admin `/kyc` (queue). The create form calls `api.create_seller_application`, which does not exist until `0048`, so it shows "not available yet" until then. Write and review RPCs (`0048`), the two other Edge Functions, upload, submit and review screens, and the Hindi review are not built. Source of truth for scope is PRD §11 (Onboarding and KYC, Seller management and KYC queue); this file records the decisions and the next specs.
 
 Every value marked **[TBD]** is a question for the client, the CA or the lawyer. It is not a default.
 
@@ -36,7 +36,7 @@ Every value marked **[TBD]** is a question for the client, the CA or the lawyer.
 | `0047` read RPCs | spec below | |
 | Screens | after the RPCs | spec below |
 
-## 4. Migration 0047: read RPCs (spec only, no code)
+## 4. Migration 0047: read RPCs (built; deviations from this spec are in DBSCHEMA C-43)
 
 Both are `security definer`, `set search_path = ''`, EXECUTE for `authenticated` only, error codes as P0001 messages like the other `api` RPCs. Neither returns a plaintext PAN or bank number, ever.
 
@@ -85,7 +85,7 @@ Masked data only: no `pan_enc`, no account number, no phone, no storage paths. T
 
 ### 4.3 Signed URLs (not SQL)
 
-An Edge Function with the service role checks the caller (owner, creating agent at AAL2, or a reviewer with `sellers.kyc.review` at AAL2), checks the document belongs to that seller, mints a signed URL with a short life (**[TBD]**, a technical value to be fixed with the function, not a business rule), and writes an access row to `audit.audit_log` (who viewed which document). The buckets stay private.
+Built as `api.access_kyc_document(document_id)` (the check and the audit row, called with the caller's JWT) plus the Edge Function `supabase/functions/kyc-document-url` (signs the path the database returned). The check covers the owner, the creating agent at AAL2, or a reviewer with `sellers.kyc.review` at AAL2; the function then mints a signed URL with a short life (**[TBD]**, a technical value to be fixed with the function, not a business rule), and writes an access row to `audit.audit_log` (who viewed which document). The buckets stay private.
 
 ### 4.4 pgTAP for 0047 (to write with it)
 

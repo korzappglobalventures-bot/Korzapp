@@ -1,10 +1,10 @@
 -- 0048_search_schema
--- Source: docs/DBSCHEMA.md section 22.2 (search), 05 section 7, section 23 (query_log: weekly, 90 days), C-43..C-47.
+-- Source: docs/DBSCHEMA.md section 22.2 (search), 05 section 7, section 23 (query_log: weekly, 90 days), C-44..C-48.
 -- Depends on 0001 (extensions, schema `search`, role r_search) and 0002 (partman).
 -- Creates the derived read model and its side tables. Functions (normaliser, indexer, retrieval, api wrappers) are
 -- 0049 and 0050. Nothing here is a source of truth: every table can be rebuilt (product_doc, suggestion) or is a log.
 --
--- Deviations from DBSCHEMA 22.2 (logged as C-43..C-47):
+-- Deviations from DBSCHEMA 22.2 (logged as C-44..C-48):
 --   * product_doc holds STABLE text only. price_paise, mrp_paise, rating_*, stock_state, delivery_modes and
 --     served_pincode_prefixes are dropped (volatile: they are joined live from the base tables at query time, so a
 --     stale document can never show a wrong price or oversell). embedding + the HNSW index wait for Phase 2 (model

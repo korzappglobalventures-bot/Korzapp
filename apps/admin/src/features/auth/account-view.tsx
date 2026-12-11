@@ -7,6 +7,7 @@ import { useSession } from "./session";
 export function AccountView() {
   const t = useTranslations("account");
   const to = useTranslations("orders");
+  const k = useTranslations("onboarding");
   const { session } = useSession();
   const maskedPhone = maskIndianMobile(session?.user.phone ?? "");
 
@@ -16,6 +17,9 @@ export function AccountView() {
       <p>{t("signedInAs", { phone: maskedPhone })}</p>
       <Link to="/orders" className={buttonVariants()}>
         {to("admin.title")}
+      </Link>
+      <Link to="/kyc" className={buttonVariants({ variant: "outline" })}>
+        {k("kyc.title")}
       </Link>
     </main>
   );

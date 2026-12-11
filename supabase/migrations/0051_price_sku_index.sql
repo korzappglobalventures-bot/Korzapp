@@ -1,5 +1,5 @@
 -- 0051_price_sku_index
--- Found by the search load test (30,000 products, DBSCHEMA C-49): the only index on pricing.price that can answer
+-- Found by the search load test (30,000 products, DBSCHEMA C-50): the only index on pricing.price that can answer
 -- "the current price of this SKU" is the exclusion constraint's GiST index (sku_id, valid) from btree_gist. A probe
 -- `sku_id = $1 and valid @> now()` read ~520 buffers (about 3 ms) instead of a handful, because btree_gist on uuid has a
 -- poor split penalty and an equality probe has to visit most of the index. Joining live prices for 1000 search

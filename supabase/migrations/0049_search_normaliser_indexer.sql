@@ -1,5 +1,5 @@
 -- 0049_search_normaliser_indexer
--- Source: 05 section 7 (normalise, derived read model), DBSCHEMA 22.2, C-43..C-47. Depends on 0007 (catalog), 0048.
+-- Source: 05 section 7 (normalise, derived read model), DBSCHEMA 22.2, C-44..C-48. Depends on 0007 (catalog), 0048.
 --
 -- Contents:
 --   search.devanagari_to_latin(text)   Devanagari -> Latin (ITRANS-like, inherent "a" handling, final schwa dropped)
@@ -29,7 +29,7 @@ set lock_timeout = '5s';
 create function search.devanagari_to_latin(p text) returns text
 language plpgsql immutable parallel safe set search_path = '' as $$
 declare
-  -- code point (decimal) -> Latin. Generated from the Unicode Devanagari block; see C-44.
+  -- code point (decimal) -> Latin. Generated from the Unicode Devanagari block; see C-45.
   c_cons constant jsonb := '{"2325":"k","2326":"kh","2327":"g","2328":"gh","2329":"n","2330":"ch","2331":"chh","2332":"j","2333":"jh","2334":"n","2335":"t","2336":"th","2337":"d","2338":"dh","2339":"n","2340":"t","2341":"th","2342":"d","2343":"dh","2344":"n","2346":"p","2347":"ph","2348":"b","2349":"bh","2350":"m","2351":"y","2352":"r","2354":"l","2355":"l","2357":"v","2358":"sh","2359":"sh","2360":"s","2361":"h","2392":"k","2393":"kh","2394":"g","2395":"j","2396":"r","2397":"rh","2398":"f","2399":"y"}';
   c_vow  constant jsonb := '{"2309":"a","2310":"aa","2311":"i","2312":"ee","2313":"u","2314":"oo","2315":"ri","2317":"e","2319":"e","2320":"ai","2321":"o","2323":"o","2324":"au"}';
   c_mat  constant jsonb := '{"2366":"aa","2367":"i","2368":"ee","2369":"u","2370":"oo","2371":"ri","2373":"e","2375":"e","2376":"ai","2377":"o","2379":"o","2380":"au"}';
@@ -135,7 +135,7 @@ end $$;
 create trigger synonym_keys before insert or update of term, equivalents on search.synonym
   for each row execute function search.tg_synonym_keys();
 
--- Starter Hindi / Hinglish / English clusters (C-46). A cluster works in both directions: a query token matches a row
+-- Starter Hindi / Hinglish / English clusters (C-47). A cluster works in both directions: a query token matches a row
 -- when it equals the term key OR one of the equivalent keys. REVIEW: a native speaker should extend this list.
 insert into search.synonym (term, equivalents, locale) values
   ('chappal',   array['slipper','sandal','footwear','juta','shoe'],          'hi'),
@@ -188,7 +188,7 @@ on conflict (term, locale) do nothing;
 --   p_full = true       : rebuild every published product (nightly, after a category/brand rename, after a bug fix).
 --   neither             : refresh only products whose document is missing or older than the product row (the cron call).
 -- A product that is not 'published' has its document deleted. Idempotent: an unchanged document is not rewritten.
--- Stable text only (C-43): title, description, brand, category names, attributes, origin. No price, no stock.
+-- Stable text only (C-44): title, description, brand, category names, attributes, origin. No price, no stock.
 create function search.refresh_product_docs(p_product_ids uuid[] default null, p_full boolean default false)
 returns jsonb
 language plpgsql volatile security definer set search_path = '' as $$

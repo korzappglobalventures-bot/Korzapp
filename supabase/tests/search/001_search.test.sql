@@ -1,5 +1,5 @@
 -- pgTAP: search (migrations 0048-0050): the phonetic normaliser, the indexer, search.search_products / api wrappers,
--- autocomplete, query log, privileges. docs/DBSCHEMA.md 22.2, C-43..C-47.
+-- autocomplete, query log, privileges. docs/DBSCHEMA.md 22.2, C-44..C-48.
 -- Isolation: the first fixture step (rolled back) pauses every live listing and deactivates every category, so the
 -- demo / other rows can never appear in a result. Counts below only see this file's rows (title word "zqtest"/"zqpage").
 set lock_timeout = '5s';
