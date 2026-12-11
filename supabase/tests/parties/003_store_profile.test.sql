@@ -28,6 +28,9 @@ insert into identity.staff_membership (id, user_id, org_scope, seller_id, role_i
   (gen_random_uuid(), 'b4300000-0000-7000-8000-000000000003', 'seller', 'b4300000-0000-7000-8000-0000000000a1',
    'ae430000-0000-7000-8000-000000000001', 'active', '00000000-0000-7000-8000-000000000001');
 
+create temp table res (tag text primary key, r jsonb);
+grant all on res to authenticated;
+
 -- ============================================================================
 -- A. Structure, privileges, bucket
 -- ============================================================================
@@ -96,8 +99,6 @@ select is((api.get_my_store() ->> 'can_edit')::boolean, false, 'a suspended stor
 -- D. update_store_profile
 -- ============================================================================
 select set_config('request.jwt.claims', '{"sub":"b4300000-0000-7000-8000-000000000001","role":"authenticated"}', true);
-create temp table res (tag text primary key, r jsonb);
-grant all on res to authenticated;
 insert into res select 'save1', api.update_store_profile('b4300000-0000-7000-8000-0000000000a1', 0,
   '{"display_name":"  Renamed Store  ","description":"Hand made in Jaipur","maker_story":"Three generations of potters.",
     "grievance_name":"Asha","grievance_phone":"+919876543210","grievance_email":"asha@example.com"}'::jsonb, 'idem-save-1');
@@ -196,9 +197,7 @@ select throws_ok($$insert into storage.objects (bucket_id, name) values ('store-
 select set_config('request.jwt.claims', '{"sub":"b4300000-0000-7000-8000-000000000005","role":"authenticated"}', true);
 select throws_ok($$insert into storage.objects (bucket_id, name) values ('store-logos', 'sellers/b4300000-0000-7000-8000-0000000000a1/logo/b4300000-0000-7000-8000-0000000000f6.webp')$$,
                  '42501', null, 'a customer may not upload');
-select set_config('request.jwt.claims', '{"sub":"b4300000-0000-7000-8000-000000000001","role":"authenticated"}', true);
-select lives_ok($$delete from storage.objects where bucket_id = 'store-logos' and name = 'sellers/b4300000-0000-7000-8000-0000000000a1/logo/b4300000-0000-7000-8000-0000000000f2.webp'$$,
-                'the owner may delete their own logo object');
+-- (the delete policy is not exercised here: storage.objects rejects direct DELETE statements, deletes go through the Storage API)
 
 reset role;
 select * from finish();
