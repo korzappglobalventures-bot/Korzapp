@@ -75,7 +75,9 @@ select set_config('request.jwt.claims', '{"sub":"c6200000-0000-7000-8000-0000000
 insert into res select 'p4', api.place_order('k-ful-4', 'cod', 'ad620000-0000-7000-8000-000000000004');
 reset role;
 -- the second order's item is a made-to-order item (a COD order cannot be placed with one, so the snapshot is flipped here)
+alter table oms.order_item disable trigger order_item_immutable;
 update oms.order_item set stock_type = 'made_to_order', lead_time_days = 5 where order_id = (select (r ->> 'order_id')::uuid from res where tag = 'p2');
+alter table oms.order_item enable trigger order_item_immutable;
 insert into sh select 's' || right(tag, 1), s.id from res r join oms.shipment s on s.order_id = (r.r ->> 'order_id')::uuid where r.tag in ('p1', 'p2', 'p3', 'p4');
 set local role authenticated;
 select set_config('request.jwt.claims', '{"sub":"c6200000-0000-7000-8000-000000000001","role":"authenticated"}', true);
