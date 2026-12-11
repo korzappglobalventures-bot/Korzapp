@@ -1,6 +1,6 @@
 -- 0054_guest_cart.sql
 -- Source: docs/DBSCHEMA.md section 10 (cart.guest_token_hash, merge_guest_cart, retention "guest carts after 7 days"),
--- docs/03-PRD.md 4.1 (browsing is open, buying needs phone OTP), docs/RULES.md; DBSCHEMA 29.1 C-54, C-55, C-58 (new).
+-- docs/03-PRD.md 4.1 (browsing is open, buying needs phone OTP), docs/RULES.md; DBSCHEMA 29.1 C-54, C-55, C-59 (new).
 -- Depends on 0012 (cart tables), 0030 (cart RPCs), 0003 (pg_cron).
 --
 -- Guest cart = a normal cart.cart row with user_id null and guest_token_hash = sha256 hex of a random token. The token

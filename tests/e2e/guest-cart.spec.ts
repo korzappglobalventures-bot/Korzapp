@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 
-// Guest cart (PRD 4.1: browsing is open, buying needs a phone OTP; DBSCHEMA 10, C-54, C-55, C-58).
+// Guest cart (PRD 4.1: browsing is open, buying needs a phone OTP; DBSCHEMA 10, C-54, C-55, C-59).
 // Signed out: add to cart, change quantity, see the cart, "Sign in to checkout" -> OTP -> back on checkout with the cart
 // merged into the account and a notice. Sandbox test number and OTP as in cod-checkout.spec.ts.
 const CUSTOMER_PHONE = process.env["E2E_GUEST_CUSTOMER_PHONE"] ?? "9999900002";

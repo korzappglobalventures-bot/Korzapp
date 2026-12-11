@@ -17,7 +17,7 @@ refund status).
 | Area | What is missing | Buildable now? | Status |
 |---|---|---|---|
 | Search | Phase 1 done (0048-0052; query-log rate limit C-51, load numbers C-50 and C-52): header box with autocomplete, `/search` with filters (category, price, country of origin, in stock), sort, keyset paging, "How we rank" placeholder. **Left:** brand and rating filters (no data), pincode serviceability, "Did you mean", vector search, real ranking text | Phase 2 items blocked on data | partly built |
-| Guest cart | Cart needs a login; PRD says browsing is open and buying needs OTP, so a guest cart merged on sign-in (`merge_guest_cart` in DBSCHEMA §10) | Built (0054, 0057, C-54, C-55, C-58): add to cart signed out, cart page, sign in to checkout, merge notice. Left: Turnstile on guest cart creation (no keys), per-IP limit at the edge | done |
+| Guest cart | Cart needs a login; PRD says browsing is open and buying needs OTP, so a guest cart merged on sign-in (`merge_guest_cart` in DBSCHEMA §10) | Built (0054, 0058, C-54, C-55, C-59): add to cart signed out, cart page, sign in to checkout, merge notice. Left: Turnstile on guest cart creation (no keys), per-IP limit at the edge | done |
 | Order tracking | No timeline from the recorded shipment events; no invoice download (seller named as prominently as Korza); no "change address once before dispatch" | Timeline yes; invoice needs a PDF renderer | open |
 | Account and privacy centre | Only a stub: profile, address book page, "log out everywhere", marketing-consent toggles, data export, erasure, account deletion (DPDP) | Mostly yes | open |
 | Legal pages and footer | No footer links: Terms, Privacy, Return and refund policy, Shipping, grievance officer page (48 h acknowledgement, DESIGN 6.2) | Structure and form yes; legal text from client/lawyer | open |
@@ -72,5 +72,5 @@ refund status).
 
 ## 7. Before production
 
-- **Guest cart abuse limits (C-58, deferred):** guest cart creation needs a Cloudflare Turnstile check in the add-to-cart Server Action and a per-IP limit at the edge. Until then only the global database cap guards it.
+- **Guest cart abuse limits (C-59, deferred):** guest cart creation needs a Cloudflare Turnstile check in the add-to-cart Server Action and a per-IP limit at the edge. Until then only the global database cap guards it.
 - **Three `[TBD]` guest cart values, no approved `config_value` rows seeded (built-in defaults apply):** `cart.guest_retention_days` = 7 days, `cart.guest_create_per_minute` = 120, `cart.guest_max_lines` = 50. The owner confirms them and approves rows (two-person rule). If retention changes, change `GUEST_RETENTION_DAYS` in `apps/storefront/src/features/cart/guest.ts` too.
