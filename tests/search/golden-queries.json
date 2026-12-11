@@ -1,0 +1,233 @@
+[
+  {
+    "q": "blue pottery vase",
+    "lang": "en",
+    "expected": [{ "slug": "demo-blue-pottery-vase", "grade": 3 }]
+  },
+  { "q": "vase", "lang": "en", "expected": [{ "slug": "demo-blue-pottery-vase", "grade": 3 }] },
+  { "q": "brass diya", "lang": "en", "expected": [{ "slug": "demo-brass-diya-set", "grade": 3 }] },
+  {
+    "q": "diya set of 4",
+    "lang": "en",
+    "expected": [{ "slug": "demo-brass-diya-set", "grade": 3 }]
+  },
+  {
+    "q": "block print cushion cover",
+    "lang": "en",
+    "expected": [{ "slug": "demo-block-print-cushion", "grade": 3 }]
+  },
+  {
+    "q": "cushion",
+    "lang": "en",
+    "expected": [{ "slug": "demo-block-print-cushion", "grade": 3 }]
+  },
+  {
+    "q": "wooden elephant",
+    "lang": "en",
+    "expected": [{ "slug": "demo-sheesham-wood-elephant", "grade": 3 }]
+  },
+  {
+    "q": "sheesham wood",
+    "lang": "en",
+    "expected": [{ "slug": "demo-sheesham-wood-elephant", "grade": 3 }]
+  },
+  {
+    "q": "mango pickle",
+    "lang": "en",
+    "expected": [{ "slug": "demo-homemade-mango-pickle", "grade": 3 }]
+  },
+  {
+    "q": "besan ladoo",
+    "lang": "en",
+    "expected": [{ "slug": "demo-besan-ladoo-box", "grade": 3 }]
+  },
+  { "q": "makhana", "lang": "en", "expected": [{ "slug": "demo-masala-makhana", "grade": 3 }] },
+  {
+    "q": "roasted fox nuts",
+    "lang": "en",
+    "expected": [{ "slug": "demo-masala-makhana", "grade": 3 }]
+  },
+  { "q": "jute bag", "lang": "en", "expected": [{ "slug": "demo-jute-shopping-bag", "grade": 3 }] },
+  {
+    "q": "shopping bag",
+    "lang": "en",
+    "expected": [{ "slug": "demo-jute-shopping-bag", "grade": 3 }]
+  },
+
+  { "q": "पीतल दीया", "lang": "hi", "expected": [{ "slug": "demo-brass-diya-set", "grade": 3 }] },
+  { "q": "दिया", "lang": "hi", "expected": [{ "slug": "demo-brass-diya-set", "grade": 3 }] },
+  {
+    "q": "आम का अचार",
+    "lang": "hi",
+    "expected": [{ "slug": "demo-homemade-mango-pickle", "grade": 3 }]
+  },
+  { "q": "बेसन लड्डू", "lang": "hi", "expected": [{ "slug": "demo-besan-ladoo-box", "grade": 3 }] },
+  { "q": "मखाना", "lang": "hi", "expected": [{ "slug": "demo-masala-makhana", "grade": 3 }] },
+  {
+    "q": "जूट का थैला",
+    "lang": "hi",
+    "expected": [{ "slug": "demo-jute-shopping-bag", "grade": 3 }]
+  },
+  { "q": "फूलदान", "lang": "hi", "expected": [{ "slug": "demo-blue-pottery-vase", "grade": 3 }] },
+  {
+    "q": "लकड़ी का हाथी",
+    "lang": "hi",
+    "expected": [{ "slug": "demo-sheesham-wood-elephant", "grade": 3 }]
+  },
+  {
+    "q": "कुशन कवर",
+    "lang": "hi",
+    "expected": [{ "slug": "demo-block-print-cushion", "grade": 3 }]
+  },
+
+  {
+    "q": "pital diya",
+    "lang": "hinglish",
+    "expected": [{ "slug": "demo-brass-diya-set", "grade": 3 }]
+  },
+  {
+    "q": "deepak",
+    "lang": "hinglish",
+    "expected": [{ "slug": "demo-brass-diya-set", "grade": 3 }]
+  },
+  {
+    "q": "aam ka achar",
+    "lang": "hinglish",
+    "expected": [{ "slug": "demo-homemade-mango-pickle", "grade": 3 }]
+  },
+  {
+    "q": "achar",
+    "lang": "hinglish",
+    "expected": [{ "slug": "demo-homemade-mango-pickle", "grade": 3 }]
+  },
+  {
+    "q": "besan laddu",
+    "lang": "hinglish",
+    "expected": [{ "slug": "demo-besan-ladoo-box", "grade": 3 }]
+  },
+  { "q": "ladu", "lang": "hinglish", "expected": [{ "slug": "demo-besan-ladoo-box", "grade": 3 }] },
+  {
+    "q": "makhane",
+    "lang": "hinglish",
+    "expected": [{ "slug": "demo-masala-makhana", "grade": 3 }]
+  },
+  {
+    "q": "jute thaila",
+    "lang": "hinglish",
+    "expected": [{ "slug": "demo-jute-shopping-bag", "grade": 3 }]
+  },
+  {
+    "q": "phool daan",
+    "lang": "hinglish",
+    "expected": [{ "slug": "demo-blue-pottery-vase", "grade": 3 }]
+  },
+  {
+    "q": "lakdi ka haathi",
+    "lang": "hinglish",
+    "expected": [{ "slug": "demo-sheesham-wood-elephant", "grade": 3 }]
+  },
+  {
+    "q": "gaddi cover",
+    "lang": "hinglish",
+    "expected": [{ "slug": "demo-block-print-cushion", "grade": 2 }]
+  },
+
+  { "q": "brss diya", "lang": "typo", "expected": [{ "slug": "demo-brass-diya-set", "grade": 3 }] },
+  {
+    "q": "mango pikle",
+    "lang": "typo",
+    "expected": [{ "slug": "demo-homemade-mango-pickle", "grade": 3 }]
+  },
+  { "q": "makhna", "lang": "typo", "expected": [{ "slug": "demo-masala-makhana", "grade": 3 }] },
+  {
+    "q": "cusion cover",
+    "lang": "typo",
+    "expected": [{ "slug": "demo-block-print-cushion", "grade": 3 }]
+  },
+  {
+    "q": "shesham elephant",
+    "lang": "typo",
+    "expected": [{ "slug": "demo-sheesham-wood-elephant", "grade": 3 }]
+  },
+  {
+    "q": "pottary vase",
+    "lang": "typo",
+    "expected": [{ "slug": "demo-blue-pottery-vase", "grade": 3 }]
+  },
+  {
+    "q": "jut bag",
+    "lang": "typo",
+    "expected": [{ "slug": "demo-jute-shopping-bag", "grade": 3 }]
+  },
+  {
+    "q": "besen ladoo",
+    "lang": "typo",
+    "expected": [{ "slug": "demo-besan-ladoo-box", "grade": 3 }]
+  },
+
+  {
+    "q": "hand painted blue vase jaipur",
+    "lang": "en",
+    "expected": [{ "slug": "demo-blue-pottery-vase", "grade": 3 }]
+  },
+  {
+    "q": "cotton cushion cover 16 inch",
+    "lang": "en",
+    "expected": [{ "slug": "demo-block-print-cushion", "grade": 3 }]
+  },
+  {
+    "q": "diya for diwali",
+    "lang": "en",
+    "expected": [{ "slug": "demo-brass-diya-set", "grade": 3 }]
+  },
+  {
+    "q": "peri peri makhana",
+    "lang": "en",
+    "expected": [{ "slug": "demo-masala-makhana", "grade": 3 }]
+  },
+
+  {
+    "q": "home decor",
+    "lang": "en",
+    "expected": [
+      { "slug": "demo-blue-pottery-vase", "grade": 2 },
+      { "slug": "demo-brass-diya-set", "grade": 2 },
+      { "slug": "demo-block-print-cushion", "grade": 1 },
+      { "slug": "demo-sheesham-wood-elephant", "grade": 1 }
+    ]
+  },
+  {
+    "q": "food and snacks",
+    "lang": "en",
+    "expected": [
+      { "slug": "demo-masala-makhana", "grade": 2 },
+      { "slug": "demo-homemade-mango-pickle", "grade": 2 },
+      { "slug": "demo-besan-ladoo-box", "grade": 2 }
+    ]
+  },
+  {
+    "q": "sweets",
+    "lang": "en",
+    "expected": [{ "slug": "demo-besan-ladoo-box", "grade": 3 }]
+  },
+  {
+    "q": "handicrafts",
+    "lang": "en",
+    "expected": [
+      { "slug": "demo-sheesham-wood-elephant", "grade": 2 },
+      { "slug": "demo-block-print-cushion", "grade": 2 },
+      { "slug": "demo-jute-shopping-bag", "grade": 2 }
+    ]
+  },
+  {
+    "q": "pooja items",
+    "lang": "hinglish",
+    "expected": [{ "slug": "demo-brass-diya-set", "grade": 2 }]
+  },
+
+  { "q": "laptop", "lang": "zero", "expected": [] },
+  { "q": "iphone 15 pro", "lang": "zero", "expected": [] },
+  { "q": "zzqxkv", "lang": "zero", "expected": [] },
+  { "q": "samsung television", "lang": "zero", "expected": [] },
+  { "q": "running shoes", "lang": "zero", "expected": [] }
+]
