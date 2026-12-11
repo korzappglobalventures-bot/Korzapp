@@ -231,6 +231,7 @@
     "button": "Cancel order",
     "heading": "Cancel this order?",
     "body": "The seller has not accepted it yet and you have not paid anything, so nothing will be charged. The items held for you go back on sale.",
+    "bodyPaid": "The seller has not accepted it yet. We will refund the amount you paid. The items held for you go back on sale.",
     "reasonLabel": "Reason (optional)",
     "reasonHint": "Up to {max} characters.",
     "confirm": "Yes, cancel order",
@@ -238,6 +239,7 @@
     "cancelling": "Cancelling…",
     "success": "Your order {orderNo} has been cancelled.",
     "successHint": "Nothing was charged.",
+    "successHintPaid": "We will refund the amount you paid. Details are under Refunds below.",
     "errors": {
       "invalid_state": "The seller has already accepted this order, so it can no longer be cancelled here.",
       "refund_required": "This order was paid online. Refunds are not available yet; please contact support.",
@@ -245,6 +247,30 @@
       "not_authenticated": "You are signed out. Sign in again and try once more.",
       "invalid_input": "Please keep the reason to 200 characters or fewer.",
       "generic": "Something went wrong and your order was not changed. Please try again."
+    }
+  },
+  "refunds": {
+    "heading": "Refunds",
+    "amount": "Refund of {amount}",
+    "processedOn": "Refunded on {date}",
+    "startedOn": "Started on {date}",
+    "status": {
+      "initiated": "Refund on its way",
+      "pending": "Refund on its way",
+      "processed": "Refunded",
+      "failed": "Refund needs attention",
+      "manual": "Refund needs attention",
+      "unknown": "Refund on its way"
+    },
+    "attention": "Refund needs attention: we will contact you.",
+    "reason": {
+      "cancel": "Order cancelled",
+      "late_capture": "Payment arrived after your order expired",
+      "return": "Return",
+      "rto": "Order could not be delivered",
+      "goodwill": "Goodwill refund",
+      "claim": "Claim",
+      "unknown": "Refund for this order"
     }
   },
   "loading": "Loading…",

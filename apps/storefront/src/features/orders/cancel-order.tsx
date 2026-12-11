@@ -19,7 +19,16 @@ const errorKey = (code: string) =>
  * heading; "Keep order" returns focus to the button that opened it. A successful cancel redirects
  * to the order page, which shows the cancelled state and a success message.
  */
-export function CancelOrder({ locale, orderId }: { locale: string; orderId: string }) {
+export function CancelOrder({
+  locale,
+  orderId,
+  prepaid = false,
+}: {
+  locale: string;
+  orderId: string;
+  /** Paid online: the confirmation says the amount paid will be refunded. */
+  prepaid?: boolean;
+}) {
   const t = useTranslations("orders");
   const [open, setOpen] = useState(false);
   const [state, submit, pending] = useActionState<CancelOrderState, FormData>(cancelOrder, {
@@ -59,7 +68,9 @@ export function CancelOrder({ locale, orderId }: { locale: string; orderId: stri
           >
             {t("cancel.heading")}
           </h2>
-          <p className="text-sm text-muted-foreground">{t("cancel.body")}</p>
+          <p className="text-sm text-muted-foreground">
+            {prepaid ? t("cancel.bodyPaid") : t("cancel.body")}
+          </p>
         </div>
 
         <Field label={t("cancel.reasonLabel")} hint={t("cancel.reasonHint", { max: MAX_REASON })}>
