@@ -11,6 +11,7 @@ import { mockPaymentsEnabled } from "../../../../../features/checkout/mock-payme
 import { CancelOrder } from "../../../../../features/orders/cancel-order";
 import { ordersT, statusLabel } from "../../../../../features/orders/orders-t";
 import { PayNow } from "../../../../../features/orders/pay-now";
+import { RefundAutoRefresh } from "../../../../../features/orders/refund-auto-refresh";
 import { IntlProvider } from "../../../../../i18n/intl-provider";
 import { withSignIn } from "../../../../../lib/auth-guard";
 
@@ -32,6 +33,25 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   const { locale } = await params;
   if (!isLocale(locale)) return {};
   return { title: ordersT(locale)("title"), robots: { index: false } };
+}
+
+function refundReason(t: ReturnType<typeof ordersT>, reason: string): string {
+  switch (reason) {
+    case "cancel":
+      return t("refunds.reason.cancel");
+    case "return":
+      return t("refunds.reason.return");
+    case "late_capture":
+      return t("refunds.reason.late_capture");
+    case "rto":
+      return t("refunds.reason.rto");
+    case "goodwill":
+      return t("refunds.reason.goodwill");
+    case "claim":
+      return t("refunds.reason.claim");
+    default:
+      return t("refunds.reason.unknown");
+  }
 }
 
 function formatDate(iso: string, locale: Locale): string {
@@ -56,6 +76,9 @@ async function OrderBody({ params, searchParams }: { params: Params; searchParam
 
   const order = await withSignIn(locale, `/orders/${id}`, () => getMyOrder(id));
   if (!order) notFound();
+  const refundsInProgress = order.refunds.some(
+    (r) => r.status === "initiated" || r.status === "pending",
+  );
   const awaitingPayment = order.paymentMethod === "prepaid" && order.status === "pending_payment";
 
   return (
@@ -63,7 +86,11 @@ async function OrderBody({ params, searchParams }: { params: Params; searchParam
       {justCancelled && order.status === "cancelled" ? (
         <Alert variant="success">
           <p className="font-medium">{t("cancel.success", { orderNo: order.orderNo })}</p>
-          <p>{t("cancel.successHint")}</p>
+          <p>
+            {order.paymentMethod === "prepaid"
+              ? t("cancel.successHintPaid")
+              : t("cancel.successHint")}
+          </p>
         </Alert>
       ) : null}
       {cancelError ? <Alert variant="error">{t(`cancel.errors.${cancelError}`)}</Alert> : null}
@@ -105,9 +132,57 @@ async function OrderBody({ params, searchParams }: { params: Params; searchParam
 
       {order.canCancel ? (
         <IntlProvider locale={locale} messages={getMessages(locale, ["orders"])}>
-          <CancelOrder locale={locale} orderId={order.orderId} />
+          <CancelOrder
+            locale={locale}
+            orderId={order.orderId}
+            prepaid={order.paymentMethod === "prepaid"}
+          />
         </IntlProvider>
       ) : null}
+
+      <section
+        aria-labelledby={order.refunds.length > 0 ? "refunds-heading" : undefined}
+        aria-live="polite"
+        className="flex flex-col gap-2"
+      >
+        {order.refunds.length > 0 ? (
+          <>
+            <h2 id="refunds-heading" className="text-lg font-semibold">
+              {t("refunds.heading")}
+            </h2>
+            <ul className="flex flex-col gap-2">
+              {order.refunds.map((r) => {
+                const done = r.status === "processed";
+                const attention = r.status === "failed" || r.status === "manual";
+                return (
+                  <li key={r.refundId}>
+                    <Card className="flex flex-col gap-1 p-4">
+                      <div className="flex flex-wrap items-center justify-between gap-3">
+                        <p className="font-medium tabular-nums">
+                          {t("refunds.amount", { amount: money(r.amountPaise) })}
+                        </p>
+                        <StatusChip
+                          machine="payment"
+                          status={done ? "captured" : attention ? "failed" : "pending"}
+                          label={t(`refunds.status.${r.status}`)}
+                        />
+                      </div>
+                      <p className="text-sm text-muted-foreground">{refundReason(t, r.reason)}</p>
+                      <p className="text-sm text-muted-foreground">
+                        {done && r.processedAt
+                          ? t("refunds.processedOn", { date: formatDate(r.processedAt, locale) })
+                          : t("refunds.startedOn", { date: formatDate(r.initiatedAt, locale) })}
+                      </p>
+                      {attention ? <p className="text-sm">{t("refunds.attention")}</p> : null}
+                    </Card>
+                  </li>
+                );
+              })}
+            </ul>
+          </>
+        ) : null}
+      </section>
+      <RefundAutoRefresh active={refundsInProgress} />
 
       <section aria-labelledby="items-heading" className="flex flex-col gap-2">
         <h2 id="items-heading" className="text-lg font-semibold">

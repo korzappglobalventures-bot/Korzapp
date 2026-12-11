@@ -44,7 +44,43 @@ export type OrderDetail = {
   invoices: { number: string; status: string }[];
   /** Server says the customer may cancel now (migration 0042); false when the key is absent. */
   canCancel: boolean;
+  /** Refunds on this order, newest first (migration 0045); empty when the key is absent. */
+  refunds: OrderRefund[];
 };
+
+/** Refund states the page knows; anything else the server may add later is shown as in progress. */
+export type RefundStatus = "initiated" | "pending" | "processed" | "failed" | "manual";
+export type OrderRefund = {
+  refundId: string;
+  amountPaise: number;
+  status: RefundStatus;
+  /** The raw reason code; the page maps unknown ones to a generic line. */
+  reason: string;
+  initiatedAt: string;
+  processedAt: string | null;
+};
+
+const REFUND_STATUSES: readonly string[] = [
+  "initiated",
+  "pending",
+  "processed",
+  "failed",
+  "manual",
+];
+
+export function parseRefund(raw: unknown): OrderRefund {
+  const r = rec(raw, "refund");
+  const status = str(r["status"], "status");
+  return {
+    refundId: str(r["refund_id"], "refund_id"),
+    amountPaise: num(r["amount_paise"], "amount_paise"),
+    // An unknown status must never crash the page: treat it as still in progress.
+    status: REFUND_STATUSES.includes(status) ? (status as RefundStatus) : "pending",
+    reason: optStr(r["reason"], "reason") ?? "unknown",
+    initiatedAt: str(r["initiated_at"], "initiated_at"),
+    processedAt: optStr(r["processed_at"], "processed_at"),
+  };
+}
 
 export async function getMyOrders(page: number, limit: number): Promise<OrderPage> {
   const data = rec(
@@ -131,5 +167,6 @@ export async function getMyOrder(orderId: string): Promise<OrderDetail | null> {
       return { number: str(v["number"], "number"), status: str(v["status"], "status") };
     }),
     canCancel: o["can_cancel"] === true,
+    refunds: arr(o["refunds"] ?? [], "refunds").map(parseRefund),
   };
 }
