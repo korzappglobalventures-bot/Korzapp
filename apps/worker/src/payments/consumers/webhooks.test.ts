@@ -135,12 +135,69 @@ describe("payments webhook consumer", () => {
   });
 
   it("unknown event type is recorded, marked ignored, applied to nothing", async () => {
-    const raw = JSON.stringify({ id: "evt_o", type: "refund.processed", data: {} });
+    const raw = JSON.stringify({ id: "evt_o", type: "dispute.opened", data: {} });
     const f = fake([{ msg_id: "1", read_ct: 1, message: hook(raw) }]);
     await consumePaymentsOnce(providers, f.pool, log());
     expect(has(f.calls, "apply_payment_")).toBe(false);
+    expect(has(f.calls, "apply_refund_")).toBe(false);
     expect(f.calls.find(([s]) => s.includes("mark_webhook_event"))![1]).toEqual(["7", "ignored"]);
     expect(count(f.calls, "pgmq.archive")).toBe(1);
+  });
+
+  const refundHook = (id: string, type: string, extra: Record<string, unknown> = {}) =>
+    JSON.stringify({ id, type, data: { pa_refund_id: "mock_rf_k", ...extra } });
+
+  it("refund.processed webhook calls apply_refund_processed, marks processed, archives, commits", async () => {
+    const f = fake([
+      { msg_id: "1", read_ct: 1, message: hook(refundHook("evt_rp", "refund.processed")) },
+    ]);
+    await consumePaymentsOnce(providers, f.pool, log());
+    expect(f.calls.find(([s]) => s.includes("apply_refund_processed"))![1]).toEqual([
+      "mock",
+      "mock_rf_k",
+    ]);
+    expect(f.calls.find(([s]) => s.includes("mark_webhook_event"))![1]).toEqual(["7", "processed"]);
+    expect(count(f.calls, "pgmq.archive")).toBe(1);
+    expect(f.calls.map(([s]) => s)).toContain("commit");
+  });
+
+  it("refund.failed webhook calls apply_refund_failed with the failure code", async () => {
+    const raw = refundHook("evt_rf", "refund.failed", { failure_code: "declined" });
+    const f = fake([{ msg_id: "1", read_ct: 1, message: hook(raw) }]);
+    await consumePaymentsOnce(providers, f.pool, log());
+    expect(f.calls.find(([s]) => s.includes("apply_refund_failed"))![1]).toEqual([
+      "mock",
+      "mock_rf_k",
+      "declined",
+    ]);
+  });
+
+  it("refund webhook with a bad signature applies nothing", async () => {
+    const raw = refundHook("evt_bad", "refund.processed");
+    const f = fake([{ msg_id: "1", read_ct: 1, message: hook(raw, "0".repeat(64)) }]);
+    await consumePaymentsOnce(providers, f.pool, log());
+    expect(has(f.calls, "apply_refund_")).toBe(false);
+    expect(count(f.calls, "pgmq.archive")).toBe(1);
+  });
+
+  it("duplicate refund webhook is archived without applying", async () => {
+    const f = fake(
+      [{ msg_id: "1", read_ct: 2, message: hook(refundHook("evt_rd", "refund.processed")) }],
+      { seen: new Set(["evt_rd"]) },
+    );
+    await consumePaymentsOnce(providers, f.pool, log());
+    expect(has(f.calls, "apply_refund_")).toBe(false);
+    expect(count(f.calls, "pgmq.archive")).toBe(1);
+  });
+
+  it("refund webhook without pa_refund_id is unreadable: sent to the DLQ", async () => {
+    const raw = JSON.stringify({ id: "evt_np", type: "refund.processed", data: {} });
+    const f = fake([{ msg_id: "1", read_ct: 1, message: hook(raw) }]);
+    await consumePaymentsOnce(providers, f.pool, log());
+    expect(has(f.calls, "apply_refund_")).toBe(false);
+    expect(f.calls.some(([s, p]) => s.includes("pgmq.send") && p?.[0] === "payments_dlq")).toBe(
+      true,
+    );
   });
 
   it("malformed message, unknown provider and verified-but-unreadable body go to the DLQ and do not stop the batch", async () => {

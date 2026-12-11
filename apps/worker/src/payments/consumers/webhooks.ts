@@ -1,7 +1,8 @@
 // Payments webhook consumer (docs/05-system-design.md s28 step 4-5, D8). Reads webhook messages from the pgmq `payments` lane:
 //   { kind: "webhook", provider, raw_body, headers }
 // and, per message and in ONE transaction: verify the signature (the payload is never trusted before that), record the event
-// (dedupe through payments.record_webhook_event), apply it (api.apply_payment_captured / apply_payment_failed), mark it, archive.
+// (dedupe through payments.record_webhook_event), apply it (api.apply_payment_captured / apply_payment_failed, or
+// api.apply_refund_processed / apply_refund_failed for refund.* events), mark it, archive.
 // Failures roll the transaction back, so the dedupe key is NOT consumed and the message reappears after the visibility timeout;
 // past MAX_READS it goes to payments_dlq (docs/DBSCHEMA.md 4.3). An unverified body is recorded as evidence (signature_ok = false,
 // never claims the dedupe key) and dropped. Outbox events the relay publishes to the same lane (payment.*, refund.*) are archived
@@ -154,6 +155,19 @@ async function handleOne(
         providerName,
         ev.providerOrderId,
         ev.providerPaymentId,
+        ev.failureCode,
+      ]);
+      result = (r.rows[0]?.r as { result?: string } | undefined)?.result;
+    } else if (ev.kind === "refund_processed") {
+      const r = await client.query(`select api.apply_refund_processed($1, $2) as r`, [
+        providerName,
+        ev.providerRefundId,
+      ]);
+      result = (r.rows[0]?.r as { result?: string } | undefined)?.result;
+    } else if (ev.kind === "refund_failed") {
+      const r = await client.query(`select api.apply_refund_failed($1, $2, $3) as r`, [
+        providerName,
+        ev.providerRefundId,
         ev.failureCode,
       ]);
       result = (r.rows[0]?.r as { result?: string } | undefined)?.result;
