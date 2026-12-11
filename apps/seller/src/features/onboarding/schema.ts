@@ -17,8 +17,17 @@ export const applicationSchema = z.object({
     .object({ holder: z.string(), ifsc: z.string(), account_last4: z.string(), status: z.string() })
     .nullable(),
   documents: z.array(
-    z.object({ id: z.string(), doc_type: z.string(), status: z.string(), created_at: z.string() }),
+    z.object({
+      id: z.string(),
+      doc_type: z.string(),
+      status: z.string(),
+      reason: z.string().nullable().optional(),
+      created_at: z.string(),
+    }),
   ),
+  required_documents: z.array(z.string()).default([]),
+  /** What submit_kyc still lacks: legal_name, pan, gstin, enrolment_number, udyam_number, consent, document:<type> (migration 0053). */
+  missing: z.array(z.string()).default([]),
   consent: z.object({ recorded: z.boolean(), at: z.string().nullable() }),
   info_request: z.object({ reason: z.string().nullable(), at: z.string() }).nullable(),
   decision: z
@@ -29,6 +38,3 @@ export const applicationSchema = z.object({
 });
 
 export type Application = z.infer<typeof applicationSchema>;
-
-/** The create RPC answers with the same shape as get_my_application (migration 0048, planned). */
-export const createdSchema = applicationSchema;

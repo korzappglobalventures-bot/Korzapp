@@ -20,6 +20,8 @@ export const supabaseMock = {
   schema: vi.fn(),
   /** `supabase.storage.from(bucket)`: upload and public URL (store logo). */
   storage: { from: vi.fn() },
+  /** `supabase.functions.invoke(name, { body })`: the encrypt Edge Function. */
+  functions: { invoke: vi.fn() },
 };
 
 let current: Session | null = null;
@@ -36,8 +38,9 @@ export function setSession(session: Session | null): void {
 /** Call in beforeEach: clears every call, and restores the default signed-out behaviour. */
 export function resetSupabaseMock(): void {
   current = null;
-  const { auth, rpc, schema, storage } = supabaseMock;
-  for (const fn of [...Object.values(auth), rpc, schema, storage.from]) fn.mockReset();
+  const { auth, rpc, schema, storage, functions } = supabaseMock;
+  for (const fn of [...Object.values(auth), rpc, schema, storage.from, functions.invoke])
+    fn.mockReset();
   auth.getSession.mockImplementation(async () => ({ data: { session: current }, error: null }));
   auth.onAuthStateChange.mockImplementation((listener) => {
     listener("INITIAL_SESSION", current);

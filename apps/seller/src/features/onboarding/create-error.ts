@@ -18,3 +18,50 @@ export function mapCreateError(error: unknown): CreateErrorKey {
   if (/could not find the function|PGRST202/i.test(message)) return "unavailable";
   return /fetch|network|load failed|timeout/i.test(message) ? "network" : "unknown";
 }
+
+/** Keys under "onboarding.actions.errors" for the details, upload and submit actions. */
+export type ActionErrorKey =
+  | "network"
+  | "notEditable"
+  | "stale"
+  | "incomplete"
+  | "invalid"
+  | "duplicateGstin"
+  | "notFound"
+  | "fileType"
+  | "fileSize"
+  | "panInvalid"
+  | "unavailable"
+  | "unknown";
+
+export function mapActionError(error: unknown): ActionErrorKey {
+  const message = error instanceof Error ? error.message : "";
+  switch (message) {
+    case "not_editable":
+      return "notEditable";
+    case "stale_version":
+      return "stale";
+    case "incomplete":
+      return "incomplete";
+    case "invalid_input":
+    case "invalid_account_number":
+      return "invalid";
+    case "invalid_pan":
+      return "panInvalid";
+    case "duplicate_gstin":
+      return "duplicateGstin";
+    case "not_found":
+      return "notFound";
+    case "file_type":
+      return "fileType";
+    case "file_size":
+      return "fileSize";
+    case "server_misconfigured":
+    case "encrypt_failed":
+      return "unavailable";
+    case "network":
+      return "network";
+  }
+  if (/could not find the function|PGRST202/i.test(message)) return "unavailable";
+  return /fetch|network|load failed|timeout/i.test(message) ? "network" : "unknown";
+}
