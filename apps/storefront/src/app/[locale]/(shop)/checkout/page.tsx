@@ -5,6 +5,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { getCartView } from "../../../../features/cart/api";
+import { MergeNotice } from "../../../../features/cart/merge-notice";
 import { checkoutT } from "../../../../features/cart/t";
 import { localePath } from "../../../../features/catalog/paths";
 import { getMyAddresses } from "../../../../features/checkout/addresses";
@@ -50,6 +51,7 @@ async function CheckoutBody({ locale }: { locale: Locale }) {
   const addresses = await withSignIn(locale, "/checkout", getMyAddresses);
   return (
     <IntlProvider locale={locale} messages={getMessages(locale, ["checkout"])}>
+      <MergeNotice locale={locale} />
       <CheckoutClient
         locale={locale}
         cart={cart}

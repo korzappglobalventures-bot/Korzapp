@@ -3,11 +3,11 @@ import { Skeleton } from "@korza/ui";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { getCartView } from "../../../../features/cart/api";
+import { getCartViewForVisitor } from "../../../../features/cart/api";
 import { CartClient } from "../../../../features/cart/cart-client";
+import { MergeNotice } from "../../../../features/cart/merge-notice";
 import { checkoutT } from "../../../../features/cart/t";
 import { IntlProvider } from "../../../../i18n/intl-provider";
-import { withSignIn } from "../../../../lib/auth-guard";
 
 type Params = Promise<{ locale: string }>;
 
@@ -17,11 +17,12 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   return { title: checkoutT(locale)("cart.title"), robots: { index: false } };
 }
 
-// Dynamic and per user: read behind <Suspense> (Cache Components), never cached.
+// Open to guests (PRD 4.1): the guest cart when signed out. Dynamic and per visitor: read behind <Suspense> (Cache Components), never cached.
 async function CartBody({ locale }: { locale: Locale }) {
-  const cart = await withSignIn(locale, "/cart", getCartView);
+  const cart = await getCartViewForVisitor();
   return (
     <IntlProvider locale={locale} messages={getMessages(locale, ["checkout"])}>
+      <MergeNotice locale={locale} />
       <CartClient locale={locale} cart={cart} />
     </IntlProvider>
   );

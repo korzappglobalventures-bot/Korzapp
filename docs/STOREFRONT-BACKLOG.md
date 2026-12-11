@@ -17,7 +17,7 @@ refund status).
 | Area | What is missing | Buildable now? | Status |
 |---|---|---|---|
 | Search | Built (0048-0050): header box with autocomplete, `/search` with filters (category, price, country of origin, in stock), sort, keyset paging, "How we rank" placeholder. **Left:** brand and rating filters (no data), pincode serviceability, "Did you mean", vector search, real ranking text | Phase 2 items blocked on data | partly built |
-| Guest cart | Cart needs a login; PRD says browsing is open and buying needs OTP, so a guest cart merged on sign-in (`merge_guest_cart` in DBSCHEMA §10) | Yes | open |
+| Guest cart | Cart needs a login; PRD says browsing is open and buying needs OTP, so a guest cart merged on sign-in (`merge_guest_cart` in DBSCHEMA §10) | Built on branch `feat/guest-cart` (0053, C-53..C-55): add to cart signed out, cart page, sign in to checkout, merge notice. Left: Turnstile on guest cart creation (no keys), per-IP limit at the edge | built, pending apply |
 | Order tracking | No timeline from the recorded shipment events; no invoice download (seller named as prominently as Korza); no "change address once before dispatch" | Timeline yes; invoice needs a PDF renderer | open |
 | Account and privacy centre | Only a stub: profile, address book page, "log out everywhere", marketing-consent toggles, data export, erasure, account deletion (DPDP) | Mostly yes | open |
 | Legal pages and footer | No footer links: Terms, Privacy, Return and refund policy, Shipping, grievance officer page (48 h acknowledgement, DESIGN 6.2) | Structure and form yes; legal text from client/lawyer | open |

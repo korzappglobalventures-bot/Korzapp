@@ -7,6 +7,8 @@ export const KNOWN_ERROR_CODES = [
   "not_authenticated",
   "invalid_input",
   "qty_limit",
+  "rate_limited",
+  "cart_full",
   "not_found",
   "unavailable",
   "out_of_stock",

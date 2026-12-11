@@ -13,6 +13,7 @@ import {
 } from "@korza/shared";
 import { redirect } from "next/navigation";
 import { createClient } from "../../lib/supabase/server";
+import { mergeGuestCartAfterSignIn } from "../cart/guest-merge";
 
 type Result = { ok: true } | { ok: false; error: AuthErrorCode };
 
@@ -46,7 +47,10 @@ export async function verifyOtp(input: { phone: string; code: string }): Promise
       token: input.code,
       type: "sms",
     });
-    return error ? { ok: false, error: mapAuthError(error, "verify") } : { ok: true };
+    if (error) return { ok: false, error: mapAuthError(error, "verify") };
+    // Signed in: move the cart built as a guest into the account (never fails the sign-in).
+    await mergeGuestCartAfterSignIn(supabase);
+    return { ok: true };
   } catch {
     return { ok: false, error: "network" };
   }
