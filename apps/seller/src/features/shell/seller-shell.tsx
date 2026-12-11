@@ -23,6 +23,14 @@ export function SellerShell({ children }: { children: ReactNode }) {
       // The list, a detail page and any later sub-route all count as Orders.
       active: pathname === "/orders" || pathname.startsWith("/orders/"),
     },
+    {
+      key: "more",
+      label: t("navMore"),
+      icon: navIcons.more,
+      href: "/more",
+      // the More page and everything reached from it (settings/store, later Delivery settings, Payments)
+      active: pathname === "/more" || pathname.startsWith("/settings/"),
+    },
   ];
 
   return (
@@ -43,7 +51,7 @@ export function SellerShell({ children }: { children: ReactNode }) {
       navLabel={t("navigation")}
       renderNavLink={({ item, className, children: content }) => (
         <Link
-          to={item.key === "orders" ? "/orders" : "/"}
+          to={item.key === "orders" ? "/orders" : item.key === "more" ? "/more" : "/"}
           className={className}
           aria-current={item.active ? "page" : undefined}
         >

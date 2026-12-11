@@ -12,8 +12,10 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as AuthedRouteImport } from './routes/_authed'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as AuthedIndexRouteImport } from './routes/_authed/index'
+import { Route as AuthedMoreRouteImport } from './routes/_authed/more'
 import { Route as AuthedOrdersIndexRouteImport } from './routes/_authed/orders.index'
 import { Route as AuthedOrdersShipmentIdRouteImport } from './routes/_authed/orders.$shipmentId'
+import { Route as AuthedSettingsStoreRouteImport } from './routes/_authed/settings.store'
 
 const AuthedRoute = AuthedRouteImport.update({
   id: '/_authed',
@@ -29,6 +31,11 @@ const AuthedIndexRoute = AuthedIndexRouteImport.update({
   path: '/',
   getParentRoute: () => AuthedRoute,
 } as any)
+const AuthedMoreRoute = AuthedMoreRouteImport.update({
+  id: '/more',
+  path: '/more',
+  getParentRoute: () => AuthedRoute,
+} as any)
 const AuthedOrdersIndexRoute = AuthedOrdersIndexRouteImport.update({
   id: '/orders/',
   path: '/orders/',
@@ -39,38 +46,63 @@ const AuthedOrdersShipmentIdRoute = AuthedOrdersShipmentIdRouteImport.update({
   path: '/orders/$shipmentId',
   getParentRoute: () => AuthedRoute,
 } as any)
+const AuthedSettingsStoreRoute = AuthedSettingsStoreRouteImport.update({
+  id: '/settings/store',
+  path: '/settings/store',
+  getParentRoute: () => AuthedRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof AuthedIndexRoute
   '/login': typeof LoginRoute
+  '/more': typeof AuthedMoreRoute
   '/orders/$shipmentId': typeof AuthedOrdersShipmentIdRoute
+  '/settings/store': typeof AuthedSettingsStoreRoute
   '/orders/': typeof AuthedOrdersIndexRoute
 }
 export interface FileRoutesByTo {
   '/login': typeof LoginRoute
+  '/more': typeof AuthedMoreRoute
   '/': typeof AuthedIndexRoute
   '/orders/$shipmentId': typeof AuthedOrdersShipmentIdRoute
+  '/settings/store': typeof AuthedSettingsStoreRoute
   '/orders': typeof AuthedOrdersIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/_authed': typeof AuthedRouteWithChildren
   '/login': typeof LoginRoute
+  '/_authed/more': typeof AuthedMoreRoute
   '/_authed/': typeof AuthedIndexRoute
   '/_authed/orders/$shipmentId': typeof AuthedOrdersShipmentIdRoute
+  '/_authed/settings/store': typeof AuthedSettingsStoreRoute
   '/_authed/orders/': typeof AuthedOrdersIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/login' | '/orders/$shipmentId' | '/orders/'
+  fullPaths:
+    | '/'
+    | '/login'
+    | '/more'
+    | '/orders/$shipmentId'
+    | '/settings/store'
+    | '/orders/'
   fileRoutesByTo: FileRoutesByTo
-  to: '/login' | '/' | '/orders/$shipmentId' | '/orders'
+  to:
+    | '/login'
+    | '/more'
+    | '/'
+    | '/orders/$shipmentId'
+    | '/settings/store'
+    | '/orders'
   id:
     | '__root__'
     | '/_authed'
     | '/login'
+    | '/_authed/more'
     | '/_authed/'
     | '/_authed/orders/$shipmentId'
+    | '/_authed/settings/store'
     | '/_authed/orders/'
   fileRoutesById: FileRoutesById
 }
@@ -102,6 +134,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthedIndexRouteImport
       parentRoute: typeof AuthedRoute
     }
+    '/_authed/more': {
+      id: '/_authed/more'
+      path: '/more'
+      fullPath: '/more'
+      preLoaderRoute: typeof AuthedMoreRouteImport
+      parentRoute: typeof AuthedRoute
+    }
     '/_authed/orders/': {
       id: '/_authed/orders/'
       path: '/orders'
@@ -116,18 +155,29 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthedOrdersShipmentIdRouteImport
       parentRoute: typeof AuthedRoute
     }
+    '/_authed/settings/store': {
+      id: '/_authed/settings/store'
+      path: '/settings/store'
+      fullPath: '/settings/store'
+      preLoaderRoute: typeof AuthedSettingsStoreRouteImport
+      parentRoute: typeof AuthedRoute
+    }
   }
 }
 
 interface AuthedRouteChildren {
+  AuthedMoreRoute: typeof AuthedMoreRoute
   AuthedIndexRoute: typeof AuthedIndexRoute
   AuthedOrdersShipmentIdRoute: typeof AuthedOrdersShipmentIdRoute
+  AuthedSettingsStoreRoute: typeof AuthedSettingsStoreRoute
   AuthedOrdersIndexRoute: typeof AuthedOrdersIndexRoute
 }
 
 const AuthedRouteChildren: AuthedRouteChildren = {
+  AuthedMoreRoute: AuthedMoreRoute,
   AuthedIndexRoute: AuthedIndexRoute,
   AuthedOrdersShipmentIdRoute: AuthedOrdersShipmentIdRoute,
+  AuthedSettingsStoreRoute: AuthedSettingsStoreRoute,
   AuthedOrdersIndexRoute: AuthedOrdersIndexRoute,
 }
 
