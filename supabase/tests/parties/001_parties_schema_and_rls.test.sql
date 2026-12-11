@@ -15,7 +15,7 @@ select ok(c.relrowsecurity, c.oid::regclass::text || ' has row level security en
   from pg_class c join pg_namespace n on n.oid = c.relnamespace
  where n.nspname = 'parties' and c.relkind = 'r';
 select is((select count(*)::int from pg_class c join pg_namespace n on n.oid = c.relnamespace
-            where n.nspname = 'parties' and c.relkind = 'r'), 10, 'parties holds exactly 10 tables (9 from 0006 plus seller_profile from 0043)');
+            where n.nspname = 'parties' and c.relkind = 'r'), 11, 'parties holds exactly 11 tables (9 from 0006, seller_profile from 0043, seller_application_event from 0046)');
 
 -- ---------- ownership ----------
 select is((select nspowner::regrole::text from pg_namespace where nspname = 'parties'), 'r_parties', 'schema parties is owned by r_parties');
