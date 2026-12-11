@@ -18,6 +18,8 @@ export const supabaseMock = {
   /** `supabase.schema("api").rpc(name, args)`: the access gate's only server call. */
   rpc: vi.fn<(name: string, args?: unknown) => Promise<Reply>>(),
   schema: vi.fn(),
+  /** `supabase.storage.from(bucket)`: upload and public URL (store logo). */
+  storage: { from: vi.fn() },
 };
 
 let current: Session | null = null;
@@ -34,8 +36,8 @@ export function setSession(session: Session | null): void {
 /** Call in beforeEach: clears every call, and restores the default signed-out behaviour. */
 export function resetSupabaseMock(): void {
   current = null;
-  const { auth, rpc, schema } = supabaseMock;
-  for (const fn of [...Object.values(auth), rpc, schema]) fn.mockReset();
+  const { auth, rpc, schema, storage } = supabaseMock;
+  for (const fn of [...Object.values(auth), rpc, schema, storage.from]) fn.mockReset();
   auth.getSession.mockImplementation(async () => ({ data: { session: current }, error: null }));
   auth.onAuthStateChange.mockImplementation((listener) => {
     listener("INITIAL_SESSION", current);
@@ -48,6 +50,12 @@ export function resetSupabaseMock(): void {
   auth.signInWithOtp.mockResolvedValue({ data: {}, error: null });
   auth.verifyOtp.mockResolvedValue({ data: {}, error: null });
   schema.mockReturnValue({ rpc });
+  storage.from.mockReturnValue({
+    upload: vi.fn(async (path: string) => ({ data: { path }, error: null })),
+    getPublicUrl: (path: string) => ({
+      data: { publicUrl: `https://storage.test/store-logos/${path}` },
+    }),
+  });
 }
 
 /** What `api.current_seller_ids()` answers: a list of seller ids, or "error" for a failed call. */

@@ -1,0 +1,25 @@
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { useTranslations } from "use-intl";
+import { StorePage } from "../../features/store/store-page";
+
+export const Route = createFileRoute("/_authed/settings/store")({ component: StoreRoute });
+
+function StoreRoute() {
+  const t = useTranslations("store");
+  return (
+    <main
+      id="main-content"
+      tabIndex={-1}
+      className="mx-auto w-full max-w-2xl space-y-4 p-4 outline-none"
+    >
+      <Link
+        to="/more"
+        className="inline-flex min-h-11 items-center text-primary underline-offset-4 hover:underline"
+      >
+        {t("back")}
+      </Link>
+      <h1 className="text-xl font-semibold">{t("title")}</h1>
+      <StorePage />
+    </main>
+  );
+}

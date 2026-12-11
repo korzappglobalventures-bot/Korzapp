@@ -1,0 +1,32 @@
+import { Card } from "@korza/ui";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { useTranslations } from "use-intl";
+
+export const Route = createFileRoute("/_authed/more")({ component: MorePage });
+
+/** The "More" destination of the bottom bar: a short list of settings pages. Items are added as their routes land. */
+function MorePage() {
+  const t = useTranslations("store");
+  return (
+    <main
+      id="main-content"
+      tabIndex={-1}
+      className="mx-auto w-full max-w-2xl space-y-4 p-4 outline-none"
+    >
+      <h1 className="text-xl font-semibold">{t("more.title")}</h1>
+      <ul className="space-y-3">
+        <li>
+          <Link
+            to="/settings/store"
+            className="block min-h-14 rounded-lg outline-offset-2 focus-visible:outline-2 focus-visible:outline-ring"
+          >
+            <Card className="space-y-1 p-4">
+              <p className="text-base font-medium">{t("more.storeProfile")}</p>
+              <p className="text-sm text-muted-foreground">{t("more.storeProfileHint")}</p>
+            </Card>
+          </Link>
+        </li>
+      </ul>
+    </main>
+  );
+}

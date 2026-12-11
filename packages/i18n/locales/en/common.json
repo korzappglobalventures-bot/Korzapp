@@ -6,5 +6,6 @@
   "adminApp": "Admin",
   "navigation": "Main navigation",
   "navHome": "Home",
-  "navOrders": "Orders"
+  "navOrders": "Orders",
+  "navMore": "More"
 }
