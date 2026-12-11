@@ -51,7 +51,7 @@ insert into pricing.price (sku_id, selling_paise, mrp_paise, valid, created_by) 
 select inventory.receive_stock('a4200000-0000-7000-8000-000000000001', '64200000-0000-7000-8000-000000000001', '54200000-0000-7000-8000-000000000001', 100, '0a420000-0000-7000-8000-0000000000a2');
 
 -- customers c1..c6, one order each: p1 (x2) COD confirmed -> cancelled by the customer; p2 COD unconfirmed -> cancelled; p3 COD confirmed then
--- seller-accepted (cannot cancel); p4 COD confirmed, later "paid prepaid" (refund_required); p5 prepaid pending_payment with an intent
+-- seller-accepted (cannot cancel); p4 COD confirmed, later a prepaid order without a captured intent (invalid_state, 0045); p5 prepaid pending_payment with an intent
 -- (cancel, then a late capture); p6 COD confirmed then rejected by the seller (customer cancel is invalid_state)
 insert into parties.customer_address (id, user_id, name, phone_e164, line1, city, state_code, pincode)
 select ('ad42000' || n || '-0000-7000-8000-000000000001')::uuid, ('c4200000-0000-7000-8000-00000000000' || n)::uuid,
@@ -268,16 +268,17 @@ select is((select o.payload ->> 'previous_status' from platform.outbox_event o w
           'pending_payment', 'G. outbox: previous_status pending_payment');
 
 -- ============================================================================
--- H. A paid prepaid order cannot be cancelled here (p4 converted to a paid prepaid order)
+-- H. A prepaid order past pending_payment WITHOUT a captured intent (p4 converted by a direct update) is refused (0045: paid ones are
+-- cancellable and refunded, see oms/009)
 -- ============================================================================
 update oms."order" set payment_method = 'prepaid' where id = (select id from ord where tag = 'p4');
 set local role authenticated;
 select set_config('request.jwt.claims', '{"sub":"c4200000-0000-7000-8000-000000000004","role":"authenticated"}', true);
 insert into res select 'g4b', api.get_my_order((select id from ord where tag = 'p4'));
-select throws_ok(format($q$select api.cancel_my_order(%L, null)$q$, (select id from ord where tag = 'p4')), 'P0001', 'refund_required',
-                 'H. a paid prepaid order: refund_required');
+select throws_ok(format($q$select api.cancel_my_order(%L, null)$q$, (select id from ord where tag = 'p4')), 'P0001', 'invalid_state',
+                 'H. a prepaid order with no captured payment: invalid_state');
 reset role;
-select is((select r ->> 'can_cancel' from res where tag = 'g4b'), 'false', 'H. can_cancel is false for a paid prepaid order');
+select is((select r ->> 'can_cancel' from res where tag = 'g4b'), 'false', 'H. can_cancel is false for a prepaid order with no captured payment');
 select is((select o.status from oms."order" o where o.id = (select id from ord where tag = 'p4')), 'confirmed', 'H. the order is unchanged');
 select is((select s.status from oms.shipment s where s.id = (select id from sh where tag = 'p4s1')), 'confirmed', 'H. the shipment is unchanged');
 select is((select v.status from inventory.reservation v where v.order_id = (select id from ord where tag = 'p4')), 'committed', 'H. the reservation is unchanged');
