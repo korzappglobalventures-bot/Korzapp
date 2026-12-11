@@ -7,6 +7,13 @@ begin;
 set local search_path to extensions, public;
 select no_plan();
 
+-- The query-log guard (0052) drops a repeat of the same query within 10 s. The log assertions below count repeated
+-- calls on purpose, so this file switches the dedupe off with an approved config row; the guard section at the end
+-- switches it back on and tests it.
+insert into platform.config_value (key, scope, value, value_type, valid, created_by, approved_by, reason)
+values ('search.query_log.dedupe_seconds', 'global', '0'::jsonb, 'int', tstzrange('2026-01-01+00', null),
+        '5ea10000-0000-7000-8000-0000000000c1', '5ea10000-0000-7000-8000-0000000000c2', 'pgTAP: dedupe off for the log-count tests');
+
 -- ---------- structure and privileges ----------
 select has_function('api'::name, f.n::name, f.a::name[], 'api.' || f.n || ' exists')
   from (values ('search_products', array['text','jsonb','text','text','integer','text']),
@@ -282,6 +289,56 @@ select is((select user_id from search.query_log where normalized = 'kurta' order
 select is((select count(*)::int from search.query_log where char_length(query) > 100), 0, 'a query over 100 characters is not logged');
 select is((select count(*)::int from search.query_log where query = 'zqpage'), 9,
           'zqpage: logged once per first-page call (3 + limit-1000 + 4 walks + 1 cursor source = 9), never for pages 2..n');
+
+-- ---------- query log guard (0052, C-51) ----------
+select has_trigger('search', 'query_log', 'query_log_guard', 'the query log has its guard trigger');
+-- 1. dedupe: the same normalised query inside the window is logged once
+update platform.config_value set value = '30'::jsonb where key = 'search.query_log.dedupe_seconds';
+set local role anon;
+select api.search_products('zqguard');
+select api.search_products('ZQGUARD ');
+select api.search_products('zqguard', '{"in_stock_only":true}');
+select api.search_products('zqguard other');
+reset role;
+select is((select count(*)::int from search.query_log where normalized = search.phonetic('zqguard')), 1,
+          'dedupe: the same query three times in the window is logged once');
+select is((select count(*)::int from search.query_log where normalized = search.phonetic('zqguard other')), 1, 'dedupe: a different query is still logged');
+-- the search itself still answers when its log row is dropped
+select is(api.search_products('zqguard') ->> 'tax_mode', 'placeholder_no_gst', 'a dropped log row does not break the search');
+-- 2. no approved row at all: the built-in default (10 s) applies
+delete from platform.config_value where key = 'search.query_log.dedupe_seconds';
+set local role anon;
+select api.search_products('zqdefault');
+select api.search_products('zqdefault');
+reset role;
+select is((select count(*)::int from search.query_log where normalized = search.phonetic('zqdefault')), 1, 'defaults: dedupe still applies with no config row');
+-- 3. an unapproved row is ignored (two-person rule): its 0 would switch dedupe off if it counted
+insert into platform.config_value (key, scope, value, value_type, valid, created_by, reason)
+values ('search.query_log.dedupe_seconds', 'global', '0'::jsonb, 'int', tstzrange('2026-01-01+00', null),
+        '5ea10000-0000-7000-8000-0000000000c1', 'pgTAP: unapproved');
+set local role anon;
+select api.search_products('zqunappr');
+select api.search_products('zqunappr');
+reset role;
+select is((select count(*)::int from search.query_log where normalized = search.phonetic('zqunappr')), 1, 'an unapproved config row is ignored');
+delete from platform.config_value where key = 'search.query_log.dedupe_seconds';
+-- 4. global cap per minute: allow exactly one more row, then the next distinct queries are dropped
+insert into platform.config_value (key, scope, value, value_type, valid, created_by, approved_by, reason)
+select 'search.query_log.max_per_minute', 'global', to_jsonb(count(*) + 1), 'int', tstzrange('2026-01-01+00', null),
+       '5ea10000-0000-7000-8000-0000000000c1', '5ea10000-0000-7000-8000-0000000000c2', 'pgTAP: cap'
+  from search.query_log where at >= now() - interval '1 minute';
+set local role anon;
+select api.search_products('zqcap one');
+select api.search_products('zqcap two');
+select api.search_products('zqcap three');
+reset role;
+select is((select count(*)::int from search.query_log where normalized in (search.phonetic('zqcap one'), search.phonetic('zqcap two'), search.phonetic('zqcap three'))), 1, 'cap: only one more row fits in the minute');
+update platform.config_value set value = '100000'::jsonb where key = 'search.query_log.max_per_minute';
+set local role anon;
+select api.search_products('zqcap four');
+reset role;
+select is((select count(*)::int from search.query_log where normalized = search.phonetic('zqcap four')), 1, 'cap: raising the limit lets rows in again');
+delete from platform.config_value where key = 'search.query_log.max_per_minute';
 
 -- ---------- autocomplete ----------
 select ok((search.refresh_suggestions() ->> 'changed')::int >= 1, 'suggestions refreshed');

@@ -321,7 +321,7 @@ select set_config('request.jwt.claims', '{"sub":"f1f1f1f1-0000-7000-8000-0000000
 -- scoped to this file's fixtures (e1...): real intents from other runs may exist in the database
 select is((select count(*)::int from payments.payment_intent where id::text like 'e1000000-%'), 3, 'finance staff read every intent');
 select is((select count(*)::int from payments.payment_attempt where intent_id::text like 'e1000000-%'), 6, 'finance staff read every attempt');
-select is((select count(*)::int from payments.refund), 3, 'finance staff read every refund');
+select is((select count(*)::int from payments.refund where intent_id::text like 'e1000000-%'), 3, 'finance staff read every refund');
 select is((select count(*)::int from payments.webhook_event_key), 0, 'finance staff cannot read webhook dedupe keys (no policy)');
 select is((select count(*)::int from payments.webhook_event), 0, 'finance staff cannot read webhook events (no policy)');
 select throws_ok($$update payments.payment_intent set status = 'captured'$$, '42501', null, 'finance staff cannot write intents');
