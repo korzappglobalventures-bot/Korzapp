@@ -6,6 +6,7 @@ import { startHealthServer } from "./core/health.js";
 import { startOutboxRelay } from "./platform/jobs/outbox-relay.js";
 import { startOrderEventsConsumer } from "./notify/consumers/order-events.js";
 import { buildProviderRegistry, startPaymentsConsumer } from "./payments/consumers/webhooks.js";
+import { startRefundExecutor } from "./payments/jobs/execute-refunds.js";
 import { loadConfig } from "./core/config.js";
 import { closePool } from "./core/db.js";
 import { logger } from "./core/logger.js";
@@ -27,11 +28,17 @@ const stopPayments =
         );
       };
 
+const stopRefunds =
+  paymentProviders.size > 0
+    ? startRefundExecutor(paymentProviders, loadConfig().REFUND_EXECUTOR_INTERVAL_MS)
+    : () => undefined;
+
 async function shutdown(signal: string) {
   logger.info({ signal }, "worker shutting down");
   stopRelay();
   stopNotify();
   stopPayments();
+  stopRefunds();
   server.close();
   await closePool();
   await stopOtel();

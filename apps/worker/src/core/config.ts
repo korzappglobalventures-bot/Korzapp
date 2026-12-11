@@ -21,6 +21,7 @@ const EnvSchema = z
     HEALTH_PORT: z.coerce.number().int().min(1).default(8080),
     NOTIFY_POLL_INTERVAL_MS: z.coerce.number().int().min(100).default(1000), // notify consumer poll gap
     PAYMENTS_POLL_INTERVAL_MS: z.coerce.number().int().min(100).default(1000), // payments webhook consumer poll gap
+    REFUND_EXECUTOR_INTERVAL_MS: z.coerce.number().int().min(1000).default(5000), // refund executor pass gap
     // HMAC secret of the MOCK payment provider's webhooks. Dev default lives in payments/adapters/mock-provider.ts and is refused in
     // production (no mock provider runs in production without an explicit secret).
     MOCK_PA_WEBHOOK_SECRET: z.string().min(16).optional(),

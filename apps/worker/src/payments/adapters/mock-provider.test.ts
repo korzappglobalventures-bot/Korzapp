@@ -63,7 +63,7 @@ describe("MockProvider", () => {
       ).kind,
     ).toBe("failed");
     expect(
-      p.parseWebhook(JSON.stringify({ id: "e3", type: "refund.processed", data: {} })).kind,
+      p.parseWebhook(JSON.stringify({ id: "e3", type: "dispute.opened", data: {} })).kind,
     ).toBe("other");
     expect(() => p.parseWebhook("not json")).toThrow(WebhookParseError);
     expect(() => p.parseWebhook(JSON.stringify({ id: "e4" }))).toThrow(WebhookParseError);

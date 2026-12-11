@@ -24,6 +24,17 @@ describe("parseConfig", () => {
     );
   });
 
+  it("validates REFUND_EXECUTOR_INTERVAL_MS (default 5000, minimum 1000)", () => {
+    expect(parseConfig({ DATABASE_URL: DB }).REFUND_EXECUTOR_INTERVAL_MS).toBe(5000);
+    expect(
+      parseConfig({ DATABASE_URL: DB, REFUND_EXECUTOR_INTERVAL_MS: "1000" })
+        .REFUND_EXECUTOR_INTERVAL_MS,
+    ).toBe(1000);
+    expect(() => parseConfig({ DATABASE_URL: DB, REFUND_EXECUTOR_INTERVAL_MS: "999" })).toThrow(
+      /REFUND_EXECUTOR_INTERVAL_MS/,
+    );
+  });
+
   it("coerces numeric settings from strings", () => {
     const cfg = parseConfig({ DATABASE_URL: DB, WORKER_POOL_MAX: "15", HEALTH_PORT: "9090" });
     expect(cfg.WORKER_POOL_MAX).toBe(15);
