@@ -1,4 +1,4 @@
-import { isLocale, type Locale } from "@korza/i18n";
+import { getMessages, isLocale, type Locale } from "@korza/i18n";
 import { formatPaise } from "@korza/shared";
 import { Alert, buttonVariants, Card, Skeleton, StatusChip } from "@korza/ui";
 import type { Metadata } from "next";
@@ -7,11 +7,21 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { localePath } from "../../../../../features/catalog/paths";
 import { getMyOrder } from "../../../../../features/orders/api";
+import { CancelOrder } from "../../../../../features/orders/cancel-order";
 import { ordersT, statusLabel } from "../../../../../features/orders/orders-t";
+import { IntlProvider } from "../../../../../i18n/intl-provider";
 import { withSignIn } from "../../../../../lib/auth-guard";
 
 type Params = Promise<{ locale: string; id: string }>;
-type Search = Promise<{ placed?: string | string[] }>;
+type Search = Promise<{
+  placed?: string | string[];
+  cancelled?: string | string[];
+  cancelError?: string | string[];
+}>;
+
+const first = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
+/** Refusals the cancel action redirects back with; anything else is ignored. */
+const CANCEL_ERRORS = ["invalid_state", "refund_required"] as const;
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -33,8 +43,10 @@ async function OrderBody({ params, searchParams }: { params: Params; searchParam
   const { locale: rawLocale, id } = await params;
   if (!isLocale(rawLocale) || !UUID.test(id)) notFound();
   const locale: Locale = rawLocale;
-  const placed = (await searchParams).placed;
-  const justPlaced = (Array.isArray(placed) ? placed[0] : placed) === "1";
+  const search = await searchParams;
+  const justPlaced = first(search.placed) === "1";
+  const justCancelled = first(search.cancelled) === "1";
+  const cancelError = CANCEL_ERRORS.find((c) => c === first(search.cancelError));
   const t = ordersT(locale);
   const money = (p: number) => formatPaise(p, locale);
 
@@ -43,6 +55,13 @@ async function OrderBody({ params, searchParams }: { params: Params; searchParam
 
   return (
     <>
+      {justCancelled && order.status === "cancelled" ? (
+        <Alert variant="success">
+          <p className="font-medium">{t("cancel.success", { orderNo: order.orderNo })}</p>
+          <p>{t("cancel.successHint")}</p>
+        </Alert>
+      ) : null}
+      {cancelError ? <Alert variant="error">{t(`cancel.errors.${cancelError}`)}</Alert> : null}
       {justPlaced ? (
         <Alert variant="success">
           <p className="font-medium">{t("detail.placedBanner", { orderNo: order.orderNo })}</p>
@@ -66,6 +85,14 @@ async function OrderBody({ params, searchParams }: { params: Params; searchParam
           label={statusLabel(t, "status", order.status)}
         />
       </div>
+
+      {/* PAY-NOW SPOT: the prepaid "Pay now" control (features/orders/pay-now.tsx) is wired here by the owner, shown for a prepaid pending_payment order. */}
+
+      {order.canCancel ? (
+        <IntlProvider locale={locale} messages={getMessages(locale, ["orders"])}>
+          <CancelOrder locale={locale} orderId={order.orderId} />
+        </IntlProvider>
+      ) : null}
 
       <section aria-labelledby="items-heading" className="flex flex-col gap-2">
         <h2 id="items-heading" className="text-lg font-semibold">
