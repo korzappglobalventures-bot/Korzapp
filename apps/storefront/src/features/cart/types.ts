@@ -22,6 +22,8 @@ export type SellerGroup = {
 };
 
 export type CartView = {
+  /** False for a guest cart: checking out needs sign-in first. */
+  signedIn: boolean;
   ok: boolean;
   taxMode: string;
   problems: string[];

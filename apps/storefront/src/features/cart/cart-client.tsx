@@ -251,7 +251,20 @@ export function CartClient({ locale, cart }: { locale: Locale; cart: CartView })
                 {formatPaise(cart.subtotalPaise, locale)}
               </dd>
             </dl>
-            {cart.ok ? (
+            {!cart.signedIn ? (
+              <>
+                <Link
+                  href={`${localePath(locale, "/login")}?next=${encodeURIComponent(localePath(locale, "/checkout"))}`}
+                  className={buttonVariants({ size: "lg", block: true })}
+                  aria-describedby="guest-hint"
+                >
+                  {t("cart.signInToCheckout")}
+                </Link>
+                <p id="guest-hint" className="text-sm text-muted-foreground">
+                  {t("cart.signInHint")}
+                </p>
+              </>
+            ) : cart.ok ? (
               <Link
                 href={localePath(locale, "/checkout")}
                 className={buttonVariants({ size: "lg", block: true })}

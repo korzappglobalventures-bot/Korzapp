@@ -40,7 +40,16 @@
     },
     "updating": "Updating your cart…",
     "updated": "Cart updated.",
-    "cleared": "Cart cleared."
+    "cleared": "Cart cleared.",
+    "signInToCheckout": "Sign in to checkout",
+    "signInHint": "Your cart is saved on this device. Sign in with your phone number to place the order; your items will come with you.",
+    "merge": {
+      "title": "Your cart is now in your account",
+      "added": "{count, plural, one {# item was added from your guest cart.} other {# items were added from your guest cart.}}",
+      "capped": "We lowered the quantity because of stock or the limit per item: {titles}.",
+      "dropped": "These items are no longer available and were left out: {titles}.",
+      "dismiss": "Dismiss this message"
+    }
   },
   "checkout": {
     "title": "Checkout",
@@ -181,7 +190,9 @@
     "dev_only": "Test payments are not available here.",
     "no_payment_intent": "There is no open payment for this order. Refresh the page and try again.",
     "order_expired": "The time to pay for this order has run out. Your items were released. Add them to your cart again to order.",
-    "provider_not_supported": "This payment option is not available right now. Please try again later."
+    "provider_not_supported": "This payment option is not available right now. Please try again later.",
+    "rate_limited": "We are getting a lot of new carts right now. Please wait a minute and try again.",
+    "cart_full": "A cart without an account has a size limit. Sign in to add more, or remove one first."
   },
   "error": {
     "title": "We could not load this page",

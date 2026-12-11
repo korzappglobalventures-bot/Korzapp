@@ -1,5 +1,7 @@
 import "server-only";
 import { arr, bool, callRpc, num, optNum, rec, str } from "../../lib/rpc";
+import { createClient } from "../../lib/supabase/server";
+import { readGuestToken } from "./guest";
 import type { CartLine, CartView, SellerGroup } from "./types";
 
 // Signed-in cart reads. NEVER cached (`use cache` is for the public catalogue only): they carry
@@ -63,7 +65,44 @@ function parsePreview(data: unknown) {
   };
 }
 
-/** The cart with live problems and totals: get_cart (what is in it) merged with checkout_preview. */
+function buildView(
+  lines: CartLine[],
+  preview: ReturnType<typeof parsePreview>,
+  signedIn: boolean,
+): CartView {
+  // Group per seller, keeping the cart's own line order for both lines and groups.
+  const groups: SellerGroup[] = [];
+  for (const line of lines) {
+    let g = groups.find((x) => x.sellerId === line.sellerId);
+    if (!g) {
+      g = {
+        sellerId: line.sellerId,
+        lines: [],
+        subtotalPaise: 0,
+        deliveryFeePaise: preview.sellerFees.get(line.sellerId) ?? 0,
+      };
+      groups.push(g);
+    }
+    g.lines.push(line);
+    if (!line.blocking && line.lineTotalPaise !== null) g.subtotalPaise += line.lineTotalPaise;
+  }
+
+  return {
+    signedIn,
+    ok: preview.ok,
+    taxMode: preview.taxMode,
+    problems: preview.problems,
+    groups,
+    lineCount: lines.length,
+    itemCount: lines.reduce((n, l) => n + l.qty, 0),
+    subtotalPaise: preview.subtotalPaise,
+    deliveryFeePaise: preview.deliveryFeePaise,
+    codFeePaise: 0, // PLACEHOLDER [TBD - client: COD fee yes/no]; place_order bills 0 too
+    totalPaise: preview.totalPaise,
+  };
+}
+
+/** The signed-in cart with live problems and totals: get_cart (what is in it) merged with checkout_preview. */
 export async function getCartView(): Promise<CartView> {
   const [cartData, previewData] = await Promise.all([
     callRpc("get_cart"),
@@ -87,36 +126,31 @@ export async function getCartView(): Promise<CartView> {
       }
     );
   });
+  return buildView(lines, preview, true);
+}
 
-  // Group per seller, keeping the cart's own line order for both lines and groups.
-  const groups: SellerGroup[] = [];
-  for (const line of lines) {
-    let g = groups.find((x) => x.sellerId === line.sellerId);
-    if (!g) {
-      g = {
-        sellerId: line.sellerId,
-        lines: [],
-        subtotalPaise: 0,
-        deliveryFeePaise: preview.sellerFees.get(line.sellerId) ?? 0,
-      };
-      groups.push(g);
-    }
-    g.lines.push(line);
-    if (!line.blocking && line.lineTotalPaise !== null) g.subtotalPaise += line.lineTotalPaise;
-  }
+/** The guest cart of this browser (live price and stock from guest_cart_preview); empty without a token. */
+export async function getGuestCartView(): Promise<CartView> {
+  const token = await readGuestToken();
+  if (!token) return buildView([], parsePreview(emptyPreview), false);
+  const preview = parsePreview(await callRpc("guest_cart_preview", { p_token: token }));
+  return buildView(preview.lines, preview, false);
+}
 
-  return {
-    ok: preview.ok,
-    taxMode: preview.taxMode,
-    problems: preview.problems,
-    groups,
-    lineCount: lines.length,
-    itemCount: lines.reduce((n, l) => n + l.qty, 0),
-    subtotalPaise: preview.subtotalPaise,
-    deliveryFeePaise: preview.deliveryFeePaise,
-    codFeePaise: 0, // PLACEHOLDER [TBD - client: COD fee yes/no]; place_order bills 0 too
-    totalPaise: preview.totalPaise,
-  };
+const emptyPreview = {
+  ok: false,
+  tax_mode: "placeholder_no_gst",
+  problems: ["cart_empty"],
+  lines: [],
+  sellers: [],
+  totals: { subtotal_paise: 0, delivery_fee_paise: 0, total_paise: 0 },
+};
+
+/** The /cart page: the account cart when signed in, the guest cart otherwise. */
+export async function getCartViewForVisitor(): Promise<CartView> {
+  const supabase = await createClient();
+  const { data } = await supabase.auth.getClaims();
+  return data?.claims ? getCartView() : getGuestCartView();
 }
 
 /** Item count for the header badge, or null when signed out / on any failure (never breaks a page). */
@@ -124,6 +158,18 @@ export async function getCartItemCount(): Promise<number | null> {
   try {
     const rows = parseCart(await callRpc("get_cart"));
     return rows.reduce((n, r) => n + r.qty, 0);
+  } catch {
+    return null;
+  }
+}
+
+/** Header badge for a signed-out visitor with a guest cart; null on any failure. */
+export async function getGuestCartItemCount(): Promise<number | null> {
+  try {
+    const token = await readGuestToken();
+    if (!token) return 0;
+    const n = await callRpc("guest_cart_count", { p_token: token });
+    return typeof n === "number" ? n : null;
   } catch {
     return null;
   }

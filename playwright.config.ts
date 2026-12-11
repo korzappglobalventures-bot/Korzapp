@@ -17,6 +17,7 @@ const DEV_PROJECT_SPECS = [
   "**/cancel-order.spec.ts",
   "**/refund-order.spec.ts",
   "**/search.spec.ts",
+  "**/guest-cart.spec.ts",
 ];
 const MOBILE_VIEWPORT = { width: 360, height: 800 };
 

@@ -1,5 +1,5 @@
 // Next.js 16 proxy (formerly middleware). Its ONLY job: refresh the Supabase session cookie and
-// send signed-out visitors away from pages that need a session. The matcher is limited to those
+// send signed-out visitors away from pages that need a session (all but /cart). The matcher is limited to those
 // paths so catalogue pages never pay for it (docs/05-system-design.md 8.1, docs/RULES.md section 7).
 // Keep it light: no database calls, no heavy work.
 import { createServerClient } from "@supabase/ssr";
@@ -28,7 +28,11 @@ export async function proxy(request: NextRequest) {
   // between creating the client and this call, or sessions get dropped at random.
   const { data } = await supabase.auth.getClaims();
 
-  if (!data?.claims) {
+  // /cart is open to guests (PRD 4.1): the proxy only keeps the session fresh there, it never redirects.
+  const { pathname: path } = request.nextUrl;
+  const guestOk = path === "/cart" || path.startsWith("/cart/") || path === "/hi/cart" || path.startsWith("/hi/cart/");
+
+  if (!data?.claims && !guestOk) {
     const { pathname, search } = request.nextUrl;
     const loginPath = pathname.startsWith("/hi/") ? "/hi/login" : "/login";
     const redirect = request.nextUrl.clone();
