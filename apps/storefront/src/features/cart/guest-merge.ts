@@ -47,14 +47,20 @@ export async function mergeGuestCartAfterSignIn(
   try {
     const token = await readGuestToken();
     if (!token) return;
-    const { data, error } = await supabase.schema("api").rpc("merge_guest_cart", { p_token: token });
+    const { data, error } = await supabase
+      .schema("api")
+      .rpc("merge_guest_cart", { p_token: token });
     if (error) return;
     const note = parseMerge(data);
     await clearGuestToken();
     if (note.total === 0) return;
     (await cookies()).set(
       NOTICE_COOKIE,
-      JSON.stringify({ added: note.added, capped: note.capped, dropped: note.dropped } satisfies MergeNote),
+      JSON.stringify({
+        added: note.added,
+        capped: note.capped,
+        dropped: note.dropped,
+      } satisfies MergeNote),
       { httpOnly: true, sameSite: "lax", path: "/", maxAge: NOTICE_MAX_AGE_SECONDS },
     );
   } catch {
@@ -68,7 +74,10 @@ export function parseNote(raw: string | undefined): MergeNote | null {
     const o = rec(JSON.parse(raw), "note");
     const added = o["added"];
     if (typeof added !== "number" || !Number.isInteger(added) || added < 0) return null;
-    const list = (v: unknown) => arr(v, "titles").map((x) => clip(str(x, "title"))).slice(0, MAX_TITLES);
+    const list = (v: unknown) =>
+      arr(v, "titles")
+        .map((x) => clip(str(x, "title")))
+        .slice(0, MAX_TITLES);
     return { added, capped: list(o["capped"]), dropped: list(o["dropped"]) };
   } catch {
     return null;

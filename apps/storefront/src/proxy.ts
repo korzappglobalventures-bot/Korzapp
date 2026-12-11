@@ -30,7 +30,11 @@ export async function proxy(request: NextRequest) {
 
   // /cart is open to guests (PRD 4.1): the proxy only keeps the session fresh there, it never redirects.
   const { pathname: path } = request.nextUrl;
-  const guestOk = path === "/cart" || path.startsWith("/cart/") || path === "/hi/cart" || path.startsWith("/hi/cart/");
+  const guestOk =
+    path === "/cart" ||
+    path.startsWith("/cart/") ||
+    path === "/hi/cart" ||
+    path.startsWith("/hi/cart/");
 
   if (!data?.claims && !guestOk) {
     const { pathname, search } = request.nextUrl;

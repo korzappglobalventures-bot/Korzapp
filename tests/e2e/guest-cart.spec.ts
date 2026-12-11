@@ -47,7 +47,9 @@ test.describe.serial("Guest cart, end to end", () => {
     await expect(page.getByText(PRODUCT).first()).toBeVisible();
     await expect(page.getByRole("link", { name: "Proceed to checkout" })).toHaveCount(0);
     await page.getByRole("button", { name: `Increase quantity of ${PRODUCT}` }).click();
-    await expect(page.getByRole("group", { name: new RegExp(PRODUCT) }).getByText("2", { exact: true })).toBeVisible();
+    await expect(
+      page.getByRole("group", { name: new RegExp(PRODUCT) }).getByText("2", { exact: true }),
+    ).toBeVisible();
 
     // Sign in to checkout: back on /checkout afterwards, cart merged, notice shown (and announced politely).
     await page.getByRole("link", { name: "Sign in to checkout" }).click();
