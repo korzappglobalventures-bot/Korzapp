@@ -9,6 +9,7 @@ import { checkoutT } from "../../../../features/cart/t";
 import { localePath } from "../../../../features/catalog/paths";
 import { getMyAddresses } from "../../../../features/checkout/addresses";
 import { CheckoutClient } from "../../../../features/checkout/checkout-client";
+import { mockPaymentsEnabled } from "../../../../features/checkout/mock-payments";
 import { IntlProvider } from "../../../../i18n/intl-provider";
 import { withSignIn } from "../../../../lib/auth-guard";
 
@@ -49,7 +50,12 @@ async function CheckoutBody({ locale }: { locale: Locale }) {
   const addresses = await withSignIn(locale, "/checkout", getMyAddresses);
   return (
     <IntlProvider locale={locale} messages={getMessages(locale, ["checkout"])}>
-      <CheckoutClient locale={locale} cart={cart} addresses={addresses} />
+      <CheckoutClient
+        locale={locale}
+        cart={cart}
+        addresses={addresses}
+        mockPayments={mockPaymentsEnabled()}
+      />
     </IntlProvider>
   );
 }
