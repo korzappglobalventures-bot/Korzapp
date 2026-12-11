@@ -13,6 +13,7 @@ Korza is a local multi-vendor marketplace for India (Jaipur assumed). These file
 | [STRUCTURE.md](STRUCTURE.md) | Repo folder map, dependency rules, where each kind of file goes | layout |
 | [DEPENDENCIES.md](DEPENDENCIES.md) | Every package, tool and version to install, with PowerShell commands (proposed, versions read 2026-12-09) | tooling |
 | [PHASES.md](PHASES.md) | Phase 0 → Launch MVP → Wave 1/2 → All-India; gates, rollback, approvals lead times, decision log | sequence |
+| [SELLER-ONBOARDING.md](SELLER-ONBOARDING.md) | Seller onboarding and KYC: decisions, flows, 0046 schema, 0047 read RPC spec, screens, open questions | feature plan |
 | [01-platform-requirements-baseline.md](01-platform-requirements-baseline.md) | Engineering baseline, module inventory, legal register | background |
 | [02-tech-research.md](02-tech-research.md) | Vendors, costs, approvals, verification backlog | background |
 | [04-local-maker-model-analysis.md](04-local-maker-model-analysis.md) | Local-maker business model, worked unit economics | background |

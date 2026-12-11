@@ -28,8 +28,7 @@ function StoreView({
   onEdit: () => void;
 }) {
   const t = useTranslations("store");
-  const editable =
-    store.status !== "rejected" && store.status !== "suspended" && store.status !== "offboarded";
+  const editable = !["rejected", "on_hold", "suspended", "closed"].includes(store.status);
   return (
     <div className="space-y-4">
       {saved ? <Alert variant="success">{t("saved")}</Alert> : null}

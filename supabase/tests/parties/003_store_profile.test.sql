@@ -8,8 +8,8 @@ select no_plan();
 
 -- ---------- fixtures (as the migrating role) ----------
 insert into parties.seller (id, owner_user_id, display_name, slug, tax_segment, home_state_code, status) values
-  ('b4300000-0000-7000-8000-0000000000a1', 'b4300000-0000-7000-8000-000000000001', 'Test Store One',   'pgt-store-one',   'B', '08', 'draft'),
-  ('b4300000-0000-7000-8000-0000000000a2', 'b4300000-0000-7000-8000-000000000004', 'Test Store Two',   'pgt-store-two',   'B', '08', 'draft'),
+  ('b4300000-0000-7000-8000-0000000000a1', 'b4300000-0000-7000-8000-000000000001', 'Test Store One',   'pgt-store-one',   'B', '08', 'applied'),
+  ('b4300000-0000-7000-8000-0000000000a2', 'b4300000-0000-7000-8000-000000000004', 'Test Store Two',   'pgt-store-two',   'B', '08', 'applied'),
   ('b4300000-0000-7000-8000-0000000000a3', 'b4300000-0000-7000-8000-000000000006', 'Test Store Three', 'pgt-store-three', 'B', '08', 'suspended');
 
 insert into identity.role (id, code, scope) values ('ae430000-0000-7000-8000-000000000001', 'pgt_store_editor', 'seller');
@@ -81,7 +81,7 @@ select is(api.has_seller_permission('b4300000-0000-7000-8000-0000000000a1', 'sto
 select set_config('request.jwt.claims', '{"sub":"b4300000-0000-7000-8000-000000000001","role":"authenticated"}', true);
 select is(api.get_my_store() ->> 'display_name', 'Test Store One', 'owner reads their store without passing an id');
 select is((api.get_my_store('b4300000-0000-7000-8000-0000000000a1') ->> 'version')::int, 0, 'a never-saved profile is version 0');
-select is((api.get_my_store() ->> 'can_edit')::boolean, true, 'owner can edit a draft store');
+select is((api.get_my_store() ->> 'can_edit')::boolean, true, 'owner can edit an applied store');
 select is(api.get_my_store() -> 'grievance' ->> 'email', null, 'no grievance email yet');
 select throws_ok($$select api.get_my_store('b4300000-0000-7000-8000-0000000000a2')$$, 'P0001', 'not_found', 'another seller''s store is not_found');
 select set_config('request.jwt.claims', '{"sub":"b4300000-0000-7000-8000-000000000002","role":"authenticated"}', true);

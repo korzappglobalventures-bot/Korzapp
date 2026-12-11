@@ -32,10 +32,10 @@ update catalog.category set active = false where active;
 -- SB approved: Udyam only (segment B), no warehouse
 -- SD approved: no GSTIN, no Udyam, no warehouse
 -- SC suspended: has a GSTIN (must never be reachable)
-insert into parties.seller (id, owner_user_id, display_name, legal_name, slug, tax_segment, gstin, pan, udyam_number, home_state_code, status, approved_at, approved_by) values
-  ('5e340000-0000-7000-8000-000000000001', '0a340000-0000-7000-8000-000000000001', 'Id Alpha', 'Id Alpha Legal Pvt Ltd', 'c34-id-alpha', 'A', '27AAPFU0939F1ZV', 'AAPFU0939F', 'UDYAM-MH-03-0012345', '27', 'approved', now(), '0a340000-0000-7000-8000-0000000000ff'),
-  ('5e340000-0000-7000-8000-000000000002', '0a340000-0000-7000-8000-000000000002', 'Id Beta', null, 'c34-id-beta', 'B', null, null, 'UDYAM-KA-03-0054321', '29', 'approved', now(), '0a340000-0000-7000-8000-0000000000ff'),
-  ('5e340000-0000-7000-8000-000000000004', '0a340000-0000-7000-8000-000000000004', 'Id Delta', null, 'c34-id-delta', 'B', null, null, '   ', '07', 'approved', now(), '0a340000-0000-7000-8000-0000000000ff');
+insert into parties.seller (id, owner_user_id, display_name, legal_name, slug, tax_segment, gstin, pan_enc, pan_last4, udyam_number, home_state_code, status, approved_at, approved_by) values
+  ('5e340000-0000-7000-8000-000000000001', '0a340000-0000-7000-8000-000000000001', 'Id Alpha', 'Id Alpha Legal Pvt Ltd', 'c34-id-alpha', 'A', '27AAPFU0939F1ZV', convert_to('AAPFU0939F', 'UTF8'), '939F', 'UDYAM-MH-03-0012345', '27', 'approved', now(), '0a340000-0000-7000-8000-0000000000ff'),
+  ('5e340000-0000-7000-8000-000000000002', '0a340000-0000-7000-8000-000000000002', 'Id Beta', null, 'c34-id-beta', 'B', null, null, null, 'UDYAM-KA-03-0054321', '29', 'approved', now(), '0a340000-0000-7000-8000-0000000000ff'),
+  ('5e340000-0000-7000-8000-000000000004', '0a340000-0000-7000-8000-000000000004', 'Id Delta', null, 'c34-id-delta', 'B', null, null, null, '   ', '07', 'approved', now(), '0a340000-0000-7000-8000-0000000000ff');
 insert into parties.seller (id, owner_user_id, display_name, slug, tax_segment, gstin, home_state_code, status) values
   ('5e340000-0000-7000-8000-000000000003', '0a340000-0000-7000-8000-000000000003', 'Id Gamma', 'c34-id-gamma', 'A', '29ABCDE1234F1Z5', '29', 'suspended');
 insert into parties.seller_warehouse (id, seller_id, label, address, pincode, is_pickup, active) values

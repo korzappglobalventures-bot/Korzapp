@@ -115,7 +115,7 @@ select lives_ok(
   'a different approver may approve a seller');
 select throws_ok(
   $$insert into parties.seller (id, owner_user_id, display_name, slug, tax_segment, enrolment_number, home_state_code, status)
-    values (gen_random_uuid(), gen_random_uuid(), 'x', 'bad-status', 'C', 'E', '07', 'live')$$,
+    values (gen_random_uuid(), gen_random_uuid(), 'x', 'bad-status', 'C', 'E', '07', 'bogus')$$,
   '23514', null, 'seller status is restricted to the state-machine states');
 select throws_ok(
   $$insert into parties.seller (id, owner_user_id, display_name, slug, tax_segment, enrolment_number, home_state_code, cod_status)
