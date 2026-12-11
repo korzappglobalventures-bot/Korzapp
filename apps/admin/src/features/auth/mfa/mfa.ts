@@ -75,13 +75,20 @@ async function mapEnrollError(error: unknown): Promise<MfaErrorCode> {
   return mapMfaError(error);
 }
 
-/** Removes half-finished setups, then starts a fresh TOTP enrolment. */
+/**
+ * Removes every existing TOTP factor (verified and unverified alike), then starts a fresh
+ * enrolment. Under the current route guard (guard.ts) this screen is only reached when no
+ * verified factor exists (decideMfaStep's "enroll" branch), so there is normally nothing verified
+ * to remove here. This is still a defensive cleanup for the state in between: a half-finished
+ * setup from a previous attempt, or a second verified factor created by a stale check elsewhere,
+ * is never left to confuse `getVerifiedFactorId` below.
+ */
 export async function startEnrollment(): Promise<MfaResult<EnrollSetup>> {
   try {
     const listed = await supabase.auth.mfa.listFactors();
     if (listed.error) return { ok: false, error: mapMfaError(listed.error) };
     for (const factor of listed.data?.all ?? []) {
-      if (factor.factor_type === "totp" && factor.status === "unverified") {
+      if (factor.factor_type === "totp") {
         await supabase.auth.mfa.unenroll({ factorId: factor.id });
       }
     }
@@ -96,13 +103,23 @@ export async function startEnrollment(): Promise<MfaResult<EnrollSetup>> {
   }
 }
 
-/** The user's verified TOTP factor id, if any. */
+/**
+ * The user's verified TOTP factor id: the most recently created one, when there is more than
+ * one. Supabase does not guarantee `listFactors`' array order, and nothing elsewhere in this
+ * module guarantees an account never ends up with two verified factors (see startEnrollment's
+ * comment), so picking anything but the newest would risk challenging a factor the admin's
+ * authenticator app no longer holds, and rejecting an otherwise-correct code forever.
+ */
 export async function getVerifiedFactorId(): Promise<MfaResult<string>> {
   try {
     const { data, error } = await supabase.auth.mfa.listFactors();
     if (error) return { ok: false, error: mapMfaError(error) };
-    const factor = data?.totp?.[0];
-    return factor ? { ok: true, value: factor.id } : { ok: false, error: "no_factor" };
+    const verified = data?.totp ?? [];
+    if (verified.length === 0) return { ok: false, error: "no_factor" };
+    const latest = verified.reduce((newest, factor) =>
+      factor.created_at > newest.created_at ? factor : newest,
+    );
+    return { ok: true, value: latest.id };
   } catch (error) {
     return { ok: false, error: mapMfaError(error) };
   }
