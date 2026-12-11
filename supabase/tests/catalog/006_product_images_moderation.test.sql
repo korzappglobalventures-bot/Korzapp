@@ -1,4 +1,4 @@
--- pgTAP: product photos and the moderation queue (migration 0059, DBSCHEMA C-59).
+-- pgTAP: product photos and the moderation queue (migration 0060, DBSCHEMA C-59).
 -- Users (hex uuids, rolled back): 01 owner of S1, 02 owner of S2, 04 moderator (catalog_moderator, AAL2), 05 customer.
 set lock_timeout = '5s';
 begin;

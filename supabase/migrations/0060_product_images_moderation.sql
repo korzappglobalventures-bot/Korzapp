@@ -1,4 +1,4 @@
--- 0059_product_images_moderation
+-- 0060_product_images_moderation
 -- Source: docs/03-PRD.md section 11 (Catalog and listings: images, statuses draft / in review / live / rejected; Admin: approve listings,
 -- listings.moderate), docs/DBSCHEMA.md 7 (catalog.media), 29.1 (C-59). Depends on 0007, 0043 (storage policy pattern), 0057.
 --

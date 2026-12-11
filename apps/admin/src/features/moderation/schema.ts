@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-/** api.moderation_queue (migration 0059). */
+/** api.moderation_queue (migration 0060). */
 export const queueItemSchema = z.object({
   product_id: z.string(),
   title: z.string(),

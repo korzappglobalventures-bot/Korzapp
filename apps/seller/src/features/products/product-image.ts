@@ -1,4 +1,4 @@
-// Product photos: shrink on the device (WebP, longest side 1600 px) before upload. The bucket accepts only image/webp up to 1 MiB (migration 0059).
+// Product photos: shrink on the device (WebP, longest side 1600 px) before upload. The bucket accepts only image/webp up to 1 MiB (migration 0060).
 import { planLogoSize } from "../store/logo";
 
 export const PRODUCT_IMAGE_MAX_SIDE = 1600;

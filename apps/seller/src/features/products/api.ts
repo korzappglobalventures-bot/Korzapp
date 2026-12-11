@@ -23,7 +23,7 @@ export async function fetchSellerProducts(
   return productsPageSchema.parse(data);
 }
 
-/** Uploads a compressed photo to the public product-media bucket, then records it (migration 0059). */
+/** Uploads a compressed photo to the public product-media bucket, then records it (migration 0060). */
 export async function addProductImage(a: {
   productId: string;
   sellerId: string;
