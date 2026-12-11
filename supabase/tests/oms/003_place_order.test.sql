@@ -152,8 +152,10 @@ select throws_ok($$select api.place_order(null)$$, 'P0001', 'invalid_input', 'C.
 select throws_ok($$select api.place_order('')$$, 'P0001', 'invalid_input', 'C. an empty idempotency key is rejected');
 select throws_ok($$select api.place_order('k-upi', 'upi', 'ad000000-0000-7000-8000-000000000001')$$, 'P0001', 'invalid_input',
                  'C. an unknown payment method is rejected');
-select throws_ok($$select api.place_order('k-prepaid', 'prepaid', 'ad000000-0000-7000-8000-000000000001')$$, 'P0001', 'payment_method_not_supported',
-                 'C. prepaid is rejected in M1 (COD only)');
+-- 0041: prepaid is a supported method now. A prepaid call passes method validation and fails later on the (unknown) address, which
+-- proves it is no longer refused up front; the full prepaid flow is covered by payments/003_prepaid_checkout.test.sql.
+select throws_ok($$select api.place_order('k-prepaid', 'prepaid', 'ad000000-0000-7000-8000-0000000000ff')$$, 'P0001', 'address_not_found',
+                 'C. prepaid is accepted as a method (fails on the unknown address, not on the method)');
 reset role;
 select is((select count(*)::int from oms."order" where customer_id = 'c1000000-0000-7000-8000-000000000001'), 0, 'C. the rejected calls created no order');
 select is((select count(*)::int from platform.idempotency_key where scope = 'place_order:c1000000-0000-7000-8000-000000000001'), 0,
