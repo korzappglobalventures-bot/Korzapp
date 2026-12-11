@@ -18,6 +18,8 @@ const nextConfig: NextConfig = {
         { source: "/account", destination: "/en/account" },
         { source: "/c/:slug", destination: "/en/c/:slug" },
         { source: "/p/:slug", destination: "/en/p/:slug" },
+        { source: "/search", destination: "/en/search" },
+        { source: "/how-we-rank", destination: "/en/how-we-rank" },
         { source: "/cart", destination: "/en/cart" },
         { source: "/checkout", destination: "/en/checkout" },
         { source: "/orders", destination: "/en/orders" },

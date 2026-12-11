@@ -1,0 +1,182 @@
+import type { Locale } from "@korza/i18n";
+import { formatPaise } from "@korza/shared";
+import { buttonVariants, cn, inputClassName, Label } from "@korza/ui";
+import { localePath } from "../catalog/paths";
+import { activeFilterCount, clearedFilters, paiseToRupees, searchHref, SORTS } from "./params";
+import type { SearchState } from "./params";
+import type { SearchT } from "./search-t";
+import type { SearchFacets } from "./types";
+
+function regionName(code: string, locale: Locale): string {
+  try {
+    return new Intl.DisplayNames([locale], { type: "region" }).of(code) ?? code;
+  } catch {
+    return code;
+  }
+}
+
+/**
+ * Filters and sort as a plain GET form: every choice becomes a URL param, so a filtered search is
+ * shareable and works without JavaScript. Submitting drops `after` and `trail` (paging restarts).
+ * Options come from the facets of the CURRENT result; a filter that is already applied but no
+ * longer in the facets is kept as an option so the shopper can see and change it.
+ */
+export function FilterPanel({
+  state,
+  facets,
+  locale,
+  t,
+}: {
+  state: SearchState;
+  facets: SearchFacets | null;
+  locale: Locale;
+  t: SearchT;
+}) {
+  const categories = facets?.categories ?? [];
+  const origins = facets?.origin ?? [];
+  const activeCount = activeFilterCount(state);
+  const selectedCategoryKnown =
+    !state.category || categories.some((c) => c.slug === state.category);
+  const selectedOriginKnown = !state.origin || origins.some((o) => o.code === state.origin);
+  const fieldClass = cn(inputClassName, "mt-1");
+
+  return (
+    <form
+      method="get"
+      action={localePath(locale, "/search")}
+      aria-labelledby="search-filters-heading"
+      className="flex flex-col gap-4 rounded-xl border border-border p-4"
+    >
+      <div className="flex items-baseline justify-between gap-2">
+        <h2 id="search-filters-heading" className="text-lg font-semibold">
+          {t("filters.heading")}
+        </h2>
+        {activeCount > 0 ? (
+          <span className="text-sm text-muted-foreground">
+            {t("filters.active", { count: activeCount })}
+          </span>
+        ) : null}
+      </div>
+      <input type="hidden" name="q" value={state.q} />
+
+      <div>
+        <Label htmlFor="f-sort">{t("filters.sort")}</Label>
+        <select id="f-sort" name="sort" defaultValue={state.sort} className={fieldClass}>
+          {SORTS.map((s) => (
+            <option key={s} value={s}>
+              {t(`filters.sortOptions.${s}`)}
+            </option>
+          ))}
+        </select>
+      </div>
+
+      <div>
+        <Label htmlFor="f-category">{t("filters.category")}</Label>
+        <select
+          id="f-category"
+          name="category"
+          defaultValue={state.category ?? ""}
+          className={fieldClass}
+        >
+          <option value="">{t("filters.categoryAny")}</option>
+          {!selectedCategoryKnown && state.category ? (
+            <option value={state.category}>{state.category}</option>
+          ) : null}
+          {categories.map((c) => (
+            <option key={c.id} value={c.slug}>
+              {t("filters.categoryOption", { name: c.name, count: c.count })}
+            </option>
+          ))}
+        </select>
+      </div>
+
+      <fieldset className="flex flex-col gap-2">
+        <legend className="text-sm font-medium">{t("filters.priceHeading")}</legend>
+        <div className="grid grid-cols-2 gap-2">
+          <div>
+            <Label htmlFor="f-min">{t("filters.priceMin")}</Label>
+            <input
+              id="f-min"
+              name="min"
+              type="text"
+              inputMode="decimal"
+              autoComplete="off"
+              maxLength={12}
+              defaultValue={state.minPaise !== null ? paiseToRupees(state.minPaise) : ""}
+              className={fieldClass}
+            />
+          </div>
+          <div>
+            <Label htmlFor="f-max">{t("filters.priceMax")}</Label>
+            <input
+              id="f-max"
+              name="max"
+              type="text"
+              inputMode="decimal"
+              autoComplete="off"
+              maxLength={12}
+              defaultValue={state.maxPaise !== null ? paiseToRupees(state.maxPaise) : ""}
+              className={fieldClass}
+            />
+          </div>
+        </div>
+        {facets?.price ? (
+          <p className="text-sm text-muted-foreground">
+            {t("filters.priceRange", {
+              min: formatPaise(facets.price.min, locale),
+              max: formatPaise(facets.price.max, locale),
+            })}
+          </p>
+        ) : null}
+      </fieldset>
+
+      <div>
+        <Label htmlFor="f-origin">{t("filters.origin")}</Label>
+        <select
+          id="f-origin"
+          name="origin"
+          defaultValue={state.origin ?? ""}
+          className={fieldClass}
+        >
+          <option value="">{t("filters.originAny")}</option>
+          {!selectedOriginKnown && state.origin ? (
+            <option value={state.origin}>{regionName(state.origin, locale)}</option>
+          ) : null}
+          {origins.map((o) => (
+            <option key={o.code} value={o.code}>
+              {t("filters.originOption", { name: regionName(o.code, locale), count: o.count })}
+            </option>
+          ))}
+        </select>
+      </div>
+
+      <div className="flex min-h-11 items-center gap-3">
+        <input
+          id="f-stock"
+          name="stock"
+          type="checkbox"
+          value="1"
+          defaultChecked={state.inStockOnly}
+          className="size-5 accent-primary"
+        />
+        <Label htmlFor="f-stock" className="text-base font-normal leading-normal">
+          {t("filters.inStockOnly")}
+        </Label>
+      </div>
+
+      <div className="flex flex-wrap items-center gap-3">
+        <button type="submit" className={buttonVariants()}>
+          {t("filters.apply")}
+        </button>
+        {activeCount > 0 ? (
+          <a
+            href={searchHref(locale, clearedFilters(state))}
+            className={buttonVariants({ variant: "outline" })}
+          >
+            {t("filters.clear")}
+          </a>
+        ) : null}
+      </div>
+    </form>
+  );
+}

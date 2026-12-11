@@ -1,0 +1,229 @@
+"use client";
+
+import type { Locale } from "@korza/i18n";
+import { buttonVariants, cn, Input } from "@korza/ui";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { useEffect, useId, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
+import { localePath } from "../catalog/paths";
+import { MIN_SUGGEST_LENGTH, normalizeQuery, searchHref } from "./params";
+import { searchT } from "./search-t";
+import type { Suggestion } from "./types";
+
+const DEBOUNCE_MS = 250;
+
+/**
+ * Header search box with autocomplete: the ARIA 1.2 combobox pattern (input role="combobox" with
+ * a listbox; focus stays in the input and aria-activedescendant names the highlighted option).
+ * Without JavaScript it is a plain GET form to /search, so search always works.
+ * Keys: ArrowDown/ArrowUp move, Enter opens the highlighted option or submits the typed text,
+ * Escape closes the list. Suggestions are an extra: a failed fetch just shows none.
+ */
+export function SearchBox({ locale }: { locale: Locale }) {
+  // Prefill with the current query on the results page. The key re-mounts the box when the
+  // URL's query changes (back/forward, a suggestion click) so the field always matches the URL.
+  const pathname = usePathname() ?? "/";
+  const params = useSearchParams();
+  const onSearchPage = pathname === localePath(locale, "/search");
+  const urlQuery = onSearchPage ? (params.get("q") ?? "") : "";
+  return <SearchBoxInner key={urlQuery} locale={locale} initial={urlQuery} />;
+}
+
+/** Static stand-in while the box hydrates: the same GET form, no suggestions. */
+export function SearchBoxPlain({ locale }: { locale: Locale }) {
+  const t = searchT(locale);
+  return (
+    <form
+      role="search"
+      action={localePath(locale, "/search")}
+      method="get"
+      className="flex w-full items-center gap-2"
+    >
+      <label htmlFor="search-plain-input" className="sr-only">
+        {t("box.label")}
+      </label>
+      <Input
+        id="search-plain-input"
+        name="q"
+        type="search"
+        placeholder={t("box.placeholder")}
+        autoComplete="off"
+      />
+      <button type="submit" className={cn(buttonVariants({ variant: "secondary" }), "shrink-0")}>
+        {t("box.submit")}
+      </button>
+    </form>
+  );
+}
+
+function SearchBoxInner({ locale, initial }: { locale: Locale; initial: string }) {
+  const t = searchT(locale);
+  const router = useRouter();
+  const uid = useId();
+  const listId = `${uid}-list`;
+  const inputId = `${uid}-input`;
+  const [value, setValue] = useState(initial);
+  const [suggestions, setSuggestions] = useState<Suggestion[]>([]);
+  const [open, setOpen] = useState(false);
+  const [active, setActive] = useState(-1);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const controller = useRef<AbortController | null>(null);
+
+  useEffect(
+    () => () => {
+      if (timer.current) clearTimeout(timer.current);
+      controller.current?.abort();
+    },
+    [],
+  );
+
+  function cancelPending() {
+    if (timer.current) clearTimeout(timer.current);
+    timer.current = null;
+    controller.current?.abort();
+    controller.current = null;
+  }
+
+  function close() {
+    setOpen(false);
+    setActive(-1);
+  }
+
+  function schedule(text: string) {
+    cancelPending();
+    const q = normalizeQuery(text);
+    if (Array.from(q).length < MIN_SUGGEST_LENGTH) {
+      setSuggestions([]);
+      close();
+      return;
+    }
+    timer.current = setTimeout(() => {
+      const ctl = new AbortController();
+      controller.current = ctl;
+      fetch(`/api/search/suggest?q=${encodeURIComponent(q)}`, { signal: ctl.signal })
+        .then((res) => (res.ok ? res.json() : { suggestions: [] }))
+        .then((body: { suggestions?: Suggestion[] }) => {
+          const list = Array.isArray(body.suggestions) ? body.suggestions.slice(0, 8) : [];
+          setSuggestions(list);
+          setActive(-1);
+          setOpen(list.length > 0);
+        })
+        .catch(() => {
+          // Aborted (a newer keystroke) or offline: show no suggestions, never an error.
+          if (!ctl.signal.aborted) {
+            setSuggestions([]);
+            close();
+          }
+        });
+    }, DEBOUNCE_MS);
+  }
+
+  function go(text: string) {
+    cancelPending();
+    const q = normalizeQuery(text);
+    close();
+    setSuggestions([]);
+    if (!q) return;
+    setValue(q);
+    router.push(searchHref(locale, { q }));
+  }
+
+  function onSubmit(e: FormEvent<HTMLFormElement>) {
+    // Client-side navigation when JS is up; the native GET submit is the no-JS fallback.
+    e.preventDefault();
+    const highlighted = open && active >= 0 ? suggestions[active] : undefined;
+    go(highlighted ? highlighted.text : value);
+  }
+
+  function onKeyDown(e: KeyboardEvent<HTMLInputElement>) {
+    const n = suggestions.length;
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+      if (n === 0) return;
+      e.preventDefault();
+      const step = e.key === "ArrowDown" ? 1 : -1;
+      setOpen(true);
+      setActive((a) => (a < 0 ? (step === 1 ? 0 : n - 1) : (a + step + n) % n));
+    } else if (e.key === "Escape" && open) {
+      e.preventDefault();
+      close();
+    }
+  }
+
+  const showList = open && suggestions.length > 0;
+
+  return (
+    <form
+      role="search"
+      action={localePath(locale, "/search")}
+      method="get"
+      onSubmit={onSubmit}
+      onBlur={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget)) close();
+      }}
+      className="relative flex w-full items-center gap-2"
+    >
+      <label htmlFor={inputId} className="sr-only">
+        {t("box.label")}
+      </label>
+      <Input
+        id={inputId}
+        name="q"
+        type="search"
+        role="combobox"
+        value={value}
+        placeholder={t("box.placeholder")}
+        autoComplete="off"
+        enterKeyHint="search"
+        maxLength={200}
+        aria-expanded={showList}
+        aria-controls={listId}
+        aria-autocomplete="list"
+        {...(showList && active >= 0 ? { "aria-activedescendant": `${uid}-opt-${active}` } : {})}
+        onChange={(e) => {
+          setValue(e.target.value);
+          schedule(e.target.value);
+        }}
+        onKeyDown={onKeyDown}
+        onFocus={() => {
+          if (suggestions.length > 0) setOpen(true);
+        }}
+      />
+      <button type="submit" className={cn(buttonVariants({ variant: "secondary" }), "shrink-0")}>
+        {t("box.submit")}
+      </button>
+      <ul
+        id={listId}
+        role="listbox"
+        aria-label={t("box.suggestionsLabel")}
+        hidden={!showList}
+        className="absolute inset-x-0 top-full z-40 mt-1 max-h-80 overflow-auto rounded-md border border-border bg-background py-1 shadow-md"
+      >
+        {showList
+          ? suggestions.map((s, i) => (
+              // Keyboard use stays in the input (aria-activedescendant); the option is
+              // mouse/touch only, so it is deliberately not focusable.
+              // eslint-disable-next-line jsx-a11y/click-events-have-key-events
+              <li
+                key={`${s.kind}:${s.text}`}
+                id={`${uid}-opt-${i}`}
+                role="option"
+                aria-selected={i === active}
+                // Keep focus in the input so the blur handler does not close the list first.
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={() => go(s.text)}
+                className={cn(
+                  "flex min-h-11 cursor-pointer items-center justify-between gap-3 px-3",
+                  i === active ? "bg-accent text-accent-foreground" : "hover:bg-accent",
+                )}
+              >
+                <span>{s.text}</span>
+                <span className="text-xs text-muted-foreground">{t(`box.kind.${s.kind}`)}</span>
+              </li>
+            ))
+          : null}
+      </ul>
+      <div role="status" aria-live="polite" className="sr-only">
+        {showList ? t("box.suggestionsCount", { count: suggestions.length }) : ""}
+      </div>
+    </form>
+  );
+}

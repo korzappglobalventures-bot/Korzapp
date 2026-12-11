@@ -6,7 +6,7 @@ import { defineConfig, devices } from "@playwright/test";
 // The signed-out smoke and PWA tests use playwright.config.ts (fake Supabase env, mobile viewport).
 export default defineConfig({
   testDir: "tests/e2e",
-  testMatch: "**/{cod-checkout,prepaid-checkout,cancel-order,refund-order}.spec.ts",
+  testMatch: "**/{cod-checkout,prepaid-checkout,cancel-order,refund-order,search}.spec.ts",
   fullyParallel: false,
   workers: 1,
   retries: 0,
