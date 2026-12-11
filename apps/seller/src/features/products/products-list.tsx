@@ -185,7 +185,13 @@ export function ProductsList({ search }: { search: ProductsSearch }) {
           <ul className="space-y-3">
             {items.map((i) => (
               <li key={i.product_id}>
-                <ProductCard item={i} />
+                <Link
+                  to="/products/$productId"
+                  params={{ productId: i.product_id }}
+                  className="block rounded-lg outline-offset-2 focus-visible:outline-2 focus-visible:outline-ring"
+                >
+                  <ProductCard item={i} />
+                </Link>
               </li>
             ))}
           </ul>
@@ -207,6 +213,9 @@ export function ProductsList({ search }: { search: ProductsSearch }) {
 
   return (
     <div className="space-y-4">
+      <Link to="/products/new" className={buttonVariants({ size: "lg" }) + " w-full"}>
+        {t("addProduct")}
+      </Link>
       <SearchBox key={search.q ?? ""} search={search} />
       <Chips search={search} counts={counts} />
       {body}

@@ -140,11 +140,11 @@ select is(api.seller_update_product(current_setting('t.p')::uuid, 4, '{"descript
 select is(api.seller_submit_product(current_setting('t.p')::uuid, 5, 'w-sb-3') ->> 'status', 'in_review', 'resubmitted');
 select set_config('request.jwt.claims', '{"sub":"0a580000-0000-7000-8000-000000000004","role":"authenticated","aal":"aal2"}', true);
 select is(api.review_product(current_setting('t.p')::uuid, 'approve', null, 6, 'w-r-5') ->> 'status', 'published', 'approved');
-select is(api.seller_get_product(current_setting('t.p')::uuid) ->> 'listing_status', 'live', 'the listing is live');
 select throws_ok(format($$select api.review_product(%L, 'approve', null, 7, 'w-r-6')$$, current_setting('t.p')), 'P0001', 'not_reviewable', 'only products in review can be reviewed');
 select is((select count(*)::int from jsonb_array_elements(api.list_products() -> 'items') x where x ->> 'title' = 'Blue Clay Pot'), 1, 'the public catalog now shows it');
 
 select set_config('request.jwt.claims', '{"sub":"0a580000-0000-7000-8000-000000000001","role":"authenticated"}', true);
+select is(api.seller_get_product(current_setting('t.p')::uuid) ->> 'listing_status', 'live', 'the listing is live');
 select throws_ok(format($$select api.seller_change_product_status(%L, 'archive', 7, 'w-st-0')$$, current_setting('t.p')), 'P0001', 'invalid_state', 'a live product must be paused before archiving');
 select is(api.seller_change_product_status(current_setting('t.p')::uuid, 'pause', 7, 'w-st-1') ->> 'status', 'paused', 'paused');
 select is(api.seller_get_product(current_setting('t.p')::uuid) ->> 'listing_status', 'paused', 'listing paused');

@@ -1,0 +1,172 @@
+import { Alert, Button, Card, EmptyState, Skeleton, buttonVariants, useDelayed } from "@korza/ui";
+import { Link } from "@tanstack/react-router";
+import { useState } from "react";
+import { useTranslations } from "use-intl";
+import type { ProductDetail } from "./detail-schema";
+import { hashOf, mapProductError, type ProductErrorKey } from "./errors";
+import { useChangeProductStatus, useProduct, useSubmitProduct } from "./hooks";
+import { ProductForm } from "./product-form";
+import { SkuSection } from "./sku-section";
+
+function missingLabel(key: string, t: ReturnType<typeof useTranslations>): string {
+  if (key.startsWith("price:")) return t("actions.missing.price", { sku: key.slice(6) });
+  return t.has(`actions.missing.${key}` as never) ? t(`actions.missing.${key}` as never) : key;
+}
+
+function Actions({ product }: { product: ProductDetail }) {
+  const t = useTranslations("products");
+  const submit = useSubmitProduct();
+  const change = useChangeProductStatus();
+  const [formId] = useState(() => crypto.randomUUID());
+  const [error, setError] = useState<ProductErrorKey | null>(null);
+  const busy = submit.isPending || change.isPending;
+
+  const run = async (fn: () => Promise<unknown>) => {
+    setError(null);
+    try {
+      await fn();
+    } catch (err) {
+      setError(mapProductError(err));
+    }
+  };
+  const doChange = (action: "pause" | "resume" | "archive") =>
+    run(() =>
+      change.mutateAsync({
+        productId: product.product_id,
+        action,
+        expectedVersion: product.version,
+        idempotencyKey: `${formId}-${action}-${product.version}`,
+      }),
+    );
+
+  return (
+    <Card className="space-y-3 p-4">
+      <h2 className="text-base font-semibold">{t("actions.title")}</h2>
+      {error ? <Alert variant="error">{t(`errors.${error}` as never)}</Alert> : null}
+      {product.status === "rejected" && product.review_reason ? (
+        <Alert variant="error">{t("actions.rejected", { reason: product.review_reason })}</Alert>
+      ) : null}
+      {product.status === "in_review" ? (
+        <Alert variant="info">{t("actions.inReview")}</Alert>
+      ) : null}
+      {product.status === "published" ? <Alert variant="success">{t("actions.live")}</Alert> : null}
+      {product.status === "paused" ? <Alert variant="info">{t("actions.paused")}</Alert> : null}
+      {product.status === "archived" ? <Alert variant="info">{t("actions.archived")}</Alert> : null}
+      {(product.status === "draft" || product.status === "rejected") &&
+      product.missing.length > 0 ? (
+        <div role="status" aria-label={t("actions.missingTitle")}>
+          <p className="text-sm font-medium">{t("actions.missingTitle")}</p>
+          <ul className="list-disc pl-5 text-sm text-muted-foreground">
+            {product.missing.map((m) => (
+              <li key={m}>{missingLabel(m, t)}</li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
+      <div className="flex flex-wrap gap-2">
+        {product.status === "draft" || product.status === "rejected" ? (
+          <Button
+            size="lg"
+            disabled={busy || !product.can_submit}
+            onClick={() =>
+              void run(() =>
+                submit.mutateAsync({
+                  productId: product.product_id,
+                  expectedVersion: product.version,
+                  idempotencyKey: `${formId}-submit-${product.version}-${hashOf(product.skus.length)}`,
+                }),
+              )
+            }
+          >
+            {submit.isPending ? t("actions.submitting") : t("actions.submit")}
+          </Button>
+        ) : null}
+        {product.status === "published" ? (
+          <Button
+            size="lg"
+            variant="outline"
+            disabled={busy}
+            onClick={() => void doChange("pause")}
+          >
+            {t("actions.pause")}
+          </Button>
+        ) : null}
+        {product.status === "paused" ? (
+          <Button
+            size="lg"
+            variant="outline"
+            disabled={busy}
+            onClick={() => void doChange("resume")}
+          >
+            {t("actions.resume")}
+          </Button>
+        ) : null}
+        {["draft", "rejected", "paused"].includes(product.status) ? (
+          <Button
+            size="lg"
+            variant="outline"
+            disabled={busy}
+            onClick={() => void doChange("archive")}
+          >
+            {t("actions.archive")}
+          </Button>
+        ) : null}
+      </div>
+    </Card>
+  );
+}
+
+/** /products/$productId: edit fields, variants with price and stock, and the publish actions. */
+export function ProductDetailView({ productId }: { productId: string }) {
+  const t = useTranslations("products");
+  const q = useProduct(productId);
+  const showSkeleton = useDelayed(q.isPending);
+
+  if (q.isError) {
+    const notFound = q.error.message === "not_found";
+    return (
+      <EmptyState
+        role="alert"
+        title={notFound ? t("errors.notFound") : t("errorTitle")}
+        action={
+          notFound ? (
+            <Link to="/products" className={buttonVariants({ size: "lg" })}>
+              {t("back")}
+            </Link>
+          ) : (
+            <Button size="lg" onClick={() => void q.refetch()}>
+              {t("retry")}
+            </Button>
+          )
+        }
+      />
+    );
+  }
+  if (q.isPending) {
+    return showSkeleton ? (
+      <div className="space-y-3" aria-busy="true">
+        <Skeleton className="h-10 w-full" />
+        <Skeleton className="h-48 w-full" />
+      </div>
+    ) : null;
+  }
+  const product = q.data;
+  return (
+    <div className="space-y-4">
+      <div className="flex items-center justify-between gap-3">
+        <p className="text-lg font-semibold">{product.title}</p>
+        <span className="rounded-full border border-border bg-muted px-3 py-1 text-sm font-medium">
+          {t(`status.${product.status}` as never)}
+        </span>
+      </div>
+      <Actions product={product} />
+      {product.can_edit ? (
+        <Card className="p-4">
+          <h2 className="mb-3 text-base font-semibold">{t("form.title")}</h2>
+          <ProductForm product={product} />
+        </Card>
+      ) : null}
+      <SkuSection product={product} />
+    </div>
+  );
+}
