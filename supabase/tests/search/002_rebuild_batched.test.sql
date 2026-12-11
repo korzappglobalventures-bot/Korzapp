@@ -8,6 +8,17 @@ begin;
 set local search_path to extensions, public;
 select no_plan();
 
+-- Fixtures: this file must pass on a fresh database (CI) where no demo product exists. Seven published products in one
+-- category of one seller (the indexer needs only the product row; listings, prices and stock do not matter here).
+insert into parties.seller (id, owner_user_id, display_name, legal_name, slug, tax_segment, gstin, pan_enc, pan_last4, home_state_code, status, approved_at, approved_by) values
+  ('5ea10000-0000-7000-8000-000000000001', '0aa10000-0000-7000-8000-000000000001', 'Search Shop A', 'Search A Pvt Ltd', 'sea-shop-a', 'A', '29ABCDE1234F1Z5', convert_to('ABCDE1234F', 'UTF8'), '234F', '29', 'approved', now(), '0aa10000-0000-7000-8000-0000000000ff');
+insert into catalog.category (id, parent_id, slug, name, sort_order, active) values
+  ('ca5ea000-0000-7000-8000-000000000011', null, 'rb-home', 'Rb Home', 1, true);
+insert into catalog.product (id, seller_id, category_id, title, description, attributes, hsn_code, origin_country, status)
+  select ('d5ea2000-0000-7000-8000-' || lpad(n::text, 12, '0'))::uuid, '5ea10000-0000-7000-8000-000000000001',
+         'ca5ea000-0000-7000-8000-000000000011', 'Rbtest item ' || n, case when n % 2 = 0 then 'handmade brass' end, '{"k":"v"}', '6109', 'IN', 'published'
+    from generate_series(1, 7) n;
+
 create temp table _res (label text, r jsonb);
 create temp table _n as select count(*)::int as n from catalog.product where status = 'published';
 create function pg_temp.run(p_label text, p_batch int) returns void language plpgsql as $f$
@@ -17,7 +28,7 @@ begin
   insert into _res values (p_label, v);
 end $f$;
 
-select ok((select n from _n) >= 1, 'there is at least one published product to rebuild');
+select ok((select n from _n) >= 7, 'at least the 7 fixture products are published');
 select has_function('search'::name, 'rebuild_all_batched'::name, array['integer', 'boolean', 'jsonb'], 'the batched rebuild exists');
 select is(has_function_privilege('anon', 'search.rebuild_all_batched(int, boolean, jsonb)', 'EXECUTE'), false, 'anon cannot run it');
 select is(has_function_privilege('authenticated', 'search.rebuild_all_batched(int, boolean, jsonb)', 'EXECUTE'), false, 'authenticated cannot run it');
