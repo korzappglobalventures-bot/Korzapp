@@ -1,0 +1,121 @@
+{
+  "footer": {
+    "landmarkLabel": "Legal and support",
+    "terms": "Terms of use",
+    "privacy": "Privacy policy",
+    "returns": "Return and refund policy",
+    "shipping": "Shipping policy",
+    "grievance": "Grievance officer",
+    "rank": "How we rank",
+    "contact": "Contact us",
+    "about": "About us"
+  },
+  "policy": {
+    "draftBanner": "Draft: this page is a placeholder. The legal text has not been written yet, and will be published here once the client and a lawyer have approved it.",
+    "lastUpdated": "Last updated {date, date, long}",
+    "back": "Back to home",
+    "terms": {
+      "seo": { "title": "Terms of use", "description": "Korza's terms of use (coming soon)." },
+      "heading": "Terms of use"
+    },
+    "privacy": {
+      "seo": { "title": "Privacy policy", "description": "How Korza collects, uses and protects your data (coming soon)." },
+      "heading": "Privacy policy"
+    },
+    "returns": {
+      "seo": { "title": "Return and refund policy", "description": "Korza's return and refund policy (coming soon)." },
+      "heading": "Return and refund policy"
+    },
+    "shipping": {
+      "seo": { "title": "Shipping policy", "description": "Korza's shipping policy (coming soon)." },
+      "heading": "Shipping policy"
+    },
+    "about": {
+      "seo": { "title": "About Korza", "description": "About Korza, a marketplace for local sellers and makers across India." },
+      "heading": "About Korza"
+    },
+    "contact": {
+      "seo": { "title": "Contact us", "description": "How to reach Korza (coming soon)." },
+      "heading": "Contact us",
+      "intro": "A dedicated contact page is coming soon. For a grievance about an order, a seller or this platform, use the grievance form."
+    }
+  },
+  "grievance": {
+    "seo": {
+      "title": "Grievance officer",
+      "description": "Raise a formal grievance with Korza, or check the status of one you already raised."
+    },
+    "heading": "Raise a grievance",
+    "intro": "If something has gone wrong with an order, a seller or this platform, tell us here. We acknowledge every grievance within 48 hours and aim to resolve it within one month.",
+    "officer": {
+      "heading": "Grievance officer",
+      "placeholder": "Draft: the grievance officer's name and contact details will be published here once confirmed."
+    },
+    "form": {
+      "name": "Your name",
+      "contact": "Phone number or email",
+      "contactHint": "We use this only to update you on this grievance.",
+      "orderNumber": "Order number (optional)",
+      "category": "What is this about?",
+      "categoryOptions": {
+        "seller": "A seller",
+        "platform": "Korza (the platform)",
+        "delivery": "Delivery",
+        "listing": "A product listing",
+        "other": "Something else"
+      },
+      "message": "Tell us what happened",
+      "submit": "Submit grievance",
+      "submitting": "Submitting…",
+      "errors": {
+        "invalid_input": "Check the highlighted fields and try again.",
+        "invalid_contact": "Enter a valid 10-digit Indian phone number or an email address.",
+        "not_found": "We could not find that order. Check the order number, or leave it blank.",
+        "rate_limited": "Too many attempts from this contact. Please wait a few minutes and try again.",
+        "generic": "Something went wrong. Please try again."
+      }
+    },
+    "success": {
+      "heading": "Grievance received",
+      "reference": "Your reference number is {number}. Keep it to check the status later.",
+      "acknowledgeBy": "We will acknowledge this by {date, date, long}.",
+      "resolveBy": "We aim to resolve it by {date, date, long}.",
+      "checkStatusLink": "Check the status of a grievance"
+    },
+    "status": {
+      "seo": {
+        "title": "Check grievance status",
+        "description": "Check the status of a grievance you raised with Korza."
+      },
+      "heading": "Check grievance status",
+      "intro": "Enter the reference number you were given and the phone number or email you used.",
+      "form": {
+        "referenceNumber": "Reference number",
+        "contact": "Phone number or email used",
+        "submit": "Check status",
+        "submitting": "Checking…",
+        "errors": {
+          "invalid_input": "Enter both the reference number and the contact you used.",
+          "not_found": "We could not find a grievance with that reference number and contact.",
+          "generic": "Something went wrong. Please try again."
+        }
+      },
+      "result": {
+        "heading": "Status",
+        "statusLabel": {
+          "received": "Received",
+          "acknowledged": "Acknowledged",
+          "investigating": "Being investigated",
+          "resolved": "Resolved",
+          "rejected": "Rejected",
+          "escalated": "Escalated"
+        },
+        "receivedAt": "Received on {date, date, long}",
+        "acknowledgedAt": "Acknowledged on {date, date, long}",
+        "acknowledgeDue": "Acknowledgement due by {date, date, long}",
+        "resolvedAt": "Resolved on {date, date, long}",
+        "resolveDue": "Resolution due by {date, date, long}"
+      }
+    }
+  }
+}

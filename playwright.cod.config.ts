@@ -7,7 +7,7 @@ import { defineConfig, devices } from "@playwright/test";
 export default defineConfig({
   testDir: "tests/e2e",
   testMatch:
-    "**/{cod-checkout,prepaid-checkout,cancel-order,refund-order,search,guest-cart,order-tracking}.spec.ts",
+    "**/{cod-checkout,prepaid-checkout,cancel-order,refund-order,search,guest-cart,order-tracking,legal-pages}.spec.ts",
   fullyParallel: false,
   workers: 1,
   retries: 0,
