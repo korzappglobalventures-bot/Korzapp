@@ -1,4 +1,4 @@
--- pgTAP: category attributes (migration 0069, DBSCHEMA C-70): list, value type check, required attributes block submit, category change keeps data.
+-- pgTAP: category attributes (migration 0072, DBSCHEMA C-70): list, value type check, required attributes block submit, category change keeps data.
 -- Users (hex uuids, rolled back): 01 owner of S1 (approved), 02 owner of S2 (approved).
 set lock_timeout = '5s';
 begin;

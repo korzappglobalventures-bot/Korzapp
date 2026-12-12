@@ -1,4 +1,4 @@
--- 0069_category_attributes
+-- 0072_category_attributes
 -- Source: docs/03-PRD.md 4.2 (Catalog: "category attributes"), docs/DBSCHEMA.md 7 (catalog.attribute: category_id, code, label, type, enum_values,
 -- required, filterable), 29.1 (C-70).
 -- Depends on 0007 (catalog.attribute), 0033 (list_categories), 0057/0060 (product writes, product_gaps).
