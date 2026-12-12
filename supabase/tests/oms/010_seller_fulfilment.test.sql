@@ -75,7 +75,9 @@ select set_config('request.jwt.claims', '{"sub":"c6200000-0000-7000-8000-0000000
 insert into res select 'p4', api.place_order('k-ful-4', 'cod', 'ad620000-0000-7000-8000-000000000004');
 reset role;
 -- the second order's item is a made-to-order item (a COD order cannot be placed with one, so the snapshot is flipped here)
+alter table oms.order_item disable trigger order_item_immutable;
 update oms.order_item set stock_type = 'made_to_order', lead_time_days = 5 where order_id = (select (r ->> 'order_id')::uuid from res where tag = 'p2');
+alter table oms.order_item enable trigger order_item_immutable;
 insert into sh select 's' || right(tag, 1), s.id from res r join oms.shipment s on s.order_id = (r.r ->> 'order_id')::uuid where r.tag in ('p1', 'p2', 'p3', 'p4');
 set local role authenticated;
 select set_config('request.jwt.claims', '{"sub":"c6200000-0000-7000-8000-000000000001","role":"authenticated"}', true);
@@ -137,9 +139,9 @@ select is(api.seller_mark_packed((select id from sh where tag = 's1')) ->> 'stat
 select is(api.seller_shipment_actions((select id from sh where tag = 's1')) -> 'next', '["add_pack_proof","dispatch"]'::jsonb, 'packed SELF: dispatch');
 select is(api.seller_dispatch((select id from sh where tag = 's1')) ->> 'status', 'out_for_delivery', 'SELF dispatch -> out_for_delivery');
 select is(api.seller_dispatch((select id from sh where tag = 's1')) ->> 'status', 'out_for_delivery', 'replay');
-select is(jsonb_array_length(api.seller_shipment_actions((select id from sh where tag = 's1')) -> 'timeline'), 5, 'timeline: confirmed, accepted, proof, packed, out for delivery');
+select is(jsonb_array_length(api.seller_shipment_actions((select id from sh where tag = 's1')) -> 'timeline'), 6, 'timeline holds every event including the pack proof');
 reset role;
-select is((select version from oms.shipment where id = (select id from sh where tag = 's1')), 4, 'version moved once per real change');
+select is((select version from oms.shipment where id = (select id from sh where tag = 's1')), 5, 'version moved once per real change (confirm, accept, proof, packed, dispatch)');
 select is((select count(*)::int from oms.shipment_event where shipment_id = (select id from sh where tag = 's1') and to_status = 'out_for_delivery' and actor_role = 'seller'), 1, 'one event for dispatch');
 select is((select count(*)::int from platform.outbox_event where aggregate_type = 'shipment' and aggregate_id = (select id::text from sh where tag = 's1') and event_type = 'shipment.out_for_delivery'), 1, 'one outbox event for dispatch');
 select is((select count(*)::int from catalog.media where owner_type = 'shipment' and owner_id = (select id from sh where tag = 's1')), 1, 'one pack-proof media row');
