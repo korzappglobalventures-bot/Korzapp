@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#284CAC" />
+    <title>Korza - offline</title>
+    <style>
+      body {
+        margin: 0;
+        min-height: 100vh;
+        display: grid;
+        place-items: center;
+        padding: 24px;
+        box-sizing: border-box;
+        font-family: system-ui, "Noto Sans", "Noto Sans Devanagari", sans-serif;
+        background: #fbfaf7;
+        color: #1d1d1b;
+        text-align: center;
+      }
+      main {
+        max-width: 22rem;
+      }
+      h1 {
+        font-size: 1.25rem;
+        margin: 0 0 0.5rem;
+      }
+      p {
+        margin: 0 0 1rem;
+        line-height: 1.5;
+      }
+      button {
+        min-height: 44px;
+        padding: 0 20px;
+        border: 0;
+        border-radius: 8px;
+        background: #284cac;
+        color: #fbfaf7;
+        font: inherit;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>You are offline</h1>
+      <p>Reconnect to see prices, stock and your cart. We never show saved prices.</p>
+      <p lang="hi">ऑफ़लाइन हैं। कीमतें, स्टॉक और कार्ट देखने के लिए इंटरनेट से जुड़ें। हम पुरानी कीमतें नहीं दिखाते।</p>
+      <button type="button" onclick="location.reload()">Try again / दोबारा कोशिश करें</button>
+    </main>
+  </body>
+</html>

@@ -1,5 +1,10 @@
 {
   "updateAvailable": "New version available. Reload to update.",
   "reload": "Reload",
-  "later": "Later"
+  "later": "Later",
+  "installTitle": "Add Korza to your home screen",
+  "installBody": "Open Korza like an app, straight from your home screen.",
+  "iosHint": "Tap the Share button, then \"Add to Home Screen\".",
+  "install": "Add to home screen",
+  "notNow": "Not now"
 }

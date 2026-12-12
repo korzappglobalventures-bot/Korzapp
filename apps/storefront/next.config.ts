@@ -7,6 +7,18 @@ const nextConfig: NextConfig = {
   partialPrefetching: true,
   // Workspace packages ship TypeScript source (no build step), so Next must compile them.
   transpilePackages: ["@korza/ui", "@korza/shared", "@korza/i18n"],
+  async headers() {
+    // The worker must never be served from the HTTP cache, or a bad version could stick.
+    return [
+      {
+        source: "/sw.js",
+        headers: [
+          { key: "Cache-Control", value: "no-cache, no-store, must-revalidate" },
+          { key: "Content-Type", value: "application/javascript; charset=utf-8" },
+        ],
+      },
+    ];
+  },
   async rewrites() {
     // English is unprefixed (/login), Hindi is /hi/login. Both render from the single
     // app/[locale] segment; this maps the unprefixed URL onto locale "en" so the pages stay

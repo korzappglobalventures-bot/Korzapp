@@ -10,6 +10,7 @@ const FAKE_SUPABASE_ENV = {
 };
 
 const PWA_SPEC = "**/pwa.spec.ts";
+const STOREFRONT_PWA_SPEC = "**/storefront-pwa.spec.ts";
 // These specs need real dev servers and the dev Supabase project: playwright.cod.config.ts.
 const DEV_PROJECT_SPECS = [
   "**/cod-checkout.spec.ts",
@@ -37,20 +38,34 @@ export default defineConfig({
   projects: [
     {
       name: "seller",
-      testIgnore: [PWA_SPEC, ...DEV_PROJECT_SPECS],
+      testIgnore: [PWA_SPEC, STOREFRONT_PWA_SPEC, ...DEV_PROJECT_SPECS],
       use: { baseURL: "http://localhost:5174" },
     },
     {
       name: "admin",
-      testIgnore: [PWA_SPEC, ...DEV_PROJECT_SPECS],
+      testIgnore: [PWA_SPEC, STOREFRONT_PWA_SPEC, ...DEV_PROJECT_SPECS],
       use: { baseURL: "http://localhost:5175" },
     },
     // The seller PWA only exists in a production build, so it runs against `vite preview`.
     { name: "pwa", testMatch: PWA_SPEC, use: { baseURL: "http://localhost:4174" } },
+    // The storefront worker only registers in a production build: `next start` on 3101. It needs
+    // the storefront env (apps/storefront/.env.local) for the build; it reads only static files.
+    {
+      name: "storefront-pwa",
+      testMatch: STOREFRONT_PWA_SPEC,
+      use: { baseURL: "http://localhost:3101" },
+    },
   ],
   // Started on demand. An already running dev server is reused (it keeps your own env, which is
   // fine for these tests); a server Playwright starts gets the fake env above.
   webServer: [
+    {
+      command:
+        "pnpm --filter @korza/storefront exec next build && pnpm --filter @korza/storefront exec next start -p 3101",
+      url: "http://localhost:3101/offline.html",
+      reuseExistingServer: false,
+      timeout: 600_000,
+    },
     {
       // Always a fresh production build, so the service worker under test matches the source.
       command:
