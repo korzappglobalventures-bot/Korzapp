@@ -82,7 +82,7 @@ select is((select array_agg(k order by k collate "C") from jsonb_object_keys(api
 select is((select array_agg(k order by k collate "C") from jsonb_object_keys(api.get_product('d3400000-0000-7000-8000-000000000001')) k),
           array['attributes','brand','category','category_path','currency','delivery','description','id','in_stock','is_maker_made','listing_id',
                 'max_qty_per_line','media','origin_country','seller','skus','slug','tax_mode','title'],
-          'detail: top-level keys are the 0034 set plus delivery (0069)');
+          'detail: top-level keys are the 0034 set plus delivery (0072)');
 select ok((api.get_product('d3400000-0000-7000-8000-000000000001')->'seller')::text !~* '(legal|bank|phone|owner|document|0a340000|secret|560001|ifsc|enrol)',
           'detail: seller payload has no legal name, owner id, bank, phone, documents, street or pincode');
 
