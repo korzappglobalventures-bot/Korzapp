@@ -1,6 +1,6 @@
 -- 0063_seller_earnings
 -- Source: docs/03-PRD.md section 11 (Seller panel: "a clear COD account ... what they owe Korza"; Payments and settlement are M4), docs/05-system-design.md
--- 13 (ledger), docs/DBSCHEMA.md 13 (ledger), 29.1 (C-62). Depends on 0010 (ledger), 0011 (oms), 0035 (commission snapshot and COD entry).
+-- 13 (ledger), docs/DBSCHEMA.md 13 (ledger), 29.1 (C-64). Depends on 0010 (ledger), 0011 (oms), 0035 (commission snapshot and COD entry).
 --
 -- api.seller_earnings(p_limit, p_after): a READ-ONLY view of a seller's money, for the Earnings screen. It is NOT a settlement and pays nothing.
 --   balances  the seller's ledger accounts as the ledger holds them (posted and pending, in each account's normal direction):

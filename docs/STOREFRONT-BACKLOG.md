@@ -32,8 +32,8 @@ refund status, order timeline, address change, invoice view).
 
 ## 3. Ideas beyond the PRD list
 
-1. **"Buy again"** on past orders: cheap and high value.
-2. **Clearer order status copy**, so a customer always knows what happens next.
+1. ~~**"Buy again"** on past orders~~ **Done** (0064, C-63): a button on the orders list and the order page adds the order's items back through the cart's own add path (signed in), checks live stock and price, skips what cannot be bought and names each skipped item with its reason on `/cart`. A guest cart is not reachable from here: orders need sign-in, so the guest add path is the normal one (`guest-cart.spec.ts`).
+2. ~~**Clearer order status copy**~~ **Done**: a plain "What happens next" line under the order status (English and Hindi), chosen from the tracking timeline's last done step (`features/orders/next-step.ts`, keys `orders.next.*` match `orders.timeline.steps.*`); payment, cancelled and refund states have their own lines.
 3. **Trust signals**: Verified Maker badge and maker story on the product page (DESIGN 6.5); needs the seller store profile.
 4. **SEO**: sitemap, robots, social-share images, English and Hindi language alternates.
 5. **Speed and accessibility pass**: product images are plain `<img>` today (real sizing, LCP), axe on the storefront
