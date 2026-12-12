@@ -1,8 +1,12 @@
 import {
+  Bell,
   ClipboardList,
   Ellipsis,
+  Gavel,
   House,
+  LayoutDashboard,
   Package,
+  ShieldCheck,
   Truck,
   Wallet,
   type LucideIcon,
@@ -22,6 +26,8 @@ export interface BottomNavItem {
   icon: LucideIcon;
   href: string;
   active?: boolean;
+  /** A pending-count pill, e.g. a queue size. Omit when there is nothing to flag. */
+  badge?: number | string;
 }
 
 /** The items that will actually render, or an empty list when the bar should stay hidden. */
@@ -40,6 +46,10 @@ export const navIcons = {
   delivery: Truck,
   payments: Wallet,
   more: Ellipsis,
+  bell: Bell,
+  dashboard: LayoutDashboard,
+  kyc: ShieldCheck,
+  moderation: Gavel,
 } as const satisfies Record<string, LucideIcon>;
 
 export type RenderNavLink = (props: {
@@ -95,7 +105,17 @@ export function BottomNav({
                 ),
                 children: (
                   <>
-                    <Icon aria-hidden="true" className="size-6" />
+                    <span className="relative">
+                      <Icon aria-hidden="true" className="size-6" />
+                      {item.badge !== undefined ? (
+                        <span
+                          aria-hidden="true"
+                          className="absolute -right-2 -top-1 min-w-4 rounded-full bg-destructive px-1 text-center text-[10px] font-semibold leading-4 text-destructive-foreground"
+                        >
+                          {item.badge}
+                        </span>
+                      ) : null}
+                    </span>
                     <span>{item.label}</span>
                   </>
                 ),

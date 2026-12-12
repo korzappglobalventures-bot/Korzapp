@@ -5,6 +5,7 @@ import {
   changeProductStatus,
   createProduct,
   fetchCategories,
+  fetchCategoryAttributes,
   fetchProduct,
   fetchSellerId,
   fetchSellerProducts,
@@ -50,6 +51,14 @@ export function useProduct(productId: string) {
 
 export const useCategories = () =>
   useQuery({ queryKey: ["categories"], queryFn: fetchCategories, staleTime: 5 * 60_000 });
+
+export const useCategoryAttributes = (categoryId: string) =>
+  useQuery({
+    queryKey: ["category-attributes", categoryId],
+    queryFn: () => fetchCategoryAttributes(categoryId),
+    enabled: categoryId !== "",
+    staleTime: 5 * 60_000,
+  });
 
 export const useSellerId = () =>
   useQuery({ queryKey: ["seller-id"], queryFn: fetchSellerId, staleTime: Infinity });

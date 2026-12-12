@@ -1,12 +1,12 @@
 -- 0069_product_page_read
--- Source: docs/PRD 4.1 "Product page" row, docs/DESIGN.md 6 (price block, prior-price rule), docs/DBSCHEMA.md C-70.
+-- Source: docs/PRD 4.1 "Product page" row, docs/DESIGN.md 6 (price block, prior-price rule), docs/DBSCHEMA.md C-73.
 -- Depends on 0008 (pricing.price), 0034 (api.get_product), 0061 (parties.seller_delivery_settings).
 --
 -- Extends api.get_product (and so api.get_product_by_slug, which delegates). Additive only:
 --   skus[].prior_price_paise  bigint|null  lowest selling price in the 30 days BEFORE the current price began, only when
 --                                          that is higher than the current price AND the current price began within the
 --                                          last 30 days (a real, recent drop). Read from pricing.price (effective-dated,
---                                          rows never edited), so no new table is needed (C-70). Null = show nothing.
+--                                          rows never edited), so no new table is needed (C-73). Null = show nothing.
 --   skus[].perishable         boolean      handling_flags contains 'perishable' (PRD: not returnable for change of mind).
 --   delivery.self / delivery.pickup  boolean  modes the seller has switched on (SELF; PICKUP also needs an active pickup
 --                                          warehouse). MODES ONLY: no fee, no address, no date (delivery charging and

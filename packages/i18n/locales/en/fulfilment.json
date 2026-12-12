@@ -51,6 +51,37 @@
     "imageType": "Choose a photo (JPG, PNG or WebP).",
     "invalid": "That photo could not be saved. Try another one.",
     "fileMissing": "Choose a photo first.",
-    "unknown": "Something went wrong. Try again."
+    "unknown": "Something went wrong. Try again.",
+    "codeNotIssued": "No delivery code exists for this order yet. Contact support."
+  },
+  "delivery": {
+    "delivered": "Delivered",
+    "pickedUp": "Handed over at the shop",
+    "at": "Confirmed on {when}",
+    "handedTo": "Received by: {name}",
+    "gpsYes": "Your location was recorded with the confirmation.",
+    "gpsNo": "Your location was not recorded.",
+    "askDelivery": "Ask the customer for the 6-digit delivery code and enter it here. They can see it on their order.",
+    "askPickup": "Ask the customer for the 6-digit pickup code and enter it here. They can see it on their order.",
+    "code": "Delivery code",
+    "pickupCode": "Pickup code",
+    "codeHint": "6 digits",
+    "codeInvalid": "Enter the 6 digits.",
+    "handedToLabel": "Received by (optional)",
+    "handedToHint": "Fill this if someone other than the customer took the parcel.",
+    "confirm": "Confirm delivery",
+    "confirmPickup": "Confirm pickup",
+    "confirming": "Checking…",
+    "locating": "Getting your location…",
+    "wrong": "That code is not right. {left} tries left.",
+    "locked": "Too many wrong codes. Try again after {when}.",
+    "noGpsNote": "Delivered. We could not get your location, so none was saved.",
+    "report": "Could not deliver",
+    "reasonLabel": "What happened?",
+    "reasonInvalid": "Write a few words (3 to 500 characters).",
+    "reportConfirm": "Save",
+    "cancel": "Cancel",
+    "failedInfo": "This delivery did not go through. When you try again, the customer gets a new code.",
+    "retry": "Try delivery again"
   }
 }

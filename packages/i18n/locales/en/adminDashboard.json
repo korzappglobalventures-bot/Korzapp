@@ -1,0 +1,51 @@
+{
+  "title": "Operations overview",
+  "retry": "Try again",
+  "twoFaVerified": "2FA Verified",
+  "kyc": {
+    "title": "Seller KYC",
+    "pending": "{count} pending",
+    "oldest": "Oldest {hours}h",
+    "empty": "No applications waiting",
+    "cta": "Open KYC queue",
+    "errorTitle": "Could not load the KYC queue",
+    "errorForbidden": "You do not have permission to review seller applications."
+  },
+  "moderation": {
+    "title": "Listing Moderation",
+    "inReview": "{count} in review",
+    "resubmitted": "{count} resubmitted",
+    "empty": "No listings waiting",
+    "cta": "Review listings",
+    "errorTitle": "Could not load the moderation queue",
+    "errorForbidden": "You do not have access to review listings."
+  },
+  "orders": {
+    "title": "Platform Orders",
+    "count": "{count} orders",
+    "latest": "Latest {no}",
+    "empty": "No orders yet",
+    "cta": "View orders",
+    "errorTitle": "Could not load orders",
+    "errorForbidden": "You do not have permission to view orders."
+  },
+  "queue": {
+    "title": "Oldest waiting",
+    "kycLink": "All KYC",
+    "moderationLink": "All listings",
+    "empty": "Nothing is waiting.",
+    "errorTitle": "Could not load the waiting queue",
+    "tableLabel": "Oldest waiting items",
+    "columns": {
+      "seller": "Seller",
+      "product": "Product",
+      "category": "Category",
+      "status": "Status",
+      "age": "Age",
+      "action": "Action"
+    },
+    "age": "{hours}h",
+    "review": "Review",
+    "sellerApplication": "Seller application"
+  }
+}

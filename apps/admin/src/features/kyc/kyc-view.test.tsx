@@ -144,10 +144,18 @@ describe("KYC queue", () => {
   });
 
   it("is reachable from the home screen", async () => {
-    serve(async () => ({ data: { items: [], next: null }, error: null }));
+    supabaseMock.rpc.mockImplementation(async (name) => {
+      if (name === "holds_permission") return { data: true, error: null };
+      if (name === "kyc_queue") return { data: { items: [], next: null }, error: null };
+      if (name === "moderation_queue")
+        return { data: { items: [], next: null, total: 0 }, error: null };
+      if (name === "admin_orders")
+        return { data: { total: 0, limit: 25, offset: 0, items: [] }, error: null };
+      return { data: null, error: { message: "unexpected rpc " + name } };
+    });
     const user = userEvent.setup();
     renderApp("/");
-    await user.click(await screen.findByRole("link", { name: "Seller applications" }));
+    await user.click(await screen.findByRole("link", { name: "Open KYC queue" }));
     expect(await screen.findByRole("heading", { name: "Seller applications" })).toBeTruthy();
   });
 });

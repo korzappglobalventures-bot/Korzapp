@@ -49,6 +49,22 @@ const product = (over: Record<string, unknown> = {}) => ({
   ...over,
 });
 
+let ATTRS: unknown[] = [];
+const FABRIC = {
+  code: "fabric",
+  label: "Fabric",
+  type: "enum",
+  enum_values: ["cotton", "silk"],
+  required: true,
+};
+const LENGTH = {
+  code: "length_cm",
+  label: "Length",
+  type: "number",
+  enum_values: null,
+  required: false,
+};
+
 type Handler = (args: Record<string, unknown>) => unknown;
 function serve(handlers: Record<string, Handler>) {
   supabaseMock.rpc.mockImplementation(async (name, args) => {
@@ -58,6 +74,7 @@ function serve(handlers: Record<string, Handler>) {
         data: { categories: [{ id: "cat-1", parent_id: null, name: "Pottery", depth: 1 }] },
         error: null,
       };
+    if (name === "list_category_attributes") return { data: { attributes: ATTRS }, error: null };
     const h = handlers[name];
     if (!h) return { data: null, error: { message: "unexpected rpc " + name } };
     const out = h((args ?? {}) as Record<string, unknown>);
@@ -69,6 +86,7 @@ function serve(handlers: Record<string, Handler>) {
 const calls = (name: string) => supabaseMock.rpc.mock.calls.filter((c) => c[0] === name);
 
 beforeEach(() => {
+  ATTRS = [];
   resetSupabaseMock();
   clearAccessCache();
   setSession(fakeSession());
@@ -285,5 +303,45 @@ describe("product page", () => {
     serve({ seller_get_product: () => new Error("not_found") });
     renderApp(`/products/${PID}`);
     expect(await screen.findByText("We could not find this product.")).toBeTruthy();
+  });
+
+  describe("category attributes", () => {
+    it("shows the category attributes and saves the values with the product", async () => {
+      ATTRS = [FABRIC, LENGTH];
+      serve({
+        seller_get_product: () => product({ attributes: { fabric: "cotton", title_hi: "x" } }),
+        seller_update_product: () =>
+          product({ attributes: { fabric: "silk", length_cm: 120, title_hi: "x" } }),
+      });
+      const user = userEvent.setup();
+      renderApp(`/products/${PID}`);
+      const fabric = await screen.findByLabelText(/Fabric/);
+      expect((fabric as HTMLSelectElement).value).toBe("cotton");
+      await user.selectOptions(fabric, "silk");
+      await user.type(screen.getByLabelText(/Length/), "120");
+      await user.click(screen.getByRole("button", { name: "Save changes" }));
+      await waitFor(() => expect(calls("seller_update_product")).toHaveLength(1));
+      expect(calls("seller_update_product")[0]![1]).toMatchObject({
+        p_patch: { attributes: { fabric: "silk", length_cm: 120, title_hi: "x" } },
+      });
+    });
+
+    it("blocks a save while a required attribute is empty", async () => {
+      ATTRS = [FABRIC];
+      serve({ seller_get_product: () => product({ attributes: {} }) });
+      const user = userEvent.setup();
+      renderApp(`/products/${PID}`);
+      await screen.findByLabelText(/Fabric/);
+      await user.click(screen.getByRole("button", { name: "Save changes" }));
+      expect(await screen.findByText("This is required.")).toBeTruthy();
+      expect(calls("seller_update_product")).toHaveLength(0);
+    });
+
+    it("lists a missing required attribute as a gap", async () => {
+      ATTRS = [FABRIC];
+      serve({ seller_get_product: () => product({ missing: ["attribute:fabric"] }) });
+      renderApp(`/products/${PID}`);
+      expect(await screen.findByText("Fill in: fabric")).toBeTruthy();
+    });
   });
 });

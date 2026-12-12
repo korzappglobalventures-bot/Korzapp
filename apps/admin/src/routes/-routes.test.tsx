@@ -66,7 +66,9 @@ describe("authed layout", () => {
     expect(within(header).getByText("Korza")).toBeTruthy();
     expect(within(header).getByText("Admin")).toBeTruthy();
     expect(screen.getByRole("main")).toBeTruthy();
-    expect(screen.getByText("Signed in as +91 ******3210")).toBeTruthy();
+    expect(within(header).getByText("2FA Verified")).toBeTruthy();
+    expect(within(header).getByText("+91 ******3210")).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "Operations overview" })).toBeTruthy();
   });
 
   it("denied: shows the no-access screen and none of the app", async () => {
@@ -104,12 +106,15 @@ describe("admin shell", () => {
     expect(document.getElementById("main-content")?.tagName).toBe("MAIN");
   });
 
-  it("is English only: no language toggle and no bottom navigation", async () => {
+  it("is English only, with the sidebar/bottom nav for Dashboard, Orders, KYC Queue and Moderation", async () => {
     signedInAdmin();
     renderApp("/");
-    await screen.findByRole("banner");
+    const navs = await screen.findAllByRole("navigation", { name: "Main navigation" });
+    expect(navs.length).toBe(2); // the sidebar and the bottom bar; CSS, not jsdom, hides one
     expect(screen.queryByRole("button", { name: /हिन्दी|Language/ })).toBeNull();
-    expect(screen.queryByRole("navigation")).toBeNull();
+    for (const label of ["Dashboard", "Orders", "KYC Queue", "Moderation"]) {
+      expect(screen.getAllByText(label).length).toBeGreaterThan(0);
+    }
   });
 
   it("sign-out calls signOut once and returns to /login", async () => {

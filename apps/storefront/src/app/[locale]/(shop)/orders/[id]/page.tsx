@@ -15,7 +15,8 @@ import { CancelOrder } from "../../../../../features/orders/cancel-order";
 import { ChangeAddress, type AddressChoice } from "../../../../../features/orders/change-address";
 import { orderNextKey } from "../../../../../features/orders/next-step";
 import { OrderTimelineView } from "../../../../../features/orders/order-timeline";
-import { getOrderTimeline } from "../../../../../features/orders/tracking-api";
+import { DeliveryCodesView } from "../../../../../features/orders/delivery-codes";
+import { getDeliveryCodes, getOrderTimeline } from "../../../../../features/orders/tracking-api";
 import { ordersT, statusLabel } from "../../../../../features/orders/orders-t";
 import { PayNow } from "../../../../../features/orders/pay-now";
 import { RefundAutoRefresh } from "../../../../../features/orders/refund-auto-refresh";
@@ -84,8 +85,8 @@ async function OrderBody({ params, searchParams }: { params: Params; searchParam
   const money = (p: number) => formatPaise(p, locale);
 
   // two reads, one round trip each, in parallel: no per-shipment calls
-  const [order, timeline] = await withSignIn(locale, `/orders/${id}`, () =>
-    Promise.all([getMyOrder(id), getOrderTimeline(id)]),
+  const [order, timeline, deliveryCodes] = await withSignIn(locale, `/orders/${id}`, () =>
+    Promise.all([getMyOrder(id), getOrderTimeline(id), getDeliveryCodes(id)]),
   );
   if (!order || !timeline) notFound();
   // Same-state saved addresses other than the current one, offered only when the server says a change is allowed.
@@ -193,6 +194,8 @@ async function OrderBody({ params, searchParams }: { params: Params; searchParam
           />
         </IntlProvider>
       ) : null}
+
+      <DeliveryCodesView codes={deliveryCodes} t={t} />
 
       <OrderTimelineView timeline={timeline} t={t} locale={locale} />
 

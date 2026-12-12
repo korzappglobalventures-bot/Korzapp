@@ -53,6 +53,14 @@ export function SideNav({
                   <>
                     <Icon aria-hidden="true" className="size-5 shrink-0" />
                     <span>{item.label}</span>
+                    {item.badge !== undefined ? (
+                      <span
+                        aria-hidden="true"
+                        className="ml-auto min-w-5 rounded-full bg-destructive px-1.5 text-center text-xs font-semibold leading-5 text-destructive-foreground"
+                      >
+                        {item.badge}
+                      </span>
+                    ) : null}
                   </>
                 ),
               })}

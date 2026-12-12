@@ -95,6 +95,26 @@
       "cancelled": "Cancelled",
       "cancelled_late_capture": "Cancelled (late payment)",
       "closed": "Closed"
+    },
+    "seller": {
+      "applied": "Applied",
+      "kyc_pending": "KYC pending",
+      "kyc_info_needed": "Needs more info",
+      "approved": "Approved",
+      "live": "Live",
+      "warned": "Warned",
+      "on_hold": "On hold",
+      "rejected": "Rejected",
+      "suspended": "Suspended",
+      "closed": "Closed"
+    },
+    "product": {
+      "draft": "Draft",
+      "in_review": "In review",
+      "published": "Published",
+      "paused": "Paused",
+      "rejected": "Rejected",
+      "archived": "Archived"
     }
   },
   "shipmentStatus": {
@@ -403,5 +423,11 @@
     "refundOpen": "This order was cancelled. Your refund is on its way to you.",
     "refunded": "This order was cancelled and your refund is complete.",
     "unknown": "We are working on your order. This page will show each step as it happens."
+  },
+  "deliveryCodes": {
+    "heading": "Your delivery code",
+    "warning": "Give this code to the seller only when you have your parcel in hand or are collecting it. Anyone who has it can mark the order as delivered.",
+    "delivery": "Delivery code for {seller}",
+    "pickup": "Pickup code for {seller}"
   }
 }

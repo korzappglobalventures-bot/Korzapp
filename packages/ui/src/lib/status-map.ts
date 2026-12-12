@@ -39,7 +39,8 @@ export type Machine =
   | "seller"
   | "seller_cod"
   | "kyc_document"
-  | "payment";
+  | "payment"
+  | "product";
 
 /**
  * machine -> status -> appearance. Status values are the exact CHECK-constraint values from
@@ -200,14 +201,23 @@ export const statusMap: Record<Machine, Record<string, StatusEntry>> = {
     failed: { token: "destructive", icon: XCircle, labelKey: "status.settlement_run.failed" },
     cancelled: { token: "destructive", icon: Ban, labelKey: "status.settlement_run.cancelled" },
   },
+  // Seller application/account states: docs/DBSCHEMA.md C-40 (migration 0046), not the earlier
+  // draft/kyc_submitted/kyc_review/offboarded names this table used before that rename.
   seller: {
-    draft: { token: "muted", icon: MinusCircle, labelKey: "status.seller.draft" },
-    kyc_submitted: { token: "warning", icon: Clock, labelKey: "status.seller.kyc_submitted" },
-    kyc_review: { token: "info", icon: Loader2, labelKey: "status.seller.kyc_review" },
+    applied: { token: "muted", icon: MinusCircle, labelKey: "status.seller.applied" },
+    kyc_pending: { token: "warning", icon: Clock, labelKey: "status.seller.kyc_pending" },
+    kyc_info_needed: {
+      token: "warning",
+      icon: AlertTriangle,
+      labelKey: "status.seller.kyc_info_needed",
+    },
     approved: { token: "success", icon: ShieldCheck, labelKey: "status.seller.approved" },
+    live: { token: "success", icon: CheckCircle2, labelKey: "status.seller.live" },
+    warned: { token: "warning", icon: AlertTriangle, labelKey: "status.seller.warned" },
+    on_hold: { token: "warning", icon: PauseCircle, labelKey: "status.seller.on_hold" },
     rejected: { token: "destructive", icon: ShieldAlert, labelKey: "status.seller.rejected" },
     suspended: { token: "destructive", icon: Ban, labelKey: "status.seller.suspended" },
-    offboarded: { token: "muted", icon: MinusCircle, labelKey: "status.seller.offboarded" },
+    closed: { token: "muted", icon: MinusCircle, labelKey: "status.seller.closed" },
   },
   seller_cod: {
     disabled: { token: "muted", icon: MinusCircle, labelKey: "status.seller_cod.disabled" },
@@ -223,6 +233,16 @@ export const statusMap: Record<Machine, Record<string, StatusEntry>> = {
     verified: { token: "success", icon: ShieldCheck, labelKey: "status.kyc_document.verified" },
     rejected: { token: "destructive", icon: ShieldAlert, labelKey: "status.kyc_document.rejected" },
     expired: { token: "muted", icon: MinusCircle, labelKey: "status.kyc_document.expired" },
+  },
+  // catalog.product.status CHECK values (apps/seller/src/features/products/filters.ts
+  // PRODUCT_STATUSES; docs/DBSCHEMA.md catalog section).
+  product: {
+    draft: { token: "muted", icon: MinusCircle, labelKey: "status.product.draft" },
+    in_review: { token: "info", icon: Loader2, labelKey: "status.product.in_review" },
+    published: { token: "success", icon: CheckCircle2, labelKey: "status.product.published" },
+    paused: { token: "warning", icon: PauseCircle, labelKey: "status.product.paused" },
+    rejected: { token: "destructive", icon: XCircle, labelKey: "status.product.rejected" },
+    archived: { token: "muted", icon: MinusCircle, labelKey: "status.product.archived" },
   },
 };
 

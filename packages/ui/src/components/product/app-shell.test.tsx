@@ -73,6 +73,13 @@ describe("BottomNav", () => {
     expect(out).toContain("min-h-14");
     expect(out).toContain("md:hidden");
   });
+
+  it("shows a badge only on items that carry one", () => {
+    const withBadge = [{ ...item("home"), badge: 7 }, item("p1")];
+    const out = render(withBadge);
+    expect(out).toContain(">7<");
+    expect(out.match(/bg-destructive/g)?.length).toBe(1);
+  });
 });
 
 describe("SideNav", () => {
@@ -111,6 +118,13 @@ describe("SideNav", () => {
     expect(side).toContain("md:block");
     expect(side).not.toContain("md:hidden");
     expect(renderToStaticMarkup(<BottomNav items={items(2)} label="x" />)).toContain("md:hidden");
+  });
+
+  it("shows a badge only on items that carry one", () => {
+    const withBadge = [{ ...item("home"), badge: "12+" }, item("p1")];
+    const out = render(withBadge);
+    expect(out).toContain(">12+<");
+    expect(out.match(/bg-destructive/g)?.length).toBe(1);
   });
 });
 

@@ -27,6 +27,7 @@ const messages = getMessages(locale, [
   "mfa",
   "onboarding",
   "moderation",
+  "adminDashboard",
 ]);
 
 const rootElement = document.getElementById("root")!;

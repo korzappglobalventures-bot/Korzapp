@@ -1,0 +1,71 @@
+{
+  "title": "Notifications",
+  "bell": {
+    "none": "Notifications",
+    "withCount": "Notifications, {count} unread"
+  },
+  "unreadOnly": "Unread only",
+  "markAll": "Mark all as read",
+  "markError": "Could not mark as read. Try again.",
+  "errorTitle": "We could not load your notifications.",
+  "retry": "Try again",
+  "empty": "Nothing here yet. New orders, product reviews and account news will show up here.",
+  "emptyUnread": "You are all caught up.",
+  "unread": "Unread",
+  "loading": "Loading…",
+  "loadMore": "Show older",
+  "status": {
+    "cancelled": "Cancelled by the customer",
+    "delivered": "Delivered",
+    "delivery_failed": "Delivery failed",
+    "returned_to_seller": "Returned to you",
+    "warned": "Warning on your account",
+    "on_hold": "Account on hold",
+    "suspended": "Account suspended"
+  },
+  "kinds": {
+    "generic": {
+      "title": "Update",
+      "body": "Open to see what changed."
+    },
+    "order_new": {
+      "title": "New order {order_no}",
+      "body": "Accept or reject it to get started."
+    },
+    "order_update": {
+      "title": "Order {order_no} updated",
+      "body": "Status: {status}"
+    },
+    "product_approved": {
+      "title": "Product approved",
+      "body": "{title} is live in the store."
+    },
+    "product_rejected": {
+      "title": "Product needs changes",
+      "body": "{title}: {reason}",
+      "bodyNoReason": "Open the product to see what to fix."
+    },
+    "product_in_review": {
+      "title": "Product sent for review",
+      "body": "{title} is waiting for a moderator."
+    },
+    "kyc_approved": {
+      "title": "Your shop is approved",
+      "body": "You can now list products and take orders."
+    },
+    "kyc_rejected": {
+      "title": "Application not approved",
+      "body": "Reason: {reason}",
+      "bodyNoReason": "Open your application to see why."
+    },
+    "kyc_info_needed": {
+      "title": "More information needed",
+      "body": "Reviewer note: {reason}",
+      "bodyNoReason": "Open your application to see what is needed."
+    },
+    "account_alert": {
+      "title": "Important: your account",
+      "body": "Status: {status}"
+    }
+  }
+}

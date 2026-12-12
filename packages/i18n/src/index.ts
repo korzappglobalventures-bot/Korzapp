@@ -2,6 +2,7 @@
 // next-intl (storefront) and use-intl (seller, admin). Messages are whole sentences with ICU
 // placeholders: NEVER build a sentence by concatenating fragments (docs/RULES.md section 8).
 import enAccount from "../locales/en/account.json";
+import enAdminDashboard from "../locales/en/adminDashboard.json";
 import enCatalog from "../locales/en/catalog.json";
 import enCheckout from "../locales/en/checkout.json";
 import enDashboard from "../locales/en/dashboard.json";
@@ -17,11 +18,13 @@ import enModeration from "../locales/en/moderation.json";
 import enDelivery from "../locales/en/delivery.json";
 import enFulfilment from "../locales/en/fulfilment.json";
 import enEarnings from "../locales/en/earnings.json";
+import enNotifications from "../locales/en/notifications.json";
 import enLegal from "../locales/en/legal.json";
 import enWishlist from "../locales/en/wishlist.json";
 import enAuth from "../locales/en/auth.json";
 import enCommon from "../locales/en/common.json";
 import hiAccount from "../locales/hi/account.json";
+import hiAdminDashboard from "../locales/hi/adminDashboard.json";
 import hiCatalog from "../locales/hi/catalog.json";
 import hiCheckout from "../locales/hi/checkout.json";
 import hiDashboard from "../locales/hi/dashboard.json";
@@ -37,6 +40,7 @@ import hiModeration from "../locales/hi/moderation.json";
 import hiDelivery from "../locales/hi/delivery.json";
 import hiFulfilment from "../locales/hi/fulfilment.json";
 import hiEarnings from "../locales/hi/earnings.json";
+import hiNotifications from "../locales/hi/notifications.json";
 import hiLegal from "../locales/hi/legal.json";
 import hiWishlist from "../locales/hi/wishlist.json";
 import hiAuth from "../locales/hi/auth.json";
@@ -69,7 +73,9 @@ export const catalogues = {
     delivery: enDelivery,
     fulfilment: enFulfilment,
     earnings: enEarnings,
+    notifications: enNotifications,
     dashboard: enDashboard,
+    adminDashboard: enAdminDashboard,
     legal: enLegal,
     wishlist: enWishlist,
   },
@@ -91,7 +97,9 @@ export const catalogues = {
     delivery: hiDelivery,
     fulfilment: hiFulfilment,
     earnings: hiEarnings,
+    notifications: hiNotifications,
     dashboard: hiDashboard,
+    adminDashboard: hiAdminDashboard,
     legal: hiLegal,
     wishlist: hiWishlist,
   },

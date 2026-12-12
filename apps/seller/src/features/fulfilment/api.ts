@@ -1,6 +1,13 @@
 import { supabase } from "../../lib/supabase";
 import { compressProductImage } from "../products/product-image";
-import { actionsSchema, invoiceSchema, type Invoice, type ShipmentActions } from "./schema";
+import {
+  actionsSchema,
+  confirmResultSchema,
+  invoiceSchema,
+  type ConfirmResult,
+  type Invoice,
+  type ShipmentActions,
+} from "./schema";
 
 export class FulfilmentApiError extends Error {}
 
@@ -46,4 +53,41 @@ export async function uploadPackProof(args: {
 
 export async function fetchInvoice(shipmentId: string): Promise<Invoice> {
   return invoiceSchema.parse(await call("seller_get_invoice", { p_shipment_id: shipmentId }));
+}
+
+export interface GpsFix {
+  lat: number;
+  lng: number;
+  accuracy_m: number;
+}
+
+export async function confirmDelivery(args: {
+  shipmentId: string;
+  code: string;
+  gps: GpsFix | null;
+  handedTo: string | null;
+  capturedAt: string;
+}): Promise<ConfirmResult> {
+  return confirmResultSchema.parse(
+    await call("seller_confirm_delivery", {
+      p_shipment_id: args.shipmentId,
+      p_code: args.code,
+      p_gps: args.gps,
+      p_handed_to: args.handedTo,
+      p_captured_at: args.capturedAt,
+    }),
+  );
+}
+
+export async function reportDeliveryFailed(
+  shipmentId: string,
+  reason: string,
+): Promise<ShipmentActions> {
+  return actionsSchema.parse(
+    await call("seller_report_delivery_failed", { p_shipment_id: shipmentId, p_reason: reason }),
+  );
+}
+
+export async function retryDelivery(shipmentId: string): Promise<ShipmentActions> {
+  return actionsSchema.parse(await call("seller_retry_delivery", { p_shipment_id: shipmentId }));
 }

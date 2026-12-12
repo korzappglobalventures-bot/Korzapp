@@ -113,7 +113,8 @@
       "sku": "Add at least one variant",
       "price": "Set a price for {sku}",
       "category_licence": "This category needs a licence check, so it cannot be listed yet",
-      "image": "Add at least one photo"
+      "image": "Add at least one photo",
+      "attribute": "Fill in: {name}"
     },
     "done": "Done."
   },
@@ -158,5 +159,15 @@
       "fileMissing": "Choose a photo first.",
       "unknown": "Something went wrong. Try again."
     }
+  },
+  "attributes": {
+    "title": "Details for this category",
+    "choose": "Choose",
+    "yes": "Yes",
+    "no": "No",
+    "required": "This is required.",
+    "invalid": "This value is not valid.",
+    "loadError": "Could not load the details for this category. Try again.",
+    "kept": "{count} saved value(s) are not used by this category. They are kept on the product."
   }
 }

@@ -7,5 +7,8 @@
   "navigation": "Main navigation",
   "navHome": "Home",
   "navOrders": "Orders",
-  "navMore": "More"
+  "navMore": "More",
+  "navDashboard": "Dashboard",
+  "navKyc": "KYC Queue",
+  "navModeration": "Moderation"
 }

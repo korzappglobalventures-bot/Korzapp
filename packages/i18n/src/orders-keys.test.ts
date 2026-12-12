@@ -28,7 +28,7 @@ const SOURCES = [
   "apps/seller/src/routes/_authed/index.tsx",
   "apps/admin/src/features/orders",
   "apps/admin/src/routes/_authed/orders.tsx",
-  "apps/admin/src/features/auth/account-view.tsx",
+  "apps/admin/src/features/dashboard",
 ].flatMap(listSources);
 
 /** Literal keys passed to any translator variable bound to useTranslations("orders"). */
@@ -100,12 +100,30 @@ const ORDER_STATUSES = [
 ];
 const DELIVERY_MODES = ["SELF", "HYPERLOCAL", "PICKUP", "COURIER"];
 const PAYMENT_METHODS = ["cod", "prepaid"];
+// Seller lifecycle states (DBSCHEMA C-40, migration 0046) and catalog.product.status
+// (apps/seller/src/features/products/filters.ts PRODUCT_STATUSES), both used by the admin
+// dashboard's combined waiting queue (status.seller.* / status.product.*).
+const SELLER_STATUSES = [
+  "applied",
+  "kyc_pending",
+  "kyc_info_needed",
+  "approved",
+  "live",
+  "warned",
+  "on_hold",
+  "rejected",
+  "suspended",
+  "closed",
+];
+const PRODUCT_STATUSES = ["draft", "in_review", "published", "paused", "rejected", "archived"];
 
 const dynamicKeys = [
   ...SHIPMENT_STATUSES.map((s) => `status.shipment.${s}`),
   ...ORDER_STATUSES.map((s) => `status.order.${s}`),
   ...DELIVERY_MODES.map((m) => `seller.deliveryMode.${m}`),
   ...PAYMENT_METHODS.map((m) => `paymentMethod.${m}`),
+  ...SELLER_STATUSES.map((s) => `status.seller.${s}`),
+  ...PRODUCT_STATUSES.map((s) => `status.product.${s}`),
 ];
 
 const literalKeys = [
