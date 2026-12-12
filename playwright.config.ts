@@ -24,6 +24,7 @@ const DEV_PROJECT_SPECS = [
   "**/account.spec.ts",
   "**/buy-again.spec.ts",
   "**/wishlist.spec.ts",
+  "**/support.spec.ts",
   "**/product-page.spec.ts",
   "**/seo.spec.ts",
 ];
