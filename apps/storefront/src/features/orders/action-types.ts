@@ -1,2 +1,6 @@
 /** State returned by the cancel-order Server Action to `useActionState`. `seq` makes each result distinct. */
 export type CancelOrderState = { status: "idle" } | { status: "error"; code: string; seq: number };
+
+/** State returned by the change-address Server Action to `useActionState`. */
+export type ChangeAddressState =
+  { status: "idle" } | { status: "error"; code: string; seq: number };

@@ -108,7 +108,7 @@
 | `pricing` | prices, price history (prior price), commission rates, coupons, promotions, **fee engine** | `compute_order_item_economics`, `set_commission_rate` | `price.changed` |
 | `inventory` | stock, reservations, movements, capacity plans/slots | `reserve`, `commit`, `release`, `book_capacity` | `stock.changed`, `capacity.full` |
 | `cart` | carts | `add_item`, `checkout_preview` | — |
-| `oms` | orders, order items (snapshots), shipments, events, sagas | `place_order`, `transition_shipment`, `cancel_order` | `order.*`, `shipment.*` |
+| `oms` | orders, order items (snapshots), shipments, events, sagas | `place_order`, `transition_shipment`, `cancel_order`, `get_my_order_timeline`, `change_my_order_address`, `get_my_order_invoices` (0059, DBSCHEMA C-62) | `order.*`, `shipment.*` |
 | `payments` | payment intents/attempts, refunds, webhook events | `apply_payment_captured`, `request_refund` | `payment.*`, `refund.*` |
 | `ledger` | accounts, journal, balances, settlement runs, payouts, holds, reserves, receivables, deposits | `post_entry`, `prepare_settlement`, `approve_settlement` | `settlement.*`, `receivable.*`, `deposit.*` |
 | `tax` | invoices, credit notes, counters, TCS/TDS records | `issue_invoice`, `issue_credit_note` | `invoice.issued` |

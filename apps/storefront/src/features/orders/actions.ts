@@ -6,7 +6,7 @@ import { isLocale, type Locale } from "@korza/i18n";
 import { redirect } from "next/navigation";
 import { RpcError, callRpc } from "../../lib/rpc";
 import { localePath } from "../catalog/paths";
-import type { CancelOrderState } from "./action-types";
+import type { CancelOrderState, ChangeAddressState } from "./action-types";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const MAX_CANCEL_REASON = 200; // same limit as api.cancel_my_order (0042)
@@ -57,4 +57,46 @@ export async function cancelOrder(
     redirect(`${localePath(locale, "/login")}?next=${encodeURIComponent(orderPath)}`);
   }
   return fail(code);
+}
+
+const ADDRESS_ERRORS = [
+  "not_authenticated",
+  "invalid_input",
+  "not_found",
+  "invalid_state",
+  "refund_in_progress",
+  "already_changed",
+  "same_address",
+  "state_change_not_allowed",
+];
+
+/**
+ * Changes the delivery address of the signed-in customer's own order, once, before dispatch
+ * (`api.change_my_order_address`, migration 0059). Success redirects back with a flag the page turns
+ * into a message. Every refusal comes back as a stable code the form maps to a translated message.
+ */
+export async function changeOrderAddress(
+  _prev: ChangeAddressState,
+  formData: FormData,
+): Promise<ChangeAddressState> {
+  const rawLocale = formData.get("locale");
+  const locale: Locale = isLocale(rawLocale) ? rawLocale : "en";
+  const orderId = formData.get("order");
+  const addressId = formData.get("address");
+  const bad = (code: string): ChangeAddressState => ({ status: "error", code, seq: seqNow() });
+  if (typeof orderId !== "string" || !UUID.test(orderId)) return bad("invalid_input");
+  if (typeof addressId !== "string" || !UUID.test(addressId)) return bad("invalid_input");
+
+  const orderPath = localePath(locale, `/orders/${orderId}`);
+  let code: string | null = null;
+  try {
+    await callRpc("change_my_order_address", { p_order_id: orderId, p_address_id: addressId });
+  } catch (e) {
+    code = codeOf(e);
+  }
+  if (code === null) redirect(`${orderPath}?addressChanged=1`);
+  if (code === "not_authenticated" || code === "forbidden" || code === "permission denied") {
+    redirect(`${localePath(locale, "/login")}?next=${encodeURIComponent(orderPath)}`);
+  }
+  return bad(ADDRESS_ERRORS.includes(code) ? code : "generic");
 }

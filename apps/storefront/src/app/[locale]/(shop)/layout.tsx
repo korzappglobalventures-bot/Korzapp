@@ -25,7 +25,7 @@ export default async function ShopLayout({
 
   return (
     <div className="flex min-h-dvh flex-col">
-      <header className="border-b border-border bg-background">
+      <header className="border-b border-border bg-background print:hidden">
         <nav
           aria-label={t("nav.primary")}
           className="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-x-3 gap-y-1 px-4 py-2"
@@ -80,7 +80,7 @@ export default async function ShopLayout({
       <main id="main-content" className="flex-1">
         {children}
       </main>
-      <footer className="border-t border-border bg-background">
+      <footer className="border-t border-border bg-background print:hidden">
         <div className="mx-auto w-full max-w-6xl px-4 py-6 text-sm text-muted-foreground">
           {/* Legal links (terms, privacy, returns) are added when those routes exist. */}
           <p>{t("footer.tagline")}</p>
