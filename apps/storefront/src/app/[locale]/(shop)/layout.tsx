@@ -6,6 +6,7 @@ import { CartLink, CartLinkPlain } from "../../../features/cart/cart-link";
 import { catalogT } from "../../../features/catalog/catalog-t";
 import { LanguageSwitch } from "../../../features/catalog/language-switch";
 import { localePath } from "../../../features/catalog/paths";
+import { legalT } from "../../../features/legal/legal-t";
 import { SearchBox, SearchBoxPlain } from "../../../features/search/search-box";
 
 // Chrome for the public shop pages (home, category, product). Login and account keep their own
@@ -20,8 +21,19 @@ export default async function ShopLayout({
   const { locale } = await params;
   if (!isLocale(locale)) notFound();
   const t = catalogT(locale);
+  const tLegal = legalT(locale);
   const brand = getMessages(locale, ["common"]).common.brand;
   const other = locale === "hi" ? "en" : "hi";
+  const footerLinks: { href: string; label: string }[] = [
+    { href: "/terms", label: tLegal("footer.terms") },
+    { href: "/privacy", label: tLegal("footer.privacy") },
+    { href: "/returns", label: tLegal("footer.returns") },
+    { href: "/shipping", label: tLegal("footer.shipping") },
+    { href: "/grievance", label: tLegal("footer.grievance") },
+    { href: "/how-we-rank", label: tLegal("footer.rank") },
+    { href: "/contact", label: tLegal("footer.contact") },
+    { href: "/about", label: tLegal("footer.about") },
+  ];
 
   return (
     <div className="flex min-h-dvh flex-col">
@@ -81,8 +93,21 @@ export default async function ShopLayout({
         {children}
       </main>
       <footer className="border-t border-border bg-background print:hidden">
-        <div className="mx-auto w-full max-w-6xl px-4 py-6 text-sm text-muted-foreground">
-          {/* Legal links (terms, privacy, returns) are added when those routes exist. */}
+        <div className="mx-auto flex w-full max-w-6xl flex-col gap-3 px-4 py-6 text-sm text-muted-foreground">
+          <nav aria-label={tLegal("footer.landmarkLabel")}>
+            <ul className="flex flex-wrap gap-x-4 gap-y-2">
+              {footerLinks.map((link) => (
+                <li key={link.href}>
+                  <Link
+                    href={localePath(locale, link.href)}
+                    className="inline-flex min-h-11 items-center underline underline-offset-4"
+                  >
+                    {link.label}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </nav>
           <p>{t("footer.tagline")}</p>
         </div>
       </footer>

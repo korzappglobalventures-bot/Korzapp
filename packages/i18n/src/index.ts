@@ -5,6 +5,7 @@ import enAccount from "../locales/en/account.json";
 import enCatalog from "../locales/en/catalog.json";
 import enCheckout from "../locales/en/checkout.json";
 import enDashboard from "../locales/en/dashboard.json";
+import enPrivacy from "../locales/en/privacy.json";
 import enPwa from "../locales/en/pwa.json";
 import enMfa from "../locales/en/mfa.json";
 import enOrders from "../locales/en/orders.json";
@@ -16,12 +17,14 @@ import enModeration from "../locales/en/moderation.json";
 import enDelivery from "../locales/en/delivery.json";
 import enFulfilment from "../locales/en/fulfilment.json";
 import enEarnings from "../locales/en/earnings.json";
+import enLegal from "../locales/en/legal.json";
 import enAuth from "../locales/en/auth.json";
 import enCommon from "../locales/en/common.json";
 import hiAccount from "../locales/hi/account.json";
 import hiCatalog from "../locales/hi/catalog.json";
 import hiCheckout from "../locales/hi/checkout.json";
 import hiDashboard from "../locales/hi/dashboard.json";
+import hiPrivacy from "../locales/hi/privacy.json";
 import hiPwa from "../locales/hi/pwa.json";
 import hiMfa from "../locales/hi/mfa.json";
 import hiOrders from "../locales/hi/orders.json";
@@ -33,6 +36,7 @@ import hiModeration from "../locales/hi/moderation.json";
 import hiDelivery from "../locales/hi/delivery.json";
 import hiFulfilment from "../locales/hi/fulfilment.json";
 import hiEarnings from "../locales/hi/earnings.json";
+import hiLegal from "../locales/hi/legal.json";
 import hiAuth from "../locales/hi/auth.json";
 import hiCommon from "../locales/hi/common.json";
 
@@ -49,6 +53,7 @@ export const catalogues = {
     common: enCommon,
     auth: enAuth,
     account: enAccount,
+    privacy: enPrivacy,
     mfa: enMfa,
     pwa: enPwa,
     catalog: enCatalog,
@@ -63,11 +68,13 @@ export const catalogues = {
     fulfilment: enFulfilment,
     earnings: enEarnings,
     dashboard: enDashboard,
+    legal: enLegal,
   },
   hi: {
     common: hiCommon,
     auth: hiAuth,
     account: hiAccount,
+    privacy: hiPrivacy,
     mfa: hiMfa,
     pwa: hiPwa,
     catalog: hiCatalog,
@@ -82,6 +89,7 @@ export const catalogues = {
     fulfilment: hiFulfilment,
     earnings: hiEarnings,
     dashboard: hiDashboard,
+    legal: hiLegal,
   },
 } as const;
 

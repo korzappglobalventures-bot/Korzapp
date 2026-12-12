@@ -228,7 +228,9 @@ select is((select array_agg(k order by k) from jsonb_object_keys((select r from 
 select is((select array_agg(k order by k) from jsonb_object_keys((select r -> 'totals' from res where tag = 'go_a1')) k),
           array['cod_fee_paise', 'delivery_fee_paise', 'grand_total_paise', 'items_paise', 'round_off_paise'], 'F. totals keys are exactly the contract keys');
 select is((select array_agg(k order by k) from jsonb_object_keys((select r -> 'items' -> 0 from res where tag = 'go_a1')) k),
-          array['line_total_paise', 'qty', 'title', 'unit_price_paise', 'variant'], 'F. item keys are exactly the contract keys');
+          array['line_total_paise', 'qty', 'sku_id', 'title', 'unit_price_paise', 'variant'], 'F. item keys are exactly the contract keys (0065 adds sku_id)');
+select is((select (r -> 'items' -> 0 ->> 'sku_id')::uuid from res where tag = 'go_a1'), 'a1360000-0000-7000-8000-000000000001'::uuid, 'F. the first line carries the sku it was bought as (0065)');
+select is((select (r -> 'items' -> 1 ->> 'sku_id')::uuid from res where tag = 'go_a1'), 'a1360000-0000-7000-8000-000000000002'::uuid, 'F. the second line carries its sku (0065)');
 select is((select array_agg(k order by k) from jsonb_object_keys((select r -> 'shipments' -> 0 from res where tag = 'go_a1')) k),
           array['delivery_mode', 'seller_name', 'shipment_id', 'status'], 'F. shipment keys are exactly the contract keys');
 select is((select concat_ws('|', r ->> 'order_id', r ->> 'order_no', r ->> 'status', r ->> 'payment_method', r ->> 'tax_mode') from res where tag = 'go_a1'),

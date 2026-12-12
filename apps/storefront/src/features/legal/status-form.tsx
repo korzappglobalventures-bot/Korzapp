@@ -1,0 +1,108 @@
+"use client";
+
+import { Button, Field, Input } from "@korza/ui";
+import { useTranslations } from "next-intl";
+import { useActionState } from "react";
+import { ActionMessage } from "../cart/action-message";
+import type { GrievanceStatusState } from "./action-types";
+import { checkGrievanceStatus } from "./actions";
+
+const KNOWN_ERRORS = ["invalid_input", "not_found"];
+const STATUSES = [
+  "received",
+  "acknowledged",
+  "investigating",
+  "resolved",
+  "rejected",
+  "escalated",
+] as const;
+
+/** `code` is a stable error string from the server, not a literal next-intl knows at compile time;
+ * the explicit `: string` return widens the key so `t()` takes its generic (checked-at-runtime) path. */
+function statusFormErrorKey(code: string): string {
+  return KNOWN_ERRORS.includes(code)
+    ? `grievance.status.form.errors.${code}`
+    : "grievance.status.form.errors.generic";
+}
+
+/** Same widening as `statusFormErrorKey`, for the grievance status label. */
+function statusLabelKey(status: string): string {
+  return (STATUSES as readonly string[]).includes(status)
+    ? `grievance.status.result.statusLabel.${status}`
+    : "grievance.status.result.statusLabel.received";
+}
+
+/** Reference number + the contact used at submission -> status and the four timestamps, nothing else. */
+export function StatusForm() {
+  const t = useTranslations("legal");
+  const [state, submit, pending] = useActionState<GrievanceStatusState, FormData>(
+    checkGrievanceStatus,
+    { status: "idle" },
+  );
+
+  return (
+    <div className="flex flex-col gap-6">
+      <form action={submit} className="flex flex-col gap-4">
+        <Field label={t("grievance.status.form.referenceNumber")} required>
+          {(c) => <Input {...c} name="reference" required />}
+        </Field>
+        <Field label={t("grievance.status.form.contact")} required>
+          {(c) => <Input {...c} name="contact" required />}
+        </Field>
+
+        {state.status === "error" ? (
+          <ActionMessage key={state.seq} variant="error">
+            {t(statusFormErrorKey(state.code))}
+          </ActionMessage>
+        ) : null}
+        <p className="sr-only" role="status">
+          {pending ? t("grievance.status.form.submitting") : ""}
+        </p>
+
+        <div>
+          <Button type="submit" loading={pending}>
+            {t("grievance.status.form.submit")}
+          </Button>
+        </div>
+      </form>
+
+      {state.status === "ok" ? (
+        <ActionMessage key={`result-${state.seq}`} variant="info">
+          <div className="flex flex-col gap-1">
+            <p className="font-semibold">{t("grievance.status.result.heading")}</p>
+            <p>{t(statusLabelKey(state.result.status))}</p>
+            <p>
+              {t("grievance.status.result.receivedAt", { date: new Date(state.result.receivedAt) })}
+            </p>
+            {state.result.acknowledgedAt ? (
+              <p>
+                {t("grievance.status.result.acknowledgedAt", {
+                  date: new Date(state.result.acknowledgedAt),
+                })}
+              </p>
+            ) : (
+              <p>
+                {t("grievance.status.result.acknowledgeDue", {
+                  date: new Date(state.result.acknowledgeDueAt),
+                })}
+              </p>
+            )}
+            {state.result.resolvedAt ? (
+              <p>
+                {t("grievance.status.result.resolvedAt", {
+                  date: new Date(state.result.resolvedAt),
+                })}
+              </p>
+            ) : (
+              <p>
+                {t("grievance.status.result.resolveDue", {
+                  date: new Date(state.result.resolveDueAt),
+                })}
+              </p>
+            )}
+          </div>
+        </ActionMessage>
+      ) : null}
+    </div>
+  );
+}

@@ -1,4 +1,4 @@
--- pgTAP: the seller's earnings view (migration 0063, DBSCHEMA C-62): api.seller_earnings. Read only; nothing here pays anyone.
+-- pgTAP: the seller's earnings view (migration 0063, DBSCHEMA C-64): api.seller_earnings. Read only; nothing here pays anyone.
 -- Orders are placed with api.place_order and confirmed with api.confirm_cod_order; statuses are then set directly (delivery is not built).
 -- Fixtures are rolled back. Ids are hex uuids prefixed 63.
 begin;

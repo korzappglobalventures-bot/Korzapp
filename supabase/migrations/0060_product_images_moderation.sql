@@ -1,6 +1,6 @@
 -- 0060_product_images_moderation
 -- Source: docs/03-PRD.md section 11 (Catalog and listings: images, statuses draft / in review / live / rejected; Admin: approve listings,
--- listings.moderate), docs/DBSCHEMA.md 7 (catalog.media), 29.1 (C-59). Depends on 0007, 0043 (storage policy pattern), 0057.
+-- listings.moderate), docs/DBSCHEMA.md 7 (catalog.media), 29.1 (C-67, renumbered from C-59 -- see that row's note). Depends on 0007, 0043 (storage policy pattern), 0057.
 --
 -- 1. Product photos: public bucket 'product-media' (webp, 1 MiB), seller RPCs api.seller_add_product_image / seller_remove_product_image.
 --    The browser shrinks the photo to WebP, uploads to sellers/{seller_id}/products/{uuid}.webp, then records it. media.storage_path is

@@ -364,5 +364,41 @@
     "total": "Invoice total",
     "cancelledInvoice": "This invoice has been cancelled.",
     "provisional": "Tax values on this invoice are provisional. They are shown as zero until the tax rules are confirmed, and this document may be reissued."
+  },
+  "buyAgain": {
+    "button": "Buy again",
+    "label": "Buy again: order {orderNo}",
+    "adding": "Adding to cart...",
+    "added": "{count, plural, one {# item from your past order is in your cart.} other {# items from your past order are in your cart.}}",
+    "none": "Nothing from that order could be added to your cart.",
+    "skippedHeading": "These items were not added:",
+    "skippedLine": "{title}: {reason}",
+    "capped": "Added with a smaller quantity than before (the most you can buy at once): {titles}.",
+    "priceChanged": "The price has changed since your order: {titles}. Check the total before you pay.",
+    "dismiss": "Dismiss",
+    "reason": {
+      "unavailable": "No longer sold",
+      "out_of_stock": "Out of stock right now",
+      "cart_full": "Your cart is full",
+      "try_again": "Could not be added just now. Please try again",
+      "error": "Could not be added. Please try again"
+    }
+  },
+  "next": {
+    "label": "What happens next:",
+    "placed": "Your order is placed. We are passing it to the seller to confirm.",
+    "confirmed": "The seller has your order and will accept it soon. There is nothing you need to do.",
+    "seller_accepted": "The seller has accepted your order and is getting it ready. Packing comes next.",
+    "packed": "Your order is packed. It will be on its way to you soon.",
+    "ready_for_pickup": "Your order is ready for you to collect from the seller.",
+    "shipped": "Your order is on its way to you.",
+    "out_for_delivery": "Your order is out for delivery and should reach you soon.",
+    "delivered": "Your order has been delivered. We hope you like it. You can buy it again any time.",
+    "awaitingPayment": "We are waiting for your payment. Your items are held for a short time.",
+    "paymentFailed": "This order was not confirmed because the payment did not go through. You have not been charged for it. You can place the order again.",
+    "cancelled": "This order was cancelled. Nothing more will happen, and you can buy again any time.",
+    "refundOpen": "This order was cancelled. Your refund is on its way to you.",
+    "refunded": "This order was cancelled and your refund is complete.",
+    "unknown": "We are working on your order. This page will show each step as it happens."
   }
 }

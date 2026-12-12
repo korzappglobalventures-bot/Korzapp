@@ -20,7 +20,7 @@ refund status, order timeline, address change, invoice view).
 | Guest cart | Cart needs a login; PRD says browsing is open and buying needs OTP, so a guest cart merged on sign-in (`merge_guest_cart` in DBSCHEMA §10) | Built (0054, 0058, C-54, C-55, C-59): add to cart signed out, cart page, sign in to checkout, merge notice. Left: Turnstile on guest cart creation (no keys), per-IP limit at the edge | done |
 | Order tracking | Built (0059, C-62): timeline from recorded shipment events, one address change before dispatch (same state only), printable invoice at `/orders/{id}/invoice`. Still missing: events for shipped (courier, hyperlocal) and delivered (no writer, see §8), live partner tracking link, ETA and masked call, pickup code | Seller module for the missing events | partly built |
 | Account and privacy centre | Only a stub: profile, address book page, "log out everywhere", marketing-consent toggles, data export, erasure, account deletion (DPDP) | Mostly yes | open |
-| Legal pages and footer | No footer links: Terms, Privacy, Return and refund policy, Shipping, grievance officer page (48 h acknowledgement, DESIGN 6.2) | Structure and form yes; legal text from client/lawyer | open |
+| Legal pages and footer | Built (0064, C-63): footer landmark with links to Terms, Privacy, Return and refund policy, Shipping, Grievance officer, How we rank, Contact, About, in en/hi, on every storefront page. `/terms`, `/privacy`, `/returns`, `/shipping`, `/about`, `/contact` are placeholder pages (draft banner, heading, "Last updated" from a hardcoded version constant in `apps/storefront/src/features/legal/version.ts`, SEO title/description/canonical) -- **no legal text has been written**, see "Placeholder pages" below. `/grievance` (form -> reference number, 48 h/1 month deadlines from the database) and `/grievance/status` (reference + contact -> status and dates only) are built against `api.submit_grievance` / `api.grievance_status`. **Left, see "Deferred from the grievance migration" below:** the staff grievance workbench, attachment upload, the complainant's copy of the recorded complaint, and the grievance officer's real name/contact and rate-limit numbers (`[TBD]`, config rows) | Done for this task's scope | done |
 | Help and support | No help centre, no ticket on an order | Yes (ticket tables not built) | open |
 | Home page | Only a product grid: banners, deals, recently viewed, shop pages and maker stories, "shops near you" | Recently viewed and banners yes; shop pages need a public store read (see §5) | open |
 | Product page | Prior price (needs price history), delivery options with promise date, return terms in plain words, customisation fields, reviews | Partly | open |
@@ -32,8 +32,8 @@ refund status, order timeline, address change, invoice view).
 
 ## 3. Ideas beyond the PRD list
 
-1. **"Buy again"** on past orders: cheap and high value.
-2. **Clearer order status copy**, so a customer always knows what happens next.
+1. ~~**"Buy again"** on past orders~~ **Done** (0065, C-65): a button on the orders list and the order page adds the order's items back through the cart's own add path (signed in), checks live stock and price, skips what cannot be bought and names each skipped item with its reason on `/cart`. A guest cart is not reachable from here: orders need sign-in, so the guest add path is the normal one (`guest-cart.spec.ts`).
+2. ~~**Clearer order status copy**~~ **Done**: a plain "What happens next" line under the order status (English and Hindi), chosen from the tracking timeline's last done step (`features/orders/next-step.ts`, keys `orders.next.*` match `orders.timeline.steps.*`); payment, cancelled and refund states have their own lines.
 3. **Trust signals**: Verified Maker badge and maker story on the product page (DESIGN 6.5); needs the seller store profile.
 4. **SEO**: sitemap, robots, social-share images, English and Hindi language alternates.
 5. **Speed and accessibility pass**: product images are plain `<img>` today (real sizing, LCP), axe on the storefront
@@ -47,7 +47,7 @@ refund status, order timeline, address change, invoice view).
 2. Order timeline and tracking.
 3. Guest cart with merge on sign-in.
 4. Account page and address book.
-5. Footer, policy and grievance pages.
+5. ~~Footer, policy and grievance pages~~ (done, 0064, C-63; placeholders and deferred items in §8 below).
 6. SEO, then PWA and speed.
 
 ## 5. Working split and dependencies
@@ -98,3 +98,50 @@ Remove or review these before the first production deploy. None of them belongs 
 - **`[VERIFY - CA]` address change across states.** Refused today (`state_change_not_allowed`, "contact support"); a different state changes place of supply and GST. Also: how an address change should reach an invoice already issued (today the invoice keeps the address at issue time).
 - **Address book management page.** There is none: the order page offers only saved addresses in the same state, and a customer adds one during checkout. A page under Account (add, edit, delete, default) would remove that detour.
 - **Prepaid invoices.** A prepaid order gets no invoice until prepaid invoicing is built; the order page says "Invoice will be available once your order is dispatched" without a time. The invoice text, numbering format and doc-type labels stay `[VERIFY - lawyer/CA]`.
+
+## 9. Account and privacy centre: open items
+
+- **`[TBD]` cooling-off days.** `compliance.erasure_cooling_off_days`: the code default is 7 days for development only; there is no approved config row. Confirm the value with the client.
+- **`[VERIFY - CA]` retention.** How many years order and invoice records must be kept, and whether the customer name and address inside order snapshots (`ship_to`, invoice `customer_snapshot`) are anonymised when that ends. Until then they stay untouched and the privacy page only says "some order records are kept as the law requires".
+- **Possible later feature: automatic deferral.** Today an erasure request is refused while an order, refund or dispute is open. A later option is to accept it and run it once those finish.
+- **Email verification flow.** The email on the profile is stored unverified, never used for any message or as a login identity. Needs a verification flow before any use.
+- **Push channel.** The toggle exists but is disabled: device tokens and the sender are not built.
+- **Not built, so not erased:** reviews, support tickets, returns (the tables do not exist yet). Add their erasure steps when they are built.
+- **Seller and staff accounts** cannot use customer erasure (blocker `staff_or_seller_account`): an assisted flow is needed.
+- **Export size and content review.** The export contains profile, phone, addresses, orders with items, invoices and refunds, consents. Revisit when returns, reviews and tickets exist.
+- **Per-user cooldown** for repeated erasure request and cancel, and audit-volume limits on download clicks, are not built.
+- **Dev-only noise:** the dev server logs a `Date.now()` prerender warning on the account routes; the production build is clean.
+
+## 10. Legal pages and grievance (0066, C-66): placeholders and open items
+
+**Placeholder pages (no legal text written; `[Draft: legal text pending]` banner, "Last updated" from
+`apps/storefront/src/features/legal/version.ts`):**
+
+| Page | What it needs |
+|---|---|
+| `/terms` | Terms of use — client/lawyer text |
+| `/privacy` | Privacy policy — client/lawyer text, DPDP notice language (DESIGN.md 6.3) |
+| `/returns` | Return and refund policy — return window, fees, exceptions are `[TBD]`: never invented |
+| `/shipping` | Shipping policy — delivery promise wording, courier terms |
+| `/about` | About Korza — the client has not supplied copy |
+| `/contact` | Contact us — no channels or hours yet; the page points to the grievance form for now |
+
+**Deferred from the grievance migration (0066), not built here:**
+
+- **The staff grievance workbench.** Acknowledge, investigate, resolve, reject, escalate. Needs an admin
+  screen and `grievance.manage`; the `oms.transition` edges for machine `grievance` are already seeded (0014),
+  so the state-change RPCs follow the same shape as every other machine (05 §4.6).
+- **Attachment upload on the grievance form.** The task asked for it "if storage rules allow": a bucket
+  anonymous visitors can write to, with no auth-based ownership check to gate what lands in it, is a real
+  abuse vector (arbitrary file hosting, no quota per visitor). Revisit once there is a safe way to gate it
+  (a human review step before a file is kept, a per-session/IP quota, or requiring sign-in for attachments).
+- **The complainant's copy of the recorded complaint.** `support.grievance.copy_sent_at` exists; nothing
+  sends it yet (needs working email/SMS, itself blocked on DLT/MSG91 per §5 above).
+- **Config rows, `[TBD]`, owner to confirm and approve (two-person rule):** `support.grievance_officer.name`
+  and `support.grievance_officer.contact` (shown as a placeholder on `/grievance` until set);
+  `support.grievance.max_per_minute` and `support.grievance.dedupe_seconds` (dev defaults 20/min and 120 s
+  apply until approved rows exist).
+- **`complainant_contact` is plain text, not encrypted at rest** (DBSCHEMA C-66 deviation (1)): the KEK
+  pipeline this codebase uses for PAN/bank numbers was not stood up a third time for this task, and the rest
+  of the schema already stores phone/email at the same sensitivity in plain text. Revisit when a generic
+  PII-KEK exists.

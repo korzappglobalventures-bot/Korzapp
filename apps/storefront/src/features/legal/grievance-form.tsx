@@ -1,0 +1,114 @@
+"use client";
+
+import { Button, Field, Input, inputClassName } from "@korza/ui";
+import type { Locale } from "@korza/i18n";
+import { useTranslations } from "next-intl";
+import Link from "next/link";
+import { useActionState } from "react";
+import { ActionMessage } from "../cart/action-message";
+import { localePath } from "../catalog/paths";
+import type { SubmitGrievanceState } from "./action-types";
+import { submitGrievance } from "./actions";
+
+const KNOWN_ERRORS = ["invalid_input", "invalid_contact", "not_found", "rate_limited"];
+const AGAINST_TYPES = ["seller", "platform", "delivery", "listing", "other"] as const;
+
+/** `code` is a stable error string from the server, not a literal next-intl knows at compile time;
+ * the explicit `: string` return widens the key so `t()` takes its generic (checked-at-runtime) path. */
+function formErrorKey(code: string): string {
+  return KNOWN_ERRORS.includes(code)
+    ? `grievance.form.errors.${code}`
+    : "grievance.form.errors.generic";
+}
+
+/**
+ * The grievance intake form (PRD section 8, DESIGN.md 6.2): name, phone or email, optional order
+ * number, category, message. On success shows the reference number and the two statutory
+ * deadlines returned by the database (never computed client-side).
+ */
+export function GrievanceForm({ locale }: { locale: Locale }) {
+  const t = useTranslations("legal");
+  const [state, submit, pending] = useActionState<SubmitGrievanceState, FormData>(submitGrievance, {
+    status: "idle",
+  });
+
+  if (state.status === "ok") {
+    return (
+      <ActionMessage variant="success">
+        <div className="flex flex-col gap-2">
+          <p className="font-semibold">{t("grievance.success.heading")}</p>
+          <p>{t("grievance.success.reference", { number: state.grievanceNo })}</p>
+          <p>{t("grievance.success.acknowledgeBy", { date: new Date(state.acknowledgeDueAt) })}</p>
+          <p>{t("grievance.success.resolveBy", { date: new Date(state.resolveDueAt) })}</p>
+          <p>
+            <Link
+              href={localePath(locale, "/grievance/status")}
+              className="underline underline-offset-4"
+            >
+              {t("grievance.success.checkStatusLink")}
+            </Link>
+          </p>
+        </div>
+      </ActionMessage>
+    );
+  }
+
+  return (
+    <form action={submit} className="flex flex-col gap-4">
+      <Field label={t("grievance.form.name")} required>
+        {(c) => <Input {...c} name="name" autoComplete="name" maxLength={120} required />}
+      </Field>
+
+      <Field label={t("grievance.form.contact")} hint={t("grievance.form.contactHint")} required>
+        {(c) => <Input {...c} name="contact" required />}
+      </Field>
+
+      <Field label={t("grievance.form.orderNumber")}>
+        {(c) => <Input {...c} name="orderNumber" />}
+      </Field>
+
+      <Field label={t("grievance.form.category")} required>
+        {(c) => (
+          <select {...c} name="category" defaultValue="" required className={inputClassName}>
+            <option value="" disabled>
+              {t("grievance.form.category")}
+            </option>
+            {AGAINST_TYPES.map((key) => (
+              <option key={key} value={key}>
+                {t(`grievance.form.categoryOptions.${key}`)}
+              </option>
+            ))}
+          </select>
+        )}
+      </Field>
+
+      <Field label={t("grievance.form.message")} required>
+        {(c) => (
+          <textarea
+            {...c}
+            name="message"
+            maxLength={4000}
+            required
+            rows={6}
+            className={`${inputClassName} h-auto min-h-32 py-2`}
+          />
+        )}
+      </Field>
+
+      {state.status === "error" ? (
+        <ActionMessage key={state.seq} variant="error">
+          {t(formErrorKey(state.code))}
+        </ActionMessage>
+      ) : null}
+      <p className="sr-only" role="status">
+        {pending ? t("grievance.form.submitting") : ""}
+      </p>
+
+      <div>
+        <Button type="submit" loading={pending}>
+          {t("grievance.form.submit")}
+        </Button>
+      </div>
+    </form>
+  );
+}
