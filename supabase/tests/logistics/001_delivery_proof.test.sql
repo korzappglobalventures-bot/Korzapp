@@ -173,7 +173,7 @@ select throws_ok(format($q$select api.seller_report_delivery_failed(%L, 'custome
 -- ---------- G. a failed attempt and a retry issue a new code ----------
 select set_config('request.jwt.claims', '{"sub":"c6710000-0000-7000-8000-0000000000e3","role":"authenticated"}', true);
 select throws_ok(format($q$select api.seller_report_delivery_failed(%L, 'x')$q$, (select id from sh where tag = 's3')), 'P0001', 'invalid_input', 'a reason is required');
-select throws_ok(format($q$select api.seller_retry_delivery(%L)$q$, (select id from sh where tag = 's3')), 'P0001', 'invalid_state', 'nothing to retry yet');
+select is(api.seller_retry_delivery((select id from sh where tag = 's3')) ->> 'status', 'out_for_delivery', 'retrying a shipment that is already out for delivery changes nothing');
 select is(api.seller_report_delivery_failed((select id from sh where tag = 's3'), 'Customer not at home') ->> 'status', 'delivery_failed', 'reported failed');
 select is(api.seller_report_delivery_failed((select id from sh where tag = 's3'), 'Customer not at home') ->> 'status', 'delivery_failed', 'replay');
 select ok((api.seller_shipment_actions((select id from sh where tag = 's3')) -> 'next') @> '["retry_delivery"]'::jsonb, 'retry is offered');

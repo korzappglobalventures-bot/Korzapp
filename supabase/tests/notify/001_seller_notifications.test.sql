@@ -85,6 +85,7 @@ values ((select id from sh where tag = 's2'), 'confirmed', 'cancelled', 'c670000
 select is((select params ->> 'status' from notify.seller_notification where seller_id = '56700000-0000-7000-8000-000000000002' and kind = 'order_update'), 'cancelled', 'a customer cancel notifies the seller');
 
 -- ---------- C. products ----------
+update catalog.product set status = 'draft', version = version + 1 where id = 'd6700000-0000-7000-8000-000000000001';
 update catalog.product set status = 'in_review', version = version + 1 where id = 'd6700000-0000-7000-8000-000000000001';
 select is((select (params ->> 'resubmission')::boolean from notify.seller_notification where kind = 'product_in_review' and entity_id = 'd6700000-0000-7000-8000-000000000001'), false, 'first submission: product_in_review, not a resubmission');
 update catalog.product set status = 'rejected', review_reason = 'Photo is blurry', version = version + 1 where id = 'd6700000-0000-7000-8000-000000000001';
@@ -107,7 +108,7 @@ update parties.seller set status = 'warned', version = version + 1 where id = '5
 select is((select params ->> 'status' from notify.seller_notification where kind = 'account_alert' and seller_id = '56700000-0000-7000-8000-000000000002'), 'warned', 'a warning notifies');
 
 -- ---------- E. a broken producer never blocks the fact ----------
-alter table notify.seller_notification add constraint pgt_force_fail check (kind <> 'account_alert');
+alter table notify.seller_notification add constraint pgt_force_fail check (kind <> 'account_alert') not valid;
 select lives_ok($$update parties.seller set status = 'suspended', version = version + 1 where id = '56700000-0000-7000-8000-000000000002'$$, 'the seller update still succeeds when the notification insert fails');
 alter table notify.seller_notification drop constraint pgt_force_fail;
 select is((select status from parties.seller where id = '56700000-0000-7000-8000-000000000002'), 'suspended', 'and the fact is committed');

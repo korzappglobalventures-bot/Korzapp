@@ -7,8 +7,8 @@ select no_plan();
 
 -- ---------- fixtures (as the migrating role) ----------
 insert into parties.seller (id, owner_user_id, display_name, slug, tax_segment, home_state_code, status, approved_at, approved_by) values
-  ('5e690000-0000-7000-8000-000000000001', '0a690000-0000-7000-8000-000000000001', 'Attr One', 'pgt-attr-one', 'B', '08', 'approved', now(), '0a690000-0000-7000-8000-000000000001'),
-  ('5e690000-0000-7000-8000-000000000002', '0a690000-0000-7000-8000-000000000002', 'Attr Two', 'pgt-attr-two', 'B', '08', 'approved', now(), '0a690000-0000-7000-8000-000000000002');
+  ('5e690000-0000-7000-8000-000000000001', '0a690000-0000-7000-8000-000000000001', 'Attr One', 'pgt-attr-one', 'B', '08', 'approved', now(), '0a690000-0000-7000-8000-0000000000a2'),
+  ('5e690000-0000-7000-8000-000000000002', '0a690000-0000-7000-8000-000000000002', 'Attr Two', 'pgt-attr-two', 'B', '08', 'approved', now(), '0a690000-0000-7000-8000-0000000000a2');
 insert into parties.seller_warehouse (id, seller_id, label, address, pincode) values
   ('f6900000-0000-7000-8000-0000000000f1', '5e690000-0000-7000-8000-000000000001', 'Main', '{"line1":"1 Road"}'::jsonb, '302001');
 insert into identity.user_role (user_id, role_id, seller_id, granted_by)
