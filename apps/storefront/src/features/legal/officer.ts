@@ -10,7 +10,10 @@ export type OfficerContact = { name: string | null; contact: string | null };
  */
 export async function getGrievanceOfficerContact(): Promise<OfficerContact> {
   try {
-    const res = rec(await callRpc("grievance_officer_contact"), "grievance_officer_contact response");
+    const res = rec(
+      await callRpc("grievance_officer_contact"),
+      "grievance_officer_contact response",
+    );
     return { name: optStr(res["name"], "name"), contact: optStr(res["contact"], "contact") };
   } catch {
     return { name: null, contact: null };

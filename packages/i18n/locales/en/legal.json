@@ -19,19 +19,31 @@
       "heading": "Terms of use"
     },
     "privacy": {
-      "seo": { "title": "Privacy policy", "description": "How Korza collects, uses and protects your data (coming soon)." },
+      "seo": {
+        "title": "Privacy policy",
+        "description": "How Korza collects, uses and protects your data (coming soon)."
+      },
       "heading": "Privacy policy"
     },
     "returns": {
-      "seo": { "title": "Return and refund policy", "description": "Korza's return and refund policy (coming soon)." },
+      "seo": {
+        "title": "Return and refund policy",
+        "description": "Korza's return and refund policy (coming soon)."
+      },
       "heading": "Return and refund policy"
     },
     "shipping": {
-      "seo": { "title": "Shipping policy", "description": "Korza's shipping policy (coming soon)." },
+      "seo": {
+        "title": "Shipping policy",
+        "description": "Korza's shipping policy (coming soon)."
+      },
       "heading": "Shipping policy"
     },
     "about": {
-      "seo": { "title": "About Korza", "description": "About Korza, a marketplace for local sellers and makers across India." },
+      "seo": {
+        "title": "About Korza",
+        "description": "About Korza, a marketplace for local sellers and makers across India."
+      },
       "heading": "About Korza"
     },
     "contact": {
