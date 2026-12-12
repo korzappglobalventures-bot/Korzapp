@@ -1,0 +1,60 @@
+import { Alert } from "@korza/ui";
+import type { Locale } from "@korza/i18n";
+import Link from "next/link";
+import { legalT } from "../legal/legal-t";
+import { catalogT } from "./catalog-t";
+import { localePath } from "./paths";
+import type { DeliveryModes, Sku } from "./types";
+
+// Product-page information blocks. They state only what the data or the PRD already fixes:
+//  - delivery: the modes the seller switched on. No date, no fee, no area (promise engine, fee engine
+//    and zones are not built; docs/STOREFRONT-BACKLOG.md section 2).
+//  - returns: the PRD 5.5 positions (perishable and made-to-order are not returnable for change of
+//    mind; defects, not-as-described and late delivery stay covered). The window in days is [TBD] and
+//    is never shown; the draft banner is the same one the /returns placeholder uses.
+
+export function DeliveryOptions({ locale, delivery }: { locale: Locale; delivery: DeliveryModes }) {
+  const t = catalogT(locale);
+  return (
+    <section aria-labelledby="delivery-heading" className="flex flex-col gap-2">
+      <h2 id="delivery-heading" className="text-lg font-semibold">
+        {t("product.deliveryHeading")}
+      </h2>
+      {delivery.self || delivery.pickup ? (
+        <ul className="list-disc pl-5">
+          {delivery.self ? <li>{t("product.deliverySelf")}</li> : null}
+          {delivery.pickup ? <li>{t("product.deliveryPickup")}</li> : null}
+        </ul>
+      ) : (
+        <p>{t("product.deliveryNone")}</p>
+      )}
+      <p className="text-sm text-muted-foreground">{t("product.deliveryTimingUnknown")}</p>
+    </section>
+  );
+}
+
+export function ReturnTerms({ locale, skus }: { locale: Locale; skus: Sku[] }) {
+  const t = catalogT(locale);
+  const banner = legalT(locale)("policy.draftBanner");
+  const perishable = skus.some((s) => s.perishable);
+  const madeToOrder = skus.some((s) => s.stockType === "made_to_order");
+  return (
+    <section aria-labelledby="returns-heading" className="flex flex-col gap-2">
+      <h2 id="returns-heading" className="text-lg font-semibold">
+        {t("product.returnsHeading")}
+      </h2>
+      <ul className="list-disc pl-5">
+        {perishable ? <li>{t("product.returnsPerishable")}</li> : null}
+        {madeToOrder ? <li>{t("product.returnsMadeToOrder")}</li> : null}
+        <li>{t("product.returnsCovered")}</li>
+        <li>{t("product.returnsWindowTbd")}</li>
+      </ul>
+      <p>
+        <Link href={localePath(locale, "/returns")} className="underline underline-offset-4">
+          {t("product.returnsReadPolicy")}
+        </Link>
+      </p>
+      <Alert variant="info">{banner}</Alert>
+    </section>
+  );
+}

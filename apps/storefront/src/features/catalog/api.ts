@@ -129,9 +129,17 @@ function parseSku(raw: unknown): Sku {
     leadTimeDays: s["lead_time_days"] == null ? null : num(s["lead_time_days"], "lead_time_days"),
     pricePaise: num(s["price_paise"], "sku.price_paise"),
     mrpPaise: num(s["mrp_paise"], "sku.mrp_paise"),
+    priorPricePaise:
+      s["prior_price_paise"] == null ? null : num(s["prior_price_paise"], "sku.prior_price_paise"),
+    perishable: bool(s["perishable"], "sku.perishable"),
     inStock: bool(s["in_stock"], "sku.in_stock"),
     maxQty: num(s["max_qty"], "max_qty"),
   };
+}
+
+function parseDelivery(v: unknown) {
+  const d = rec(v, "delivery");
+  return { self: bool(d["self"], "delivery.self"), pickup: bool(d["pickup"], "delivery.pickup") };
 }
 
 function parseProduct(data: unknown): Product {
@@ -159,6 +167,7 @@ function parseProduct(data: unknown): Product {
     category: ref(o["category"], "category"),
     categoryPath: arr(o["category_path"], "category_path").map((c) => ref(c, "category_path item")),
     seller: seller(o["seller"]),
+    delivery: parseDelivery(o["delivery"]),
     skus,
     media,
   };

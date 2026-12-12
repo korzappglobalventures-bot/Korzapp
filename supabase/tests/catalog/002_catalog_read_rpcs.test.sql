@@ -237,7 +237,7 @@ select is((select s->'variant'->>'size' from jsonb_array_elements(api.get_produc
 select is((api.get_product('d3300000-0000-7000-8000-000000000001')->>'in_stock')::boolean, true, 'detail: product in_stock when any SKU is');
 select is((api.get_product('d3300000-0000-7000-8000-000000000001')->>'max_qty_per_line')::int, 20, 'detail: max_qty_per_line is 20');
 select is((select array_agg(k order by k) from jsonb_object_keys((api.get_product('d3300000-0000-7000-8000-000000000001')->'skus')->0) k),
-          array['in_stock','lead_time_days','max_qty','mrp_paise','price_paise','sku_id','stock_type','variant'],
+          array['in_stock','lead_time_days','max_qty','mrp_paise','perishable','price_paise','prior_price_paise','sku_id','stock_type','variant'],
           'detail: SKU keys are exactly the public set (no seller_sku, weight, dims, version)');
 select is((select array_agg(m->>'path' order by ord) from jsonb_array_elements(api.get_product('d3300000-0000-7000-8000-000000000001')->'media') with ordinality t(m, ord)),
           array['p/c33/p1-a.jpg','p/c33/p1-b.jpg','p/c33/k1.jpg'],
