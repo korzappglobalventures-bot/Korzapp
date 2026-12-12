@@ -28,6 +28,15 @@ export function useSellerProducts(status: ProductStatus | undefined, query: stri
   });
 }
 
+/** Dashboard summary: the status counts and first page, unfiltered. A separate key from the list's own infinite query. */
+export function useSellerProductsSummary() {
+  return useQuery({
+    queryKey: ["seller-products-summary"],
+    queryFn: () => fetchSellerProducts(undefined, undefined, null),
+    retry: 1,
+  });
+}
+
 // ---------- listing tools ----------
 const detailKey = (id: string) => ["seller-product", id] as const;
 

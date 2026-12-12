@@ -1,12 +1,13 @@
--- pgTAP: the seller's earnings view (migration 0063, DBSCHEMA C-64): api.seller_earnings. Read only; nothing here pays anyone.
+-- pgTAP: the seller's earnings view (migration 0063, DBSCHEMA C-64; p_seller_id disambiguation added in 0067, C-68):
+-- api.seller_earnings. Read only; nothing here pays anyone.
 -- Orders are placed with api.place_order and confirmed with api.confirm_cod_order; statuses are then set directly (delivery is not built).
 -- Fixtures are rolled back. Ids are hex uuids prefixed 63.
 begin;
 set local search_path to extensions, public;
 select no_plan();
 
-select has_function('api', 'seller_earnings', array['integer', 'jsonb']::name[], 'api.seller_earnings exists');
-select is(has_function_privilege(r, 'api.seller_earnings(integer,jsonb)', 'EXECUTE'), e, r || ' EXECUTE = ' || e)
+select has_function('api', 'seller_earnings', array['integer', 'jsonb', 'uuid']::name[], 'api.seller_earnings exists');
+select is(has_function_privilege(r, 'api.seller_earnings(integer,jsonb,uuid)', 'EXECUTE'), e, r || ' EXECUTE = ' || e)
   from (values ('anon', false), ('service_role', false), ('authenticated', true)) as v(r, e);
 
 create temp table res (tag text primary key, r jsonb);
@@ -46,6 +47,10 @@ insert into cart.cart_item (id, cart_id, sku_id, seller_id, qty, customisation, 
 insert into identity.role (id, code, scope) values ('ae630000-0000-7000-8000-000000000001', 'pgt_earn_seller_staff', 'seller');
 insert into identity.staff_membership (id, user_id, org_scope, seller_id, role_id, status, invited_by)
 select ('5f630000-0000-7000-8000-00000000000' || n)::uuid, ('c6300000-0000-7000-8000-0000000000e' || n)::uuid, 'seller', ('56300000-0000-7000-8000-00000000000' || n)::uuid,
+       'ae630000-0000-7000-8000-000000000001', 'active', '0a630000-0000-7000-8000-0000000000a2' from generate_series(1, 2) n;
+-- e3 is staff of BOTH S1 and S2 (the multi-seller case, C-68): current_seller_ids() array_aggs both.
+insert into identity.staff_membership (id, user_id, org_scope, seller_id, role_id, status, invited_by)
+select ('5f630000-0000-7000-8000-00000000001' || n)::uuid, 'c6300000-0000-7000-8000-0000000000e3', 'seller', ('56300000-0000-7000-8000-00000000000' || n)::uuid,
        'ae630000-0000-7000-8000-000000000001', 'active', '0a630000-0000-7000-8000-0000000000a2' from generate_series(1, 2) n;
 
 set local role authenticated;
@@ -114,6 +119,15 @@ select set_config('request.jwt.claims', '{"sub":"c6300000-0000-7000-8000-0000000
 select throws_ok($$select api.seller_earnings()$$, 'P0001', 'not_found', 'a customer has no seller: not_found');
 select set_config('request.jwt.claims', '{"role":"authenticated"}', true);
 select throws_ok($$select api.seller_earnings()$$, 'P0001', 'not_authenticated', 'no user: not_authenticated');
+
+-- multi-seller staff (C-68): e3 is staff of both S1 and S2.
+select set_config('request.jwt.claims', '{"sub":"c6300000-0000-7000-8000-0000000000e3","role":"authenticated"}', true);
+select throws_ok($$select api.seller_earnings()$$, 'P0001', 'seller_selection_required', 'no p_seller_id, more than one seller: seller_selection_required, not invalid_input');
+select is(api.seller_earnings(25, null, '56300000-0000-7000-8000-000000000001') ->> 'seller_id', '56300000-0000-7000-8000-000000000001', 'p_seller_id disambiguates to S1');
+select is(api.seller_earnings(25, null, '56300000-0000-7000-8000-000000000002') ->> 'seller_id', '56300000-0000-7000-8000-000000000002', 'p_seller_id disambiguates to S2');
+select set_config('request.jwt.claims', '{"sub":"c6300000-0000-7000-8000-0000000000e1","role":"authenticated"}', true);
+select is(api.seller_earnings(25, null, '56300000-0000-7000-8000-000000000001') ->> 'seller_id', '56300000-0000-7000-8000-000000000001', 'a single-seller caller may also pass their own id');
+select throws_ok($$select api.seller_earnings(25, null, '56300000-0000-7000-8000-000000000002')$$, 'P0001', 'invalid_input', 'p_seller_id not one of the caller''s own sellers: invalid_input');
 
 select * from finish();
 rollback;
