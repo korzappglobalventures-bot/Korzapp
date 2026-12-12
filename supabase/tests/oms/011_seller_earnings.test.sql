@@ -10,7 +10,8 @@ select is(has_function_privilege(r, 'api.seller_earnings(integer,jsonb)', 'EXECU
   from (values ('anon', false), ('service_role', false), ('authenticated', true)) as v(r, e);
 
 create temp table res (tag text primary key, r jsonb);
-grant all on res to anon, authenticated, r_worker;
+create temp table kv (k text primary key, v bigint);
+grant all on res, kv to anon, authenticated, r_worker;
 
 insert into parties.seller (id, owner_user_id, display_name, legal_name, slug, tax_segment, gstin, home_state_code, status, cod_status, approved_at, approved_by) values
   ('56300000-0000-7000-8000-000000000001', '0a630000-0000-7000-8000-0000000000a1', 'Earn One', 'Earn One Pvt Ltd', 'earn-s1', 'A', '08AAAAA6301A1Z5', '08', 'approved', 'enabled', now(), '0a630000-0000-7000-8000-0000000000a2'),
@@ -68,6 +69,11 @@ reset role;
 -- order 2 is delivered and order 3 cancelled (delivery and cancellation flows are separate features, so the status is set here)
 update oms.shipment set status = 'delivered' where order_id = (select (r ->> 'order_id')::uuid from res where tag = 'p2');
 update oms.shipment set status = 'cancelled' where order_id = (select (r ->> 'order_id')::uuid from res where tag = 'p3');
+-- the expected figures are read as the migrating role (the seller role cannot read oms or ledger tables)
+insert into kv select 'commission_p2', sum((i.line_total_paise * i.commission_rate_bps::bigint) / 10000)::bigint from oms.order_item i
+ where i.order_id = (select (r ->> 'order_id')::uuid from res where tag = 'p2') and i.seller_id = '56300000-0000-7000-8000-000000000001';
+insert into kv select 'receivable_pending', coalesce(sum(b.pending_paise), 0) from ledger.account a join ledger.account_balance b on b.account_id = a.id
+ where a.code = 'seller_receivable' and a.owner_type = 'seller' and a.owner_id = '56300000-0000-7000-8000-000000000001';
 
 set local role authenticated;
 select set_config('request.jwt.claims', '{"sub":"c6300000-0000-7000-8000-0000000000e1","role":"authenticated"}', true);
@@ -83,14 +89,12 @@ select is((api.seller_earnings() -> 'totals' -> 'delivered' ->> 'net_paise')::bi
           (api.seller_earnings() -> 'totals' -> 'delivered' ->> 'sales_paise')::bigint - (api.seller_earnings() -> 'totals' -> 'delivered' ->> 'commission_paise')::bigint,
           'net = sales - commission estimate');
 select is((api.seller_earnings() -> 'totals' -> 'delivered' ->> 'commission_paise')::bigint,
-          (select sum((i.line_total_paise * i.commission_rate_bps::bigint) / 10000)::bigint from oms.order_item i
-            where i.order_id = (select (r ->> 'order_id')::uuid from res where tag = 'p2') and i.seller_id = '56300000-0000-7000-8000-000000000001'),
+          (select v from kv where k = 'commission_p2'),
           'the commission estimate is the 0035 placeholder: floor(line total x bps / 10000)');
 select is((select x ->> 'counted' from jsonb_array_elements(api.seller_earnings() -> 'items') x where x ->> 'status' = 'cancelled'), 'false', 'a cancelled shipment is listed but not counted');
 select ok(api.seller_earnings() -> 'balances' ? 'seller_receivable', 'the receivable account is in the balances');
 select is((api.seller_earnings() -> 'balances' -> 'seller_receivable' ->> 'pending_paise')::bigint,
-          (select coalesce(sum(b.pending_paise), 0) from ledger.account a join ledger.account_balance b on b.account_id = a.id
-            where a.code = 'seller_receivable' and a.owner_type = 'seller' and a.owner_id = '56300000-0000-7000-8000-000000000001'),
+          (select v from kv where k = 'receivable_pending'),
           'balances come straight from the ledger');
 select ok(api.seller_earnings()::text !~ '(customer|phone|address|Main Road)', 'no customer data in the payload');
 

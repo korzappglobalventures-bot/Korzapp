@@ -1,0 +1,42 @@
+{
+  "title": "Earnings",
+  "back": "More",
+  "retry": "Try again",
+  "noStore": "No store found",
+  "errorTitle": "Could not load your earnings",
+  "errorHint": "Check your connection and try again.",
+  "notAPayout": "This page only shows your numbers. Nothing here is a payout; weekly payouts are not started yet.",
+  "balances": {
+    "title": "Your account",
+    "owedToYou": "Korza owes you",
+    "youOwe": "You owe Korza",
+    "youOweHint": "Commission on cash you collected yourself. It is settled later against what Korza owes you.",
+    "pending": "Pending:",
+    "reserve": "Held in reserve",
+    "deposit": "Deposit held"
+  },
+  "totals": {
+    "title": "From your orders",
+    "inProgress": "In progress ({count} orders)",
+    "delivered": "Delivered ({count} orders)",
+    "sales": "Sales",
+    "commission": "Commission (estimate)",
+    "net": "You keep (estimate)",
+    "notCounted": "{count} cancelled or failed orders are not counted."
+  },
+  "ordersTitle": "Your orders",
+  "orderNo": "Order {no}",
+  "payment": {
+    "cod": "Cash on delivery",
+    "prepaid": "Paid online"
+  },
+  "notCountedRow": "not counted",
+  "empty": "No orders yet",
+  "loadMore": "Load more",
+  "loadingMore": "Loading…",
+  "estimateNote": "The commission shown is an estimate. GST on the commission and tax deducted at source are not included yet; they are being finalised with the client's CA.",
+  "more": {
+    "title": "Earnings",
+    "hint": "What you earn, what you owe, order by order"
+  }
+}
