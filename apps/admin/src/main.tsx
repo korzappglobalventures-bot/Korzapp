@@ -29,6 +29,7 @@ const messages = getMessages(locale, [
   "moderation",
   "adminDashboard",
   "adminFinance",
+  "adminDeliveryExceptions",
 ]);
 
 const rootElement = document.getElementById("root")!;

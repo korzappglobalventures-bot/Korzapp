@@ -27,7 +27,8 @@ const SOURCES = [
   "apps/seller/src/routes/_authed/orders.$shipmentId.tsx",
   "apps/seller/src/routes/_authed/index.tsx",
   "apps/admin/src/features/orders",
-  "apps/admin/src/routes/_authed/orders.tsx",
+  "apps/admin/src/routes/_authed/orders.index.tsx",
+  "apps/admin/src/routes/_authed/orders.$orderId.tsx",
   "apps/admin/src/features/dashboard",
 ].flatMap(listSources);
 

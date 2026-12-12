@@ -171,4 +171,11 @@ describe("admin dashboard", () => {
     renderApp("/");
     expect(await screen.findByText("Nothing is waiting.")).toBeTruthy();
   });
+
+  it("links to the delivery exceptions desk from an Operations card", async () => {
+    serve({});
+    renderApp("/");
+    const link = await screen.findByRole("link", { name: "Delivery exceptions" });
+    expect(link.getAttribute("href")).toBe("/delivery-exceptions");
+  });
 });

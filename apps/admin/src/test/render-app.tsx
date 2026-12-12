@@ -16,6 +16,7 @@ const messages = getMessages("en", [
   "moderation",
   "adminDashboard",
   "adminFinance",
+  "adminDeliveryExceptions",
 ]);
 
 /** Mounts the real route tree and providers at `path`, with an in-memory history. */

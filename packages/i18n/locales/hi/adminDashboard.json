@@ -29,6 +29,10 @@
     "errorTitle": "ऑर्डर लोड नहीं हो सके",
     "errorForbidden": "आपके पास ऑर्डर देखने की अनुमति नहीं है।"
   },
+  "operations": {
+    "title": "परिचालन",
+    "deliveryExceptions": "डिलीवरी अपवाद"
+  },
   "queue": {
     "title": "सबसे पुरानी प्रतीक्षा",
     "kycLink": "सभी केवाईसी",

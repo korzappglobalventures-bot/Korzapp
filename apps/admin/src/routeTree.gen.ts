@@ -15,6 +15,8 @@ import { Route as AuthedIndexRouteImport } from './routes/_authed/index'
 import { Route as AuthedFinanceRouteImport } from './routes/_authed/finance'
 import { Route as MfaEnrollRouteImport } from './routes/mfa.enroll'
 import { Route as MfaVerifyRouteImport } from './routes/mfa.verify'
+import { Route as AuthedDeliveryExceptionsIndexRouteImport } from './routes/_authed/delivery-exceptions.index'
+import { Route as AuthedDeliveryExceptionsExceptionIdRouteImport } from './routes/_authed/delivery-exceptions.$exceptionId'
 import { Route as AuthedKycIndexRouteImport } from './routes/_authed/kyc.index'
 import { Route as AuthedKycSellerIdRouteImport } from './routes/_authed/kyc.$sellerId'
 import { Route as AuthedModerationIndexRouteImport } from './routes/_authed/moderation.index'
@@ -51,6 +53,18 @@ const MfaVerifyRoute = MfaVerifyRouteImport.update({
   path: '/mfa/verify',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AuthedDeliveryExceptionsIndexRoute =
+  AuthedDeliveryExceptionsIndexRouteImport.update({
+    id: '/delivery-exceptions/',
+    path: '/delivery-exceptions/',
+    getParentRoute: () => AuthedRoute,
+  } as any)
+const AuthedDeliveryExceptionsExceptionIdRoute =
+  AuthedDeliveryExceptionsExceptionIdRouteImport.update({
+    id: '/delivery-exceptions/$exceptionId',
+    path: '/delivery-exceptions/$exceptionId',
+    getParentRoute: () => AuthedRoute,
+  } as any)
 const AuthedKycIndexRoute = AuthedKycIndexRouteImport.update({
   id: '/kyc/',
   path: '/kyc/',
@@ -89,9 +103,11 @@ export interface FileRoutesByFullPath {
   '/finance': typeof AuthedFinanceRoute
   '/mfa/enroll': typeof MfaEnrollRoute
   '/mfa/verify': typeof MfaVerifyRoute
+  '/delivery-exceptions/$exceptionId': typeof AuthedDeliveryExceptionsExceptionIdRoute
   '/kyc/$sellerId': typeof AuthedKycSellerIdRoute
   '/moderation/$productId': typeof AuthedModerationProductIdRoute
   '/orders/$orderId': typeof AuthedOrdersOrderIdRoute
+  '/delivery-exceptions/': typeof AuthedDeliveryExceptionsIndexRoute
   '/kyc/': typeof AuthedKycIndexRoute
   '/moderation/': typeof AuthedModerationIndexRoute
   '/orders/': typeof AuthedOrdersIndexRoute
@@ -102,9 +118,11 @@ export interface FileRoutesByTo {
   '/mfa/enroll': typeof MfaEnrollRoute
   '/mfa/verify': typeof MfaVerifyRoute
   '/': typeof AuthedIndexRoute
+  '/delivery-exceptions/$exceptionId': typeof AuthedDeliveryExceptionsExceptionIdRoute
   '/kyc/$sellerId': typeof AuthedKycSellerIdRoute
   '/moderation/$productId': typeof AuthedModerationProductIdRoute
   '/orders/$orderId': typeof AuthedOrdersOrderIdRoute
+  '/delivery-exceptions': typeof AuthedDeliveryExceptionsIndexRoute
   '/kyc': typeof AuthedKycIndexRoute
   '/moderation': typeof AuthedModerationIndexRoute
   '/orders': typeof AuthedOrdersIndexRoute
@@ -117,9 +135,11 @@ export interface FileRoutesById {
   '/mfa/enroll': typeof MfaEnrollRoute
   '/mfa/verify': typeof MfaVerifyRoute
   '/_authed/': typeof AuthedIndexRoute
+  '/_authed/delivery-exceptions/$exceptionId': typeof AuthedDeliveryExceptionsExceptionIdRoute
   '/_authed/kyc/$sellerId': typeof AuthedKycSellerIdRoute
   '/_authed/moderation/$productId': typeof AuthedModerationProductIdRoute
   '/_authed/orders/$orderId': typeof AuthedOrdersOrderIdRoute
+  '/_authed/delivery-exceptions/': typeof AuthedDeliveryExceptionsIndexRoute
   '/_authed/kyc/': typeof AuthedKycIndexRoute
   '/_authed/moderation/': typeof AuthedModerationIndexRoute
   '/_authed/orders/': typeof AuthedOrdersIndexRoute
@@ -132,9 +152,11 @@ export interface FileRouteTypes {
     | '/finance'
     | '/mfa/enroll'
     | '/mfa/verify'
+    | '/delivery-exceptions/$exceptionId'
     | '/kyc/$sellerId'
     | '/moderation/$productId'
     | '/orders/$orderId'
+    | '/delivery-exceptions/'
     | '/kyc/'
     | '/moderation/'
     | '/orders/'
@@ -145,9 +167,11 @@ export interface FileRouteTypes {
     | '/mfa/enroll'
     | '/mfa/verify'
     | '/'
+    | '/delivery-exceptions/$exceptionId'
     | '/kyc/$sellerId'
     | '/moderation/$productId'
     | '/orders/$orderId'
+    | '/delivery-exceptions'
     | '/kyc'
     | '/moderation'
     | '/orders'
@@ -159,9 +183,11 @@ export interface FileRouteTypes {
     | '/mfa/enroll'
     | '/mfa/verify'
     | '/_authed/'
+    | '/_authed/delivery-exceptions/$exceptionId'
     | '/_authed/kyc/$sellerId'
     | '/_authed/moderation/$productId'
     | '/_authed/orders/$orderId'
+    | '/_authed/delivery-exceptions/'
     | '/_authed/kyc/'
     | '/_authed/moderation/'
     | '/_authed/orders/'
@@ -218,6 +244,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof MfaVerifyRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_authed/delivery-exceptions/': {
+      id: '/_authed/delivery-exceptions/'
+      path: '/delivery-exceptions'
+      fullPath: '/delivery-exceptions/'
+      preLoaderRoute: typeof AuthedDeliveryExceptionsIndexRouteImport
+      parentRoute: typeof AuthedRoute
+    }
+    '/_authed/delivery-exceptions/$exceptionId': {
+      id: '/_authed/delivery-exceptions/$exceptionId'
+      path: '/delivery-exceptions/$exceptionId'
+      fullPath: '/delivery-exceptions/$exceptionId'
+      preLoaderRoute: typeof AuthedDeliveryExceptionsExceptionIdRouteImport
+      parentRoute: typeof AuthedRoute
+    }
     '/_authed/kyc/': {
       id: '/_authed/kyc/'
       path: '/kyc'
@@ -266,9 +306,11 @@ declare module '@tanstack/react-router' {
 interface AuthedRouteChildren {
   AuthedFinanceRoute: typeof AuthedFinanceRoute
   AuthedIndexRoute: typeof AuthedIndexRoute
+  AuthedDeliveryExceptionsExceptionIdRoute: typeof AuthedDeliveryExceptionsExceptionIdRoute
   AuthedKycSellerIdRoute: typeof AuthedKycSellerIdRoute
   AuthedModerationProductIdRoute: typeof AuthedModerationProductIdRoute
   AuthedOrdersOrderIdRoute: typeof AuthedOrdersOrderIdRoute
+  AuthedDeliveryExceptionsIndexRoute: typeof AuthedDeliveryExceptionsIndexRoute
   AuthedKycIndexRoute: typeof AuthedKycIndexRoute
   AuthedModerationIndexRoute: typeof AuthedModerationIndexRoute
   AuthedOrdersIndexRoute: typeof AuthedOrdersIndexRoute
@@ -277,9 +319,12 @@ interface AuthedRouteChildren {
 const AuthedRouteChildren: AuthedRouteChildren = {
   AuthedFinanceRoute: AuthedFinanceRoute,
   AuthedIndexRoute: AuthedIndexRoute,
+  AuthedDeliveryExceptionsExceptionIdRoute:
+    AuthedDeliveryExceptionsExceptionIdRoute,
   AuthedKycSellerIdRoute: AuthedKycSellerIdRoute,
   AuthedModerationProductIdRoute: AuthedModerationProductIdRoute,
   AuthedOrdersOrderIdRoute: AuthedOrdersOrderIdRoute,
+  AuthedDeliveryExceptionsIndexRoute: AuthedDeliveryExceptionsIndexRoute,
   AuthedKycIndexRoute: AuthedKycIndexRoute,
   AuthedModerationIndexRoute: AuthedModerationIndexRoute,
   AuthedOrdersIndexRoute: AuthedOrdersIndexRoute,

@@ -29,6 +29,10 @@
     "errorTitle": "Could not load orders",
     "errorForbidden": "You do not have permission to view orders."
   },
+  "operations": {
+    "title": "Operations",
+    "deliveryExceptions": "Delivery exceptions"
+  },
   "queue": {
     "title": "Oldest waiting",
     "kycLink": "All KYC",
