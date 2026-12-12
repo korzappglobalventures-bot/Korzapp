@@ -21,7 +21,8 @@ select is((select count(*)::int from storage.buckets where id = 'payout-proof' a
 create temp table res (tag text primary key, r jsonb);
 create temp table sh  (tag text primary key, id uuid);
 create temp table ex  (tag text primary key, v bigint);
-grant all on res, sh, ex to anon, authenticated, r_worker;
+create temp table ono (tag text primary key, no text);
+grant all on res, sh, ex, ono to anon, authenticated, r_worker;
 
 insert into parties.seller (id, owner_user_id, display_name, legal_name, slug, tax_segment, gstin, home_state_code, status, cod_status, approved_at, approved_by) values
   ('56730000-0000-7000-8000-000000000001', '0a730000-0000-7000-8000-000000000001', 'Fin One', 'Fin One Pvt Ltd', 'fin-s1', 'A', '08AAAAA7301A1Z5', '08', 'approved', 'enabled', now(), '0a730000-0000-7000-8000-0000000000a9'),
@@ -86,6 +87,7 @@ reset role;
 -- expected commission and sales per shipment, from the order snapshot
 insert into ex select 'comm_' || sh.tag, (select sum((i.line_total_paise * i.commission_rate_bps::bigint) / 10000)::bigint from oms.shipment_item si join oms.order_item i on i.id = si.order_item_id where si.shipment_id = sh.id) from sh;
 insert into ex select 'sales_' || sh.tag, (select sum(i.line_total_paise)::bigint from oms.shipment_item si join oms.order_item i on i.id = si.order_item_id where si.shipment_id = sh.id) from sh;
+insert into ono select r.tag, o.order_no::text from res r join oms."order" o on o.id = (r.r ->> 'order_id')::uuid;
 select ok((select v from ex where tag = 'comm_s1') >= 400, 'the commission is at least 400, so the amounts used below fit inside it');
 select is((select count(*)::int from ledger.seller_receivable where shipment_id in (select id from sh)), 0, 'no receivable before delivery');
 -- shipments 3 and 4 are treated as prepaid for the sale posting (the mock provider is not the subject here)
@@ -121,7 +123,7 @@ select throws_ok($$select api.seller_finance_summary('56730000-0000-7000-8000-00
 select ok((select count(*) from jsonb_array_elements(api.seller_statement(50) -> 'items') i where i ->> 'order_no' is not null) >= 2, 'the statement carries order numbers');
 select is(jsonb_array_length(api.seller_statement(2) -> 'items'), 2, 'a statement page of 2');
 select ok(api.seller_statement(2) ->> 'next' is not null, 'with a next cursor');
-select is((select count(*)::int from jsonb_array_elements(api.seller_statement(50) -> 'items') i where i ->> 'order_no' = (select o.order_no::text from oms."order" o where o.id = (select (r ->> 'order_id')::uuid from res where tag = 'p4'))), 0, 'seller 1''s statement never shows seller 2''s order');
+select is((select count(*)::int from jsonb_array_elements(api.seller_statement(50) -> 'items') i where i ->> 'order_no' = (select no from ono where tag = 'p4')), 0, 'seller 1''s statement never shows seller 2''s order');
 select set_config('request.jwt.claims', '{"sub":"0a730000-0000-7000-8000-000000000002","role":"authenticated"}', true);
 select is((api.seller_finance_summary() ->> 'receivable_paise')::bigint, 0, 'seller 2 owes nothing');
 select is(api.seller_finance_summary() -> 'bank_pending' ->> 'status', 'pending', 'seller 2''s unverified account is shown as pending');
