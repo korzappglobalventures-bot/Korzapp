@@ -23,6 +23,7 @@ import enFinance from "../locales/en/finance.json";
 import enNotifications from "../locales/en/notifications.json";
 import enLegal from "../locales/en/legal.json";
 import enWishlist from "../locales/en/wishlist.json";
+import enSupport from "../locales/en/support.json";
 import enAuth from "../locales/en/auth.json";
 import enCommon from "../locales/en/common.json";
 import hiAccount from "../locales/hi/account.json";
@@ -47,6 +48,7 @@ import hiFinance from "../locales/hi/finance.json";
 import hiNotifications from "../locales/hi/notifications.json";
 import hiLegal from "../locales/hi/legal.json";
 import hiWishlist from "../locales/hi/wishlist.json";
+import hiSupport from "../locales/hi/support.json";
 import hiAuth from "../locales/hi/auth.json";
 import hiCommon from "../locales/hi/common.json";
 
@@ -84,6 +86,7 @@ export const catalogues = {
     adminFinance: enAdminFinance,
     legal: enLegal,
     wishlist: enWishlist,
+    support: enSupport,
   },
   hi: {
     common: hiCommon,
@@ -110,6 +113,7 @@ export const catalogues = {
     adminFinance: hiAdminFinance,
     legal: hiLegal,
     wishlist: hiWishlist,
+    support: hiSupport,
   },
 } as const;
 

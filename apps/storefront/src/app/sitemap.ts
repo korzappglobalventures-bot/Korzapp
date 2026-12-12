@@ -21,6 +21,7 @@ const STATIC_PATHS = [
   "/shipping",
   "/terms",
   "/grievance",
+  "/help",
 ] as const;
 
 // Hard stop so a runaway total can never loop forever: 400 pages x 24 = 9,600 products, x 2 languages

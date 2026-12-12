@@ -18,6 +18,7 @@ import { OrderTimelineView } from "../../../../../features/orders/order-timeline
 import { DeliveryCodesView } from "../../../../../features/orders/delivery-codes";
 import { getDeliveryCodes, getOrderTimeline } from "../../../../../features/orders/tracking-api";
 import { ordersT, statusLabel } from "../../../../../features/orders/orders-t";
+import { supportT } from "../../../../../features/support/support-t";
 import { PayNow } from "../../../../../features/orders/pay-now";
 import { RefundAutoRefresh } from "../../../../../features/orders/refund-auto-refresh";
 import { IntlProvider } from "../../../../../i18n/intl-provider";
@@ -177,6 +178,18 @@ async function OrderBody({ params, searchParams }: { params: Params; searchParam
       </p>
 
       <BuyAgainForm locale={locale} orderId={order.orderId} orderNo={order.orderNo} t={t} />
+
+      <p className="text-sm" data-testid="order-help">
+        {supportT(locale)("orderLink.text")}{" "}
+        <Link
+          href={`${localePath(locale, "/help/new")}?order=${order.orderId}${
+            timeline.shipments.length === 1 ? `&shipment=${timeline.shipments[0]?.shipmentId}` : ""
+          }`}
+          className="inline-flex min-h-11 items-center underline underline-offset-4"
+        >
+          {supportT(locale)("orderLink.action")}
+        </Link>
+      </p>
 
       {awaitingPayment && mockPaymentsEnabled() ? (
         <div className="flex flex-col gap-2">

@@ -1,0 +1,88 @@
+{
+  "help": {
+    "title": "Help and support",
+    "intro": "Pick what you need help with, or raise a ticket and we will write back here.",
+    "seoTitle": "Help and support",
+    "seoDescription": "Get help with an order, delivery, payment or your account on Korza, or raise a support ticket.",
+    "categoriesTitle": "What do you need help with?",
+    "contactTitle": "Other ways to reach us",
+    "contactBody": "For a formal complaint, use the grievance form. The contact page lists the other channels.",
+    "contactLink": "Contact us",
+    "grievanceLink": "Raise a formal grievance",
+    "raiseTicket": "Raise a ticket",
+    "ticketsTitle": "Your tickets",
+    "ticketsEmpty": "You have not raised any tickets yet.",
+    "ticketsSignIn": "Sign in to raise a ticket or see your earlier ones.",
+    "signIn": "Sign in",
+    "olderTickets": "Show older tickets",
+    "ticketRowLabel": "Open ticket {ticketNo}: {subject}",
+    "aboutOrder": "About order {orderNo}",
+    "raisedOn": "Raised {date}"
+  },
+  "categories": {
+    "order": {
+      "name": "An order",
+      "hint": "Wrong, missing or damaged items, or changing an order."
+    },
+    "delivery": { "name": "Delivery", "hint": "Late or missed delivery, or delivery details." },
+    "payment_refund": {
+      "name": "Payment or refund",
+      "hint": "A charge, a failed payment or a refund."
+    },
+    "product": { "name": "A product", "hint": "A question about, or a problem with, a listing." },
+    "account": { "name": "My account", "hint": "Sign-in, profile, addresses or privacy." },
+    "other": { "name": "Something else", "hint": "Anything not listed here." }
+  },
+  "status": {
+    "open": "Open",
+    "pending_customer": "Waiting for your reply",
+    "pending_seller": "With the seller",
+    "pending_internal": "Being looked into",
+    "resolved": "Resolved",
+    "closed": "Closed"
+  },
+  "form": {
+    "title": "Raise a ticket",
+    "intro": "Tell us what happened. We will reply on this site; you do not need to repeat yourself.",
+    "category": "What is it about?",
+    "categoryPlaceholder": "Choose one",
+    "subject": "Subject",
+    "subjectHint": "A short line, up to 200 characters.",
+    "body": "Details",
+    "bodyHint": "What happened, and what would you like us to do?",
+    "aboutOrder": "This ticket is about order {orderNo}.",
+    "aboutOrderGeneric": "This ticket is about one of your orders.",
+    "submit": "Send ticket",
+    "submitting": "Sending your ticket",
+    "back": "Back to help"
+  },
+  "thread": {
+    "created": "Your ticket {ticketNo} has been raised. We will reply here.",
+    "ticketNo": "Ticket {ticketNo}",
+    "you": "You",
+    "korza": "Korza support",
+    "seller": "Seller",
+    "messagesTitle": "Conversation",
+    "nextMessages": "Show the next messages",
+    "replyLabel": "Your reply",
+    "send": "Send reply",
+    "sending": "Sending your reply",
+    "sent": "Your reply was sent.",
+    "closedNote": "This ticket is {status}, so it cannot take new replies. If you still need help, raise a new ticket.",
+    "newTicket": "Raise a new ticket",
+    "back": "All your tickets"
+  },
+  "orderLink": {
+    "text": "Problem with this order?",
+    "action": "Raise a ticket"
+  },
+  "errors": {
+    "invalid_input": "Please check the details. Choose a category and fill in the subject and the details.",
+    "not_found": "We could not find that order or ticket on your account.",
+    "ticket_closed": "This ticket is closed, so it cannot take new replies. Raise a new ticket instead.",
+    "profile_required": "Please finish setting up your account first, then try again.",
+    "idempotency_conflict": "That ticket was already sent with different details. Reload the page and try again.",
+    "network": "We could not reach the server. Check your connection and try again.",
+    "generic": "Something went wrong and your message was not sent. Please try again."
+  }
+}
