@@ -166,4 +166,152 @@ describe("product photos", () => {
     expect(await screen.findByText("You have added the maximum of 8 photos.")).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Add photo" })).toBeNull();
   });
+
+  describe("management", () => {
+    const two = () => product({ images: [image(0), image(1)], missing: ["sku"] });
+
+    it("moves a photo and sends every id in the new order", async () => {
+      serve({
+        seller_get_product: () => two(),
+        seller_reorder_product_images: () =>
+          product({ images: [image(1), image(0)], missing: ["sku"] }),
+      });
+      const user = userEvent.setup();
+      renderApp(`/products/${PID}`);
+      await user.click(await screen.findByRole("button", { name: "Move later 1" }));
+      await waitFor(() => expect(calls("seller_reorder_product_images")).toHaveLength(1));
+      expect(calls("seller_reorder_product_images")[0]![1]).toMatchObject({
+        p_product_id: PID,
+        p_media_ids: ["m-1", "m-0"],
+      });
+    });
+
+    it("makes a later photo the main one", async () => {
+      serve({
+        seller_get_product: () => two(),
+        seller_reorder_product_images: () =>
+          product({ images: [image(1), image(0)], missing: ["sku"] }),
+      });
+      const user = userEvent.setup();
+      renderApp(`/products/${PID}`);
+      await user.click(await screen.findByRole("button", { name: "Make main 2" }));
+      await waitFor(() => expect(calls("seller_reorder_product_images")).toHaveLength(1));
+      expect(calls("seller_reorder_product_images")[0]![1]).toMatchObject({
+        p_media_ids: ["m-1", "m-0"],
+      });
+      expect(screen.queryByRole("button", { name: "Make main 1" })).toBeNull();
+    });
+
+    it("deletes the file after the photo is removed", async () => {
+      const remove = vi.fn(async (_paths: string[]) => ({ data: [], error: null }));
+      supabaseMock.storage.from.mockReturnValue({ remove } as never);
+      serve({
+        seller_get_product: () => two(),
+        seller_remove_product_image: () => product({ images: [image(0)], missing: ["sku"] }),
+      });
+      const user = userEvent.setup();
+      renderApp(`/products/${PID}`);
+      await user.click(await screen.findByRole("button", { name: "Remove 2" }));
+      await waitFor(() => expect(remove).toHaveBeenCalledTimes(1));
+      expect(remove.mock.calls[0]![0]).toEqual([`sellers/${SELLER}/products/img-1.webp`]);
+    });
+
+    it("keeps the file when the server refuses the removal", async () => {
+      const remove = vi.fn();
+      supabaseMock.storage.from.mockReturnValue({ remove } as never);
+      serve({
+        seller_get_product: () => two(),
+        seller_remove_product_image: () => new Error("not_editable"),
+      });
+      const user = userEvent.setup();
+      renderApp(`/products/${PID}`);
+      await user.click(await screen.findByRole("button", { name: "Remove 2" }));
+      expect(await screen.findByText("Photos cannot be changed in this status.")).toBeTruthy();
+      expect(remove).not.toHaveBeenCalled();
+    });
+
+    it("deletes an uploaded file that the server did not record", async () => {
+      const upload = vi.fn(async (path: string) => ({ data: { path }, error: null }));
+      const remove = vi.fn(async (_paths: string[]) => ({ data: [], error: null }));
+      supabaseMock.storage.from.mockReturnValue({ upload, remove } as never);
+      serve({
+        seller_get_product: () => product(),
+        seller_add_product_image: () => new Error("too_many_images"),
+      });
+      const user = userEvent.setup();
+      renderApp(`/products/${PID}`);
+      await user.upload(
+        await screen.findByLabelText("Photo"),
+        new File(["x"], "pot.jpg", { type: "image/jpeg" }),
+      );
+      await user.click(screen.getByRole("button", { name: "Add photo" }));
+      await waitFor(() => expect(remove).toHaveBeenCalledTimes(1));
+      expect(remove.mock.calls[0]![0]).toEqual([upload.mock.calls[0]![0]]);
+    });
+
+    it("adds several photos one after the other and shows each state", async () => {
+      const upload = vi.fn(async (path: string) => ({ data: { path }, error: null }));
+      supabaseMock.storage.from.mockReturnValue({ upload } as never);
+      serve({
+        seller_get_product: () => product(),
+        seller_add_product_image: () => product({ images: [image(0)], missing: ["sku"] }),
+      });
+      const user = userEvent.setup();
+      renderApp(`/products/${PID}`);
+      await user.upload(await screen.findByLabelText("Photo"), [
+        new File(["x"], "a.jpg", { type: "image/jpeg" }),
+        new File(["y"], "b.jpg", { type: "image/jpeg" }),
+      ]);
+      await user.click(screen.getByRole("button", { name: "Add photo" }));
+      await waitFor(() => expect(calls("seller_add_product_image")).toHaveLength(2));
+      expect(await screen.findByText("a.jpg: added")).toBeTruthy();
+      expect(screen.getByText("b.jpg: added")).toBeTruthy();
+    });
+
+    it("replaces a photo in place: add the new one, remove the old one, restore the position", async () => {
+      const upload = vi.fn(async (path: string) => ({ data: { path }, error: null }));
+      const remove = vi.fn(async (_paths: string[]) => ({ data: [], error: null }));
+      supabaseMock.storage.from.mockReturnValue({ upload, remove } as never);
+      const fresh = {
+        id: "m-new",
+        path: `product-media/sellers/${SELLER}/products/new.webp`,
+        alt: null,
+        position: 2,
+      };
+      serve({
+        seller_get_product: () => two(),
+        seller_add_product_image: () => product({ images: [image(0), image(1), fresh] }),
+        seller_remove_product_image: () => product({ images: [image(1), fresh] }),
+        seller_reorder_product_images: () => product({ images: [fresh, image(1)] }),
+      });
+      const user = userEvent.setup();
+      renderApp(`/products/${PID}`);
+      await user.upload(
+        await screen.findByLabelText("Replace photo 1"),
+        new File(["x"], "new.jpg", { type: "image/jpeg" }),
+      );
+      await waitFor(() => expect(calls("seller_reorder_product_images")).toHaveLength(1));
+      expect(calls("seller_remove_product_image")[0]![1]).toMatchObject({ p_media_id: "m-0" });
+      expect(calls("seller_reorder_product_images")[0]![1]).toMatchObject({
+        p_media_ids: ["m-new", "m-1"],
+      });
+      expect(remove.mock.calls[0]![0]).toEqual([`sellers/${SELLER}/products/img-0.webp`]);
+    });
+
+    it("offers no ordering, replacing or removing while the product is in review", async () => {
+      serve({
+        seller_get_product: () =>
+          product({
+            status: "in_review",
+            can_edit: false,
+            images: [image(0), image(1)],
+            missing: [],
+          }),
+      });
+      renderApp(`/products/${PID}`);
+      await screen.findByText("Main photo");
+      expect(screen.queryByRole("button", { name: "Move later 1" })).toBeNull();
+      expect(screen.queryByLabelText("Replace photo 1")).toBeNull();
+    });
+  });
 });

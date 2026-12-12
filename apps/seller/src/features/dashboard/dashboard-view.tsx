@@ -13,6 +13,7 @@ import { useEarnings } from "../earnings/hooks";
 import type { Earnings } from "../earnings/schema";
 import { useSellerOrders } from "../orders/hooks";
 import { useSellerProductsSummary } from "../products/hooks";
+import { TrendCard } from "./trend/trend-card";
 
 type IconComponent = BottomNavItem["icon"];
 
@@ -180,6 +181,7 @@ export function DashboardView() {
       <ActionNeededCard />
       <CatalogCard />
       <EarningsCard />
+      <TrendCard />
     </div>
   );
 }

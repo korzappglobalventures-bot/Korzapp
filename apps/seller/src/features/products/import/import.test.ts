@@ -1,0 +1,295 @@
+import { describe, expect, it, vi } from "vitest";
+import { csvField, parseCsv } from "./csv";
+import {
+  applyAttributes,
+  buildTemplate,
+  groupProducts,
+  isValid,
+  parseImport,
+  type CategoryRef,
+} from "./model";
+
+const cats: CategoryRef[] = [
+  { id: "c-pot", name: "Pottery" },
+  { id: "c-cloth", name: "Clothing", slug: "clothing" },
+  { id: "c-dup1", name: "Lamps" },
+  { id: "c-dup2", name: "lamps" },
+];
+const HEAD =
+  "product_ref,title,category,description,hsn_code,origin_country,made_by_me,sku_code,stock_type,lead_time_days,mrp,selling_price,stock_qty";
+
+describe("csv", () => {
+  it("reads quotes, commas and line breaks inside quotes, CRLF and a BOM", () => {
+    const rows = parseCsv('﻿a,b\r\n"x, y","say ""hi""\nthere"\r\n\r\nlast,');
+    expect(rows).toEqual([
+      ["a", "b"],
+      ["x, y", 'say "hi"\nthere'],
+      ["last", ""],
+    ]);
+  });
+  it("quotes a field only when it needs to be", () => {
+    expect(csvField("plain")).toBe("plain");
+    expect(csvField('a,"b"')).toBe('"a,""b"""');
+  });
+});
+
+describe("template", () => {
+  it("is a sheet the importer accepts without a single problem", () => {
+    const p = parseImport(buildTemplate(cats), cats);
+    expect(p.fileError).toBeNull();
+    expect(p.rows).toHaveLength(3);
+    expect(p.rows.every(isValid)).toBe(true);
+    expect(groupProducts(p.rows).map((g) => [g.ref, g.rows.length])).toEqual([
+      ["P1", 2],
+      ["P2", 1],
+    ]);
+  });
+  it("uses the seller's first category, not a hardcoded name", () => {
+    const p = parseImport(buildTemplate(cats), cats);
+    expect(p.rows.every((r) => r.categoryId === cats[0]!.id)).toBe(true);
+  });
+  it("adds attribute columns", () => {
+    expect(buildTemplate(cats, ["fabric"]).split("\r\n")[0]).toMatch(/attribute:fabric$/);
+  });
+});
+
+describe("parseImport", () => {
+  it("refuses a file without the required columns", () => {
+    const p = parseImport("title,category\r\nx,y", cats);
+    expect(p.fileError).toEqual({
+      code: "missingColumns",
+      param: expect.stringContaining("sku_code"),
+    });
+    expect(p.rows).toHaveLength(0);
+  });
+  it("refuses an empty file and one with too many rows", () => {
+    expect(parseImport("", cats).fileError?.code).toBe("empty");
+    const many = [
+      HEAD,
+      ...Array.from(
+        { length: 501 },
+        (_, i) => `P${i},Name ${i},Pottery,,6912,IN,yes,S${i},ready,,10,9,1`,
+      ),
+    ].join("\n");
+    expect(parseImport(many, cats).fileError?.code).toBe("tooManyRows");
+  });
+  it("reports each problem of a row in its own words", () => {
+    const sheet = [HEAD, ",ab,Nowhere,,12,India,maybe,bad/code,fast,,abc,0,-1"].join("\n");
+    const codes = parseImport(sheet, cats).rows[0]!.errors.map((e) => e.code);
+    expect(codes).toEqual(
+      expect.arrayContaining([
+        "title",
+        "categoryUnknown",
+        "hsn",
+        "origin",
+        "maker",
+        "ref",
+        "sku",
+        "stockType",
+        "mrp",
+        "selling",
+        "stockQty",
+      ]),
+    );
+  });
+  it("matches a category by name, slug or id, case-insensitively, and refuses an ambiguous name", () => {
+    const sheet = [
+      HEAD,
+      "A,Good name,POTTERY,,6912,IN,yes,S1,ready,,10,9,1",
+      "B,Good name,clothing,,6912,IN,yes,S2,ready,,10,9,1",
+      "C,Good name,Lamps,,6912,IN,yes,S3,ready,,10,9,1",
+    ].join("\n");
+    const rows = parseImport(sheet, cats).rows;
+    expect(rows[0]!.categoryId).toBe("c-pot");
+    expect(rows[1]!.categoryId).toBe("c-cloth");
+    expect(rows[2]!.errors.map((e) => e.code)).toContain("categoryAmbiguous");
+  });
+  it("catches a duplicate variant code in the file and points at the first row", () => {
+    const sheet = [
+      HEAD,
+      "A,Good name,Pottery,,6912,IN,yes,SKU-1,ready,,10,9,1",
+      "B,Other name,Pottery,,6912,IN,yes,sku-1,ready,,10,9,1",
+    ].join("\n");
+    const rows = parseImport(sheet, cats).rows;
+    expect(rows[0]!.errors).toEqual([]);
+    expect(rows[1]!.errors).toEqual([{ code: "skuDuplicate", param: "2" }]);
+  });
+  it("needs a lead time of 1 to 21 days for made-to-order and a price not above the MRP", () => {
+    const sheet = [
+      HEAD,
+      "A,Good name,Pottery,,6912,IN,yes,S1,made_to_order,22,10,9,0",
+      "B,Good name2,Pottery,,6912,IN,yes,S2,ready,,10,11,1",
+    ].join("\n");
+    const rows = parseImport(sheet, cats).rows;
+    expect(rows[0]!.errors.map((e) => e.code)).toEqual(["leadTime"]);
+    expect(rows[1]!.errors.map((e) => e.code)).toEqual(["sellingAboveMrp"]);
+  });
+  it("reads rupees into paise and keeps product fields that disagree inside one product_ref as an error", () => {
+    const sheet = [
+      HEAD,
+      "A,Good name,Pottery,,6912,IN,yes,S1,ready,,1000.50,799,5",
+      "A,Another name,Pottery,,6912,IN,yes,S2,ready,,10,9,1",
+    ].join("\n");
+    const rows = parseImport(sheet, cats).rows;
+    expect(rows[0]!.mrpPaise).toBe(100050);
+    expect(rows[1]!.errors.map((e) => e.code)).toEqual(["productMismatch"]);
+  });
+});
+
+describe("applyAttributes", () => {
+  const defs = new Map([
+    [
+      "c-pot",
+      [
+        {
+          code: "fabric",
+          label: "Fabric",
+          type: "enum" as const,
+          enum_values: ["cotton", "silk"],
+          required: true,
+        },
+        {
+          code: "length_cm",
+          label: "Length",
+          type: "number" as const,
+          enum_values: null,
+          required: false,
+        },
+        {
+          code: "handmade",
+          label: "Handmade",
+          type: "bool" as const,
+          enum_values: null,
+          required: false,
+        },
+      ],
+    ],
+  ]);
+  const sheet = (cells: string) =>
+    `${HEAD},attribute:fabric,attribute:length_cm,attribute:handmade,attribute:colour\nA,Good name,Pottery,,6912,IN,yes,S1,ready,,10,9,1,${cells}`;
+  it("types the values the way the product form does", () => {
+    const p = parseImport(sheet("Silk,12.5,yes,"), cats);
+    applyAttributes(p.rows, defs);
+    expect(p.rows[0]!.errors).toEqual([]);
+    expect(p.rows[0]!.attributes).toEqual({ fabric: "silk", length_cm: 12.5, handmade: true });
+  });
+  it("reports a missing required value, a wrong type and a code the category does not have", () => {
+    const p = parseImport(sheet(",abc,maybe,red"), cats);
+    applyAttributes(p.rows, defs);
+    expect(p.rows[0]!.errors.map((e) => `${e.code}:${e.param}`)).toEqual([
+      "attributeRequired:fabric",
+      "attributeInvalid:length_cm",
+      "attributeInvalid:handmade",
+      "attributeUnknown:colour",
+    ]);
+  });
+});
+
+describe("runImport", () => {
+  it("creates one product per ref, one variant per row, sets price and stock, and carries on after a failing row", async () => {
+    const calls: string[] = [];
+    vi.resetModules();
+    vi.doMock("../api", () => {
+      let n = 0;
+      const prod = (skus: { sku_id: string; seller_sku: string }[]) => ({
+        product_id: "prod-1",
+        skus,
+      });
+      const skus: { sku_id: string; seller_sku: string }[] = [];
+      return {
+        createProduct: vi.fn(
+          async (a: { fields: { title: string } }) => (
+            calls.push("create:" + a.fields.title),
+            prod(skus)
+          ),
+        ),
+        saveSku: vi.fn(async (a: { sku: { seller_sku: string } }) => {
+          calls.push("sku:" + a.sku.seller_sku);
+          if (a.sku.seller_sku === "BAD") throw new Error("duplicate_sku");
+          skus.push({ sku_id: "k" + ++n, seller_sku: a.sku.seller_sku });
+          return prod(skus);
+        }),
+        setPrice: vi.fn(
+          async (a: { skuId: string; sellingPaise: number }) => (
+            calls.push(`price:${a.skuId}:${a.sellingPaise}`),
+            prod(skus)
+          ),
+        ),
+        setStock: vi.fn(
+          async (a: { skuId: string; onHand: number }) => (
+            calls.push(`stock:${a.skuId}:${a.onHand}`),
+            prod(skus)
+          ),
+        ),
+      };
+    });
+    const { runImport } = await import("./run");
+    const sheet = [
+      HEAD,
+      "P1,Blue pot,Pottery,,6912,IN,yes,OK-1,ready,,10,9,3",
+      "P1,Blue pot,Pottery,,6912,IN,yes,BAD,ready,,10,9,3",
+      "P1,Blue pot,Pottery,,6912,IN,yes,OK-2,ready,,20,18,4",
+      "P2,Bad,Nowhere,,6912,IN,yes,X-1,ready,,10,9,1",
+    ].join("\n");
+    const rows = parseImport(sheet, cats).rows;
+    const progress: number[] = [];
+    const out = await runImport({
+      rows,
+      sellerId: "s1",
+      importId: "imp",
+      onProgress: (d) => progress.push(d),
+    });
+    expect(calls.filter((c) => c.startsWith("create:"))).toEqual(["create:Blue pot"]);
+    expect(out).toMatchObject({
+      products: 1,
+      imported: 2,
+      failed: 1,
+      skipped: 1,
+      cancelled: false,
+    });
+    expect(out.outcomes.find((o) => o.line === 3)).toMatchObject({
+      status: "failed",
+      error: "duplicateSku",
+    });
+    expect(out.outcomes.find((o) => o.line === 5)).toMatchObject({
+      status: "skipped",
+      reason: "invalid",
+    });
+    expect(calls).toContain("price:k1:900");
+    expect(calls).toContain("stock:k2:4");
+    expect(progress).toEqual([1, 2, 3, 4]);
+  });
+  it("stops between rows when cancelled", async () => {
+    vi.resetModules();
+    vi.doMock("../api", () => ({
+      createProduct: vi.fn(async () => ({ product_id: "p", skus: [] })),
+      saveSku: vi.fn(async (a: { sku: { seller_sku: string } }) => ({
+        product_id: "p",
+        skus: [{ sku_id: "k", seller_sku: a.sku.seller_sku }],
+      })),
+      setPrice: vi.fn(async () => ({ product_id: "p", skus: [] })),
+      setStock: vi.fn(async () => ({ product_id: "p", skus: [] })),
+    }));
+    const { runImport } = await import("./run");
+    const ctl = new AbortController();
+    const rows = parseImport(
+      [
+        HEAD,
+        "P1,Blue pot,Pottery,,6912,IN,yes,A1,ready,,10,9,3",
+        "P1,Blue pot,Pottery,,6912,IN,yes,A2,ready,,10,9,3",
+      ].join("\n"),
+      cats,
+    ).rows;
+    const out = await runImport({
+      rows,
+      sellerId: "s1",
+      importId: "imp",
+      signal: ctl.signal,
+      onProgress: (d) => {
+        if (d === 1) ctl.abort();
+      },
+    });
+    expect(out.cancelled).toBe(true);
+    expect(out.imported).toBe(1);
+  });
+});

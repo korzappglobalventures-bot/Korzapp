@@ -23,6 +23,7 @@ import { Route as AuthedOrdersIndexRouteImport } from './routes/_authed/orders.i
 import { Route as AuthedOrdersShipmentIdRouteImport } from './routes/_authed/orders.$shipmentId'
 import { Route as AuthedProductsIndexRouteImport } from './routes/_authed/products.index'
 import { Route as AuthedProductsProductIdRouteImport } from './routes/_authed/products.$productId'
+import { Route as AuthedProductsImportRouteImport } from './routes/_authed/products.import'
 import { Route as AuthedProductsNewRouteImport } from './routes/_authed/products.new'
 import { Route as AuthedSettingsDeliveryRouteImport } from './routes/_authed/settings.delivery'
 import { Route as AuthedSettingsStoreRouteImport } from './routes/_authed/settings.store'
@@ -97,6 +98,11 @@ const AuthedProductsProductIdRoute = AuthedProductsProductIdRouteImport.update({
   path: '/products/$productId',
   getParentRoute: () => AuthedRoute,
 } as any)
+const AuthedProductsImportRoute = AuthedProductsImportRouteImport.update({
+  id: '/products/import',
+  path: '/products/import',
+  getParentRoute: () => AuthedRoute,
+} as any)
 const AuthedProductsNewRoute = AuthedProductsNewRouteImport.update({
   id: '/products/new',
   path: '/products/new',
@@ -124,6 +130,7 @@ export interface FileRoutesByFullPath {
   '/onboarding/status': typeof AuthedOnboardingStatusRoute
   '/orders/$shipmentId': typeof AuthedOrdersShipmentIdRoute
   '/products/$productId': typeof AuthedProductsProductIdRoute
+  '/products/import': typeof AuthedProductsImportRoute
   '/products/new': typeof AuthedProductsNewRoute
   '/settings/delivery': typeof AuthedSettingsDeliveryRoute
   '/settings/store': typeof AuthedSettingsStoreRoute
@@ -142,6 +149,7 @@ export interface FileRoutesByTo {
   '/onboarding/status': typeof AuthedOnboardingStatusRoute
   '/orders/$shipmentId': typeof AuthedOrdersShipmentIdRoute
   '/products/$productId': typeof AuthedProductsProductIdRoute
+  '/products/import': typeof AuthedProductsImportRoute
   '/products/new': typeof AuthedProductsNewRoute
   '/settings/delivery': typeof AuthedSettingsDeliveryRoute
   '/settings/store': typeof AuthedSettingsStoreRoute
@@ -162,6 +170,7 @@ export interface FileRoutesById {
   '/_authed/onboarding/status': typeof AuthedOnboardingStatusRoute
   '/_authed/orders/$shipmentId': typeof AuthedOrdersShipmentIdRoute
   '/_authed/products/$productId': typeof AuthedProductsProductIdRoute
+  '/_authed/products/import': typeof AuthedProductsImportRoute
   '/_authed/products/new': typeof AuthedProductsNewRoute
   '/_authed/settings/delivery': typeof AuthedSettingsDeliveryRoute
   '/_authed/settings/store': typeof AuthedSettingsStoreRoute
@@ -182,6 +191,7 @@ export interface FileRouteTypes {
     | '/onboarding/status'
     | '/orders/$shipmentId'
     | '/products/$productId'
+    | '/products/import'
     | '/products/new'
     | '/settings/delivery'
     | '/settings/store'
@@ -200,6 +210,7 @@ export interface FileRouteTypes {
     | '/onboarding/status'
     | '/orders/$shipmentId'
     | '/products/$productId'
+    | '/products/import'
     | '/products/new'
     | '/settings/delivery'
     | '/settings/store'
@@ -219,6 +230,7 @@ export interface FileRouteTypes {
     | '/_authed/onboarding/status'
     | '/_authed/orders/$shipmentId'
     | '/_authed/products/$productId'
+    | '/_authed/products/import'
     | '/_authed/products/new'
     | '/_authed/settings/delivery'
     | '/_authed/settings/store'
@@ -332,6 +344,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthedProductsProductIdRouteImport
       parentRoute: typeof AuthedRoute
     }
+    '/_authed/products/import': {
+      id: '/_authed/products/import'
+      path: '/products/import'
+      fullPath: '/products/import'
+      preLoaderRoute: typeof AuthedProductsImportRouteImport
+      parentRoute: typeof AuthedRoute
+    }
     '/_authed/products/new': {
       id: '/_authed/products/new'
       path: '/products/new'
@@ -366,6 +385,7 @@ interface AuthedRouteChildren {
   AuthedOnboardingStatusRoute: typeof AuthedOnboardingStatusRoute
   AuthedOrdersShipmentIdRoute: typeof AuthedOrdersShipmentIdRoute
   AuthedProductsProductIdRoute: typeof AuthedProductsProductIdRoute
+  AuthedProductsImportRoute: typeof AuthedProductsImportRoute
   AuthedProductsNewRoute: typeof AuthedProductsNewRoute
   AuthedSettingsDeliveryRoute: typeof AuthedSettingsDeliveryRoute
   AuthedSettingsStoreRoute: typeof AuthedSettingsStoreRoute
@@ -384,6 +404,7 @@ const AuthedRouteChildren: AuthedRouteChildren = {
   AuthedOnboardingStatusRoute: AuthedOnboardingStatusRoute,
   AuthedOrdersShipmentIdRoute: AuthedOrdersShipmentIdRoute,
   AuthedProductsProductIdRoute: AuthedProductsProductIdRoute,
+  AuthedProductsImportRoute: AuthedProductsImportRoute,
   AuthedProductsNewRoute: AuthedProductsNewRoute,
   AuthedSettingsDeliveryRoute: AuthedSettingsDeliveryRoute,
   AuthedSettingsStoreRoute: AuthedSettingsStoreRoute,

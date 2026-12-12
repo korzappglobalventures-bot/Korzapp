@@ -15,6 +15,7 @@ import { useTranslations } from "use-intl";
 import { useKycQueue } from "../kyc/hooks";
 import { useModerationQueue } from "../moderation/hooks";
 import { useAdminOrders, useOrderStatusLabel } from "../orders/hooks";
+import { TrendCard } from "./trend/trend-card";
 
 type IconComponent = typeof navIcons.kyc;
 
@@ -417,6 +418,30 @@ function WaitingQueue() {
   );
 }
 
+/**
+ * Links to the Group A desks that have no room in the 5-item bottom nav (docs: Batch 1
+ * instructions, `BOTTOM_NAV_MAX_ITEMS`). Add a new `<li>` here, not a nav item, when a later
+ * batch ships another desk.
+ */
+function OperationsLinks() {
+  const t = useTranslations("adminDashboard");
+  return (
+    <Card className="space-y-3 p-4">
+      <CardHeading icon={navIcons.delivery}>{t("operations.title")}</CardHeading>
+      <ul className="space-y-2">
+        <li>
+          <Link
+            to="/delivery-exceptions"
+            className="flex min-h-11 items-center justify-between rounded-md border border-border px-3 text-sm font-medium hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+          >
+            {t("operations.deliveryExceptions")}
+          </Link>
+        </li>
+      </ul>
+    </Card>
+  );
+}
+
 /** The admin home screen: three KPI cards, then the oldest-waiting items across KYC and moderation. */
 export function DashboardView() {
   const t = useTranslations("adminDashboard");
@@ -428,7 +453,9 @@ export function DashboardView() {
         <ModerationCard />
         <OrdersCard />
       </div>
+      <TrendCard />
       <WaitingQueue />
+      <OperationsLinks />
     </div>
   );
 }

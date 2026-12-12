@@ -11,5 +11,7 @@
   "navDashboard": "Dashboard",
   "navKyc": "KYC Queue",
   "navModeration": "Moderation",
-  "navFinance": "Finance"
+  "navFinance": "Finance",
+  "navProducts": "Products",
+  "navPayments": "Payments"
 }

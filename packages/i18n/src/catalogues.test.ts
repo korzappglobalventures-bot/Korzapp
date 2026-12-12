@@ -49,6 +49,45 @@ describe("message catalogues", () => {
   });
 });
 
+describe("Hindi review rules", () => {
+  const en = flatten(catalogues.en as unknown as Tree);
+  const hi = flatten(catalogues.hi as unknown as Tree);
+
+  it("writes borrowed words one way (see docs/HINDI-GLOSSARY.md)", () => {
+    // the variants on the left were found in the catalogues and unified to the spelling used most
+    const variants: Record<string, string> = {
+      रिफंड: "रिफ़ंड",
+      डिपॉजिट: "डिपॉज़िट",
+      फोटो: "फ़ोटो",
+      नोटिफिकेशन: "सूचना",
+      नोटिफ़िकेशन: "सूचना",
+      कैंसिल: "रद्द",
+      पेमेंट: "भुगतान",
+      सेलर: "विक्रेता",
+      कस्टमर: "ग्राहक",
+    };
+    for (const [key, message] of Object.entries(hi)) {
+      for (const [bad, good] of Object.entries(variants)) {
+        expect(message.includes(bad), `${key} uses "${bad}", write "${good}"`).toBe(false);
+      }
+    }
+  });
+
+  it("has Devanagari in every message that has words (only the brand name stays Latin)", () => {
+    for (const [key, message] of Object.entries(hi)) {
+      if (key === "common.brand") continue;
+      const words = message.replace(/\{[^}]*\}/g, "");
+      if (/[a-z]{3,}/.test(words))
+        expect(/[\u0900-\u097F]/.test(message), `${key} has no Hindi`).toBe(true);
+    }
+  });
+
+  it("keeps the Devanagari danda out of English text", () => {
+    for (const [key, message] of Object.entries(en))
+      expect(message.includes("।"), `${key} has a danda in English`).toBe(false);
+  });
+});
+
 describe("helpers", () => {
   it("recognises only supported locales", () => {
     expect(isLocale("en")).toBe(true);
