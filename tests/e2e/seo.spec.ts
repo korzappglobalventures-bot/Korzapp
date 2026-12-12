@@ -15,11 +15,22 @@ async function sitemapPaths(request: APIRequestContext): Promise<string[]> {
 }
 
 async function head(page: Page) {
-  const meta = (sel: string) => page.locator(sel).first().getAttribute("content");
+  const meta = (sel: string) =>
+    page
+      .locator(sel)
+      .first()
+      .getAttribute("content", { timeout: 3_000 })
+      .catch(() => null);
   return {
     title: await page.title(),
     description: await meta('meta[name="description"]'),
-    canonical: pathOf(await page.locator('link[rel="canonical"]').getAttribute("href")),
+    canonical: pathOf(
+      await page
+        .locator('link[rel="canonical"]')
+        .first()
+        .getAttribute("href", { timeout: 5_000 })
+        .catch(() => null),
+    ),
     hreflang: Object.fromEntries(
       await page
         .locator('link[rel="alternate"][hreflang]')
@@ -158,7 +169,8 @@ test.describe("head tags", () => {
   test("private and search pages are kept out of the index", async ({ page }) => {
     for (const url of ["/cart", "/search", "/login", "/hi/cart"]) {
       await page.goto(url, { waitUntil: "domcontentloaded" });
-      expect((await head(page)).robots ?? "", url).toMatch(/noindex/);
+      const robots = await page.locator('meta[name="robots"]').first().getAttribute("content");
+      expect(robots ?? "", url).toMatch(/noindex/);
     }
   });
 });
