@@ -1,7 +1,12 @@
 import { supabase } from "../../lib/supabase";
 import { productImagePath } from "./product-image";
 import { PRODUCTS_PAGE_SIZE, type ProductStatus } from "./filters";
-import { categoriesSchema, productDetailSchema, type ProductDetail } from "./detail-schema";
+import {
+  categoriesSchema,
+  categoryAttributesSchema,
+  productDetailSchema,
+  type ProductDetail,
+} from "./detail-schema";
 import { productsPageSchema, type ProductsCursor, type ProductsPage } from "./schema";
 
 /** PostgREST errors carry the machine code in `message`. */
@@ -75,6 +80,14 @@ export async function fetchCategories() {
   return categoriesSchema.parse(data).categories;
 }
 
+export async function fetchCategoryAttributes(categoryId: string) {
+  const { data, error } = await supabase
+    .schema("api")
+    .rpc("list_category_attributes", { p_category_id: categoryId });
+  if (error) throw new ProductsApiError(error.message);
+  return categoryAttributesSchema.parse(data).attributes;
+}
+
 export interface ProductFields {
   title: string;
   description: string | null;
@@ -82,6 +95,7 @@ export interface ProductFields {
   hsn_code: string;
   is_maker_made: boolean;
   origin_country: string;
+  attributes?: Record<string, unknown>;
 }
 
 export const createProduct = (a: {
@@ -97,7 +111,7 @@ export const createProduct = (a: {
     p_hsn_code: a.fields.hsn_code,
     p_is_maker_made: a.fields.is_maker_made,
     p_origin_country: a.fields.origin_country,
-    p_attributes: {},
+    p_attributes: a.fields.attributes ?? {},
     p_idempotency_key: a.idempotencyKey,
   });
 

@@ -183,3 +183,40 @@ export async function getOrderInvoices(orderId: string): Promise<OrderInvoices |
     }),
   };
 }
+
+export type DeliveryCode = {
+  shipmentId: string;
+  kind: "delivery_otp" | "pickup_code";
+  code: string;
+  sellerName: string;
+};
+
+/**
+ * The open delivery and pickup codes of the caller's own order (migration 0071). The code is shown to the customer and to nobody else; the seller types
+ * it at the door. A read failure returns an empty list: the order page must not break because this optional panel could not load.
+ */
+export async function getDeliveryCodes(orderId: string): Promise<DeliveryCode[]> {
+  try {
+    const o = rec(
+      await callRpc("get_my_delivery_codes", { p_order_id: orderId }),
+      "delivery codes",
+    );
+    return arr(o["codes"], "codes").flatMap((raw) => {
+      const r = rec(raw, "code");
+      const kind = str(r["kind"], "kind");
+      const code = str(r["code"], "code");
+      if ((kind !== "delivery_otp" && kind !== "pickup_code") || !/^[0-9]{6}$/.test(code))
+        return [];
+      return [
+        {
+          shipmentId: str(r["shipment_id"], "shipment_id"),
+          kind,
+          code,
+          sellerName: optStr(r["seller_name"], "seller_name") ?? "",
+        } satisfies DeliveryCode,
+      ];
+    });
+  } catch {
+    return [];
+  }
+}

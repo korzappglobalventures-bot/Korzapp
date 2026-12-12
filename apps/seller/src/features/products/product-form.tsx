@@ -5,7 +5,23 @@ import { useTranslations } from "use-intl";
 import type { ProductFields } from "./api";
 import type { ProductDetail } from "./detail-schema";
 import { hashOf, mapProductError, type ProductErrorKey } from "./errors";
-import { useCategories, useCreateProduct, useSellerId, useUpdateProduct } from "./hooks";
+import {
+  useCategories,
+  useCategoryAttributes,
+  useCreateProduct,
+  useSellerId,
+  useUpdateProduct,
+} from "./hooks";
+import { AttributeFields } from "./attribute-fields";
+import {
+  buildAttributes,
+  rawFromStored,
+  sameAttributes,
+  unusedStoredCodes,
+  validateAttributes,
+  type AttributeErrors,
+  type RawAttributes,
+} from "./attributes";
 
 /** Create ("/products/new") or edit (a draft, rejected or paused product) the product's own fields. */
 export function ProductForm({ product }: { product?: ProductDetail }) {
@@ -22,6 +38,13 @@ export function ProductForm({ product }: { product?: ProductDetail }) {
   const [hsn, setHsn] = useState(product?.hsn_code ?? "");
   const [maker, setMaker] = useState(product?.is_maker_made ?? false);
   const [origin, setOrigin] = useState(product?.origin_country ?? "IN");
+  const [rawAttrs, setRawAttrs] = useState<RawAttributes>(() =>
+    rawFromStored(product?.attributes ?? {}),
+  );
+  const [attrErrors, setAttrErrors] = useState<AttributeErrors>({});
+  const attrQuery = useCategoryAttributes(categoryId);
+  const attrDefs = attrQuery.data ?? [];
+  const stored = product?.attributes ?? {};
   const [error, setError] = useState<ProductErrorKey | null>(null);
   const [fieldErrors, setFieldErrors] = useState<Record<string, boolean>>({});
   const [saved, setSaved] = useState(false);
@@ -38,7 +61,14 @@ export function ProductForm({ product }: { product?: ProductDetail }) {
       origin: !/^[A-Z]{2}$/.test(origin.trim().toUpperCase()),
     };
     setFieldErrors(fe);
-    if (Object.values(fe).some(Boolean)) return;
+    const ae = attrQuery.isSuccess ? validateAttributes(attrDefs, rawAttrs) : {};
+    setAttrErrors(ae);
+    if (Object.values(fe).some(Boolean) || Object.keys(ae).length > 0) return;
+    // Wait for the attribute list: saving before it loads could drop or skip required values.
+    if (categoryId && !attrQuery.isSuccess) {
+      setError("network");
+      return;
+    }
     const fields: ProductFields = {
       title: title.trim(),
       description: description.trim() || null,
@@ -46,6 +76,7 @@ export function ProductForm({ product }: { product?: ProductDetail }) {
       hsn_code: hsn.trim(),
       is_maker_made: maker,
       origin_country: origin.trim().toUpperCase(),
+      attributes: buildAttributes(stored, attrDefs, rawAttrs),
     };
     try {
       if (!product) {
@@ -66,6 +97,8 @@ export function ProductForm({ product }: { product?: ProductDetail }) {
           patch.is_maker_made = fields.is_maker_made;
         if (fields.origin_country !== product.origin_country)
           patch.origin_country = fields.origin_country;
+        if (!sameAttributes(fields.attributes ?? {}, stored))
+          patch.attributes = fields.attributes ?? {};
         if (Object.keys(patch).length === 0) {
           setSaved(true);
           return;
@@ -120,6 +153,15 @@ export function ProductForm({ product }: { product?: ProductDetail }) {
           </select>
         )}
       </Field>
+      <AttributeFields
+        defs={attrDefs}
+        loading={attrQuery.isPending && categoryId !== ""}
+        failed={attrQuery.isError}
+        raw={rawAttrs}
+        errors={attrErrors}
+        onChange={(code, value) => setRawAttrs((r) => ({ ...r, [code]: value }))}
+        keptCount={attrQuery.isSuccess ? unusedStoredCodes(stored, attrDefs).length : 0}
+      />
       <Field label={t("form.description")}>
         {(control) => (
           <textarea

@@ -2,6 +2,7 @@ import { AppHeader, AppShell, navIcons, type BottomNavItem } from "@korza/ui";
 import { Link, useRouterState } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import { useTranslations } from "use-intl";
+import { NotificationBell } from "../notifications/notification-bell";
 import { SignOutButton } from "../auth/sign-out-button";
 import { LanguageToggle } from "./language-toggle";
 
@@ -41,6 +42,7 @@ export function SellerShell({ children }: { children: ReactNode }) {
           appLabel={t("sellerApp")}
           actions={
             <>
+              <NotificationBell />
               <LanguageToggle />
               <SignOutButton />
             </>

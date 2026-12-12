@@ -12,7 +12,31 @@ export const actionsSchema = z.object({
   dispatch_supported: z.boolean(),
   has_invoice: z.boolean(),
   timeline: z.array(z.object({ status: z.string(), at: z.string() })),
+  /** Migration 0071. Never carries the code itself. Null before a code exists. */
+  delivery: z
+    .object({
+      code_kind: z.string().nullable(),
+      attempts_left: z.number().nullable(),
+      locked_until: z.string().nullable(),
+      confirmed_at: z.string().nullable(),
+      confirmed_received_at: z.string().nullable(),
+      handed_to: z.string().nullable(),
+      gps_recorded: z.boolean(),
+      gps_accuracy_m: z.number().nullable(),
+    })
+    .nullable()
+    .default(null),
 });
+
+/** api.seller_confirm_delivery: a wrong code is an answer, not an error, so the attempt count survives (migration 0071). */
+export const confirmResultSchema = z.object({
+  ok: z.boolean(),
+  error: z.string().nullish(),
+  attempts_left: z.number().nullish(),
+  locked_until: z.string().nullish(),
+  shipment: actionsSchema.optional(),
+});
+export type ConfirmResult = z.infer<typeof confirmResultSchema>;
 
 /** api.seller_get_invoice. The customer snapshot is what is printed on the invoice. */
 export const invoiceSchema = z.object({

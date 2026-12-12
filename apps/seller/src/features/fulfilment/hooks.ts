@@ -1,6 +1,16 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { fetchActions, fetchInvoice, runStep, uploadPackProof, type Step } from "./api";
-import type { ShipmentActions } from "./schema";
+import {
+  confirmDelivery,
+  fetchActions,
+  fetchInvoice,
+  reportDeliveryFailed,
+  retryDelivery,
+  runStep,
+  uploadPackProof,
+  type GpsFix,
+  type Step,
+} from "./api";
+import type { ConfirmResult, ShipmentActions } from "./schema";
 
 const key = (id: string) => ["fulfilment", id] as const;
 
@@ -26,6 +36,39 @@ export function useStep(shipmentId: string) {
   const after = useAfter(shipmentId);
   return useMutation<ShipmentActions, Error, Step>({
     mutationFn: (step) => runStep(shipmentId, step),
+    onSuccess: after,
+  });
+}
+
+/** A confirmation answers ok:true with the new shipment, or ok:false with attempts left: either way the screen re-reads the server. */
+export function useConfirmDelivery(shipmentId: string) {
+  const after = useAfter(shipmentId);
+  const qc = useQueryClient();
+  return useMutation<
+    ConfirmResult,
+    Error,
+    { code: string; gps: GpsFix | null; handedTo: string | null; capturedAt: string }
+  >({
+    mutationFn: (a) => confirmDelivery({ shipmentId, ...a }),
+    onSuccess: (r) => {
+      if (r.ok && r.shipment) after(r.shipment);
+      else void qc.invalidateQueries({ queryKey: key(shipmentId) });
+    },
+  });
+}
+
+export function useReportFailed(shipmentId: string) {
+  const after = useAfter(shipmentId);
+  return useMutation<ShipmentActions, Error, string>({
+    mutationFn: (reason) => reportDeliveryFailed(shipmentId, reason),
+    onSuccess: after,
+  });
+}
+
+export function useRetryDelivery(shipmentId: string) {
+  const after = useAfter(shipmentId);
+  return useMutation<ShipmentActions, Error, void>({
+    mutationFn: () => retryDelivery(shipmentId),
     onSuccess: after,
   });
 }

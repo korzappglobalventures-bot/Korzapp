@@ -4,15 +4,47 @@ import { useState } from "react";
 import { useTranslations } from "use-intl";
 import type { ProductDetail } from "./detail-schema";
 import { hashOf, mapProductError, type ProductErrorKey } from "./errors";
-import { useChangeProductStatus, useProduct, useSubmitProduct } from "./hooks";
+import {
+  useCategoryAttributes,
+  useChangeProductStatus,
+  useProduct,
+  useSubmitProduct,
+} from "./hooks";
 import { ProductForm } from "./product-form";
 import { ImageSection } from "./image-section";
 import { SkuSection } from "./sku-section";
 
 function missingLabel(key: string, t: ReturnType<typeof useTranslations>): string {
   if (key === "image") return t("actions.missing.image");
+  if (key.startsWith("attribute:")) return t("actions.missing.attribute", { name: key.slice(10) });
   if (key.startsWith("price:")) return t("actions.missing.price", { sku: key.slice(6) });
   return t.has(`actions.missing.${key}` as never) ? t(`actions.missing.${key}` as never) : key;
+}
+
+/** Read-only view of the saved attributes, with the category labels where the category defines them. */
+function AttributesSummary({ product }: { product: ProductDetail }) {
+  const t = useTranslations("products");
+  const defs = useCategoryAttributes(product.category.id);
+  const rows = Object.entries(product.attributes).filter(
+    ([, v]) => typeof v === "string" || typeof v === "number" || typeof v === "boolean",
+  );
+  if (rows.length === 0) return null;
+  const label = (code: string) => defs.data?.find((d) => d.code === code)?.label ?? code;
+  const show = (v: unknown) =>
+    typeof v === "boolean" ? t(v ? "attributes.yes" : "attributes.no") : String(v);
+  return (
+    <Card className="space-y-2 p-4">
+      <h2 className="text-base font-semibold">{t("attributes.title")}</h2>
+      <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
+        {rows.map(([code, v]) => (
+          <div key={code} className="contents">
+            <dt className="text-muted-foreground">{label(code)}</dt>
+            <dd>{show(v)}</dd>
+          </div>
+        ))}
+      </dl>
+    </Card>
+  );
 }
 
 function Actions({ product }: { product: ProductDetail }) {
@@ -167,7 +199,9 @@ export function ProductDetailView({ productId }: { productId: string }) {
           <h2 className="mb-3 text-base font-semibold">{t("form.title")}</h2>
           <ProductForm product={product} />
         </Card>
-      ) : null}
+      ) : (
+        <AttributesSummary product={product} />
+      )}
       <ImageSection product={product} />
       <SkuSection product={product} />
     </div>

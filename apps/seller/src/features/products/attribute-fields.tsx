@@ -1,0 +1,88 @@
+import { Alert, Field, Input, Skeleton, inputClassName } from "@korza/ui";
+import { useTranslations } from "use-intl";
+import type { AttributeErrors, RawAttributes } from "./attributes";
+import type { CategoryAttribute } from "./detail-schema";
+
+/** One input per attribute the chosen category defines. Required ones are marked; the form validates before it saves. */
+export function AttributeFields({
+  defs,
+  loading,
+  failed,
+  raw,
+  errors,
+  onChange,
+  keptCount,
+}: {
+  defs: CategoryAttribute[];
+  loading: boolean;
+  failed: boolean;
+  raw: RawAttributes;
+  errors: AttributeErrors;
+  onChange: (code: string, value: string) => void;
+  /** Saved values this category does not use; they stay on the product. */
+  keptCount: number;
+}) {
+  const t = useTranslations("products");
+  if (loading) return <Skeleton className="h-12 w-full" />;
+  if (failed) return <Alert variant="error">{t("attributes.loadError")}</Alert>;
+  if (defs.length === 0) return null;
+
+  return (
+    <fieldset className="space-y-4 rounded-lg border border-border p-3">
+      <legend className="px-1 text-sm font-medium">{t("attributes.title")}</legend>
+      {defs.map((d) => {
+        const err = errors[d.code];
+        const value = raw[d.code] ?? "";
+        return (
+          <Field
+            key={d.code}
+            label={d.label}
+            required={d.required}
+            {...(err
+              ? { error: t(err === "required" ? "attributes.required" : "attributes.invalid") }
+              : {})}
+          >
+            {(control) =>
+              d.type === "enum" || d.type === "bool" ? (
+                <select
+                  className={`${inputClassName} h-12`}
+                  {...control}
+                  value={value}
+                  onChange={(e) => onChange(d.code, e.target.value)}
+                >
+                  <option value="">{t("attributes.choose")}</option>
+                  {d.type === "bool" ? (
+                    <>
+                      <option value="true">{t("attributes.yes")}</option>
+                      <option value="false">{t("attributes.no")}</option>
+                    </>
+                  ) : (
+                    (d.enum_values ?? []).map((o) => (
+                      <option key={o} value={o}>
+                        {o}
+                      </option>
+                    ))
+                  )}
+                </select>
+              ) : (
+                <Input
+                  size="lg"
+                  {...control}
+                  inputMode={d.type === "number" ? "decimal" : "text"}
+                  maxLength={200}
+                  value={value}
+                  onChange={(e) => onChange(d.code, e.target.value)}
+                />
+              )
+            }
+          </Field>
+        );
+      })}
+      {keptCount > 0 ? (
+        <p className="text-sm text-muted-foreground">
+          {t("attributes.kept", { count: keptCount })}
+        </p>
+      ) : null}
+    </fieldset>
+  );
+}

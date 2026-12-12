@@ -7,6 +7,7 @@ export type FulfilmentErrorKey =
   | "modeNotSupported"
   | "imageType"
   | "invalid"
+  | "codeNotIssued"
   | "unknown";
 
 export function mapFulfilmentError(error: unknown): FulfilmentErrorKey {
@@ -22,6 +23,8 @@ export function mapFulfilmentError(error: unknown): FulfilmentErrorKey {
       return "modeNotSupported";
     case "invalid_input":
       return "invalid";
+    case "code_not_issued":
+      return "codeNotIssued";
     case "type":
       return "imageType";
   }

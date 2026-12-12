@@ -7,6 +7,7 @@ import { useSellerId } from "../products/hooks";
 import { mapFulfilmentError, type FulfilmentErrorKey } from "./errors";
 import { useActions, usePackProof, useStep } from "./hooks";
 import type { Step } from "./api";
+import { DeliveryConfirm } from "./delivery-confirm";
 
 /** Steps after the seller accepted: production (made to order), pack photo, packed, dispatch, and the invoice. The server decides what is allowed. */
 export function FulfilmentPanel({ shipmentId }: { shipmentId: string }) {
@@ -23,6 +24,7 @@ export function FulfilmentPanel({ shipmentId }: { shipmentId: string }) {
   if (
     !["seller_accepted", "in_production", "ready", "packed"].includes(a.status) &&
     a.next.length === 0 &&
+    !a.delivery?.confirmed_at &&
     !a.has_invoice
   ) {
     // later states (out for delivery, ready for pickup, delivered ...) only offer the invoice
@@ -75,6 +77,7 @@ export function FulfilmentPanel({ shipmentId }: { shipmentId: string }) {
       {a.status === "ready_for_pickup" ? (
         <Alert variant="success">{t("readyForPickup")}</Alert>
       ) : null}
+      <DeliveryConfirm shipmentId={shipmentId} a={a} />
 
       {a.next.includes("add_pack_proof") ? (
         <form onSubmit={(e) => void upload(e)} noValidate className="space-y-2">

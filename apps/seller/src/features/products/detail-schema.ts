@@ -33,6 +33,7 @@ export const productDetailSchema = z.object({
   hsn_code: z.string(),
   origin_country: z.string(),
   is_maker_made: z.boolean(),
+  attributes: z.record(z.string(), z.unknown()).default({}),
   status: z.string(),
   version: z.number(),
   review_reason: z.string().nullable(),
@@ -64,5 +65,19 @@ export const categoriesSchema = z.object({
   ),
 });
 
+/** api.list_category_attributes (migration 0069): the category's own attributes plus its ancestors', required first. */
+export const categoryAttributesSchema = z.object({
+  attributes: z.array(
+    z.object({
+      code: z.string(),
+      label: z.string(),
+      type: z.enum(["text", "number", "enum", "bool"]),
+      enum_values: z.array(z.string()).nullable(),
+      required: z.boolean(),
+    }),
+  ),
+});
+
+export type CategoryAttribute = z.infer<typeof categoryAttributesSchema>["attributes"][number];
 export type Sku = z.infer<typeof skuSchema>;
 export type ProductDetail = z.infer<typeof productDetailSchema>;
