@@ -4,12 +4,15 @@ export * from "./lib/cn";
 export * from "./lib/status-map";
 
 export * from "./components/ui/alert";
+export * from "./components/ui/alert-dialog";
 export * from "./components/ui/button";
 export * from "./components/ui/card";
+export * from "./components/ui/dialog";
 export * from "./components/ui/digits-input";
 export * from "./components/ui/field";
 export * from "./components/ui/input";
 export * from "./components/ui/label";
+export * from "./components/ui/sheet";
 export * from "./components/ui/spinner";
 
 export * from "./components/product/app-header";

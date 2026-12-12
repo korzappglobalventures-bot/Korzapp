@@ -1,34 +1,46 @@
+import type { ReactNode } from "react";
 import { buttonVariants } from "../ui/button";
 
 type Side = { href: string; label: string };
 
-/** Keyset-style Previous/Next only (DESIGN 2.4). A side that is not supplied renders nothing. */
+type RenderLinkProps = { side: "prev" | "next"; href: string; label: string; className: string };
+
+const defaultRenderLink = ({ side, href, label, className }: RenderLinkProps) => (
+  <a href={href} rel={side === "prev" ? "prev" : "next"} className={className}>
+    {label}
+  </a>
+);
+
+/** Keyset-style Previous/Next only (DESIGN 2.4). A side that is not supplied renders an empty
+ * placeholder instead (keeps `status` centered); pass `renderLink` to route through a different
+ * link component (e.g. TanStack Router's `Link`) instead of a plain `<a href>`. */
 export function PaginationNav({
   label,
   prev,
   next,
   status,
+  renderLink = defaultRenderLink,
+  showStatusWhenEmpty = false,
 }: {
   label: string;
   prev?: Side;
   next?: Side;
   status?: string;
+  renderLink?: (props: RenderLinkProps) => ReactNode;
+  showStatusWhenEmpty?: boolean;
 }) {
-  if (!prev && !next) return null;
+  if (!prev && !next && !showStatusWhenEmpty) return null;
+  const linkClassName = buttonVariants({ variant: "outline" });
   return (
     <nav aria-label={label} className="flex items-center justify-between gap-3">
       {prev ? (
-        <a href={prev.href} rel="prev" className={buttonVariants({ variant: "outline" })}>
-          {prev.label}
-        </a>
+        renderLink({ side: "prev", href: prev.href, label: prev.label, className: linkClassName })
       ) : (
         <span />
       )}
       {status ? <span className="text-sm text-muted-foreground">{status}</span> : null}
       {next ? (
-        <a href={next.href} rel="next" className={buttonVariants({ variant: "outline" })}>
-          {next.label}
-        </a>
+        renderLink({ side: "next", href: next.href, label: next.label, className: linkClassName })
       ) : (
         <span />
       )}

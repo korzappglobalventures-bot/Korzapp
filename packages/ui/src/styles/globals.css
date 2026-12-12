@@ -7,6 +7,7 @@
  * never hardcode a hex value or a Tailwind palette colour (blue-600, gray-800) in a component.
  */
 @import "tailwindcss";
+@import "tw-animate-css";
 @custom-variant dark (&:where(.dark, .dark *));
 
 :root {
@@ -44,6 +45,10 @@
   --promise-fast: var(--success);
   --badge-cod-bg: var(--warning);
   --sponsored: oklch(0.55 0.1 95); /* dedicated token, paired with the word "Sponsored", Wave 2 */
+
+  /* Modal/sheet scrim: deliberately theme-invariant (dims page content behind an overlay,
+   * not page content itself), so it is defined once here rather than inverted like --foreground. */
+  --overlay: oklch(0.15 0.01 265 / 50%);
 
   --radius: 0.625rem;
 }
@@ -132,6 +137,7 @@
   --color-promise-fast: var(--promise-fast);
   --color-badge-cod-bg: var(--badge-cod-bg);
   --color-sponsored: var(--sponsored);
+  --color-overlay: var(--overlay);
 
   --radius-lg: var(--radius);
   --radius-md: calc(var(--radius) - 2px);

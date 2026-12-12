@@ -3,6 +3,7 @@ import {
   Button,
   Card,
   EmptyState,
+  PaginationNav,
   Skeleton,
   StatusChip,
   buttonVariants,
@@ -171,31 +172,37 @@ export function OrdersView({ search }: { search: OrdersSearch }) {
     body = (
       <>
         <Rows items={items} />
-        <nav aria-label={t("pager.label")} className="flex items-center justify-between gap-3">
-          <Link
-            to="/orders"
-            search={{ ...(status ? { status } : {}), ...(page > 2 ? { page: page - 1 } : {}) }}
-            rel="prev"
-            className={btn(!hasPrev)}
-            aria-hidden={!hasPrev}
-            tabIndex={hasPrev ? undefined : -1}
-          >
-            {t("pager.previous")}
-          </Link>
-          <span className="text-sm text-muted-foreground tabular-nums">
-            {t("admin.showing", { shown: offset + items.length, total })}
-          </span>
-          <Link
-            to="/orders"
-            search={{ ...(status ? { status } : {}), page: page + 1 }}
-            rel="next"
-            className={btn(!hasNext)}
-            aria-hidden={!hasNext}
-            tabIndex={hasNext ? undefined : -1}
-          >
-            {t("pager.next")}
-          </Link>
-        </nav>
+        <PaginationNav
+          label={t("pager.label")}
+          prev={{ href: "#", label: t("pager.previous") }}
+          next={{ href: "#", label: t("pager.next") }}
+          status={t("admin.showing", { shown: offset + items.length, total })}
+          renderLink={({ side }) =>
+            side === "prev" ? (
+              <Link
+                to="/orders"
+                search={{ ...(status ? { status } : {}), ...(page > 2 ? { page: page - 1 } : {}) }}
+                rel="prev"
+                className={btn(!hasPrev)}
+                aria-hidden={!hasPrev}
+                tabIndex={hasPrev ? undefined : -1}
+              >
+                {t("pager.previous")}
+              </Link>
+            ) : (
+              <Link
+                to="/orders"
+                search={{ ...(status ? { status } : {}), page: page + 1 }}
+                rel="next"
+                className={btn(!hasNext)}
+                aria-hidden={!hasNext}
+                tabIndex={hasNext ? undefined : -1}
+              >
+                {t("pager.next")}
+              </Link>
+            )
+          }
+        />
       </>
     );
   }
