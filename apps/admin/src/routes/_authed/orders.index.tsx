@@ -3,7 +3,7 @@ import { useTranslations } from "use-intl";
 import { parseOrdersSearch } from "../../features/orders/filters";
 import { OrdersView } from "../../features/orders/orders-view";
 
-export const Route = createFileRoute("/_authed/orders")({
+export const Route = createFileRoute("/_authed/orders/")({
   validateSearch: parseOrdersSearch,
   component: OrdersPage,
 });
