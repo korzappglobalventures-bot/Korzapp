@@ -8,6 +8,7 @@ import { Button, buttonVariants } from "./button";
 import { DigitsInput } from "./digits-input";
 import { Field } from "./field";
 import { Input } from "./input";
+import { Textarea } from "./textarea";
 
 const html = (el: ReactElement) => renderToStaticMarkup(el);
 type AnyProps = Record<string, (...args: unknown[]) => unknown>;
@@ -135,6 +136,18 @@ describe("Input size", () => {
     expect(
       html(<DigitsInput value="" onValueChange={() => {}} maxDigits={6} size="lg" />),
     ).toContain("h-12");
+  });
+});
+
+describe("Textarea", () => {
+  it("renders a multi-line control at 3 rows by default", () => {
+    const out = html(<Textarea />);
+    expect(out).toContain("<textarea");
+    expect(out).toContain('rows="3"');
+  });
+
+  it("lets a caller override rows", () => {
+    expect(html(<Textarea rows={6} />)).toContain('rows="6"');
   });
 });
 

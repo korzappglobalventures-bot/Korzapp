@@ -13,13 +13,14 @@ import { Route as AuthedRouteImport } from './routes/_authed'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as AuthedIndexRouteImport } from './routes/_authed/index'
 import { Route as AuthedFinanceRouteImport } from './routes/_authed/finance'
-import { Route as AuthedOrdersRouteImport } from './routes/_authed/orders'
 import { Route as MfaEnrollRouteImport } from './routes/mfa.enroll'
 import { Route as MfaVerifyRouteImport } from './routes/mfa.verify'
 import { Route as AuthedKycIndexRouteImport } from './routes/_authed/kyc.index'
 import { Route as AuthedKycSellerIdRouteImport } from './routes/_authed/kyc.$sellerId'
 import { Route as AuthedModerationIndexRouteImport } from './routes/_authed/moderation.index'
 import { Route as AuthedModerationProductIdRouteImport } from './routes/_authed/moderation.$productId'
+import { Route as AuthedOrdersIndexRouteImport } from './routes/_authed/orders.index'
+import { Route as AuthedOrdersOrderIdRouteImport } from './routes/_authed/orders.$orderId'
 
 const AuthedRoute = AuthedRouteImport.update({
   id: '/_authed',
@@ -38,11 +39,6 @@ const AuthedIndexRoute = AuthedIndexRouteImport.update({
 const AuthedFinanceRoute = AuthedFinanceRouteImport.update({
   id: '/finance',
   path: '/finance',
-  getParentRoute: () => AuthedRoute,
-} as any)
-const AuthedOrdersRoute = AuthedOrdersRouteImport.update({
-  id: '/orders',
-  path: '/orders',
   getParentRoute: () => AuthedRoute,
 } as any)
 const MfaEnrollRoute = MfaEnrollRouteImport.update({
@@ -76,44 +72,57 @@ const AuthedModerationProductIdRoute =
     path: '/moderation/$productId',
     getParentRoute: () => AuthedRoute,
   } as any)
+const AuthedOrdersIndexRoute = AuthedOrdersIndexRouteImport.update({
+  id: '/orders/',
+  path: '/orders/',
+  getParentRoute: () => AuthedRoute,
+} as any)
+const AuthedOrdersOrderIdRoute = AuthedOrdersOrderIdRouteImport.update({
+  id: '/orders/$orderId',
+  path: '/orders/$orderId',
+  getParentRoute: () => AuthedRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof AuthedIndexRoute
   '/login': typeof LoginRoute
   '/finance': typeof AuthedFinanceRoute
-  '/orders': typeof AuthedOrdersRoute
   '/mfa/enroll': typeof MfaEnrollRoute
   '/mfa/verify': typeof MfaVerifyRoute
   '/kyc/$sellerId': typeof AuthedKycSellerIdRoute
   '/moderation/$productId': typeof AuthedModerationProductIdRoute
+  '/orders/$orderId': typeof AuthedOrdersOrderIdRoute
   '/kyc/': typeof AuthedKycIndexRoute
   '/moderation/': typeof AuthedModerationIndexRoute
+  '/orders/': typeof AuthedOrdersIndexRoute
 }
 export interface FileRoutesByTo {
   '/login': typeof LoginRoute
   '/finance': typeof AuthedFinanceRoute
-  '/orders': typeof AuthedOrdersRoute
   '/mfa/enroll': typeof MfaEnrollRoute
   '/mfa/verify': typeof MfaVerifyRoute
   '/': typeof AuthedIndexRoute
   '/kyc/$sellerId': typeof AuthedKycSellerIdRoute
   '/moderation/$productId': typeof AuthedModerationProductIdRoute
+  '/orders/$orderId': typeof AuthedOrdersOrderIdRoute
   '/kyc': typeof AuthedKycIndexRoute
   '/moderation': typeof AuthedModerationIndexRoute
+  '/orders': typeof AuthedOrdersIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/_authed': typeof AuthedRouteWithChildren
   '/login': typeof LoginRoute
   '/_authed/finance': typeof AuthedFinanceRoute
-  '/_authed/orders': typeof AuthedOrdersRoute
   '/mfa/enroll': typeof MfaEnrollRoute
   '/mfa/verify': typeof MfaVerifyRoute
   '/_authed/': typeof AuthedIndexRoute
   '/_authed/kyc/$sellerId': typeof AuthedKycSellerIdRoute
   '/_authed/moderation/$productId': typeof AuthedModerationProductIdRoute
+  '/_authed/orders/$orderId': typeof AuthedOrdersOrderIdRoute
   '/_authed/kyc/': typeof AuthedKycIndexRoute
   '/_authed/moderation/': typeof AuthedModerationIndexRoute
+  '/_authed/orders/': typeof AuthedOrdersIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -121,38 +130,41 @@ export interface FileRouteTypes {
     | '/'
     | '/login'
     | '/finance'
-    | '/orders'
     | '/mfa/enroll'
     | '/mfa/verify'
     | '/kyc/$sellerId'
     | '/moderation/$productId'
+    | '/orders/$orderId'
     | '/kyc/'
     | '/moderation/'
+    | '/orders/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/login'
     | '/finance'
-    | '/orders'
     | '/mfa/enroll'
     | '/mfa/verify'
     | '/'
     | '/kyc/$sellerId'
     | '/moderation/$productId'
+    | '/orders/$orderId'
     | '/kyc'
     | '/moderation'
+    | '/orders'
   id:
     | '__root__'
     | '/_authed'
     | '/login'
     | '/_authed/finance'
-    | '/_authed/orders'
     | '/mfa/enroll'
     | '/mfa/verify'
     | '/_authed/'
     | '/_authed/kyc/$sellerId'
     | '/_authed/moderation/$productId'
+    | '/_authed/orders/$orderId'
     | '/_authed/kyc/'
     | '/_authed/moderation/'
+    | '/_authed/orders/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -190,13 +202,6 @@ declare module '@tanstack/react-router' {
       path: '/finance'
       fullPath: '/finance'
       preLoaderRoute: typeof AuthedFinanceRouteImport
-      parentRoute: typeof AuthedRoute
-    }
-    '/_authed/orders': {
-      id: '/_authed/orders'
-      path: '/orders'
-      fullPath: '/orders'
-      preLoaderRoute: typeof AuthedOrdersRouteImport
       parentRoute: typeof AuthedRoute
     }
     '/mfa/enroll': {
@@ -241,27 +246,43 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthedModerationProductIdRouteImport
       parentRoute: typeof AuthedRoute
     }
+    '/_authed/orders/': {
+      id: '/_authed/orders/'
+      path: '/orders'
+      fullPath: '/orders/'
+      preLoaderRoute: typeof AuthedOrdersIndexRouteImport
+      parentRoute: typeof AuthedRoute
+    }
+    '/_authed/orders/$orderId': {
+      id: '/_authed/orders/$orderId'
+      path: '/orders/$orderId'
+      fullPath: '/orders/$orderId'
+      preLoaderRoute: typeof AuthedOrdersOrderIdRouteImport
+      parentRoute: typeof AuthedRoute
+    }
   }
 }
 
 interface AuthedRouteChildren {
   AuthedFinanceRoute: typeof AuthedFinanceRoute
-  AuthedOrdersRoute: typeof AuthedOrdersRoute
   AuthedIndexRoute: typeof AuthedIndexRoute
   AuthedKycSellerIdRoute: typeof AuthedKycSellerIdRoute
   AuthedModerationProductIdRoute: typeof AuthedModerationProductIdRoute
+  AuthedOrdersOrderIdRoute: typeof AuthedOrdersOrderIdRoute
   AuthedKycIndexRoute: typeof AuthedKycIndexRoute
   AuthedModerationIndexRoute: typeof AuthedModerationIndexRoute
+  AuthedOrdersIndexRoute: typeof AuthedOrdersIndexRoute
 }
 
 const AuthedRouteChildren: AuthedRouteChildren = {
   AuthedFinanceRoute: AuthedFinanceRoute,
-  AuthedOrdersRoute: AuthedOrdersRoute,
   AuthedIndexRoute: AuthedIndexRoute,
   AuthedKycSellerIdRoute: AuthedKycSellerIdRoute,
   AuthedModerationProductIdRoute: AuthedModerationProductIdRoute,
+  AuthedOrdersOrderIdRoute: AuthedOrdersOrderIdRoute,
   AuthedKycIndexRoute: AuthedKycIndexRoute,
   AuthedModerationIndexRoute: AuthedModerationIndexRoute,
+  AuthedOrdersIndexRoute: AuthedOrdersIndexRoute,
 }
 
 const AuthedRouteWithChildren =

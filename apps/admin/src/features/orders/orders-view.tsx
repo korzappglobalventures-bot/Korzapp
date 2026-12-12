@@ -84,7 +84,14 @@ function Rows({ items }: { items: AdminOrder[] }) {
             {items.map((o) => (
               <tr key={o.order_id} className="border-b border-border last:border-0">
                 <th scope="row" className="px-3 py-2 text-left font-medium tabular-nums">
-                  {o.order_no}
+                  <Link
+                    to="/orders/$orderId"
+                    params={{ orderId: o.order_id }}
+                    aria-label={t("admin.detail.openLabel", { orderNo: o.order_no })}
+                    className="rounded-sm underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                  >
+                    {o.order_no}
+                  </Link>
                 </th>
                 <td className="px-3 py-2">
                   <StatusChip machine="order" status={o.status} label={label(o.status)} />
@@ -105,7 +112,14 @@ function Rows({ items }: { items: AdminOrder[] }) {
           <li key={o.order_id}>
             <Card className="space-y-1 p-3">
               <div className="flex items-start justify-between gap-2">
-                <p className="font-medium tabular-nums">{o.order_no}</p>
+                <Link
+                  to="/orders/$orderId"
+                  params={{ orderId: o.order_id }}
+                  aria-label={t("admin.detail.openLabel", { orderNo: o.order_no })}
+                  className="font-medium tabular-nums underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                >
+                  {o.order_no}
+                </Link>
                 <StatusChip machine="order" status={o.status} label={label(o.status)} />
               </div>
               <p className="text-sm tabular-nums">
