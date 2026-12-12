@@ -1,0 +1,56 @@
+{
+  "title": "Pack and send",
+  "retry": "Try again",
+  "steps": {
+    "startProduction": "Start making it",
+    "markReady": "Mark as ready",
+    "markPacked": "Mark as packed",
+    "outForDelivery": "Out for delivery",
+    "readyForPickup": "Ready for pickup"
+  },
+  "proof": {
+    "label": "Pack photo",
+    "hint": "Take a photo of the packed parcel before you hand it over.",
+    "added": "A pack photo is saved. You can add a newer one.",
+    "upload": "Save pack photo",
+    "replace": "Replace pack photo",
+    "uploading": "Uploading…",
+    "needed": "Add a pack photo to mark the order as packed."
+  },
+  "outForDelivery": "This order is out for delivery.",
+  "readyForPickup": "This order is ready for the customer to collect.",
+  "modeNotSupported": "This order uses a delivery partner. Booking partners is not available yet.",
+  "invoice": {
+    "view": "View invoice",
+    "back": "Back to the order",
+    "title": "Tax invoice",
+    "number": "No. {number}",
+    "soldBy": "Sold by",
+    "taxId": "Tax ID: {id}",
+    "soldTo": "Sold to",
+    "linesLabel": "Invoice lines",
+    "item": "Item",
+    "hsn": "HSN",
+    "qty": "Qty",
+    "amount": "Amount",
+    "taxable": "Taxable value",
+    "roundOff": "Round off",
+    "total": "Total",
+    "cancelled": "Cancelled",
+    "print": "Print invoice",
+    "notFound": "No invoice for this order yet",
+    "loadError": "Could not load the invoice",
+    "placeholderNote": "GST amounts follow the platform's current setting and are being finalised with the client's CA."
+  },
+  "errors": {
+    "network": "Could not reach the server. Try again.",
+    "notFound": "We could not find this order.",
+    "invalidState": "That step is not possible right now. Refresh and check the order.",
+    "packProofRequired": "Add a pack photo first.",
+    "modeNotSupported": "This delivery mode is not available yet.",
+    "imageType": "Choose a photo (JPG, PNG or WebP).",
+    "invalid": "That photo could not be saved. Try another one.",
+    "fileMissing": "Choose a photo first.",
+    "unknown": "Something went wrong. Try again."
+  }
+}

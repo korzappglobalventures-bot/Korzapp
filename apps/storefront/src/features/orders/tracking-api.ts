@@ -9,6 +9,7 @@ export const STEP_KEYS = [
   "confirmed",
   "seller_accepted",
   "packed",
+  "ready_for_pickup",
   "shipped",
   "out_for_delivery",
   "delivered",

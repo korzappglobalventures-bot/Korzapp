@@ -304,6 +304,7 @@
       "confirmed": "Order confirmed",
       "seller_accepted": "Accepted by the seller",
       "packed": "Packed",
+      "ready_for_pickup": "Ready for pickup",
       "shipped": "Shipped",
       "out_for_delivery": "Out for delivery",
       "delivered": "Delivered",

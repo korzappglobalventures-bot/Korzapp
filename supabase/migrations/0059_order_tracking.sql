@@ -1,7 +1,7 @@
 -- 0059_order_tracking
 -- Source: docs/03-PRD.md 4.1 ("Orders and tracking": timeline built only from real events, invoice download with the seller named as
 -- prominently as Korza, one address change before dispatch), 3.x tax and invoicing (A / B / C documents, gapless numbering),
--- docs/05-system-design.md oms module, docs/DBSCHEMA.md 11 (oms), 13 (tax), 29.1 (C-25, C-27, C-60).
+-- docs/05-system-design.md oms module, docs/DBSCHEMA.md 11 (oms), 13 (tax), 29.1 (C-25, C-27, C-62).
 -- Depends on 0011 (oms), 0013 / 0035 (tax.invoice issued at COD confirmation), 0036 / 0042 (get_my_order), 0037 (customer_address),
 -- 0042 (cancel_my_order lock order), 0044 / 0045 (payments.refund).
 --
@@ -10,13 +10,14 @@
 --   api.change_my_order_address(p_order_id, p_address_id)   write: one address change before dispatch
 --   api.get_my_order_invoices(p_order_id)            read: the sale invoice(s) of the order, issuer = the seller snapshot
 --
--- TIMELINE. Steps per shipment, fixed order: placed, confirmed, seller_accepted, packed, shipped, out_for_delivery, delivered.
+-- TIMELINE. Steps per shipment, fixed order: placed, confirmed, seller_accepted, packed, shipped, out_for_delivery, delivered;
+--   a PICKUP shipment has placed, confirmed, seller_accepted, packed, ready_for_pickup, delivered (no courier steps for a store pickup).
 --   `placed` = oms.order.placed_at. Every other step is done only when a oms.shipment_event with a matching to_status exists (its
 --   first occurrence is the timestamp). A step without an event is `pending` with at = null: nothing is invented. The first pending
 --   step is `current` (unless the shipment ended). A shipment with a `cancelled` event ends: terminal = 'cancelled', terminal_at.
---   NO WRITER exists yet for packed / shipped / out_for_delivery / delivered (the shipment machine rows are [TBD] and the seller
---   module has no RPC for them), so those four always read pending today; the mapping table below says which events will count
---   once they are written. One query: the events of all the order's shipments are read through the (shipment_id, occurred_at)
+--   Writers today (0062 seller fulfilment): packed, out_for_delivery (SELF) and ready_for_pickup (PICKUP). NO WRITER yet for shipped
+--   (courier / hyperlocal) or delivered (OTP, GPS, proof): those read pending until the delivery-mode features exist; the mapping
+--   below says which events will count once they are written. in_production and ready (made-to-order) are not timeline steps. One query: the events of all the order's shipments are read through the (shipment_id, occurred_at)
 --   index of every partition; occurred_at >= placed_at prunes the older partitions.
 --   `refunded_at` = latest processed_at of a processed refund of the order (null if none); `refund_open` = a refund is initiated / pending.
 --
@@ -25,7 +26,7 @@
 --   such shipment exists, no refund is initiated / pending, address_changed_at is null, and the new address is a live address of the
 --   caller in the SAME state as place_of_supply_state. A different state is refused (state_change_not_allowed): it changes place of
 --   supply and the GST on the issued invoice [VERIFY - CA]; nothing tax-related is invented. The issued invoice is NOT touched (its
---   customer_snapshot keeps the address at issue time, C-60). The allowed shipment states are one function so adding made-to-order
+--   customer_snapshot keeps the address at issue time, C-62). The allowed shipment states are one function so adding made-to-order
 --   states later ([TBD]) is a one-line change.
 --   Writes: oms.order.ship_to (same shape as place_order), address_changed_at, version + 1; audit.audit_log row (ids and city / state /
 --   pincode only, no street or phone); outbox 'order.address_changed' (ids only, no PII).
@@ -86,20 +87,22 @@ begin
      group by e.shipment_id, e.to_status
   ),
   -- which shipment_event.to_status values count for each step (the `placed` step has no event: it is the order row)
-  k(ord, key, sts) as (values
-    (1, 'placed',           array[]::text[]),
-    (2, 'confirmed',        array['confirmed']),
-    (3, 'seller_accepted',  array['seller_accepted']),
-    (4, 'packed',           array['packed']),
-    (5, 'shipped',          array['partner_booked', 'ready_to_ship', 'picked_up', 'in_transit']),
-    (6, 'out_for_delivery', array['out_for_delivery']),
-    (7, 'delivered',        array['delivered', 'picked_up_by_customer'])
+  -- (the last column: true = every mode, false = PICKUP only, null = every mode except PICKUP)
+  k(ord, key, sts, pick) as (values
+    (1, 'placed',           array[]::text[], true),
+    (2, 'confirmed',        array['confirmed'], true),
+    (3, 'seller_accepted',  array['seller_accepted'], true),
+    (4, 'packed',           array['packed'], true),
+    (5, 'ready_for_pickup', array['ready_for_pickup'], false),
+    (5, 'shipped',          array['partner_booked', 'ready_to_ship', 'picked_up', 'in_transit'], null),
+    (6, 'out_for_delivery', array['out_for_delivery'], null),
+    (7, 'delivered',        array['delivered', 'picked_up_by_customer'], true)
   ),
   st as (
     select sh.id as shipment_id, k.ord, k.key,
            case when k.ord = 1 then v_o.placed_at
                 else (select min(ev.at) from ev where ev.shipment_id = sh.id and ev.to_status = any (k.sts)) end as at
-      from sh cross join k
+      from sh join k on k.pick is true or (k.pick is false) = (sh.delivery_mode = 'PICKUP')
   ),
   term as (
     select sh.id as shipment_id, (select ev.at from ev where ev.shipment_id = sh.id and ev.to_status = 'cancelled') as at

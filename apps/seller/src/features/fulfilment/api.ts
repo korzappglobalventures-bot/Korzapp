@@ -1,0 +1,49 @@
+import { supabase } from "../../lib/supabase";
+import { compressProductImage } from "../products/product-image";
+import { actionsSchema, invoiceSchema, type Invoice, type ShipmentActions } from "./schema";
+
+export class FulfilmentApiError extends Error {}
+
+async function call(name: string, args: Record<string, unknown>): Promise<unknown> {
+  const { data, error } = await supabase.schema("api").rpc(name, args);
+  if (error) throw new FulfilmentApiError(error.message);
+  return data;
+}
+
+export async function fetchActions(shipmentId: string): Promise<ShipmentActions> {
+  return actionsSchema.parse(await call("seller_shipment_actions", { p_shipment_id: shipmentId }));
+}
+
+export type Step = "start_production" | "mark_ready" | "mark_packed" | "dispatch";
+const RPC: Record<Step, string> = {
+  start_production: "seller_start_production",
+  mark_ready: "seller_mark_ready",
+  mark_packed: "seller_mark_packed",
+  dispatch: "seller_dispatch",
+};
+
+/** Each step answers with the whole actions object, so the screen shows what the server now says. Replays are safe. */
+export async function runStep(shipmentId: string, step: Step): Promise<ShipmentActions> {
+  return actionsSchema.parse(await call(RPC[step], { p_shipment_id: shipmentId }));
+}
+
+/** Shrinks the photo to WebP, uploads it to the private pack-proof bucket under this seller and shipment, then records it. */
+export async function uploadPackProof(args: {
+  sellerId: string;
+  shipmentId: string;
+  file: File;
+}): Promise<ShipmentActions> {
+  const blob = await compressProductImage(args.file);
+  const path = `sellers/${args.sellerId}/shipments/${args.shipmentId}/${crypto.randomUUID()}.webp`;
+  const { error } = await supabase.storage
+    .from("pack-proof")
+    .upload(path, blob, { contentType: "image/webp", upsert: false });
+  if (error) throw new FulfilmentApiError("network");
+  return actionsSchema.parse(
+    await call("seller_add_pack_proof", { p_shipment_id: args.shipmentId, p_storage_path: path }),
+  );
+}
+
+export async function fetchInvoice(shipmentId: string): Promise<Invoice> {
+  return invoiceSchema.parse(await call("seller_get_invoice", { p_shipment_id: shipmentId }));
+}

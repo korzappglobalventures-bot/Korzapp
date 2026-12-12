@@ -1,0 +1,154 @@
+import { formatPaise } from "@korza/shared";
+import { Button, Card, EmptyState, Skeleton, formatDateTime, useDelayed } from "@korza/ui";
+import { useLocale, useTranslations } from "use-intl";
+import { useInvoice } from "./hooks";
+
+/** Reads a snapshot object (address, customer) as lines of text without assuming its keys. */
+function lines(v: Record<string, unknown> | null): string[] {
+  if (!v) return [];
+  return Object.values(v)
+    .filter((x) => typeof x === "string" || typeof x === "number")
+    .map(String)
+    .filter(Boolean);
+}
+
+/** /invoices/$shipmentId: the sale invoice of one shipment, printable. GST figures are the placeholder the platform issued (C-25). */
+export function InvoiceView({ shipmentId }: { shipmentId: string }) {
+  const t = useTranslations("fulfilment");
+  const locale = useLocale() === "hi" ? "hi" : "en";
+  const q = useInvoice(shipmentId);
+  const showSkeleton = useDelayed(q.isPending);
+
+  if (q.isError) {
+    return (
+      <EmptyState
+        role="alert"
+        title={q.error.message === "not_found" ? t("invoice.notFound") : t("invoice.loadError")}
+        {...(q.error.message === "not_found"
+          ? {}
+          : {
+              action: (
+                <Button size="lg" onClick={() => void q.refetch()}>
+                  {t("retry")}
+                </Button>
+              ),
+            })}
+      />
+    );
+  }
+  if (q.isPending)
+    return showSkeleton ? <Skeleton className="h-64 w-full" aria-busy="true" /> : null;
+
+  const v = q.data;
+  const money = (n: number) => formatPaise(n, locale);
+  return (
+    <div className="space-y-4">
+      <Card className="space-y-4 p-4 print:border-0 print:shadow-none">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <h2 className="text-lg font-semibold">{t("invoice.title")}</h2>
+            <p className="text-sm tabular-nums">{t("invoice.number", { number: v.number })}</p>
+            <p className="text-sm text-muted-foreground">{formatDateTime(v.issued_at, locale)}</p>
+          </div>
+          {v.status === "cancelled" ? (
+            <span className="rounded-full border border-destructive px-3 py-1 text-sm">
+              {t("invoice.cancelled")}
+            </span>
+          ) : null}
+        </div>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div>
+            <p className="text-sm font-medium">{t("invoice.soldBy")}</p>
+            <p>{v.seller.legal_name}</p>
+            {v.seller.tax_id ? (
+              <p className="text-sm">{t("invoice.taxId", { id: v.seller.tax_id })}</p>
+            ) : null}
+            {lines(v.seller.address).map((l) => (
+              <p key={l} className="text-sm text-muted-foreground">
+                {l}
+              </p>
+            ))}
+            {v.seller.pincode ? (
+              <p className="text-sm text-muted-foreground">{v.seller.pincode}</p>
+            ) : null}
+          </div>
+          <div>
+            <p className="text-sm font-medium">{t("invoice.soldTo")}</p>
+            {lines(v.customer).map((l) => (
+              <p key={l} className="text-sm">
+                {l}
+              </p>
+            ))}
+          </div>
+        </div>
+        <table className="w-full text-sm">
+          <caption className="sr-only">{t("invoice.linesLabel")}</caption>
+          <thead>
+            <tr className="border-b border-border text-left text-muted-foreground">
+              <th scope="col" className="py-2 font-medium">
+                {t("invoice.item")}
+              </th>
+              <th scope="col" className="py-2 font-medium">
+                {t("invoice.hsn")}
+              </th>
+              <th scope="col" className="py-2 text-right font-medium">
+                {t("invoice.qty")}
+              </th>
+              <th scope="col" className="py-2 text-right font-medium">
+                {t("invoice.amount")}
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {v.lines.map((l, i) => (
+              <tr key={i} className="border-b border-border last:border-0">
+                <td className="py-2">{l.description}</td>
+                <td className="py-2 tabular-nums">{l.hsn}</td>
+                <td className="py-2 text-right tabular-nums">{l.qty}</td>
+                <td className="py-2 text-right tabular-nums">{money(l.taxable_paise)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        <dl className="ml-auto max-w-xs space-y-1 text-sm">
+          <div className="flex justify-between">
+            <dt>{t("invoice.taxable")}</dt>
+            <dd className="tabular-nums">{money(v.taxable_paise)}</dd>
+          </div>
+          {v.cgst_paise > 0 ? (
+            <div className="flex justify-between">
+              <dt>CGST</dt>
+              <dd className="tabular-nums">{money(v.cgst_paise)}</dd>
+            </div>
+          ) : null}
+          {v.sgst_paise > 0 ? (
+            <div className="flex justify-between">
+              <dt>SGST</dt>
+              <dd className="tabular-nums">{money(v.sgst_paise)}</dd>
+            </div>
+          ) : null}
+          {v.igst_paise > 0 ? (
+            <div className="flex justify-between">
+              <dt>IGST</dt>
+              <dd className="tabular-nums">{money(v.igst_paise)}</dd>
+            </div>
+          ) : null}
+          {v.round_off_paise !== 0 ? (
+            <div className="flex justify-between">
+              <dt>{t("invoice.roundOff")}</dt>
+              <dd className="tabular-nums">{money(v.round_off_paise)}</dd>
+            </div>
+          ) : null}
+          <div className="flex justify-between border-t border-border pt-1 text-base font-semibold">
+            <dt>{t("invoice.total")}</dt>
+            <dd className="tabular-nums">{money(v.total_paise)}</dd>
+          </div>
+        </dl>
+        <p className="text-xs text-muted-foreground">{t("invoice.placeholderNote")}</p>
+      </Card>
+      <Button size="lg" className="print:hidden" onClick={() => window.print()}>
+        {t("invoice.print")}
+      </Button>
+    </div>
+  );
+}

@@ -1,0 +1,55 @@
+{
+  "title": "Delivery settings",
+  "back": "More",
+  "retry": "Try again",
+  "loadError": "Could not load your delivery settings",
+  "loadErrorHint": "Check your connection and try again.",
+  "readOnly": "You can change delivery settings once your store is approved.",
+  "save": "Save settings",
+  "saving": "Saving…",
+  "saved": "Settings saved.",
+  "self": {
+    "toggle": "I deliver orders myself",
+    "hint": "Customers near you can choose your own delivery. You hand the order over and enter the customer's OTP.",
+    "fee": "Delivery fee (₹)",
+    "feeHint": "A flat fee per order. Enter 0 for free delivery.",
+    "capHint": "A flat fee per order. Korza allows up to {cap}.",
+    "freeAbove": "Free delivery above (₹)",
+    "freeAboveHint": "Optional. Orders above this amount ship free.",
+    "noZone": "Your delivery area is not set yet. Setting the area on a map is coming soon."
+  },
+  "pickup": {
+    "toggle": "Customers can collect from my shop",
+    "hint": "Customers pick the order up from your pickup address during your pickup hours.",
+    "noAddress": "Add a pickup address in your store settings first.",
+    "hours": "Pickup hours",
+    "from": "opens",
+    "to": "closes",
+    "closed": "Closed"
+  },
+  "days": {
+    "mon": "Monday",
+    "tue": "Tuesday",
+    "wed": "Wednesday",
+    "thu": "Thursday",
+    "fri": "Friday",
+    "sat": "Saturday",
+    "sun": "Sunday"
+  },
+  "more": {
+    "title": "Delivery settings",
+    "hint": "Self delivery, store pickup and pickup hours"
+  },
+  "errors": {
+    "network": "Could not reach the server. Try again.",
+    "stale": "These settings changed. We reloaded them; check and try again.",
+    "invalid": "Please check the values and try again.",
+    "hours": "Choose at least one open day, and make sure each closing time is after the opening time.",
+    "feeAboveCap": "This fee is above what Korza allows.",
+    "feeRequired": "Enter a delivery fee (0 for free).",
+    "hoursRequired": "Set your pickup hours first.",
+    "noWarehouse": "Add a pickup address in your store settings first.",
+    "notActive": "Your store is not approved yet.",
+    "unknown": "Something went wrong. Try again."
+  }
+}

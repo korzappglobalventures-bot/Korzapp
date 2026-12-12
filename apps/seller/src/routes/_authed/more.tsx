@@ -9,6 +9,7 @@ function MorePage() {
   const t = useTranslations("store");
   const o = useTranslations("onboarding");
   const p = useTranslations("products");
+  const d = useTranslations("delivery");
   return (
     <main
       id="main-content"
@@ -25,6 +26,17 @@ function MorePage() {
             <Card className="space-y-1 p-4">
               <p className="text-base font-medium">{t("more.storeProfile")}</p>
               <p className="text-sm text-muted-foreground">{t("more.storeProfileHint")}</p>
+            </Card>
+          </Link>
+        </li>
+        <li>
+          <Link
+            to="/settings/delivery"
+            className="block min-h-14 rounded-lg outline-offset-2 focus-visible:outline-2 focus-visible:outline-ring"
+          >
+            <Card className="space-y-1 p-4">
+              <p className="text-base font-medium">{d("more.title")}</p>
+              <p className="text-sm text-muted-foreground">{d("more.hint")}</p>
             </Card>
           </Link>
         </li>

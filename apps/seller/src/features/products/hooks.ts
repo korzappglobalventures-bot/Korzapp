@@ -1,5 +1,7 @@
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
+  addProductImage,
+  removeProductImage,
   changeProductStatus,
   createProduct,
   fetchCategories,
@@ -66,3 +68,6 @@ export const useSetPrice = () => useProductWrite(setPrice);
 export const useSetStock = () => useProductWrite(setStock);
 export const useSubmitProduct = () => useProductWrite(submitProduct);
 export const useChangeProductStatus = () => useProductWrite(changeProductStatus);
+
+export const useAddProductImage = () => useProductWrite(addProductImage);
+export const useRemoveProductImage = () => useProductWrite(removeProductImage);

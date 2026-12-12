@@ -304,6 +304,7 @@
       "confirmed": "ऑर्डर पक्का हुआ",
       "seller_accepted": "विक्रेता ने स्वीकार किया",
       "packed": "पैक हुआ",
+      "ready_for_pickup": "पिकअप के लिए तैयार",
       "shipped": "भेजा गया",
       "out_for_delivery": "डिलीवरी के लिए निकला",
       "delivered": "डिलीवर हुआ",

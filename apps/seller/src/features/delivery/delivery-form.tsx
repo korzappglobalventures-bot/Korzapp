@@ -1,0 +1,273 @@
+import { formatPaise } from "@korza/shared";
+import { Alert, Button, Card, EmptyState, Field, Input, Skeleton, useDelayed } from "@korza/ui";
+import { useState, type FormEvent } from "react";
+import { useLocale, useTranslations } from "use-intl";
+import { hashOf, paiseToRupees, rupeesToPaise } from "../products/errors";
+import { mapDeliveryError, type DeliveryErrorKey } from "./errors";
+import { useDeliverySettings, useSaveDeliverySettings } from "./hooks";
+import {
+  DAYS,
+  type DeliverySettings,
+  type Day,
+  type PickupHours,
+  type SettingsPatch,
+} from "./schema";
+
+interface DayState {
+  open: boolean;
+  from: string;
+  to: string;
+}
+
+function initialDays(hours: DeliverySettings["pickup_hours"]): Record<Day, DayState> {
+  const out = {} as Record<Day, DayState>;
+  for (const d of DAYS) {
+    const h = hours?.[d];
+    out[d] = h
+      ? { open: true, from: h.open, to: h.close }
+      : { open: false, from: "10:00", to: "18:00" };
+  }
+  return out;
+}
+
+function Form({ settings }: { settings: DeliverySettings }) {
+  const t = useTranslations("delivery");
+  const locale = useLocale() === "hi" ? "hi" : "en";
+  const save = useSaveDeliverySettings();
+  const [formId] = useState(() => crypto.randomUUID());
+  const [selfOn, setSelfOn] = useState(settings.self_enabled);
+  const [fee, setFee] = useState(
+    settings.self_fee_paise !== null ? paiseToRupees(settings.self_fee_paise) : "",
+  );
+  const [freeAbove, setFreeAbove] = useState(
+    settings.self_free_above_paise !== null ? paiseToRupees(settings.self_free_above_paise) : "",
+  );
+  const [pickupOn, setPickupOn] = useState(settings.pickup_enabled);
+  const [days, setDays] = useState(initialDays(settings.pickup_hours));
+  const [error, setError] = useState<DeliveryErrorKey | null>(null);
+  const [fieldError, setFieldError] = useState<{ fee?: boolean; free?: boolean; hours?: boolean }>(
+    {},
+  );
+  const [done, setDone] = useState(false);
+  const readOnly = !settings.can_edit;
+
+  const submit = async (e: FormEvent) => {
+    e.preventDefault();
+    setError(null);
+    setDone(false);
+    const feePaise = fee.trim() === "" ? null : rupeesToPaise(fee);
+    const freePaise = freeAbove.trim() === "" ? null : rupeesToPaise(freeAbove);
+    const hours: PickupHours = {};
+    for (const d of DAYS)
+      hours[d] = days[d].open ? { open: days[d].from, close: days[d].to } : null;
+    const openDays = DAYS.filter((d) => days[d].open);
+    const bad = {
+      fee: (fee.trim() !== "" && feePaise === null) || (selfOn && feePaise === null),
+      free: freeAbove.trim() !== "" && freePaise === null,
+      hours:
+        pickupOn &&
+        (openDays.length === 0 ||
+          openDays.some((d) => !days[d].from || !days[d].to || days[d].to <= days[d].from)),
+    };
+    setFieldError(bad);
+    if (bad.fee || bad.free || bad.hours) return;
+
+    const patch: SettingsPatch = {};
+    if (selfOn !== settings.self_enabled) patch.self_enabled = selfOn;
+    if (pickupOn !== settings.pickup_enabled) patch.pickup_enabled = pickupOn;
+    if (feePaise !== settings.self_fee_paise) patch.self_fee_paise = feePaise;
+    if (freePaise !== settings.self_free_above_paise) patch.self_free_above_paise = freePaise;
+    if (pickupOn || settings.pickup_hours) {
+      const same = JSON.stringify(hours) === JSON.stringify(normalise(settings.pickup_hours));
+      if (!same && openDays.length > 0) patch.pickup_hours = hours;
+    }
+    if (Object.keys(patch).length === 0) {
+      setDone(true);
+      return;
+    }
+    try {
+      await save.mutateAsync({
+        sellerId: settings.seller_id,
+        expectedVersion: settings.version,
+        patch,
+        idempotencyKey: `${formId}-${settings.version}-${hashOf(patch)}`,
+      });
+      setDone(true);
+    } catch (err) {
+      setError(mapDeliveryError(err));
+    }
+  };
+
+  const cap = settings.self_fee_cap_paise;
+  return (
+    <form onSubmit={(e) => void submit(e)} noValidate className="space-y-4">
+      {readOnly ? <Alert variant="info">{t("readOnly")}</Alert> : null}
+      {error ? <Alert variant="error">{t(`errors.${error}` as never)}</Alert> : null}
+      {done ? <Alert variant="success">{t("saved")}</Alert> : null}
+
+      <Card className="space-y-3 p-4">
+        <label className="flex min-h-12 cursor-pointer items-center gap-3">
+          <input
+            type="checkbox"
+            className="size-5"
+            checked={selfOn}
+            disabled={readOnly}
+            onChange={(e) => setSelfOn(e.target.checked)}
+          />
+          <span className="font-medium">{t("self.toggle")}</span>
+        </label>
+        <p className="text-sm text-muted-foreground">{t("self.hint")}</p>
+        {selfOn ? (
+          <>
+            <Field
+              label={t("self.fee")}
+              hint={
+                cap !== null
+                  ? t("self.capHint", { cap: formatPaise(cap, locale) })
+                  : t("self.feeHint")
+              }
+              {...(fieldError.fee ? { error: t("errors.invalid") } : {})}
+            >
+              {(control) => (
+                <Input
+                  size="lg"
+                  inputMode="decimal"
+                  disabled={readOnly}
+                  {...control}
+                  value={fee}
+                  onChange={(e) => setFee(e.target.value)}
+                />
+              )}
+            </Field>
+            <Field
+              label={t("self.freeAbove")}
+              hint={t("self.freeAboveHint")}
+              {...(fieldError.free ? { error: t("errors.invalid") } : {})}
+            >
+              {(control) => (
+                <Input
+                  size="lg"
+                  inputMode="decimal"
+                  disabled={readOnly}
+                  {...control}
+                  value={freeAbove}
+                  onChange={(e) => setFreeAbove(e.target.value)}
+                />
+              )}
+            </Field>
+            {settings.zone_count === 0 ? <Alert variant="info">{t("self.noZone")}</Alert> : null}
+          </>
+        ) : null}
+      </Card>
+
+      <Card className="space-y-3 p-4">
+        <label className="flex min-h-12 cursor-pointer items-center gap-3">
+          <input
+            type="checkbox"
+            className="size-5"
+            checked={pickupOn}
+            disabled={readOnly}
+            onChange={(e) => setPickupOn(e.target.checked)}
+          />
+          <span className="font-medium">{t("pickup.toggle")}</span>
+        </label>
+        <p className="text-sm text-muted-foreground">{t("pickup.hint")}</p>
+        {!settings.has_pickup_address ? (
+          <Alert variant="info">{t("pickup.noAddress")}</Alert>
+        ) : null}
+        {pickupOn ? (
+          <fieldset className="space-y-2">
+            <legend className="text-sm font-medium">{t("pickup.hours")}</legend>
+            {fieldError.hours ? <Alert variant="error">{t("errors.hours")}</Alert> : null}
+            {DAYS.map((d) => (
+              <div key={d} className="flex min-h-12 flex-wrap items-center gap-2">
+                <label className="flex w-28 items-center gap-2">
+                  <input
+                    type="checkbox"
+                    className="size-5"
+                    checked={days[d].open}
+                    disabled={readOnly}
+                    onChange={(e) =>
+                      setDays({ ...days, [d]: { ...days[d], open: e.target.checked } })
+                    }
+                  />
+                  <span>{t(`days.${d}`)}</span>
+                </label>
+                {days[d].open ? (
+                  <>
+                    <input
+                      type="time"
+                      aria-label={`${t(`days.${d}`)} ${t("pickup.from")}`}
+                      className="h-11 rounded-md border border-border bg-background px-2"
+                      value={days[d].from}
+                      disabled={readOnly}
+                      onChange={(e) =>
+                        setDays({ ...days, [d]: { ...days[d], from: e.target.value } })
+                      }
+                    />
+                    <span aria-hidden="true">–</span>
+                    <input
+                      type="time"
+                      aria-label={`${t(`days.${d}`)} ${t("pickup.to")}`}
+                      className="h-11 rounded-md border border-border bg-background px-2"
+                      value={days[d].to}
+                      disabled={readOnly}
+                      onChange={(e) =>
+                        setDays({ ...days, [d]: { ...days[d], to: e.target.value } })
+                      }
+                    />
+                  </>
+                ) : (
+                  <span className="text-sm text-muted-foreground">{t("pickup.closed")}</span>
+                )}
+              </div>
+            ))}
+          </fieldset>
+        ) : null}
+      </Card>
+
+      {!readOnly ? (
+        <Button type="submit" size="lg" className="w-full" disabled={save.isPending}>
+          {save.isPending ? t("saving") : t("save")}
+        </Button>
+      ) : null}
+    </form>
+  );
+}
+
+/** What the server stores for pickup_hours, as the form builds it: every day present, closed days null. */
+function normalise(hours: DeliverySettings["pickup_hours"]): PickupHours {
+  const out: PickupHours = {};
+  for (const d of DAYS) out[d] = hours?.[d] ?? null;
+  return out;
+}
+
+/** /settings/delivery: SELF and PICKUP on or off, the flat SELF fee, pickup hours. Skeleton, error and not-found states first. */
+export function DeliverySettingsPage() {
+  const t = useTranslations("delivery");
+  const q = useDeliverySettings();
+  const showSkeleton = useDelayed(q.isPending);
+  if (q.isError) {
+    return (
+      <EmptyState
+        role="alert"
+        title={t("loadError")}
+        hint={t("loadErrorHint")}
+        action={
+          <Button size="lg" onClick={() => void q.refetch()}>
+            {t("retry")}
+          </Button>
+        }
+      />
+    );
+  }
+  if (q.isPending) {
+    return showSkeleton ? (
+      <div className="space-y-3" aria-busy="true">
+        <Skeleton className="h-40 w-full" />
+        <Skeleton className="h-40 w-full" />
+      </div>
+    ) : null;
+  }
+  return <Form settings={q.data} />;
+}

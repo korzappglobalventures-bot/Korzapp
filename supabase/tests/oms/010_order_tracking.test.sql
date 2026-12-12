@@ -232,7 +232,7 @@ select is((select count(*)::int from platform.outbox_event e where e.event_type 
 select ok(not exists (select 1 from platform.outbox_event e where e.event_type = 'order.address_changed' and e.aggregate_id = (select id::text from ord where tag = 'p1')
                          and (e.payload::text like '%Kota%' or e.payload::text like '%Office Lane%')), 'D. the outbox payload holds no address text');
 select is((select i.customer_snapshot ->> 'city' from tax.invoice i where i.order_id = (select id from ord where tag = 'p1') limit 1), 'Jaipur',
-          'D. the issued invoice is untouched (still the address at issue time, C-60)');
+          'D. the issued invoice is untouched (still the address at issue time, C-62)');
 
 -- the double call: a second change (even to a different valid address) is refused and writes nothing more
 set local role authenticated;
@@ -282,6 +282,23 @@ select set_config('request.jwt.claims', '{"sub":"c4300000-0000-7000-8000-0000000
 insert into res select 'a7', api.change_my_order_address((select id from ord where tag = 'p7'), 'ad430007-0000-7000-8000-000000000002');
 reset role;
 select is((select o.ship_to ->> 'city' from oms."order" o where o.id = (select id from ord where tag = 'p7')), 'Kota', 'D. p7: a refused call did not use up the one change');
+
+-- ============================================================================
+-- D2. A PICKUP shipment: no courier steps, ready_for_pickup instead (events as the 0062 seller RPCs record them)
+-- ============================================================================
+update oms.shipment set delivery_mode = 'PICKUP' where id = (select id from sh where tag = 'p7s1');
+insert into oms.shipment_event (shipment_id, from_status, to_status, actor_role, source) values
+  ((select id from sh where tag = 'p7s1'), 'seller_accepted', 'packed', 'seller', 'rpc'),
+  ((select id from sh where tag = 'p7s1'), 'packed', 'ready_for_pickup', 'seller', 'rpc');
+set local role authenticated;
+select set_config('request.jwt.claims', '{"sub":"c4300000-0000-7000-8000-000000000007","role":"authenticated"}', true);
+insert into res select 't7', api.get_my_order_timeline((select id from ord where tag = 'p7'));
+reset role;
+select is((select string_agg(s.v ->> 'key' || ':' || (s.v ->> 'state'), ',' order by s.n)
+             from res r, jsonb_array_elements(r.r -> 'shipments' -> 0 -> 'steps') with ordinality s(v, n) where r.tag = 't7'),
+          'placed:done,confirmed:done,seller_accepted:current,packed:done,ready_for_pickup:done,delivered:pending',
+          'D2. PICKUP: six steps, ready_for_pickup replaces shipped and out_for_delivery; a missing step is never invented');
+select is((select jsonb_array_length(r.r -> 'shipments' -> 0 -> 'steps') from res r where r.tag = 't1'), 7, 'D2. a SELF shipment still has seven steps');
 
 -- ============================================================================
 -- E. Invoices

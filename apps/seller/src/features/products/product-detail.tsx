@@ -6,9 +6,11 @@ import type { ProductDetail } from "./detail-schema";
 import { hashOf, mapProductError, type ProductErrorKey } from "./errors";
 import { useChangeProductStatus, useProduct, useSubmitProduct } from "./hooks";
 import { ProductForm } from "./product-form";
+import { ImageSection } from "./image-section";
 import { SkuSection } from "./sku-section";
 
 function missingLabel(key: string, t: ReturnType<typeof useTranslations>): string {
+  if (key === "image") return t("actions.missing.image");
   if (key.startsWith("price:")) return t("actions.missing.price", { sku: key.slice(6) });
   return t.has(`actions.missing.${key}` as never) ? t(`actions.missing.${key}` as never) : key;
 }
@@ -166,6 +168,7 @@ export function ProductDetailView({ productId }: { productId: string }) {
           <ProductForm product={product} />
         </Card>
       ) : null}
+      <ImageSection product={product} />
       <SkuSection product={product} />
     </div>
   );
