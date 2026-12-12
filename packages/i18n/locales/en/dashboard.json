@@ -27,5 +27,21 @@
     "errorTitle": "Could not load your earnings",
     "noStore": "Set up your store to start earning"
   },
-  "retry": "Try again"
+  "retry": "Try again",
+  "trend": {
+    "title": "Sales and orders",
+    "window": "Time period",
+    "days": "{count} days",
+    "error": "We could not load your sales. Try again.",
+    "retry": "Try again",
+    "empty": "No orders in the last {count} days yet. They will show here as they come in.",
+    "orders": "Orders",
+    "sales": "Sales",
+    "salesChart": "Sales per day",
+    "ordersChart": "Orders per day",
+    "statusChart": "Orders by status",
+    "top": "Best sellers",
+    "topRow": "{title} × {units}",
+    "note": "Cancelled and unpaid orders are not counted. Sales are the product totals before commission."
+  }
 }

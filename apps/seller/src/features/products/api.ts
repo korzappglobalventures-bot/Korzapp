@@ -41,17 +41,53 @@ export async function addProductImage(a: {
     .from("product-media")
     .upload(path, a.blob, { contentType: "image/webp", upsert: false });
   if (upError) throw new ProductsApiError("network");
-  return callProduct("seller_add_product_image", {
-    p_product_id: a.productId,
-    p_storage_path: path,
-    p_alt_text: a.alt,
-    p_idempotency_key: a.idempotencyKey,
-  });
+  try {
+    return await callProduct("seller_add_product_image", {
+      p_product_id: a.productId,
+      p_storage_path: path,
+      p_alt_text: a.alt,
+      p_idempotency_key: a.idempotencyKey,
+    });
+  } catch (error) {
+    // the file is not recorded on any product: do not leave it behind
+    await removeStoredImage(path);
+    throw error;
+  }
 }
 
-export const removeProductImage = (a: { mediaId: string; idempotencyKey: string }) =>
-  callProduct("seller_remove_product_image", {
+/** Best effort: deletes a file of the public product-media bucket (the seller may delete only objects under their own seller folder). */
+export async function removeStoredImage(objectPath: string): Promise<void> {
+  try {
+    await supabase.storage
+      .from("product-media")
+      .remove([objectPath.replace(/^product-media\//, "")]);
+  } catch {
+    // a failed cleanup leaves a harmless unreferenced file; it must never fail the seller's action
+  }
+}
+
+/** Removes the photo from the product, then deletes its file. Each photo has its own file (the add RPC refuses a path that is already recorded), so nothing else can use it. */
+export async function removeProductImage(a: {
+  mediaId: string;
+  idempotencyKey: string;
+  path?: string;
+}): Promise<ProductDetail> {
+  const product = await callProduct("seller_remove_product_image", {
     p_media_id: a.mediaId,
+    p_idempotency_key: a.idempotencyKey,
+  });
+  if (a.path && !product.images.some((m) => m.path === a.path)) await removeStoredImage(a.path);
+  return product;
+}
+
+export const reorderProductImages = (a: {
+  productId: string;
+  mediaIds: string[];
+  idempotencyKey: string;
+}) =>
+  callProduct("seller_reorder_product_images", {
+    p_product_id: a.productId,
+    p_media_ids: a.mediaIds,
     p_idempotency_key: a.idempotencyKey,
   });
 

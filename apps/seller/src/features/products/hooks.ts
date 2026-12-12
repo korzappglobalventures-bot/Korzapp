@@ -2,6 +2,7 @@ import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tansta
 import {
   addProductImage,
   removeProductImage,
+  reorderProductImages,
   changeProductStatus,
   createProduct,
   fetchCategories,
@@ -89,3 +90,4 @@ export const useChangeProductStatus = () => useProductWrite(changeProductStatus)
 
 export const useAddProductImage = () => useProductWrite(addProductImage);
 export const useRemoveProductImage = () => useProductWrite(removeProductImage);
+export const useReorderProductImages = () => useProductWrite(reorderProductImages);

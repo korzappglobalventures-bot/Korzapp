@@ -216,6 +216,12 @@ export function ProductsList({ search }: { search: ProductsSearch }) {
       <Link to="/products/new" className={buttonVariants({ size: "lg" }) + " w-full"}>
         {t("addProduct")}
       </Link>
+      <Link
+        to="/products/import"
+        className={buttonVariants({ variant: "outline", size: "lg" }) + " w-full"}
+      >
+        {t("import.link")}
+      </Link>
       <SearchBox key={search.q ?? ""} search={search} />
       <Chips search={search} counts={counts} />
       {body}

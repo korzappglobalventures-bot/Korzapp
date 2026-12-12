@@ -47,5 +47,21 @@
     "age": "{hours}h",
     "review": "Review",
     "sellerApplication": "Seller application"
+  },
+  "trend": {
+    "title": "Orders and sales",
+    "window": "Time period",
+    "days": "{count} days",
+    "error": "We could not load the trend. Try again.",
+    "retry": "Try again",
+    "empty": "No orders in the last {count} days yet.",
+    "orders": "Orders",
+    "sales": "Sales",
+    "salesChart": "Sales per day",
+    "ordersChart": "Orders per day",
+    "statusChart": "Orders by status",
+    "topSellers": "Top sellers",
+    "sellerRow": "{name}: {orders} orders",
+    "note": "Cancelled and unpaid orders are not counted. Sales are product totals before commission and fees."
   }
 }

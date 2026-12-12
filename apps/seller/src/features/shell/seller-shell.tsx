@@ -25,12 +25,33 @@ export function SellerShell({ children }: { children: ReactNode }) {
       active: pathname === "/orders" || pathname.startsWith("/orders/"),
     },
     {
+      key: "products",
+      label: t("navProducts"),
+      icon: navIcons.catalog,
+      href: "/products",
+      // the list, a product, the new-product form and the bulk upload
+      active: pathname === "/products" || pathname.startsWith("/products/"),
+    },
+    {
+      key: "payments",
+      label: t("navPayments"),
+      icon: navIcons.payments,
+      href: "/payments",
+      // the money screen; Earnings (an estimate view) stays under More
+      active: pathname === "/payments",
+    },
+    {
       key: "more",
       label: t("navMore"),
       icon: navIcons.more,
       href: "/more",
-      // the More page and everything reached from it (settings/store, later Delivery settings, Payments)
-      active: pathname === "/more" || pathname.startsWith("/settings/"),
+      // the More page and what is reached from it that has no tab of its own
+      active:
+        pathname === "/more" ||
+        pathname.startsWith("/settings/") ||
+        pathname === "/earnings" ||
+        pathname === "/notifications" ||
+        pathname.startsWith("/onboarding"),
     },
   ];
 
@@ -53,7 +74,17 @@ export function SellerShell({ children }: { children: ReactNode }) {
       navLabel={t("navigation")}
       renderNavLink={({ item, className, children: content }) => (
         <Link
-          to={item.key === "orders" ? "/orders" : item.key === "more" ? "/more" : "/"}
+          to={
+            item.key === "orders"
+              ? "/orders"
+              : item.key === "products"
+                ? "/products"
+                : item.key === "payments"
+                  ? "/payments"
+                  : item.key === "more"
+                    ? "/more"
+                    : "/"
+          }
           className={className}
           aria-current={item.active ? "page" : undefined}
         >
