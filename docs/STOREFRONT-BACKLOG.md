@@ -32,8 +32,8 @@ refund status, order timeline, address change, invoice view).
 
 ## 3. Ideas beyond the PRD list
 
-1. **"Buy again"** on past orders: cheap and high value.
-2. **Clearer order status copy**, so a customer always knows what happens next.
+1. ~~**"Buy again"** on past orders~~ **Done** (0065, C-65): a button on the orders list and the order page adds the order's items back through the cart's own add path (signed in), checks live stock and price, skips what cannot be bought and names each skipped item with its reason on `/cart`. A guest cart is not reachable from here: orders need sign-in, so the guest add path is the normal one (`guest-cart.spec.ts`).
+2. ~~**Clearer order status copy**~~ **Done**: a plain "What happens next" line under the order status (English and Hindi), chosen from the tracking timeline's last done step (`features/orders/next-step.ts`, keys `orders.next.*` match `orders.timeline.steps.*`); payment, cancelled and refund states have their own lines.
 3. **Trust signals**: Verified Maker badge and maker story on the product page (DESIGN 6.5); needs the seller store profile.
 4. **SEO**: sitemap, robots, social-share images, English and Hindi language alternates.
 5. **Speed and accessibility pass**: product images are plain `<img>` today (real sizing, LCP), axe on the storefront
@@ -99,7 +99,20 @@ Remove or review these before the first production deploy. None of them belongs 
 - **Address book management page.** There is none: the order page offers only saved addresses in the same state, and a customer adds one during checkout. A page under Account (add, edit, delete, default) would remove that detour.
 - **Prepaid invoices.** A prepaid order gets no invoice until prepaid invoicing is built; the order page says "Invoice will be available once your order is dispatched" without a time. The invoice text, numbering format and doc-type labels stay `[VERIFY - lawyer/CA]`.
 
-## 9. Legal pages and grievance (0064, C-63): placeholders and open items
+## 9. Account and privacy centre: open items
+
+- **`[TBD]` cooling-off days.** `compliance.erasure_cooling_off_days`: the code default is 7 days for development only; there is no approved config row. Confirm the value with the client.
+- **`[VERIFY - CA]` retention.** How many years order and invoice records must be kept, and whether the customer name and address inside order snapshots (`ship_to`, invoice `customer_snapshot`) are anonymised when that ends. Until then they stay untouched and the privacy page only says "some order records are kept as the law requires".
+- **Possible later feature: automatic deferral.** Today an erasure request is refused while an order, refund or dispute is open. A later option is to accept it and run it once those finish.
+- **Email verification flow.** The email on the profile is stored unverified, never used for any message or as a login identity. Needs a verification flow before any use.
+- **Push channel.** The toggle exists but is disabled: device tokens and the sender are not built.
+- **Not built, so not erased:** reviews, support tickets, returns (the tables do not exist yet). Add their erasure steps when they are built.
+- **Seller and staff accounts** cannot use customer erasure (blocker `staff_or_seller_account`): an assisted flow is needed.
+- **Export size and content review.** The export contains profile, phone, addresses, orders with items, invoices and refunds, consents. Revisit when returns, reviews and tickets exist.
+- **Per-user cooldown** for repeated erasure request and cancel, and audit-volume limits on download clicks, are not built.
+- **Dev-only noise:** the dev server logs a `Date.now()` prerender warning on the account routes; the production build is clean.
+
+## 10. Legal pages and grievance (0066, C-66): placeholders and open items
 
 **Placeholder pages (no legal text written; `[Draft: legal text pending]` banner, "Last updated" from
 `apps/storefront/src/features/legal/version.ts`):**
@@ -113,7 +126,7 @@ Remove or review these before the first production deploy. None of them belongs 
 | `/about` | About Korza — the client has not supplied copy |
 | `/contact` | Contact us — no channels or hours yet; the page points to the grievance form for now |
 
-**Deferred from the grievance migration (0064), not built here:**
+**Deferred from the grievance migration (0066), not built here:**
 
 - **The staff grievance workbench.** Acknowledge, investigate, resolve, reject, escalate. Needs an admin
   screen and `grievance.manage`; the `oms.transition` edges for machine `grievance` are already seeded (0014),
@@ -128,7 +141,7 @@ Remove or review these before the first production deploy. None of them belongs 
   and `support.grievance_officer.contact` (shown as a placeholder on `/grievance` until set);
   `support.grievance.max_per_minute` and `support.grievance.dedupe_seconds` (dev defaults 20/min and 120 s
   apply until approved rows exist).
-- **`complainant_contact` is plain text, not encrypted at rest** (DBSCHEMA C-63 deviation (1)): the KEK
+- **`complainant_contact` is plain text, not encrypted at rest** (DBSCHEMA C-66 deviation (1)): the KEK
   pipeline this codebase uses for PAN/bank numbers was not stood up a third time for this task, and the rest
   of the schema already stores phone/email at the same sensitivity in plain text. Revisit when a generic
   PII-KEK exists.

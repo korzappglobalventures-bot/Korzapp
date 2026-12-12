@@ -495,6 +495,8 @@ create table oms.saga_step_log (id bigint generated always as identity primary k
 
 Every saga has `deadline_at`; past it → `manual` + ops ticket.
 
+**Account and privacy centre (built 0064, DBSCHEMA C-63).** Customer-facing DPDP rights live in the `compliance` module: a consent ledger (append-only), a data export (worker job, private bucket, 7 days, signed link per click) and erasure (cooling-off from config `compliance.erasure_cooling_off_days`, cancel during it, blocked while an order, refund or dispute is open, daily job anonymises the login and personal data and never touches invoices, ledger, audit or consent proof). Identity always comes from the token. See DBSCHEMA C-63 for the exact steps and what survives.
+
 ## 21. Inventory and made-to-order capacity
 
 ```sql

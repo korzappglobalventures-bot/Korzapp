@@ -1,8 +1,8 @@
--- 0064_grievance
+-- 0066_grievance
 -- Source: docs/03-PRD.md section 8 (grievance register, 48 h acknowledge / one month resolve, NCH, copy of the
 -- recorded complaint), section 4.1 ("raise a formal grievance"); docs/05-system-design.md section 3 (support schema,
 -- state machine 'grievance'); docs/DBSCHEMA.md section 19 (support.grievance DDL, already specified), section 4.5
--- (config pattern), section 4.6 (oms.transition machine 'grievance', edges seeded by 0014), 29.1 (C-63). Depends on
+-- (config pattern), section 4.6 (oms.transition machine 'grievance', edges seeded by 0014), 29.1 (C-66). Depends on
 -- 0001 (support schema, r_support role, platform.config_value/idempotency_key), 0004 (identity.user_profile,
 -- api.has_permission), 0006 (parties.seller), 0010 (platform.emit_outbox_event), 0011 (oms."order").
 --
@@ -20,7 +20,7 @@
 -- feature, not asked for), attachment upload (see deviation below), compliance.policy_version (policy pages in this
 -- change use a hardcoded version constant in the storefront, not a CMS row).
 --
--- Deviations from docs/DBSCHEMA.md section 19 (logged: 29.1 C-63):
+-- Deviations from docs/DBSCHEMA.md section 19 (logged: 29.1 C-66):
 --   (1) `complainant_contact` is plain `text`, not DBSCHEMA's `complainant_contact_enc bytea`. That column assumed a
 --       KEK-based encryption pipeline (the pattern this codebase actually uses for PAN and bank account numbers,
 --       each its own Edge Function and secret: C-41/C-42) -- standing up a third such pipeline here, with no staff

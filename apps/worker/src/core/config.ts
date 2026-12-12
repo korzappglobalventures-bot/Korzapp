@@ -24,6 +24,11 @@ const EnvSchema = z
     REFUND_EXECUTOR_INTERVAL_MS: z.coerce.number().int().min(1000).default(5000), // refund executor pass gap
     // HMAC secret of the MOCK payment provider's webhooks. Dev default lives in payments/adapters/mock-provider.ts and is refused in
     // production (no mock provider runs in production without an explicit secret).
+    // Data export runner (privacy): needs the project URL and the service-role key to write files into the private `data-exports`
+    // bucket. Unset = the runner does not start (the worker logs it). Never logged.
+    SUPABASE_URL: z.string().url().optional(),
+    SUPABASE_SERVICE_ROLE_KEY: z.string().min(20).optional(),
+    DATA_EXPORT_INTERVAL_MS: z.coerce.number().int().min(1000).default(15000),
     MOCK_PA_WEBHOOK_SECRET: z.string().min(16).optional(),
     LOG_LEVEL: z.enum(["trace", "debug", "info", "warn", "error", "fatal"]).default("info"),
     OTEL_EXPORTER_OTLP_ENDPOINT: z.string().optional(), // unset = no exporter is configured

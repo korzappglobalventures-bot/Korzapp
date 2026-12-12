@@ -7,6 +7,7 @@ import { startOutboxRelay } from "./platform/jobs/outbox-relay.js";
 import { startOrderEventsConsumer } from "./notify/consumers/order-events.js";
 import { buildProviderRegistry, startPaymentsConsumer } from "./payments/consumers/webhooks.js";
 import { startRefundExecutor } from "./payments/jobs/execute-refunds.js";
+import { startDataExportRunner } from "./compliance/jobs/data-export.js";
 import { loadConfig } from "./core/config.js";
 import { closePool } from "./core/db.js";
 import { logger } from "./core/logger.js";
@@ -33,12 +34,26 @@ const stopRefunds =
     ? startRefundExecutor(paymentProviders, loadConfig().REFUND_EXECUTOR_INTERVAL_MS)
     : () => undefined;
 
+const cfg = loadConfig();
+const stopExports =
+  cfg.SUPABASE_URL && cfg.SUPABASE_SERVICE_ROLE_KEY
+    ? startDataExportRunner(
+        { supabaseUrl: cfg.SUPABASE_URL, serviceKey: cfg.SUPABASE_SERVICE_ROLE_KEY },
+        cfg.DATA_EXPORT_INTERVAL_MS,
+      )
+    : () => {
+        logger.warn(
+          "data export runner not started: set SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY",
+        );
+      };
+
 async function shutdown(signal: string) {
   logger.info({ signal }, "worker shutting down");
   stopRelay();
   stopNotify();
   stopPayments();
   stopRefunds();
+  stopExports();
   server.close();
   await closePool();
   await stopOtel();

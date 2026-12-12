@@ -1,4 +1,4 @@
--- pgTAP: grievance intake (migration 0064, DBSCHEMA C-63): api.submit_grievance, api.grievance_status,
+-- pgTAP: grievance intake (migration 0066, DBSCHEMA C-66): api.submit_grievance, api.grievance_status,
 -- api.grievance_officer_contact, the rate-limit trigger on support.grievance.
 -- Everything runs as real callers: `set local role anon` / `authenticated` plus request.jwt.claims where it matters.
 -- All ids are hex uuids under the 'f0640000...' prefix, rolled back with the transaction.

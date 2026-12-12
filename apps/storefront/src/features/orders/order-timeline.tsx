@@ -1,5 +1,6 @@
 import { Card } from "@korza/ui";
 import type { Locale } from "@korza/i18n";
+import { shipmentNextKey } from "./next-step";
 import type { OrdersT } from "./orders-t";
 import type { OrderTimeline } from "./tracking-api";
 
@@ -73,6 +74,10 @@ export function OrderTimelineView({
             </ol>
             {s.terminal ? (
               <p className="text-sm text-muted-foreground">{t("timeline.cancelledNote")}</p>
+            ) : timeline.shipments.length > 1 ? (
+              <p className="text-sm text-muted-foreground">
+                {t(`next.${shipmentNextKey(s) ?? "unknown"}`)}
+              </p>
             ) : null}
           </Card>
         );

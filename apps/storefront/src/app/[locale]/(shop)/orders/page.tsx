@@ -7,6 +7,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { localePath, parsePage } from "../../../../features/catalog/paths";
 import { getMyOrders } from "../../../../features/orders/api";
+import { BuyAgainForm } from "../../../../features/orders/buy-again-form";
 import { ordersT, statusLabel } from "../../../../features/orders/orders-t";
 import { withSignIn } from "../../../../lib/auth-guard";
 
@@ -75,13 +76,16 @@ async function OrdersBody({ locale, searchParams }: { locale: Locale; searchPara
                 <p className="font-semibold tabular-nums">
                   {t("total", { total: formatPaise(o.grandTotalPaise, locale) })}
                 </p>
-                <Link
-                  href={localePath(locale, `/orders/${o.orderId}`)}
-                  aria-label={t("viewLabel", { orderNo: o.orderNo })}
-                  className={buttonVariants({ variant: "outline" })}
-                >
-                  {t("view")}
-                </Link>
+                <div className="flex flex-wrap justify-end gap-2">
+                  <BuyAgainForm locale={locale} orderId={o.orderId} orderNo={o.orderNo} t={t} />
+                  <Link
+                    href={localePath(locale, `/orders/${o.orderId}`)}
+                    aria-label={t("viewLabel", { orderNo: o.orderNo })}
+                    className={buttonVariants({ variant: "outline" })}
+                  >
+                    {t("view")}
+                  </Link>
+                </div>
               </div>
             </Card>
           </li>
