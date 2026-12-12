@@ -2,6 +2,7 @@
 // next-intl (storefront) and use-intl (seller, admin). Messages are whole sentences with ICU
 // placeholders: NEVER build a sentence by concatenating fragments (docs/RULES.md section 8).
 import enAccount from "../locales/en/account.json";
+import enAdminDashboard from "../locales/en/adminDashboard.json";
 import enCatalog from "../locales/en/catalog.json";
 import enCheckout from "../locales/en/checkout.json";
 import enDashboard from "../locales/en/dashboard.json";
@@ -23,6 +24,7 @@ import enWishlist from "../locales/en/wishlist.json";
 import enAuth from "../locales/en/auth.json";
 import enCommon from "../locales/en/common.json";
 import hiAccount from "../locales/hi/account.json";
+import hiAdminDashboard from "../locales/hi/adminDashboard.json";
 import hiCatalog from "../locales/hi/catalog.json";
 import hiCheckout from "../locales/hi/checkout.json";
 import hiDashboard from "../locales/hi/dashboard.json";
@@ -73,6 +75,7 @@ export const catalogues = {
     earnings: enEarnings,
     notifications: enNotifications,
     dashboard: enDashboard,
+    adminDashboard: enAdminDashboard,
     legal: enLegal,
     wishlist: enWishlist,
   },
@@ -96,6 +99,7 @@ export const catalogues = {
     earnings: hiEarnings,
     notifications: hiNotifications,
     dashboard: hiDashboard,
+    adminDashboard: hiAdminDashboard,
     legal: hiLegal,
     wishlist: hiWishlist,
   },
