@@ -27,7 +27,7 @@ refund status, order timeline, address change, invoice view).
 | Reviews and ratings | Verified buyers only; needs orders to reach `delivered` (order lifecycle not built) | After delivery exists | blocked |
 | Returns, exchange | Reason, photos, pickup slot, refund date; return window and rules are `[TBD]` | Not yet | blocked |
 | Pincode serviceability | Pincode set early, deliverability and promise on every listing; the served-pincode list needs the client | Structure only | blocked |
-| Wishlist, save for later | Not built | Yes (small table) | open |
+| Wishlist, save for later | **Done** (0068, C-69): `growth.wishlist_item`, `api.wishlist_add/remove/list/product_ids` (authenticated only), optional cap config `wishlist.max_items` (no row = no cap, `[TBD]`). Storefront: a heart (`aria-pressed`) on every product card and on the product page, `/account/wishlist` (linked from the account nav) with live price and stock, Move to cart per item and "all available" (through the buy-again core: real add path, live stock check, the cart note says what was skipped and why), Choose options for multi-variant products, Remove (works for a delisted product); en and hi. **Product level, signed-in customers only.** Left, as ideas: a guest wishlist (needs the guest-cart merge pattern, no stated need yet), saving a specific variant, price-drop and back-in-stock alerts (PRD Wave 1, the table has a `product_id` index ready for them), sharing a list | Done for this task's scope | done |
 | Installable PWA | The seller app has it, the storefront does not | Yes | open |
 
 ## 3. Ideas beyond the PRD list

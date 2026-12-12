@@ -119,7 +119,7 @@
 | `compliance` | policy versions, acceptance, consent ledger, dark-pattern audit, ranking versions | `record_consent` | `consent.changed` |
 | `notify` | templates, notification log, preferences | `enqueue_notification` | — |
 | `search` | derived product documents, synonyms, query logs | `search_products` | — |
-| `growth` | field visits, cohorts, first-sale tracking | — | — |
+| `growth` | field visits, cohorts, first-sale tracking; customer wishlist (`growth.wishlist_item`, C-69) | `wishlist_add`, `wishlist_remove`, `wishlist_list`, `wishlist_product_ids` | — |
 | `config` / `platform` / `audit` | effective-dated config, feature flags, outbox, inbox, idempotency keys, audit log | `set_config`, `set_flag` | — |
 
 **Boundary enforcement**
