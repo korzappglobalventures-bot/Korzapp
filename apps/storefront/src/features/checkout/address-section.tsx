@@ -31,12 +31,12 @@ const EMPTY = {
 } satisfies Record<AddressField, string>;
 
 /** "+919876543210" -> "+91 98765 43210" */
-function showPhone(e164: string): string {
+export function showPhone(e164: string): string {
   const n = toNationalDigits(e164);
   return n.length === 10 ? `+91 ${n.slice(0, 5)} ${n.slice(5)}` : e164;
 }
 
-function DeleteAddress({ addressId, name, t }: { addressId: string; name: string; t: T }) {
+export function DeleteAddress({ addressId, name, t }: { addressId: string; name: string; t: T }) {
   const [state, formAction, pending] = useActionState<DeleteAddressState, FormData>(deleteAddress, {
     status: "idle",
   });
@@ -104,7 +104,7 @@ function valuesOf(a: AddressItem | undefined): Record<AddressField, string> {
 }
 
 /** Add form (no `address`) or edit form (pre-filled from `address`; submits its id). */
-function AddressForm({
+export function AddressForm({
   locale,
   t,
   address,

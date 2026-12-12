@@ -4,6 +4,7 @@
 import enAccount from "../locales/en/account.json";
 import enCatalog from "../locales/en/catalog.json";
 import enCheckout from "../locales/en/checkout.json";
+import enPrivacy from "../locales/en/privacy.json";
 import enPwa from "../locales/en/pwa.json";
 import enMfa from "../locales/en/mfa.json";
 import enOrders from "../locales/en/orders.json";
@@ -19,6 +20,7 @@ import enCommon from "../locales/en/common.json";
 import hiAccount from "../locales/hi/account.json";
 import hiCatalog from "../locales/hi/catalog.json";
 import hiCheckout from "../locales/hi/checkout.json";
+import hiPrivacy from "../locales/hi/privacy.json";
 import hiPwa from "../locales/hi/pwa.json";
 import hiMfa from "../locales/hi/mfa.json";
 import hiOrders from "../locales/hi/orders.json";
@@ -45,6 +47,7 @@ export const catalogues = {
     common: enCommon,
     auth: enAuth,
     account: enAccount,
+    privacy: enPrivacy,
     mfa: enMfa,
     pwa: enPwa,
     catalog: enCatalog,
@@ -62,6 +65,7 @@ export const catalogues = {
     common: hiCommon,
     auth: hiAuth,
     account: hiAccount,
+    privacy: hiPrivacy,
     mfa: hiMfa,
     pwa: hiPwa,
     catalog: hiCatalog,

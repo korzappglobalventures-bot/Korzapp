@@ -98,3 +98,16 @@ Remove or review these before the first production deploy. None of them belongs 
 - **`[VERIFY - CA]` address change across states.** Refused today (`state_change_not_allowed`, "contact support"); a different state changes place of supply and GST. Also: how an address change should reach an invoice already issued (today the invoice keeps the address at issue time).
 - **Address book management page.** There is none: the order page offers only saved addresses in the same state, and a customer adds one during checkout. A page under Account (add, edit, delete, default) would remove that detour.
 - **Prepaid invoices.** A prepaid order gets no invoice until prepaid invoicing is built; the order page says "Invoice will be available once your order is dispatched" without a time. The invoice text, numbering format and doc-type labels stay `[VERIFY - lawyer/CA]`.
+
+## 9. Account and privacy centre: open items
+
+- **`[TBD]` cooling-off days.** `compliance.erasure_cooling_off_days`: the code default is 7 days for development only; there is no approved config row. Confirm the value with the client.
+- **`[VERIFY - CA]` retention.** How many years order and invoice records must be kept, and whether the customer name and address inside order snapshots (`ship_to`, invoice `customer_snapshot`) are anonymised when that ends. Until then they stay untouched and the privacy page only says "some order records are kept as the law requires".
+- **Possible later feature: automatic deferral.** Today an erasure request is refused while an order, refund or dispute is open. A later option is to accept it and run it once those finish.
+- **Email verification flow.** The email on the profile is stored unverified, never used for any message or as a login identity. Needs a verification flow before any use.
+- **Push channel.** The toggle exists but is disabled: device tokens and the sender are not built.
+- **Not built, so not erased:** reviews, support tickets, returns (the tables do not exist yet). Add their erasure steps when they are built.
+- **Seller and staff accounts** cannot use customer erasure (blocker `staff_or_seller_account`): an assisted flow is needed.
+- **Export size and content review.** The export contains profile, phone, addresses, orders with items, invoices and refunds, consents. Revisit when returns, reviews and tickets exist.
+- **Per-user cooldown** for repeated erasure request and cancel, and audit-volume limits on download clicks, are not built.
+- **Dev-only noise:** the dev server logs a `Date.now()` prerender warning on the account routes; the production build is clean.

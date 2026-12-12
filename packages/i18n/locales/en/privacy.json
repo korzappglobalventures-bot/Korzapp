@@ -1,0 +1,130 @@
+{
+  "title": "Your account",
+  "nav": {
+    "label": "Account sections",
+    "profile": "Profile",
+    "addresses": "Saved addresses",
+    "privacy": "Privacy and your data",
+    "orders": "Your orders"
+  },
+  "profile": {
+    "heading": "Your details",
+    "phone": "Mobile number",
+    "phoneHint": "This is how you sign in. It cannot be changed here.",
+    "name": "Name",
+    "nameHint": "Optional. Up to 80 characters.",
+    "email": "Email",
+    "emailHint": "Optional. We do not send anything to this address and you cannot sign in with it.",
+    "emailNotVerified": "Not verified",
+    "save": "Save details",
+    "saving": "Saving…",
+    "saved": "Your details are saved."
+  },
+  "session": {
+    "heading": "Signing out",
+    "signOut": "Sign out",
+    "signingOut": "Signing out…",
+    "signOutAll": "Sign out on all devices",
+    "signOutAllBody": "This signs you out everywhere you are signed in, including this device. You will need a new OTP to sign in again.",
+    "signOutAllYes": "Yes, sign out everywhere",
+    "signOutAllKeep": "Stay signed in",
+    "signingOutAll": "Signing out everywhere…"
+  },
+  "addresses": {
+    "title": "Saved addresses",
+    "intro": "These addresses are offered at checkout. Deleting one never changes an order you have already placed.",
+    "none": "You have not saved an address yet.",
+    "setDefault": "Make default",
+    "setDefaultLabel": "Make {name} your default address",
+    "settingDefault": "Saving…",
+    "defaultBadge": "Default",
+    "defaultSet": "Your default address is updated."
+  },
+  "privacy": {
+    "title": "Privacy and your data",
+    "intro": "See and control what Korza keeps about you. Everything here is about your own account."
+  },
+  "consent": {
+    "heading": "Offers and updates",
+    "intro": "Choose where you want to hear about offers from Korza. Everything is off until you turn it on, and you can change it at any time.",
+    "on": "On",
+    "off": "Off",
+    "turnOn": "Turn on {channel}",
+    "turnOff": "Turn off {channel}",
+    "saving": "Saving…",
+    "updated": "Your choice is saved.",
+    "channel": {
+      "sms": "SMS offers",
+      "email": "Email offers",
+      "whatsapp": "WhatsApp offers",
+      "push": "Push notifications"
+    },
+    "pushUnavailable": "Push notifications are not available yet."
+  },
+  "export": {
+    "heading": "Download your data",
+    "body": "Ask for a copy of the personal data we hold about you: your details, saved addresses, orders, invoices and your choices above. We prepare it as a file and keep it for {days} days.",
+    "limit": "You can ask for a copy once every {hours} hours.",
+    "request": "Request my data",
+    "requesting": "Requesting…",
+    "requested": "We are preparing your file. This page shows it here when it is ready.",
+    "none": "You have not asked for a copy yet.",
+    "listLabel": "Your data requests",
+    "item": "Requested on {date}",
+    "status": {
+      "requested": "Waiting to be prepared",
+      "building": "Being prepared",
+      "ready": "Ready to download",
+      "failed": "We could not prepare this file. Please ask again.",
+      "expired": "Expired. Ask again for a new copy."
+    },
+    "until": "Available until {date}.",
+    "download": "Download",
+    "downloading": "Preparing your link…",
+    "downloadLabel": "Download the file requested on {date}",
+    "linkNote": "The download link works for a few minutes only. Use Download again for a new one.",
+    "rateLimited": "You asked for a copy recently. You can ask again after {time}."
+  },
+  "erase": {
+    "heading": "Delete your account",
+    "body": "Deleting your account removes your name, email, phone number, saved addresses and cart, and signs you out everywhere. You will not be able to sign in to this account again. Some order records are kept as the law requires.",
+    "coolingOff": "We wait {days} days before deleting, so you can change your mind. You can cancel at any time until then.",
+    "start": "Delete my account",
+    "confirmHeading": "Delete your account?",
+    "confirmBody": "Your personal details will be deleted {days} days after you confirm. Until then you can cancel here.",
+    "confirmCheckbox": "I understand that this cannot be undone after that date.",
+    "confirmYes": "Yes, delete my account",
+    "confirmKeep": "Keep my account",
+    "requesting": "Requesting…",
+    "pendingHeading": "Your account is set to be deleted",
+    "pending": "Your personal details will be deleted on {date}. Until then you can use your account and cancel the deletion.",
+    "cancel": "Cancel deletion",
+    "cancelling": "Cancelling…",
+    "cancelled": "Deletion cancelled. Your account stays as it is.",
+    "blockedTitle": "We cannot delete your account yet",
+    "blockedHint": "Come back when this is finished.",
+    "onHoldTitle": "Your deletion is on hold",
+    "onHoldHint": "We will go ahead as soon as this is finished.",
+    "reason": {
+      "open_order": "You have an order that is not finished yet.",
+      "pending_refund": "You have a refund that is still being processed.",
+      "open_dispute": "You have a delivery that is under dispute.",
+      "staff_or_seller_account": "This number is also used for a seller or staff account. Contact Korza to close it."
+    },
+    "completed": "Your account has been deleted."
+  },
+  "errors": {
+    "generic": "Something went wrong. Please try again.",
+    "network": "We could not reach the server. Check your connection and try again.",
+    "not_authenticated": "Your session ended. Sign in again to continue.",
+    "forbidden": "This account can no longer be used.",
+    "invalid_input": "Check what you entered and try again.",
+    "name": "Use up to 80 characters for your name.",
+    "email": "Enter an email address like name@example.com.",
+    "not_found": "We could not find that. Refresh the page and try again.",
+    "rate_limited": "Too many tries. Please wait a little and try again.",
+    "export_not_ready": "This file is not available any more. Ask for a new copy.",
+    "invalid_state": "That is not possible right now. Refresh the page and try again.",
+    "erasure_blocked": "We cannot delete your account yet."
+  }
+}
