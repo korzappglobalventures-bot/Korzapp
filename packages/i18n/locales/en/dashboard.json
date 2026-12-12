@@ -1,0 +1,31 @@
+{
+  "title": "Dashboard",
+  "greeting": "Signed in as {phone}",
+  "actionNeeded": {
+    "title": "Needs your action",
+    "pending": "{count, plural, one {# order is} other {# orders are}} waiting for you to accept or reject",
+    "none": "You're all caught up. No orders are waiting on you.",
+    "cta": "Review orders",
+    "errorTitle": "Could not load your orders"
+  },
+  "catalog": {
+    "title": "Catalog",
+    "live": "{count} live",
+    "inReview": "{count} in review",
+    "draft": "{count} draft",
+    "rejected": "{count, plural, one {# product needs} other {# products need}} changes before they can go live",
+    "empty": "You have no products yet.",
+    "cta": "Manage products",
+    "ctaAdd": "Add your first product",
+    "errorTitle": "Could not load your catalog"
+  },
+  "earnings": {
+    "title": "Earnings",
+    "owedToYou": "Owed to you",
+    "pending": "{amount} pending",
+    "cta": "View earnings",
+    "errorTitle": "Could not load your earnings",
+    "noStore": "Set up your store to start earning"
+  },
+  "retry": "Try again"
+}
