@@ -731,14 +731,15 @@ end $$;
 -- A finance maker verifies the seller's pending bank account (the cheque / statement check is done outside the system).
 create function api.admin_verify_bank_account(p_bank_account_id uuid, p_decision text, p_reason text) returns jsonb
 language plpgsql security definer set search_path = '' as $$
-declare v_uid uuid := parties.require_finance('settlement.prepare'); b parties.seller_bank_account%rowtype; v_reason text := nullif(btrim(coalesce(p_reason, '')), '');
+declare v_uid uuid := parties.require_finance('settlement.prepare'); b parties.seller_bank_account%rowtype; v_reason text := nullif(btrim(coalesce(p_reason, '')), ''); v_to text;
 begin
   if p_bank_account_id is null or p_decision not in ('verify', 'reject') or (p_decision = 'reject' and (v_reason is null or char_length(v_reason) not between 3 and 500)) then
     raise exception 'invalid_input' using errcode = 'P0001';
   end if;
   select * into b from parties.seller_bank_account x where x.id = p_bank_account_id for update;
   if not found then raise exception 'not_found' using errcode = 'P0001'; end if;
-  if b.status = case p_decision when 'verify' then 'verified' else 'failed' end then return jsonb_build_object('id', b.id, 'status', b.status); end if;
+  v_to := case p_decision when 'verify' then 'verified' else 'failed' end;      -- a CASE inside an IF condition would end the condition at its THEN
+  if b.status = v_to then return jsonb_build_object('id', b.id, 'status', b.status); end if;
   if b.status <> 'pending' then raise exception 'invalid_state' using errcode = 'P0001'; end if;
   if p_decision = 'verify' then
     update parties.seller_bank_account set status = 'retired', is_primary = false where seller_id = b.seller_id and is_primary and status = 'verified';
@@ -748,8 +749,8 @@ begin
   end if;
   insert into audit.audit_log (actor_id, actor_role, action, target_type, target_id, request_id, reason, before, after)
   values (v_uid, 'finance_maker', 'finance.bank_account.' || p_decision, 'parties.seller_bank_account', b.id::text, nullif(current_setting('app.request_id', true), ''),
-          v_reason, jsonb_build_object('status', b.status), jsonb_build_object('status', case p_decision when 'verify' then 'verified' else 'failed' end));
-  return jsonb_build_object('id', b.id, 'status', case p_decision when 'verify' then 'verified' else 'failed' end);
+          v_reason, jsonb_build_object('status', b.status), jsonb_build_object('status', v_to));
+  return jsonb_build_object('id', b.id, 'status', v_to);
 end $$;
 
 -- ---------------------------------------------------------------------------------------------------------------------
