@@ -31,6 +31,8 @@ docs/
 apps/worker/_*.mjs
 apps/worker/_*.sql
 apps/worker/_*.ts
+apps/worker/_*.out
+apps/worker/_*.raw
 
 # Playwright output
 test-results/
