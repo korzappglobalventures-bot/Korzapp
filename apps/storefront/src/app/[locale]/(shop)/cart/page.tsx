@@ -5,6 +5,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { getCartViewForVisitor } from "../../../../features/cart/api";
 import { CartClient } from "../../../../features/cart/cart-client";
+import { BuyAgainNotice } from "../../../../features/orders/buy-again-notice";
 import { MergeNotice } from "../../../../features/cart/merge-notice";
 import { checkoutT } from "../../../../features/cart/t";
 import { IntlProvider } from "../../../../i18n/intl-provider";
@@ -22,6 +23,7 @@ async function CartBody({ locale }: { locale: Locale }) {
   const cart = await getCartViewForVisitor();
   return (
     <IntlProvider locale={locale} messages={getMessages(locale, ["checkout"])}>
+      <BuyAgainNotice locale={locale} />
       <MergeNotice locale={locale} />
       <CartClient locale={locale} cart={cart} />
     </IntlProvider>

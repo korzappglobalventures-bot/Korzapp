@@ -29,6 +29,8 @@ export type OrderDetail = {
     grandTotalPaise: number;
   };
   items: {
+    /** The SKU bought (migration 0065); null when the server predates that key. */
+    skuId: string | null;
     title: string;
     variant: string | null;
     qty: number;
@@ -146,6 +148,7 @@ export async function getMyOrder(orderId: string): Promise<OrderDetail | null> {
     items: arr(o["items"], "items").map((r) => {
       const i = rec(r, "order line");
       return {
+        skuId: optStr(i["sku_id"], "sku_id"),
         title: str(i["title"], "title"),
         variant: variantText(i["variant"]),
         qty: num(i["qty"], "qty"),

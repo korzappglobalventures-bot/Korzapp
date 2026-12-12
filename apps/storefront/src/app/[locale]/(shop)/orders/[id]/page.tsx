@@ -10,8 +10,10 @@ import { getMyOrder } from "../../../../../features/orders/api";
 import { mockPaymentsEnabled } from "../../../../../features/checkout/mock-payments";
 import { getMyAddresses } from "../../../../../features/checkout/addresses";
 import { stateName } from "../../../../../features/checkout/india-states";
+import { BuyAgainForm } from "../../../../../features/orders/buy-again-form";
 import { CancelOrder } from "../../../../../features/orders/cancel-order";
 import { ChangeAddress, type AddressChoice } from "../../../../../features/orders/change-address";
+import { orderNextKey } from "../../../../../features/orders/next-step";
 import { OrderTimelineView } from "../../../../../features/orders/order-timeline";
 import { getOrderTimeline } from "../../../../../features/orders/tracking-api";
 import { ordersT, statusLabel } from "../../../../../features/orders/orders-t";
@@ -117,6 +119,13 @@ async function OrderBody({ params, searchParams }: { params: Params; searchParam
     (r) => r.status === "initiated" || r.status === "pending",
   );
   const awaitingPayment = order.paymentMethod === "prepaid" && order.status === "pending_payment";
+  const nextKey = orderNextKey({
+    orderStatus: order.status,
+    paymentMethod: order.paymentMethod,
+    refundOpen: refundsInProgress,
+    refunded: order.refunds.some((r) => r.status === "processed"),
+    shipments: timeline.shipments,
+  });
 
   return (
     <>
@@ -160,6 +169,13 @@ async function OrderBody({ params, searchParams }: { params: Params; searchParam
           }
         />
       </div>
+
+      <p className="-mt-3 text-sm text-muted-foreground" data-testid="order-next">
+        <span className="font-medium text-foreground">{t("next.label")}</span>{" "}
+        {t(`next.${nextKey}`)}
+      </p>
+
+      <BuyAgainForm locale={locale} orderId={order.orderId} orderNo={order.orderNo} t={t} />
 
       {awaitingPayment && mockPaymentsEnabled() ? (
         <div className="flex flex-col gap-2">
