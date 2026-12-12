@@ -43,9 +43,20 @@ async function ensureAddress(page: Page, name: string, line1: string) {
   await expect(page.getByText(name).first()).toBeVisible();
 }
 
+// One sign-in per run: the sandbox SMS limit ("Too many attempts") trips when a spec signs in several times, so every test shares
+// one session. The test that ends the session (sign out on all devices) is last.
 test.describe.serial("account and privacy centre, end to end", () => {
-  test("profile: save a name, email shown as not verified, phone read-only", async ({ page }) => {
+  let page: Page;
+  test.beforeAll(async ({ browser }, testInfo) => {
+    const context = await browser.newContext({ baseURL: testInfo.project.use.baseURL });
+    page = await context.newPage();
     await signIn(page);
+  });
+  test.afterAll(async () => {
+    await page.context().close();
+  });
+
+  test("profile: save a name, email shown as not verified, phone read-only", async () => {
     await expect(page.getByRole("heading", { name: "Your account", level: 1 })).toBeVisible();
     await expect(page.getByLabel("Mobile number")).toHaveAttribute("readonly", "");
     await page.getByLabel("Name").fill("Account Test");
@@ -62,19 +73,7 @@ test.describe.serial("account and privacy centre, end to end", () => {
     await expectNoRawKeys(page);
   });
 
-  test("sign out on all devices needs a confirmation", async ({ page }) => {
-    await signIn(page);
-    await page.getByRole("button", { name: "Sign out on all devices" }).click();
-    await expect(page.getByRole("heading", { name: "Sign out on all devices" })).toBeFocused();
-    await page.getByRole("button", { name: "Stay signed in" }).click();
-    await expect(page.getByRole("button", { name: "Sign out on all devices" })).toBeFocused();
-    await page.getByRole("button", { name: "Sign out on all devices" }).click();
-    await page.getByRole("button", { name: "Yes, sign out everywhere" }).click();
-    await expect(page).toHaveURL(/\/login/);
-  });
-
-  test("address book: add two, make one the default", async ({ page }) => {
-    await signIn(page);
+  test("address book: add two, make one the default", async () => {
     await page.goto("/account/addresses");
     await expect(page.getByRole("heading", { name: "Saved addresses", level: 1 })).toBeVisible();
     await ensureAddress(page, "AC Home", "1 Test Road");
@@ -91,8 +90,7 @@ test.describe.serial("account and privacy centre, end to end", () => {
     await expectNoRawKeys(page);
   });
 
-  test("privacy: consent toggles, export request, erasure request and cancel", async ({ page }) => {
-    await signIn(page);
+  test("privacy: consent toggles, export request, erasure request and cancel", async () => {
     await page.goto("/account/privacy");
     await expect(
       page.getByRole("heading", { name: "Privacy and your data", level: 1 }),
@@ -142,13 +140,23 @@ test.describe.serial("account and privacy centre, end to end", () => {
     await expectNoRawKeys(page);
   });
 
-  test("Hindi pages render with their own copy", async ({ page }) => {
-    await signIn(page);
+  test("Hindi pages render with their own copy", async () => {
     await page.goto("/hi/account/privacy");
     await expect(
       page.getByRole("heading", { name: "गोपनीयता और आपका डेटा", level: 1 }),
     ).toBeVisible();
     await expect(page.getByText("पुश सूचनाएँ अभी उपलब्ध नहीं हैं।")).toBeVisible();
     await expectNoRawKeys(page);
+  });
+
+  test("sign out on all devices needs a confirmation", async () => {
+    await page.goto("/account");
+    await page.getByRole("button", { name: "Sign out on all devices" }).click();
+    await expect(page.getByRole("heading", { name: "Sign out on all devices" })).toBeFocused();
+    await page.getByRole("button", { name: "Stay signed in" }).click();
+    await expect(page.getByRole("button", { name: "Sign out on all devices" })).toBeFocused();
+    await page.getByRole("button", { name: "Sign out on all devices" }).click();
+    await page.getByRole("button", { name: "Yes, sign out everywhere" }).click();
+    await expect(page).toHaveURL(/\/login/);
   });
 });
