@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { localePath } from "../../../../features/catalog/paths";
+import { pageAlternates, socialMeta } from "../../../../lib/seo";
 import { searchT } from "../../../../features/search/search-t";
 
 type Params = Promise<{ locale: string }>;
@@ -11,7 +12,16 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   const { locale } = await params;
   if (!isLocale(locale)) return {};
   const t = searchT(locale);
-  return { title: t("rank.title"), description: t("rank.description") };
+  return {
+    title: t("rank.title"),
+    description: t("rank.description"),
+    alternates: pageAlternates(locale, "/how-we-rank"),
+    ...socialMeta(locale, {
+      title: t("rank.title"),
+      description: t("rank.description"),
+      path: "/how-we-rank",
+    }),
+  };
 }
 
 // PLACEHOLDER. The real text of this page depends on the published ranking disclosure, which is

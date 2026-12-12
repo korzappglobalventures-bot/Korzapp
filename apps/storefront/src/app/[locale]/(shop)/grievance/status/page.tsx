@@ -2,7 +2,7 @@ import { getMessages, isLocale } from "@korza/i18n";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { IntlProvider } from "../../../../../i18n/intl-provider";
-import { localePath } from "../../../../../features/catalog/paths";
+import { pageAlternates, socialMeta } from "../../../../../lib/seo";
 import { legalT } from "../../../../../features/legal/legal-t";
 import { StatusForm } from "../../../../../features/legal/status-form";
 
@@ -15,7 +15,12 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   return {
     title: t("grievance.status.seo.title"),
     description: t("grievance.status.seo.description"),
-    alternates: { canonical: localePath(locale, "/grievance/status") },
+    alternates: pageAlternates(locale, "/grievance/status"),
+    ...socialMeta(locale, {
+      title: t("grievance.status.seo.title"),
+      description: t("grievance.status.seo.description"),
+      path: "/grievance/status",
+    }),
   };
 }
 

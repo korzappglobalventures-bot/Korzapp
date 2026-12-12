@@ -4,7 +4,11 @@ import { IntlProvider } from "../../../i18n/intl-provider";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import type { Metadata } from "next";
 import { LoginClient } from "../../../features/auth/login-client";
+
+// Sign-in has no search value and often carries ?next=: keep it out of the index.
+export const metadata: Metadata = { robots: { index: false } };
 
 async function LoginBody({
   locale,
