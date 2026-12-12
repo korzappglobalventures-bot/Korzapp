@@ -15,6 +15,7 @@ const messages = getMessages("en", [
   "onboarding",
   "moderation",
   "adminDashboard",
+  "adminFinance",
 ]);
 
 /** Mounts the real route tree and providers at `path`, with an in-memory history. */

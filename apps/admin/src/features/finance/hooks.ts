@@ -1,0 +1,35 @@
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import * as api from "./api";
+import type { Queue } from "./schema";
+
+const retry = (count: number, err: Error) =>
+  /fetch|network|timeout/i.test(err.message) && count < 1;
+
+export const useQueue = (status: string | null) =>
+  useInfiniteQuery({
+    queryKey: ["admin-finance", "queue", status],
+    queryFn: ({ pageParam }) => api.fetchQueue(status, pageParam),
+    initialPageParam: null as Queue["next"],
+    getNextPageParam: (last) => last.next,
+    retry,
+  });
+export const useCodAccounts = () =>
+  useQuery({ queryKey: ["admin-finance", "cod"], queryFn: api.fetchCod, retry });
+export const useDepositQueue = () =>
+  useQuery({ queryKey: ["admin-finance", "deposits"], queryFn: api.fetchDeposits, retry });
+export const useSellerFinance = (sellerId: string | null) =>
+  useQuery({
+    queryKey: ["admin-finance", "seller", sellerId],
+    queryFn: () => api.fetchSellerFinance(sellerId!),
+    enabled: sellerId !== null,
+    retry: false,
+  });
+
+/** Any finance write makes every finance read stale. */
+export function useFinanceAction<A>(fn: (a: A) => Promise<unknown>) {
+  const qc = useQueryClient();
+  return useMutation<unknown, Error, A>({
+    mutationFn: fn,
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["admin-finance"] }),
+  });
+}

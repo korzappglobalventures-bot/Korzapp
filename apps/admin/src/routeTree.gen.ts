@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as AuthedRouteImport } from './routes/_authed'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as AuthedIndexRouteImport } from './routes/_authed/index'
+import { Route as AuthedFinanceRouteImport } from './routes/_authed/finance'
 import { Route as AuthedOrdersRouteImport } from './routes/_authed/orders'
 import { Route as MfaEnrollRouteImport } from './routes/mfa.enroll'
 import { Route as MfaVerifyRouteImport } from './routes/mfa.verify'
@@ -32,6 +33,11 @@ const LoginRoute = LoginRouteImport.update({
 const AuthedIndexRoute = AuthedIndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => AuthedRoute,
+} as any)
+const AuthedFinanceRoute = AuthedFinanceRouteImport.update({
+  id: '/finance',
+  path: '/finance',
   getParentRoute: () => AuthedRoute,
 } as any)
 const AuthedOrdersRoute = AuthedOrdersRouteImport.update({
@@ -74,6 +80,7 @@ const AuthedModerationProductIdRoute =
 export interface FileRoutesByFullPath {
   '/': typeof AuthedIndexRoute
   '/login': typeof LoginRoute
+  '/finance': typeof AuthedFinanceRoute
   '/orders': typeof AuthedOrdersRoute
   '/mfa/enroll': typeof MfaEnrollRoute
   '/mfa/verify': typeof MfaVerifyRoute
@@ -84,6 +91,7 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/login': typeof LoginRoute
+  '/finance': typeof AuthedFinanceRoute
   '/orders': typeof AuthedOrdersRoute
   '/mfa/enroll': typeof MfaEnrollRoute
   '/mfa/verify': typeof MfaVerifyRoute
@@ -97,6 +105,7 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/_authed': typeof AuthedRouteWithChildren
   '/login': typeof LoginRoute
+  '/_authed/finance': typeof AuthedFinanceRoute
   '/_authed/orders': typeof AuthedOrdersRoute
   '/mfa/enroll': typeof MfaEnrollRoute
   '/mfa/verify': typeof MfaVerifyRoute
@@ -111,6 +120,7 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/login'
+    | '/finance'
     | '/orders'
     | '/mfa/enroll'
     | '/mfa/verify'
@@ -121,6 +131,7 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/login'
+    | '/finance'
     | '/orders'
     | '/mfa/enroll'
     | '/mfa/verify'
@@ -133,6 +144,7 @@ export interface FileRouteTypes {
     | '__root__'
     | '/_authed'
     | '/login'
+    | '/_authed/finance'
     | '/_authed/orders'
     | '/mfa/enroll'
     | '/mfa/verify'
@@ -171,6 +183,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof AuthedIndexRouteImport
+      parentRoute: typeof AuthedRoute
+    }
+    '/_authed/finance': {
+      id: '/_authed/finance'
+      path: '/finance'
+      fullPath: '/finance'
+      preLoaderRoute: typeof AuthedFinanceRouteImport
       parentRoute: typeof AuthedRoute
     }
     '/_authed/orders': {
@@ -226,6 +245,7 @@ declare module '@tanstack/react-router' {
 }
 
 interface AuthedRouteChildren {
+  AuthedFinanceRoute: typeof AuthedFinanceRoute
   AuthedOrdersRoute: typeof AuthedOrdersRoute
   AuthedIndexRoute: typeof AuthedIndexRoute
   AuthedKycSellerIdRoute: typeof AuthedKycSellerIdRoute
@@ -235,6 +255,7 @@ interface AuthedRouteChildren {
 }
 
 const AuthedRouteChildren: AuthedRouteChildren = {
+  AuthedFinanceRoute: AuthedFinanceRoute,
   AuthedOrdersRoute: AuthedOrdersRoute,
   AuthedIndexRoute: AuthedIndexRoute,
   AuthedKycSellerIdRoute: AuthedKycSellerIdRoute,

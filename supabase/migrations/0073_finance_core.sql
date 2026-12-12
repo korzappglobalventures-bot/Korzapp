@@ -1,6 +1,6 @@
 -- 0073_finance_core
 -- Source: docs/03-PRD.md 6 (fees, settlement), 10/11 (seller payments panel, COD account), docs/05-system-design.md 16 (ledger), docs/DBSCHEMA.md 13.4-13.7
--- (settlement, payout, seller_receivable, worked examples A and B), 29.1 (C-73).
+-- (settlement, payout, seller_receivable, worked examples A and B), 29.1 (C-74).
 -- Depends on 0010 (ledger.post_entry, resolve_entry_by_key), 0035 (cod_pending entry, ensure_seller_accounts), 0039 (ensure_customer_account), 0053
 -- (parties.idem_claim / idem_done), 0071 (delivered events), 0006 (parties.seller_bank_account), 0005 (settlement.* permissions).
 --

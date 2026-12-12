@@ -1,6 +1,6 @@
 -- 0074_security_deposit
 -- Source: docs/03-PRD.md 5.10 (security deposit for seller-collected COD), docs/DBSCHEMA.md 13.5 (security_deposit, deposit_movement), 13.8 (maker != checker on
--- forfeit and refund), 29.1 (C-74). Depends on 0073 (receivables, parties.finance_seller, parties.require_finance, ledger.apply_to_receivables).
+-- forfeit and refund), 29.1 (C-75). Depends on 0073 (receivables, parties.finance_seller, parties.require_finance, ledger.apply_to_receivables).
 --
 -- The AMOUNT of a deposit is a client decision [TBD]. Nothing here invents one: a finance maker types the amount a given seller must hold
 -- (ledger.security_deposit.required_paise, null = none required) and every received rupee is recorded by hand with its UTR / reference. No UPI, no gateway.

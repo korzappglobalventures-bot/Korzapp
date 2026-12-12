@@ -15,6 +15,7 @@ import { Route as AuthedIndexRouteImport } from './routes/_authed/index'
 import { Route as AuthedEarningsRouteImport } from './routes/_authed/earnings'
 import { Route as AuthedMoreRouteImport } from './routes/_authed/more'
 import { Route as AuthedNotificationsRouteImport } from './routes/_authed/notifications'
+import { Route as AuthedPaymentsRouteImport } from './routes/_authed/payments'
 import { Route as AuthedInvoicesShipmentIdRouteImport } from './routes/_authed/invoices.$shipmentId'
 import { Route as AuthedOnboardingIndexRouteImport } from './routes/_authed/onboarding.index'
 import { Route as AuthedOnboardingStatusRouteImport } from './routes/_authed/onboarding.status'
@@ -53,6 +54,11 @@ const AuthedMoreRoute = AuthedMoreRouteImport.update({
 const AuthedNotificationsRoute = AuthedNotificationsRouteImport.update({
   id: '/notifications',
   path: '/notifications',
+  getParentRoute: () => AuthedRoute,
+} as any)
+const AuthedPaymentsRoute = AuthedPaymentsRouteImport.update({
+  id: '/payments',
+  path: '/payments',
   getParentRoute: () => AuthedRoute,
 } as any)
 const AuthedInvoicesShipmentIdRoute =
@@ -113,6 +119,7 @@ export interface FileRoutesByFullPath {
   '/earnings': typeof AuthedEarningsRoute
   '/more': typeof AuthedMoreRoute
   '/notifications': typeof AuthedNotificationsRoute
+  '/payments': typeof AuthedPaymentsRoute
   '/invoices/$shipmentId': typeof AuthedInvoicesShipmentIdRoute
   '/onboarding/status': typeof AuthedOnboardingStatusRoute
   '/orders/$shipmentId': typeof AuthedOrdersShipmentIdRoute
@@ -129,6 +136,7 @@ export interface FileRoutesByTo {
   '/earnings': typeof AuthedEarningsRoute
   '/more': typeof AuthedMoreRoute
   '/notifications': typeof AuthedNotificationsRoute
+  '/payments': typeof AuthedPaymentsRoute
   '/': typeof AuthedIndexRoute
   '/invoices/$shipmentId': typeof AuthedInvoicesShipmentIdRoute
   '/onboarding/status': typeof AuthedOnboardingStatusRoute
@@ -148,6 +156,7 @@ export interface FileRoutesById {
   '/_authed/earnings': typeof AuthedEarningsRoute
   '/_authed/more': typeof AuthedMoreRoute
   '/_authed/notifications': typeof AuthedNotificationsRoute
+  '/_authed/payments': typeof AuthedPaymentsRoute
   '/_authed/': typeof AuthedIndexRoute
   '/_authed/invoices/$shipmentId': typeof AuthedInvoicesShipmentIdRoute
   '/_authed/onboarding/status': typeof AuthedOnboardingStatusRoute
@@ -168,6 +177,7 @@ export interface FileRouteTypes {
     | '/earnings'
     | '/more'
     | '/notifications'
+    | '/payments'
     | '/invoices/$shipmentId'
     | '/onboarding/status'
     | '/orders/$shipmentId'
@@ -184,6 +194,7 @@ export interface FileRouteTypes {
     | '/earnings'
     | '/more'
     | '/notifications'
+    | '/payments'
     | '/'
     | '/invoices/$shipmentId'
     | '/onboarding/status'
@@ -202,6 +213,7 @@ export interface FileRouteTypes {
     | '/_authed/earnings'
     | '/_authed/more'
     | '/_authed/notifications'
+    | '/_authed/payments'
     | '/_authed/'
     | '/_authed/invoices/$shipmentId'
     | '/_authed/onboarding/status'
@@ -262,6 +274,13 @@ declare module '@tanstack/react-router' {
       path: '/notifications'
       fullPath: '/notifications'
       preLoaderRoute: typeof AuthedNotificationsRouteImport
+      parentRoute: typeof AuthedRoute
+    }
+    '/_authed/payments': {
+      id: '/_authed/payments'
+      path: '/payments'
+      fullPath: '/payments'
+      preLoaderRoute: typeof AuthedPaymentsRouteImport
       parentRoute: typeof AuthedRoute
     }
     '/_authed/invoices/$shipmentId': {
@@ -341,6 +360,7 @@ interface AuthedRouteChildren {
   AuthedEarningsRoute: typeof AuthedEarningsRoute
   AuthedMoreRoute: typeof AuthedMoreRoute
   AuthedNotificationsRoute: typeof AuthedNotificationsRoute
+  AuthedPaymentsRoute: typeof AuthedPaymentsRoute
   AuthedIndexRoute: typeof AuthedIndexRoute
   AuthedInvoicesShipmentIdRoute: typeof AuthedInvoicesShipmentIdRoute
   AuthedOnboardingStatusRoute: typeof AuthedOnboardingStatusRoute
@@ -358,6 +378,7 @@ const AuthedRouteChildren: AuthedRouteChildren = {
   AuthedEarningsRoute: AuthedEarningsRoute,
   AuthedMoreRoute: AuthedMoreRoute,
   AuthedNotificationsRoute: AuthedNotificationsRoute,
+  AuthedPaymentsRoute: AuthedPaymentsRoute,
   AuthedIndexRoute: AuthedIndexRoute,
   AuthedInvoicesShipmentIdRoute: AuthedInvoicesShipmentIdRoute,
   AuthedOnboardingStatusRoute: AuthedOnboardingStatusRoute,

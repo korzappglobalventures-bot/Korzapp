@@ -1,0 +1,309 @@
+import { screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { clearAccessCache } from "../auth/access";
+import { renderApp } from "../../test/render-app";
+import { fakeSession, resetSupabaseMock, setSession, supabaseMock } from "../../test/supabase-mock";
+import { mapFinanceError } from "./errors";
+
+vi.mock("../../lib/supabase", async () => ({
+  supabase: (await import("../../test/supabase-mock")).supabaseMock,
+}));
+
+const SELLER = "56730000-0000-7000-8000-000000000001";
+const summary = (over: Record<string, unknown> = {}) => ({
+  seller_id: SELLER,
+  payable_paise: 3_960_000,
+  receivable_paise: 40_000,
+  reserved_paise: 0,
+  available_paise: 3_920_000,
+  in_progress_prepaid_net_paise: 0,
+  bank: { id: "b1", holder: "Fin One Pvt Ltd", ifsc: "HDFC0001234", last4: "4321" },
+  bank_pending: null,
+  open_request: null,
+  ...over,
+});
+const deposit = (over: Record<string, unknown> = {}) => ({
+  seller_id: SELLER,
+  required_paise: 5_000_000,
+  balance_paise: 3_000_000,
+  outstanding_paise: 2_000_000,
+  refundable_paise: 3_000_000,
+  receivable_paise: 0,
+  movements: [
+    {
+      id: 1,
+      kind: "received",
+      amount_paise: 3_000_000,
+      method: "neft",
+      reference: "DEP0001",
+      transfer_date: "2026-12-12",
+      reason: null,
+      at: "2026-12-12T10:00:00Z",
+    },
+  ],
+  requests: [],
+  ...over,
+});
+const cod = {
+  seller_id: SELLER,
+  totals: {
+    delivered_shipments: 2,
+    collected_paise: 80_000,
+    owed_paise: 800,
+    outstanding_paise: 400,
+  },
+  remitted_paise: 400,
+  reconciled_paise: 150,
+  discrepancy_paise: 50,
+  receivables: [
+    {
+      shipment_id: "s1",
+      order_no: "KZ-1",
+      collected_paise: 40_000,
+      owed_paise: 400,
+      outstanding_paise: 0,
+      status: "settled",
+      since: "2026-12-10T10:00:00Z",
+    },
+  ],
+  remittances: [
+    {
+      id: "m1",
+      amount_paise: 400,
+      method: "upi",
+      reference: "UPIREF1",
+      received_on: "2026-12-12",
+      status: "reconciled",
+    },
+  ],
+};
+
+type Handler = (args: Record<string, unknown>) => unknown;
+function serve(handlers: Record<string, Handler>) {
+  supabaseMock.rpc.mockImplementation(async (name, args) => {
+    if (name === "current_seller_ids") return { data: [SELLER], error: null };
+    if (name === "my_notifications")
+      return { data: { items: [], next: null, unread_count: 0 }, error: null };
+    const h = handlers[name];
+    if (!h) return { data: null, error: { message: "unexpected rpc " + name } };
+    const out = h((args ?? {}) as Record<string, unknown>);
+    return out instanceof Error
+      ? { data: null, error: { message: out.message } }
+      : { data: out, error: null };
+  });
+}
+const calls = (name: string) => supabaseMock.rpc.mock.calls.filter((c) => c[0] === name);
+
+beforeEach(() => {
+  resetSupabaseMock();
+  clearAccessCache();
+  setSession(fakeSession());
+});
+
+describe("mapFinanceError", () => {
+  it("maps server codes", () => {
+    expect(mapFinanceError(new Error("exceeds_available"))).toBe("exceedsAvailable");
+    expect(mapFinanceError(new Error("request_open"))).toBe("requestOpen");
+    expect(mapFinanceError(new Error("bank_not_verified"))).toBe("bankNotVerified");
+    expect(mapFinanceError(new Error("Failed to fetch"))).toBe("network");
+  });
+});
+
+describe("payments screen", () => {
+  it("shows the balances and the verified bank account with its last four digits", async () => {
+    serve({ seller_finance_summary: () => summary() });
+    renderApp("/payments");
+    expect(await screen.findByText("You can ask for")).toBeTruthy();
+    expect(screen.getByText("Fin One Pvt Ltd, account ending 4321")).toBeTruthy();
+  });
+
+  it("validates the amount before calling the server", async () => {
+    serve({ seller_finance_summary: () => summary() });
+    const user = userEvent.setup();
+    renderApp("/payments");
+    await user.type(await screen.findByLabelText(/Amount/), "99999999");
+    await user.click(screen.getByRole("button", { name: "Send request" }));
+    expect(await screen.findByText("Enter an amount you can ask for.")).toBeTruthy();
+    expect(calls("seller_request_settlement")).toHaveLength(0);
+  });
+
+  it("sends a request in paise with an idempotency key", async () => {
+    serve({
+      seller_finance_summary: () => summary(),
+      seller_request_settlement: () => ({ id: "r1", amount_paise: 10000, status: "pending" }),
+    });
+    const user = userEvent.setup();
+    renderApp("/payments");
+    await user.type(await screen.findByLabelText(/Amount/), "100");
+    await user.click(screen.getByRole("button", { name: "Send request" }));
+    await waitFor(() => expect(calls("seller_request_settlement")).toHaveLength(1));
+    const args = calls("seller_request_settlement")[0]![1] as {
+      p_amount_paise: number;
+      p_idempotency_key: string;
+    };
+    expect(args.p_amount_paise).toBe(10000);
+    expect(args.p_idempotency_key.length).toBeGreaterThan(8);
+    expect(await screen.findByText(/Request sent/)).toBeTruthy();
+  });
+
+  it("explains a refusal without raw server text", async () => {
+    serve({
+      seller_finance_summary: () => summary(),
+      seller_request_settlement: () => new Error("request_open"),
+    });
+    const user = userEvent.setup();
+    renderApp("/payments");
+    await user.type(await screen.findByLabelText(/Amount/), "100");
+    await user.click(screen.getByRole("button", { name: "Send request" }));
+    expect(await screen.findByText("You already have a request in progress.")).toBeTruthy();
+  });
+
+  it("shows the open request and lets a pending one be cancelled", async () => {
+    serve({
+      seller_finance_summary: () =>
+        summary({
+          open_request: {
+            id: "r1",
+            amount_paise: 10000,
+            status: "pending",
+            requested_at: "2026-12-12T10:00:00Z",
+          },
+        }),
+      seller_cancel_settlement: () => ({ id: "r1", status: "cancelled" }),
+    });
+    const user = userEvent.setup();
+    renderApp("/payments");
+    await user.click(await screen.findByRole("button", { name: "Cancel request" }));
+    await waitFor(() => expect(calls("seller_cancel_settlement")).toHaveLength(1));
+    expect(calls("seller_cancel_settlement")[0]![1]).toEqual({ p_request_id: "r1" });
+  });
+
+  it("does not offer a payout without a verified bank account", async () => {
+    serve({
+      seller_finance_summary: () =>
+        summary({
+          bank: null,
+          bank_pending: {
+            id: "b2",
+            holder: "X",
+            ifsc: "HDFC0001234",
+            last4: "8765",
+            status: "pending",
+          },
+        }),
+    });
+    renderApp("/payments");
+    expect(await screen.findByText(/waiting for verification/)).toBeTruthy();
+    expect(
+      (screen.getByRole("button", { name: "Send request" }) as HTMLButtonElement).disabled,
+    ).toBe(true);
+  });
+
+  it("lists settlements with the payout reference", async () => {
+    serve({
+      seller_finance_summary: () => summary(),
+      seller_settlement_requests: () => ({
+        items: [
+          {
+            id: "r1",
+            amount_paise: 10000,
+            status: "completed",
+            requested_at: "2026-12-12T10:00:00Z",
+            reviewed_at: "2026-12-12T11:00:00Z",
+            decision_reason: null,
+            payout: { method: "neft", utr: "UTR123456789", transfer_date: "2026-12-12" },
+          },
+        ],
+        next: null,
+      }),
+    });
+    const user = userEvent.setup();
+    renderApp("/payments");
+    await user.click(await screen.findByRole("tab", { name: "Settlements" }));
+    expect(await screen.findByText(/UTR123456789/)).toBeTruthy();
+    expect(screen.getByText("Paid")).toBeTruthy();
+  });
+
+  it("shows the statement with the order number and an empty state", async () => {
+    serve({
+      seller_finance_summary: () => summary(),
+      seller_statement: () => ({
+        items: [
+          {
+            line_id: 9,
+            direction: "C",
+            amount_paise: 39600,
+            account: "seller_payable",
+            kind: "sale",
+            status: "posted",
+            at: "2026-12-12T10:00:00Z",
+            source_type: "shipment",
+            order_no: "KZ-77",
+            reference: null,
+          },
+        ],
+        next: null,
+      }),
+    });
+    const user = userEvent.setup();
+    renderApp("/payments");
+    await user.click(await screen.findByRole("tab", { name: "Statement" }));
+    expect(await screen.findByText("Sale credited to you")).toBeTruthy();
+    expect(screen.getByText(/Order KZ-77/)).toBeTruthy();
+  });
+
+  it("shows the COD account with collected, remitted, reconciled and discrepancy", async () => {
+    serve({ seller_finance_summary: () => summary(), seller_cod_account: () => cod });
+    const user = userEvent.setup();
+    renderApp("/payments");
+    await user.click(await screen.findByRole("tab", { name: "COD account" }));
+    expect(await screen.findByText("Collected from customers")).toBeTruthy();
+    expect(screen.getByText("Needs a check", { selector: "dt" })).toBeTruthy();
+    expect(screen.getByText(/UPIREF1/)).toBeTruthy();
+  });
+
+  it("shows the deposit and validates a refund request", async () => {
+    serve({
+      seller_finance_summary: () => summary(),
+      seller_deposit: () => deposit(),
+      seller_request_deposit_refund: () =>
+        deposit({
+          requests: [
+            {
+              id: "q1",
+              kind: "refund",
+              amount_paise: 100000,
+              reason: "Closing",
+              status: "pending",
+              decision_note: null,
+              created_at: "2026-12-12T10:00:00Z",
+              version: 1,
+            },
+          ],
+        }),
+    });
+    const user = userEvent.setup();
+    renderApp("/payments");
+    await user.click(await screen.findByRole("tab", { name: "Deposit" }));
+    expect(await screen.findByText("Held by Korza")).toBeTruthy();
+    await user.click(screen.getByRole("button", { name: "Send refund request" }));
+    expect(await screen.findByText(/Write a few words/)).toBeTruthy();
+    expect(calls("seller_request_deposit_refund")).toHaveLength(0);
+    await user.type(screen.getByLabelText(/Amount/), "1000");
+    await user.type(screen.getByLabelText(/Why do you want it back/), "Closing");
+    await user.click(screen.getByRole("button", { name: "Send refund request" }));
+    await waitFor(() => expect(calls("seller_request_deposit_refund")).toHaveLength(1));
+    expect(calls("seller_request_deposit_refund")[0]![1]).toMatchObject({
+      p_amount_paise: 100000,
+      p_reason: "Closing",
+    });
+  });
+
+  it("shows an error with a retry when the summary cannot be loaded", async () => {
+    serve({ seller_finance_summary: () => new Error("boom") });
+    renderApp("/payments");
+    expect(await screen.findByText("We could not load this. Try again.")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Try again" })).toBeTruthy();
+  });
+});

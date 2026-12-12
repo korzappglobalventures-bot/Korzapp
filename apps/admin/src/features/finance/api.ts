@@ -1,0 +1,145 @@
+import { supabase } from "../../lib/supabase";
+import {
+  codAccountsSchema,
+  depositQueueSchema,
+  queueSchema,
+  sellerFinanceSchema,
+  type CodAccounts,
+  type DepositQueue,
+  type Queue,
+  type SellerFinance,
+} from "./schema";
+
+/** PostgREST errors carry the machine code in `message`. */
+export class FinanceApiError extends Error {}
+
+async function call(name: string, args: Record<string, unknown> = {}): Promise<unknown> {
+  const { data, error } = await supabase.schema("api").rpc(name, args);
+  if (error) throw new FinanceApiError(error.message);
+  return data;
+}
+
+export const fetchQueue = async (status: string | null, after: Queue["next"]): Promise<Queue> =>
+  queueSchema.parse(
+    await call("admin_settlement_queue", { p_status: status, p_limit: 25, p_after: after }),
+  );
+export const fetchCod = async (): Promise<CodAccounts> =>
+  codAccountsSchema.parse(await call("admin_cod_accounts", { p_limit: 50 }));
+export const fetchDeposits = async (): Promise<DepositQueue> =>
+  depositQueueSchema.parse(await call("admin_deposit_queue"));
+export const fetchSellerFinance = async (sellerId: string): Promise<SellerFinance> =>
+  sellerFinanceSchema.parse(await call("admin_seller_finance", { p_seller_id: sellerId }));
+
+export const decideSettlement = (a: {
+  id: string;
+  decision: "approve" | "reject";
+  reason: string | null;
+  version: number;
+}) =>
+  call("admin_settlement_decide", {
+    p_request_id: a.id,
+    p_decision: a.decision,
+    p_reason: a.reason,
+    p_expected_version: a.version,
+  });
+export const startSettlement = (id: string) => call("admin_settlement_start", { p_request_id: id });
+export const failSettlement = (id: string, reason: string) =>
+  call("admin_settlement_fail", { p_request_id: id, p_reason: reason });
+export const recordPayout = (a: { id: string; method: string; utr: string; date: string }) =>
+  call("admin_record_payout", {
+    p_request_id: a.id,
+    p_method: a.method,
+    p_utr: a.utr,
+    p_transfer_date: a.date,
+    p_proof_path: null,
+  });
+
+export const recordRemittance = (a: {
+  sellerId: string;
+  amountPaise: number;
+  method: string;
+  reference: string;
+  receivedOn: string;
+  note: string | null;
+  key: string;
+}) =>
+  call("admin_record_cod_remittance", {
+    p_seller_id: a.sellerId,
+    p_amount_paise: a.amountPaise,
+    p_method: a.method,
+    p_reference: a.reference,
+    p_received_on: a.receivedOn,
+    p_note: a.note,
+    p_idempotency_key: a.key,
+  });
+export const reconcileRemittance = (a: {
+  id: string;
+  confirmedPaise: number;
+  note: string | null;
+}) =>
+  call("admin_reconcile_cod_remittance", {
+    p_remittance_id: a.id,
+    p_confirmed_paise: a.confirmedPaise,
+    p_note: a.note,
+  });
+export const netReceivable = (sellerId: string, key: string) =>
+  call("admin_net_receivable", { p_seller_id: sellerId, p_idempotency_key: key });
+
+export const setRequirement = (a: {
+  sellerId: string;
+  requiredPaise: number | null;
+  reason: string;
+}) =>
+  call("admin_set_deposit_requirement", {
+    p_seller_id: a.sellerId,
+    p_required_paise: a.requiredPaise,
+    p_reason: a.reason,
+  });
+export const recordDeposit = (a: {
+  sellerId: string;
+  amountPaise: number;
+  method: string;
+  reference: string;
+  receivedOn: string;
+  note: string | null;
+  key: string;
+}) =>
+  call("admin_record_deposit_received", {
+    p_seller_id: a.sellerId,
+    p_amount_paise: a.amountPaise,
+    p_method: a.method,
+    p_reference: a.reference,
+    p_received_on: a.receivedOn,
+    p_note: a.note,
+    p_idempotency_key: a.key,
+  });
+export const proposeForfeit = (a: { sellerId: string; amountPaise: number; reason: string }) =>
+  call("admin_propose_deposit_forfeit", {
+    p_seller_id: a.sellerId,
+    p_amount_paise: a.amountPaise,
+    p_reason: a.reason,
+  });
+export const decideDeposit = (a: {
+  id: string;
+  decision: "approve" | "reject";
+  note: string | null;
+  utr: string | null;
+  date: string | null;
+}) =>
+  call("admin_decide_deposit_request", {
+    p_request_id: a.id,
+    p_decision: a.decision,
+    p_note: a.note,
+    p_utr: a.utr,
+    p_transfer_date: a.date,
+  });
+export const verifyBank = (a: {
+  bankId: string;
+  decision: "verify" | "reject";
+  reason: string | null;
+}) =>
+  call("admin_verify_bank_account", {
+    p_bank_account_id: a.bankId,
+    p_decision: a.decision,
+    p_reason: a.reason,
+  });

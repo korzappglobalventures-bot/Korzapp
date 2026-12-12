@@ -11,6 +11,7 @@ function MorePage() {
   const p = useTranslations("products");
   const d = useTranslations("delivery");
   const e = useTranslations("earnings");
+  const f = useTranslations("finance");
   return (
     <main
       id="main-content"
@@ -38,6 +39,17 @@ function MorePage() {
             <Card className="space-y-1 p-4">
               <p className="text-base font-medium">{e("more.title")}</p>
               <p className="text-sm text-muted-foreground">{e("more.hint")}</p>
+            </Card>
+          </Link>
+        </li>
+        <li>
+          <Link
+            to="/payments"
+            className="block min-h-14 rounded-lg outline-offset-2 focus-visible:outline-2 focus-visible:outline-ring"
+          >
+            <Card className="space-y-1 p-4">
+              <p className="text-base font-medium">{f("more.title")}</p>
+              <p className="text-sm text-muted-foreground">{f("more.hint")}</p>
             </Card>
           </Link>
         </li>

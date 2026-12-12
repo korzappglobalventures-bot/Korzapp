@@ -1,0 +1,43 @@
+/** Keys under "adminFinance.errors". Raw server text is never shown. */
+export type FinanceErrorKey =
+  | "network"
+  | "forbidden"
+  | "invalid"
+  | "notFound"
+  | "invalidState"
+  | "stale"
+  | "makerChecker"
+  | "duplicate"
+  | "exceeds"
+  | "bankNotVerified"
+  | "conflict"
+  | "unknown";
+
+export function mapFinanceError(error: unknown): FinanceErrorKey {
+  const m = error instanceof Error ? error.message : "";
+  switch (m) {
+    case "forbidden":
+    case "not_authenticated":
+      return "forbidden";
+    case "invalid_input":
+      return "invalid";
+    case "not_found":
+      return "notFound";
+    case "invalid_state":
+      return "invalidState";
+    case "stale_version":
+      return "stale";
+    case "maker_checker":
+      return "makerChecker";
+    case "duplicate_reference":
+      return "duplicate";
+    case "exceeds_available":
+    case "exceeds_outstanding":
+      return "exceeds";
+    case "bank_not_verified":
+      return "bankNotVerified";
+    case "idempotency_conflict":
+      return "conflict";
+  }
+  return /fetch|network|load failed|timeout/i.test(m) ? "network" : "unknown";
+}

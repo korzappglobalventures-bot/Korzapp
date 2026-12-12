@@ -62,6 +62,13 @@ export function AdminShell({ children }: { children: ReactNode }) {
       active: pathname === "/moderation" || pathname.startsWith("/moderation/"),
       ...(moderationCount ? { badge: moderationCount } : {}),
     },
+    {
+      key: "finance",
+      label: t("navFinance"),
+      icon: navIcons.payments,
+      href: "/finance",
+      active: pathname === "/finance",
+    },
   ];
 
   return (
@@ -89,7 +96,9 @@ export function AdminShell({ children }: { children: ReactNode }) {
                 ? "/kyc"
                 : item.key === "moderation"
                   ? "/moderation"
-                  : "/"
+                  : item.key === "finance"
+                    ? "/finance"
+                    : "/"
           }
           className={className}
           aria-current={item.active ? "page" : undefined}

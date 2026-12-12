@@ -1,0 +1,149 @@
+{
+  "title": "Payments",
+  "errorTitle": "We could not load this. Try again.",
+  "retry": "Try again",
+  "loading": "Loading…",
+  "loadMore": "Show older",
+  "more": {
+    "title": "Payments",
+    "hint": "Balance, settlement requests, COD account and security deposit"
+  },
+  "tabs": {
+    "overview": "Balance",
+    "statement": "Statement",
+    "settlements": "Settlements",
+    "cod": "COD account",
+    "deposit": "Deposit"
+  },
+  "status": {
+    "pending": "Waiting for review",
+    "approved": "Approved",
+    "rejected": "Rejected",
+    "processing": "Transfer in progress",
+    "completed": "Paid",
+    "failed": "Failed",
+    "cancelled": "Cancelled"
+  },
+  "overview": {
+    "title": "Your money",
+    "available": "You can ask for",
+    "availableHint": "What Korza owes you, minus what you owe Korza and anything already requested.",
+    "payable": "Korza owes you",
+    "receivable": "You owe Korza",
+    "receivableHint": "Commission on cash-on-delivery orders you delivered.",
+    "reserved": "Already requested",
+    "pending": "Coming from orders on the way",
+    "pendingHint": "Paid online orders that are not delivered yet, after commission. It counts once delivered."
+  },
+  "bank": {
+    "title": "Bank account",
+    "verified": "{holder}, account ending {last4}",
+    "pending": "Account ending {last4} is waiting for verification. You can ask for a payout once it is verified.",
+    "none": "No bank account yet. Add one in your application so that we can pay you."
+  },
+  "request": {
+    "title": "Ask for a payout",
+    "amount": "Amount (₹)",
+    "amountHint": "Up to {max}",
+    "amountInvalid": "Enter an amount you can ask for.",
+    "send": "Send request",
+    "sending": "Sending…",
+    "sent": "Request sent. Korza will review it and pay you by bank transfer.",
+    "cancel": "Cancel request",
+    "open": "Your request for {amount} is: {status}.",
+    "manualNote": "Payouts are made by bank transfer after Korza approves. We show the transfer reference here once it is done."
+  },
+  "statement": {
+    "empty": "No money movements yet. They appear after your orders are delivered.",
+    "order": "Order {order}",
+    "ref": "Ref {ref}",
+    "pending": "waiting for delivery",
+    "kind": {
+      "other": "Other entry",
+      "seller_payable": {
+        "C": "Sale credited to you",
+        "D": "Paid out to you"
+      },
+      "seller_receivable": {
+        "D": "Commission owed (cash on delivery)",
+        "C": "Commission paid or settled"
+      },
+      "seller_deposit_liability": {
+        "C": "Security deposit received",
+        "D": "Security deposit used or returned"
+      }
+    }
+  },
+  "settlements": {
+    "empty": "You have not asked for a payout yet.",
+    "requested": "Requested {when}",
+    "paid": "Paid by {method}, reference {utr}, on {date}.",
+    "reason": "Note: {reason}"
+  },
+  "cod": {
+    "title": "Cash on delivery",
+    "collected": "Collected from customers",
+    "collectedHint": "{count} delivered orders",
+    "owed": "Commission you owe",
+    "owedHint": "Korza's share of the cash you collected.",
+    "outstanding": "Still to pay",
+    "remitted": "Paid to Korza",
+    "reconciled": "Confirmed by Korza",
+    "discrepancy": "Needs a check",
+    "discrepancyHint": "Korza found a different amount. Support will contact you.",
+    "howToPay": "Pay the commission to Korza by bank transfer, UPI or at the office, and share the reference. Korza records it here and confirms it.",
+    "empty": "No cash-on-delivery orders delivered yet.",
+    "row": "Collected {collected}",
+    "paymentsTitle": "Payments you made",
+    "status": {
+      "open": "To pay",
+      "partially_netted": "Partly paid",
+      "settled": "Paid"
+    },
+    "remit": {
+      "recorded": "Recorded",
+      "reconciled": "Confirmed",
+      "discrepancy": "Needs a check"
+    }
+  },
+  "deposit": {
+    "title": "Security deposit",
+    "required": "Required",
+    "notSet": "Not set",
+    "balance": "Held by Korza",
+    "outstanding": "Still to pay",
+    "outstandingHint": "Pay by bank transfer or UPI and share the reference; Korza records it.",
+    "refundable": "You can ask back",
+    "refundableHint": "What is held, minus what you owe Korza and requests already waiting.",
+    "howToPay": "The deposit amount is decided by Korza for your shop. Korza records each payment you make.",
+    "refundTitle": "Ask for a refund",
+    "refundAmount": "Amount (₹)",
+    "reasonLabel": "Why do you want it back?",
+    "reasonInvalid": "Write a few words (3 to 500 characters).",
+    "refundSend": "Send refund request",
+    "refundSent": "Request sent. Korza will review it.",
+    "requestsTitle": "Requests",
+    "historyTitle": "History",
+    "kind": {
+      "refund": "Refund",
+      "forfeit": "Deduction"
+    },
+    "movement": {
+      "received": "Received",
+      "forfeited": "Deducted",
+      "refunded": "Refunded"
+    }
+  },
+  "errors": {
+    "network": "Could not reach the server. Try again.",
+    "notFound": "We could not find that.",
+    "forbidden": "Only the shop owner can do this.",
+    "invalid": "Check the details and try again.",
+    "invalidState": "That is not possible any more. Refresh and check.",
+    "requestOpen": "You already have a request in progress.",
+    "exceedsAvailable": "That is more than you can ask for.",
+    "bankNotVerified": "Your bank account is not verified yet.",
+    "notActive": "Your shop is not active, so payouts are paused.",
+    "unknown": "Something went wrong. Try again."
+  }
+}
