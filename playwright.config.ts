@@ -22,6 +22,7 @@ const DEV_PROJECT_SPECS = [
   "**/legal-pages.spec.ts",
   "**/account.spec.ts",
   "**/buy-again.spec.ts",
+  "**/wishlist.spec.ts",
 ];
 const MOBILE_VIEWPORT = { width: 360, height: 800 };
 

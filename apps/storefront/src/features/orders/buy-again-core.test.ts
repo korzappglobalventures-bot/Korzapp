@@ -5,6 +5,7 @@ import {
   parseBuyAgainNote,
   planAdds,
   runBuyAgain,
+  runBuyAgainDetailed,
   type CartLineLike,
   type CartPort,
 } from "./buy-again-core";
@@ -131,6 +132,23 @@ describe("runBuyAgain", () => {
     const { port } = fakeCart({ gone: [B] });
     const note = await runBuyAgain(order([A, "Vase", 1], [B, "Lamp", 1]), port);
     expect(note.added + note.skipped.length).toBe(2);
+  });
+});
+
+describe("runBuyAgainDetailed (the wishlist moves exactly what landed in the cart)", () => {
+  it("names the SKUs that were kept, and only those", async () => {
+    const { port } = fakeCart({ gone: [B], failWith: { [C]: "unavailable" } });
+    const { note, keptSkuIds } = await runBuyAgainDetailed(
+      order([A, "Vase", 1], [B, "Lamp", 1], [C, "Pot", 1]),
+      port,
+    );
+    expect(keptSkuIds).toEqual([A]);
+    expect(note.added).toBe(1);
+    expect(note.skipped.map((s) => s.title).sort()).toEqual(["Lamp", "Pot"]);
+  });
+  it("keeps nothing when the add path refuses everything", async () => {
+    const { port } = fakeCart({ failWith: { [A]: "unavailable" } });
+    expect((await runBuyAgainDetailed(order([A, "Vase", 1]), port)).keptSkuIds).toEqual([]);
   });
 });
 

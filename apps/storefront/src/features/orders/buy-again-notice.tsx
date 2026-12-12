@@ -19,7 +19,11 @@ export async function BuyAgainNotice({ locale }: { locale: Locale }) {
   return (
     <Alert variant={note.added === 0 ? "error" : problems ? "info" : "success"}>
       <p className="font-medium">
-        {note.added > 0 ? t("buyAgain.added", { count: note.added }) : t("buyAgain.none")}
+        {note.added > 0
+          ? t(note.source === "wishlist" ? "buyAgain.addedWishlist" : "buyAgain.added", {
+              count: note.added,
+            })
+          : t(note.source === "wishlist" ? "buyAgain.noneWishlist" : "buyAgain.none")}
       </p>
       {note.skipped.length > 0 ? (
         <div className="mt-1 text-sm">
@@ -38,7 +42,12 @@ export async function BuyAgainNotice({ locale }: { locale: Locale }) {
       ) : null}
       {note.priceChanged.length > 0 ? (
         <p className="mt-1 text-sm">
-          {t("buyAgain.priceChanged", { titles: note.priceChanged.join(", ") })}
+          {t(
+            note.source === "wishlist" ? "buyAgain.priceChangedWishlist" : "buyAgain.priceChanged",
+            {
+              titles: note.priceChanged.join(", "),
+            },
+          )}
         </p>
       ) : null}
       <form action={dismissBuyAgainNote} className="mt-2">

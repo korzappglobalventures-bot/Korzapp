@@ -1,0 +1,34 @@
+{
+  "heart": {
+    "label": "Save {title} to your wishlist",
+    "text": "Save for later",
+    "announceSaved": "Saved to your wishlist.",
+    "announceRemoved": "Removed from your wishlist.",
+    "error": "We could not update your wishlist. Please try again.",
+    "full": "Your wishlist is full. Remove something to save more."
+  },
+  "page": {
+    "title": "Your wishlist",
+    "intro": "Things you saved for later. Prices and stock shown here are live.",
+    "count": "{count, plural, one {# saved item} other {# saved items}}",
+    "emptyTitle": "Nothing saved yet",
+    "emptyHint": "Tap the heart on any product to keep it here for later.",
+    "browse": "Browse products",
+    "moveToCart": "Move to cart",
+    "moveToCartLabel": "Move {title} to cart",
+    "moveAll": "Move all available to cart",
+    "moveAllHint": "Items with options to choose, out of stock or no longer sold stay here.",
+    "chooseOptions": "Choose options",
+    "chooseOptionsLabel": "Choose options for {title}",
+    "remove": "Remove",
+    "removeLabel": "Remove {title} from your wishlist",
+    "unavailableTitle": "No longer available",
+    "unavailableHint": "This product is not for sale right now. You can remove it.",
+    "inStock": "In stock",
+    "outOfStock": "Out of stock",
+    "removed": "Removed from your wishlist.",
+    "loadMore": "Show more",
+    "actionError": "Something went wrong. Please try again.",
+    "newest": "Back to newest saved"
+  }
+}

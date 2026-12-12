@@ -3,7 +3,7 @@ import Link from "next/link";
 import { localePath } from "../catalog/paths";
 import { privacyT } from "./privacy-t";
 
-type Section = "profile" | "addresses" | "privacy";
+type Section = "profile" | "addresses" | "privacy" | "wishlist";
 
 /** Links between the account pages; the current one is marked for assistive technology. */
 export function AccountNav({ locale, current }: { locale: Locale; current: Section }) {
@@ -11,6 +11,7 @@ export function AccountNav({ locale, current }: { locale: Locale; current: Secti
   const items: Array<{ key: Section | "orders"; href: string; label: string }> = [
     { key: "profile", href: "/account", label: t("nav.profile") },
     { key: "addresses", href: "/account/addresses", label: t("nav.addresses") },
+    { key: "wishlist", href: "/account/wishlist", label: t("nav.wishlist") },
     { key: "privacy", href: "/account/privacy", label: t("nav.privacy") },
     { key: "orders", href: "/orders", label: t("nav.orders") },
   ];

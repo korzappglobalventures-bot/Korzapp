@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { cn } from "../../lib/cn";
 
 export interface ProductCardProps {
@@ -10,6 +11,11 @@ export interface ProductCardProps {
   stockLabel?: string;
   stockTone?: "ok" | "warn" | "muted";
   className?: string;
+  /**
+   * An optional control (for example a save-to-wishlist button) laid over the top-right corner of the image. It is a
+   * SIBLING of the card link, never inside it, so there is no interactive element nested in another.
+   */
+  action?: ReactNode;
 }
 
 const stockClass = {
@@ -29,14 +35,15 @@ export function ProductCard({
   stockLabel,
   stockTone = "muted",
   className,
+  action,
 }: ProductCardProps) {
-  return (
+  const link = (
     <a
       href={href}
       className={cn(
         "flex min-h-11 flex-col overflow-hidden rounded-xl border border-border bg-card text-card-foreground",
         "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
-        className,
+        action ? "h-full" : className,
       )}
     >
       <div className="aspect-[4/3] w-full bg-muted">
@@ -65,5 +72,12 @@ export function ProductCard({
         ) : null}
       </div>
     </a>
+  );
+  if (!action) return link;
+  return (
+    <div className={cn("relative", className)}>
+      {link}
+      <div className="absolute right-1 top-1">{action}</div>
+    </div>
   );
 }

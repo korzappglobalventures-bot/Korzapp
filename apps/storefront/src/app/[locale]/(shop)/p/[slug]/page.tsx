@@ -5,6 +5,8 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { AddToCartPanel, type PanelSku } from "../../../../../features/cart/add-to-cart-panel";
+import { WishlistHeart } from "../../../../../features/wishlist/heart";
+import { heartLabels } from "../../../../../features/wishlist/heart-labels";
 import { IntlProvider } from "../../../../../i18n/intl-provider";
 import { getProduct } from "../../../../../features/catalog/api";
 import { catalogT, type CatalogT } from "../../../../../features/catalog/catalog-t";
@@ -197,6 +199,14 @@ async function ProductBody({ params }: { params: Params }) {
               optionsHeading={t("product.variantsHeading")}
             />
           </IntlProvider>
+
+          <div>
+            <WishlistHeart
+              productId={product.id}
+              variant="inline"
+              {...heartLabels(locale, product.title)}
+            />
+          </div>
 
           {product.description ? (
             <section aria-labelledby="description-heading" className="flex flex-col gap-2">

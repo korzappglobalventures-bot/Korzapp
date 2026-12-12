@@ -17,6 +17,7 @@ import enDelivery from "../locales/en/delivery.json";
 import enFulfilment from "../locales/en/fulfilment.json";
 import enEarnings from "../locales/en/earnings.json";
 import enLegal from "../locales/en/legal.json";
+import enWishlist from "../locales/en/wishlist.json";
 import enAuth from "../locales/en/auth.json";
 import enCommon from "../locales/en/common.json";
 import hiAccount from "../locales/hi/account.json";
@@ -35,6 +36,7 @@ import hiDelivery from "../locales/hi/delivery.json";
 import hiFulfilment from "../locales/hi/fulfilment.json";
 import hiEarnings from "../locales/hi/earnings.json";
 import hiLegal from "../locales/hi/legal.json";
+import hiWishlist from "../locales/hi/wishlist.json";
 import hiAuth from "../locales/hi/auth.json";
 import hiCommon from "../locales/hi/common.json";
 
@@ -66,6 +68,7 @@ export const catalogues = {
     fulfilment: enFulfilment,
     earnings: enEarnings,
     legal: enLegal,
+    wishlist: enWishlist,
   },
   hi: {
     common: hiCommon,
@@ -86,6 +89,7 @@ export const catalogues = {
     fulfilment: hiFulfilment,
     earnings: hiEarnings,
     legal: hiLegal,
+    wishlist: hiWishlist,
   },
 } as const;
 

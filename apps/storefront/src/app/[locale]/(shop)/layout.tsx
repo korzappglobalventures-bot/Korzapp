@@ -8,6 +8,7 @@ import { LanguageSwitch } from "../../../features/catalog/language-switch";
 import { localePath } from "../../../features/catalog/paths";
 import { legalT } from "../../../features/legal/legal-t";
 import { SearchBox, SearchBoxPlain } from "../../../features/search/search-box";
+import { WishlistProvider } from "../../../features/wishlist/provider";
 
 // Chrome for the public shop pages (home, category, product). Login and account keep their own
 // AuthShell and sit outside this route group. Static: it reads nothing per request.
@@ -90,7 +91,8 @@ export default async function ShopLayout({
         </nav>
       </header>
       <main id="main-content" className="flex-1">
-        {children}
+        {/* The saved-items state for the hearts: client-side, loaded on first use, so the pages stay static. */}
+        <WishlistProvider>{children}</WishlistProvider>
       </main>
       <footer className="border-t border-border bg-background print:hidden">
         <div className="mx-auto flex w-full max-w-6xl flex-col gap-3 px-4 py-6 text-sm text-muted-foreground">

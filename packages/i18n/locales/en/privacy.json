@@ -5,7 +5,8 @@
     "profile": "Profile",
     "addresses": "Saved addresses",
     "privacy": "Privacy and your data",
-    "orders": "Your orders"
+    "orders": "Your orders",
+    "wishlist": "Your wishlist"
   },
   "profile": {
     "heading": "Your details",

@@ -7,39 +7,13 @@
 import { isLocale, type Locale } from "@korza/i18n";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
-import { callRpc } from "../../lib/rpc";
 import { withSignIn } from "../../lib/auth-guard";
-import { getCartView } from "../cart/api";
 import { localePath } from "../catalog/paths";
 import { getMyOrder } from "./api";
-import {
-  BUY_AGAIN_COOKIE,
-  runBuyAgain,
-  type BuyAgainNote,
-  type CartLineLike,
-  type CartPort,
-} from "./buy-again-core";
+import { BUY_AGAIN_COOKIE, runBuyAgain, type BuyAgainNote } from "./buy-again-core";
+import { setBuyAgainNote, signedInPort } from "./buy-again-server";
 
-const NOTE_MAX_AGE_SECONDS = 600;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-
-const signedInPort: CartPort = {
-  async snapshot(): Promise<CartLineLike[]> {
-    const cart = await getCartView();
-    return cart.groups.flatMap((g) =>
-      g.lines.map((l) => ({ itemId: l.itemId, skuId: l.skuId, qty: l.qty, problems: l.problems })),
-    );
-  },
-  async add(skuId, qty) {
-    await callRpc("add_item", { p_sku_id: skuId, p_qty: qty });
-  },
-  async setQty(itemId, qty) {
-    await callRpc("update_item_qty", { p_item_id: itemId, p_qty: qty });
-  },
-  async remove(itemId) {
-    await callRpc("remove_item", { p_item_id: itemId });
-  },
-};
 
 export async function buyAgain(formData: FormData): Promise<void> {
   const rawLocale = formData.get("locale");
@@ -53,13 +27,7 @@ export async function buyAgain(formData: FormData): Promise<void> {
   const note: BuyAgainNote = await withSignIn(locale, `/orders/${orderId}`, () =>
     runBuyAgain(order.items, signedInPort),
   );
-  (await cookies()).set(BUY_AGAIN_COOKIE, JSON.stringify(note), {
-    httpOnly: true,
-    sameSite: "lax",
-    secure: process.env.NODE_ENV === "production",
-    path: "/",
-    maxAge: NOTE_MAX_AGE_SECONDS,
-  });
+  await setBuyAgainNote(note);
   redirect(localePath(locale, "/cart"));
 }
 

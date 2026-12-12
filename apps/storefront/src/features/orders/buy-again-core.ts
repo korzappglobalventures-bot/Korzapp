@@ -34,6 +34,8 @@ export type BuyAgainNote = {
   capped: string[];
   /** Added, but the live price differs from the one in the cart line. */
   priceChanged: string[];
+  /** Where the items came from; only changes the wording of the notice. Absent = a past order. */
+  source?: "wishlist";
 };
 
 const clip = (s: string) => (s.length > MAX_TITLE ? `${s.slice(0, MAX_TITLE - 3)}...` : s);
@@ -184,6 +186,7 @@ export function parseBuyAgainNote(raw: string | undefined): BuyAgainNote | null 
       skipped,
       capped: strList(r["capped"]),
       priceChanged: strList(r["priceChanged"]),
+      ...(r["source"] === "wishlist" ? { source: "wishlist" as const } : {}),
     };
   } catch {
     return null;
@@ -211,10 +214,21 @@ const codeOf = (e: unknown): string =>
  * Never throws for a single item; every item ends up added or in `skipped` with a reason.
  */
 export async function runBuyAgain(lines: OrderLineIn[], port: CartPort): Promise<BuyAgainNote> {
+  return (await runBuyAgainDetailed(lines, port)).note;
+}
+
+/**
+ * Same as runBuyAgain, and also says which SKUs ended up in the cart (`keptSkuIds`). The wishlist uses it to remove
+ * exactly the items that moved; a skipped item stays where it was.
+ */
+export async function runBuyAgainDetailed(
+  lines: OrderLineIn[],
+  port: CartPort,
+): Promise<{ note: BuyAgainNote; keptSkuIds: string[] }> {
   const plan = planAdds(lines);
   const skipped: Skipped[] = [...plan.skipped];
   if (plan.wanted.length === 0) {
-    return buildNote({ added: 0, skipped, capped: [], priceChanged: [] });
+    return { note: buildNote({ added: 0, skipped, capped: [], priceChanged: [] }), keptSkuIds: [] };
   }
 
   const before = new Map<string, number>();
@@ -238,7 +252,7 @@ export async function runBuyAgain(lines: OrderLineIn[], port: CartPort): Promise
     }
   }
   if (added.length === 0) {
-    return buildNote({ added: 0, skipped, capped: [], priceChanged: [] });
+    return { note: buildNote({ added: 0, skipped, capped: [], priceChanged: [] }), keptSkuIds: [] };
   }
 
   const judged = judgeAfterAdd(added, before, await port.snapshot());
@@ -251,10 +265,13 @@ export async function runBuyAgain(lines: OrderLineIn[], port: CartPort): Promise
     }
   }
   const keptTitles = new Set(judged.kept.map((w) => w.title));
-  return buildNote({
-    added: judged.kept.length,
-    skipped: [...skipped, ...judged.skipped],
-    capped: plan.capped.filter((t) => keptTitles.has(t)),
-    priceChanged: judged.priceChanged,
-  });
+  return {
+    note: buildNote({
+      added: judged.kept.length,
+      skipped: [...skipped, ...judged.skipped],
+      capped: plan.capped.filter((t) => keptTitles.has(t)),
+      priceChanged: judged.priceChanged,
+    }),
+    keptSkuIds: judged.kept.map((w) => w.skuId),
+  };
 }
