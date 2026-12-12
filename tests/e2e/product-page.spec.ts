@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 
-// Product page information blocks (migration 0072, DBSCHEMA C-73), against the dev demo seed:
+// Product page information blocks (migration 0069, DBSCHEMA C-73), against the dev demo seed:
 //   demo-brass-diya-set   ready stock, seller delivers (SELF), one price row  -> delivery modes, no prior price
 //   demo-besan-ladoo-box  ready stock, handling flag perishable               -> perishable returns line
 // What this guards is the absence of claims the product cannot back yet: no promise date, no delivery

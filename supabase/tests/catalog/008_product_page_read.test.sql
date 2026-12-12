@@ -1,4 +1,4 @@
--- pgTAP: product page read additions (migration 0072) on api.get_product:
+-- pgTAP: product page read additions (migration 0069) on api.get_product:
 --   skus[].prior_price_paise (lowest price in the 30 days before the current price began; only after a real recent drop),
 --   skus[].perishable, delivery.{self,pickup} (modes only). DBSCHEMA C-73.
 set lock_timeout = '5s';

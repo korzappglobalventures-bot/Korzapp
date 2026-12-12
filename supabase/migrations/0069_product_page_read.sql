@@ -1,4 +1,4 @@
--- 0072_product_page_read
+-- 0069_product_page_read
 -- Source: docs/PRD 4.1 "Product page" row, docs/DESIGN.md 6 (price block, prior-price rule), docs/DBSCHEMA.md C-73.
 -- Depends on 0008 (pricing.price), 0034 (api.get_product), 0061 (parties.seller_delivery_settings).
 --

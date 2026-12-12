@@ -154,7 +154,7 @@ async function ProductBody({ params }: { params: Params }) {
   // PLACEHOLDER [VERIFY - CA]: the GST label ("inclusive of GST" or similar) goes here once the
   // CA confirms tax_mode; the RPC currently returns 'placeholder_no_gst', so no tax wording is shown.
   const mrpProps = mrpLabel ? { mrpLabel } : {};
-  // Prior price: only a real, recent drop (api.get_product, 0072). Absent = show nothing.
+  // Prior price: only a real, recent drop (api.get_product, 0069). Absent = show nothing.
   const priorProps =
     lowest.priorPricePaise !== null
       ? {
