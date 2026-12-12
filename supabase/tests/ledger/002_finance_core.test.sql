@@ -38,6 +38,8 @@ insert into identity.user_role (user_id, role_id, seller_id, granted_by)
 select u.uid::uuid, r.id, u.sid::uuid, '00000000-0000-7000-8000-000000000001'::uuid
   from (values ('0a730000-0000-7000-8000-000000000001', '56730000-0000-7000-8000-000000000001'), ('0a730000-0000-7000-8000-000000000002', '56730000-0000-7000-8000-000000000002')) as u(uid, sid)
   join identity.role r on r.code = 'seller_owner';
+insert into identity.user_role (user_id, role_id, seller_id, granted_by)
+select '0a730000-0000-7000-8000-0000000000d1'::uuid, r.id, '56730000-0000-7000-8000-000000000001'::uuid, '00000000-0000-7000-8000-000000000001'::uuid from identity.role r where r.code = 'seller_delivery_agent';
 insert into identity.staff_membership (id, user_id, org_scope, role_id, status, invited_by)
 select gen_random_uuid(), u.uid::uuid, 'platform', r.id, 'active', '00000000-0000-7000-8000-000000000001'::uuid
   from (values ('0a730000-0000-7000-8000-0000000000a1', 'finance_maker'), ('0a730000-0000-7000-8000-0000000000a2', 'finance_checker'), ('0a730000-0000-7000-8000-0000000000a3', 'super_admin')) as u(uid, code)
@@ -124,6 +126,11 @@ select ok((select count(*) from jsonb_array_elements(api.seller_statement(50) ->
 select is(jsonb_array_length(api.seller_statement(2) -> 'items'), 2, 'a statement page of 2');
 select ok(api.seller_statement(2) ->> 'next' is not null, 'with a next cursor');
 select is((select count(*)::int from jsonb_array_elements(api.seller_statement(50) -> 'items') i where i ->> 'order_no' = (select no from ono where tag = 'p4')), 0, 'seller 1''s statement never shows seller 2''s order');
+select set_config('request.jwt.claims', '{"sub":"0a730000-0000-7000-8000-0000000000d1","role":"authenticated"}', true);
+select throws_ok($$select api.seller_finance_summary()$$, 'P0001', 'forbidden', 'a delivery agent of the shop cannot read its money');
+select throws_ok($$select api.seller_statement(5)$$, 'P0001', 'forbidden', 'nor the statement');
+select throws_ok($$select api.seller_cod_account()$$, 'P0001', 'forbidden', 'nor the COD account');
+select throws_ok($$select api.seller_deposit()$$, 'P0001', 'forbidden', 'nor the deposit');
 select set_config('request.jwt.claims', '{"sub":"0a730000-0000-7000-8000-000000000002","role":"authenticated"}', true);
 select is((api.seller_finance_summary() ->> 'receivable_paise')::bigint, 0::bigint, 'seller 2 owes nothing');
 select is(api.seller_finance_summary() -> 'bank_pending' ->> 'status', 'pending', 'seller 2''s unverified account is shown as pending');
@@ -199,6 +206,23 @@ select set_config('request.jwt.claims', '{"sub":"0a730000-0000-7000-8000-0000000
 select is((api.seller_finance_summary() ->> 'reserved_paise')::bigint, 0::bigint, 'a failed request frees the amount');
 select is(jsonb_array_length(api.seller_settlement_requests(10) -> 'items'), 3, 'the seller sees all three requests');
 select is((select i -> 'payout' ->> 'utr' from jsonb_array_elements(api.seller_settlement_requests(10) -> 'items') i where i ->> 'status' = 'completed'), 'UTR123456789', 'and the payout reference on the paid one');
+
+-- a receivable that appears after approval stops the payout (it is read again at the transfer)
+select set_config('request.jwt.claims', '{"sub":"0a730000-0000-7000-8000-000000000001","role":"authenticated"}', true);
+select set_config('t.r4', api.seller_request_settlement(((select v from ex where tag = 'pay1') - 10000 - (select v from ex where tag = 'comm_s1') - (select v from ex where tag = 'comm_s2'))::bigint, 'k-req-fourth-4') ->> 'id', true);
+select set_config('request.jwt.claims', '{"sub":"0a730000-0000-7000-8000-0000000000a3","role":"authenticated","aal":"aal2"}', true);
+select is(api.admin_settlement_decide(current_setting('t.r4')::uuid, 'approve', null, 1) ->> 'status', 'approved', 'a request for everything available is approved');
+reset role;
+insert into ledger.seller_receivable (id, seller_id, shipment_id, commission_paise, outstanding_paise, since, journal_key)
+values ('fa730000-0000-7000-8000-000000000001', '56730000-0000-7000-8000-000000000001', 'fb730000-0000-7000-8000-000000000001', 5000, 5000, now(), 'cod_pending:fake');
+set local role authenticated;
+select set_config('request.jwt.claims', '{"sub":"0a730000-0000-7000-8000-0000000000a1","role":"authenticated","aal":"aal2"}', true);
+select throws_ok(format($$select api.admin_record_payout(%L, 'neft', 'UTR777777777', current_date, null)$$, current_setting('t.r4')), 'P0001', 'exceeds_available', 'a new receivable after approval blocks the payout');
+select is(api.admin_settlement_fail(current_setting('t.r4')::uuid, 'Seller now owes more than the payable') ->> 'status', 'failed', 'so finance closes it as failed');
+reset role;
+delete from ledger.seller_receivable where id = 'fa730000-0000-7000-8000-000000000001';
+select throws_ok(format($$insert into ledger.payout (request_id, seller_id, amount_paise, method, utr, transfer_date, bank_account_id, recorded_by, approved_by, journal_key) values (%L, %L, 1, 'neft', 'UTR888888888', current_date, %L, %L, %L, 'x')$$, current_setting('t.r4'), '56730000-0000-7000-8000-000000000001', 'ba730000-0000-7000-8000-000000000001', '0a730000-0000-7000-8000-0000000000a1', '0a730000-0000-7000-8000-0000000000a1'), '23514', null, 'the payout row itself refuses a recorder who is also the approver');
+set local role authenticated;
 
 -- ---------- D. COD remittance, reconciliation ----------
 select set_config('request.jwt.claims', '{"sub":"0a730000-0000-7000-8000-0000000000a1","role":"authenticated","aal":"aal2"}', true);

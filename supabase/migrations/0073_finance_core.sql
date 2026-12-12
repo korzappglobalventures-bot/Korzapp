@@ -124,8 +124,10 @@ create table ledger.payout (                                           -- one ma
   proof_path         text,
   bank_account_id    uuid   not null,
   recorded_by        uuid   not null,
+  approved_by        uuid   not null,                                 -- the checker who approved the request
   recorded_at        timestamptz not null default clock_timestamp(),
-  journal_key        text   not null
+  journal_key        text   not null,
+  check (recorded_by <> approved_by)                                  -- maker and checker are different people, also enforced here
 );
 create unique index payout_utr_unique on ledger.payout (utr);
 create index payout_seller on ledger.payout (seller_id, recorded_at desc);
@@ -175,6 +177,16 @@ begin
     v_id := p_seller_id;
   end if;
   if p_owner_only and not exists (select 1 from parties.seller s where s.id = v_id and s.owner_user_id = v_uid) then
+    raise exception 'forbidden' using errcode = 'P0001';
+  end if;
+  -- the seller's money is for the owner and for staff whose role may see it: a delivery agent has "no prices, no payouts" (0005)
+  if not exists (select 1 from parties.seller s where s.id = v_id and s.owner_user_id = v_uid)
+     and not exists (
+       select 1 from identity.user_role ur join identity.role r on r.id = ur.role_id
+        where ur.user_id = v_uid and ur.seller_id = v_id and ur.revoked_at is null and r.code <> 'seller_delivery_agent'
+       union all
+       select 1 from identity.staff_membership sm join identity.role r on r.id = sm.role_id
+        where sm.user_id = v_uid and sm.seller_id = v_id and sm.status = 'active' and r.code <> 'seller_delivery_agent') then
     raise exception 'forbidden' using errcode = 'P0001';
   end if;
   return v_id;
@@ -565,14 +577,17 @@ begin
   end if;
   if exists (select 1 from ledger.payout x where x.utr = v_utr) then raise exception 'duplicate_reference' using errcode = 'P0001'; end if;
   perform pg_advisory_xact_lock(hashtextextended('finance.settlement:' || q.seller_id::text, 0));
-  v_pay := ledger.seller_balance(q.seller_id, 'seller_payable');
-  if q.amount_paise > v_pay then raise exception 'exceeds_available' using errcode = 'P0001'; end if;      -- never pay more than the ledger owes
+  -- the same figure the approval used, read again now: payable - other open requests - what the seller owes (a COD receivable may have appeared since)
+  v_pay := (parties.finance_json(q.seller_id, q.id) ->> 'available_paise')::bigint;
+  if q.amount_paise > v_pay or q.amount_paise > ledger.seller_balance(q.seller_id, 'seller_payable') then
+    raise exception 'exceeds_available' using errcode = 'P0001';                                           -- never pay more than the ledger owes
+  end if;
   v_key := 'payout:' || q.id::text;
   perform ledger.post_entry(v_key, 'payout', 'posted', now(), 'settlement_request', q.id::text,
     jsonb_build_array(jsonb_build_object('account', 'seller_payable', 'owner_id', q.seller_id, 'd', q.amount_paise),
                       jsonb_build_object('account', 'pa_escrow_clearing', 'c', q.amount_paise)), v_uid);
-  insert into ledger.payout (id, request_id, seller_id, amount_paise, method, utr, transfer_date, proof_path, bank_account_id, recorded_by, journal_key)
-  values (v_pid, q.id, q.seller_id, q.amount_paise, p_method, v_utr, p_transfer_date, p_proof_path, q.bank_account_id, v_uid, v_key);
+  insert into ledger.payout (id, request_id, seller_id, amount_paise, method, utr, transfer_date, proof_path, bank_account_id, recorded_by, approved_by, journal_key)
+  values (v_pid, q.id, q.seller_id, q.amount_paise, p_method, v_utr, p_transfer_date, p_proof_path, q.bank_account_id, v_uid, q.reviewed_by, v_key);
   update ledger.settlement_request set status = 'completed', version = version + 1, updated_at = now() where id = q.id;
   insert into audit.audit_log (actor_id, actor_role, action, target_type, target_id, request_id, before, after)
   values (v_uid, 'finance_maker', 'finance.payout.record', 'ledger.payout', v_pid::text, nullif(current_setting('app.request_id', true), ''),
