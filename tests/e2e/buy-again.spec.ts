@@ -78,13 +78,13 @@ test.describe.serial("buy again, end to end", () => {
   test("an order with two products is placed and says what happens next", async ({ page }) => {
     await signIn(page);
     await emptyCart(page);
-    await addProduct(page, "brass-diya-set");
+    await addProduct(page, "demo-brass-diya-set");
     await page.goto("/cart");
     await page.getByRole("button", { name: `Increase quantity of ${DIYA}` }).click();
     await expect(
       page.getByRole("group", { name: new RegExp(DIYA) }).getByText("2", { exact: true }),
     ).toBeVisible();
-    await addProduct(page, "sheesham-wood-elephant");
+    await addProduct(page, "demo-sheesham-wood-elephant");
     await page.goto("/cart");
     await expect(page.getByText(ELEPHANT).first()).toBeVisible();
     await page.getByRole("link", { name: "Proceed to checkout" }).click();
