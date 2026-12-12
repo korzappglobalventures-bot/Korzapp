@@ -104,7 +104,7 @@ jobs:
         run: |
           supabase start > start.out 2>&1 && { cat start.out; exit 0; }
           cat start.out
-          grep -iE "error|ERROR|SQLSTATE|At statement|LINE" start.out | head -30 | while IFS= read -r l; do echo "::error::$l"; done
+          grep -iE "error|ERROR|SQLSTATE|At statement|LINE|Applying migration" start.out | tail -30 | while IFS= read -r l; do echo "::error::$l"; done
           exit 1
 
       - name: Run pgTAP tests (supabase/tests/**)
