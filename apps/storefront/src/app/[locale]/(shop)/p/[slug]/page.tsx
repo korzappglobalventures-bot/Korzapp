@@ -11,6 +11,9 @@ import { IntlProvider } from "../../../../../i18n/intl-provider";
 import { getProduct } from "../../../../../features/catalog/api";
 import { catalogT, type CatalogT } from "../../../../../features/catalog/catalog-t";
 import { DeliveryOptions, ReturnTerms } from "../../../../../features/catalog/product-info";
+import { getReviews } from "../../../../../features/reviews/api";
+import { ReviewsSection } from "../../../../../features/reviews/reviews-section";
+import type { ReviewSummary } from "../../../../../features/reviews/types";
 import { imageUrl } from "../../../../../features/catalog/image-url";
 import { categoryPath, localePath } from "../../../../../features/catalog/paths";
 import type { Product, Sku } from "../../../../../features/catalog/types";
@@ -73,7 +76,7 @@ function skuStock(sku: Sku, t: CatalogT): { label: string; tone: "ok" | "info" |
 }
 
 /** Product JSON-LD. `<` and line separators are escaped so the JSON can never close the script tag. */
-function jsonLd(product: Product, images: string[]): string {
+function jsonLd(product: Product, images: string[], rating: ReviewSummary | null): string {
   const prices = product.skus.map((s) => s.pricePaise);
   const low = Math.min(...prices);
   const high = Math.max(...prices);
@@ -97,6 +100,18 @@ function jsonLd(product: Product, images: string[]): string {
     ...(product.description ? { description: product.description } : {}),
     ...(product.brand ? { brand: { "@type": "Brand", name: product.brand } } : {}),
     ...(images.length ? { image: images } : {}),
+    // Only real, published ratings, all of them (PRD section 8); nothing is written when there are none.
+    ...(rating && rating.count > 0 && rating.average !== null
+      ? {
+          aggregateRating: {
+            "@type": "AggregateRating",
+            ratingValue: rating.average,
+            reviewCount: rating.count,
+            bestRating: 5,
+            worstRating: 1,
+          },
+        }
+      : {}),
     offers,
   };
   return JSON.stringify(data)
@@ -120,6 +135,8 @@ async function ProductBody({ params }: { params: Params }) {
   const product = await getProduct(slug); // throws on RPC failure; null only for not_found
   if (!product) notFound();
   const t = catalogT(locale);
+  // A failed reviews read never breaks the product page: the section shows a notice instead.
+  const reviewsPage = await getReviews(product.id, null).catch(() => null);
 
   const skus = product.skus; // ordered by price ascending
   const lowest = skus[0]!;
@@ -169,7 +186,11 @@ async function ProductBody({ params }: { params: Params }) {
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{
-          __html: jsonLd(product, images.map((i) => i.url).filter(isAbsolute)),
+          __html: jsonLd(
+            product,
+            images.map((i) => i.url).filter(isAbsolute),
+            reviewsPage?.summary ?? null,
+          ),
         }}
       />
       <JsonLd
@@ -244,6 +265,10 @@ async function ProductBody({ params }: { params: Params }) {
             details={[]}
           />
         </div>
+      </div>
+
+      <div className="mt-8 flex flex-col gap-8">
+        <ReviewsSection productId={product.id} slug={slug} locale={locale} reviews={reviewsPage} />
       </div>
     </>
   );
