@@ -186,6 +186,10 @@ select set_config('request.jwt.claims', '{"sub":"c4400000-0000-7000-8000-0000000
 select is((select api.get_my_consents() -> 'items' -> 3 ->> 'granted'), 'false', 'E. another customer''s consent is untouched');
 reset role;
 
+-- the shared dev database may hold real requests (queued exports, due erasures): park them inside this rolled-back transaction
+update compliance.data_export_request set status = 'failed' where user_id::text not like 'c4400000-%' and status in ('requested', 'building');
+update compliance.erasure_request set due_at = now() + interval '1 year' where user_id::text not like 'c4400000-%' and status in ('pending', 'processing');
+
 -- ============================================================================
 -- F. Data export
 -- ============================================================================
