@@ -125,7 +125,7 @@ select is(jsonb_array_length(api.seller_statement(2) -> 'items'), 2, 'a statemen
 select ok(api.seller_statement(2) ->> 'next' is not null, 'with a next cursor');
 select is((select count(*)::int from jsonb_array_elements(api.seller_statement(50) -> 'items') i where i ->> 'order_no' = (select no from ono where tag = 'p4')), 0, 'seller 1''s statement never shows seller 2''s order');
 select set_config('request.jwt.claims', '{"sub":"0a730000-0000-7000-8000-000000000002","role":"authenticated"}', true);
-select is((api.seller_finance_summary() ->> 'receivable_paise')::bigint, 0, 'seller 2 owes nothing');
+select is((api.seller_finance_summary() ->> 'receivable_paise')::bigint, 0::bigint, 'seller 2 owes nothing');
 select is(api.seller_finance_summary() -> 'bank_pending' ->> 'status', 'pending', 'seller 2''s unverified account is shown as pending');
 select throws_ok($$select api.seller_request_settlement(100, 'k-s2-req-1')$$, 'P0001', 'bank_not_verified', 'no request without a verified bank account');
 
@@ -137,7 +137,7 @@ select set_config('t.r1', api.seller_request_settlement(10000, 'k-req-first-1') 
 select ok(current_setting('t.r1') ~ '^[0-9a-f-]{36}$', 'a request is created');
 select is(api.seller_request_settlement(10000, 'k-req-first-1') ->> 'id', current_setting('t.r1'), 'the same key replays the same request');
 select throws_ok($$select api.seller_request_settlement(5000, 'k-req-second-1')$$, 'P0001', 'request_open', 'one open request at a time');
-select is((api.seller_finance_summary() ->> 'reserved_paise')::bigint, 10000, 'the open request is reserved');
+select is((api.seller_finance_summary() ->> 'reserved_paise')::bigint, 10000::bigint, 'the open request is reserved');
 select is((api.seller_finance_summary() ->> 'available_paise')::bigint, (select v from ex where tag = 'pay1') - (select v from ex where tag = 'comm_s1') - (select v from ex where tag = 'comm_s2') - 10000, 'and taken off what is available');
 select set_config('request.jwt.claims', '{"sub":"0a730000-0000-7000-8000-000000000002","role":"authenticated"}', true);
 select throws_ok(format($$select api.seller_cancel_settlement(%L)$$, current_setting('t.r1')), 'P0001', 'not_found', 'another seller cannot cancel it');
@@ -196,7 +196,7 @@ select throws_ok(format($$select api.admin_settlement_fail(%L, 'x')$$, current_s
 select is(api.admin_settlement_fail(current_setting('t.r3')::uuid, 'Bank returned the transfer') ->> 'status', 'failed', 'marked failed with a reason');
 select is((select count(*)::int from jsonb_array_elements(api.admin_settlement_queue('failed') -> 'items')), 1, 'the failed request is in the queue');
 select set_config('request.jwt.claims', '{"sub":"0a730000-0000-7000-8000-000000000001","role":"authenticated"}', true);
-select is((api.seller_finance_summary() ->> 'reserved_paise')::bigint, 0, 'a failed request frees the amount');
+select is((api.seller_finance_summary() ->> 'reserved_paise')::bigint, 0::bigint, 'a failed request frees the amount');
 select is(jsonb_array_length(api.seller_settlement_requests(10) -> 'items'), 3, 'the seller sees all three requests');
 select is((select i -> 'payout' ->> 'utr' from jsonb_array_elements(api.seller_settlement_requests(10) -> 'items') i where i ->> 'status' = 'completed'), 'UTR123456789', 'and the payout reference on the paid one');
 
@@ -226,19 +226,19 @@ select is(api.admin_reconcile_cod_remittance(current_setting('t.m2')::uuid, 40, 
 select is(jsonb_array_length(api.admin_cod_accounts() -> 'unreconciled'), 1, 'and it stays on the unreconciled list');
 select set_config('request.jwt.claims', '{"sub":"0a730000-0000-7000-8000-000000000001","role":"authenticated"}', true);
 select is((api.seller_cod_account() -> 'totals' ->> 'delivered_shipments')::int, 2, 'the seller''s COD account counts two delivered COD shipments');
-select is((api.seller_cod_account() ->> 'remitted_paise')::bigint, 200, 'remitted 200');
-select is((api.seller_cod_account() ->> 'reconciled_paise')::bigint, 150, 'reconciled 150');
-select is((api.seller_cod_account() ->> 'discrepancy_paise')::bigint, 50, 'and 50 in discrepancy');
-select is((api.seller_cod_account() -> 'totals' ->> 'collected_paise')::bigint, 80000, 'collected = the COD amounts of the two delivered shipments');
+select is((api.seller_cod_account() ->> 'remitted_paise')::bigint, 200::bigint, 'remitted 200');
+select is((api.seller_cod_account() ->> 'reconciled_paise')::bigint, 150::bigint, 'reconciled 150');
+select is((api.seller_cod_account() ->> 'discrepancy_paise')::bigint, 50::bigint, 'and 50 in discrepancy');
+select is((api.seller_cod_account() -> 'totals' ->> 'collected_paise')::bigint, 80000::bigint, 'collected = the COD amounts of the two delivered shipments');
 
 -- ---------- E. security deposit ----------
 select set_config('request.jwt.claims', '{"sub":"0a730000-0000-7000-8000-0000000000a1","role":"authenticated","aal":"aal2"}', true);
 select throws_ok($$select api.admin_set_deposit_requirement('56730000-0000-7000-8000-000000000001', -1, 'because')$$, 'P0001', 'invalid_input', 'a negative requirement is refused');
-select is((api.admin_set_deposit_requirement('56730000-0000-7000-8000-000000000001', 50000, 'Tier agreed with the client') ->> 'outstanding_paise')::bigint, 50000, 'a required deposit with nothing received is all outstanding');
-select is((api.admin_record_deposit_received('56730000-0000-7000-8000-000000000001', 30000, 'neft', 'DEPREF0001', current_date, null, 'k-dep-recv-1') ->> 'balance_paise')::bigint, 30000, 'a received deposit is recorded');
-select is((api.admin_record_deposit_received('56730000-0000-7000-8000-000000000001', 30000, 'neft', 'DEPREF0001', current_date, null, 'k-dep-recv-1') ->> 'balance_paise')::bigint, 30000, 'the same key replays and does not double the balance');
+select is((api.admin_set_deposit_requirement('56730000-0000-7000-8000-000000000001', 50000, 'Tier agreed with the client') ->> 'outstanding_paise')::bigint, 50000::bigint, 'a required deposit with nothing received is all outstanding');
+select is((api.admin_record_deposit_received('56730000-0000-7000-8000-000000000001', 30000, 'neft', 'DEPREF0001', current_date, null, 'k-dep-recv-1') ->> 'balance_paise')::bigint, 30000::bigint, 'a received deposit is recorded');
+select is((api.admin_record_deposit_received('56730000-0000-7000-8000-000000000001', 30000, 'neft', 'DEPREF0001', current_date, null, 'k-dep-recv-1') ->> 'balance_paise')::bigint, 30000::bigint, 'the same key replays and does not double the balance');
 select throws_ok($$select api.admin_record_deposit_received('56730000-0000-7000-8000-000000000001', 100, 'neft', 'depref0001', current_date, null, 'k-dep-recv-2')$$, 'P0001', 'duplicate_reference', 'a reference is credited once');
-select is((api.admin_seller_deposit('56730000-0000-7000-8000-000000000001') ->> 'outstanding_paise')::bigint, 20000, 'outstanding = required - balance');
+select is((api.admin_seller_deposit('56730000-0000-7000-8000-000000000001') ->> 'outstanding_paise')::bigint, 20000::bigint, 'outstanding = required - balance');
 select throws_ok($$select api.admin_propose_deposit_forfeit('56730000-0000-7000-8000-000000000001', 100000, 'Unpaid commission')$$, 'P0001', 'exceeds_available', 'a deduction cannot exceed what is owed');
 select throws_ok($$select api.admin_propose_deposit_forfeit('56730000-0000-7000-8000-000000000001', 100, '')$$, 'P0001', 'invalid_input', 'a deduction needs a reason');
 select is(jsonb_array_length(api.admin_propose_deposit_forfeit('56730000-0000-7000-8000-000000000001', 200, 'Unpaid COD commission') -> 'requests'), 1, 'a deduction is proposed');
@@ -248,12 +248,12 @@ select set_config('request.jwt.claims', '{"sub":"0a730000-0000-7000-8000-0000000
 select set_config('t.d2', (api.admin_propose_deposit_forfeit('56730000-0000-7000-8000-000000000001', 10, 'Small deduction') -> 'requests' -> 0 ->> 'id'), true);
 select throws_ok(format($$select api.admin_decide_deposit_request(%L, 'approve', null, null, null)$$, current_setting('t.d2')), 'P0001', 'maker_checker', 'nobody approves their own deduction');
 select set_config('request.jwt.claims', '{"sub":"0a730000-0000-7000-8000-0000000000a2","role":"authenticated","aal":"aal2"}', true);
-select is((api.admin_decide_deposit_request(current_setting('t.d1')::uuid, 'approve', null, null, null) ->> 'balance_paise')::bigint, 29800, 'approved: the deposit is reduced');
-select is((api.admin_decide_deposit_request(current_setting('t.d1')::uuid, 'approve', null, null, null) ->> 'balance_paise')::bigint, 29800, 'approving again changes nothing');
+select is((api.admin_decide_deposit_request(current_setting('t.d1')::uuid, 'approve', null, null, null) ->> 'balance_paise')::bigint, 29800::bigint, 'approved: the deposit is reduced');
+select is((api.admin_decide_deposit_request(current_setting('t.d1')::uuid, 'approve', null, null, null) ->> 'balance_paise')::bigint, 29800::bigint, 'approving again changes nothing');
 select is((select i ->> 'status' from jsonb_array_elements(api.admin_decide_deposit_request(current_setting('t.d2')::uuid, 'reject', 'Not justified', null, null) -> 'requests') i where i ->> 'id' = current_setting('t.d2')), 'rejected', 'a deduction can be rejected');
 reset role;
 select is((select outstanding_paise from ledger.seller_receivable where shipment_id = (select id from sh where tag = 's1')), (select v from ex where tag = 'comm_s1') - 150 - 50 - 200, 'the deduction cleared receivable (oldest first)');
-select is(ledger.seller_balance('56730000-0000-7000-8000-000000000001', 'seller_deposit_liability'), 29800, 'the liability account matches the deposit balance');
+select is(ledger.seller_balance('56730000-0000-7000-8000-000000000001', 'seller_deposit_liability'), 29800::bigint, 'the liability account matches the deposit balance');
 select is((select reason from ledger.deposit_movement where kind = 'forfeited'), 'Unpaid COD commission', 'the deduction carries its reason');
 select throws_ok($$update ledger.deposit_movement set reason = 'x'$$, 'P0001', 'deposit_movement is insert-only', 'movements are insert-only');
 
@@ -265,28 +265,28 @@ select is(api.admin_net_receivable('56730000-0000-7000-8000-000000000001', 'k-ne
 select throws_ok($$select api.admin_net_receivable('56730000-0000-7000-8000-000000000001', 'k-net-second-2')$$, 'P0001', 'exceeds_available', 'nothing left to net');
 reset role;
 select is((select count(*)::int from ledger.seller_receivable where seller_id = '56730000-0000-7000-8000-000000000001' and status <> 'settled'), 0, 'every receivable is settled');
-select is(ledger.seller_balance('56730000-0000-7000-8000-000000000001', 'seller_receivable'), 0, 'and the ledger receivable account is zero');
+select is(ledger.seller_balance('56730000-0000-7000-8000-000000000001', 'seller_receivable'), 0::bigint, 'and the ledger receivable account is zero');
 
 -- refund of the deposit
 set local role authenticated;
 select set_config('request.jwt.claims', '{"sub":"0a730000-0000-7000-8000-000000000002","role":"authenticated"}', true);
 select throws_ok($$select api.seller_request_deposit_refund(100, 'Closing the shop', 'k-dref-other-1')$$, 'P0001', 'exceeds_available', 'seller 2 has no deposit to ask for');
 select set_config('request.jwt.claims', '{"sub":"0a730000-0000-7000-8000-000000000001","role":"authenticated"}', true);
-select is((api.seller_deposit() ->> 'refundable_paise')::bigint, 29800, 'seller 1 can ask for the whole balance back');
+select is((api.seller_deposit() ->> 'refundable_paise')::bigint, 29800::bigint, 'seller 1 can ask for the whole balance back');
 select throws_ok($$select api.seller_request_deposit_refund(29801, 'Closing the shop', 'k-dref-big-0001')$$, 'P0001', 'exceeds_available', 'but not more');
 select is(jsonb_array_length(api.seller_request_deposit_refund(5000, 'Closing a branch', 'k-dref-first-1') -> 'requests'), 3, 'a refund request is added to the history');
 select is(jsonb_array_length(api.seller_request_deposit_refund(5000, 'Closing a branch', 'k-dref-first-1') -> 'requests'), 3, 'the same key does not add another');
-select is((api.seller_deposit() ->> 'refundable_paise')::bigint, 24800, 'a pending request is held back from what is refundable');
+select is((api.seller_deposit() ->> 'refundable_paise')::bigint, 24800::bigint, 'a pending request is held back from what is refundable');
 select set_config('t.d3', (select i ->> 'id' from jsonb_array_elements(api.seller_deposit() -> 'requests') i where i ->> 'kind' = 'refund' and i ->> 'status' = 'pending'), true);
 select set_config('request.jwt.claims', '{"sub":"0a730000-0000-7000-8000-0000000000a2","role":"authenticated","aal":"aal2"}', true);
 select throws_ok(format($$select api.admin_decide_deposit_request(%L, 'approve', null, null, null)$$, current_setting('t.d3')), 'P0001', 'invalid_input', 'a refund needs the UTR and date of the transfer');
-select is((api.admin_decide_deposit_request(current_setting('t.d3')::uuid, 'approve', null, 'DEPREFUTR77', current_date) ->> 'balance_paise')::bigint, 24800, 'the refund is recorded with its UTR and the balance falls');
+select is((api.admin_decide_deposit_request(current_setting('t.d3')::uuid, 'approve', null, 'DEPREFUTR77', current_date) ->> 'balance_paise')::bigint, 24800::bigint, 'the refund is recorded with its UTR and the balance falls');
 reset role;
-select is(ledger.seller_balance('56730000-0000-7000-8000-000000000001', 'seller_deposit_liability'), 24800, 'the liability follows');
+select is(ledger.seller_balance('56730000-0000-7000-8000-000000000001', 'seller_deposit_liability'), 24800::bigint, 'the liability follows');
 select is((select reference from ledger.deposit_movement where kind = 'refunded'), 'DEPREFUTR77', 'the movement holds the reference');
 set local role authenticated;
 select set_config('request.jwt.claims', '{"sub":"0a730000-0000-7000-8000-000000000002","role":"authenticated"}', true);
-select is((api.seller_deposit() ->> 'balance_paise')::bigint, 0, 'seller 2 sees only their own (empty) deposit');
+select is((api.seller_deposit() ->> 'balance_paise')::bigint, 0::bigint, 'seller 2 sees only their own (empty) deposit');
 reset role;
 
 select * from finish();
