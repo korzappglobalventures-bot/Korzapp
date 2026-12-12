@@ -55,12 +55,14 @@ function formatDate(iso: string, locale: Locale): string {
 async function Tickets({
   locale,
   t,
-  cursor,
+  searchParams,
 }: {
   locale: Locale;
   t: SupportT;
-  cursor: { createdAt: string; id: string } | null;
+  searchParams: Search;
 }) {
+  const sp = await searchParams;
+  const cursor = parseCursor(Array.isArray(sp.after) ? sp.after[0] : sp.after);
   let page;
   try {
     page = await listMyTickets(cursor);
@@ -126,8 +128,6 @@ export default async function HelpPage({
 }) {
   const { locale } = await params;
   if (!isLocale(locale)) notFound();
-  const sp = await searchParams;
-  const after = parseCursor(Array.isArray(sp.after) ? sp.after[0] : sp.after);
   const t = supportT(locale);
   return (
     <div className="mx-auto flex w-full max-w-3xl flex-col gap-8 px-4 pb-8 pt-8">
@@ -165,7 +165,7 @@ export default async function HelpPage({
           </Link>
         </div>
         <Suspense fallback={<Skeleton className="h-24 w-full" />}>
-          <Tickets locale={locale} t={t} cursor={after} />
+          <Tickets locale={locale} t={t} searchParams={searchParams} />
         </Suspense>
       </section>
 

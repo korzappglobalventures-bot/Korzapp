@@ -1,7 +1,9 @@
 import { getMessages, isLocale } from "@korza/i18n";
+import { Skeleton } from "@korza/ui";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { Suspense } from "react";
 import { randomUUID } from "node:crypto";
 import { localePath } from "../../../../../features/catalog/paths";
 import { getMyOrder } from "../../../../../features/orders/api";
@@ -27,13 +29,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   return { title: supportT(locale)("form.title"), robots: { index: false } };
 }
 
-export default async function NewTicketPage({
-  params,
-  searchParams,
-}: {
-  params: Params;
-  searchParams: Search;
-}) {
+async function NewTicketBody({ params, searchParams }: { params: Params; searchParams: Search }) {
   const { locale } = await params;
   if (!isLocale(locale)) notFound();
   const sp = await searchParams;
@@ -58,9 +54,7 @@ export default async function NewTicketPage({
   const defaultCategory = isTicketCategory(rawCategory) ? rawCategory : orderId ? "order" : "";
 
   return (
-    <div className="mx-auto flex w-full max-w-2xl flex-col gap-6 px-4 pb-8 pt-8">
-      <h1 className="text-2xl font-bold md:text-3xl">{t("form.title")}</h1>
-      <p className="text-muted-foreground">{t("form.intro")}</p>
+    <>
       <IntlProvider locale={locale} messages={getMessages(locale, ["support"])}>
         <TicketForm
           locale={locale}
@@ -79,6 +73,21 @@ export default async function NewTicketPage({
           {t("form.back")}
         </Link>
       </p>
+    </>
+  );
+}
+
+export default async function NewTicketPage(props: { params: Params; searchParams: Search }) {
+  const { locale } = await props.params;
+  if (!isLocale(locale)) notFound();
+  const t = supportT(locale);
+  return (
+    <div className="mx-auto flex w-full max-w-2xl flex-col gap-6 px-4 pb-8 pt-8">
+      <h1 className="text-2xl font-bold md:text-3xl">{t("form.title")}</h1>
+      <p className="text-muted-foreground">{t("form.intro")}</p>
+      <Suspense fallback={<Skeleton className="h-64 w-full" />}>
+        <NewTicketBody {...props} />
+      </Suspense>
     </div>
   );
 }
