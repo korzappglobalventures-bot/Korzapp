@@ -2,16 +2,24 @@
 
 import { Button, Field, Input, inputClassName } from "@korza/ui";
 import type { Locale } from "@korza/i18n";
+import { useTranslations } from "next-intl";
 import Link from "next/link";
 import { useActionState } from "react";
 import { ActionMessage } from "../cart/action-message";
 import { localePath } from "../catalog/paths";
 import type { SubmitGrievanceState } from "./action-types";
 import { submitGrievance } from "./actions";
-import { legalT } from "./legal-t";
 
 const KNOWN_ERRORS = ["invalid_input", "invalid_contact", "not_found", "rate_limited"];
 const AGAINST_TYPES = ["seller", "platform", "delivery", "listing", "other"] as const;
+
+/** `code` is a stable error string from the server, not a literal next-intl knows at compile time;
+ * the explicit `: string` return widens the key so `t()` takes its generic (checked-at-runtime) path. */
+function formErrorKey(code: string): string {
+  return KNOWN_ERRORS.includes(code)
+    ? `grievance.form.errors.${code}`
+    : "grievance.form.errors.generic";
+}
 
 /**
  * The grievance intake form (PRD section 8, DESIGN.md 6.2): name, phone or email, optional order
@@ -19,11 +27,10 @@ const AGAINST_TYPES = ["seller", "platform", "delivery", "listing", "other"] as 
  * deadlines returned by the database (never computed client-side).
  */
 export function GrievanceForm({ locale }: { locale: Locale }) {
-  const t = legalT(locale);
-  const [state, submit, pending] = useActionState<SubmitGrievanceState, FormData>(
-    submitGrievance,
-    { status: "idle" },
-  );
+  const t = useTranslations("legal");
+  const [state, submit, pending] = useActionState<SubmitGrievanceState, FormData>(submitGrievance, {
+    status: "idle",
+  });
 
   if (state.status === "ok") {
     return (
@@ -90,7 +97,7 @@ export function GrievanceForm({ locale }: { locale: Locale }) {
 
       {state.status === "error" ? (
         <ActionMessage key={state.seq} variant="error">
-          {t(`grievance.form.errors.${KNOWN_ERRORS.includes(state.code) ? state.code : "generic"}`)}
+          {t(formErrorKey(state.code))}
         </ActionMessage>
       ) : null}
       <p className="sr-only" role="status">

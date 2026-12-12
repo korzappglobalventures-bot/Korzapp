@@ -13,8 +13,12 @@ async function expectNoRawKeys(page: Page) {
 }
 
 test.describe("footer", () => {
+  // Dev mode compiles each route on its first visit ever; a brand-new route can take well over the
+  // default 30s navigation timeout the first time, so this file raises both.
+  test.slow();
+
   test("every legal/support link resolves", async ({ page }) => {
-    await page.goto("/");
+    await page.goto("/", { waitUntil: "networkidle" });
     const nav = page.getByRole("navigation", { name: /legal and support/i });
     await expect(nav).toBeVisible();
 
@@ -29,10 +33,13 @@ test.describe("footer", () => {
     ];
 
     for (const link of links) {
-      await page.goto("/");
+      await page.goto("/", { waitUntil: "networkidle" });
       await nav.getByRole("link", { name: link.name }).click();
+      await page.waitForLoadState("networkidle");
       await expect(page).toHaveURL(new RegExp(`${link.path}$`));
-      await expect(page.getByRole("heading", { level: 1, name: link.heading })).toBeVisible();
+      await expect(page.getByRole("heading", { level: 1, name: link.heading })).toBeVisible({
+        timeout: 45_000,
+      });
       await expectNoRawKeys(page);
     }
   });
@@ -40,23 +47,31 @@ test.describe("footer", () => {
   test("placeholder pages show the draft banner and a last-updated date, never invented legal text", async ({
     page,
   }) => {
-    await page.goto("/terms");
-    await expect(page.getByRole("status").filter({ hasText: /draft/i })).toBeVisible();
+    await page.goto("/terms", { waitUntil: "networkidle" });
+    await expect(page.getByRole("status").filter({ hasText: /draft/i })).toBeVisible({
+      timeout: 45_000,
+    });
     await expect(page.getByText(/last updated/i)).toBeVisible();
   });
 });
 
 test.describe("grievance", () => {
+  test.slow();
+
   test("submit a grievance, then check its status by reference and contact", async ({ page }) => {
     const contact = `pgtap-e2e-${Date.now()}@korza.test`;
 
-    await page.goto("/grievance");
-    await expect(page.getByRole("heading", { level: 1, name: /raise a grievance/i })).toBeVisible();
+    await page.goto("/grievance", { waitUntil: "networkidle" });
+    await expect(page.getByRole("heading", { level: 1, name: /raise a grievance/i })).toBeVisible({
+      timeout: 45_000,
+    });
 
     await page.getByLabel(/your name/i).fill("Playwright Tester");
     await page.getByLabel(/phone number or email/i).fill(contact);
     await page.getByLabel(/what is this about/i).selectOption("other");
-    await page.getByLabel(/tell us what happened/i).fill("End-to-end test grievance, please ignore.");
+    await page
+      .getByLabel(/tell us what happened/i)
+      .fill("End-to-end test grievance, please ignore.");
     await page.getByRole("button", { name: /submit grievance/i }).click();
 
     await expect(page.getByText(/grievance received/i)).toBeVisible();
@@ -67,6 +82,7 @@ test.describe("grievance", () => {
     await expectNoRawKeys(page);
 
     await page.getByRole("link", { name: /check the status of a grievance/i }).click();
+    await page.waitForLoadState("networkidle");
     await expect(page).toHaveURL(/\/grievance\/status$/);
     await page.getByLabel(/reference number/i).fill(reference);
     await page.getByLabel(/phone number or email used/i).fill(contact);
@@ -77,7 +93,7 @@ test.describe("grievance", () => {
   });
 
   test("an unknown reference number does not leak whether it exists", async ({ page }) => {
-    await page.goto("/grievance/status");
+    await page.goto("/grievance/status", { waitUntil: "networkidle" });
     await page.getByLabel(/reference number/i).fill("GRV-2026-999999");
     await page.getByLabel(/phone number or email used/i).fill("nobody@korza.test");
     await page.getByRole("button", { name: /check status/i }).click();
@@ -86,12 +102,17 @@ test.describe("grievance", () => {
 });
 
 test.describe("Hindi locale", () => {
+  test.slow();
+
   test("the footer and grievance page render in Hindi", async ({ page }) => {
-    await page.goto("/hi");
+    await page.goto("/hi", { waitUntil: "networkidle" });
     const nav = page.getByRole("navigation", { name: "कानूनी और सहायता लिंक" });
     await expect(nav).toBeVisible();
     await nav.getByRole("link", { name: "शिकायत अधिकारी" }).click();
+    await page.waitForLoadState("networkidle");
     await expect(page).toHaveURL(/\/hi\/grievance$/);
-    await expect(page.getByRole("heading", { level: 1, name: "शिकायत दर्ज करें" })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: "शिकायत दर्ज करें" })).toBeVisible({
+      timeout: 45_000,
+    });
   });
 });

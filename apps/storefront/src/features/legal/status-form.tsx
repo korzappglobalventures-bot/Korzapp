@@ -1,12 +1,11 @@
 "use client";
 
 import { Button, Field, Input } from "@korza/ui";
-import type { Locale } from "@korza/i18n";
+import { useTranslations } from "next-intl";
 import { useActionState } from "react";
 import { ActionMessage } from "../cart/action-message";
 import type { GrievanceStatusState } from "./action-types";
 import { checkGrievanceStatus } from "./actions";
-import { legalT } from "./legal-t";
 
 const KNOWN_ERRORS = ["invalid_input", "not_found"];
 const STATUSES = [
@@ -18,9 +17,24 @@ const STATUSES = [
   "escalated",
 ] as const;
 
+/** `code` is a stable error string from the server, not a literal next-intl knows at compile time;
+ * the explicit `: string` return widens the key so `t()` takes its generic (checked-at-runtime) path. */
+function statusFormErrorKey(code: string): string {
+  return KNOWN_ERRORS.includes(code)
+    ? `grievance.status.form.errors.${code}`
+    : "grievance.status.form.errors.generic";
+}
+
+/** Same widening as `statusFormErrorKey`, for the grievance status label. */
+function statusLabelKey(status: string): string {
+  return (STATUSES as readonly string[]).includes(status)
+    ? `grievance.status.result.statusLabel.${status}`
+    : "grievance.status.result.statusLabel.received";
+}
+
 /** Reference number + the contact used at submission -> status and the four timestamps, nothing else. */
-export function StatusForm({ locale }: { locale: Locale }) {
-  const t = legalT(locale);
+export function StatusForm() {
+  const t = useTranslations("legal");
   const [state, submit, pending] = useActionState<GrievanceStatusState, FormData>(
     checkGrievanceStatus,
     { status: "idle" },
@@ -38,11 +52,7 @@ export function StatusForm({ locale }: { locale: Locale }) {
 
         {state.status === "error" ? (
           <ActionMessage key={state.seq} variant="error">
-            {t(
-              `grievance.status.form.errors.${
-                KNOWN_ERRORS.includes(state.code) ? state.code : "generic"
-              }`,
-            )}
+            {t(statusFormErrorKey(state.code))}
           </ActionMessage>
         ) : null}
         <p className="sr-only" role="status">
@@ -60,16 +70,10 @@ export function StatusForm({ locale }: { locale: Locale }) {
         <ActionMessage key={`result-${state.seq}`} variant="info">
           <div className="flex flex-col gap-1">
             <p className="font-semibold">{t("grievance.status.result.heading")}</p>
+            <p>{t(statusLabelKey(state.result.status))}</p>
             <p>
-              {t(
-                `grievance.status.result.statusLabel.${
-                  STATUSES.includes(state.result.status as (typeof STATUSES)[number])
-                    ? state.result.status
-                    : "received"
-                }`,
-              )}
+              {t("grievance.status.result.receivedAt", { date: new Date(state.result.receivedAt) })}
             </p>
-            <p>{t("grievance.status.result.receivedAt", { date: new Date(state.result.receivedAt) })}</p>
             {state.result.acknowledgedAt ? (
               <p>
                 {t("grievance.status.result.acknowledgedAt", {
@@ -85,11 +89,15 @@ export function StatusForm({ locale }: { locale: Locale }) {
             )}
             {state.result.resolvedAt ? (
               <p>
-                {t("grievance.status.result.resolvedAt", { date: new Date(state.result.resolvedAt) })}
+                {t("grievance.status.result.resolvedAt", {
+                  date: new Date(state.result.resolvedAt),
+                })}
               </p>
             ) : (
               <p>
-                {t("grievance.status.result.resolveDue", { date: new Date(state.result.resolveDueAt) })}
+                {t("grievance.status.result.resolveDue", {
+                  date: new Date(state.result.resolveDueAt),
+                })}
               </p>
             )}
           </div>

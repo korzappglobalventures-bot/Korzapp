@@ -1,7 +1,8 @@
-import { isLocale } from "@korza/i18n";
+import { getMessages, isLocale, type Locale } from "@korza/i18n";
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
+import { Suspense } from "react";
+import { IntlProvider } from "../../../../i18n/intl-provider";
 import { localePath } from "../../../../features/catalog/paths";
 import { GrievanceForm } from "../../../../features/legal/grievance-form";
 import { legalT } from "../../../../features/legal/legal-t";
@@ -20,11 +21,22 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   };
 }
 
+/** Reads the config-backed officer contact (platform.config_value, uncached): its own Suspense
+ * boundary so a slow or absent row never blocks prerendering the rest of the page. */
+async function OfficerContact({ locale }: { locale: Locale }) {
+  const t = legalT(locale);
+  const { name: officerName, contact: officerContact } = await getGrievanceOfficerContact();
+  return officerName || officerContact ? (
+    <p className="mt-1 text-sm">{[officerName, officerContact].filter(Boolean).join(" · ")}</p>
+  ) : (
+    <p className="mt-1 text-sm text-muted-foreground">{t("grievance.officer.placeholder")}</p>
+  );
+}
+
 export default async function GrievancePage({ params }: { params: Params }) {
   const { locale } = await params;
   if (!isLocale(locale)) notFound();
   const t = legalT(locale);
-  const { name: officerName, contact: officerContact } = await getGrievanceOfficerContact();
 
   return (
     <div className="mx-auto flex w-full max-w-2xl flex-col gap-6 px-4 py-8">
@@ -35,25 +47,20 @@ export default async function GrievancePage({ params }: { params: Params }) {
 
       <div className="rounded-md border border-border p-4">
         <h2 className="font-semibold">{t("grievance.officer.heading")}</h2>
-        {officerName || officerContact ? (
-          <p className="mt-1 text-sm">
-            {[officerName, officerContact].filter(Boolean).join(" · ")}
-          </p>
-        ) : (
-          <p className="mt-1 text-sm text-muted-foreground">{t("grievance.officer.placeholder")}</p>
-        )}
+        <Suspense
+          fallback={
+            <p className="mt-1 text-sm text-muted-foreground">
+              {t("grievance.officer.placeholder")}
+            </p>
+          }
+        >
+          <OfficerContact locale={locale} />
+        </Suspense>
       </div>
 
-      <GrievanceForm locale={locale} />
-
-      <p>
-        <Link
-          href={localePath(locale, "/grievance/status")}
-          className="underline underline-offset-4"
-        >
-          {t("grievance.success.checkStatusLink")}
-        </Link>
-      </p>
+      <IntlProvider locale={locale} messages={getMessages(locale, ["legal"])}>
+        <GrievanceForm locale={locale} />
+      </IntlProvider>
     </div>
   );
 }
