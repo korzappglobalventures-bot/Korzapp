@@ -1,7 +1,7 @@
 import { isLocale } from "@korza/i18n";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { localePath } from "../../../../features/catalog/paths";
+import { pageAlternates, socialMeta } from "../../../../lib/seo";
 import { legalT } from "../../../../features/legal/legal-t";
 import { PolicyPlaceholder } from "../../../../features/legal/policy-placeholder";
 
@@ -14,7 +14,12 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   return {
     title: t("policy.shipping.seo.title"),
     description: t("policy.shipping.seo.description"),
-    alternates: { canonical: localePath(locale, "/shipping") },
+    alternates: pageAlternates(locale, "/shipping"),
+    ...socialMeta(locale, {
+      title: t("policy.shipping.seo.title"),
+      description: t("policy.shipping.seo.description"),
+      path: "/shipping",
+    }),
   };
 }
 

@@ -1,6 +1,9 @@
 import { getMessages, isLocale, locales, type Locale } from "@korza/i18n";
 import type { Metadata, Viewport } from "next";
 import { IntlProvider } from "../../i18n/intl-provider";
+import { catalogT } from "../../features/catalog/catalog-t";
+import { JsonLd } from "../../lib/json-ld";
+import { SITE_NAME, siteJsonLd, siteUrl, socialMeta } from "../../lib/seo";
 import { notFound } from "next/navigation";
 import { Suspense, type ReactNode } from "react";
 import { devanagari, latin } from "../../i18n/fonts";
@@ -12,11 +15,28 @@ export function generateStaticParams() {
   return locales.map((locale) => ({ locale }));
 }
 
-export const metadata: Metadata = {
-  title: "Korza",
-  icons: { apple: "/apple-touch-icon-180x180.png" },
-  appleWebApp: { capable: true, title: "Korza" },
-};
+// Site-wide defaults. metadataBase makes every relative canonical, hreflang and image URL absolute
+// (SITE_URL, src/lib/seo.ts). Pages set their own title (shown as "%s | Korza") and call
+// socialMeta() because a page's openGraph replaces this one whole.
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ locale: string }>;
+}): Promise<Metadata> {
+  const { locale } = await params;
+  if (!isLocale(locale)) return {};
+  const t = catalogT(locale);
+  const title = t("seo.siteTitle");
+  const description = t("seo.siteDescription");
+  return {
+    metadataBase: new URL(siteUrl()),
+    title: { default: title, template: `%s | ${SITE_NAME}` },
+    description,
+    ...socialMeta(locale, { title, description }),
+    icons: { apple: "/apple-touch-icon-180x180.png" },
+    appleWebApp: { capable: true, title: SITE_NAME },
+  };
+}
 
 // Same value as theme_color in src/app/manifest.ts (--primary as sRGB).
 export const viewport: Viewport = { themeColor: "#284CAC" };
@@ -35,6 +55,13 @@ export default async function LocaleLayout({
   return (
     <html lang={locale} className={`${latin.variable} ${devanagari.variable}`}>
       <body>
+        <JsonLd
+          json={siteJsonLd({
+            name: SITE_NAME,
+            description: catalogT(locale)("seo.siteDescription"),
+            locale,
+          })}
+        />
         <a
           href="#main-content"
           className="sr-only focus:not-sr-only focus:fixed focus:left-2 focus:top-2 focus:z-50 focus:rounded-md focus:bg-primary focus:px-4 focus:py-2 focus:text-primary-foreground"

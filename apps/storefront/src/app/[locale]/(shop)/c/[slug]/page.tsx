@@ -14,6 +14,8 @@ import { getCategories, getProducts } from "../../../../../features/catalog/api"
 import { catalogT } from "../../../../../features/catalog/catalog-t";
 import { categoryPath, localePath, parsePage } from "../../../../../features/catalog/paths";
 import { ProductList } from "../../../../../features/catalog/product-list";
+import { JsonLd } from "../../../../../lib/json-ld";
+import { breadcrumbJsonLd, pageAlternates, socialMeta } from "../../../../../lib/seo";
 
 type Params = Promise<{ locale: string; slug: string }>;
 type SearchParams = Promise<{ page?: string | string[] }>;
@@ -26,7 +28,14 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   if (!category) return {};
   const title = t("seo.categoryTitle", { name: category.name });
   const description = t("seo.categoryDescription", { name: category.name });
-  return { title, description, openGraph: { title, description } };
+  const path = `/c/${encodeURIComponent(slug)}`;
+  // Canonical is page 1: generateMetadata cannot read ?page= without making the route dynamic.
+  return {
+    title,
+    description,
+    alternates: pageAlternates(locale, path),
+    ...socialMeta(locale, { title, description, path }),
+  };
 }
 
 async function CategoryBody({
@@ -75,6 +84,11 @@ async function CategoryBody({
 
   return (
     <>
+      <JsonLd
+        json={breadcrumbJsonLd(
+          crumbs.map((c) => ({ name: c.label, path: c.href ?? categoryPath(locale, slug) })),
+        )}
+      />
       <Breadcrumb label={t("breadcrumb.label")} items={crumbs} />
       <header className="flex flex-col gap-1">
         <h1 className="text-3xl font-bold">{category.name}</h1>

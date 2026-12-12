@@ -13,6 +13,8 @@ import { catalogT, type CatalogT } from "../../../../../features/catalog/catalog
 import { imageUrl } from "../../../../../features/catalog/image-url";
 import { categoryPath, localePath } from "../../../../../features/catalog/paths";
 import type { Product, Sku } from "../../../../../features/catalog/types";
+import { JsonLd } from "../../../../../lib/json-ld";
+import { breadcrumbJsonLd, pageAlternates, socialMeta } from "../../../../../lib/seo";
 
 type Params = Promise<{ locale: string; slug: string }>;
 
@@ -37,16 +39,14 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
       title: product.title,
       seller: product.seller.displayName,
     });
-  const images = firstImages(product).filter((i) => isAbsolute(i.url));
+  // Relative image paths (the demo seed) are fine here: metadataBase makes them absolute.
+  const images = firstImages(product).map((i) => ({ url: i.url, alt: i.alt }));
+  const path = `/p/${encodeURIComponent(slug)}`;
   return {
     title: product.title,
     description,
-    openGraph: {
-      title: product.title,
-      description,
-      type: "website",
-      ...(images.length ? { images: images.map((i) => ({ url: i.url, alt: i.alt })) } : {}),
-    },
+    alternates: pageAlternates(locale, path),
+    ...socialMeta(locale, { title: product.title, description, images: images.slice(0, 4), path }),
   };
 }
 
@@ -161,6 +161,14 @@ async function ProductBody({ params }: { params: Params }) {
         dangerouslySetInnerHTML={{
           __html: jsonLd(product, images.map((i) => i.url).filter(isAbsolute)),
         }}
+      />
+      <JsonLd
+        json={breadcrumbJsonLd(
+          crumbs.map((c) => ({
+            name: c.label,
+            path: c.href ?? localePath(locale, `/p/${encodeURIComponent(slug)}`),
+          })),
+        )}
       />
       <Breadcrumb label={t("breadcrumb.label")} items={crumbs} />
 

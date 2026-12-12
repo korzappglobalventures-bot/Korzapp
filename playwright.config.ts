@@ -24,6 +24,7 @@ const DEV_PROJECT_SPECS = [
   "**/account.spec.ts",
   "**/buy-again.spec.ts",
   "**/wishlist.spec.ts",
+  "**/seo.spec.ts",
 ];
 const MOBILE_VIEWPORT = { width: 360, height: 800 };
 

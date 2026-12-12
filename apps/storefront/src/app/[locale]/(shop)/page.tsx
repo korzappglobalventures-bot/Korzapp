@@ -2,6 +2,7 @@ import { isLocale } from "@korza/i18n";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { pageAlternates, socialMeta } from "../../../lib/seo";
 import { getCategories, getProducts } from "../../../features/catalog/api";
 import { catalogT } from "../../../features/catalog/catalog-t";
 import { categoryPath } from "../../../features/catalog/paths";
@@ -17,9 +18,14 @@ export async function generateMetadata({
   if (!isLocale(locale)) return {};
   const t = catalogT(locale);
   return {
-    title: t("seo.siteTitle"),
+    title: { absolute: t("seo.siteTitle") },
     description: t("seo.siteDescription"),
-    openGraph: { title: t("seo.siteTitle"), description: t("seo.siteDescription") },
+    alternates: pageAlternates(locale, "/"),
+    ...socialMeta(locale, {
+      title: t("seo.siteTitle"),
+      description: t("seo.siteDescription"),
+      path: "/",
+    }),
   };
 }
 

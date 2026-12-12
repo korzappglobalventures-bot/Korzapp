@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { IntlProvider } from "../../../../i18n/intl-provider";
-import { localePath } from "../../../../features/catalog/paths";
+import { pageAlternates, socialMeta } from "../../../../lib/seo";
 import { GrievanceForm } from "../../../../features/legal/grievance-form";
 import { legalT } from "../../../../features/legal/legal-t";
 import { getGrievanceOfficerContact } from "../../../../features/legal/officer";
@@ -17,7 +17,12 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   return {
     title: t("grievance.seo.title"),
     description: t("grievance.seo.description"),
-    alternates: { canonical: localePath(locale, "/grievance") },
+    alternates: pageAlternates(locale, "/grievance"),
+    ...socialMeta(locale, {
+      title: t("grievance.seo.title"),
+      description: t("grievance.seo.description"),
+      path: "/grievance",
+    }),
   };
 }
 
