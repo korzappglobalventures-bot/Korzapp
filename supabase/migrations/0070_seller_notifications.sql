@@ -151,7 +151,7 @@ declare
 begin
   if v_uid is null then raise exception 'not_authenticated' using errcode = 'P0001'; end if;
   v_ids := coalesce((select api.current_seller_ids()), '{}'::uuid[]);
-  if p_after is not null then
+  if p_after is not null and p_after <> 'null'::jsonb then      -- a JSON null cursor (the last page's `next`) means the first page
     if jsonb_typeof(p_after) <> 'object' or p_after ->> 'created_at' is null or p_after ->> 'id' is null then
       raise exception 'invalid_input' using errcode = 'P0001';
     end if;

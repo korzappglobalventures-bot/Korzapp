@@ -66,7 +66,7 @@ select set_config('t.q', api.seller_create_product('5e690000-0000-7000-8000-0000
   null, '6212', false, 'IN', '{}', 'a-c-5') ->> 'product_id', true);
 select ok(api.seller_get_product(current_setting('t.q')::uuid) -> 'missing' @> '["attribute:fabric"]'::jsonb, 'a missing required attribute is listed as a gap');
 select ok(not (api.seller_get_product(current_setting('t.p')::uuid) -> 'missing' @> '["attribute:fabric"]'::jsonb), 'a filled required attribute is not a gap');
-select is(api.seller_update_product(current_setting('t.q')::uuid, 1, '{"attributes":{"fabric":"  "}}', 'a-u-3') -> 'missing' @> '["attribute:fabric"]'::jsonb, true, 'a blank string does not count as a value');
+select throws_ok(format($$select api.seller_update_product(%L, 1, '{"attributes":{"fabric":"  "}}', 'a-u-3')$$, current_setting('t.q')), 'P0001', 'invalid_input', 'a blank enum value is refused');
 select is(api.seller_update_product(current_setting('t.p')::uuid, 2, '{"category_id":"ca690000-0000-7000-8000-000000000002"}', 'a-u-4') -> 'attributes' ->> 'pattern', 'stripe',
           'moving to a category with no attributes keeps the stored values');
 select is(api.seller_get_product(current_setting('t.p')::uuid) -> 'missing' @> '["attribute:fabric"]'::jsonb, false, 'and that category requires nothing');

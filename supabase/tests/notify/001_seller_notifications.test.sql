@@ -124,7 +124,7 @@ select is(jsonb_array_length(api.my_notifications(2) -> 'items'), 2, 'a page of 
 select ok(api.my_notifications(2) -> 'next' is not null and api.my_notifications(2) ->> 'next' <> 'null', 'there is a next page');
 select is(jsonb_array_length(api.my_notifications(2, api.my_notifications(2) -> 'next') -> 'items'), 2, 'the next page has 2');
 select is((select count(distinct i ->> 'id')::int from jsonb_array_elements(api.my_notifications(3) -> 'items' || (api.my_notifications(3, api.my_notifications(3) -> 'next') -> 'items')) i), 6, 'two pages of 3 cover all six with no repeat');
-select is(api.my_notifications(50, api.my_notifications(3, api.my_notifications(3) -> 'next') -> 'next') -> 'next', 'null'::jsonb, 'the last page has no next');
+select is(api.my_notifications(3, api.my_notifications(3) -> 'next') -> 'next', 'null'::jsonb, 'the last page has no next');
 select throws_ok($$select api.my_notifications(10, '{"x":1}')$$, 'P0001', 'invalid_input', 'a malformed cursor');
 
 -- mark read: seller 2 cannot mark seller 1's rows
