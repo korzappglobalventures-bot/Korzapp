@@ -32,6 +32,7 @@ export function LocaleProvider({ children }: { children: ReactNode }) {
         "products",
         "delivery",
         "fulfilment",
+        "earnings",
       ]),
     [locale],
   );

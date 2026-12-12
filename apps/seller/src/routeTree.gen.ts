@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as AuthedRouteImport } from './routes/_authed'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as AuthedIndexRouteImport } from './routes/_authed/index'
+import { Route as AuthedEarningsRouteImport } from './routes/_authed/earnings'
 import { Route as AuthedMoreRouteImport } from './routes/_authed/more'
 import { Route as AuthedInvoicesShipmentIdRouteImport } from './routes/_authed/invoices.$shipmentId'
 import { Route as AuthedOnboardingIndexRouteImport } from './routes/_authed/onboarding.index'
@@ -36,6 +37,11 @@ const LoginRoute = LoginRouteImport.update({
 const AuthedIndexRoute = AuthedIndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => AuthedRoute,
+} as any)
+const AuthedEarningsRoute = AuthedEarningsRouteImport.update({
+  id: '/earnings',
+  path: '/earnings',
   getParentRoute: () => AuthedRoute,
 } as any)
 const AuthedMoreRoute = AuthedMoreRouteImport.update({
@@ -98,6 +104,7 @@ const AuthedSettingsStoreRoute = AuthedSettingsStoreRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof AuthedIndexRoute
   '/login': typeof LoginRoute
+  '/earnings': typeof AuthedEarningsRoute
   '/more': typeof AuthedMoreRoute
   '/invoices/$shipmentId': typeof AuthedInvoicesShipmentIdRoute
   '/onboarding/status': typeof AuthedOnboardingStatusRoute
@@ -112,6 +119,7 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/login': typeof LoginRoute
+  '/earnings': typeof AuthedEarningsRoute
   '/more': typeof AuthedMoreRoute
   '/': typeof AuthedIndexRoute
   '/invoices/$shipmentId': typeof AuthedInvoicesShipmentIdRoute
@@ -129,6 +137,7 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/_authed': typeof AuthedRouteWithChildren
   '/login': typeof LoginRoute
+  '/_authed/earnings': typeof AuthedEarningsRoute
   '/_authed/more': typeof AuthedMoreRoute
   '/_authed/': typeof AuthedIndexRoute
   '/_authed/invoices/$shipmentId': typeof AuthedInvoicesShipmentIdRoute
@@ -147,6 +156,7 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/login'
+    | '/earnings'
     | '/more'
     | '/invoices/$shipmentId'
     | '/onboarding/status'
@@ -161,6 +171,7 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/login'
+    | '/earnings'
     | '/more'
     | '/'
     | '/invoices/$shipmentId'
@@ -177,6 +188,7 @@ export interface FileRouteTypes {
     | '__root__'
     | '/_authed'
     | '/login'
+    | '/_authed/earnings'
     | '/_authed/more'
     | '/_authed/'
     | '/_authed/invoices/$shipmentId'
@@ -217,6 +229,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof AuthedIndexRouteImport
+      parentRoute: typeof AuthedRoute
+    }
+    '/_authed/earnings': {
+      id: '/_authed/earnings'
+      path: '/earnings'
+      fullPath: '/earnings'
+      preLoaderRoute: typeof AuthedEarningsRouteImport
       parentRoute: typeof AuthedRoute
     }
     '/_authed/more': {
@@ -300,6 +319,7 @@ declare module '@tanstack/react-router' {
 }
 
 interface AuthedRouteChildren {
+  AuthedEarningsRoute: typeof AuthedEarningsRoute
   AuthedMoreRoute: typeof AuthedMoreRoute
   AuthedIndexRoute: typeof AuthedIndexRoute
   AuthedInvoicesShipmentIdRoute: typeof AuthedInvoicesShipmentIdRoute
@@ -315,6 +335,7 @@ interface AuthedRouteChildren {
 }
 
 const AuthedRouteChildren: AuthedRouteChildren = {
+  AuthedEarningsRoute: AuthedEarningsRoute,
   AuthedMoreRoute: AuthedMoreRoute,
   AuthedIndexRoute: AuthedIndexRoute,
   AuthedInvoicesShipmentIdRoute: AuthedInvoicesShipmentIdRoute,
