@@ -40,9 +40,15 @@ export type Sku = {
   leadTimeDays: number | null;
   pricePaise: number;
   mrpPaise: number;
+  /** Lowest price in the 30 days before the current price began; null unless a real recent drop (0069). */
+  priorPricePaise: number | null;
+  perishable: boolean;
   inStock: boolean;
   maxQty: number;
 };
+
+/** Delivery modes the seller has switched on. Modes only: no fee, date or area (0069). */
+export type DeliveryModes = { self: boolean; pickup: boolean };
 
 export type ProductMedia = { path: string; alt: string | null; kind: string };
 
@@ -59,6 +65,7 @@ export type Product = {
   category: { id: string; slug: string; name: string };
   categoryPath: { id: string; slug: string; name: string }[];
   seller: { id: string; displayName: string; slug: string };
+  delivery: DeliveryModes;
   skus: Sku[];
   media: ProductMedia[];
 };

@@ -10,6 +10,7 @@ import { heartLabels } from "../../../../../features/wishlist/heart-labels";
 import { IntlProvider } from "../../../../../i18n/intl-provider";
 import { getProduct } from "../../../../../features/catalog/api";
 import { catalogT, type CatalogT } from "../../../../../features/catalog/catalog-t";
+import { DeliveryOptions, ReturnTerms } from "../../../../../features/catalog/product-info";
 import { imageUrl } from "../../../../../features/catalog/image-url";
 import { categoryPath, localePath } from "../../../../../features/catalog/paths";
 import type { Product, Sku } from "../../../../../features/catalog/types";
@@ -153,6 +154,15 @@ async function ProductBody({ params }: { params: Params }) {
   // PLACEHOLDER [VERIFY - CA]: the GST label ("inclusive of GST" or similar) goes here once the
   // CA confirms tax_mode; the RPC currently returns 'placeholder_no_gst', so no tax wording is shown.
   const mrpProps = mrpLabel ? { mrpLabel } : {};
+  // Prior price: only a real, recent drop (api.get_product, 0069). Absent = show nothing.
+  const priorProps =
+    lowest.priorPricePaise !== null
+      ? {
+          priorLabel: t("product.priorPrice", {
+            price: formatPaise(lowest.priorPricePaise, locale),
+          }),
+        }
+      : {};
 
   return (
     <>
@@ -169,7 +179,7 @@ async function ProductBody({ params }: { params: Params }) {
 
         <div className="flex flex-col gap-5">
           <h1 className="text-2xl font-bold md:text-3xl">{product.title}</h1>
-          <PriceBlock priceLabel={priceLabel} {...mrpProps} {...fromProps} />
+          <PriceBlock priceLabel={priceLabel} {...mrpProps} {...fromProps} {...priorProps} />
           <div>
             <StockBadge label={stock.label} tone={stock.tone} />
           </div>
@@ -216,6 +226,9 @@ async function ProductBody({ params }: { params: Params }) {
               <p className="whitespace-pre-line">{product.description}</p>
             </section>
           ) : null}
+
+          <DeliveryOptions locale={locale} delivery={product.delivery} />
+          <ReturnTerms locale={locale} skus={skus} />
 
           <SellerBlock
             heading={t("product.soldBy")}

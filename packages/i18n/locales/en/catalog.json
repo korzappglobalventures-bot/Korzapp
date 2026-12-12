@@ -67,7 +67,19 @@
     "paymentNote": "Payment options are shown at checkout.",
     "addToCart": "Add to cart",
     "noImage": "No photo available",
-    "imagesLabel": "Photos of {title}"
+    "imagesLabel": "Photos of {title}",
+    "priorPrice": "Lowest price in the 30 days before this price: {price}",
+    "deliveryHeading": "Delivery options",
+    "deliverySelf": "The seller delivers to your door.",
+    "deliveryPickup": "You can pick up from the seller's shop.",
+    "deliveryNone": "The seller has not set up delivery options yet.",
+    "deliveryTimingUnknown": "Delivery timing and delivery area are not available yet. Fees, if any, are shown at checkout.",
+    "returnsHeading": "Returns",
+    "returnsPerishable": "Perishable items cannot be returned for change of mind.",
+    "returnsMadeToOrder": "Made-to-order items cannot be returned for change of mind.",
+    "returnsCovered": "If an item is faulty, not as described, or arrives late, you are still covered.",
+    "returnsWindowTbd": "The return window is to be confirmed.",
+    "returnsReadPolicy": "Read the full returns policy"
   },
   "seo": {
     "siteTitle": "Korza: local sellers and makers across India",
