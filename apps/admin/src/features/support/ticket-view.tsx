@@ -13,7 +13,7 @@ import { useState, type FormEvent } from "react";
 import { useLocale, useTranslations } from "use-intl";
 import * as api from "./api";
 import { mapSupportError, type SupportErrorKey } from "./errors";
-import { useCurrentUserId, useThread, useTicketAction } from "./hooks";
+import { useCurrentUserId, useSupportStaff, useThread, useTicketAction } from "./hooks";
 import { asLocale } from "./support-view";
 import {
   TICKET_PRIORITIES,
@@ -29,6 +29,7 @@ const selectClass = "h-11 rounded-md border border-border bg-background px-3 tex
 function Controls({ ticket }: { ticket: Ticket }) {
   const t = useTranslations("adminSupport");
   const me = useCurrentUserId();
+  const staff = useSupportStaff();
   const [error, setError] = useState<SupportErrorKey | null>(null);
   const assign = useTicketAction((assignee: string | null) =>
     api.assignTicket(ticket.id, assignee),
@@ -44,6 +45,12 @@ function Controls({ ticket }: { ticket: Ticket }) {
     }
   };
   const mine = !!me.data && ticket.assigned_to === me.data;
+  const staffLabel = (id: string, name: string | null) =>
+    name ?? t("controls.staffNoName", { suffix: id.slice(-4) });
+  const staffList = staff.data ?? [];
+  const assignee = ticket.assigned_to
+    ? staffList.find((s) => s.id === ticket.assigned_to)
+    : undefined;
   const busy = assign.isPending || status.isPending || priority.isPending;
   return (
     <Card className="space-y-3 p-4">
@@ -79,12 +86,35 @@ function Controls({ ticket }: { ticket: Ticket }) {
             ))}
           </select>
         </label>
+        {staff.isSuccess ? (
+          <label className="space-y-1 text-sm">
+            <span className="block font-medium">{t("controls.assignTo")}</span>
+            <select
+              className={selectClass}
+              value={ticket.assigned_to ?? ""}
+              disabled={busy}
+              onChange={(e) => void run(() => assign.mutateAsync(e.target.value || null))}
+            >
+              <option value="">{t("controls.unassigned")}</option>
+              {ticket.assigned_to && !assignee ? (
+                <option value={ticket.assigned_to}>{t("controls.assignedToOther")}</option>
+              ) : null}
+              {staffList.map((s) => (
+                <option key={s.id} value={s.id}>
+                  {staffLabel(s.id, s.name)}
+                </option>
+              ))}
+            </select>
+          </label>
+        ) : null}
         <div className="flex items-center gap-2">
           <span className="text-sm">
             {mine
               ? t("controls.assignedToMe")
               : ticket.assigned_to
-                ? t("controls.assignedToOther")
+                ? assignee
+                  ? t("controls.assignedTo", { name: staffLabel(assignee.id, assignee.name) })
+                  : t("controls.assignedToOther")
                 : t("controls.unassigned")}
           </span>
           {mine ? (

@@ -215,4 +215,48 @@ describe("admin ticket thread", () => {
     expect(await screen.findByText(/takes no new messages/)).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Send reply" })).toBeNull();
   });
+
+  it("assigns to a named colleague from the picker, with a fallback for a missing name", async () => {
+    let assigned: string | null = null;
+    serve({
+      get_ticket: () => thread(ticket({ assigned_to: assigned })),
+      support_staff: () => [
+        { id: "user-1", name: "Asha Rao" },
+        { id: "aaaa0000-0000-7000-8000-000000009f3c", name: "Dev Kumar" },
+        { id: "bbbb0000-0000-7000-8000-00000000a1b2", name: null },
+      ],
+      assign_ticket: (a) => {
+        assigned = a.p_assignee as string | null;
+        return { id: TICKET, assigned_to: assigned };
+      },
+    });
+    const user = userEvent.setup();
+    renderApp(`/support/${TICKET}`);
+    const picker = await screen.findByLabelText("Assign to");
+    expect(screen.getByRole("option", { name: "Dev Kumar" })).toBeTruthy();
+    expect(screen.getByRole("option", { name: "Staff · …a1b2" })).toBeTruthy();
+    await user.selectOptions(picker, "aaaa0000-0000-7000-8000-000000009f3c");
+    await waitFor(() => expect(calls("assign_ticket")).toHaveLength(1));
+    expect(calls("assign_ticket")[0]![1]).toEqual({
+      p_ticket_id: TICKET,
+      p_assignee: "aaaa0000-0000-7000-8000-000000009f3c",
+    });
+    expect(await screen.findByText("Assigned to Dev Kumar")).toBeTruthy();
+    await user.selectOptions(screen.getByLabelText("Assign to"), "");
+    await waitFor(() => expect(calls("assign_ticket")).toHaveLength(2));
+    expect(calls("assign_ticket")[1]![1]).toEqual({ p_ticket_id: TICKET, p_assignee: null });
+  });
+
+  it("keeps assign-to-me working when the staff list cannot load", async () => {
+    serve({
+      get_ticket: () => thread(),
+      support_staff: () => new Error("forbidden"),
+      assign_ticket: () => ({ id: TICKET, assigned_to: "user-1" }),
+    });
+    const user = userEvent.setup();
+    renderApp(`/support/${TICKET}`);
+    await user.click(await screen.findByRole("button", { name: "Assign to me" }));
+    expect(screen.queryByLabelText("Assign to")).toBeNull();
+    await waitFor(() => expect(calls("assign_ticket")).toHaveLength(1));
+  });
 });
