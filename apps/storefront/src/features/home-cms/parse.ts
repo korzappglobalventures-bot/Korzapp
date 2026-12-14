@@ -2,7 +2,7 @@ import type { Locale } from "@korza/i18n";
 import type { ProductSummary } from "../catalog/types";
 import { parseItem } from "../recently-viewed/parse";
 
-// Validates api.get_home_content (migration 0089) into what the home page renders. No server-only import so a unit test can load
+// Validates api.get_home_content (migration 0092) into what the home page renders. No server-only import so a unit test can load
 // it. A response that is not the documented shape throws; getHomeContent catches that and the page shows no CMS sections.
 
 export class HomeContentShapeError extends Error {

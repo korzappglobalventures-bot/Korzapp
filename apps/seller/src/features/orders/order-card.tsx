@@ -22,10 +22,15 @@ export function OrderCard({ order }: { order: SellerOrderSummary }) {
         <StatusChip machine="shipment" status={order.status} label={label(order.status)} />
       </div>
       <p className="mt-1 text-base text-muted-foreground">
-        {t("seller.items", { count: order.item_count })} ·{" "}
-        <span className="tabular-nums">
-          {t("seller.total", { amount: formatPaise(order.total_paise, locale) })}
-        </span>
+        {t("seller.items", { count: order.item_count })}
+        {order.total_paise != null ? (
+          <>
+            {" · "}
+            <span className="tabular-nums">
+              {t("seller.total", { amount: formatPaise(order.total_paise, locale) })}
+            </span>
+          </>
+        ) : null}
       </p>
       {cod && order.cod_amount_paise > 0 ? (
         <p className="mt-1 text-base font-medium tabular-nums">

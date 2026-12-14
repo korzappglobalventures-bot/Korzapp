@@ -41,4 +41,15 @@ describe("sellerOrderDetailSchema", () => {
     expect(withVariant(null)).toBeUndefined();
     expect(withVariant({})).toBeUndefined();
   });
+
+  it("accepts a delivery agent's body with every price null, and shows no total", () => {
+    const line = SERVER_BODY.items[0]!;
+    const parsed = sellerOrderDetailSchema.parse({
+      ...SERVER_BODY,
+      total_paise: null,
+      items: [{ ...line, unit_price_paise: null, line_total_paise: null }],
+    });
+    expect(detailTotalPaise(parsed)).toBeNull();
+    expect(parsed.cod_amount_paise).toBe(69900);
+  });
 });

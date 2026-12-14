@@ -1,0 +1,87 @@
+{
+  "title": "Trust and safety",
+  "intro": "Cash-on-delivery abuse, return abuse, fake review and linked seller account signals awaiting a decision.",
+  "mockNote": "Preview data for this screen. Nothing here is saved yet.",
+  "errorTitle": "Case not found.",
+  "showing": "Showing {shown} of {total}",
+  "pager": {
+    "label": "Pagination",
+    "previous": "Previous",
+    "next": "Next"
+  },
+  "tabFilterLabel": "Filter by case type",
+  "tabs": {
+    "all": "All",
+    "cod_abuse": "COD abuse",
+    "return_abuse": "Return abuse",
+    "fake_review": "Fake reviews",
+    "linked_accounts": "Linked seller accounts"
+  },
+  "type": {
+    "cod_abuse": "COD abuse",
+    "return_abuse": "Return abuse",
+    "fake_review": "Fake review",
+    "linked_accounts": "Linked seller accounts"
+  },
+  "risk": {
+    "low": "Low risk",
+    "medium": "Medium risk",
+    "high": "High risk"
+  },
+  "status": {
+    "trust_case": {
+      "open": "Open",
+      "flagged": "Flagged",
+      "cod_frozen": "COD frozen",
+      "reviews_suspended": "Reviews suspended",
+      "dismissed": "Dismissed"
+    }
+  },
+  "contactMasked": "Contact {contact}",
+  "tableLabel": "Trust and safety cases",
+  "columns": {
+    "caseNo": "Case no.",
+    "type": "Case type",
+    "subject": "Subject",
+    "risk": "Risk",
+    "status": "Status"
+  },
+  "empty": "No cases match this filter.",
+  "emptyHint": "Cases appear here as risk signals are detected.",
+  "detail": {
+    "heading": "Case",
+    "backToList": "Back to list",
+    "reasonLabel": "Reason for this action",
+    "reasonHint": "Kept with the audit trail.",
+    "reasonRequired": "Write a reason before continuing.",
+    "makerCheckerNote": "This action is logged against your admin account for a second reviewer.",
+    "cancel": "Cancel",
+    "confirm": "Confirm",
+    "contactLabel": "Contact",
+    "deviceLabel": "Device",
+    "orderLabel": "Order",
+    "reviewLabel": "Review excerpt",
+    "headingSignals": "Account, device and order signals",
+    "headingActions": "Actions",
+    "flagAction": "Flag account",
+    "flagConfirmTitle": "Flag this account?",
+    "flagConfirmBody": "Other desks see a flag against this account's orders and content until it is cleared.",
+    "freezeCodAction": "Freeze COD",
+    "freezeCodConfirmTitle": "Freeze Cash on Delivery for this customer?",
+    "freezeCodConfirmBody": "Future orders from this customer must be prepaid until COD is unfrozen.",
+    "suspendReviewsAction": "Suspend reviews",
+    "suspendReviewsConfirmTitle": "Suspend this account's review posting?",
+    "suspendReviewsConfirmBody": "This account cannot post new reviews or questions until reinstated.",
+    "dismissAction": "Dismiss",
+    "dismissConfirmTitle": "Dismiss this case?",
+    "dismissConfirmBody": "The case closes with no account-level action taken.",
+    "headingHistory": "Case history",
+    "historyEmpty": "No history yet.",
+    "historyKind": {
+      "flagged": "Flagged",
+      "cod_frozen": "COD frozen",
+      "reviews_suspended": "Reviews suspended",
+      "dismissed": "Dismissed"
+    }
+  }
+}

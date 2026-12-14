@@ -1,0 +1,30 @@
+{
+  "title": "Kill switches and feature flags",
+  "intro": "Platform-wide kill switches and release flags. Every toggle needs a typed confirmation and a reason.",
+  "tableLabel": "Kill switches and feature flags",
+  "reasonLabel": "Reason for this action",
+  "reasonHint": "Kept with the audit trail.",
+  "reasonRequired": "Write a reason before continuing.",
+  "makerCheckerNote": "This action is logged against your admin account for a second reviewer.",
+  "cancel": "Cancel",
+  "confirm": "Confirm",
+  "typedConfirmLabel": "Type {phrase} to confirm",
+  "typedConfirmRequired": "Type {phrase} exactly to continue.",
+  "kind": {
+    "release": "Release flag",
+    "kill_switch": "Kill switch",
+    "experiment": "Experiment"
+  },
+  "status": {
+    "enabled": "Enabled",
+    "disabled": "Disabled"
+  },
+  "rolloutLine": "{pct}% rollout",
+  "lastUpdatedLine": "v{version} · {by} · {when}",
+  "turnOnAction": "Turn on",
+  "turnOffAction": "Turn off",
+  "turnOnConfirmTitle": "Turn on {key}?",
+  "turnOnConfirmBody": "This takes effect for every matching order or page view immediately.",
+  "turnOffConfirmTitle": "Turn off {key}?",
+  "turnOffConfirmBody": "This takes effect for every matching order or page view immediately."
+}

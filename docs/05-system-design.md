@@ -235,7 +235,7 @@ RPC txn ─► outbox_event ─► relay (worker, SKIP LOCKED, lease) ─► pgm
 
 | Route | Shell | Cached (`use cache`) | Streamed dynamic | Invalidated by |
 |---|---|---|---|---|
-| `/` | static | CMS banners and curated collections incl. Deals (built, C-89: `api.get_home_content`, `use cache` tagged `cms:home` and `collection:{id}`, empty CMS renders nothing); "New makers" is a curated collection the admin fills in | "Delivers today near you" (pincode), recently viewed (private; built, C-81: a `<Suspense fallback={null}>` server component, the page itself stays static) | `cms:home`, `collection:*` |
+| `/` | static | CMS banners and curated collections incl. Deals (built, C-94: `api.get_home_content`, `use cache` tagged `cms:home` and `collection:{id}`, empty CMS renders nothing); "New makers" is a curated collection the admin fills in | "Delivers today near you" (pincode), recently viewed (private; built, C-81: a `<Suspense fallback={null}>` server component, the page itself stays static) | `cms:home`, `collection:*` |
 | `/c/[slug]` | static | facets + first page per (category, sort, filters) | pincode badges, price/stock overlay | `category:*`, `listing:*` |
 | `/s` | static frame | popular queries only, short | results | — |
 | `/p/[slug]` | static | product, offers, prior price, reviews summary | pincode promise & fee, COD flag, live stock, other sellers | `product:*`, `price:*`, `stock:*` |

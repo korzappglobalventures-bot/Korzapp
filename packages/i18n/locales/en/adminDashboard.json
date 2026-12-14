@@ -35,7 +35,12 @@
     "returns": "Returns, disputes and claims",
     "fees": "Fees and commission",
     "sellers": "Sellers",
-    "catalogGovernance": "Catalog governance"
+    "catalogGovernance": "Catalog governance",
+    "catalogWaves": "Category waves and gates",
+    "grievances": "Grievance workbench",
+    "trust": "Trust and safety",
+    "compliance": "Compliance centre",
+    "flags": "Kill switches and feature flags"
   },
   "queue": {
     "title": "Oldest waiting",

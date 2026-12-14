@@ -469,6 +469,46 @@ function OperationsLinks() {
             {t("operations.catalogGovernance")}
           </Link>
         </li>
+        <li>
+          <Link
+            to="/catalog-waves"
+            className="flex min-h-11 items-center justify-between rounded-md border border-border px-3 text-sm font-medium hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+          >
+            {t("operations.catalogWaves")}
+          </Link>
+        </li>
+        <li>
+          <Link
+            to="/grievances"
+            className="flex min-h-11 items-center justify-between rounded-md border border-border px-3 text-sm font-medium hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+          >
+            {t("operations.grievances")}
+          </Link>
+        </li>
+        <li>
+          <Link
+            to="/trust"
+            className="flex min-h-11 items-center justify-between rounded-md border border-border px-3 text-sm font-medium hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+          >
+            {t("operations.trust")}
+          </Link>
+        </li>
+        <li>
+          <Link
+            to="/compliance"
+            className="flex min-h-11 items-center justify-between rounded-md border border-border px-3 text-sm font-medium hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+          >
+            {t("operations.compliance")}
+          </Link>
+        </li>
+        <li>
+          <Link
+            to="/flags"
+            className="flex min-h-11 items-center justify-between rounded-md border border-border px-3 text-sm font-medium hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+          >
+            {t("operations.flags")}
+          </Link>
+        </li>
       </ul>
     </Card>
   );

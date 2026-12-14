@@ -1,4 +1,4 @@
--- pgTAP: home page CMS, banners and collections (migration 0089, DBSCHEMA C-89).
+-- pgTAP: home page CMS, banners and collections (migration 0092, DBSCHEMA C-94).
 -- Callers are real (`set local role` + request.jwt.claims). Ids are hex uuids prefixed c85; every count is scoped to fixture ids.
 -- The whole file is rolled back.
 set lock_timeout = '5s';

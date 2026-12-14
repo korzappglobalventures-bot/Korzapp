@@ -14,3 +14,17 @@ export function supabaseEnv(): { url: string; publishableKey: string } {
   }
   return { url, publishableKey };
 }
+
+/** Dev default. Set SELLER_APP_URL to the seller app's real public origin before any production deploy (.env.example). */
+const DEV_SELLER_APP_URL = "http://localhost:5174";
+
+/** The seller app's public origin, no trailing slash. Not a secret. */
+export function sellerAppUrl(): string {
+  const raw = process.env["SELLER_APP_URL"]?.trim();
+  return (raw || DEV_SELLER_APP_URL).replace(/\/+$/, "");
+}
+
+/** Where the "Become a Seller" link sends a visitor: the seller app's onboarding start screen. */
+export function sellerOnboardingUrl(): string {
+  return `${sellerAppUrl()}/onboarding`;
+}

@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-/** api.cms_list_home and the banner / collection writes (migration 0089). */
+/** api.cms_list_home and the banner / collection writes (migration 0092). */
 export const bannerSchema = z.object({
   id: z.string(),
   image_path: z.string(),

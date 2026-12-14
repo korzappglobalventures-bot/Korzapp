@@ -1,5 +1,5 @@
 // Banner image handling: shrink on the device (WebP, longest side 1600 px) before upload. The bucket `cms-banners` accepts only
-// image/webp up to 1 MiB (migration 0089).
+// image/webp up to 1 MiB (migration 0092).
 export const BANNER_MAX_SIDE = 1600;
 export const BANNER_MAX_BYTES = 1_048_576;
 const QUALITIES = [0.8, 0.65, 0.5, 0.35] as const;

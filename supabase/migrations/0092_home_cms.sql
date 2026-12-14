@@ -1,7 +1,7 @@
--- 0089_home_cms
+-- 0092_home_cms
 -- Source: docs/03-PRD.md section 4.1 ("Home and discovery": banners, deals, collections such as "New makers"), docs/05-system-design.md
 -- section 9 (home route cache tags `cms:home`, `collection:*`), docs/DBSCHEMA.md section 4.5 (config pattern), 4.7 (writes only
--- through RPCs), 29.1 (C-89).
+-- through RPCs), 29.1 (C-94).
 -- Depends on 0001 (growth schema, r_growth), 0005 (permission `cms.edit`), 0040 (api.has_permission needs AAL2 for platform roles),
 -- 0050 (search.live_rows, the live price / stock / image card that search, wishlist and recently viewed share), 0053
 -- (parties.idem_claim / idem_done).

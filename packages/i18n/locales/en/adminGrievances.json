@@ -1,0 +1,129 @@
+{
+  "title": "Grievance workbench",
+  "intro": "Formal grievances and National Consumer Helpline intake, with the legal 48-hour acknowledge and one-month resolve clocks. The nearest deadline comes first.",
+  "tabFilterLabel": "Filter by status",
+  "tabs": {
+    "open": "Open",
+    "ack_due": "Acknowledge due",
+    "nch_escalated": "NCH escalated",
+    "resolved": "Resolved",
+    "closed": "Closed"
+  },
+  "source": {
+    "web_form": "Storefront form",
+    "app": "App",
+    "email": "Email",
+    "nch": "NCH convergence",
+    "phone": "Phone",
+    "field": "Field agent"
+  },
+  "against": {
+    "seller": "Seller",
+    "platform": "Platform",
+    "delivery": "Delivery",
+    "listing": "Listing",
+    "other": "Other"
+  },
+  "status": {
+    "grievance": {
+      "received": "Received",
+      "acknowledged": "Acknowledged",
+      "investigating": "Investigating",
+      "resolved": "Resolved",
+      "rejected": "Rejected",
+      "escalated": "Escalated"
+    }
+  },
+  "ackDue": "Acknowledge due in {hours}h",
+  "ackOverdue": "Acknowledge overdue by {hours}h",
+  "resolveDue": "Resolve due in {days}d",
+  "resolveOverdue": "Resolve overdue by {days}d",
+  "tableLabel": "Grievances",
+  "columns": {
+    "grievanceNo": "Grievance no.",
+    "against": "Against",
+    "source": "Source",
+    "status": "Status",
+    "ackSla": "Acknowledge SLA",
+    "resolveSla": "Resolve SLA",
+    "received": "Received"
+  },
+  "empty": "No grievances match this filter.",
+  "emptyHint": "Grievances appear here as they are received.",
+  "detail": {
+    "heading": "Grievance",
+    "backToList": "Back to list",
+    "cancel": "Cancel",
+    "confirm": "Confirm",
+    "complainantLabel": "Complainant",
+    "againstLabel": "Against",
+    "orderLabel": "Order",
+    "sourceLabel": "Source",
+    "none": "None",
+    "headingSla": "SLA timer breakdown",
+    "ackDueLine": "Acknowledge due {when}",
+    "overdue": "overdue",
+    "ackedOnLine": "acknowledged {when}",
+    "resolveDueLine": "Resolve due {when}",
+    "copySentLine": "Complaint copy sent {when}",
+    "copyNotSent": "Complaint copy not sent: email and SMS are not set up yet",
+    "headingActions": "Actions",
+    "headingResolution": "Resolution",
+    "headingHistory": "Case history",
+    "historyEmpty": "No history yet.",
+    "contactLabel": "Contact",
+    "registered": "has an account",
+    "headingComplaint": "Recorded complaint",
+    "auditNote": "Opening this grievance is recorded in the audit log.",
+    "closedOnLine": "closed {when}",
+    "description": "Complaint, deadlines and next steps.",
+    "headingRejectedReason": "Why it was rejected",
+    "moved": "{from} → {to}",
+    "final": "This grievance is closed and cannot be changed.",
+    "action": {
+      "acknowledge": "Acknowledge within 48h",
+      "investigate": "Start investigating",
+      "resolve": "Record resolution",
+      "escalate": "Escalate",
+      "reject": "Reject"
+    },
+    "confirmTitle": {
+      "acknowledge": "Acknowledge this grievance?",
+      "investigate": "Move this grievance to investigation?",
+      "resolve": "Record this resolution?",
+      "escalate": "Escalate this grievance?",
+      "reject": "Reject this grievance?"
+    },
+    "confirmBody": {
+      "acknowledge": "The 48-hour acknowledge clock is met and the case moves to acknowledged.",
+      "investigate": "The case moves to investigating.",
+      "resolve": "The case moves to resolved and the one-month clock stops.",
+      "escalate": "The case is marked escalated, for example to a senior or the National Consumer Helpline.",
+      "reject": "The case is closed as rejected. The complainant is owed this reason."
+    },
+    "textLabel": {
+      "investigate": "Why is this coming back to investigation?",
+      "resolve": "Resolution",
+      "escalate": "Why is it being escalated, and to whom?",
+      "reject": "Why is it being rejected?"
+    },
+    "textHint": "Kept with the audit trail.",
+    "textRequired": "Write this before continuing."
+  },
+  "forbidden": "You do not have access to grievances.",
+  "notFound": "That grievance was not found.",
+  "loadError": "We could not load this. Try again.",
+  "retry": "Try again",
+  "loadMore": "Show more",
+  "working": "Saving…",
+  "errors": {
+    "network": "We could not reach the server. Check the connection and try again.",
+    "forbidden": "You do not have permission to do this.",
+    "invalid": "Check the details and try again.",
+    "notFound": "That grievance was not found.",
+    "stale": "Someone else changed this grievance. It has been reloaded; check it and try again.",
+    "illegal": "A grievance cannot move to that step from where it is now.",
+    "reason": "Write the reason first.",
+    "unknown": "Something went wrong. Please try again."
+  }
+}
