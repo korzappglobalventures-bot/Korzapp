@@ -15,7 +15,7 @@ Korza is a local multi-vendor marketplace for India. All planning documents live
 
 **Security fix (`0079`, DBSCHEMA C-82, applied to hosted dev 2026-12-14 with `supabase db push`; verified in a rolled-back transaction: pause then resume gave `in_review`):** resuming a paused product now goes back to the moderation queue instead of straight to published (closes the paused-edit bypass found in the seller audit).
 
-**Finance follow-ups (`0080`, DBSCHEMA C-83; in the repo, NOT applied to hosted dev; the Edge Function `encrypt-kyc-field` also changed and is NOT redeployed):** payout proof upload in admin `/finance`, bank change after approval (new account stays pending until a finance maker verifies it; payouts pause meanwhile `[VERIFY]`), read-only finance audit history (admin tab and seller Activity tab).
+**Finance follow-ups (`0080`, DBSCHEMA C-83; applied to hosted dev 2026-12-14 with `supabase db push`; the Edge Function `encrypt-kyc-field` was redeployed the same day, version 2, with the approved-seller bank gate; verified in a rolled-back transaction: change request is pending and not primary, the verified account stays in force, a payout request gives `bank_change_pending`; the Edge Function itself was not called live):** payout proof upload in admin `/finance`, bank change after approval (new account stays pending until a finance maker verifies it; payouts pause meanwhile `[VERIFY]`), read-only finance audit history (admin tab and seller Activity tab).
 
 ## Source of truth (highest wins)
 
