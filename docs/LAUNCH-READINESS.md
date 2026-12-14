@@ -1,0 +1,78 @@
+# Launch readiness — status against `PHASES.md` §11 go/no-go
+
+Written 2026-12-14. This checks the go/no-go checklist in `docs/PHASES.md` §11 item by item against what is
+actually built and decided today, so "how much is left before launch" has one answer instead of being
+reconstructed from memory each time. Update the status column in the same change that closes an item. This is a
+status snapshot, not a plan: scope and sequencing stay in `PHASES.md`, decisions stay in `PHASES.md` §15.
+
+**Headline: engineering has built most of the Phase 1 (M1–M4) feature surface. What remains to actually launch is
+mostly not code — it is Phase 0 approvals (payment partner, DLT, GST, trademark), legal/CA decisions, and the
+operational hardening (load, chaos, pen test) that only makes sense once the feature set is stable.**
+
+## Product and money
+
+| Item | Status |
+|---|---|
+| Walking-skeleton path plus prepaid, COD, refund, return, cancellation, weekly settlement E2E in staging and production smoke | **Partly.** COD, prepaid, refund, cancellation all pass E2E — but all of them run on the dev-only mock payment provider (migrations 0041, 0044, 0045), never a real PA sandbox. Weekly settlement is not built; 0073/0074 added manual bank-transfer bookkeeping with maker-checker, not an automated run. Returns has no schema at all. |
+| Ledger imbalance zero; reconciliation clean 2 weeks; payout statement equals calculator to the paisa | **Partly.** Ledger imbalance is verified zero in every test run so far (property tests, manual checks). "2 consecutive weeks of staging reconciliation" has not run, because there is no steady staging traffic yet. There is no automated payout/calculator to compare against — settlement is manual. |
+| COD gate, deposit, COD limit, netting, COD pause tested E2E | **Partly.** COD gate and the COD confirm/cancel/refund path are tested. Security deposit (0074) is manual-entry only, with maker-checker, no automated netting against a real settlement run. COD pause — not verified built. |
+| Trust-engine caps and monthly budget decided and configured | **Not done.** `[TBD]`, client decision (`PHASES.md` §15 item 7). The trust engine itself (returns/claims-linked compensation) is not built. |
+
+## Approvals and legal
+
+| Item | Status |
+|---|---|
+| Company, GST (e-commerce operator), TCS registration | **Not done.** Phase 0, founder-owned. |
+| PA live with split settlement; refund and delayed-release flows tested | **Not done.** No real PA integration exists; everything runs on the mock provider. Blocked on Phase 0 item P0-4 (Cashfree/Razorpay onboarding, production approval needed by ~W16 per `PHASES.md` §7). |
+| DLT and WhatsApp templates approved | **Not done.** OTP is sandbox-only (test numbers, code `123456`). Blocked on P0-5/P0-6. |
+| Terms, privacy notice, returns, shipping, seller policy, grievance page published and versioned | **Structure done, text not written.** `/terms`, `/privacy`, `/returns`, `/shipping` are live placeholder pages with a draft banner and no real legal text (migration 0066). Seller agreement does not exist as a document. |
+| Categories with HSN, GST rates, return windows and fees configured | **Partly.** HSN codes exist on products. GST is a placeholder (`[VERIFY — CA]`, C-25/C-27). Return windows are `[TBD — client]`, `returns.window_days` has no approved row. Fees: only the 1%-default commission placeholder; no per-category rates. |
+| Segment A/B/C invoicing, intra-state lock, Segment C GSTR-8, TDS tested with the CA | **Not done.** Seller segments A/B/C exist as a data model (`parties.seller.tax_segment`) but GST/TCS/TDS computation is not built and needs the CA's rounding-rule decision first (`PHASES.md` §15 item 18). |
+| Seller agreement covers self-delivery duties, customer-data use, deposit terms, SLA ladder | **Not done.** No seller agreement document exists. |
+| NCH Convergence filed; dark-pattern self-audit done and certificate displayed; prior-price service live | **Partly.** A real prior-price feature is live (product page, reads `pricing.price`, migration 0069/C-73). NCH filing and the dark-pattern audit are not started. |
+| DPDP notices, consent ledger, erasure jobs, breach runbook ready; CERT-In contact named | **Partly.** Consent ledger, data export and erasure are built and tested (migration 0064, extended by every feature that touches personal data since — wishlist, reviews, recently-viewed). DPDP *notices* (the actual privacy-policy text) are not written. No breach runbook. No CERT-In contact named (Phase 0 item). |
+| Named owners: grievance officer, privacy lead, finance compliance, incident on-call | **Not done.** All client/founder decisions (`PHASES.md` §15 item 11). The grievance officer's name/contact is a config value with no approved row yet. |
+
+## Delivery
+
+| Item | Status |
+|---|---|
+| Serviceable and COD pincodes configured; Porter/Shadowfax connected with fallback tested; seller delivery mode tested on low-end phones; store pickup tested | **Partly.** SELF and PICKUP delivery modes are fully built (settings, fulfilment, delivery proof with OTP/GPS — migrations 0061, 0062, 0071). HYPERLOCAL and COURIER are explicitly not built — they need Porter/Shadowfax/Shiprocket vendor accounts and the `logistics` schema (0015), neither of which exists; the webhook folders are empty. Pincode serviceability is unbuilt, blocked on the client's served-pincode list. Low-end-phone testing not done. |
+
+## Platform
+
+| Item | Status |
+|---|---|
+| Gates G1–G5 closed with a recorded decision; hosting decision recorded | **Not done.** Only G5 (extensions present) is partly verified, and on the wrong project — the dev database is still in Seoul (`ap-northeast-2`), not the target Mumbai (`ap-south-1`) region (decision log #31, still open). G1–G4 (PITR restore timing, read replica, SMS/OTP load, the Pro-vs-Enterprise business decision) have not been run at all. Storefront hosting PoC (ECS Fargate vs. Vercel) has not been run. |
+| Load test at 10× peak; chaos drills; pen test (no open critical/high) | **Not done.** None of M5's hardening work has started. |
+| Monitoring, alerts, backups, PITR, restore test done; runbooks rehearsed | **Not done.** Observability is a known, logged gap (the worker's OpenTelemetry instrumentation isn't wired — noted directly in `PHASES.md` §5.2). No dashboards, no alerting, no restore test run. |
+| Kill switches verified in production | **Infrastructure exists, not verified.** `platform.feature_flag` (migration 0021-area) is built and used for config/flag reads, but there's no evidence the specific launch kill switches (payments, each delivery mode, COD, checkout, coupons, search, outbound WhatsApp) have been individually wired and tested. |
+
+## People and supply
+
+| Item | Status |
+|---|---|
+| Pre-launch cohort live (≥50 sellers × ≥5 listings); demand campaign running | **Not done.** This is Phase 1a, which needs a hired/contracted field team (Phase 0 item P0-12) and only starts once seller onboarding is usable on staging — which it is, technically, but no real sellers have been recruited. |
+| Seller onboarding guide and Academy basics; support team, SLAs, escalation ready | **Partly.** The product-side seller onboarding flow (KYC, listings, delivery settings) is fully built and tested. A written onboarding *guide* for humans, an Academy, and a trained support team do not exist — support tickets (migration 0076) give the *tooling*, not the staffed process. |
+
+## What this means, plainly
+
+Of the ~30 checklist lines above, **zero are fully closed out**, a handful are "partly" because the engineering side is genuinely done and only the business/legal counterpart is missing (prior-price, consent/export/erasure, SELF/PICKUP delivery, seller onboarding tooling), and the rest haven't started because they're not engineering's to start — they're Phase 0 approvals, CA/lawyer decisions, or operational hardening that depends on having a stable feature set first (which now exists).
+
+**The single biggest lever:** real PA (payment partner) approval. It gates the real payment adapter, real refunds, real settlement, and the fee engine — and per `PHASES.md`'s own critical-path diagram, if it lands later than week 16, the whole launch date slips week-for-week with it. Nothing on the engineering side can substitute for it; the mock provider exists specifically so money-path logic can be built and tested *while waiting* for that approval, not to replace it.
+
+## Wave 1 and Wave 2 — not started
+
+**Wave 1 (`PHASES.md` Phase 2, launch to month 3):** wallet/rewards, Q&A, AI/NL search, native apps, packaged food.
+Cannot start before public launch. Zero work done; not worth estimating until Phase 1 closes.
+
+**Wave 2 (`PHASES.md` Phase 3, months 3–6):** visual search, personalisation, ads v1, price-history badges.
+Entry criteria: Wave 1's own exit gate passed, plus enough order volume for ranking signals (`[TBD]` volume,
+`PHASES.md` §10.2). Re-planned with real data at that point — deliberately not detailed in advance.
+
+- **Real product recommendations** (PRD §4.1 "Personalised home in Wave 2") belongs here. Needs: (1) real
+  order/view volume to compute signals from — none exists pre-launch; (2) a choice of approach (collaborative
+  filtering vs. content-based similarity vs. a personalization model) — not decided, not needed yet; (3) the
+  `growth.recently_viewed_item` table (built 2026-12-14, migration 0078) becomes a cheap first input signal once
+  this work starts. Not buildable now — there is no real traffic to learn from, and building one on synthetic
+  data would be worse than not having one.

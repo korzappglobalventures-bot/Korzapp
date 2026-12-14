@@ -8,6 +8,8 @@ import { catalogT } from "../../../features/catalog/catalog-t";
 import { categoryPath } from "../../../features/catalog/paths";
 import { ProductList } from "../../../features/catalog/product-list";
 import { EmptyState } from "@korza/ui";
+import { Suspense } from "react";
+import { RecentlyViewedRail } from "../../../features/recently-viewed/rail";
 
 export async function generateMetadata({
   params,
@@ -64,6 +66,11 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
           </ul>
         </section>
       ) : null}
+
+      {/* Private part of an otherwise static page: only a signed-in customer with history sees it (docs/05 section 9). */}
+      <Suspense fallback={null}>
+        <RecentlyViewedRail locale={locale} />
+      </Suspense>
 
       <section aria-labelledby="home-products" className="flex flex-col gap-4">
         <h2 id="home-products" className="text-xl font-semibold">

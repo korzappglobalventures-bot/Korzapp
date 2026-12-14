@@ -119,7 +119,7 @@
 | `compliance` | policy versions, acceptance, consent ledger, dark-pattern audit, ranking versions | `record_consent` | `consent.changed` |
 | `notify` | templates, notification log, preferences | `enqueue_notification` | — |
 | `search` | derived product documents, synonyms, query logs | `search_products` | — |
-| `growth` | field visits, cohorts, first-sale tracking; customer wishlist (`growth.wishlist_item`, C-69) | `wishlist_add`, `wishlist_remove`, `wishlist_list`, `wishlist_product_ids` | — |
+| `growth` | field visits, cohorts, first-sale tracking; customer wishlist (`growth.wishlist_item`, C-69); customer recently viewed (`growth.recently_viewed_item`, C-81) | `wishlist_add`, `wishlist_remove`, `wishlist_list`, `wishlist_product_ids`, `record_product_view`, `recently_viewed_products`, `clear_recently_viewed` | — |
 | `config` / `platform` / `audit` | effective-dated config, feature flags, outbox, inbox, idempotency keys, audit log | `set_config`, `set_flag` | — |
 
 **Boundary enforcement**
@@ -235,7 +235,7 @@ RPC txn ─► outbox_event ─► relay (worker, SKIP LOCKED, lease) ─► pgm
 
 | Route | Shell | Cached (`use cache`) | Streamed dynamic | Invalidated by |
 |---|---|---|---|---|
-| `/` | static | CMS layout, collections, New makers | "Delivers today near you" (pincode), recently viewed (private) | `cms:home`, `collection:*` |
+| `/` | static | CMS layout, collections, New makers | "Delivers today near you" (pincode), recently viewed (private; built, C-81: a `<Suspense fallback={null}>` server component, the page itself stays static) | `cms:home`, `collection:*` |
 | `/c/[slug]` | static | facets + first page per (category, sort, filters) | pincode badges, price/stock overlay | `category:*`, `listing:*` |
 | `/s` | static frame | popular queries only, short | results | — |
 | `/p/[slug]` | static | product, offers, prior price, reviews summary | pincode promise & fee, COD flag, live stock, other sellers | `product:*`, `price:*`, `stock:*` |

@@ -185,4 +185,11 @@ describe("admin dashboard", () => {
     const link = await screen.findByRole("link", { name: "Returns, disputes and claims" });
     expect(link.getAttribute("href")).toBe("/returns");
   });
+
+  it("links to the fees desk from an Operations card", async () => {
+    serve({});
+    renderApp("/");
+    const link = await screen.findByRole("link", { name: "Fees and commission" });
+    expect(link.getAttribute("href")).toBe("/fees");
+  });
 });

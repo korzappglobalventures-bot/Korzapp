@@ -69,7 +69,7 @@ const onScreen = (page: Page, text: string) => page.getByText(text).locator("vis
 
 /** The card heart for a product on a listing page (home). */
 const cardHeart = (page: Page, title: string) =>
-  page.getByRole("button", { name: `Save ${title} to your wishlist` });
+  page.getByRole("button", { name: `Save ${title} to your wishlist` }).first(); // the "Recently viewed" rail may repeat a card
 
 async function saveFromCard(page: Page, title: string) {
   const heart = cardHeart(page, title);

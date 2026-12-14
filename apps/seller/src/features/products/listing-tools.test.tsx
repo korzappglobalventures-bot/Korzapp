@@ -296,7 +296,7 @@ describe("product page", () => {
       p_action: "pause",
       p_expected_version: 1,
     });
-    expect(await screen.findByText("This product is paused.")).toBeTruthy();
+    expect(await screen.findByText(/This product is paused and not for sale/)).toBeTruthy();
   });
 
   it("says when the product is not found", async () => {
