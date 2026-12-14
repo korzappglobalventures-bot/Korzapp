@@ -176,7 +176,14 @@ begin
    where c.conrelid = 'notify.seller_notification'::regclass and c.contype = 'c'
      and pg_get_constraintdef(c.oid) like '%kind%' and pg_get_constraintdef(c.oid) like '%order_new%';
   if v_name is null then raise exception 'seller_notification kind check not found'; end if;
-  select array_agg(distinct m[1] order by m[1]) into v_kinds from regexp_matches(v_def, '''([a-z_]+)''::text', 'g') m;
+  -- Postgres prints this CHECK in one of two forms: ARRAY['a'::text, 'b'::text] (written as a list) or '{a,b}'::text[] (rebuilt by an earlier
+  -- migration with format(%L::text[])). Read both, or a rebuilt list would be read as empty and every other kind would be refused.
+  if v_def ~ '\{[a-z_,]+\}' then
+    select array_agg(distinct k order by k) into v_kinds from unnest(string_to_array((regexp_match(v_def, '\{([a-z_,]+)\}'))[1], ',')) k;
+  else
+    select array_agg(distinct m[1] order by m[1]) into v_kinds from regexp_matches(v_def, '''([a-z_]+)''::text', 'g') m;
+  end if;
+  if v_kinds is null or not (v_kinds @> array['order_new', 'kyc_approved']) then raise exception 'seller_notification kinds not read: %', v_def; end if;
   v_kinds := (select array_agg(distinct k order by k) from unnest(v_kinds || array['review_new']) k);
   execute format('alter table notify.seller_notification drop constraint %I', v_name);
   execute format('alter table notify.seller_notification add constraint seller_notification_kind_check check (kind = any (%L::text[]))', v_kinds);
