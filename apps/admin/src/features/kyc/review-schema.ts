@@ -16,7 +16,18 @@ export const reviewSchema = z.object({
   bank: z
     .object({ holder: z.string(), ifsc: z.string(), account_last4: z.string(), status: z.string() })
     .nullable(),
-  warehouse: z.object({ label: z.string(), pincode: z.string() }).passthrough().nullable(),
+  warehouse: z
+    .object({
+      label: z.string(),
+      pincode: z.string(),
+      address: z.record(z.string(), z.unknown()).optional(),
+    })
+    .passthrough()
+    .nullable(),
+  /** The application's event log (kind: created, updated, submitted, resubmitted, ...). Used for the submission date. */
+  timeline: z
+    .array(z.object({ kind: z.string(), at: z.string(), to_status: z.string().nullish() }))
+    .default([]),
   documents: z.array(
     z.object({
       id: z.string(),

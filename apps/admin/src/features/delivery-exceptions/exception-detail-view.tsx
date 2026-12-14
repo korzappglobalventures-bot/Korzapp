@@ -1,4 +1,5 @@
 import {
+  Alert,
   AlertDialog,
   AlertDialogAction,
   AlertDialogCancel,
@@ -11,11 +12,6 @@ import {
   Card,
   CheckCircle2,
   Circle,
-  Dialog,
-  DialogContent,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
   Field,
   Sheet,
   SheetContent,
@@ -23,33 +19,18 @@ import {
   SheetFooter,
   SheetHeader,
   SheetTitle,
+  Skeleton,
   StatusChip,
   Textarea,
   buttonVariants,
-  cn,
   formatDateTime,
+  useDelayed,
 } from "@korza/ui";
 import { useState, type ReactNode } from "react";
-import { useTranslations } from "use-intl";
-import { ResolutionBadge } from "./delivery-exceptions-view";
-import {
-  REASSIGN_MODES,
-  getMockException,
-  isSlaBreached,
-  type DeliveryException,
-  type DeliveryMode,
-  type ExceptionHistoryEntry,
-} from "./mock";
-
-const LOCALE = "en" as const;
-const selectClass = "h-11 w-full rounded-md border border-border bg-background px-3 text-sm md:h-9";
-
-type ActionFlow =
-  | { kind: "mark_resolved" }
-  | { kind: "escalate" }
-  | { kind: "unlock_otp" }
-  | { kind: "initiate_rto" }
-  | { kind: "reassign_partner"; step: "form" | "confirm"; draft: DeliveryMode };
+import { useLocale, useTranslations } from "use-intl";
+import { mapExceptionError, type ExceptionErrorKey } from "./errors";
+import { useDeliveryExceptionDetail, useRetryDelivery, useUnlockDeliveryCode } from "./hooks";
+import type { Detail, ExceptionAction } from "./schema";
 
 function Section({ heading, children }: { heading: ReactNode; children: ReactNode }) {
   return (
@@ -60,47 +41,18 @@ function Section({ heading, children }: { heading: ReactNode; children: ReactNod
   );
 }
 
-function SlaLine({ ex }: { ex: DeliveryException }) {
-  const t = useTranslations("adminDeliveryExceptions");
-  const [now] = useState(() => Date.now());
-  const breached = isSlaBreached(ex, now);
-  const hours = Math.round(Math.abs(new Date(ex.sla_due_at).getTime() - now) / 3_600_000);
-  return (
-    <span className={cn("tabular-nums", breached ? "font-medium text-destructive" : undefined)}>
-      {breached ? t("slaBreached", { hours }) : t("slaDue", { hours })}
-    </span>
-  );
-}
-
-function HistoryList({ history }: { history: ExceptionHistoryEntry[] }) {
-  const t = useTranslations("adminDeliveryExceptions");
-  if (history.length === 0) {
-    return <p className="text-sm text-muted-foreground">{t("detail.historyEmpty")}</p>;
-  }
-  return (
-    <ul className="space-y-2">
-      {history.map((h) => (
-        <li key={h.id} className="rounded-md border border-border p-2 text-sm">
-          <p>{t("detail.historyEntry", { summary: h.detail, reason: h.reason })}</p>
-          <p className="text-muted-foreground tabular-nums">{formatDateTime(h.at, LOCALE)}</p>
-        </li>
-      ))}
-    </ul>
-  );
-}
-
-/** The mandatory-reason + maker-checker confirmation shared by every desk action (same pattern as
- * ../order-detail/order-detail-view.tsx's ConfirmOverrideDialog). */
+/** The mandatory-reason + maker-checker confirmation shared by every write action on this desk
+ * (same pattern as ../grievances/grievance-detail-view.tsx's ActionDialog). */
 function ConfirmActionDialog({
-  open,
-  title,
-  description,
+  action,
+  busy,
+  error,
   onCancel,
   onConfirm,
 }: {
-  open: boolean;
-  title: ReactNode;
-  description?: ReactNode;
+  action: ExceptionAction;
+  busy: boolean;
+  error: ExceptionErrorKey | null;
   onCancel: () => void;
   onConfirm: (reason: string) => void;
 }) {
@@ -108,21 +60,13 @@ function ConfirmActionDialog({
   const [reason, setReason] = useState("");
   const [showError, setShowError] = useState(false);
   return (
-    <AlertDialog
-      open={open}
-      onOpenChange={(next) => {
-        if (!next) {
-          onCancel();
-          setReason("");
-          setShowError(false);
-        }
-      }}
-    >
+    <AlertDialog open onOpenChange={(next) => !next && onCancel()}>
       <AlertDialogContent>
         <AlertDialogHeader>
-          <AlertDialogTitle>{title}</AlertDialogTitle>
-          {description ? <AlertDialogDescription>{description}</AlertDialogDescription> : null}
+          <AlertDialogTitle>{t(`detail.confirmTitle.${action}`)}</AlertDialogTitle>
+          <AlertDialogDescription>{t(`detail.confirmBody.${action}`)}</AlertDialogDescription>
         </AlertDialogHeader>
+        {error ? <Alert variant="error">{t(`errors.${error}`)}</Alert> : null}
         <Field
           label={t("detail.reasonLabel")}
           hint={t("detail.reasonHint")}
@@ -133,6 +77,7 @@ function ConfirmActionDialog({
             <Textarea
               {...c}
               value={reason}
+              maxLength={500}
               onChange={(e) => {
                 setReason(e.target.value);
                 setShowError(false);
@@ -144,19 +89,18 @@ function ConfirmActionDialog({
         <AlertDialogFooter>
           <AlertDialogCancel>{t("detail.cancel")}</AlertDialogCancel>
           <AlertDialogAction
+            disabled={busy}
             onClick={(e) => {
+              e.preventDefault(); // stay open until the server answers
               const trimmed = reason.trim();
-              if (trimmed === "") {
-                e.preventDefault();
+              if (trimmed.length < 3) {
                 setShowError(true);
                 return;
               }
               onConfirm(trimmed);
-              setReason("");
-              setShowError(false);
             }}
           >
-            {t("detail.confirm")}
+            {busy ? t("working") : t("detail.confirm")}
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>
@@ -164,166 +108,175 @@ function ConfirmActionDialog({
   );
 }
 
-function ActionsPanel({
-  ex,
-  onApply,
-}: {
-  ex: DeliveryException;
-  onApply: (
-    action: ExceptionHistoryEntry["action"],
-    reason: string,
-    detail: string,
-    patch: Partial<DeliveryException>,
-  ) => void;
-}) {
+function ActionsPanel({ ex }: { ex: Detail }) {
   const t = useTranslations("adminDeliveryExceptions");
-  const [flow, setFlow] = useState<ActionFlow | null>(null);
-  const closeFlow = () => setFlow(null);
-  const open = ex.resolution === "open";
+  const retryMut = useRetryDelivery();
+  const unlockMut = useUnlockDeliveryCode();
+  const [chosen, setChosen] = useState<ExceptionAction | null>(null);
+  const [error, setError] = useState<ExceptionErrorKey | null>(null);
+
+  if (ex.next.length === 0) {
+    return <Alert variant="info">{t("detail.noActions")}</Alert>;
+  }
+
+  const run = async (reason: string) => {
+    if (!chosen) return;
+    setError(null);
+    try {
+      const mutation = chosen === "retry" ? retryMut : unlockMut;
+      await mutation.mutateAsync({ shipmentId: ex.shipment_id, reason });
+      setChosen(null);
+    } catch (e) {
+      setError(mapExceptionError(e));
+    }
+  };
+
+  const busy = retryMut.isPending || unlockMut.isPending;
 
   return (
     <>
       <div className="flex flex-wrap gap-2">
-        {open ? (
-          <Button variant="outline" onClick={() => setFlow({ kind: "mark_resolved" })}>
-            {t("detail.markResolved")}
-          </Button>
-        ) : null}
-        {open ? (
-          <Button variant="outline" onClick={() => setFlow({ kind: "escalate" })}>
-            {t("detail.escalate")}
-          </Button>
-        ) : null}
-        {open ? (
+        {ex.next.map((action) => (
           <Button
+            key={action}
             variant="outline"
-            onClick={() =>
-              setFlow({ kind: "reassign_partner", step: "form", draft: ex.delivery_mode })
-            }
+            onClick={() => {
+              setError(null);
+              setChosen(action);
+            }}
           >
-            {t("detail.reassignPartner")}
+            {t(`detail.action.${action}`)}
           </Button>
-        ) : null}
-        {ex.otp_locked ? (
-          <Button variant="outline" onClick={() => setFlow({ kind: "unlock_otp" })}>
-            {t("detail.unlockOtp")}
-          </Button>
-        ) : null}
-        {open ? (
-          <Button variant="outline" onClick={() => setFlow({ kind: "initiate_rto" })}>
-            {t("detail.initiateRto")}
-          </Button>
-        ) : null}
+        ))}
       </div>
-
-      {/* Reassign delivery: pick the new mode, then confirm with a reason. */}
-      <Dialog
-        open={flow?.kind === "reassign_partner" && flow.step === "form"}
-        onOpenChange={(next) => !next && closeFlow()}
-      >
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>{t("detail.reassignPartnerTitle")}</DialogTitle>
-          </DialogHeader>
-          {flow?.kind === "reassign_partner" ? (
-            <form
-              className="space-y-3"
-              onSubmit={(e) => {
-                e.preventDefault();
-                setFlow({ ...flow, step: "confirm" });
-              }}
-            >
-              <Field label={t("detail.newModeLabel")}>
-                {(c) => (
-                  <select
-                    {...c}
-                    className={selectClass}
-                    value={flow.draft}
-                    onChange={(e) => setFlow({ ...flow, draft: e.target.value as DeliveryMode })}
-                  >
-                    {REASSIGN_MODES.map((m) => (
-                      <option key={m} value={m}>
-                        {t(`deliveryMode.${m}`)}
-                      </option>
-                    ))}
-                  </select>
-                )}
-              </Field>
-              <DialogFooter>
-                <Button type="submit">{t("detail.reassignPartnerContinue")}</Button>
-              </DialogFooter>
-            </form>
-          ) : null}
-        </DialogContent>
-      </Dialog>
-      {flow?.kind === "reassign_partner" ? (
+      {chosen ? (
         <ConfirmActionDialog
-          open={flow.step === "confirm"}
-          title={t("detail.reassignPartnerConfirmTitle", {
-            mode: t(`deliveryMode.${flow.draft}`),
-          })}
-          onCancel={closeFlow}
-          onConfirm={(reason) => {
-            const modeLabel = t(`deliveryMode.${flow.draft}`);
-            onApply(
-              "reassign_partner",
-              reason,
-              t("detail.appliedReassignPartner", { mode: modeLabel }),
-              { delivery_mode: flow.draft },
-            );
-            closeFlow();
-          }}
+          key={chosen}
+          action={chosen}
+          busy={busy}
+          error={error}
+          onCancel={() => setChosen(null)}
+          onConfirm={(reason) => void run(reason)}
         />
       ) : null}
-
-      {/* The remaining actions need no extra data, straight to the reason confirmation. */}
-      <ConfirmActionDialog
-        open={flow?.kind === "mark_resolved"}
-        title={t("detail.markResolvedTitle")}
-        description={t("detail.markResolvedBody")}
-        onCancel={closeFlow}
-        onConfirm={(reason) => {
-          onApply("mark_resolved", reason, t("detail.appliedMarkResolved"), {
-            resolution: "resolved",
-          });
-          closeFlow();
-        }}
-      />
-      <ConfirmActionDialog
-        open={flow?.kind === "escalate"}
-        title={t("detail.escalateTitle")}
-        description={t("detail.escalateBody")}
-        onCancel={closeFlow}
-        onConfirm={(reason) => {
-          onApply("escalate", reason, t("detail.appliedEscalate"), { resolution: "escalated" });
-          closeFlow();
-        }}
-      />
-      <ConfirmActionDialog
-        open={flow?.kind === "unlock_otp"}
-        title={t("detail.unlockOtpTitle")}
-        description={t("detail.unlockOtpBody")}
-        onCancel={closeFlow}
-        onConfirm={(reason) => {
-          onApply("unlock_otp", reason, t("detail.appliedUnlockOtp"), {
-            otp_attempts: 0,
-            otp_locked: false,
-          });
-          closeFlow();
-        }}
-      />
-      <ConfirmActionDialog
-        open={flow?.kind === "initiate_rto"}
-        title={t("detail.initiateRtoTitle")}
-        onCancel={closeFlow}
-        onConfirm={(reason) => {
-          onApply("initiate_rto", reason, t("detail.appliedInitiateRto"), {
-            resolution: "resolved",
-          });
-          closeFlow();
-        }}
-      />
     </>
+  );
+}
+
+function CodeCard({ ex }: { ex: Detail }) {
+  const t = useTranslations("adminDeliveryExceptions");
+  const locale = useLocale() === "hi" ? "hi" : "en";
+  if (!ex.code) {
+    return <Card className="p-3 text-sm text-muted-foreground">{t("detail.codeNone")}</Card>;
+  }
+  const locked = ex.code.locked_until != null;
+  return (
+    <Card className="space-y-1 p-3 text-sm">
+      <p className="tabular-nums">
+        {t("detail.codeAttempts", { count: ex.code.attempts, max: ex.code.max_attempts })}
+      </p>
+      {locked && ex.code.locked_until ? (
+        <p className="font-medium text-destructive">
+          {t("detail.codeLockedUntil", { when: formatDateTime(ex.code.locked_until, locale) })}
+        </p>
+      ) : null}
+      {ex.code.verified_at ? (
+        <p className="text-success">
+          {t("detail.codeVerifiedAt", { when: formatDateTime(ex.code.verified_at, locale) })}
+        </p>
+      ) : null}
+    </Card>
+  );
+}
+
+function ProofCard({ ex }: { ex: Detail }) {
+  const t = useTranslations("adminDeliveryExceptions");
+  const locale = useLocale() === "hi" ? "hi" : "en";
+  if (!ex.proof) {
+    return <Card className="p-3 text-sm text-muted-foreground">{t("detail.proofNone")}</Card>;
+  }
+  return (
+    <Card className="space-y-1 p-3 text-sm">
+      <div className="flex items-center gap-2">
+        {ex.proof.gps_recorded ? (
+          <CheckCircle2 aria-hidden="true" className="size-4 shrink-0 text-success" />
+        ) : (
+          <Circle aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
+        )}
+        <span>{ex.proof.gps_recorded ? t("detail.gpsCaptured") : t("detail.gpsMissing")}</span>
+      </div>
+      <div className="flex items-center gap-2">
+        {ex.proof.has_photo ? (
+          <CheckCircle2 aria-hidden="true" className="size-4 shrink-0 text-success" />
+        ) : (
+          <Circle aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
+        )}
+        <span>{ex.proof.has_photo ? t("detail.photoAttached") : t("detail.photoMissing")}</span>
+      </div>
+      {ex.proof.handed_to ? <p>{t("detail.handedTo", { who: ex.proof.handed_to })}</p> : null}
+      {ex.proof.radius_check ? (
+        <p className="text-muted-foreground">{t(`detail.radiusCheck.${ex.proof.radius_check}`)}</p>
+      ) : null}
+      <p className="text-muted-foreground tabular-nums">
+        {formatDateTime(ex.proof.captured_at, locale)}
+      </p>
+    </Card>
+  );
+}
+
+function Timeline({ ex }: { ex: Detail }) {
+  const t = useTranslations("adminDeliveryExceptions");
+  const locale = useLocale() === "hi" ? "hi" : "en";
+  if (ex.timeline.length === 0) {
+    return <p className="text-sm text-muted-foreground">{t("detail.historyEmpty")}</p>;
+  }
+  return (
+    <ol className="space-y-2">
+      {ex.timeline.map((e, i) => (
+        <li key={i} className="rounded-md border border-border p-2 text-sm">
+          <p className="font-medium">
+            {t("detail.moved", {
+              from: e.from ? t(`shipmentStatus.${e.from}`) : t("detail.none"),
+              to: t(`shipmentStatus.${e.to}`),
+            })}
+          </p>
+          {e.reason ? <p className="whitespace-pre-wrap">{e.reason}</p> : null}
+          <p className="text-muted-foreground tabular-nums">{formatDateTime(e.at, locale)}</p>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+function Body({ ex }: { ex: Detail }) {
+  const t = useTranslations("adminDeliveryExceptions");
+  return (
+    <div className="space-y-6">
+      <Section
+        heading={
+          <StatusChip
+            machine="shipment"
+            status={ex.status}
+            label={t(`shipmentStatus.${ex.status}`)}
+          />
+        }
+      >
+        <p className="text-sm text-muted-foreground">{ex.seller_name ?? t("detail.none")}</p>
+        <p className="text-sm text-muted-foreground">{t(`deliveryMode.${ex.delivery_mode}`)}</p>
+      </Section>
+      <Section heading={t("detail.headingCode")}>
+        <CodeCard ex={ex} />
+      </Section>
+      <Section heading={t("detail.headingProof")}>
+        <ProofCard ex={ex} />
+      </Section>
+      <Section heading={t("detail.headingActions")}>
+        <ActionsPanel ex={ex} />
+      </Section>
+      <Section heading={t("detail.headingHistory")}>
+        <Timeline ex={ex} />
+      </Section>
+    </div>
   );
 }
 
@@ -335,51 +288,8 @@ export function ExceptionDetailView({
   onClose: () => void;
 }) {
   const t = useTranslations("adminDeliveryExceptions");
-  const [ex, setEx] = useState<DeliveryException | undefined>(() => getMockException(exceptionId));
-
-  const applyAction = (
-    action: ExceptionHistoryEntry["action"],
-    reason: string,
-    detail: string,
-    patch: Partial<DeliveryException>,
-  ) => {
-    setEx((prev) =>
-      prev
-        ? {
-            ...prev,
-            ...patch,
-            history: [
-              { id: crypto.randomUUID(), action, reason, detail, at: new Date().toISOString() },
-              ...prev.history,
-            ],
-          }
-        : prev,
-    );
-  };
-
-  if (!ex) {
-    return (
-      <Sheet open onOpenChange={(next) => !next && onClose()}>
-        <SheetContent side="right" className="sm:max-w-xl">
-          <SheetHeader>
-            <SheetTitle>{t("detail.headingSummary")}</SheetTitle>
-          </SheetHeader>
-          <p className="text-sm text-muted-foreground">{t("errorTitle")}</p>
-          <SheetFooter>
-            <button
-              type="button"
-              className={buttonVariants({ variant: "outline" })}
-              onClick={onClose}
-            >
-              {t("detail.backToList")}
-            </button>
-          </SheetFooter>
-        </SheetContent>
-      </Sheet>
-    );
-  }
-
-  const otpEligible = ex.delivery_mode === "SELF" || ex.delivery_mode === "PICKUP";
+  const q = useDeliveryExceptionDetail(exceptionId);
+  const showSkeleton = useDelayed(q.isPending);
 
   return (
     <Sheet open onOpenChange={(next) => !next && onClose()}>
@@ -387,103 +297,35 @@ export function ExceptionDetailView({
         <SheetHeader>
           <div className="flex items-center gap-2">
             <SheetTitle>{t("detail.headingSummary")}</SheetTitle>
-            <span className="tabular-nums">{ex.order_no}</span>
+            <span className="tabular-nums">{q.data?.order_no ?? exceptionId}</span>
           </div>
-          <SheetDescription>{t("mockNote")}</SheetDescription>
+          <SheetDescription>{t("detail.description")}</SheetDescription>
         </SheetHeader>
-
-        <div className="space-y-6">
-          <Section
-            heading={
-              <span className="flex flex-wrap items-center gap-2">
-                <StatusChip machine="shipment" status={ex.kind} label={t(`kinds.${ex.kind}`)} />
-                <ResolutionBadge resolution={ex.resolution} />
-              </span>
-            }
-          >
-            <p className="text-sm text-muted-foreground">{ex.seller_name}</p>
-            <p className="text-sm text-muted-foreground">{t(`deliveryMode.${ex.delivery_mode}`)}</p>
-            <p className="text-sm">
-              <SlaLine ex={ex} />
-            </p>
-            <p className="text-sm text-muted-foreground tabular-nums">
-              {formatDateTime(ex.opened_at, LOCALE)}
-            </p>
-          </Section>
-
-          <Section heading={t("detail.headingOtp")}>
-            <Card className="space-y-1 p-3 text-sm">
-              {otpEligible ? (
-                <>
-                  <p className="tabular-nums">
-                    {t("detail.otpAttempts", { count: ex.otp_attempts })}
-                  </p>
-                  {ex.otp_locked ? (
-                    <p className="font-medium text-destructive">{t("detail.otpLocked")}</p>
-                  ) : null}
-                </>
-              ) : (
-                <p className="text-muted-foreground">{t("detail.otpNotApplicable")}</p>
+        {q.isError ? (
+          <div className="space-y-3">
+            <Alert variant="error">
+              {t(
+                q.error.message === "forbidden"
+                  ? "forbidden"
+                  : q.error.message === "not_found"
+                    ? "notFound"
+                    : "loadError",
               )}
-            </Card>
-          </Section>
-
-          <Section heading={t("detail.headingGps")}>
-            <Card className="flex items-center gap-2 p-3 text-sm">
-              {ex.gps_captured_at ? (
-                <>
-                  <CheckCircle2 aria-hidden="true" className="size-4 shrink-0 text-success" />
-                  <span>
-                    {t("detail.gpsCaptured", { when: formatDateTime(ex.gps_captured_at, LOCALE) })}
-                  </span>
-                </>
-              ) : (
-                <>
-                  <Circle aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
-                  <span className="text-muted-foreground">{t("detail.gpsMissing")}</span>
-                </>
-              )}
-            </Card>
-          </Section>
-
-          <Section heading={t("detail.headingPhoto")}>
-            <Card className="flex items-center gap-2 p-3 text-sm">
-              {ex.photo_proof ? (
-                <>
-                  <CheckCircle2 aria-hidden="true" className="size-4 shrink-0 text-success" />
-                  <span>{t("detail.photoAttached")}</span>
-                </>
-              ) : (
-                <>
-                  <Circle aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
-                  <span className="text-muted-foreground">{t("detail.photoMissing")}</span>
-                </>
-              )}
-            </Card>
-          </Section>
-
-          <Section heading={t("detail.headingAttempts")}>
-            <ol className="space-y-2">
-              {ex.attempts.map((a) => (
-                <li key={a.at} className="rounded-md border border-border p-2 text-sm">
-                  <p>{a.note}</p>
-                  <p className="text-muted-foreground tabular-nums">
-                    {formatDateTime(a.at, LOCALE)}
-                  </p>
-                </li>
-              ))}
-            </ol>
-          </Section>
-
-          <Section heading={t("detail.headingActions")}>
-            <ActionsPanel ex={ex} onApply={applyAction} />
-          </Section>
-
-          <Section heading={t("detail.headingHistory")}>
-            <HistoryList history={ex.history} />
-          </Section>
-        </div>
-
+            </Alert>
+            <Button variant="outline" onClick={() => void q.refetch()}>
+              {t("retry")}
+            </Button>
+          </div>
+        ) : q.isPending ? (
+          showSkeleton ? (
+            <div className="space-y-3" aria-busy="true">
+              <Skeleton className="h-24 w-full" />
+              <Skeleton className="h-24 w-full" />
+            </div>
+          ) : null
+        ) : (
+          <Body ex={q.data} />
+        )}
         <SheetFooter>
           <button
             type="button"

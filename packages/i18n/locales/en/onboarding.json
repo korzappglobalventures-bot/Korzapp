@@ -293,6 +293,51 @@
       "reasonRequired": "Write a reason first.",
       "viewFailed": "Could not open the document.",
       "unknown": "Something went wrong. Try again."
+    },
+    "sellerId": "Seller ID",
+    "status": "Status",
+    "submittedAt": "Submitted on",
+    "bankTitle": "Bank account",
+    "bankHolder": "Account holder",
+    "bankAccount": "Account number",
+    "bankIfsc": "IFSC",
+    "bankStatus": "Verification",
+    "bankStatuses": {
+      "pending": "Not verified yet",
+      "verified": "Verified",
+      "failed": "Failed",
+      "retired": "Replaced"
+    },
+    "pickupTitle": "Pickup address",
+    "pickupLabel": "Name",
+    "pickupAddress": "Address",
+    "pickupCity": "City",
+    "pickupState": "State",
+    "pickupPincode": "PIN code",
+    "pickupNone": "No pickup address added.",
+    "missingTitle": "Missing before this can be approved",
+    "uploadedOn": "Uploaded {date}",
+    "previewOf": "Preview: {name}",
+    "previewReload": "Reload preview",
+    "previewNewTab": "Open in a new tab",
+    "previewClose": "Close",
+    "previewLoading": "Loading the document…",
+    "previewHint": "The link works for about a minute. If the preview is blank or says it expired, choose Reload preview.",
+    "confirm": {
+      "action": "Yes, confirm",
+      "unverified": "{count, plural, one {# document is} other {# documents are}} not verified yet. The database may refuse the approval.",
+      "approve": {
+        "title": "Approve this seller?",
+        "body": "{name} will be able to list products and sell. Check every document first."
+      },
+      "reject": {
+        "title": "Reject this application?",
+        "body": "{name} will see the reason below and the application will be closed."
+      },
+      "request_info": {
+        "title": "Ask for more information?",
+        "body": "{name} will see the reason below and can edit and resubmit the application."
+      }
     }
   }
 }

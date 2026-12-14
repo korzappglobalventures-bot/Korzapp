@@ -1,5 +1,5 @@
 -- 0108_maker_strip_function.sql
--- Verified Maker erasure step as its own function, with its own test (DBSCHEMA C-111; PHASES 15 #36).
+-- Verified Maker erasure step as its own function, with its own test (DBSCHEMA C-112; PHASES 15 #36).
 -- 0105 put the stripping of the workshop location, video link and note inline in compliance.erase_user, where only the function text could be
 -- tested: erase_user refuses any user who owns a seller (erasure_blockers 'staff_or_seller_account'), so the step never ran in a test.
 -- Now: compliance.strip_maker_personal_data(user) does it, erase_user calls it, and the pgTAP test calls it directly.

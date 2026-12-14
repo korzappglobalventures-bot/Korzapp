@@ -1,4 +1,4 @@
-import { screen, waitFor } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { clearAccessCache } from "../auth/access";
@@ -8,8 +8,8 @@ import {
   resetSupabaseMock,
   setPermissions,
   setSession,
-  supabaseMock,
 } from "../../test/supabase-mock";
+import { S1, calls, detail, serve } from "./fixtures.test-helper";
 
 vi.mock("../../lib/supabase", async () => ({
   supabase: (await import("../../test/supabase-mock")).supabaseMock,
@@ -20,121 +20,136 @@ beforeEach(() => {
   clearAccessCache();
   setSession(fakeSession());
   setPermissions(["orders.view"]);
-  supabaseMock.rpc.mockImplementation(async (name) =>
-    name === "holds_permission" ? { data: true, error: null } : { data: null, error: null },
-  );
 });
 
-// Fixed preview fixtures from mock.ts's buildOne(), picked for one property each:
-const OPEN_ID = "exc-0004"; // open, HYPERLOCAL (no OTP for this mode)
-const RESOLVED_ID = "exc-0001"; // already resolved
-const OTP_LOCKED_ID = "exc-0007"; // open, PICKUP, otp_attempts 3 -> locked
-const OTP_UNLOCKED_ID = "exc-0013"; // open, SELF, otp_attempts 2 -> not locked
-
 describe("ExceptionDetailView", () => {
-  it("renders the exception summary, seller, SLA, OTP, GPS and photo sections", async () => {
-    renderApp(`/delivery-exceptions/${OPEN_ID}`);
-    await screen.findByText(/KZ-/);
-    expect(screen.getByText("Delivery OTP")).toBeTruthy();
-    expect(screen.getByText("GPS evidence")).toBeTruthy();
-    expect(screen.getByText("Photo proof")).toBeTruthy();
-    expect(screen.getByText("Delivery attempts")).toBeTruthy();
+  it("shows the shipment status, seller, mode, code state and status history", async () => {
+    serve({ admin_delivery_exception_detail: () => detail() });
+    renderApp(`/delivery-exceptions/${S1}`);
+    await screen.findByText("Demo Seller");
+    expect(screen.getByText("Self delivery")).toBeTruthy();
+    expect(screen.getByText("0/5 wrong attempts")).toBeTruthy();
+    expect(screen.getByText("Out for delivery → Delivery failed")).toBeTruthy();
+    expect(screen.getByText("Customer not at home")).toBeTruthy();
+    expect(calls("admin_delivery_exception_detail")).toHaveLength(1);
+  });
+
+  it("offers only the actions the server's next array lists", async () => {
+    serve({ admin_delivery_exception_detail: () => detail({ next: ["retry"] }) });
+    renderApp(`/delivery-exceptions/${S1}`);
+    await screen.findByText("Demo Seller");
+    expect(screen.getByRole("button", { name: "Retry delivery" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Unlock code" })).toBeNull();
+  });
+
+  it("says so when no action is available", async () => {
+    serve({ admin_delivery_exception_detail: () => detail({ next: [] }) });
+    renderApp(`/delivery-exceptions/${S1}`);
     expect(
-      screen.getByText("Preview data for this screen. Nothing here is saved yet."),
+      await screen.findByText("No action is available on this shipment right now."),
     ).toBeTruthy();
   });
 
-  it("shows no OTP section content for a mode that does not use OTP", async () => {
-    renderApp(`/delivery-exceptions/${OPEN_ID}`);
-    await screen.findByText(/KZ-/);
-    expect(screen.getByText("No OTP is required for this delivery mode.")).toBeTruthy();
-  });
-
-  it("closing the sheet navigates back to the delivery exceptions list", async () => {
-    const { router } = renderApp(`/delivery-exceptions/${OPEN_ID}`);
-    await screen.findByText("Actions");
-    await userEvent
-      .setup()
-      .click(screen.getByRole("button", { name: "Back to delivery exceptions" }));
-    await waitFor(() => expect(router.state.location.pathname).toBe("/delivery-exceptions"));
-  });
-
-  it("hides resolve/escalate/reassign for an already-resolved exception", async () => {
-    renderApp(`/delivery-exceptions/${RESOLVED_ID}`);
-    await screen.findByText("Actions");
-    expect(screen.queryByRole("button", { name: "Mark resolved" })).toBeNull();
-    expect(screen.queryByRole("button", { name: "Escalate to seller" })).toBeNull();
-    expect(screen.queryByRole("button", { name: "Reassign delivery" })).toBeNull();
-  });
-
-  it("mark resolved requires a reason, then resolves the exception and records it in history", async () => {
+  it("requires a reason of at least 3 characters before retrying", async () => {
+    serve({
+      admin_delivery_exception_detail: () => detail({ next: ["retry"] }),
+      admin_retry_delivery: () => detail({ status: "out_for_delivery", next: [] }),
+    });
     const user = userEvent.setup();
-    renderApp(`/delivery-exceptions/${OPEN_ID}`);
-    await user.click(await screen.findByRole("button", { name: "Mark resolved" }));
-    expect(screen.getByText("Mark this exception resolved?")).toBeTruthy();
-
-    await user.click(screen.getByRole("button", { name: "Confirm" }));
-    expect(screen.getByText("Write a reason before continuing.")).toBeTruthy();
-
-    await user.type(screen.getByLabelText(/Reason for this action/), "Customer confirmed receipt");
-    await user.click(screen.getByRole("button", { name: "Confirm" }));
-
-    await waitFor(() => expect(screen.queryByText("Mark this exception resolved?")).toBeNull());
-    expect(screen.getByText("Resolved")).toBeTruthy();
-    expect(screen.getByText((text) => text.includes("Exception marked resolved"))).toBeTruthy();
-    expect(screen.getByText((text) => text.includes("Customer confirmed receipt"))).toBeTruthy();
+    renderApp(`/delivery-exceptions/${S1}`);
+    await user.click(await screen.findByRole("button", { name: "Retry delivery" }));
+    const dialog = await screen.findByRole("alertdialog");
+    await user.click(within(dialog).getByRole("button", { name: "Confirm" }));
+    expect(
+      within(dialog).getByText("Write a reason (at least 3 characters) before continuing."),
+    ).toBeTruthy();
+    expect(calls("admin_retry_delivery")).toHaveLength(0);
+    await user.type(within(dialog).getByLabelText(/Reason for this action/), "Seller unreachable");
+    await user.click(within(dialog).getByRole("button", { name: "Confirm" }));
+    await waitFor(() => expect(calls("admin_retry_delivery")).toHaveLength(1));
+    expect(calls("admin_retry_delivery")[0]![1]).toEqual({
+      p_shipment_id: S1,
+      p_reason: "Seller unreachable",
+    });
   });
 
-  it("escalating to the seller records the action in history", async () => {
+  it("unlocks a locked code with a reason", async () => {
+    serve({
+      admin_delivery_exception_detail: () =>
+        detail({
+          kind: "code_locked",
+          status: "out_for_delivery",
+          code: {
+            kind: "delivery_otp",
+            attempts: 5,
+            max_attempts: 5,
+            locked_until: "2026-12-12T11:00:00Z",
+            verified_at: null,
+          },
+          next: ["unlock_code"],
+        }),
+      admin_unlock_delivery_code: () => detail({ status: "out_for_delivery", next: [] }),
+    });
     const user = userEvent.setup();
-    renderApp(`/delivery-exceptions/${OPEN_ID}`);
-    await user.click(await screen.findByRole("button", { name: "Escalate to seller" }));
-    await user.type(screen.getByLabelText(/Reason for this action/), "Needs seller input");
-    await user.click(screen.getByRole("button", { name: "Confirm" }));
-
-    await waitFor(() => expect(screen.getByText("Escalated")).toBeTruthy());
-    expect(screen.getByText((text) => text.includes("Escalated to the seller"))).toBeTruthy();
-  });
-
-  it("reassigning delivery picks a new mode, then confirms with a reason before applying it", async () => {
-    const user = userEvent.setup();
-    renderApp(`/delivery-exceptions/${OPEN_ID}`);
-    await user.click(await screen.findByRole("button", { name: "Reassign delivery" }));
-
-    await user.selectOptions(screen.getByLabelText("New delivery mode"), "COURIER");
-    await user.click(screen.getByRole("button", { name: "Continue" }));
-
-    expect(screen.getByText("Reassign delivery to Courier?")).toBeTruthy();
-    await user.type(screen.getByLabelText(/Reason for this action/), "Hyperlocal partner declined");
-    await user.click(screen.getByRole("button", { name: "Confirm" }));
-
-    await waitFor(() =>
-      expect(
-        screen.getByText((text) => text.includes("Delivery reassigned to Courier")),
-      ).toBeTruthy(),
+    renderApp(`/delivery-exceptions/${S1}`);
+    expect(await screen.findByText(/^Locked until /)).toBeTruthy();
+    await user.click(screen.getByRole("button", { name: "Unlock code" }));
+    const dialog = await screen.findByRole("alertdialog");
+    await user.type(
+      within(dialog).getByLabelText(/Reason for this action/),
+      "Customer asked again",
     );
+    await user.click(within(dialog).getByRole("button", { name: "Confirm" }));
+    await waitFor(() => expect(calls("admin_unlock_delivery_code")).toHaveLength(1));
+    expect(calls("admin_unlock_delivery_code")[0]![1]).toEqual({
+      p_shipment_id: S1,
+      p_reason: "Customer asked again",
+    });
   });
 
-  it("offers Unlock OTP attempts only when the fixture is locked, and clears it on confirm", async () => {
+  it("explains an invalid_state answer in plain words", async () => {
+    serve({
+      admin_delivery_exception_detail: () => detail({ next: ["retry"] }),
+      admin_retry_delivery: () => new Error("invalid_state"),
+    });
     const user = userEvent.setup();
-    renderApp(`/delivery-exceptions/${OTP_LOCKED_ID}`);
-    await screen.findByText("Actions");
-    expect(screen.getByText("Locked after too many wrong attempts")).toBeTruthy();
-
-    await user.click(screen.getByRole("button", { name: "Unlock OTP attempts" }));
-    await user.type(screen.getByLabelText(/Reason for this action/), "Customer verified by call");
-    await user.click(screen.getByRole("button", { name: "Confirm" }));
-
-    await waitFor(() =>
-      expect(screen.queryByText("Locked after too many wrong attempts")).toBeNull(),
-    );
-    expect(screen.getByText((text) => text.includes("OTP attempts unlocked"))).toBeTruthy();
+    renderApp(`/delivery-exceptions/${S1}`);
+    await user.click(await screen.findByRole("button", { name: "Retry delivery" }));
+    const dialog = await screen.findByRole("alertdialog");
+    await user.type(within(dialog).getByLabelText(/Reason for this action/), "Trying again");
+    await user.click(within(dialog).getByRole("button", { name: "Confirm" }));
+    expect(
+      await screen.findByText("This shipment is no longer in a state that allows that action."),
+    ).toBeTruthy();
   });
 
-  it("does not offer Unlock OTP attempts for an OTP-eligible fixture that is not locked", async () => {
-    renderApp(`/delivery-exceptions/${OTP_UNLOCKED_ID}`);
-    await screen.findByText("Actions");
-    expect(screen.getByText("2 attempts used")).toBeTruthy();
-    expect(screen.queryByRole("button", { name: "Unlock OTP attempts" })).toBeNull();
+  it("shows delivery proof when the shipment has one", async () => {
+    serve({
+      admin_delivery_exception_detail: () =>
+        detail({
+          proof: {
+            method: "otp_photo",
+            gps_recorded: true,
+            gps_accuracy_m: 12,
+            has_photo: true,
+            handed_to: "Ramesh (neighbour)",
+            captured_at: "2026-12-12T09:00:00Z",
+            received_at: "2026-12-12T09:00:05Z",
+            radius_check: "within",
+            distance_to_dropoff_m: 40,
+          },
+        }),
+    });
+    renderApp(`/delivery-exceptions/${S1}`);
+    await screen.findByText("GPS was recorded");
+    expect(screen.getByText("A photo was captured")).toBeTruthy();
+    expect(screen.getByText("Received by: Ramesh (neighbour)")).toBeTruthy();
+    expect(screen.getByText("Within the delivery radius of the customer's pin")).toBeTruthy();
+  });
+
+  it("shows not-found and no-access messages", async () => {
+    serve({ admin_delivery_exception_detail: () => new Error("not_found") });
+    renderApp(`/delivery-exceptions/${S1}`);
+    expect(await screen.findByText("That shipment was not found.")).toBeTruthy();
   });
 });

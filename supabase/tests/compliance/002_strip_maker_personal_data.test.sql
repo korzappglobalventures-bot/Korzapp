@@ -1,4 +1,4 @@
--- pgTAP: compliance.strip_maker_personal_data (migration 0108, DBSCHEMA C-111), called directly, plus the erase_user wiring. All rolled back.
+-- pgTAP: compliance.strip_maker_personal_data (migration 0108, DBSCHEMA C-112), called directly, plus the erase_user wiring. All rolled back.
 -- Ids: b5400000-0000-7000-8000-0000000000XX. Owner O1 owns S1, owner O2 owns S2.
 begin;
 set local search_path to extensions, public;

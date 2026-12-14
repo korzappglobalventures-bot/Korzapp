@@ -1,27 +1,22 @@
 {
   "title": "Delivery exceptions",
-  "intro": "Delivery attempts that need a decision: locked OTPs, missed SLA windows, lost or disputed parcels, or a partner who could not take the job.",
-  "mockNote": "Preview data for this screen. Nothing here is saved yet.",
+  "intro": "SELF deliveries the seller reported failed, and SELF or pickup codes locked after too many wrong attempts.",
+  "scopeNote": "This desk only covers self-delivery and pickup today. Partner and courier delivery need those integrations first.",
   "retry": "Try again",
+  "loadMore": "Show more",
+  "working": "Saving…",
+  "forbidden": "You do not have access to delivery exceptions.",
+  "notFound": "That shipment was not found.",
+  "loadError": "We could not load this. Try again.",
   "filterAll": "All",
   "filterLabel": "Filter by exception",
   "kinds": {
     "delivery_failed": "Delivery failed",
-    "partner_unavailable": "Partner unavailable",
-    "lost_in_transit": "Lost in transit",
-    "damaged_in_transit": "Damaged in transit",
-    "delivered_disputed": "Delivery disputed"
-  },
-  "resolution": {
-    "open": "Open",
-    "resolved": "Resolved",
-    "escalated": "Escalated"
+    "code_locked": "Code locked"
   },
   "deliveryMode": {
     "SELF": "Self delivery",
-    "HYPERLOCAL": "Hyperlocal partner",
-    "PICKUP": "Customer pickup",
-    "COURIER": "Courier"
+    "PICKUP": "Customer pickup"
   },
   "tableLabel": "Delivery exceptions",
   "columns": {
@@ -29,67 +24,82 @@
     "seller": "Seller",
     "mode": "Delivery mode",
     "exception": "Exception",
-    "sla": "SLA",
-    "resolution": "Resolution"
+    "detail": "Detail",
+    "opened": "Opened"
   },
   "empty": "No delivery exceptions right now.",
   "emptyFiltered": "No exceptions of this kind right now.",
-  "emptyHint": "New exceptions appear here as delivery attempts fail or breach SLA.",
-  "errorTitle": "We could not load this. Try again.",
+  "emptyHint": "New exceptions appear here when a seller reports a failed self-delivery, or a code gets locked.",
   "openLabel": "Open exception for order {orderNo}",
-  "slaBreached": "SLA breached {hours}h ago",
-  "slaDue": "SLA due in {hours}h",
-  "openedAgo": "Opened {hours}h ago",
-  "pager": {
-    "label": "Pagination",
-    "previous": "Previous",
-    "next": "Next"
+  "codeLockedAttempts": "{count}/{max} wrong attempts",
+  "shipmentStatus": {
+    "confirmed": "Confirmed",
+    "seller_accepted": "Accepted by seller",
+    "in_production": "In production",
+    "ready": "Ready",
+    "packed": "Packed",
+    "out_for_delivery": "Out for delivery",
+    "delivery_failed": "Delivery failed",
+    "delivered": "Delivered",
+    "ready_for_pickup": "Ready for pickup",
+    "picked_up_by_customer": "Picked up by customer"
   },
-  "showing": "Showing {shown} of {total}",
   "detail": {
-    "backToList": "Back to delivery exceptions",
+    "description": "Full detail, with the shipment's code state, delivery proof and status history.",
+    "none": "None",
+    "noReason": "No reason given",
     "headingSummary": "Exception",
-    "headingOtp": "Delivery OTP",
-    "headingGps": "GPS evidence",
-    "headingPhoto": "Photo proof",
-    "headingAttempts": "Delivery attempts",
+    "headingCode": "Delivery code",
+    "headingProof": "Delivery proof",
     "headingActions": "Actions",
-    "headingHistory": "History",
-    "historyEmpty": "No actions taken yet.",
-    "otpAttempts": "{count} attempts used",
-    "otpLocked": "Locked after too many wrong attempts",
-    "otpNotApplicable": "No OTP is required for this delivery mode.",
-    "gpsCaptured": "Captured {when}",
+    "headingHistory": "Status history",
+    "historyEmpty": "No status changes recorded.",
+    "moved": "{from} → {to}",
+    "codeNone": "No code on this shipment.",
+    "codeAttempts": "{count}/{max} wrong attempts",
+    "codeLockedUntil": "Locked until {when}",
+    "codeVerifiedAt": "Verified at {when}",
+    "proofNone": "No delivery proof recorded yet.",
+    "gpsCaptured": "GPS was recorded",
     "gpsMissing": "No GPS recorded",
-    "photoAttached": "A photo was captured at this attempt",
+    "photoAttached": "A photo was captured",
     "photoMissing": "No photo was captured",
-    "markResolved": "Mark resolved",
-    "markResolvedTitle": "Mark this exception resolved?",
-    "markResolvedBody": "The shipment keeps its current status; this only closes the exception on this desk.",
-    "escalate": "Escalate to seller",
-    "escalateTitle": "Escalate this exception to the seller?",
-    "escalateBody": "The seller will see this as a flagged shipment needing their input.",
-    "unlockOtp": "Unlock OTP attempts",
-    "unlockOtpTitle": "Unlock delivery OTP attempts?",
-    "unlockOtpBody": "The seller can ask the customer for a fresh code at the next attempt.",
-    "initiateRto": "Initiate RTO",
-    "initiateRtoTitle": "Initiate return-to-origin for this shipment?",
-    "reassignPartner": "Reassign delivery",
-    "reassignPartnerTitle": "Reassign to a different delivery mode",
-    "reassignPartnerContinue": "Continue",
-    "reassignPartnerConfirmTitle": "Reassign delivery to {mode}?",
-    "newModeLabel": "New delivery mode",
+    "handedTo": "Received by: {who}",
+    "radiusCheck": {
+      "within": "Within the delivery radius of the customer's pin",
+      "outside": "Outside the delivery radius of the customer's pin",
+      "no_dropoff": "No customer pin to compare against",
+      "no_gps": "No GPS was recorded at confirmation",
+      "not_configured": "No radius is configured"
+    },
+    "noActions": "No action is available on this shipment right now.",
+    "action": {
+      "retry": "Retry delivery",
+      "unlock_code": "Unlock code"
+    },
+    "confirmTitle": {
+      "retry": "Send this shipment back out for delivery?",
+      "unlock_code": "Unlock this delivery code?"
+    },
+    "confirmBody": {
+      "retry": "A fresh code is issued and the shipment moves back to out for delivery.",
+      "unlock_code": "The seller can ask for a fresh attempt right away instead of waiting out the lock."
+    },
     "reasonLabel": "Reason for this action",
-    "reasonHint": "Kept with the order's audit trail.",
-    "reasonRequired": "Write a reason before continuing.",
+    "reasonHint": "Kept with the shipment's audit trail.",
+    "reasonRequired": "Write a reason (at least 3 characters) before continuing.",
     "makerCheckerNote": "This action is logged against your admin account for a second reviewer.",
     "cancel": "Cancel",
     "confirm": "Confirm",
-    "appliedMarkResolved": "Exception marked resolved",
-    "appliedEscalate": "Escalated to the seller",
-    "appliedUnlockOtp": "OTP attempts unlocked",
-    "appliedInitiateRto": "RTO initiated",
-    "appliedReassignPartner": "Delivery reassigned to {mode}",
-    "historyEntry": "{summary} — {reason}"
+    "backToList": "Back to delivery exceptions"
+  },
+  "errors": {
+    "network": "We could not reach the server. Check the connection and try again.",
+    "forbidden": "You do not have permission to do this.",
+    "invalid": "Check the details and try again.",
+    "notFound": "That shipment was not found.",
+    "invalidState": "This shipment is no longer in a state that allows that action.",
+    "modeNotSupported": "That action does not apply to this delivery mode.",
+    "unknown": "Something went wrong. Please try again."
   }
 }
