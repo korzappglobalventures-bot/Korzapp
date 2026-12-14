@@ -9,6 +9,7 @@ import { localePath } from "../../../features/catalog/paths";
 import { legalT } from "../../../features/legal/legal-t";
 import { SearchBox, SearchBoxPlain } from "../../../features/search/search-box";
 import { WishlistProvider } from "../../../features/wishlist/provider";
+import { sellerOnboardingUrl } from "../../../lib/env";
 
 // Chrome for the public shop pages (home, category, product). Login and account keep their own
 // AuthShell and sit outside this route group. Static: it reads nothing per request.
@@ -88,6 +89,13 @@ export default async function ShopLayout({
             >
               {t("nav.account")}
             </Link>
+            {/* apps/seller is a separate app (SELLER_APP_URL, apps/storefront/.env.example): a plain cross-origin link, not next/link. */}
+            <a
+              href={sellerOnboardingUrl()}
+              className="inline-flex min-h-11 items-center px-2 underline underline-offset-4"
+            >
+              {t("nav.sell")}
+            </a>
           </div>
         </nav>
       </header>
@@ -109,6 +117,15 @@ export default async function ShopLayout({
                   </Link>
                 </li>
               ))}
+              <li>
+                {/* apps/seller is a separate app (SELLER_APP_URL, apps/storefront/.env.example): a plain cross-origin link. */}
+                <a
+                  href={sellerOnboardingUrl()}
+                  className="inline-flex min-h-11 items-center underline underline-offset-4"
+                >
+                  {tLegal("footer.sell")}
+                </a>
+              </li>
             </ul>
           </nav>
           <p>{t("footer.tagline")}</p>
