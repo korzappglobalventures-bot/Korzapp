@@ -1,4 +1,4 @@
--- pgTAP: the delivery radius guard (migration 0091, DBSCHEMA C-92): the optional drop-off pin on a saved address (api.save_address / list_my_addresses),
+-- pgTAP: the delivery radius guard (migration 0091, DBSCHEMA C-93): the optional drop-off pin on a saved address (api.save_address / list_my_addresses),
 -- the order's own copy (oms.order_dropoff_point, kept by a trigger on oms."order"), the verdict recorded by api.seller_confirm_delivery, and the privacy hooks.
 -- The check is evidence only: every confirmation below succeeds. Orders are placed with the real api.place_order; fixtures are rolled back.
 -- Ids are hex uuids prefixed 91. Seller 1 is SELF (staff e1), seller 2 PICKUP (staff e2). Customers c1..c7 placed orders 1..7. Fake low-entropy values.

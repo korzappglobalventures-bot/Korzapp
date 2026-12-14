@@ -1,6 +1,6 @@
 -- 0091_delivery_radius_guard
 -- Source: docs/03-PRD.md 5.1 (SELF proof = customer OTP + GPS and time stamp; the GPS is evidence, not a gate), docs/04 6.5 (OTP + GPS within ~200 m favours
--- the seller in a "not received" dispute), docs/DBSCHEMA.md 6 (parties.customer_address.geo), 11.4, 15, 29.1 (C-92, which corrects C-72 and C-86).
+-- the seller in a "not received" dispute), docs/DBSCHEMA.md 6 (parties.customer_address.geo), 11.4, 15, 29.1 (C-93, which corrects C-72 and C-86).
 -- Depends on 0006 (customer_address), 0011 (oms.order), 0037 (address RPCs), 0064/0068/0077/0078 (privacy hooks), 0071 (delivery_proof), 0088 (confirm).
 --
 -- The radius check is a FLAG, never a gate: api.seller_confirm_delivery still succeeds in every case. It records how far the seller's GPS fix was from the

@@ -145,7 +145,7 @@ Remove or review these before the first production deploy. None of them belongs 
   of the schema already stores phone/email at the same sensitivity in plain text. Revisit when a generic
   PII-KEK exists.
 
-## 11. Delivery pin on addresses (0091, C-92)
+## 11. Delivery pin on addresses (0091, C-93)
 
 Built: an optional "Pin my delivery spot" button on the address form (checkout and `/account/addresses`, en and hi). It uses the
 browser's location, says it is only valid if the customer is at the address now, can be skipped, can be removed, and checkout never
