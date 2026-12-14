@@ -1,0 +1,121 @@
+{
+  "title": "शुल्क और कमीशन",
+  "intro": "दायरे के अनुसार कमीशन दरें, विक्रेताओं के दर-बदलाव अनुरोध, और एक लाइव शुल्क पूर्वावलोकन कैलकुलेटर।",
+  "mockNote": "इस स्क्रीन का नमूना डेटा है। यहाँ कुछ भी सेव नहीं हुआ है।",
+  "tabs": {
+    "rates": "कमीशन दरें",
+    "requests": "विक्रेता दर अनुरोध",
+    "calculator": "शुल्क कैलकुलेटर"
+  },
+  "pager": {
+    "label": "पेजिनेशन",
+    "previous": "पिछला",
+    "next": "आगे"
+  },
+  "showing": "{total} में से {shown} दिखाए गए",
+  "reasonLabel": "इस कार्रवाई का कारण",
+  "reasonHint": "ऑडिट ट्रेल के साथ रखा जाता है।",
+  "reasonRequired": "आगे बढ़ने से पहले एक कारण लिखें।",
+  "makerCheckerNote": "यह कार्रवाई दूसरे समीक्षक के लिए आपके एडमिन खाते के विरुद्ध दर्ज की जाती है।",
+  "cancel": "रद्द करें",
+  "confirm": "पुष्टि करें",
+  "rates": {
+    "tableLabel": "कमीशन दरें",
+    "columns": {
+      "scope": "दायरा",
+      "rate": "दर",
+      "effective": "प्रभावी अवधि",
+      "noticeDays": "सूचना अवधि",
+      "status": "स्थिति"
+    },
+    "openEnded": "जारी",
+    "noNotice": "कोई सूचना अवधि तय नहीं",
+    "days": "{count} दिन",
+    "status": {
+      "scheduled": "निर्धारित",
+      "active": "सक्रिय",
+      "expired": "समाप्त"
+    },
+    "scopeKind": {
+      "platform": "प्लेटफ़ॉर्म डिफ़ॉल्ट",
+      "category": "श्रेणी",
+      "category_band": "श्रेणी मूल्य बैंड",
+      "product": "प्रोडक्ट ओवरराइड"
+    },
+    "empty": "अभी कोई कमीशन दर नहीं है।",
+    "emptyHint": "शुरू करने के लिए प्लेटफ़ॉर्म डिफ़ॉल्ट और श्रेणी दरें बनाएँ।",
+    "newButton": "नई / बल्क दर",
+    "newDialogTitle": "नई या बल्क कमीशन दर",
+    "scopeLabel": "दायरा",
+    "categoriesLabel": "श्रेणियाँ",
+    "bulkHint": "एक साथ दर लागू करने के लिए एक से ज़्यादा चुनें।",
+    "productsLabel": "प्रोडक्ट",
+    "categoryLabel": "श्रेणी",
+    "bandLabel": "मूल्य बैंड",
+    "targetsRequired": "कम से कम एक लक्ष्य चुनें।",
+    "bpsLabel": "दर (बीपीएस)",
+    "bpsHint": "100 बीपीएस = 1%। 0 से 5000 तक की पूर्ण संख्या।",
+    "bpsInvalid": "0 से 5000 तक की एक पूर्ण संख्या डालें।",
+    "validFromLabel": "इस तारीख़ से प्रभावी",
+    "validFromHint": "फ़ॉर्मेट YYYY-MM-DD।",
+    "validFromInvalid": "YYYY-MM-DD के रूप में एक तारीख़ डालें।",
+    "noticeDaysLabel": "सूचना अवधि के दिन (वैकल्पिक)",
+    "noticeDaysHint": "यह दर लागू होने से पहले विक्रेताओं को कितनी सूचना अवधि मिलती है।",
+    "noticeDaysInvalid": "0 से 365 तक की एक पूर्ण संख्या डालें।",
+    "promoLabel": "प्रचार लेबल (वैकल्पिक)",
+    "promoHint": "एक चिप के रूप में दिखता है, जैसे \"दिवाली सेल\"।",
+    "newContinue": "आगे बढ़ें",
+    "confirmBulkTitle": "यह दर {count} लक्ष्यों पर लागू करें?",
+    "confirmTitle": "यह दर {scope} पर लागू करें?",
+    "confirmBody": "नई दर बिक्री मूल्य का {percent} है।"
+  },
+  "requests": {
+    "tableLabel": "विक्रेता दर अनुरोध",
+    "columns": {
+      "scope": "दायरा",
+      "seller": "विक्रेता",
+      "rate": "मौजूदा → प्रस्तावित",
+      "status": "स्थिति",
+      "actions": "कार्रवाई"
+    },
+    "approve": "मंज़ूर करें",
+    "decline": "अस्वीकार करें",
+    "impact": "₹1,000 के ऑर्डर पर: कमीशन {before} → {after}",
+    "status": {
+      "pending": "लंबित",
+      "approved": "मंज़ूर",
+      "rejected": "अस्वीकृत",
+      "withdrawn": "वापस लिया गया"
+    },
+    "empty": "अभी कोई विक्रेता दर अनुरोध नहीं है।",
+    "emptyHint": "किसी विक्रेता का दर-बदलाव अनुरोध मंज़ूरी के लिए यहाँ दिखेगा।",
+    "approveTitle": "{scope} के लिए दर बदलाव मंज़ूर करें?",
+    "declineTitle": "{scope} के लिए दर बदलाव अस्वीकार करें?"
+  },
+  "calculator": {
+    "priceLabel": "बिक्री मूल्य (₹)",
+    "rateSourceLabel": "यहाँ से दर लागू करें",
+    "customRate": "कस्टम दर",
+    "bpsLabel": "दर (बीपीएस)",
+    "bpsHint": "100 बीपीएस = 1%। ऊपर दर चुनने के बाद भी बदला जा सकता है।",
+    "modeLabel": "डिलीवरी तरीका",
+    "mode": {
+      "SELF": "स्वयं डिलीवरी",
+      "HYPERLOCAL": "हाइपरलोकल पार्टनर",
+      "PICKUP": "ग्राहक पिकअप",
+      "COURIER": "कूरियर"
+    },
+    "deliveryFeeLabel": "डिलीवरी शुल्क (₹)",
+    "deliveryFeeHint": "शुल्क इंजन अभी नहीं बना है; एक अनुमानित राशि डालें।",
+    "codLabel": "कैश ऑन डिलीवरी",
+    "codFeeLabel": "COD शुल्क (₹)",
+    "breakdownTitle": "अनुमानित विवरण",
+    "sellingPrice": "बिक्री मूल्य",
+    "commission": "कमीशन ({percent})",
+    "gstOnCommission": "कमीशन पर GST (18%)",
+    "deliveryFee": "डिलीवरी शुल्क",
+    "codFee": "COD शुल्क",
+    "netPayout": "अनुमानित शुद्ध विक्रेता भुगतान",
+    "verifyCaNote": "केवल उदाहरण के लिए। अंतिम टैक्स और राउंडिंग नियम [VERIFY — CA] हैं।"
+  }
+}

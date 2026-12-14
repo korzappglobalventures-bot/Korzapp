@@ -36,6 +36,8 @@ export type Machine =
   | "return"
   | "qc_result"
   | "claim"
+  | "commission_rate"
+  | "commission_rate_request"
   | "payout"
   | "settlement_run"
   | "seller"
@@ -201,6 +203,32 @@ export const statusMap: Record<Machine, Record<string, StatusEntry>> = {
     rejected: { token: "destructive", icon: XCircle, labelKey: "status.claim.rejected" },
     recovered: { token: "success", icon: RotateCcw, labelKey: "status.claim.recovered" },
     written_off: { token: "muted", icon: MinusCircle, labelKey: "status.claim.written_off" },
+  },
+  // Derived from pricing.commission_rate's `valid` tstzrange (docs/DBSCHEMA.md section 8); there is
+  // no status column to read, so this machine's keys are display states, not a CHECK constraint.
+  commission_rate: {
+    scheduled: { token: "info", icon: Clock, labelKey: "status.commission_rate.scheduled" },
+    active: { token: "success", icon: CheckCircle2, labelKey: "status.commission_rate.active" },
+    expired: { token: "muted", icon: MinusCircle, labelKey: "status.commission_rate.expired" },
+  },
+  // pricing.commission_rate_request.status CHECK values.
+  commission_rate_request: {
+    pending: { token: "warning", icon: Clock, labelKey: "status.commission_rate_request.pending" },
+    approved: {
+      token: "success",
+      icon: CheckCircle2,
+      labelKey: "status.commission_rate_request.approved",
+    },
+    rejected: {
+      token: "destructive",
+      icon: XCircle,
+      labelKey: "status.commission_rate_request.rejected",
+    },
+    withdrawn: {
+      token: "muted",
+      icon: MinusCircle,
+      labelKey: "status.commission_rate_request.withdrawn",
+    },
   },
   payment: {
     created: { token: "info", icon: Loader2, labelKey: "status.payment.created" },

@@ -32,7 +32,8 @@
   "operations": {
     "title": "Operations",
     "deliveryExceptions": "Delivery exceptions",
-    "returns": "Returns, disputes and claims"
+    "returns": "Returns, disputes and claims",
+    "fees": "Fees and commission"
   },
   "queue": {
     "title": "Oldest waiting",

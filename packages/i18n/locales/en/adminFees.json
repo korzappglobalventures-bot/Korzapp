@@ -1,0 +1,121 @@
+{
+  "title": "Fees and commission",
+  "intro": "Commission rates by scope, seller rate-change requests, and a live fee preview calculator.",
+  "mockNote": "Preview data for this screen. Nothing here is saved yet.",
+  "tabs": {
+    "rates": "Commission rates",
+    "requests": "Seller rate requests",
+    "calculator": "Fee calculator"
+  },
+  "pager": {
+    "label": "Pagination",
+    "previous": "Previous",
+    "next": "Next"
+  },
+  "showing": "Showing {shown} of {total}",
+  "reasonLabel": "Reason for this action",
+  "reasonHint": "Kept with the audit trail.",
+  "reasonRequired": "Write a reason before continuing.",
+  "makerCheckerNote": "This action is logged against your admin account for a second reviewer.",
+  "cancel": "Cancel",
+  "confirm": "Confirm",
+  "rates": {
+    "tableLabel": "Commission rates",
+    "columns": {
+      "scope": "Scope",
+      "rate": "Rate",
+      "effective": "Effective",
+      "noticeDays": "Notice",
+      "status": "Status"
+    },
+    "openEnded": "ongoing",
+    "noNotice": "no notice set",
+    "days": "{count} days",
+    "status": {
+      "scheduled": "Scheduled",
+      "active": "Active",
+      "expired": "Expired"
+    },
+    "scopeKind": {
+      "platform": "Platform default",
+      "category": "Category",
+      "category_band": "Category band",
+      "product": "Product override"
+    },
+    "empty": "No commission rates yet.",
+    "emptyHint": "Create the platform default and category rates to get started.",
+    "newButton": "New / bulk rate",
+    "newDialogTitle": "New or bulk commission rate",
+    "scopeLabel": "Scope",
+    "categoriesLabel": "Categories",
+    "bulkHint": "Pick more than one to apply the same rate in bulk.",
+    "productsLabel": "Products",
+    "categoryLabel": "Category",
+    "bandLabel": "Price band",
+    "targetsRequired": "Pick at least one target.",
+    "bpsLabel": "Rate (basis points)",
+    "bpsHint": "100 bps = 1%. Whole number from 0 to 5000.",
+    "bpsInvalid": "Enter a whole number from 0 to 5000.",
+    "validFromLabel": "Effective from",
+    "validFromHint": "Format YYYY-MM-DD.",
+    "validFromInvalid": "Enter a date as YYYY-MM-DD.",
+    "noticeDaysLabel": "Notice days (optional)",
+    "noticeDaysHint": "How much notice sellers get before this rate applies.",
+    "noticeDaysInvalid": "Enter a whole number from 0 to 365.",
+    "promoLabel": "Promotional label (optional)",
+    "promoHint": "Shown as a chip, for example \"Diwali sale\".",
+    "newContinue": "Continue",
+    "confirmBulkTitle": "Apply this rate to {count} targets?",
+    "confirmTitle": "Apply this rate to {scope}?",
+    "confirmBody": "The new rate is {percent} of the selling price."
+  },
+  "requests": {
+    "tableLabel": "Seller rate requests",
+    "columns": {
+      "scope": "Scope",
+      "seller": "Seller",
+      "rate": "Current → proposed",
+      "status": "Status",
+      "actions": "Actions"
+    },
+    "approve": "Approve",
+    "decline": "Decline",
+    "impact": "On a ₹1,000 order: commission {before} → {after}",
+    "status": {
+      "pending": "Pending",
+      "approved": "Approved",
+      "rejected": "Rejected",
+      "withdrawn": "Withdrawn"
+    },
+    "empty": "No seller rate requests right now.",
+    "emptyHint": "A seller's requested rate change appears here for approval.",
+    "approveTitle": "Approve the rate change for {scope}?",
+    "declineTitle": "Decline the rate change for {scope}?"
+  },
+  "calculator": {
+    "priceLabel": "Selling price (₹)",
+    "rateSourceLabel": "Apply rate from",
+    "customRate": "Custom rate",
+    "bpsLabel": "Rate (basis points)",
+    "bpsHint": "100 bps = 1%. Editable after picking a rate above.",
+    "modeLabel": "Delivery mode",
+    "mode": {
+      "SELF": "Self delivery",
+      "HYPERLOCAL": "Hyperlocal partner",
+      "PICKUP": "Customer pickup",
+      "COURIER": "Courier"
+    },
+    "deliveryFeeLabel": "Delivery fee (₹)",
+    "deliveryFeeHint": "The fee engine is not built yet; enter an illustrative amount.",
+    "codLabel": "Cash on delivery",
+    "codFeeLabel": "COD fee (₹)",
+    "breakdownTitle": "Estimated breakdown",
+    "sellingPrice": "Selling price",
+    "commission": "Commission ({percent})",
+    "gstOnCommission": "GST on commission (18%)",
+    "deliveryFee": "Delivery fee",
+    "codFee": "COD fee",
+    "netPayout": "Estimated net seller payout",
+    "verifyCaNote": "Illustrative only. Final tax treatment and rounding rules are [VERIFY — CA]."
+  }
+}
