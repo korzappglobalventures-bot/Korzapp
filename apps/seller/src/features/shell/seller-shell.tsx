@@ -2,6 +2,7 @@ import { AppHeader, AppShell, navIcons, type BottomNavItem } from "@korza/ui";
 import { Link, useRouterState } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import { useTranslations } from "use-intl";
+import { useAgentOnly } from "../auth/seller-role";
 import { NotificationBell } from "../notifications/notification-bell";
 import { SignOutButton } from "../auth/sign-out-button";
 import { LanguageToggle } from "./language-toggle";
@@ -14,7 +15,9 @@ import { LanguageToggle } from "./language-toggle";
 export function SellerShell({ children }: { children: ReactNode }) {
   const t = useTranslations("common");
   const pathname = useRouterState({ select: (state) => state.location.pathname });
-  const navItems: BottomNavItem[] = [
+  // A delivery-agent-only user has no products, payments or earnings to open (the server refuses them): the tabs are not shown at all.
+  const { agentOnly } = useAgentOnly();
+  const allItems: BottomNavItem[] = [
     { key: "home", label: t("navHome"), icon: navIcons.home, href: "/", active: pathname === "/" },
     {
       key: "orders",
@@ -54,6 +57,9 @@ export function SellerShell({ children }: { children: ReactNode }) {
         pathname.startsWith("/onboarding"),
     },
   ];
+  const navItems = agentOnly
+    ? allItems.filter((item) => item.key !== "products" && item.key !== "payments")
+    : allItems;
 
   return (
     <AppShell

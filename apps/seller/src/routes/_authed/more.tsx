@@ -1,6 +1,7 @@
 import { Card } from "@korza/ui";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useTranslations } from "use-intl";
+import { useAgentOnly } from "../../features/auth/seller-role";
 
 export const Route = createFileRoute("/_authed/more")({ component: MorePage });
 
@@ -14,6 +15,21 @@ function MorePage() {
   const f = useTranslations("finance");
   const r = useTranslations("sellerReviews");
   const h = useTranslations("sellerSupport");
+  const { agentOnly } = useAgentOnly();
+  if (agentOnly) {
+    return (
+      <main
+        id="main-content"
+        tabIndex={-1}
+        className="mx-auto w-full max-w-2xl space-y-4 p-4 outline-none"
+      >
+        <h1 className="text-xl font-semibold">{t("more.title")}</h1>
+        <Card className="p-4">
+          <p className="text-base">{t("more.agentNote")}</p>
+        </Card>
+      </main>
+    );
+  }
   return (
     <main
       id="main-content"

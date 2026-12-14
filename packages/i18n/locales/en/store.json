@@ -17,7 +17,8 @@
   "more": {
     "title": "More",
     "storeProfile": "Store profile",
-    "storeProfileHint": "Name, logo, story and contact shown to customers"
+    "storeProfileHint": "Name, logo, story and contact shown to customers",
+    "agentNote": "Your account is for deliveries. Orders to deliver are under Orders."
   },
   "fields": {
     "name": "Store name",

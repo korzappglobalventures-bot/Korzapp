@@ -1,4 +1,4 @@
-import { screen, within } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { clearAccessCache } from "../auth/access";
 import { renderApp } from "../../test/render-app";
@@ -52,5 +52,36 @@ describe("seller navigation", () => {
     renderApp(path);
     await screen.findAllByRole("navigation");
     for (const nav of navs()) expect(current(nav)).toEqual([label]);
+  });
+});
+
+describe("seller navigation for a delivery agent", () => {
+  beforeEach(() => {
+    supabaseMock.rpc.mockImplementation(async (name) =>
+      name === "current_seller_ids"
+        ? { data: [SELLER], error: null }
+        : name === "my_seller_access"
+          ? { data: { seller_count: 1, agent_only: true }, error: null }
+          : { data: null, error: { message: "unexpected rpc " + name } },
+    );
+  });
+
+  it("shows no Products or Payments tab in either bar", async () => {
+    renderApp("/more");
+    await screen.findByRole("heading", { name: /More|और/i });
+    await waitFor(() => {
+      for (const nav of navs()) {
+        const labels = within(nav)
+          .getAllByRole("link")
+          .map((a) => a.textContent?.trim());
+        expect(labels).toEqual(["Home", "Orders", "More"]);
+      }
+    });
+  });
+
+  it("replaces the More list with a short note", async () => {
+    renderApp("/more");
+    expect(await screen.findByText(/Your account is for deliveries/)).toBeTruthy();
+    expect(screen.queryByText("Store profile")).toBeNull();
   });
 });
