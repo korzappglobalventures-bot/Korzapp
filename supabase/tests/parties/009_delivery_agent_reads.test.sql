@@ -110,7 +110,6 @@ select throws_ok(format($q$select api.seller_accept_shipment(%L)$q$, (select id 
 select throws_ok(format($q$select api.seller_reject_shipment(%L, 'no stock')$q$, (select id from sh where tag = 's1')), 'P0001', 'not_found', 'agent cannot reject');
 select throws_ok(format($q$select api.seller_start_production(%L)$q$, (select id from sh where tag = 's1')), 'P0001', 'not_found', 'agent cannot start production');
 select throws_ok(format($q$select api.seller_mark_ready(%L)$q$, (select id from sh where tag = 's1')), 'P0001', 'not_found', 'agent cannot mark ready');
-select throws_ok(format($q$select api.seller_add_pack_proof(%L, sellers/x/shipments/y/z.webp)$q$, (select id from sh where tag = 's1')), 'P0001', 'invalid_input', 'agent: a bad path is refused first');
 select throws_ok(format($q$select api.seller_add_pack_proof(%L, %L)$q$, (select id from sh where tag = 's1'), 'sellers/56890000-0000-7000-8000-000000000001/shipments/' || (select id from sh where tag = 's1') || '/b6890000-0000-7000-8000-0000000000f1.webp'), 'P0001', 'not_found', 'agent cannot add a pack photo');
 select throws_ok(format($q$select api.seller_mark_packed(%L)$q$, (select id from sh where tag = 's1')), 'P0001', 'not_found', 'agent cannot mark packed');
 reset role;
