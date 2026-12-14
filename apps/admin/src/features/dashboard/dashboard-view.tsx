@@ -509,6 +509,30 @@ function OperationsLinks() {
             {t("operations.flags")}
           </Link>
         </li>
+        <li>
+          <Link
+            to="/admin-users"
+            className="flex min-h-11 items-center justify-between rounded-md border border-border px-3 text-sm font-medium hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+          >
+            {t("operations.adminUsers")}
+          </Link>
+        </li>
+        <li>
+          <Link
+            to="/customers"
+            className="flex min-h-11 items-center justify-between rounded-md border border-border px-3 text-sm font-medium hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+          >
+            {t("operations.customers")}
+          </Link>
+        </li>
+        <li>
+          <Link
+            to="/audit"
+            className="flex min-h-11 items-center justify-between rounded-md border border-border px-3 text-sm font-medium hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+          >
+            {t("operations.audit")}
+          </Link>
+        </li>
       </ul>
     </Card>
   );

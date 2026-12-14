@@ -1,0 +1,55 @@
+{
+  "title": "ऑडिट लॉग",
+  "intro": "समीक्षा के लिए दर्ज हर स्टाफ़ और सिस्टम कार्रवाई, जहाँ हर पहले/बाद के अंतर में निजी डेटा छुपाया गया है।",
+  "mockNote": "इस स्क्रीन का नमूना डेटा है। यहाँ कुछ भी सेव नहीं हुआ है।",
+  "tableLabel": "ऑडिट लॉग",
+  "empty": "इन फ़िल्टर से कोई ऑडिट प्रविष्टि नहीं मिली",
+  "emptyHint": "कोई अलग भूमिका, कार्रवाई या लक्ष्य प्रकार आज़माएँ।",
+  "viewDetail": "विवरण देखें",
+  "pager": {
+    "label": "पृष्ठांकन",
+    "previous": "पिछला",
+    "next": "अगला"
+  },
+  "showing": "{total} में से {shown} दिखाए गए",
+  "columns": {
+    "at": "कब",
+    "actorRole": "कर्ता की भूमिका",
+    "action": "कार्रवाई",
+    "target": "लक्ष्य",
+    "detail": "विवरण"
+  },
+  "actorRole": {
+    "super_admin": "सुपर एडमिन",
+    "ops_admin": "ऑप्स एडमिन",
+    "catalog_moderator": "कैटलॉग मॉडरेटर",
+    "finance_maker": "फ़ाइनेंस मेकर",
+    "finance_checker": "फ़ाइनेंस चेकर",
+    "support_agent": "सहायता एजेंट",
+    "grievance_officer": "शिकायत अधिकारी",
+    "compliance_officer": "अनुपालन अधिकारी",
+    "field_agent": "फ़ील्ड एजेंट",
+    "system": "सिस्टम",
+    "worker": "वर्कर जॉब",
+    "cron": "निर्धारित जॉब"
+  },
+  "filters": {
+    "actorRole": "कर्ता की भूमिका",
+    "action": "कार्रवाई",
+    "targetType": "लक्ष्य प्रकार",
+    "all": "सभी",
+    "apply": "फ़िल्टर लागू करें"
+  },
+  "detail": {
+    "heading": "ऑडिट प्रविष्टि",
+    "close": "बंद करें",
+    "atLabel": "कब",
+    "actorLabel": "कर्ता",
+    "targetLabel": "लक्ष्य",
+    "requestIdLabel": "रिक्वेस्ट आईडी",
+    "rowHashLabel": "रो हैश",
+    "before": "पहले",
+    "after": "बाद में",
+    "none": "— कुछ नहीं —"
+  }
+}
