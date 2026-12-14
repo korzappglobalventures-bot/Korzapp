@@ -10,7 +10,9 @@ insert into parties.seller (id, owner_user_id, display_name, legal_name, slug, t
 select ('56990000-0000-7000-8000-00000000000' || n)::uuid, '0a990000-0000-7000-8000-0000000000a1', 'Acc ' || n, 'Acc ' || n || ' Pvt Ltd', 'acc-s' || n, 'A', '08AAAAA990' || n || 'A1Z5', '08', 'approved', 'enabled', now(), '0a990000-0000-7000-8000-0000000000a2' from generate_series(1, 2) n;
 insert into identity.user_role (user_id, role_id, seller_id, granted_by)
 select u.uid::uuid, r.id, u.sid::uuid, '00000000-0000-7000-8000-000000000001'::uuid
-  from (values ('0a990000-0000-7000-8000-0000000000d1', 'seller_delivery_agent', '56990000-0000-7000-8000-000000000001'),
+  from (values ('0a990000-0000-7000-8000-0000000000a1', 'seller_owner', '56990000-0000-7000-8000-000000000001'),
+               ('0a990000-0000-7000-8000-0000000000a1', 'seller_owner', '56990000-0000-7000-8000-000000000002'),
+               ('0a990000-0000-7000-8000-0000000000d1', 'seller_delivery_agent', '56990000-0000-7000-8000-000000000001'),
                ('0a990000-0000-7000-8000-0000000000d2', 'seller_delivery_agent', '56990000-0000-7000-8000-000000000001'),
                ('0a990000-0000-7000-8000-0000000000d2', 'seller_staff', '56990000-0000-7000-8000-000000000002')) as u(uid, code, sid)
   join identity.role r on r.code = u.code;
