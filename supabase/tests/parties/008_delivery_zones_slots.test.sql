@@ -56,7 +56,7 @@ select set_config('request.jwt.claims', '{"sub":"0a820000-0000-7000-8000-0000000
 -- the Korza cap, once the client sets one, applies to a zone fee
 reset role;
 insert into platform.config_value (key, scope, value, value_type, valid, created_by, approved_by, reason)
-values ('delivery.self_fee_cap_paise', 'global', '5000'::jsonb, 'number', tstzrange(now() - interval '1 minute', null, '[)'), '0a820000-0000-7000-8000-0000000000fe', '0a820000-0000-7000-8000-0000000000ff', 'test cap');
+values ('delivery.self_fee_cap_paise', 'global', '5000'::jsonb, 'paise', tstzrange(now() - interval '1 minute', null, '[)'), '0a820000-0000-7000-8000-0000000000fe', '0a820000-0000-7000-8000-0000000000ff', 'test cap');
 set local role authenticated;
 select set_config('request.jwt.claims', '{"sub":"0a820000-0000-7000-8000-000000000001","role":"authenticated"}', true);
 select is(api.get_delivery_settings() -> 'fee_cap_is_tbd', 'false'::jsonb, 'the screen can see that a cap now exists');

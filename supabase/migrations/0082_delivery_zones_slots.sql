@@ -39,7 +39,7 @@ begin
     'cutoff_time', to_char(d.cutoff_time, 'HH24:MI'), 'slots', d.slots,
     'fee_cap_is_tbd', parties.self_fee_cap() is null,
     'zones', coalesce((select jsonb_agg(jsonb_build_object('id', z.id, 'name', z.name, 'pincodes', to_jsonb(z.pincodes), 'fee_paise', z.fee_paise, 'active', z.active)
-                                        order by z.created_at, z.id) from parties.self_delivery_zone z where z.seller_id = p_seller_id), '[]'::jsonb),
+                                        order by z.created_at, z.name, z.id) from parties.self_delivery_zone z where z.seller_id = p_seller_id), '[]'::jsonb),
     'self_fee_cap_paise', parties.self_fee_cap(),
     'zone_count', (select count(*) from parties.self_delivery_zone z where z.seller_id = p_seller_id and z.active),
     'has_pickup_address', exists (select 1 from parties.seller_warehouse w where w.seller_id = p_seller_id and w.active),
