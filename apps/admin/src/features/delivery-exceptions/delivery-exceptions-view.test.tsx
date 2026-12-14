@@ -1,4 +1,4 @@
-import { screen, within } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { clearAccessCache } from "../auth/access";
@@ -8,8 +8,9 @@ import {
   resetSupabaseMock,
   setPermissions,
   setSession,
-  supabaseMock,
 } from "../../test/supabase-mock";
+import { calls, S1, queueItem, serve } from "./fixtures.test-helper";
+import { mapExceptionError } from "./errors";
 
 vi.mock("../../lib/supabase", async () => ({
   supabase: (await import("../../test/supabase-mock")).supabaseMock,
@@ -20,49 +21,141 @@ beforeEach(() => {
   clearAccessCache();
   setSession(fakeSession());
   setPermissions(["orders.view"]);
-  supabaseMock.rpc.mockImplementation(async (name) =>
-    name === "holds_permission" ? { data: true, error: null } : { data: null, error: null },
-  );
+});
+
+function tableRowFor(text: string): HTMLElement {
+  const row = screen
+    .getAllByText(text)
+    .map((el) => el.closest("tr"))
+    .find((tr): tr is HTMLTableRowElement => tr !== null);
+  if (!row) throw new Error(`No table row found for text: ${text}`);
+  return row;
+}
+
+describe("delivery exception error mapping", () => {
+  it("maps server codes", () => {
+    expect(mapExceptionError(new Error("invalid_state"))).toBe("invalidState");
+    expect(mapExceptionError(new Error("mode_not_supported"))).toBe("modeNotSupported");
+    expect(mapExceptionError(new Error("forbidden"))).toBe("forbidden");
+    expect(mapExceptionError(new Error("not_found"))).toBe("notFound");
+    expect(mapExceptionError(new Error("Failed to fetch"))).toBe("network");
+  });
 });
 
 describe("DeliveryExceptionsView", () => {
-  it("lists the mock exceptions as a table with order, mode, exception and resolution", async () => {
+  it("asks the server for both kinds by default and lists what comes back", async () => {
+    serve({
+      admin_delivery_exceptions_queue: () => ({
+        items: [
+          queueItem(),
+          queueItem({
+            shipment_id: "73000000-0000-7000-8000-000000000002",
+            order_no: "KZ-100074",
+            kind: "code_locked",
+            reason: null,
+            otp_attempts: 5,
+            otp_max_attempts: 5,
+          }),
+        ],
+        next: null,
+      }),
+    });
     renderApp("/delivery-exceptions");
     await screen.findByRole("heading", { name: "Delivery exceptions" });
-    expect(screen.getAllByText(/KZ-/).length).toBeGreaterThan(0);
-    expect(screen.getAllByText("Open").length).toBeGreaterThan(0);
+    expect((await screen.findAllByText("KZ-100037")).length).toBeGreaterThan(0);
+    expect(screen.getAllByText("KZ-100074").length).toBeGreaterThan(0);
+    expect(
+      (calls("admin_delivery_exceptions_queue")[0]![1] as Record<string, unknown>).p_kind,
+    ).toBeNull();
   });
 
-  it("filters by exception kind via the filter links", async () => {
+  it("shows the seller's reason on a delivery_failed row and attempts on a code_locked row", async () => {
+    serve({
+      admin_delivery_exceptions_queue: () => ({
+        items: [
+          queueItem(),
+          queueItem({
+            shipment_id: "73000000-0000-7000-8000-000000000002",
+            order_no: "KZ-100074",
+            kind: "code_locked",
+            reason: null,
+            otp_attempts: 5,
+            otp_max_attempts: 5,
+          }),
+        ],
+        next: null,
+      }),
+    });
+    renderApp("/delivery-exceptions");
+    await screen.findAllByText("KZ-100037");
+    expect(within(tableRowFor("KZ-100037")).getByText("Customer not at home")).toBeTruthy();
+    expect(within(tableRowFor("KZ-100074")).getByText("5/5 wrong attempts")).toBeTruthy();
+  });
+
+  it("filters by kind via the filter links", async () => {
+    serve({ admin_delivery_exceptions_queue: () => ({ items: [queueItem()], next: null }) });
     const user = userEvent.setup();
     const { router } = renderApp("/delivery-exceptions");
     await screen.findByRole("heading", { name: "Delivery exceptions" });
-    await user.click(screen.getByRole("link", { name: "Lost in transit" }));
-    expect(router.state.location.search).toEqual({ kind: "lost_in_transit" });
-    const rows = screen.getAllByRole("row").slice(1); // skip the header row
-    for (const row of rows) {
-      expect(within(row).getByText("Lost in transit")).toBeTruthy();
-    }
+    await user.click(screen.getByRole("link", { name: "Code locked" }));
+    expect(router.state.location.search).toEqual({ kind: "code_locked" });
+    await waitFor(() =>
+      expect(
+        calls("admin_delivery_exceptions_queue").some(
+          (c) => (c[1] as Record<string, unknown>).p_kind === "code_locked",
+        ),
+      ).toBe(true),
+    );
   });
 
-  it("paginates with Previous/Next and shows the current count", async () => {
+  it("pages with the server cursor", async () => {
+    const cursor = { opened_at: "2026-12-12T10:00:00Z", shipment_id: S1 };
+    serve({
+      admin_delivery_exceptions_queue: (a) =>
+        a.p_after
+          ? {
+              items: [
+                queueItem({
+                  shipment_id: "73000000-0000-7000-8000-000000000009",
+                  order_no: "KZ-900009",
+                }),
+              ],
+              next: null,
+            }
+          : { items: [queueItem()], next: cursor },
+    });
     const user = userEvent.setup();
     renderApp("/delivery-exceptions");
-    await screen.findByRole("heading", { name: "Delivery exceptions" });
-    expect(screen.getByText("Showing 10 of 23")).toBeTruthy();
-    await user.click(screen.getByRole("link", { name: "Next" }));
-    await screen.findByText("Showing 20 of 23");
+    await screen.findAllByText("KZ-100037");
+    await user.click(screen.getByRole("button", { name: "Show more" }));
+    expect((await screen.findAllByText("KZ-900009")).length).toBeGreaterThan(0);
+    expect(calls("admin_delivery_exceptions_queue").at(-1)![1]).toMatchObject({ p_after: cursor });
   });
 
   it("opening an exception's order number links to its detail route", async () => {
+    serve({ admin_delivery_exceptions_queue: () => ({ items: [queueItem()], next: null }) });
     renderApp("/delivery-exceptions");
     await screen.findByRole("heading", { name: "Delivery exceptions" });
-    const link = screen.getAllByRole("link", { name: /^Open exception for order/ })[0]!;
-    expect(link.getAttribute("href")).toMatch(/^\/delivery-exceptions\/exc-\d{4}$/);
+    const link = (await screen.findAllByRole("link", { name: /^Open exception for order/ }))[0]!;
+    expect(link.getAttribute("href")).toBe(`/delivery-exceptions/${S1}`);
   });
 
-  it("says so when a filtered kind has no matches on a page past the end", async () => {
-    renderApp("/delivery-exceptions?kind=lost_in_transit&page=5");
-    expect(await screen.findByText("No exceptions of this kind right now.")).toBeTruthy();
+  it("says so when there is nothing in the queue", async () => {
+    serve({ admin_delivery_exceptions_queue: () => ({ items: [], next: null }) });
+    renderApp("/delivery-exceptions");
+    expect(await screen.findByText("No delivery exceptions right now.")).toBeTruthy();
+  });
+
+  it("shows a no-access message when the server refuses", async () => {
+    serve({ admin_delivery_exceptions_queue: () => new Error("forbidden") });
+    renderApp("/delivery-exceptions");
+    expect(await screen.findByText("You do not have access to delivery exceptions.")).toBeTruthy();
+  });
+
+  it("names the desk's scope limit to self-delivery and pickup", async () => {
+    serve({ admin_delivery_exceptions_queue: () => ({ items: [queueItem()], next: null }) });
+    renderApp("/delivery-exceptions");
+    await screen.findAllByText("KZ-100037");
+    expect(screen.getByText(/only covers self-delivery and pickup today/)).toBeTruthy();
   });
 });
