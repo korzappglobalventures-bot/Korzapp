@@ -1,6 +1,6 @@
--- 0098_grievance_sla_assign
+-- 0099_grievance_sla_assign
 -- Source: docs/03-PRD.md section 8.1 (grievance officer: 48 h acknowledge, one month resolve), 455 ("grievance timers" are a scheduled job),
--- docs/05-system-design.md section 3 (support module), docs/DBSCHEMA.md 19 (support.grievance, sla_timer), 4.6 (oms.transition), 29.1 (C-101).
+-- docs/05-system-design.md section 3 (support module), docs/DBSCHEMA.md 19 (support.grievance, sla_timer), 4.6 (oms.transition), 29.1 (C-102).
 -- Depends on 0066 (support.grievance), 0076 (support schema, support.sla_timer), 0086 (the assignee-picker pattern), 0087 (the workbench RPCs this
 -- file replaces: support.grievance_transition, api.grievance_queue, api.grievance_detail), 0002 (audit.audit_log), 0010 (platform.emit_outbox_event).
 --
@@ -23,7 +23,7 @@
 --   api.grievance_queue / api.grievance_detail    REPLACED (text copied from 0087): scopes mine, unassigned, breached; assigned_to, ack_breached,
 --                                 resolve_breached per item, breached_count; the detail also lists the breach rows.
 --
--- THE RULES THIS CODE APPLIES (PRD 8.1 states only "48 h acknowledge, 1 month resolve"; everything below is [VERIFY, counsel]; see C-101)
+-- THE RULES THIS CODE APPLIES (PRD 8.1 states only "48 h acknowledge, 1 month resolve"; everything below is [VERIFY, counsel]; see C-102)
 --   Acknowledge clock, due acknowledge_due_at. It runs while status = 'received' and stops when the grievance LEAVES 'received' by any edge
 --   (acknowledge, reject or escalate: a direct reject or escalate is a response, not silence). The stop time is the first transition out of
 --   'received' in audit.audit_log (action support.grievance.status, before.status = 'received'); acknowledged_at is NOT reinterpreted and is only a
@@ -179,7 +179,7 @@ begin
   values (v_uid, 'staff', 'support.grievance.status', 'support.grievance', g.id::text, v_text,
           nullif(current_setting('app.request_id', true), ''),
           jsonb_build_object('status', g.status, 'version', g.version), jsonb_build_object('status', p_to, 'version', g.version + 1));
-  perform support.record_grievance_breaches(g.id, 'transition');   -- 0098: a late stop is recorded in this same transaction
+  perform support.record_grievance_breaches(g.id, 'transition');   -- 0099: a late stop is recorded in this same transaction
   perform platform.emit_outbox_event('grievance', g.id::text, 'grievance.status_changed',
     jsonb_build_object('grievance_id', g.id, 'from', g.status, 'to', p_to), v_uid);
   return jsonb_build_object('id', g.id, 'status', p_to, 'version', g.version + 1);
