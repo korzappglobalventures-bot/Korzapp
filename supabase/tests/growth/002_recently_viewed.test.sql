@@ -1,4 +1,4 @@
--- pgTAP: recently viewed (migration 0078, DBSCHEMA C-80): growth.recently_viewed_item, api.record_product_view /
+-- pgTAP: recently viewed (migration 0078, DBSCHEMA C-81): growth.recently_viewed_item, api.record_product_view /
 -- recently_viewed_products / clear_recently_viewed, the cap (config recently_viewed.max_items, no row = 50) and the
 -- privacy-centre hooks (export, erasure). Real callers (set local role authenticated + request.jwt.claims). Ids use the
 -- 'f0780000' prefix; the whole file is rolled back.

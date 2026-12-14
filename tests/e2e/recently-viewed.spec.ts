@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 
-// Recently viewed (migration 0078, DBSCHEMA C-80). Against the dev demo seed (Brass Diya Set of 4, Natural Jute Shopping Bag).
+// Recently viewed (migration 0078, DBSCHEMA C-81). Against the dev demo seed (Brass Diya Set of 4, Natural Jute Shopping Bag).
 // Covers: a signed-out visitor and a customer with no history see no rail and no error; viewing a product puts it on the home
 // rail (newest first); the product page's own rail leaves out the product being viewed; Clear history empties the rail;
 // Hindi. Privileges, the cap, isolation between customers and export / erasure are covered by
