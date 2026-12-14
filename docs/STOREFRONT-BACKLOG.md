@@ -129,15 +129,13 @@ Remove or review these before the first production deploy. None of them belongs 
 
 **Deferred from the grievance migration (0066), not built here:**
 
-- **The staff grievance workbench.** Acknowledge, investigate, resolve, reject, escalate. Needs an admin
-  screen and `grievance.manage`; the `oms.transition` edges for machine `grievance` are already seeded (0014),
-  so the state-change RPCs follow the same shape as every other machine (05 §4.6).
+- ~~**The staff grievance workbench.**~~ **Built (0087, C-92):** admin `/grievances` queue and detail with acknowledge, investigate, resolve, reject and escalate. C-66 had said the reject and escalate edges were already seeded; they were not, and 0087 adds them.
 - **Attachment upload on the grievance form.** The task asked for it "if storage rules allow": a bucket
   anonymous visitors can write to, with no auth-based ownership check to gate what lands in it, is a real
   abuse vector (arbitrary file hosting, no quota per visitor). Revisit once there is a safe way to gate it
   (a human review step before a file is kept, a per-session/IP quota, or requiring sign-in for attachments).
 - **The complainant's copy of the recorded complaint.** `support.grievance.copy_sent_at` exists; nothing
-  sends it yet (needs working email/SMS, itself blocked on DLT/MSG91 per §5 above).
+  sends it yet (needs working email/SMS, itself blocked on DLT/MSG91 per §5 above). The workbench (C-92) shows "not sent" and never sets `copy_sent_at` until a real send path exists.
 - **Config rows, `[TBD]`, owner to confirm and approve (two-person rule):** `support.grievance_officer.name`
   and `support.grievance_officer.contact` (shown as a placeholder on `/grievance` until set);
   `support.grievance.max_per_minute` and `support.grievance.dedupe_seconds` (dev defaults 20/min and 120 s
