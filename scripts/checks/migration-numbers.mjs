@@ -17,7 +17,8 @@ readFileSync(join(root, "docs", "DBSCHEMA.md"), "utf8")
   .forEach((line, i) => {
     const m = /^\| (C-\d+) \|/.exec(line);
     if (!m) return;
-    if (seen.has(m[1])) errors.push(`docs/DBSCHEMA.md: ${m[1]} is on line ${seen.get(m[1])} and line ${i + 1}`);
+    if (seen.has(m[1]))
+      errors.push(`docs/DBSCHEMA.md: ${m[1]} is on line ${seen.get(m[1])} and line ${i + 1}`);
     else seen.set(m[1], i + 1);
   });
 

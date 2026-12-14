@@ -19,7 +19,10 @@ import { join } from "node:path";
 const root = join(import.meta.dirname, "..", "..");
 const md5 = (s) => createHash("md5").update(s).digest("hex");
 // normalise whitespace so a re-indented but identical body is not reported
-const norm = (s) => String(s ?? "").replace(/\s+/g, " ").trim();
+const norm = (s) =>
+  String(s ?? "")
+    .replace(/\s+/g, " ")
+    .trim();
 
 const SKIP_SCHEMAS = `('pg_catalog','information_schema','auth','extensions','realtime','vault','graphql','graphql_public','pgsodium','pgsodium_masks','net','pgbouncer','cron','_realtime','_analytics','supabase_functions','supabase_migrations','pgmq','partman','tiger','tiger_data','topology')`;
 const appSchema = `n.nspname not in ${SKIP_SCHEMAS} and n.nspname not like 'pg\\_%' and n.nspname not like 'supabase\\_%'`;
@@ -64,7 +67,10 @@ async function connect() {
   if (!url) throw new Error("DATABASE_URL is not set");
   const pg = createRequire(join(root, "apps", "worker", "package.json"))("pg");
   const local = url.includes("localhost") || url.includes("127.0.0.1");
-  const c = new pg.Client({ connectionString: url, ssl: local ? false : { rejectUnauthorized: false } });
+  const c = new pg.Client({
+    connectionString: url,
+    ssl: local ? false : { rejectUnauthorized: false },
+  });
   await c.connect();
   return c;
 }
@@ -93,7 +99,11 @@ async function dump(outFile) {
     await c.end();
   }
   writeFileSync(outFile, JSON.stringify(out));
-  console.log(`fingerprint written: ${Object.entries(out).map(([k, v]) => `${Object.keys(v).length} ${k}`).join(", ")}`);
+  console.log(
+    `fingerprint written: ${Object.entries(out)
+      .map(([k, v]) => `${Object.keys(v).length} ${k}`)
+      .join(", ")}`,
+  );
 }
 
 // "only_fresh" = the repo builds it and the other database lacks it (a migration not applied, or applied from other text);
@@ -118,16 +128,25 @@ function compare(freshFile, otherFile) {
       total += lines.length;
     }
   }
-  console.log(total ? `\n${total} difference(s). Classify each: harmless (comment/format only), needs a corrective migration, or a decision.` : "\nno differences");
+  console.log(
+    total
+      ? `\n${total} difference(s). Classify each: harmless (comment/format only), needs a corrective migration, or a decision.`
+      : "\nno differences",
+  );
   process.exit(total ? 1 : 0);
 }
 
-if (process.argv[1] && import.meta.url.endsWith(process.argv[1].replaceAll("\\", "/").split("/").at(-1))) {
+if (
+  process.argv[1] &&
+  import.meta.url.endsWith(process.argv[1].replaceAll("\\", "/").split("/").at(-1))
+) {
   const [mode, x, y] = process.argv.slice(2);
   if (mode === "dump" && x) await dump(x);
   else if (mode === "compare" && x && y) compare(x, y);
   else {
-    console.error("usage: drift.mjs dump <out.json>   |   drift.mjs compare <fresh.json> <other.json>");
+    console.error(
+      "usage: drift.mjs dump <out.json>   |   drift.mjs compare <fresh.json> <other.json>",
+    );
     process.exit(2);
   }
 }
