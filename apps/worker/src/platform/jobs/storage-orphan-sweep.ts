@@ -2,7 +2,8 @@
 // the grace period, and deletes them. It is a DRY RUN unless three things are all true (the database decides, see platform.storage_sweep_begin):
 //   1. an approved config row storage.orphan_sweep.mode = 'delete',
 //   2. this worker has STORAGE_SWEEP_ALLOW_DELETE=true,
-//   3. that bucket already has a completed dry run.
+//   3. that bucket has a completed dry run that listed at least one file and finished within storage.orphan_sweep.dry_run_max_age_days
+//      (default 7; migration 0101, C-104). Read the dry-run candidate list (platform.storage_sweep_run.paths) before approving the config row.
 // Only the buckets in SWEEP_BUCKETS can be swept; the database refuses every other bucket as well (allowlist, never a denylist). kyc-documents and
 // payout-proof are NOT on it: their retention rules are still [VERIFY]. A new bucket needs its own reference rule in 0097, a test, and an entry here.
 // Safety: one advisory lock for the whole pass; stats and the candidate list come from one SQL snapshot; each batch is re-checked right before it is

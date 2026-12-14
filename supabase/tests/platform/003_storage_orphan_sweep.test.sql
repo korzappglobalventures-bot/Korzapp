@@ -206,6 +206,29 @@ select is((platform.storage_sweep_begin('store-logos', false) ->> 'mode'), 'dry_
 select platform.storage_sweep_finish((platform.storage_sweep_begin('data-exports', true) ->> 'run_id')::bigint, 'aborted', 'too_many_orphans', 3, 0, 3, 0, 0, '[]'::jsonb);
 select is((platform.storage_sweep_begin('data-exports', true) ->> 'mode'), 'dry_run', 'E. an aborted dry run does not open delete mode');
 
+-- the dry run must have listed at least one file and be recent (0101, C-104)
+select platform.storage_sweep_finish((platform.storage_sweep_begin('data-exports', true) ->> 'run_id')::bigint, 'completed', null, 0, 0, 0, 0, 0, '[]'::jsonb);
+select is((platform.storage_sweep_begin('data-exports', true) ->> 'mode'), 'dry_run', 'E. a completed but EMPTY dry run does not open delete mode');
+select is((platform.storage_sweep_begin('data-exports', true) ->> 'downgrade_reason'), 'dry_run_empty', 'E. ... and the record says the dry run was empty');
+insert into platform.storage_sweep_run (bucket, mode, requested_mode, status, grace_days, started_at, finished_at, listed, candidates)
+values ('product-media', 'dry_run', 'dry_run', 'completed', 7, now() - interval '9 days', now() - interval '9 days', 5, 2);
+select is((platform.storage_sweep_begin('product-media', true) ->> 'mode'), 'dry_run', 'E. a 9-day-old dry run does not open delete mode');
+select is((platform.storage_sweep_begin('product-media', true) ->> 'downgrade_reason'), 'dry_run_stale', 'E. ... and the record says it is stale');
+insert into platform.storage_sweep_run (bucket, mode, requested_mode, status, grace_days, started_at, finished_at, listed, candidates)
+values ('product-media', 'dry_run', 'dry_run', 'completed', 7, now() - interval '6 days', now() - interval '6 days', 5, 2);
+select is((platform.storage_sweep_begin('product-media', true) ->> 'mode'), 'delete', 'E. a 6-day-old completed dry run that listed files opens delete mode');
+select is((platform.storage_sweep_begin('product-media', false) ->> 'mode'), 'dry_run', 'E. ... never without the env switch');
+-- the age limit is a config key: 10 days makes a 9-day-old dry run usable; a value out of range (0) falls back to 7
+delete from platform.storage_sweep_run where bucket = 'pack-proof';
+insert into platform.storage_sweep_run (bucket, mode, requested_mode, status, grace_days, started_at, finished_at, listed, candidates)
+values ('pack-proof', 'dry_run', 'dry_run', 'completed', 7, now() - interval '9 days', now() - interval '9 days', 5, 2);
+select is((platform.storage_sweep_begin('pack-proof', true) ->> 'mode'), 'dry_run', 'E. before the config row: a 9-day-old dry run is too old');
+insert into platform.config_value (key, scope, value, value_type, valid, created_by, approved_by, reason) values
+  ('storage.orphan_sweep.dry_run_max_age_days', 'global', '10', 'int', tstzrange(now() - interval '1 minute', null, '[)'), '0a920000-0000-7000-8000-0000000000f1', '0a920000-0000-7000-8000-0000000000f2', 'pgTAP');
+select is((platform.storage_sweep_begin('pack-proof', true) ->> 'mode'), 'delete', 'E. an approved 10-day limit makes the 9-day-old dry run usable');
+update platform.config_value set value = '0' where key = 'storage.orphan_sweep.dry_run_max_age_days';
+select is((platform.storage_sweep_begin('pack-proof', true) ->> 'mode'), 'dry_run', 'E. a limit of 0 days falls back to 7');
+
 -- a text value outside the two words is ignored
 update platform.config_value set value = '"yes please"' where key = 'storage.orphan_sweep.mode';
 select is((platform.storage_sweep_begin('store-logos', true) ->> 'mode'), 'dry_run', 'E. a mode value that is not dry_run or delete falls back to dry_run');
