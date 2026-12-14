@@ -20,16 +20,19 @@ export function ProductList({
   locale,
   t,
   ratings,
+  priorityCount = 0,
 }: {
   items: ProductSummary[];
   locale: Locale;
   t: CatalogT;
   ratings?: ReadonlyMap<string, CardRating>;
+  /** How many leading cards are above the fold: their images load eagerly (LCP). Only the first list on a page sets this. */
+  priorityCount?: number;
 }) {
   const rt = reviewsT(locale);
   return (
     <ProductGrid>
-      {items.map((p) => {
+      {items.map((p, index) => {
         const url = imageUrl(p.image?.path);
         const heart = heartLabels(locale, p.title);
         const rating = toCardRatingProps(rt, ratings?.get(p.productId));
@@ -40,6 +43,7 @@ export function ProductList({
               title={p.title}
               priceLabel={formatPaise(p.pricePaise, locale)}
               {...(url ? { imageUrl: url, imageAlt: p.image?.alt ?? p.title } : {})}
+              priority={index < priorityCount}
               sellerName={p.seller.displayName}
               stockLabel={p.inStock ? t("stock.inStock") : t("stock.outOfStock")}
               stockTone={p.inStock ? "ok" : "muted"}

@@ -124,7 +124,7 @@ export async function ResultsView({ state, locale }: { state: SearchState; local
               }
             />
           ) : (
-            <RatedProductList items={result.items} locale={locale} t={ct} />
+            <RatedProductList items={result.items} locale={locale} t={ct} priorityCount={2} />
           )}
           <PaginationNav
             label={t("pagination.label")}

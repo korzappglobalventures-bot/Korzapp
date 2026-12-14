@@ -29,7 +29,10 @@ function AskForm({
   if (!signedIn || state.status === "signed_out") {
     return (
       <p>
-        <Link href={loginHref} className="underline underline-offset-4">
+        <Link
+          href={loginHref}
+          className="inline-flex min-h-11 items-center underline underline-offset-4"
+        >
           {t("qa.askSignIn")}
         </Link>
       </p>

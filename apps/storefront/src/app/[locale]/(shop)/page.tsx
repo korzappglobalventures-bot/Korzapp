@@ -92,7 +92,12 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
           {t("home.productsHeading")}
         </h2>
         {products && products.items.length > 0 ? (
-          <RatedProductList items={products.items} locale={locale} t={t} />
+          <RatedProductList
+            items={products.items}
+            locale={locale}
+            t={t}
+            priorityCount={home.collections.length === 0 ? 2 : 0}
+          />
         ) : (
           <EmptyState title={t("list.emptyTitle")} hint={t("list.emptyHint")} />
         )}

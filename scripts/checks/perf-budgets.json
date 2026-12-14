@@ -1,0 +1,68 @@
+{
+  "note": "Report-only ceilings (docs/05-system-design.md section 8.2): the first-load numbers measured on 2026-12-14 from a local production build, plus 15% (a ratchet: lower them when a measurement improves, never raise them to make a run pass). KB gzip for JS and CSS, raw KB for preloaded fonts. The 170 KB JS target of 05 section 8.2 is NOT met yet (measured 220 to 257 KB).",
+  "pages": [
+    {
+      "name": "login",
+      "path": "/login",
+      "jsKb": 255,
+      "cssKb": 12,
+      "fontKb": 176
+    },
+    {
+      "name": "login-hi",
+      "path": "/hi/login",
+      "jsKb": 255,
+      "cssKb": 12,
+      "fontKb": 176
+    },
+    {
+      "name": "terms",
+      "path": "/terms",
+      "jsKb": 270,
+      "cssKb": 12,
+      "fontKb": 176
+    },
+    {
+      "name": "home",
+      "path": "/",
+      "jsKb": 272,
+      "cssKb": 12,
+      "fontKb": 176
+    },
+    {
+      "name": "category",
+      "path": "/c/home-decor",
+      "jsKb": 270,
+      "cssKb": 12,
+      "fontKb": 176
+    },
+    {
+      "name": "search",
+      "path": "/search?q=diya",
+      "jsKb": 270,
+      "cssKb": 12,
+      "fontKb": 176
+    },
+    {
+      "name": "product",
+      "path": "/p/demo-brass-diya-set",
+      "jsKb": 276,
+      "cssKb": 12,
+      "fontKb": 176
+    },
+    {
+      "name": "shop",
+      "path": "/shop/demo-rangoli-home-studio",
+      "jsKb": 270,
+      "cssKb": 12,
+      "fontKb": 176
+    },
+    {
+      "name": "cart",
+      "path": "/cart",
+      "jsKb": 296,
+      "cssKb": 12,
+      "fontKb": 176
+    }
+  ]
+}

@@ -40,7 +40,7 @@ export function BannerStrip({
     <section aria-roledescription="carousel" aria-label={label} className="relative">
       <ul
         ref={row}
-        className="flex snap-x snap-mandatory gap-3 overflow-x-auto scroll-smooth [scrollbar-width:none]"
+        className="flex snap-x snap-mandatory gap-3 overflow-x-auto scroll-smooth motion-reduce:scroll-auto [scrollbar-width:none]"
       >
         {slides.map((s, i) => {
           const inner = (
@@ -48,6 +48,9 @@ export function BannerStrip({
               <img
                 src={s.imageUrl}
                 alt={s.alt}
+                width={1200}
+                height={450}
+                decoding="async"
                 className="aspect-[16/6] w-full rounded-lg bg-muted object-cover"
                 {...(i === 0 ? { fetchPriority: "high" as const } : { loading: "lazy" as const })}
               />

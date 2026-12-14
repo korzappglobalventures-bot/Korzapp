@@ -8,7 +8,8 @@
     "typescript": "6.0.3"
   },
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./locales/*": "./locales/*"
   },
   "scripts": {
     "typecheck": "tsc -p tsconfig.json --noEmit",

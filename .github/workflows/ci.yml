@@ -5,8 +5,8 @@ name: CI
 # Semgrep/Trivy/gitleaks, migrations applied to a fresh DB.
 #
 # Status: lint/typecheck/depcruise/secrets-scan run real checks today. The migrations+pgTAP job
-# runs the real migrations in supabase/migrations/ against a fresh local stack. Bundle-budget and
-# E2E jobs are placeholders (continue-on-error) until apps/* have buildable pages (Wave/M1+).
+# runs the real migrations in supabase/migrations/ against a fresh local stack. The bundle-budget job is real but report-only; the
+# E2E job is still a placeholder (continue-on-error).
 
 on:
   push:
@@ -149,14 +149,69 @@ jobs:
         if: always()
         run: supabase stop
 
-  # Placeholders: real once apps/* build real pages and tests/ has content (docs/STRUCTURE.md).
+  # REPORT ONLY (docs/05-system-design.md section 8.2): every step is continue-on-error and only
+  # warns, so this job never fails a push. It builds the storefront against a fresh local Supabase
+  # stack (the migrations, no demo data: the data pages are empty here, so image LCP is measured
+  # locally, not here), then measures the pages that need no data. Becomes blocking after 10 green
+  # main runs and at least one week, by deleting the continue-on-error lines and adding --strict.
   bundle-budgets:
     name: Bundle budgets (size-limit, Lighthouse CI)
     runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - run: echo "No buildable app yet; wired once apps/storefront has pages (docs/PHASES.md M1)."
+    timeout-minutes: 25
     continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: ${{ env.PNPM_VERSION }}
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: "pnpm"
+
+      - name: Install dependencies (frozen lockfile)
+        run: pnpm install --frozen-lockfile
+
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 3.5.0
+
+      - name: Start local Supabase stack (for the storefront build)
+        run: supabase start > start.out 2>&1 || { cat start.out; exit 1; }
+
+      - name: Build and start the storefront (production build)
+        run: |
+          supabase status -o env > status.env
+          export NEXT_PUBLIC_SUPABASE_URL="$(grep '^API_URL=' status.env | cut -d= -f2- | tr -d '"')"
+          export NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY="$(grep -E '^(PUBLISHABLE_KEY|ANON_KEY)=' status.env | head -1 | cut -d= -f2- | tr -d '"')"
+          pnpm --filter @korza/storefront exec next build
+          (pnpm --filter @korza/storefront exec next start -p 3101 > next-start.log 2>&1 &)
+          for i in $(seq 1 60); do curl -sf -o /dev/null http://localhost:3101/login && exit 0; sleep 2; done
+          cat next-start.log
+          exit 1
+
+      - name: First-load JS, CSS and fonts per page (report only)
+        continue-on-error: true
+        run: node scripts/checks/first-load-js.mjs --base http://localhost:3101 --only login,login-hi,terms
+
+      - name: size-limit (report only)
+        continue-on-error: true
+        run: pnpm exec size-limit
+
+      - name: Lighthouse CI, median of 5 runs (report only)
+        continue-on-error: true
+        run: pnpm exec lhci autorun
+        env:
+          CHROME_PATH: /usr/bin/google-chrome
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: lighthouse-report
+          path: .lighthouseci-report
+          if-no-files-found: ignore
 
   e2e-and-property-tests:
     name: Playwright E2E + fast-check property tests

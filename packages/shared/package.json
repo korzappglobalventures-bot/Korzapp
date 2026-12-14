@@ -4,6 +4,7 @@
   "private": true,
   "description": "types, permission map, status machines, constants, zod validation, money and tax helpers, fee engine, RPC wrappers",
   "type": "module",
+  "sideEffects": false,
   "dependencies": {
     "@supabase/supabase-js": "2.120.0",
     "libphonenumber-js": "1.13.18",

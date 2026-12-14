@@ -40,3 +40,7 @@ playwright-report/
 
 # Claude Code agent worktrees (temporary copies)
 .claude/worktrees/
+
+# Lighthouse CI and local perf runs
+.lighthouseci/
+.lighthouseci-report/

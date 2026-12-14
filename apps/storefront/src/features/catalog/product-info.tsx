@@ -50,7 +50,10 @@ export function ReturnTerms({ locale, skus }: { locale: Locale; skus: Sku[] }) {
         <li>{t("product.returnsWindowTbd")}</li>
       </ul>
       <p>
-        <Link href={localePath(locale, "/returns")} className="underline underline-offset-4">
+        <Link
+          href={localePath(locale, "/returns")}
+          className="inline-flex min-h-11 items-center underline underline-offset-4"
+        >
           {t("product.returnsReadPolicy")}
         </Link>
       </p>
