@@ -1,7 +1,7 @@
 -- 0083_customisation_fields
 -- Source: docs/03-PRD.md 4.1 (product page: customisation fields; custom items non-returnable for change of mind) and 5.3 (made-to-order or
 -- customised item: prepaid only), docs/04-local-maker-model-analysis.md 5.2, docs/DBSCHEMA.md 7 (catalog.customisation_field, 0007), 10 (cart_item.customisation),
--- 11 (order_item.customisation_values), 29.1 C-90. Depends on 0007, 0012, 0030, 0041, 0054, 0057, 0060, 0065, 0069.
+-- 11 (order_item.customisation_values), 29.1 C-92. Depends on 0007, 0012, 0030, 0041, 0054, 0057, 0060, 0065, 0069.
 --
 -- OWNER DECISION (2026-12-14): built now, ahead of the standing recommendation to defer (CLIENT-DECISIONS-RECOMMENDED #20). The tax treatment of the
 -- price delta stays open [VERIFY - CA]: the delta is added to the line price like any price and GST stays at the existing placeholder (0, C-25 c).
