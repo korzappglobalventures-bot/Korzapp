@@ -80,7 +80,8 @@
       "pan": "PAN",
       "bank": "Bank account",
       "notAdded": "Not added yet",
-      "masked": "ending {last4}"
+      "masked": "ending {last4}",
+      "pickup": "Pickup address"
     },
     "documents": {
       "title": "Documents",
@@ -191,8 +192,55 @@
       "panInvalid": "Enter a valid PAN, for example ABCDE1234F.",
       "gstinInvalid": "Enter a valid 15-character GSTIN.",
       "unavailable": "This is not available yet. Please try again later.",
-      "unknown": "Something went wrong. Please try again."
-    }
+      "unknown": "Something went wrong. Please try again.",
+      "accountInvalid": "Enter a valid account number (9 to 18 digits)."
+    },
+    "steps": {
+      "label": "Application steps",
+      "progress": "Step {n} of {total}",
+      "details": "Business",
+      "bank": "Bank",
+      "pickup": "Pickup",
+      "documents": "Documents",
+      "submit": "Submit",
+      "back": "Back",
+      "next": "Continue"
+    },
+    "bank": {
+      "title": "Bank account",
+      "hint": "Your payouts go to this account. The account number is encrypted; only the last four digits are shown. Finance verifies it before the first payout.",
+      "saved": "Saved account ending {last4} ({ifsc}). Fill the form to replace it.",
+      "holder": "Account holder name",
+      "holderInvalid": "Enter the account holder name (2 to 120 characters).",
+      "account": "Account number",
+      "accountHint": "9 to 18 digits.",
+      "accountInvalid": "Enter a valid account number (9 to 18 digits).",
+      "again": "Account number again",
+      "accountMismatch": "The two account numbers do not match.",
+      "ifsc": "IFSC code",
+      "ifscHint": "11 characters, for example HDFC0001234.",
+      "ifscInvalid": "Enter a valid IFSC code, for example HDFC0001234.",
+      "save": "Save bank account",
+      "done": "Bank account saved."
+    },
+    "pickup": {
+      "title": "Pickup address",
+      "hint": "Where orders are collected from, and the address customers near you are matched to.",
+      "defaultLabel": "Main pickup",
+      "line1": "Address line 1",
+      "line1Invalid": "Enter the address (3 to 120 characters).",
+      "line2": "Address line 2 (optional)",
+      "city": "City",
+      "cityInvalid": "Enter the city.",
+      "state": "State",
+      "pincode": "PIN code",
+      "pincodeInvalid": "Enter a valid 6-digit PIN code.",
+      "save": "Save pickup address",
+      "done": "Pickup address saved."
+    },
+    "optionalBank": "You have not added a bank account yet. You can submit without it, but you need one before your first payout.",
+    "optionalPickup": "You have not added a pickup address yet. You can submit without it, but you need one before orders can be collected.",
+    "optionalBoth": "You have not added a bank account or a pickup address yet. You can submit without them, but you need both before payouts and pickups."
   },
   "review": {
     "back": "Back to the queue",

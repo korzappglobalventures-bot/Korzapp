@@ -16,6 +16,11 @@ export const applicationSchema = z.object({
   bank: z
     .object({ holder: z.string(), ifsc: z.string(), account_last4: z.string(), status: z.string() })
     .nullable(),
+  /** The pickup address (api.application_json 'warehouse'); null until the seller adds one. */
+  warehouse: z
+    .object({ label: z.string(), address: z.record(z.string(), z.unknown()), pincode: z.string() })
+    .nullable()
+    .default(null),
   documents: z.array(
     z.object({
       id: z.string(),

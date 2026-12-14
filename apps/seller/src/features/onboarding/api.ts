@@ -49,6 +49,16 @@ export interface DetailsPatch {
   enrolment_number?: string | null;
   udyam_number?: string | null;
   pan?: { enc: string; last4: string; key_id: string };
+  /** Migration 0053: a new pending primary account. The plain number never travels here, only ciphertext and the last four digits. */
+  bank?: {
+    holder: string;
+    ifsc: string;
+    account_enc: string;
+    account_last4: string;
+    key_id: string;
+  };
+  /** Migration 0053: the seller's pickup address (updates the active one, or adds it). */
+  warehouse?: { label: string; address: Record<string, string>; pincode: string };
 }
 
 export function updateApplication(args: {
@@ -123,13 +133,14 @@ export async function uploadDocument(args: {
   });
 }
 
-/** The plain PAN goes to the encrypt Edge Function over TLS and never to the database; only ciphertext + last four come back. */
-export async function encryptPan(
+/** The plain PAN or account number goes to the encrypt Edge Function over TLS and never to the database; only ciphertext + last four come back. */
+async function encryptField(
   sellerId: string,
+  field: "pan" | "bank_account",
   value: string,
 ): Promise<{ enc: string; last4: string; key_id: string }> {
   const { data, error } = await supabase.functions.invoke("encrypt-kyc-field", {
-    body: { seller_id: sellerId, field: "pan", value },
+    body: { seller_id: sellerId, field, value },
   });
   if (error) {
     let code = "network";
@@ -145,3 +156,7 @@ export async function encryptPan(
   if (!out?.enc || !out.last4 || !out.key_id) throw new ApplicationApiError("unknown");
   return { enc: out.enc, last4: out.last4, key_id: out.key_id };
 }
+
+export const encryptPan = (sellerId: string, value: string) => encryptField(sellerId, "pan", value);
+export const encryptBankAccount = (sellerId: string, value: string) =>
+  encryptField(sellerId, "bank_account", value);

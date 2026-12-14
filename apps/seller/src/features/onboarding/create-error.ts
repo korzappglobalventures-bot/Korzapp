@@ -31,6 +31,7 @@ export type ActionErrorKey =
   | "fileType"
   | "fileSize"
   | "panInvalid"
+  | "accountInvalid"
   | "unavailable"
   | "unknown";
 
@@ -44,8 +45,9 @@ export function mapActionError(error: unknown): ActionErrorKey {
     case "incomplete":
       return "incomplete";
     case "invalid_input":
-    case "invalid_account_number":
       return "invalid";
+    case "invalid_account_number":
+      return "accountInvalid";
     case "invalid_pan":
       return "panInvalid";
     case "duplicate_gstin":

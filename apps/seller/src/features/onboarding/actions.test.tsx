@@ -49,6 +49,11 @@ function serve(handlers: Record<string, Handler>, initial = draft()) {
     return { data: null, error: { message: "unexpected rpc " + name } };
   });
 }
+/** The five-step flow opens on the first step that is not done; tests jump to the step they are about. */
+async function go(user: ReturnType<typeof userEvent.setup>, step: RegExp) {
+  const nav = await screen.findByRole("navigation", { name: "Application steps" });
+  await user.click(within(nav).getByRole("button", { name: step }));
+}
 const calls = (name: string) => supabaseMock.rpc.mock.calls.filter((c) => c[0] === name);
 
 beforeEach(() => {
@@ -91,7 +96,9 @@ describe("application actions", () => {
       pan: { enc: "AAECAwQF", last4: "234F", key_id: "dev-1" },
     });
     expect(JSON.stringify(args)).not.toContain("ABCDE1234F");
-    expect(await screen.findByText("Details saved.")).toBeTruthy();
+    // saving a step moves on to the next one (bank account)
+    expect(await screen.findByText("Step 2 of 5")).toBeTruthy();
+    expect(screen.getByLabelText("IFSC code")).toBeTruthy();
   });
 
   it("rejects a malformed PAN before any call", async () => {
@@ -132,6 +139,7 @@ describe("application actions", () => {
     });
     const user = userEvent.setup();
     renderApp("/onboarding/status");
+    await go(user, /Documents/);
     const input = await screen.findByLabelText("File");
     await user.upload(input, new File(["%PDF"], "pan.pdf", { type: "application/pdf" }));
     await user.click(screen.getByRole("button", { name: "Upload" }));
@@ -151,6 +159,7 @@ describe("application actions", () => {
     serve({});
     const user = userEvent.setup({ applyAccept: false });
     renderApp("/onboarding/status");
+    await go(user, /Documents/);
     const input = await screen.findByLabelText("File");
     await user.upload(input, new File(["x"], "a.exe", { type: "application/x-msdownload" }));
     await user.click(screen.getByRole("button", { name: "Upload" }));
@@ -165,7 +174,9 @@ describe("application actions", () => {
 
   it("lists what is missing and keeps submit disabled", async () => {
     serve({}, draft({ missing: ["legal_name", "document:pan", "consent"] }));
+    const user = userEvent.setup();
     renderApp("/onboarding/status");
+    await go(user, /Submit/);
     expect(await screen.findByText("Still needed before you can submit")).toBeTruthy();
     const status = within(
       screen.getByRole("status", { name: "Still needed before you can submit" }),
@@ -193,6 +204,7 @@ describe("application actions", () => {
       draft({ missing: ["consent"] }),
     );
     renderApp("/onboarding/status");
+    await go(user, /Submit/);
     const button = await screen.findByRole("button", { name: "Submit application" });
     expect((button as HTMLButtonElement).disabled).toBe(true);
     await user.click(screen.getByRole("checkbox"));
@@ -222,7 +234,169 @@ describe("application actions", () => {
       }),
     );
     renderApp("/onboarding/status");
+    await go(user, /Submit/);
     await user.click(await screen.findByRole("button", { name: "Submit application" }));
     expect(await screen.findByText("Some required items are still missing.")).toBeTruthy();
+  });
+
+  it("shows the five steps and opens on the first one that is not done", async () => {
+    serve({}, draft({ missing: ["consent"] }));
+    renderApp("/onboarding/status");
+    expect(await screen.findByText("Step 2 of 5")).toBeTruthy(); // business details are complete: bank is next
+    const nav = screen.getByRole("navigation", { name: "Application steps" });
+    expect(within(nav).getAllByRole("button")).toHaveLength(5);
+    expect(screen.getByLabelText("Account holder name")).toBeTruthy();
+  });
+
+  it("walks back and forward with Back and Continue", async () => {
+    const user = userEvent.setup();
+    serve({}, draft({ missing: ["consent"] }));
+    renderApp("/onboarding/status");
+    await screen.findByText("Step 2 of 5");
+    await user.click(screen.getByRole("button", { name: "Continue" }));
+    expect(await screen.findByText("Step 3 of 5")).toBeTruthy();
+    expect(screen.getByLabelText("PIN code")).toBeTruthy();
+    await user.click(screen.getByRole("button", { name: "Back" }));
+    expect(await screen.findByText("Step 2 of 5")).toBeTruthy();
+  });
+
+  describe("bank account step", () => {
+    const toBank = async () => {
+      const user = userEvent.setup();
+      renderApp("/onboarding/status");
+      await screen.findByText("Step 2 of 5");
+      return user;
+    };
+    const bankApp = () => draft({ missing: ["consent"], legal_name: "Store One Traders" });
+
+    it("checks the fields before any call", async () => {
+      serve({}, bankApp());
+      const user = await toBank();
+      await user.type(screen.getByLabelText("Account number"), "123");
+      await user.type(screen.getByLabelText("IFSC code"), "BAD");
+      await user.click(screen.getByRole("button", { name: "Save bank account" }));
+      expect(
+        await screen.findByText("Enter a valid account number (9 to 18 digits)."),
+      ).toBeTruthy();
+      expect(screen.getByText("Enter a valid IFSC code, for example HDFC0001234.")).toBeTruthy();
+      expect(supabaseMock.functions.invoke).not.toHaveBeenCalled();
+      expect(calls("update_seller_application")).toHaveLength(0);
+    });
+
+    it("needs the account number typed twice", async () => {
+      serve({}, bankApp());
+      const user = await toBank();
+      await user.type(screen.getByLabelText("Account number"), "123456789012");
+      await user.type(screen.getByLabelText("Account number again"), "123456789013");
+      await user.type(screen.getByLabelText("IFSC code"), "hdfc0001234");
+      await user.click(screen.getByRole("button", { name: "Save bank account" }));
+      expect(await screen.findByText("The two account numbers do not match.")).toBeTruthy();
+      expect(calls("update_seller_application")).toHaveLength(0);
+    });
+
+    it("encrypts the number first and sends only ciphertext and the last four digits", async () => {
+      supabaseMock.functions.invoke.mockResolvedValue({
+        data: { enc: "AAECAwQF", last4: "9012", key_id: "dev-1" },
+        error: null,
+      });
+      serve(
+        {
+          update_seller_application: () =>
+            draft({
+              version: 4,
+              missing: ["consent"],
+              bank: {
+                holder: "Store One Traders",
+                ifsc: "HDFC0001234",
+                account_last4: "9012",
+                status: "pending",
+              },
+            }),
+        },
+        bankApp(),
+      );
+      const user = await toBank();
+      await user.type(screen.getByLabelText("Account number"), "123456789012");
+      await user.type(screen.getByLabelText("Account number again"), "123456789012");
+      await user.type(screen.getByLabelText("IFSC code"), "hdfc0001234");
+      await user.click(screen.getByRole("button", { name: "Save bank account" }));
+      await waitFor(() => expect(calls("update_seller_application")).toHaveLength(1));
+      expect(supabaseMock.functions.invoke).toHaveBeenCalledWith("encrypt-kyc-field", {
+        body: { seller_id: SELLER, field: "bank_account", value: "123456789012" },
+      });
+      const args = calls("update_seller_application")[0]![1] as Record<string, unknown>;
+      expect(args.p_patch).toEqual({
+        bank: {
+          holder: "Store One Traders",
+          ifsc: "HDFC0001234",
+          account_enc: "AAECAwQF",
+          account_last4: "9012",
+          key_id: "dev-1",
+        },
+      });
+      expect(JSON.stringify(args)).not.toContain("123456789012");
+      expect(await screen.findByText("Step 3 of 5")).toBeTruthy(); // on to the pickup address
+    });
+  });
+
+  describe("pickup address step", () => {
+    it("checks the fields, then saves the address and moves on", async () => {
+      serve(
+        {
+          update_seller_application: () =>
+            draft({
+              version: 4,
+              missing: ["consent"],
+              warehouse: {
+                label: "Main pickup",
+                address: { line1: "12 Market Road", city: "Jaipur" },
+                pincode: "302001",
+              },
+            }),
+        },
+        draft({
+          missing: ["consent"],
+          legal_name: "Store One Traders",
+          bank: {
+            holder: "Store One Traders",
+            ifsc: "HDFC0001234",
+            account_last4: "9012",
+            status: "pending",
+          },
+        }),
+      );
+      const user = userEvent.setup();
+      renderApp("/onboarding/status");
+      await screen.findByText("Step 3 of 5");
+      await user.type(screen.getByLabelText("PIN code"), "12");
+      await user.click(screen.getByRole("button", { name: "Save pickup address" }));
+      expect(await screen.findByText("Enter a valid 6-digit PIN code.")).toBeTruthy();
+      expect(calls("update_seller_application")).toHaveLength(0);
+      await user.type(screen.getByLabelText("Address line 1"), "12 Market Road");
+      await user.type(screen.getByLabelText("City"), "Jaipur");
+      await user.clear(screen.getByLabelText("PIN code"));
+      await user.type(screen.getByLabelText("PIN code"), "302001");
+      await user.click(screen.getByRole("button", { name: "Save pickup address" }));
+      await waitFor(() => expect(calls("update_seller_application")).toHaveLength(1));
+      const patch = (
+        calls("update_seller_application")[0]![1] as {
+          p_patch: { warehouse: Record<string, unknown> };
+        }
+      ).p_patch;
+      expect(patch.warehouse).toMatchObject({
+        label: "Main pickup",
+        pincode: "302001",
+        address: { line1: "12 Market Road", city: "Jaipur", state_code: "08" },
+      });
+      expect(await screen.findByText("Step 4 of 5")).toBeTruthy();
+    });
+  });
+
+  it("says bank and pickup are optional for submission but needed later", async () => {
+    const user = userEvent.setup();
+    serve({}, draft({ missing: ["consent"], legal_name: "Store One Traders" }));
+    renderApp("/onboarding/status");
+    await go(user, /Submit/);
+    expect(await screen.findByText(/not added a bank account or a pickup address/)).toBeTruthy();
   });
 });

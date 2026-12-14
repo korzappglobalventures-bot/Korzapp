@@ -2,6 +2,7 @@ import { Alert, Button, Card, Field, Input, inputClassName } from "@korza/ui";
 import { useState, type FormEvent } from "react";
 import { useTranslations } from "use-intl";
 import { encryptPan, type DetailsPatch } from "./api";
+import { BankForm, PickupForm } from "./bank-pickup-forms";
 import { mapActionError, type ActionErrorKey } from "./create-error";
 import {
   useRecordConsent,
@@ -37,7 +38,7 @@ function ErrorLine({ error }: { error: ActionErrorKey | null }) {
   return error ? <Alert variant="error">{t(`actions.errors.${error}` as never)}</Alert> : null;
 }
 
-function DetailsForm({ app }: { app: Application }) {
+function DetailsForm({ app, onSaved }: { app: Application; onSaved?: () => void }) {
   const t = useTranslations("onboarding");
   const update = useUpdateApplication();
   const [formId] = useState(() => crypto.randomUUID());
@@ -83,6 +84,7 @@ function DetailsForm({ app }: { app: Application }) {
       });
       setPan("");
       setDone(true);
+      onSaved?.();
     } catch (err) {
       setError(mapActionError(err));
     }
@@ -261,7 +263,13 @@ function missingLabel(key: string, t: ReturnType<typeof useTranslations>): strin
   return t.has(`actions.missing.${key}` as never) ? t(`actions.missing.${key}` as never) : key;
 }
 
-function SubmitPanel({ app }: { app: Application }) {
+function SubmitPanel({
+  app,
+  optional,
+}: {
+  app: Application;
+  optional: { bank: boolean; pickup: boolean };
+}) {
   const t = useTranslations("onboarding");
   const consent = useRecordConsent();
   const submit = useSubmitApplication();
@@ -306,6 +314,15 @@ function SubmitPanel({ app }: { app: Application }) {
             </ul>
           </div>
         ) : null}
+        {optional.bank || optional.pickup ? (
+          <Alert variant="info">
+            {optional.bank && optional.pickup
+              ? t("actions.optionalBoth")
+              : optional.bank
+                ? t("actions.optionalBank")
+                : t("actions.optionalPickup")}
+          </Alert>
+        ) : null}
         <label className="flex min-h-12 cursor-pointer items-start gap-3">
           <input
             type="checkbox"
@@ -329,13 +346,105 @@ function SubmitPanel({ app }: { app: Application }) {
   );
 }
 
-/** Shown while the application is editable (status applied or kyc_info_needed): details, document upload, consent and submit. */
+const DETAIL_GAPS = ["legal_name", "pan", "gstin", "enrolment_number", "udyam_number"];
+const STEP_KEYS = ["details", "bank", "pickup", "documents", "submit"] as const;
+type StepKey = (typeof STEP_KEYS)[number];
+
+/** Which steps are complete, from what the server returned (so a refresh, or a second device, resumes correctly). */
+function stepDone(app: Application): Record<StepKey, boolean> {
+  return {
+    details: !app.missing.some((m) => DETAIL_GAPS.includes(m)),
+    bank: app.bank !== null,
+    pickup: app.warehouse !== null,
+    documents:
+      !app.missing.some((m) => m.startsWith("document:")) &&
+      (app.documents.length > 0 || app.required_documents.length === 0),
+    submit: false,
+  };
+}
+
+function StepIndicator({
+  done,
+  current,
+  onGo,
+}: {
+  done: Record<StepKey, boolean>;
+  current: number;
+  onGo: (i: number) => void;
+}) {
+  const t = useTranslations("onboarding");
+  return (
+    <nav aria-label={t("actions.steps.label")}>
+      <p className="mb-2 text-sm text-muted-foreground">
+        {t("actions.steps.progress", { n: current + 1, total: STEP_KEYS.length })}
+      </p>
+      <ol className="grid grid-cols-5 gap-1">
+        {STEP_KEYS.map((key, i) => (
+          <li key={key}>
+            <button
+              type="button"
+              onClick={() => onGo(i)}
+              aria-current={i === current ? "step" : undefined}
+              className={`flex min-h-12 w-full flex-col items-center justify-center rounded-md border px-1 py-1 text-center text-xs ${
+                i === current ? "border-primary bg-primary/10 font-medium" : "border-border"
+              }`}
+            >
+              <span aria-hidden="true">{done[key] ? "✓" : i + 1}</span>
+              <span>{t(`actions.steps.${key}` as never)}</span>
+              {done[key] ? <span className="sr-only">{t("status.steps.done")}</span> : null}
+            </button>
+          </li>
+        ))}
+      </ol>
+    </nav>
+  );
+}
+
+/**
+ * Shown while the application is editable (status applied or kyc_info_needed): a five-step flow (business details, bank account, pickup address,
+ * documents, consent and submit). Every step saves on its own through the existing RPCs, so progress survives a refresh; the first step that is not
+ * done is where a returning seller lands. Bank and pickup address are not required to submit (client decision, migration 0053); the server lists what is.
+ */
 export function ApplicationActions({ app }: { app: Application }) {
+  const t = useTranslations("onboarding");
+  const done = stepDone(app);
+  const [step, setStep] = useState(() => {
+    const first = STEP_KEYS.findIndex((k) => !done[k]);
+    return first === -1 ? STEP_KEYS.length - 1 : first;
+  });
+  const go = (i: number) => setStep(Math.max(0, Math.min(STEP_KEYS.length - 1, i)));
+  const key = STEP_KEYS[step]!;
   return (
     <div className="space-y-4">
-      <DetailsForm app={app} />
-      <UploadForm app={app} />
-      <SubmitPanel key={`${app.seller_id}-${app.version}-${app.missing.join()}`} app={app} />
+      <StepIndicator done={done} current={step} onGo={go} />
+      {key === "details" ? <DetailsForm app={app} onSaved={() => go(step + 1)} /> : null}
+      {key === "bank" ? <BankForm app={app} onSaved={() => go(step + 1)} /> : null}
+      {key === "pickup" ? <PickupForm app={app} onSaved={() => go(step + 1)} /> : null}
+      {key === "documents" ? <UploadForm app={app} /> : null}
+      {key === "submit" ? (
+        <SubmitPanel
+          key={`${app.seller_id}-${app.version}-${app.missing.join()}`}
+          app={app}
+          optional={{ bank: !done.bank, pickup: !done.pickup }}
+        />
+      ) : null}
+      <div className="flex gap-3">
+        <Button
+          type="button"
+          variant="outline"
+          size="lg"
+          className="flex-1"
+          disabled={step === 0}
+          onClick={() => go(step - 1)}
+        >
+          {t("actions.steps.back")}
+        </Button>
+        {step < STEP_KEYS.length - 1 ? (
+          <Button type="button" size="lg" className="flex-1" onClick={() => go(step + 1)}>
+            {t("actions.steps.next")}
+          </Button>
+        ) : null}
+      </div>
     </div>
   );
 }

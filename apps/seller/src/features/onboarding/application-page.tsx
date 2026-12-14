@@ -129,6 +129,20 @@ function Details({ app }: { app: Application }) {
           value={app.pan_last4 ? t("status.details.masked", { last4: app.pan_last4 }) : none}
         />
         <Row
+          label={t("status.details.pickup")}
+          value={
+            app.warehouse
+              ? [
+                  app.warehouse.address["line1"],
+                  app.warehouse.address["city"],
+                  app.warehouse.pincode,
+                ]
+                  .filter((x) => typeof x === "string" && x)
+                  .join(", ")
+              : none
+          }
+        />
+        <Row
           label={t("status.details.bank")}
           value={app.bank ? t("status.details.masked", { last4: app.bank.account_last4 }) : none}
         />
