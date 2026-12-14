@@ -46,7 +46,10 @@ export function readBrowserPin(geo: GeoLike | undefined | null): Promise<PinResu
       },
       (e) => {
         // 1 = permission denied, 3 = timeout, 2 (and anything else) = position unavailable
-        resolve({ ok: false, reason: e.code === 1 ? "denied" : e.code === 3 ? "timeout" : "unavailable" });
+        resolve({
+          ok: false,
+          reason: e.code === 1 ? "denied" : e.code === 3 ? "timeout" : "unavailable",
+        });
       },
       { enableHighAccuracy: true, timeout: 15_000, maximumAge: 0 },
     );
