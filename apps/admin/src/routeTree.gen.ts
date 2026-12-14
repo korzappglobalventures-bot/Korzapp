@@ -16,9 +16,11 @@ import { Route as AuthedAdminUsersRouteImport } from './routes/_authed/admin-use
 import { Route as AuthedAuditRouteImport } from './routes/_authed/audit'
 import { Route as AuthedCatalogGovernanceRouteImport } from './routes/_authed/catalog-governance'
 import { Route as AuthedComplianceRouteImport } from './routes/_authed/compliance'
+import { Route as AuthedContentRouteImport } from './routes/_authed/content'
 import { Route as AuthedFeesRouteImport } from './routes/_authed/fees'
 import { Route as AuthedFinanceRouteImport } from './routes/_authed/finance'
 import { Route as AuthedFlagsRouteImport } from './routes/_authed/flags'
+import { Route as AuthedReportsRouteImport } from './routes/_authed/reports'
 import { Route as MfaEnrollRouteImport } from './routes/mfa.enroll'
 import { Route as MfaVerifyRouteImport } from './routes/mfa.verify'
 import { Route as AuthedCatalogWavesIndexRouteImport } from './routes/_authed/catalog-waves.index'
@@ -80,6 +82,11 @@ const AuthedComplianceRoute = AuthedComplianceRouteImport.update({
   path: '/compliance',
   getParentRoute: () => AuthedRoute,
 } as any)
+const AuthedContentRoute = AuthedContentRouteImport.update({
+  id: '/content',
+  path: '/content',
+  getParentRoute: () => AuthedRoute,
+} as any)
 const AuthedFeesRoute = AuthedFeesRouteImport.update({
   id: '/fees',
   path: '/fees',
@@ -93,6 +100,11 @@ const AuthedFinanceRoute = AuthedFinanceRouteImport.update({
 const AuthedFlagsRoute = AuthedFlagsRouteImport.update({
   id: '/flags',
   path: '/flags',
+  getParentRoute: () => AuthedRoute,
+} as any)
+const AuthedReportsRoute = AuthedReportsRouteImport.update({
+  id: '/reports',
+  path: '/reports',
   getParentRoute: () => AuthedRoute,
 } as any)
 const MfaEnrollRoute = MfaEnrollRouteImport.update({
@@ -239,9 +251,11 @@ export interface FileRoutesByFullPath {
   '/audit': typeof AuthedAuditRoute
   '/catalog-governance': typeof AuthedCatalogGovernanceRoute
   '/compliance': typeof AuthedComplianceRoute
+  '/content': typeof AuthedContentRoute
   '/fees': typeof AuthedFeesRoute
   '/finance': typeof AuthedFinanceRoute
   '/flags': typeof AuthedFlagsRoute
+  '/reports': typeof AuthedReportsRoute
   '/mfa/enroll': typeof MfaEnrollRoute
   '/mfa/verify': typeof MfaVerifyRoute
   '/catalog-waves/$categoryId': typeof AuthedCatalogWavesCategoryIdRoute
@@ -275,9 +289,11 @@ export interface FileRoutesByTo {
   '/audit': typeof AuthedAuditRoute
   '/catalog-governance': typeof AuthedCatalogGovernanceRoute
   '/compliance': typeof AuthedComplianceRoute
+  '/content': typeof AuthedContentRoute
   '/fees': typeof AuthedFeesRoute
   '/finance': typeof AuthedFinanceRoute
   '/flags': typeof AuthedFlagsRoute
+  '/reports': typeof AuthedReportsRoute
   '/mfa/enroll': typeof MfaEnrollRoute
   '/mfa/verify': typeof MfaVerifyRoute
   '/': typeof AuthedIndexRoute
@@ -314,9 +330,11 @@ export interface FileRoutesById {
   '/_authed/audit': typeof AuthedAuditRoute
   '/_authed/catalog-governance': typeof AuthedCatalogGovernanceRoute
   '/_authed/compliance': typeof AuthedComplianceRoute
+  '/_authed/content': typeof AuthedContentRoute
   '/_authed/fees': typeof AuthedFeesRoute
   '/_authed/finance': typeof AuthedFinanceRoute
   '/_authed/flags': typeof AuthedFlagsRoute
+  '/_authed/reports': typeof AuthedReportsRoute
   '/mfa/enroll': typeof MfaEnrollRoute
   '/mfa/verify': typeof MfaVerifyRoute
   '/_authed/': typeof AuthedIndexRoute
@@ -354,9 +372,11 @@ export interface FileRouteTypes {
     | '/audit'
     | '/catalog-governance'
     | '/compliance'
+    | '/content'
     | '/fees'
     | '/finance'
     | '/flags'
+    | '/reports'
     | '/mfa/enroll'
     | '/mfa/verify'
     | '/catalog-waves/$categoryId'
@@ -390,9 +410,11 @@ export interface FileRouteTypes {
     | '/audit'
     | '/catalog-governance'
     | '/compliance'
+    | '/content'
     | '/fees'
     | '/finance'
     | '/flags'
+    | '/reports'
     | '/mfa/enroll'
     | '/mfa/verify'
     | '/'
@@ -428,9 +450,11 @@ export interface FileRouteTypes {
     | '/_authed/audit'
     | '/_authed/catalog-governance'
     | '/_authed/compliance'
+    | '/_authed/content'
     | '/_authed/fees'
     | '/_authed/finance'
     | '/_authed/flags'
+    | '/_authed/reports'
     | '/mfa/enroll'
     | '/mfa/verify'
     | '/_authed/'
@@ -518,6 +542,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthedComplianceRouteImport
       parentRoute: typeof AuthedRoute
     }
+    '/_authed/content': {
+      id: '/_authed/content'
+      path: '/content'
+      fullPath: '/content'
+      preLoaderRoute: typeof AuthedContentRouteImport
+      parentRoute: typeof AuthedRoute
+    }
     '/_authed/fees': {
       id: '/_authed/fees'
       path: '/fees'
@@ -537,6 +568,13 @@ declare module '@tanstack/react-router' {
       path: '/flags'
       fullPath: '/flags'
       preLoaderRoute: typeof AuthedFlagsRouteImport
+      parentRoute: typeof AuthedRoute
+    }
+    '/_authed/reports': {
+      id: '/_authed/reports'
+      path: '/reports'
+      fullPath: '/reports'
+      preLoaderRoute: typeof AuthedReportsRouteImport
       parentRoute: typeof AuthedRoute
     }
     '/mfa/enroll': {
@@ -729,9 +767,11 @@ interface AuthedRouteChildren {
   AuthedAuditRoute: typeof AuthedAuditRoute
   AuthedCatalogGovernanceRoute: typeof AuthedCatalogGovernanceRoute
   AuthedComplianceRoute: typeof AuthedComplianceRoute
+  AuthedContentRoute: typeof AuthedContentRoute
   AuthedFeesRoute: typeof AuthedFeesRoute
   AuthedFinanceRoute: typeof AuthedFinanceRoute
   AuthedFlagsRoute: typeof AuthedFlagsRoute
+  AuthedReportsRoute: typeof AuthedReportsRoute
   AuthedIndexRoute: typeof AuthedIndexRoute
   AuthedCatalogWavesCategoryIdRoute: typeof AuthedCatalogWavesCategoryIdRoute
   AuthedCustomersCustomerIdRoute: typeof AuthedCustomersCustomerIdRoute
@@ -764,9 +804,11 @@ const AuthedRouteChildren: AuthedRouteChildren = {
   AuthedAuditRoute: AuthedAuditRoute,
   AuthedCatalogGovernanceRoute: AuthedCatalogGovernanceRoute,
   AuthedComplianceRoute: AuthedComplianceRoute,
+  AuthedContentRoute: AuthedContentRoute,
   AuthedFeesRoute: AuthedFeesRoute,
   AuthedFinanceRoute: AuthedFinanceRoute,
   AuthedFlagsRoute: AuthedFlagsRoute,
+  AuthedReportsRoute: AuthedReportsRoute,
   AuthedIndexRoute: AuthedIndexRoute,
   AuthedCatalogWavesCategoryIdRoute: AuthedCatalogWavesCategoryIdRoute,
   AuthedCustomersCustomerIdRoute: AuthedCustomersCustomerIdRoute,

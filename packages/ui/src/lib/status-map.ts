@@ -56,7 +56,8 @@ export type Machine =
   | "erasure_request"
   | "feature_flag"
   | "staff_membership"
-  | "customer_account";
+  | "customer_account"
+  | "content_page";
 
 /**
  * machine -> status -> appearance. Status values are the exact CHECK-constraint values from
@@ -443,6 +444,13 @@ export const statusMap: Record<Machine, Record<string, StatusEntry>> = {
       labelKey: "status.customer_account.deletion_requested",
     },
     erased: { token: "muted", icon: MinusCircle, labelKey: "status.customer_account.erased" },
+  },
+  // mock-only: static/legal pages have no backing table yet (docs/DBSCHEMA.md has no
+  // static_page/legal_page schema -- only /cms's growth.home_banner/collection, which is a
+  // different desk). published/draft here is this UI-only screen's own vocabulary.
+  content_page: {
+    draft: { token: "muted", icon: MinusCircle, labelKey: "status.content_page.draft" },
+    published: { token: "success", icon: CheckCircle2, labelKey: "status.content_page.published" },
   },
 };
 

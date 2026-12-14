@@ -1,0 +1,41 @@
+{
+  "title": "Reports & analytics",
+  "intro": "Operational metrics across delivery, orders and seller supply. Mock data for now; no backend wiring yet.",
+  "placeholderNotice": "Mock / Placeholder preview — metrics wait on real analytics views.",
+  "window": {
+    "label": "Date range",
+    "last7d": "Last 7 days",
+    "last30d": "Last 30 days",
+    "currentFy": "Current FY"
+  },
+  "delivery": {
+    "title": "Delivery performance by mode",
+    "orders": "Orders",
+    "onTimePct": "On-time %",
+    "avgHours": "Avg. delivery time",
+    "mode": {
+      "SELF": "Self delivery",
+      "HYPERLOCAL": "Hyperlocal",
+      "PICKUP": "Pickup",
+      "COURIER": "Courier (All-India)"
+    }
+  },
+  "funnel": {
+    "title": "Order, return & RTO funnel",
+    "placed": "Orders placed",
+    "confirmed": "Orders confirmed",
+    "delivered": "Orders delivered",
+    "cancellationPct": "Cancellation rate",
+    "returnPct": "Return rate",
+    "rtoPct": "RTO rate",
+    "gmv": "Gross merchandise value"
+  },
+  "supply": {
+    "title": "Seller supply summary",
+    "activeSellers": "Active sellers",
+    "listingsLive": "Listings live",
+    "segmentA": "Segment A sellers",
+    "segmentB": "Segment B sellers",
+    "segmentC": "Segment C sellers"
+  }
+}
