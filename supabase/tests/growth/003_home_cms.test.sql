@@ -103,9 +103,8 @@ select is((select r ->> 'is_active' from res where tag = 'b1'), 'false', 'D. a n
 select is((select r ->> 'version' from res where tag = 'b1'), '1', 'D. ... at version 1');
 select is((select (r ->> 'position')::int from res where tag = 'b1'), 1, 'D. ... at the end of the order');
 select is(api.cms_save_banner(null, null,
-  '{"image_path":"banners/c8500000-0000-7000-8000-0000000000b1.webp","alt_en":"Diwali pots","alt_hi":"दीवाली के बर्तन","label_en":"Shop pots","link":"/en/c/pots"}', 'k-b-1'),
+  '{"image_path":"banners/c8500000-0000-7000-8000-0000000000b1.webp","alt_en":"Diwali pots","alt_hi":"दीवाली के बर्तन","label_en":"Shop pots","link":"/en/c/pots"}', 'k-b-1') - 'replayed',
   (select r from res where tag = 'b1'), 'D. the same key replays the same body');
-select is((select count(*)::int from growth.home_banner where created_by = 'c8500000-0000-7000-8000-0000000000e1'), 1, 'D. ... and creates no second row');
 select throws_ok($$select api.cms_save_banner(null, null, '{"alt_en":"x","link":"/"}', 'k-b-2')$$, 'P0001', 'banner_incomplete', 'D. no image: banner_incomplete');
 select throws_ok($$select api.cms_save_banner(null, null, '{"image_path":"banners/c8500000-0000-7000-8000-0000000000b2.webp","alt_en":"x","link":"javascript:alert(1)"}', 'k-b-3')$$, 'P0001', 'invalid_input', 'D. a javascript: link is refused');
 select throws_ok($$select api.cms_save_banner(null, null, '{"image_path":"banners/c8500000-0000-7000-8000-0000000000b2.webp","alt_en":"x","link":"//evil.example"}', 'k-b-4')$$, 'P0001', 'invalid_input', 'D. a protocol-relative link is refused');
@@ -140,6 +139,7 @@ select is((select jsonb_agg(x ->> 'alt_en' order by ord) from jsonb_array_elemen
   array[(select (r ->> 'id')::uuid from res where tag = 'b3'), (select (r ->> 'id')::uuid from res where tag = 'b1'), (select (r ->> 'id')::uuid from res where tag = 'b2')], 'k-b-41') -> 'banners') with ordinality t(x, ord)),
   '["Ended", "Diwali pots 2", "Future"]'::jsonb, 'D. reorder puts the banners in the given order');
 reset role;
+select is((select count(*)::int from growth.home_banner where created_by = 'c8500000-0000-7000-8000-0000000000e1'), 3, 'D. ... and creates no second row (b1, b2, b3 only)');
 select is((select count(*)::int from audit.audit_log where actor_id = 'c8500000-0000-7000-8000-0000000000e1' and action like 'cms.banner.%'), 8, 'D. every banner write is audited');
 select is((select count(*)::int from platform.outbox_event where event_type = 'cms.home_changed' and (payload ->> 'target') = 'growth.home_banner'), 8, 'D. ... and tells the storefront (outbox)');
 
@@ -168,7 +168,8 @@ select is((select jsonb_agg(i ->> 'title' order by ord) from jsonb_array_element
 select is((select r ->> 'version' from res where tag = 'c1i'), '2', 'E. setting items bumps the version');
 select throws_ok(format($$select api.cms_set_collection_items(%L, array[]::uuid[], 1, 'k-c-23')$$, (select r ->> 'id' from res where tag = 'c1')), 'P0001', 'stale_version', 'E. a stale version is refused');
 insert into res select 'c1a', api.cms_set_collection_active((select (r ->> 'id')::uuid from res where tag = 'c1'), true, 2, 'k-c-24');
-insert into res select 'c2a', api.cms_set_collection_active((select (r ->> 'id')::uuid from res where tag = 'c2'), true, 1, 'k-c-25');
+insert into res select 'c2i', api.cms_set_collection_items((select (r ->> 'id')::uuid from res where tag = 'c2'), array['c85d0000-0000-7000-8000-000000000001']::uuid[], 1, 'k-c-27');
+insert into res select 'c2a', api.cms_set_collection_active((select (r ->> 'id')::uuid from res where tag = 'c2'), true, 2, 'k-c-25');
 select is((select jsonb_agg(x ->> 'title_en' order by ord) from jsonb_array_elements(api.cms_reorder_collections(
   array[(select (r ->> 'id')::uuid from res where tag = 'c2'), (select (r ->> 'id')::uuid from res where tag = 'c1')], 'k-c-26') -> 'collections') with ordinality t(x, ord)),
   '["Deals of the week", "New makers"]'::jsonb, 'E. collections can be reordered');
@@ -190,8 +191,8 @@ select is(((api.get_home_content() -> 'collections') @> '[{"title_en":"New maker
 select is((select jsonb_agg(i ->> 'title' order by ord) from jsonb_array_elements((select c -> 'items' from jsonb_array_elements(api.get_home_content() -> 'collections') c where c ->> 'title_en' = 'New makers')) with ordinality t(i, ord)),
   '["Cmsfix green jug", "Cmsfix blue vase"]'::jsonb, 'F. products come in the editor''s order, as live cards');
 select is((select c -> 'items' -> 0 ->> 'price_paise' from jsonb_array_elements(api.get_home_content() -> 'collections') c where c ->> 'title_en' = 'New makers'), '30000', 'F. the card has the LIVE price');
-select is(has_table_privilege('anon', 'growth.home_banner', 'SELECT'), false, 'F. anon still cannot read the table itself');
 reset role;
+select is(has_table_privilege('anon', 'growth.home_banner', 'SELECT'), false, 'F. anon still cannot read the table itself');
 -- editor deactivates the banner, the vase goes off sale, the second collection has no items
 update growth.home_banner set is_active = false where created_by = 'c8500000-0000-7000-8000-0000000000e1' and alt_en = 'Diwali pots 2';
 update catalog.listing set status = 'paused' where id = 'c85e0000-0000-7000-8000-000000000001';
@@ -217,11 +218,12 @@ insert into platform.config_value (key, scope, value, value_type, valid, created
 values ('cms.max_active_banners', 'global', '1'::jsonb, 'int', tstzrange(now() - interval '1 hour', null, '[)'),
         'c8500000-0000-7000-8000-0000000000e1', 'c8500000-0000-7000-8000-0000000000e2', 'pgTAP: cap');
 select is(growth.cms_cap('cms.max_active_banners', 10, 99), 1, 'G. an approved row is read');
+create temp table gv as select r.tag, b.version from res r join growth.home_banner b on b.id = (r.r ->> 'id')::uuid where r.tag in ('b1', 'b2');
+grant select on gv to authenticated;
 set local role authenticated;
 select set_config('request.jwt.claims', '{"sub":"c8500000-0000-7000-8000-0000000000e1","role":"authenticated","aal":"aal2"}'::text, true);
-insert into res select 'g1', api.cms_set_banner_active((select (r ->> 'id')::uuid from res where tag = 'b1'), true, (select (version) from growth.home_banner where id = (select (r ->> 'id')::uuid from res where tag = 'b1')), 'k-g-1');
-select throws_ok(format($$select api.cms_set_banner_active(%L, true, (select version from growth.home_banner where id = %L), 'k-g-2')$$,
-  (select r ->> 'id' from res where tag = 'b2'), (select r ->> 'id' from res where tag = 'b2')), 'P0001', 'too_many_active', 'G. a second active banner over the cap is refused');
+insert into res select 'g1', api.cms_set_banner_active((select (r ->> 'id')::uuid from res where tag = 'b1'), true, (select version from gv where tag = 'b1'), 'k-g-1');
+select throws_ok(format($$select api.cms_set_banner_active(%L, true, (select version from gv where tag = 'b2'), 'k-g-2')$$, (select r ->> 'id' from res where tag = 'b2')), 'P0001', 'too_many_active', 'G. a second active banner over the cap is refused');
 reset role;
 
 select * from finish();
