@@ -5,7 +5,7 @@ import {
   type CreateStoreValues,
 } from "@korza/shared";
 import { Alert, Button, Field, Input, inputClassName } from "@korza/ui";
-import { useNavigate } from "@tanstack/react-router";
+import { Link, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { useTranslations } from "use-intl";
@@ -75,7 +75,14 @@ export function CreateStoreForm() {
     <form onSubmit={(e) => void onSubmit(e)} noValidate className="space-y-5">
       <p className="text-muted-foreground">{t("create.intro")}</p>
       {saveError ? (
-        <Alert variant="error">{t(`create.saveErrors.${saveError}` as never)}</Alert>
+        <Alert variant="error">
+          <p>{t(`create.saveErrors.${saveError}` as never)}</p>
+          {saveError === "alreadyHasStore" ? (
+            <Link to="/onboarding/status" className="font-medium underline">
+              {t("create.viewApplication")}
+            </Link>
+          ) : null}
+        </Alert>
       ) : null}
 
       <Field

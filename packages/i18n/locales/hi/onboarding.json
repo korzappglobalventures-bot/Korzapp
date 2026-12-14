@@ -19,6 +19,7 @@
     "statePlaceholder": "अपना राज्य चुनें",
     "continue": "आगे बढ़ें",
     "creating": "बनाया जा रहा है…",
+    "viewApplication": "अपना आवेदन देखें",
     "errors": {
       "nameLength": "स्टोर का नाम 3 से 60 अक्षर का होना चाहिए।",
       "segmentRequired": "अपना टैक्स पंजीकरण चुनें।",

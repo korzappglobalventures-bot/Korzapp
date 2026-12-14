@@ -19,6 +19,7 @@
     "statePlaceholder": "Choose your state",
     "continue": "Continue",
     "creating": "Creating…",
+    "viewApplication": "View your application",
     "errors": {
       "nameLength": "Store name must be 3 to 60 characters.",
       "segmentRequired": "Choose your tax registration.",
