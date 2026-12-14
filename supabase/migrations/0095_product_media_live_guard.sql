@@ -7,6 +7,10 @@
 -- Now the storage policy says the same: a file that a PUBLISHED product's photo row points to cannot be deleted by the client at all.
 --   catalog.media_in_live_use(object name)   true when a catalog.media row of a published product has storage_path 'product-media/' || name
 --   product_media_delete                      folder rule (unchanged) AND NOT catalog.media_in_live_use(name)
+-- FOUND WHILE TESTING (checked on hosted dev): the folder policy never worked for deletes at all. A DELETE with a WHERE clause only sees rows its caller may
+-- SELECT, and product-media had no select policy (public URLs bypass row security, so none was needed for reads), so deleting even your own file removed
+-- 0 rows. The app's best-effort file cleanup (removeStoredImage) therefore left orphans. A select policy for the seller's own folder is added here; it
+-- does not change public reads.
 -- The helper is security definer because the caller cannot read catalog.media; it answers yes or no for one object name, nothing else.
 -- NOT here: private storage for draft and rejected photos (needs a move step at approval, held for a decision), agent rules (0096).
 set lock_timeout = '5s';
@@ -19,6 +23,21 @@ language sql stable security definer set search_path = '' as $$
 $$;
 revoke all on function catalog.media_in_live_use(text) from public, anon, service_role;
 grant execute on function catalog.media_in_live_use(text) to authenticated;
+
+create policy product_media_select on storage.objects for select to authenticated
+  using (
+    bucket_id = 'product-media'
+    and case when name ~ '^sellers/[0-9a-f-]{36}/products/[0-9a-f-]{36}\.webp on storage.objects;
+create policy product_media_delete on storage.objects for delete to authenticated
+  using (
+    bucket_id = 'product-media'
+    and case when name ~ '^sellers/[0-9a-f-]{36}/products/[0-9a-f-]{36}\.webp$'
+             then split_part(name, '/', 2)::uuid = any (coalesce((select api.current_seller_ids()), '{}'::uuid[]))
+                  and not catalog.media_in_live_use(name)
+             else false end);
+
+             then split_part(name, '/', 2)::uuid = any (coalesce((select api.current_seller_ids()), '{}'::uuid[]))
+             else false end);
 
 drop policy product_media_delete on storage.objects;
 create policy product_media_delete on storage.objects for delete to authenticated
