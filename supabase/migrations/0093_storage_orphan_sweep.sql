@@ -113,25 +113,25 @@ begin
     return query
       select o.name, (exists (select 1 from catalog.media m where m.storage_path = 'product-media/' || o.name)
                       or exists (select 1 from catalog.listing_card c where c.image_path in ('product-media/' || o.name, o.name))),
-             pg_catalog.greatest(o.created_at, o.updated_at) < pg_catalog.now() - pg_catalog.make_interval(days => p_grace_days)
+             greatest(o.created_at, o.updated_at) < pg_catalog.now() - pg_catalog.make_interval(days => p_grace_days)
         from storage.objects o
        where o.bucket_id = p_bucket and o.name not like '%.emptyFolderPlaceholder' and (p_names is null or o.name = any (p_names));
   elsif p_bucket = 'pack-proof' then
     return query
       select o.name, exists (select 1 from catalog.media m where m.storage_path = 'pack-proof/' || o.name),
-             pg_catalog.greatest(o.created_at, o.updated_at) < pg_catalog.now() - pg_catalog.make_interval(days => p_grace_days)
+             greatest(o.created_at, o.updated_at) < pg_catalog.now() - pg_catalog.make_interval(days => p_grace_days)
         from storage.objects o
        where o.bucket_id = p_bucket and o.name not like '%.emptyFolderPlaceholder' and (p_names is null or o.name = any (p_names));
   elsif p_bucket = 'delivery-proof' then
     return query
       select o.name, exists (select 1 from catalog.media m where m.storage_path = 'delivery-proof/' || o.name),
-             pg_catalog.greatest(o.created_at, o.updated_at) < pg_catalog.now() - pg_catalog.make_interval(days => p_grace_days)
+             greatest(o.created_at, o.updated_at) < pg_catalog.now() - pg_catalog.make_interval(days => p_grace_days)
         from storage.objects o
        where o.bucket_id = p_bucket and o.name not like '%.emptyFolderPlaceholder' and (p_names is null or o.name = any (p_names));
   elsif p_bucket = 'store-logos' then
     return query
       select o.name, exists (select 1 from parties.seller_profile p where p.logo_path = o.name),
-             pg_catalog.greatest(o.created_at, o.updated_at) < pg_catalog.now() - pg_catalog.make_interval(days => p_grace_days)
+             greatest(o.created_at, o.updated_at) < pg_catalog.now() - pg_catalog.make_interval(days => p_grace_days)
         from storage.objects o
        where o.bucket_id = p_bucket and o.name not like '%.emptyFolderPlaceholder' and (p_names is null or o.name = any (p_names));
   elsif p_bucket = 'data-exports' then
@@ -139,7 +139,7 @@ begin
       select o.name, exists (select 1 from compliance.data_export_request e
                               where e.status in ('requested', 'building', 'ready')
                                 and o.name = 'users/' || e.user_id::text || '/exports/' || e.id::text || '.json'),
-             pg_catalog.greatest(o.created_at, o.updated_at) < pg_catalog.now() - pg_catalog.make_interval(days => p_grace_days)
+             greatest(o.created_at, o.updated_at) < pg_catalog.now() - pg_catalog.make_interval(days => p_grace_days)
         from storage.objects o
        where o.bucket_id = p_bucket and o.name not like '%.emptyFolderPlaceholder' and (p_names is null or o.name = any (p_names));
   else

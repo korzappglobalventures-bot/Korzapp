@@ -38,20 +38,20 @@ select is(platform.storage_sweep_buckets(), array['product-media', 'store-logos'
           'B. exactly the five approved buckets');
 select lives_ok(format($$select count(*) from platform.storage_sweep_objects(%L, 7)$$, b), 'B. ' || b || ' has a rule')
   from unnest(platform.storage_sweep_buckets()) b;
-select throws_ok(format($$select count(*) from platform.storage_sweep_objects(%L, 7)$$, b), 'bucket_not_allowed', null, 'B. objects refuses ' || coalesce(b, 'null'))
+select throws_ok(format($$select count(*) from platform.storage_sweep_objects(%L, 7)$$, b), 'P0001', 'bucket_not_allowed', 'B. objects refuses ' || coalesce(b, 'null'))
   from (values ('kyc-documents'), ('payout-proof'), ('cms-banners'), ('nope'), (null)) v(b);
-select throws_ok(format($$select platform.storage_sweep_stats(%L, 7)$$, b), 'bucket_not_allowed', null, 'B. stats refuses ' || b)
+select throws_ok(format($$select platform.storage_sweep_stats(%L, 7)$$, b), 'P0001', 'bucket_not_allowed', 'B. stats refuses ' || b)
   from (values ('kyc-documents'), ('payout-proof'), ('cms-banners')) v(b);
-select throws_ok(format($$select * from platform.storage_sweep_candidates(%L, 7, 10)$$, b), 'bucket_not_allowed', null, 'B. candidates refuses ' || b)
+select throws_ok(format($$select * from platform.storage_sweep_candidates(%L, 7, 10)$$, b), 'P0001', 'bucket_not_allowed', 'B. candidates refuses ' || b)
   from (values ('kyc-documents'), ('payout-proof'), ('cms-banners')) v(b);
-select throws_ok(format($$select platform.storage_sweep_recheck(%L, 7, array['x'])$$, b), 'bucket_not_allowed', null, 'B. recheck refuses ' || b)
+select throws_ok(format($$select platform.storage_sweep_recheck(%L, 7, array['x'])$$, b), 'P0001', 'bucket_not_allowed', 'B. recheck refuses ' || b)
   from (values ('kyc-documents'), ('payout-proof'), ('cms-banners')) v(b);
-select throws_ok(format($$select platform.storage_sweep_begin(%L, true)$$, b), 'bucket_not_allowed', null, 'B. begin refuses ' || b)
+select throws_ok(format($$select platform.storage_sweep_begin(%L, true)$$, b), 'P0001', 'bucket_not_allowed', 'B. begin refuses ' || b)
   from (values ('kyc-documents'), ('payout-proof'), ('cms-banners'), ('nope')) v(b);
 select is(platform.storage_sweep_due('kyc-documents'), false, 'B. a bucket off the list is never due');
-select throws_ok($$select count(*) from platform.storage_sweep_objects('product-media', 0)$$, 'invalid_input', null, 'B. a grace period of 0 days is refused');
-select throws_ok($$select count(*) from platform.storage_sweep_objects('product-media', null)$$, 'invalid_input', null, 'B. a null grace period is refused');
-select throws_ok($$select * from platform.storage_sweep_candidates('product-media', 7, 5001)$$, 'invalid_input', null, 'B. a page over 5000 is refused');
+select throws_ok($$select count(*) from platform.storage_sweep_objects('product-media', 0)$$, 'P0001', 'invalid_input', 'B. a grace period of 0 days is refused');
+select throws_ok($$select count(*) from platform.storage_sweep_objects('product-media', null)$$, 'P0001', 'invalid_input', 'B. a null grace period is refused');
+select throws_ok($$select * from platform.storage_sweep_candidates('product-media', 7, 5001)$$, 'P0001', 'invalid_input', 'B. a page over 5000 is refused');
 
 -- ============================================================================
 -- C. Fixtures: for every bucket one referenced file, one unreferenced old file, one unreferenced young file
@@ -62,7 +62,8 @@ insert into parties.seller (id, owner_user_id, display_name, legal_name, slug, t
 insert into parties.seller_profile (seller_id, logo_path) values
   ('5a920000-0000-7000-8000-000000000001', 'sellers/5a920000-0000-7000-8000-000000000001/logo/5a920000-0000-7000-8000-0000000000a1.webp');
 
-insert into storage.objects (bucket_id, name) values
+insert into storage.objects (bucket_id, name, created_at, updated_at)
+select v.b, v.n, now() - a.c, now() - a.u from (values
   -- product-media: a1 recorded on a product, a2 old and alone, a3 young and alone, a4 only in the listing card read model
   ('product-media', 'sellers/5a920000-0000-7000-8000-000000000001/products/5a920000-0000-7000-8000-0000000000a1.webp'),
   ('product-media', 'sellers/5a920000-0000-7000-8000-000000000001/products/5a920000-0000-7000-8000-0000000000a2.webp'),
@@ -89,13 +90,10 @@ insert into storage.objects (bucket_id, name) values
   ('data-exports', 'users/5a920000-0000-7000-8000-0000000000d3/exports/5a920000-0000-7000-8000-0000000000c3.json'),
   ('data-exports', 'users/5a920000-0000-7000-8000-0000000000d4/exports/5a920000-0000-7000-8000-0000000000c4.json'),
   ('data-exports', 'users/5a920000-0000-7000-8000-0000000000d5/exports/5a920000-0000-7000-8000-0000000000c5.json'),
-  ('data-exports', 'users/5a920000-0000-7000-8000-0000000000d9/exports/5a920000-0000-7000-8000-0000000000c6.json');
-
--- everything is old, except the "young" files
-update storage.objects set created_at = now() - interval '10 days', updated_at = now() - interval '10 days' where name like '%5a920000%';
-update storage.objects set created_at = now() - interval '1 day', updated_at = now() - interval '1 day' where name like '%0000000000a3.webp';
--- a file overwritten recently counts as young even if it was created long ago
-update storage.objects set updated_at = now() - interval '2 hours' where name like '%0000000000a5.webp';
+  ('data-exports', 'users/5a920000-0000-7000-8000-0000000000d9/exports/5a920000-0000-7000-8000-0000000000c6.json')) v(b, n)
+  -- every file is 10 days old, except: the "young" a3 files (1 day) and the recently rewritten a5 files (created 10 days ago, rewritten 2 hours ago)
+  cross join lateral (select case when v.n like '%0000000000a3.webp' then interval '1 day' else interval '10 days' end as c,
+                             case when v.n like '%0000000000a3.webp' then interval '1 day' when v.n like '%0000000000a5.webp' then interval '2 hours' else interval '10 days' end as u) a;
 
 insert into catalog.media (id, owner_type, owner_id, kind, storage_path, status) values
   ('5a920000-0000-7000-8000-0000000000e1', 'product', '5a920000-0000-7000-8000-0000000000f1', 'image',
@@ -122,10 +120,10 @@ insert into compliance.data_export_request (id, user_id, status, file_path) valu
    'users/5a920000-0000-7000-8000-0000000000d6/exports/5a920000-0000-7000-8000-0000000000c6.json');
 
 create function pg_temp.cand(p_bucket text) returns text[] language sql as $$
-  select coalesce(array_agg(right(name, 40) order by name), '{}') from platform.storage_sweep_candidates(p_bucket, 7, 5000) where name like '%5a920000%'
+  select coalesce(array_agg(right(name, 41) order by name), '{}') from platform.storage_sweep_candidates(p_bucket, 7, 5000) where name like '%5a920000%'
 $$;
 create function pg_temp.refd(p_bucket text) returns text[] language sql as $$
-  select coalesce(array_agg(right(name, 40) order by name), '{}') from platform.storage_sweep_objects(p_bucket, 7) where referenced and name like '%5a920000%'
+  select coalesce(array_agg(right(name, 41) order by name), '{}') from platform.storage_sweep_objects(p_bucket, 7) where referenced and name like '%5a920000%'
 $$;
 
 -- ============================================================================
@@ -227,9 +225,9 @@ select lives_ok(format($$select platform.storage_sweep_finish(%s, 'completed', n
                        '["p/one.webp","p/two.webp"]'), 'F. a dry run is closed with its full list');
 select is((select paths from platform.storage_sweep_run where id = (select id from runs where tag = 'dry')), '["p/one.webp","p/two.webp"]'::jsonb, 'F. every candidate path is kept');
 select is((select status || '/' || mode || '/' || candidates from platform.storage_sweep_run where id = (select id from runs where tag = 'dry')), 'completed/dry_run/2', 'F. counts and status are stored');
-select throws_ok(format($$select platform.storage_sweep_finish(%s, 'completed', null, 1, 1, 0, 0, 0, '[]')$$, (select id from runs where tag = 'dry')), 'not_found', null,
+select throws_ok(format($$select platform.storage_sweep_finish(%s, 'completed', null, 1, 1, 0, 0, 0, '[]')$$, (select id from runs where tag = 'dry')), 'P0001', 'not_found',
                  'F. a closed run cannot be closed again');
-select throws_ok(format($$select platform.storage_sweep_finish(%s, 'done', null, 1, 1, 0, 0, 0, '[]')$$, (select id from runs where tag = 'dry')), 'invalid_input', null,
+select throws_ok(format($$select platform.storage_sweep_finish(%s, 'done', null, 1, 1, 0, 0, 0, '[]')$$, (select id from runs where tag = 'dry')), 'P0001', 'invalid_input',
                  'F. an unknown status is refused');
 select is((select count(*)::int from audit.audit_log where action = 'storage.orphan_sweep.delete'), 0, 'F. a dry run writes no audit row');
 
