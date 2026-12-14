@@ -69,7 +69,7 @@ select is(api.seller_save_customisation_field('d0790000-0000-7000-8000-000000000
 select is((select (e ->> 'max_len')::int from jsonb_array_elements(api.seller_save_customisation_field('d0790000-0000-7000-8000-000000000001',
   '{"code":"engraving","label":"Name to engrave","type":"text","required":true,"max_len":12,"price_delta_paise":5000}', 'cf-3') -> 'customisation_fields') e
   where e ->> 'code' = 'engraving'), 12, 'editing a field by code updates it');
-select is((select count(*)::int from catalog.customisation_field where product_id = 'd0790000-0000-7000-8000-000000000001'), 2, 'edit did not add a row');
+select is((select jsonb_array_length(api.seller_get_product('d0790000-0000-7000-8000-000000000001') -> 'customisation_fields')), 2, 'edit did not add a row');
 
 -- validation
 select throws_ok($$select api.seller_save_customisation_field('d0790000-0000-7000-8000-000000000001', '{"code":"photo","label":"Photo","type":"image"}', 'cf-v1')$$, 'P0001', 'customisation_type_unsupported', 'image is refused');

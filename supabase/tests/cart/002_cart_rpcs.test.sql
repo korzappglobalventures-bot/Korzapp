@@ -11,7 +11,7 @@ select no_plan();
 
 -- ---------- structure and privileges ----------
 select has_function('api'::name, f.n::name, f.a::name[], 'api.' || f.n || ' exists')
-  from (values ('add_item', array['uuid','integer']), ('update_item_qty', array['uuid','integer']),
+  from (values ('add_item', array['uuid','integer','jsonb']), ('update_item_qty', array['uuid','integer']),
                ('remove_item', array['uuid']), ('clear_cart', array[]::text[]), ('get_cart', array[]::text[]),
                ('checkout_preview', array[]::text[])) f(n, a);
 

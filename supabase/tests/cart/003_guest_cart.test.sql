@@ -10,7 +10,7 @@ select no_plan();
 
 -- ---------- structure and privileges ----------
 select has_function('api'::name, f.n::name, f.a::name[], 'api.' || f.n || ' exists')
-  from (values ('guest_add_item', array['text','uuid','integer']), ('guest_update_item_qty', array['text','uuid','integer']),
+  from (values ('guest_add_item', array['text','uuid','integer','jsonb']), ('guest_update_item_qty', array['text','uuid','integer']),
                ('guest_remove_item', array['text','uuid']), ('guest_cart_count', array['text']),
                ('guest_cart_preview', array['text']), ('merge_guest_cart', array['text'])) f(n, a);
 select ok(p.prosecdef and coalesce(p.proconfig @> array['search_path=""'], false),
