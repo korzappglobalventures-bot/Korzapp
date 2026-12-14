@@ -39,6 +39,7 @@ describe("grievance error mapping", () => {
     expect(mapGrievanceError(new Error("illegal_transition"))).toBe("illegal");
     expect(mapGrievanceError(new Error("reason_required"))).toBe("reason");
     expect(mapGrievanceError(new Error("forbidden"))).toBe("forbidden");
+    expect(mapGrievanceError(new Error("grievance_closed"))).toBe("closed");
     expect(mapGrievanceError(new Error("Failed to fetch"))).toBe("network");
   });
 });
@@ -140,5 +141,89 @@ describe("GrievancesView", () => {
     renderApp("/grievances");
     await user.click((await screen.findAllByRole("link", { name: "G-1001" }))[0]!);
     expect(await screen.findByText("Parcel came open")).toBeTruthy();
+  });
+
+  it.each([
+    ["Mine", "mine"],
+    ["Unassigned", "unassigned"],
+    ["Breach recorded", "breached"],
+  ])("the %s filter asks the server for scope %s", async (pill, scope) => {
+    serve({ grievance_queue: () => ({ items: [], next: null, breached_count: 0 }) });
+    const user = userEvent.setup();
+    renderApp("/grievances");
+    await screen.findByRole("heading", { name: "Grievance workbench" });
+    await user.click(screen.getByRole("tab", { name: pill }));
+    await waitFor(() =>
+      expect(
+        calls("grievance_queue").some((c) => (c[1] as Record<string, unknown>).p_scope === scope),
+      ).toBe(true),
+    );
+  });
+
+  it("keeps the status tab when the scope changes", async () => {
+    serve({ grievance_queue: () => ({ items: [], next: null, breached_count: 0 }) });
+    const user = userEvent.setup();
+    renderApp("/grievances");
+    await screen.findByRole("heading", { name: "Grievance workbench" });
+    await user.click(screen.getByRole("tab", { name: "NCH escalated" }));
+    await user.click(screen.getByRole("tab", { name: "Mine" }));
+    await waitFor(() =>
+      expect(calls("grievance_queue").at(-1)![1]).toMatchObject({
+        p_status: "escalated",
+        p_scope: "mine",
+      }),
+    );
+  });
+
+  it("marks a recorded breach in text and says nobody is notified outside the list", async () => {
+    serve({
+      grievance_queue: () => ({
+        items: [
+          queueItem({ ack_breached: true }),
+          queueItem({
+            id: "g4",
+            grievance_no: "G-1004",
+            status: "investigating",
+            resolve_breached: true,
+          }),
+        ],
+        next: null,
+        breached_count: 2,
+      }),
+    });
+    renderApp("/grievances");
+    await screen.findAllByText("G-1001");
+    expect(within(tableRowFor("G-1001")).getByText("Acknowledge breach recorded")).toBeTruthy();
+    expect(within(tableRowFor("G-1004")).getByText("Resolve breach recorded")).toBeTruthy();
+    expect(screen.getByText(/2 open grievances have a recorded SLA breach/)).toBeTruthy();
+    expect(screen.getByText(/Nobody is notified outside this list/)).toBeTruthy();
+  });
+
+  it("shows no breach banner when none is recorded", async () => {
+    serve({ grievance_queue: () => ({ items: [queueItem()], next: null, breached_count: 0 }) });
+    renderApp("/grievances");
+    await screen.findAllByText("G-1001");
+    expect(screen.queryByText(/recorded SLA breach/)).toBeNull();
+  });
+
+  it("names who has each grievance: nobody, you, or a colleague from the picker list", async () => {
+    serve({
+      grievance_queue: () => ({
+        items: [
+          queueItem(),
+          queueItem({ id: "g5", grievance_no: "G-1005", assigned_to: "user-1" }),
+          queueItem({ id: "g6", grievance_no: "G-1006", assigned_to: "officer-2" }),
+        ],
+        next: null,
+      }),
+      grievance_staff: () => [{ id: "officer-2", name: "Meera Officer" }],
+    });
+    renderApp("/grievances");
+    await screen.findAllByText("G-1001");
+    expect(within(tableRowFor("G-1001")).getByText("Not assigned")).toBeTruthy();
+    await waitFor(() => expect(within(tableRowFor("G-1005")).getByText("You")).toBeTruthy());
+    await waitFor(() =>
+      expect(within(tableRowFor("G-1006")).getByText("Meera Officer")).toBeTruthy(),
+    );
   });
 });

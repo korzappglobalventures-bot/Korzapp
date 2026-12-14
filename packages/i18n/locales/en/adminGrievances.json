@@ -46,7 +46,8 @@
     "status": "Status",
     "ackSla": "Acknowledge SLA",
     "resolveSla": "Resolve SLA",
-    "received": "Received"
+    "received": "Received",
+    "assigned": "Assigned to"
   },
   "empty": "No grievances match this filter.",
   "emptyHint": "Grievances appear here as they are received.",
@@ -108,7 +109,25 @@
       "reject": "Why is it being rejected?"
     },
     "textHint": "Kept with the audit trail.",
-    "textRequired": "Write this before continuing."
+    "textRequired": "Write this before continuing.",
+    "headingAssignment": "Assignment",
+    "assignTo": "Assign to",
+    "assignToMe": "Assign to me",
+    "unassign": "Unassign",
+    "lastHandledBy": "Last acted on by {name}",
+    "headingBreaches": "Recorded SLA breaches",
+    "breachNone": "No breach recorded.",
+    "breachNote": "Written once by the system and never edited or deleted. A clock stops when the grievance leaves Received (acknowledge clock) or is resolved or rejected (resolve clock). Escalation does not stop the resolve clock. These rules are awaiting review by counsel.",
+    "breachKind": {
+      "acknowledge": "Acknowledge clock ran out (due {due})",
+      "resolve": "Resolve clock ran out (due {due})"
+    },
+    "breachStopped": "Stopped {when} when it moved to {status}.",
+    "breachRunning": "Still running when it was found.",
+    "breachFoundBy": {
+      "sweeper": "Recorded {when} by the scheduled check.",
+      "transition": "Recorded {when} at the status change."
+    }
   },
   "forbidden": "You do not have access to grievances.",
   "notFound": "That grievance was not found.",
@@ -124,6 +143,23 @@
     "stale": "Someone else changed this grievance. It has been reloaded; check it and try again.",
     "illegal": "A grievance cannot move to that step from where it is now.",
     "reason": "Write the reason first.",
-    "unknown": "Something went wrong. Please try again."
-  }
+    "unknown": "Something went wrong. Please try again.",
+    "closed": "A closed grievance cannot be assigned."
+  },
+  "scopeFilterLabel": "Filter by who has it",
+  "scopes": {
+    "all": "Everyone",
+    "mine": "Mine",
+    "unassigned": "Unassigned",
+    "breached": "Breach recorded"
+  },
+  "breachBadge": {
+    "acknowledge": "Acknowledge breach recorded",
+    "resolve": "Resolve breach recorded"
+  },
+  "breachedBanner": "{count, plural, one {# open grievance has} other {# open grievances have}} a recorded SLA breach. Nobody is notified outside this list, so check the \"Breach recorded\" filter.",
+  "assignedToMe": "You",
+  "unassigned": "Not assigned",
+  "assignedToOther": "Another officer",
+  "staffNoName": "Staff · …{suffix}"
 }

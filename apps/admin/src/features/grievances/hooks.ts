@@ -39,3 +39,27 @@ export function useGrievanceAction() {
     },
   });
 }
+
+/** The picker is a convenience: when the list cannot load, the screen keeps "assign to me" and "unassign". */
+export const useGrievanceStaff = () =>
+  useQuery({
+    queryKey: ["admin-grievance-staff"],
+    queryFn: api.fetchStaff,
+    staleTime: 5 * 60 * 1000,
+    retry: false,
+  });
+
+export const useCurrentUserId = () =>
+  useQuery({ queryKey: ["admin-grievance-me"], queryFn: api.currentUserId, staleTime: Infinity });
+
+export function useGrievanceAssign() {
+  const qc = useQueryClient();
+  return useMutation<unknown, Error, { id: string; version: number; assignee: string | null }>({
+    mutationFn: (a) => api.assignGrievance(a.id, a.version, a.assignee),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["admin-grievance"] }),
+    onError: (e) => {
+      if (e.message === "stale_version")
+        void qc.invalidateQueries({ queryKey: ["admin-grievance"] });
+    },
+  });
+}

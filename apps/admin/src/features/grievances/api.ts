@@ -2,10 +2,12 @@ import { supabase } from "../../lib/supabase";
 import {
   detailSchema,
   queueSchema,
+  staffSchema,
   type Detail,
   type GrievanceAction,
   type GrievanceStatus,
   type Queue,
+  type StaffMember,
   type QueueCursor,
   type QueueScope,
 } from "./schema";
@@ -65,4 +67,21 @@ export function runAction({ id, version, action, text }: ActionInput): Promise<u
     case "escalate":
       return call("grievance_escalate", { p_id: id, p_version: version, p_reason: text });
   }
+}
+
+/** Active officers who can be assigned a grievance (names only), for the assignee picker. */
+export async function fetchStaff(): Promise<StaffMember[]> {
+  return staffSchema.parse(await call("grievance_staff", {}));
+}
+
+/** `assignee` null clears the assignee (it never means "me"). The server checks the version. */
+export const assignGrievance = (id: string, version: number, assignee: string | null) =>
+  call("grievance_assign", { p_id: id, p_version: version, p_assignee: assignee });
+
+/** The signed-in staff member's id, for "assign to me" and the "mine" label. */
+export async function currentUserId(): Promise<string> {
+  const { data } = await supabase.auth.getSession();
+  const id = data.session?.user.id;
+  if (!id) throw new GrievanceApiError("not_authenticated");
+  return id;
 }

@@ -16,6 +16,9 @@ export const queueItem = (over: Record<string, unknown> = {}) => ({
   resolve_due_at: "2027-01-12T10:00:00Z",
   ack_overdue: false,
   resolve_overdue: false,
+  assigned_to: null,
+  ack_breached: false,
+  resolve_breached: false,
   ...over,
 });
 
@@ -31,6 +34,7 @@ export const detail = (over: Record<string, unknown> = {}, next?: unknown[]) => 
   copy_sent_at: null,
   resolution: null,
   handled_by: null,
+  breaches: [],
   next: next ?? [
     { to: "acknowledged", requires_reason: false },
     { to: "escalated", requires_reason: true },

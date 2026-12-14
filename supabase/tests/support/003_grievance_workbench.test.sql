@@ -156,7 +156,7 @@ select is((select count(*)::int from q where i ->> 'grievance_no' in ('GW-1','GW
 select pg_temp.collect('resolved', 'all', 50);
 select is((select count(*)::int from q where i ->> 'grievance_no' = 'GW-5'), 1, 'D. an explicit status filter reaches resolved');
 select throws_ok($$select api.grievance_queue('bogus')$$, 'P0001', 'invalid_input', 'D. bad status is invalid_input');
-select throws_ok($$select api.grievance_queue(null, 'mine')$$, 'P0001', 'invalid_input', 'D. bad scope is invalid_input');
+select throws_ok($$select api.grievance_queue(null, 'nonsense')$$, 'P0001', 'invalid_input', 'D. bad scope is invalid_input');
 select throws_ok($$select api.grievance_queue(null, 'all', 0)$$, 'P0001', 'invalid_input', 'D. limit 0 is invalid_input');
 -- keyset paging by 3 never repeats a row
 select pg_temp.collect(null, 'all', 3);

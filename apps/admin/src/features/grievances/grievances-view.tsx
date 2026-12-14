@@ -1,4 +1,5 @@
 import {
+  Alert,
   Button,
   Card,
   EmptyState,
@@ -11,17 +12,26 @@ import {
 import { Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { useLocale, useTranslations } from "use-intl";
-import { STATUS_FOR_TAB, type GrievanceTabFilter, type GrievancesSearch } from "./filters";
-import { useGrievanceQueue } from "./hooks";
-import type { QueueItem } from "./schema";
+import {
+  SCOPES,
+  STATUS_FOR_TAB,
+  type GrievanceScopeFilter,
+  type GrievanceTabFilter,
+  type GrievancesSearch,
+} from "./filters";
+import { useCurrentUserId, useGrievanceQueue, useGrievanceStaff } from "./hooks";
+import type { QueueItem, StaffMember } from "./schema";
 
 const TABS: GrievanceTabFilter[] = ["open", "ack_due", "nch_escalated", "resolved", "closed"];
 
 /** Builds a `/grievances` search object for a Link; the default tab is left out of the URL
  * (exactOptionalPropertyTypes forbids assigning `key: undefined`, same convention as
  * ../catalog-waves/catalog-waves-view.tsx). */
-function grievancesSearch(tab: GrievanceTabFilter): GrievancesSearch {
-  return tab === "open" ? {} : { tab };
+function grievancesSearch(tab: GrievanceTabFilter, scope: GrievanceScopeFilter): GrievancesSearch {
+  return {
+    ...(tab === "open" ? {} : { tab }),
+    ...(scope === "all" ? {} : { scope }),
+  };
 }
 
 function pillClass(active: boolean) {
@@ -34,21 +44,75 @@ function pillClass(active: boolean) {
 function FilterTabs({ search }: { search: GrievancesSearch }) {
   const t = useTranslations("adminGrievances");
   const current: GrievanceTabFilter = search.tab ?? "open";
+  const scope: GrievanceScopeFilter = search.scope ?? "all";
   return (
-    <div role="tablist" aria-label={t("tabFilterLabel")} className="flex flex-wrap gap-2">
-      {TABS.map((tab) => (
-        <Link
-          key={tab}
-          to="/grievances"
-          search={grievancesSearch(tab)}
-          role="tab"
-          aria-selected={current === tab}
-          className={pillClass(current === tab)}
-        >
-          {t(`tabs.${tab}`)}
-        </Link>
-      ))}
+    <div className="space-y-2">
+      <div role="tablist" aria-label={t("tabFilterLabel")} className="flex flex-wrap gap-2">
+        {TABS.map((tab) => (
+          <Link
+            key={tab}
+            to="/grievances"
+            search={grievancesSearch(tab, scope)}
+            role="tab"
+            aria-selected={current === tab}
+            className={pillClass(current === tab)}
+          >
+            {t(`tabs.${tab}`)}
+          </Link>
+        ))}
+      </div>
+      <div role="tablist" aria-label={t("scopeFilterLabel")} className="flex flex-wrap gap-2">
+        {SCOPES.map((s) => (
+          <Link
+            key={s}
+            to="/grievances"
+            search={grievancesSearch(current, s)}
+            role="tab"
+            aria-selected={scope === s}
+            className={pillClass(scope === s)}
+          >
+            {t(`scopes.${s}`)}
+          </Link>
+        ))}
+      </div>
     </div>
+  );
+}
+
+/** Who has it: "You", a colleague's name from the picker list, or a fallback when the list could not load. */
+function AssigneeText({
+  id,
+  me,
+  staff,
+}: {
+  id: string | null | undefined;
+  me: string | undefined;
+  staff: StaffMember[];
+}) {
+  const t = useTranslations("adminGrievances");
+  if (!id) return <span className="text-muted-foreground">{t("unassigned")}</span>;
+  if (id === me) return <span>{t("assignedToMe")}</span>;
+  const found = staff.find((m) => m.id === id);
+  if (!found) return <span>{t("assignedToOther")}</span>;
+  return <span>{found.name ?? t("staffNoName", { suffix: id.slice(-4) })}</span>;
+}
+
+/** A recorded breach is evidence and never goes away; the live "overdue" colour is separate. */
+function BreachBadges({ g }: { g: QueueItem }) {
+  const t = useTranslations("adminGrievances");
+  return (
+    <>
+      {g.ack_breached ? (
+        <span className="mt-1 block text-xs font-medium text-destructive">
+          {t("breachBadge.acknowledge")}
+        </span>
+      ) : null}
+      {g.resolve_breached ? (
+        <span className="mt-1 block text-xs font-medium text-destructive">
+          {t("breachBadge.resolve")}
+        </span>
+      ) : null}
+    </>
   );
 }
 
@@ -95,6 +159,8 @@ function ResolveSlaCell({ g }: { g: QueueItem }) {
 function Rows({ items }: { items: QueueItem[] }) {
   const t = useTranslations("adminGrievances");
   const locale = useLocale() === "hi" ? "hi" : "en";
+  const me = useCurrentUserId().data;
+  const staff = useGrievanceStaff().data ?? [];
   return (
     <>
       <Card className="hidden overflow-x-auto md:block">
@@ -122,6 +188,9 @@ function Rows({ items }: { items: QueueItem[] }) {
               </th>
               <th scope="col" className="px-3 py-2 font-medium">
                 {t("columns.resolveSla")}
+              </th>
+              <th scope="col" className="px-3 py-2 font-medium">
+                {t("columns.assigned")}
               </th>
             </tr>
           </thead>
@@ -151,9 +220,14 @@ function Rows({ items }: { items: QueueItem[] }) {
                 </td>
                 <td className="px-3 py-2">
                   <AckSlaCell g={g} />
+                  {g.ack_breached ? <BreachBadges g={{ ...g, resolve_breached: false }} /> : null}
                 </td>
                 <td className="px-3 py-2">
                   <ResolveSlaCell g={g} />
+                  {g.resolve_breached ? <BreachBadges g={{ ...g, ack_breached: false }} /> : null}
+                </td>
+                <td className="px-3 py-2">
+                  <AssigneeText id={g.assigned_to} me={me} staff={staff} />
                 </td>
               </tr>
             ))}
@@ -189,6 +263,10 @@ function Rows({ items }: { items: QueueItem[] }) {
               <p className="text-sm">
                 <ResolveSlaCell g={g} />
               </p>
+              <BreachBadges g={g} />
+              <p className="text-sm">
+                <AssigneeText id={g.assigned_to} me={me} staff={staff} />
+              </p>
             </Card>
           </li>
         ))}
@@ -202,13 +280,18 @@ function Rows({ items }: { items: QueueItem[] }) {
 export function GrievancesView({ search }: { search: GrievancesSearch }) {
   const t = useTranslations("adminGrievances");
   const tab: GrievanceTabFilter = search.tab ?? "open";
-  const q = useGrievanceQueue(STATUS_FOR_TAB[tab], "all");
+  const scope: GrievanceScopeFilter = search.scope ?? "all";
+  const q = useGrievanceQueue(STATUS_FOR_TAB[tab], scope);
   const showSkeleton = useDelayed(q.isPending);
   const items = q.data?.pages.flatMap((p) => p.items) ?? [];
+  const breachedCount = q.data?.pages[0]?.breached_count ?? 0;
 
   return (
     <div className="space-y-4">
       <FilterTabs search={search} />
+      {breachedCount > 0 ? (
+        <Alert variant="error">{t("breachedBanner", { count: breachedCount })}</Alert>
+      ) : null}
       {q.isError ? (
         <EmptyState
           role="alert"

@@ -28,7 +28,13 @@ import {
 import { useState, type ReactNode } from "react";
 import { useLocale, useTranslations } from "use-intl";
 import { mapGrievanceError, type GrievanceErrorKey } from "./errors";
-import { useGrievanceAction, useGrievanceDetail } from "./hooks";
+import {
+  useCurrentUserId,
+  useGrievanceAction,
+  useGrievanceAssign,
+  useGrievanceDetail,
+  useGrievanceStaff,
+} from "./hooks";
 import type { Detail, GrievanceAction } from "./schema";
 
 /** Target status to the RPC that reaches it. */
@@ -178,6 +184,124 @@ function ActionsPanel({ g }: { g: Detail }) {
   );
 }
 
+const selectClass =
+  "min-h-11 rounded-md border border-border bg-background px-3 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
+
+/** Assign to a named colleague. `handled_by` (last to act) is shown separately and is never the assignee. */
+function AssignmentPanel({ g }: { g: Detail }) {
+  const t = useTranslations("adminGrievances");
+  const me = useCurrentUserId().data;
+  const staff = useGrievanceStaff();
+  const assign = useGrievanceAssign();
+  const [error, setError] = useState<GrievanceErrorKey | null>(null);
+  const closed = g.status === "resolved" || g.status === "rejected";
+  const list = staff.data ?? [];
+  const label = (id: string) => {
+    if (id === me) return t("assignedToMe");
+    const m = list.find((x) => x.id === id);
+    return m ? (m.name ?? t("staffNoName", { suffix: id.slice(-4) })) : t("assignedToOther");
+  };
+  const run = async (assignee: string | null) => {
+    setError(null);
+    try {
+      await assign.mutateAsync({ id: g.id, version: g.version, assignee });
+    } catch (e) {
+      setError(mapGrievanceError(e));
+    }
+  };
+  return (
+    <Card className="space-y-3 p-3 text-sm">
+      {error ? <Alert variant="error">{t(`errors.${error}` as never)}</Alert> : null}
+      <p>{g.assigned_to ? label(g.assigned_to) : t("unassigned")}</p>
+      {g.handled_by ? (
+        <p className="text-muted-foreground">
+          {t("detail.lastHandledBy", { name: label(g.handled_by) })}
+        </p>
+      ) : null}
+      {closed ? null : (
+        <div className="flex flex-wrap items-end gap-3">
+          {staff.isSuccess ? (
+            <label className="space-y-1">
+              <span className="block font-medium">{t("detail.assignTo")}</span>
+              <select
+                className={selectClass}
+                value={g.assigned_to ?? ""}
+                disabled={assign.isPending}
+                onChange={(e) => void run(e.target.value || null)}
+              >
+                <option value="">{t("unassigned")}</option>
+                {g.assigned_to && !list.some((m) => m.id === g.assigned_to) ? (
+                  <option value={g.assigned_to}>{t("assignedToOther")}</option>
+                ) : null}
+                {list.map((m) => (
+                  <option key={m.id} value={m.id}>
+                    {m.name ?? t("staffNoName", { suffix: m.id.slice(-4) })}
+                  </option>
+                ))}
+              </select>
+            </label>
+          ) : null}
+          {me && g.assigned_to !== me ? (
+            <Button variant="outline" disabled={assign.isPending} onClick={() => void run(me)}>
+              {t("detail.assignToMe")}
+            </Button>
+          ) : null}
+          {g.assigned_to ? (
+            <Button variant="outline" disabled={assign.isPending} onClick={() => void run(null)}>
+              {t("detail.unassign")}
+            </Button>
+          ) : null}
+        </div>
+      )}
+    </Card>
+  );
+}
+
+/** Every recorded breach with what the sweeper decided: which clock, when it stopped and on which status. */
+function BreachList({ g }: { g: Detail }) {
+  const t = useTranslations("adminGrievances");
+  const locale = useLocale() === "hi" ? "hi" : "en";
+  return (
+    <div className="space-y-2">
+      {g.breaches.length === 0 ? (
+        <p className="text-sm text-muted-foreground">{t("detail.breachNone")}</p>
+      ) : (
+        <ul className="space-y-2">
+          {g.breaches.map((b) => (
+            <li key={b.kind} className="rounded-md border border-destructive p-2 text-sm">
+              <p className="font-medium text-destructive">
+                {t(
+                  b.kind === "acknowledge"
+                    ? "detail.breachKind.acknowledge"
+                    : "detail.breachKind.resolve",
+                  { due: formatDateTime(b.due_at, locale) },
+                )}
+              </p>
+              <p>
+                {b.stopped_at && b.stopped_by_status
+                  ? t("detail.breachStopped", {
+                      when: formatDateTime(b.stopped_at, locale),
+                      status: t(`status.grievance.${b.stopped_by_status}` as never),
+                    })
+                  : t("detail.breachRunning")}
+              </p>
+              <p className="text-muted-foreground">
+                {t(
+                  b.detected_by === "sweeper"
+                    ? "detail.breachFoundBy.sweeper"
+                    : "detail.breachFoundBy.transition",
+                  { when: formatDateTime(b.detected_at, locale) },
+                )}
+              </p>
+            </li>
+          ))}
+        </ul>
+      )}
+      <p className="text-xs text-muted-foreground">{t("detail.breachNote")}</p>
+    </div>
+  );
+}
+
 function SlaBreakdown({ g }: { g: Detail }) {
   const t = useTranslations("adminGrievances");
   const locale = useLocale() === "hi" ? "hi" : "en";
@@ -250,6 +374,14 @@ function Body({ g }: { g: Detail }) {
 
       <Section heading={t("detail.headingSla")}>
         <SlaBreakdown g={g} />
+      </Section>
+
+      <Section heading={t("detail.headingBreaches")}>
+        <BreachList g={g} />
+      </Section>
+
+      <Section heading={t("detail.headingAssignment")}>
+        <AssignmentPanel g={g} />
       </Section>
 
       <Section heading={t("detail.headingActions")}>

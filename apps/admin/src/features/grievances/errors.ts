@@ -1,6 +1,14 @@
 /** Keys under "adminGrievance.errors". Raw server text is never shown. */
 export type GrievanceErrorKey =
-  "network" | "forbidden" | "invalid" | "notFound" | "stale" | "illegal" | "reason" | "unknown";
+  | "network"
+  | "forbidden"
+  | "invalid"
+  | "notFound"
+  | "stale"
+  | "illegal"
+  | "reason"
+  | "closed"
+  | "unknown";
 
 export function mapGrievanceError(error: unknown): GrievanceErrorKey {
   const m = error instanceof Error ? error.message : "";
@@ -18,6 +26,8 @@ export function mapGrievanceError(error: unknown): GrievanceErrorKey {
       return "illegal";
     case "reason_required":
       return "reason";
+    case "grievance_closed":
+      return "closed";
   }
   return /fetch|network|load failed|timeout/i.test(m) ? "network" : "unknown";
 }

@@ -159,4 +159,122 @@ describe("GrievanceDetailView", () => {
     renderApp(`/grievances/${G}`);
     expect(await screen.findByText("That grievance was not found.")).toBeTruthy();
   });
+
+  it("lists a recorded breach with the stop time and status the sweeper decided on", async () => {
+    serve({
+      grievance_detail: () =>
+        detail({
+          status: "escalated",
+          breaches: [
+            {
+              kind: "acknowledge",
+              due_at: "2026-12-14T10:00:00Z",
+              stopped_at: "2026-12-15T09:00:00Z",
+              stopped_by_status: "escalated",
+              status_at_detection: "escalated",
+              detected_at: "2026-12-15T09:05:00Z",
+              detected_by: "sweeper",
+            },
+            {
+              kind: "resolve",
+              due_at: "2027-01-12T10:00:00Z",
+              stopped_at: null,
+              stopped_by_status: null,
+              status_at_detection: "escalated",
+              detected_at: "2027-01-12T10:05:00Z",
+              detected_by: "sweeper",
+            },
+          ],
+        }),
+    });
+    renderApp(`/grievances/${G}`);
+    await screen.findByText("Parcel came open");
+    expect(screen.getByText(/Acknowledge clock ran out/)).toBeTruthy();
+    expect(screen.getByText(/when it moved to Escalated/)).toBeTruthy();
+    expect(screen.getByText(/Resolve clock ran out/)).toBeTruthy();
+    expect(screen.getByText("Still running when it was found.")).toBeTruthy();
+    expect(screen.getAllByText(/by the scheduled check/).length).toBe(2);
+    expect(screen.getByText(/Written once by the system and never edited or deleted/)).toBeTruthy();
+  });
+
+  it("says plainly when no breach is recorded", async () => {
+    serve({ grievance_detail: () => detail() });
+    renderApp(`/grievances/${G}`);
+    await screen.findByText("Parcel came open");
+    expect(screen.getByText("No breach recorded.")).toBeTruthy();
+  });
+
+  it("assigns to a colleague with the version it read, and unassigns with null", async () => {
+    serve({
+      grievance_detail: () => detail({ version: 3, assigned_to: null }),
+      grievance_staff: () => [
+        { id: "officer-2", name: "Meera Officer" },
+        { id: "officer-3", name: null },
+      ],
+      grievance_assign: () => ({ id: G, assigned_to: "officer-2", version: 4 }),
+    });
+    const user = userEvent.setup();
+    renderApp(`/grievances/${G}`);
+    const picker = await screen.findByRole("combobox", { name: "Assign to" });
+    expect(within(picker).getByRole("option", { name: "Staff · …er-3" })).toBeTruthy();
+    await user.selectOptions(picker, "officer-2");
+    await waitFor(() => expect(calls("grievance_assign")).toHaveLength(1));
+    expect(calls("grievance_assign")[0]![1]).toEqual({
+      p_id: G,
+      p_version: 3,
+      p_assignee: "officer-2",
+    });
+  });
+
+  it("assigns to me with the signed-in user, and a current assignee can be cleared", async () => {
+    serve({
+      grievance_detail: () => detail({ version: 1, assigned_to: "officer-2" }),
+      grievance_staff: () => [{ id: "officer-2", name: "Meera Officer" }],
+      grievance_assign: () => ({ id: G, assigned_to: null, version: 2 }),
+    });
+    const user = userEvent.setup();
+    renderApp(`/grievances/${G}`);
+    await user.click(await screen.findByRole("button", { name: "Assign to me" }));
+    await waitFor(() => expect(calls("grievance_assign")).toHaveLength(1));
+    expect(calls("grievance_assign")[0]![1]).toMatchObject({ p_assignee: "user-1" });
+    await user.click(screen.getByRole("button", { name: "Unassign" }));
+    await waitFor(() => expect(calls("grievance_assign")).toHaveLength(2));
+    expect(calls("grievance_assign")[1]![1]).toMatchObject({ p_assignee: null });
+  });
+
+  it("keeps assign to me when the staff list cannot load, and shows last actor separately", async () => {
+    serve({
+      grievance_detail: () => detail({ assigned_to: null, handled_by: "officer-9" }),
+      grievance_staff: () => new Error("forbidden"),
+    });
+    renderApp(`/grievances/${G}`);
+    await screen.findByText("Parcel came open");
+    expect(screen.queryByRole("combobox", { name: "Assign to" })).toBeNull();
+    expect(await screen.findByRole("button", { name: "Assign to me" })).toBeTruthy();
+    expect(screen.getByText(/Last acted on by/)).toBeTruthy();
+  });
+
+  it("explains a stale version instead of showing the server text", async () => {
+    serve({
+      grievance_detail: () => detail(),
+      grievance_staff: () => [],
+      grievance_assign: () => new Error("stale_version"),
+    });
+    const user = userEvent.setup();
+    renderApp(`/grievances/${G}`);
+    await user.click(await screen.findByRole("button", { name: "Assign to me" }));
+    expect(await screen.findByText(/Someone else changed this grievance/)).toBeTruthy();
+  });
+
+  it("offers no assignment controls on a closed grievance", async () => {
+    serve({
+      grievance_detail: () =>
+        detail({ status: "resolved", resolved_at: "2026-12-20T10:00:00Z" }, []),
+      grievance_staff: () => [{ id: "officer-2", name: "Meera Officer" }],
+    });
+    renderApp(`/grievances/${G}`);
+    await screen.findByText("Parcel came open");
+    expect(screen.queryByRole("button", { name: "Assign to me" })).toBeNull();
+    expect(screen.queryByRole("combobox", { name: "Assign to" })).toBeNull();
+  });
 });
