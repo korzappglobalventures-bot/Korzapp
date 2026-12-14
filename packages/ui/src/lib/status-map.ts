@@ -34,6 +34,8 @@ export type Machine =
   | "shipment"
   | "order"
   | "return"
+  | "qc_result"
+  | "claim"
   | "payout"
   | "settlement_run"
   | "seller"
@@ -159,13 +161,46 @@ export const statusMap: Record<Machine, Record<string, StatusEntry>> = {
     completed: { token: "success", icon: CheckCircle2, labelKey: "status.order.completed" },
     cancelled: { token: "destructive", icon: Ban, labelKey: "status.order.cancelled" },
   },
+  // returns.return_request.status CHECK values (docs/DBSCHEMA.md section 19, migration 0019).
+  // The previous entries here (a 6-value set including a bare "qc_failed") did not match that
+  // CHECK constraint; no caller had wired this machine up yet, so corrected rather than kept.
   return: {
     return_requested: { token: "warning", icon: Clock, labelKey: "status.return.return_requested" },
     pickup_scheduled: { token: "info", icon: Truck, labelKey: "status.return.pickup_scheduled" },
+    dropoff_pending: { token: "info", icon: Truck, labelKey: "status.return.dropoff_pending" },
     return_picked_up: { token: "info", icon: Truck, labelKey: "status.return.return_picked_up" },
     qc_passed: { token: "success", icon: CheckCircle2, labelKey: "status.return.qc_passed" },
-    qc_failed: { token: "destructive", icon: XCircle, labelKey: "status.return.qc_failed" },
+    qc_failed_claim: {
+      token: "destructive",
+      icon: XCircle,
+      labelKey: "status.return.qc_failed_claim",
+    },
     refunded: { token: "success", icon: CheckCircle2, labelKey: "status.return.refunded" },
+    pickup_rejected: {
+      token: "destructive",
+      icon: XCircle,
+      labelKey: "status.return.pickup_rejected",
+    },
+    return_cancelled: { token: "muted", icon: Ban, labelKey: "status.return.return_cancelled" },
+    not_returnable: {
+      token: "muted",
+      icon: MinusCircle,
+      labelKey: "status.return.not_returnable",
+    },
+  },
+  // returns.qc_result.outcome CHECK values.
+  qc_result: {
+    pass: { token: "success", icon: CheckCircle2, labelKey: "status.qc_result.pass" },
+    fail: { token: "destructive", icon: XCircle, labelKey: "status.qc_result.fail" },
+    partial: { token: "warning", icon: AlertTriangle, labelKey: "status.qc_result.partial" },
+  },
+  // returns.claim.status CHECK values.
+  claim: {
+    open: { token: "warning", icon: Clock, labelKey: "status.claim.open" },
+    approved: { token: "success", icon: CheckCircle2, labelKey: "status.claim.approved" },
+    rejected: { token: "destructive", icon: XCircle, labelKey: "status.claim.rejected" },
+    recovered: { token: "success", icon: RotateCcw, labelKey: "status.claim.recovered" },
+    written_off: { token: "muted", icon: MinusCircle, labelKey: "status.claim.written_off" },
   },
   payment: {
     created: { token: "info", icon: Loader2, labelKey: "status.payment.created" },

@@ -31,7 +31,8 @@
   },
   "operations": {
     "title": "परिचालन",
-    "deliveryExceptions": "डिलीवरी अपवाद"
+    "deliveryExceptions": "डिलीवरी अपवाद",
+    "returns": "रिटर्न, विवाद और दावे"
   },
   "queue": {
     "title": "सबसे पुरानी प्रतीक्षा",

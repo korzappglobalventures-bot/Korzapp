@@ -17,6 +17,7 @@ const messages = getMessages("en", [
   "adminDashboard",
   "adminFinance",
   "adminDeliveryExceptions",
+  "adminReturns",
   "adminSupport",
   "adminReviews",
 ]);
