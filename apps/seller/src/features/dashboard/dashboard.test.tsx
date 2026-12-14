@@ -108,3 +108,27 @@ describe("seller dashboard", () => {
     expect(await screen.findByText("Set up your store to start earning")).toBeTruthy();
   });
 });
+
+describe("seller dashboard for a delivery agent", () => {
+  it("shows deliveries only: no catalog, earnings or trend, and no money calls", async () => {
+    supabaseMock.rpc.mockImplementation(async (name, args) => {
+      if (name === "current_seller_ids") return { data: [SELLER], error: null };
+      if (name === "my_seller_access")
+        return { data: { seller_count: 1, agent_only: true }, error: null };
+      if (name === "seller_orders") {
+        const status = (args as { p_status?: string }).p_status;
+        return { data: ordersPage(status === "packed" ? 2 : 1), error: null };
+      }
+      return { data: null, error: { message: "unexpected rpc " + name } };
+    });
+    renderApp("/");
+    expect(await screen.findByText("2 orders are packed and ready to go out")).toBeTruthy();
+    expect(screen.getByText("1 order is out for delivery")).toBeTruthy();
+    expect(screen.queryByText("Earnings")).toBeNull();
+    expect(screen.queryByText("Catalog")).toBeNull();
+    const called = supabaseMock.rpc.mock.calls.map((c) => c[0]);
+    expect(called).not.toContain("seller_earnings");
+    expect(called).not.toContain("seller_products");
+    expect(called).not.toContain("seller_sales_trend");
+  });
+});

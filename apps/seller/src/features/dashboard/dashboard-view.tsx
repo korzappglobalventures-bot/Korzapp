@@ -9,6 +9,7 @@ import {
 } from "@korza/ui";
 import { Link } from "@tanstack/react-router";
 import { useLocale, useTranslations } from "use-intl";
+import { useAgentOnly } from "../auth/seller-role";
 import { useEarnings } from "../earnings/hooks";
 import type { Earnings } from "../earnings/schema";
 import { useSellerOrders } from "../orders/hooks";
@@ -174,8 +175,44 @@ function EarningsCard() {
   );
 }
 
-/** The seller's home screen: the one thing that needs a decision today, then a glance at catalog and earnings. */
+/** What a delivery agent has to do: shipments packed and waiting to go out, and those already out. No prices, no catalog, no money (0005, 0089). */
+function DeliveriesCard() {
+  const t = useTranslations("dashboard");
+  const packed = useSellerOrders("packed", 1);
+  const out = useSellerOrders("out_for_delivery", 1);
+  const showSkeleton = useDelayed(packed.isPending || out.isPending);
+
+  if (packed.isPending || out.isPending) return showSkeleton ? <CardSkeleton /> : null;
+
+  return (
+    <Card className="space-y-3 p-4">
+      <CardHeading icon={navIcons.orders}>{t("deliveries.title")}</CardHeading>
+      {packed.isError || out.isError ? (
+        <p className="text-sm text-muted-foreground">{t("deliveries.errorTitle")}</p>
+      ) : (
+        <>
+          <p>{t("deliveries.packed", { count: packed.data.total })}</p>
+          <p>{t("deliveries.out", { count: out.data.total })}</p>
+          <Link to="/orders" className={buttonVariants({ size: "lg", block: true })}>
+            {t("deliveries.cta")}
+          </Link>
+        </>
+      )}
+    </Card>
+  );
+}
+
+/** The seller's home screen: the one thing that needs a decision today, then a glance at catalog and earnings. A delivery agent gets deliveries only. */
 export function DashboardView() {
+  const { agentOnly, ready } = useAgentOnly();
+  if (!ready) return <CardSkeleton />;
+  if (agentOnly) {
+    return (
+      <div className="space-y-4">
+        <DeliveriesCard />
+      </div>
+    );
+  }
   return (
     <div className="space-y-4">
       <ActionNeededCard />

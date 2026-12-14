@@ -43,5 +43,12 @@
     "top": "Best sellers",
     "topRow": "{title} × {units}",
     "note": "Cancelled and unpaid orders are not counted. Sales are the product totals before commission."
+  },
+  "deliveries": {
+    "title": "Deliveries",
+    "packed": "{count, plural, one {# order is} other {# orders are}} packed and ready to go out",
+    "out": "{count, plural, one {# order is} other {# orders are}} out for delivery",
+    "cta": "See deliveries",
+    "errorTitle": "Could not load your deliveries"
   }
 }
