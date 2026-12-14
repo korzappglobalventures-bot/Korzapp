@@ -154,9 +154,13 @@ select is(api.seller_get_product(current_setting('t.p')::uuid) ->> 'listing_stat
 select throws_ok(format($$select api.seller_change_product_status(%L, 'archive', 7, 'w-st-0')$$, current_setting('t.p')), 'P0001', 'invalid_state', 'a live product must be paused before archiving');
 select is(api.seller_change_product_status(current_setting('t.p')::uuid, 'pause', 7, 'w-st-1') ->> 'status', 'paused', 'paused');
 select is(api.seller_get_product(current_setting('t.p')::uuid) ->> 'listing_status', 'paused', 'listing paused');
-select is(api.seller_change_product_status(current_setting('t.p')::uuid, 'resume', 8, 'w-st-2') ->> 'status', 'published', 'resumed');
-select is(api.seller_change_product_status(current_setting('t.p')::uuid, 'pause', 9, 'w-st-3') ->> 'status', 'paused', 'paused again');
-select is(api.seller_change_product_status(current_setting('t.p')::uuid, 'archive', 10, 'w-st-4') ->> 'status', 'archived', 'archived');
+select is(api.seller_change_product_status(current_setting('t.p')::uuid, 'resume', 8, 'w-st-2') ->> 'status', 'in_review', 'resume sends it back to review (0079), not straight to published');
+select is(api.seller_get_product(current_setting('t.p')::uuid) ->> 'listing_status', 'in_review', 'and the listing waits for the moderator');
+select set_config('request.jwt.claims', '{"sub":"0a580000-0000-7000-8000-000000000004","role":"authenticated","aal":"aal2"}', true);
+select is(api.review_product(current_setting('t.p')::uuid, 'approve', null, 9, 'w-r-9') ->> 'status', 'published', 'the moderator approves the resumed product');
+select set_config('request.jwt.claims', '{"sub":"0a580000-0000-7000-8000-000000000001","role":"authenticated"}', true);
+select is(api.seller_change_product_status(current_setting('t.p')::uuid, 'pause', 10, 'w-st-3') ->> 'status', 'paused', 'paused again');
+select is(api.seller_change_product_status(current_setting('t.p')::uuid, 'archive', 11, 'w-st-4') ->> 'status', 'archived', 'archived');
 select is(api.seller_get_product(current_setting('t.p')::uuid) ->> 'listing_status', 'delisted', 'listing delisted');
 select throws_ok(format($$select api.seller_set_price(%L, 100, 200, 'w-pr-7')$$, current_setting('t.k1')), 'P0001', 'not_editable', 'an archived product is closed to price changes');
 select throws_ok($$select api.seller_change_product_status('00000000-0000-7000-8000-000000000000', 'pause', 1, 'w-st-5')$$, 'P0001', 'not_found', 'unknown product');
