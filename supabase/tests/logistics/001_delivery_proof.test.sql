@@ -11,9 +11,9 @@ select has_table('logistics', 'delivery_proof', 'logistics.delivery_proof exists
 select is(has_table_privilege(r, t, 'SELECT'), false, r || ' cannot read ' || t)
   from (values ('anon', 'logistics.delivery_code'), ('authenticated', 'logistics.delivery_code'), ('authenticated', 'logistics.delivery_proof')) as v(r, t);
 select has_function('api', f.n::name, f.a::name[], 'api.' || f.n || ' exists')
-  from (values ('get_my_delivery_codes', array['uuid']), ('seller_confirm_delivery', array['uuid','text','jsonb','text','timestamp with time zone']),
+  from (values ('get_my_delivery_codes', array['uuid']), ('seller_confirm_delivery', array['uuid','text','jsonb','text','timestamp with time zone','text']),
                ('seller_report_delivery_failed', array['uuid','text']), ('seller_retry_delivery', array['uuid'])) as f(n, a);
-select is(has_function_privilege(r, 'api.seller_confirm_delivery(uuid,text,jsonb,text,timestamptz)', 'EXECUTE'), e, r || ' EXECUTE confirm = ' || e)
+select is(has_function_privilege(r, 'api.seller_confirm_delivery(uuid,text,jsonb,text,timestamptz,text)', 'EXECUTE'), e, r || ' EXECUTE confirm = ' || e)
   from (values ('anon', false), ('service_role', false), ('authenticated', true)) as v(r, e);
 select ok(exists (select 1 from oms.transition where machine = 'shipment' and from_state = 'out_for_delivery' and to_state = 'delivery_failed' and delivery_mode = 'SELF'), 'edge out_for_delivery -> delivery_failed is seeded');
 select ok(exists (select 1 from oms.transition where machine = 'shipment' and from_state = 'delivery_failed' and to_state = 'out_for_delivery' and delivery_mode = 'SELF'), 'edge delivery_failed -> out_for_delivery is seeded');
@@ -166,8 +166,22 @@ select set_config('request.jwt.claims', '{"sub":"c6710000-0000-7000-8000-0000000
 select is(jsonb_array_length(api.get_my_delivery_codes((select (r ->> 'order_id')::uuid from res where tag = 'p1')) -> 'codes'), 0, 'a used code is no longer shown to the customer');
 
 -- ---------- F. PICKUP ----------
+reset role;
+insert into storage.objects (bucket_id, name) values ('delivery-proof', 'sellers/56710000-0000-7000-8000-000000000002/shipments/' || (select id from sh where tag = 's2') || '/b6710000-0000-7000-8000-0000000000d2.webp'), ('delivery-proof', 'sellers/56710000-0000-7000-8000-000000000001/shipments/' || (select id from sh where tag = 's1') || '/b6710000-0000-7000-8000-0000000000d1.webp');
+set local role authenticated;
 select set_config('request.jwt.claims', '{"sub":"c6710000-0000-7000-8000-0000000000e2","role":"authenticated"}', true);
-select is(api.seller_confirm_delivery((select id from sh where tag = 's2'), (select code from cd where tag = 's2')) -> 'shipment' ->> 'status', 'picked_up_by_customer', 'pickup code redeemed');
+select throws_ok(format($q$select api.seller_confirm_delivery(%L, %L, null, null, null, %L)$q$, (select id from sh where tag = 's2'), (select code from cd where tag = 's2'), 'sellers/56710000-0000-7000-8000-000000000001/shipments/' || (select id from sh where tag = 's1') || '/b6710000-0000-7000-8000-0000000000d1.webp'), 'P0001', 'invalid_input', 'a photo of another seller or shipment is refused');
+select throws_ok(format($q$select api.seller_confirm_delivery(%L, %L, null, null, null, %L)$q$, (select id from sh where tag = 's2'), (select code from cd where tag = 's2'), 'sellers/56710000-0000-7000-8000-000000000002/shipments/' || (select id from sh where tag = 's2') || '/b6710000-0000-7000-8000-0000000000dd.webp'), 'P0001', 'invalid_input', 'a photo that was never uploaded is refused');
+select throws_ok(format($q$select api.seller_confirm_delivery(%L, %L, null, null, null, 'not-a-path')$q$, (select id from sh where tag = 's2'), (select code from cd where tag = 's2')), 'P0001', 'invalid_input', 'a malformed photo path is refused');
+select is(api.seller_shipment_actions((select id from sh where tag = 's2')) -> 'delivery' ->> 'attempts_left', '5', 'and none of those refusals counted as a wrong code');
+select is(api.seller_confirm_delivery((select id from sh where tag = 's2'), (select code from cd where tag = 's2'), null, null, null, 'sellers/56710000-0000-7000-8000-000000000002/shipments/' || (select id from sh where tag = 's2') || '/b6710000-0000-7000-8000-0000000000d2.webp') -> 'shipment' ->> 'status', 'picked_up_by_customer', 'pickup code redeemed, with a photo');
+select is(api.seller_shipment_actions((select id from sh where tag = 's2')) -> 'delivery' ->> 'has_photo', 'true', 'the shipment says it has a photo');
+reset role;
+select is((select method from logistics.delivery_proof where shipment_id = (select id from sh where tag = 's2')), 'otp_photo', 'method is otp_photo');
+select is((select count(*)::int from catalog.media where owner_type = 'shipment' and storage_path like 'delivery-proof/%' and owner_id = (select id from sh where tag = 's2')), 1, 'one media row for the photo');
+select is((select count(*)::int from logistics.delivery_proof where shipment_id = (select id from sh where tag = 's1') and photo_media_id is null), 1, 'a delivery without a photo still records method otp');
+set local role authenticated;
+select set_config('request.jwt.claims', '{"sub":"c6710000-0000-7000-8000-0000000000e2","role":"authenticated"}', true);
 select throws_ok(format($q$select api.seller_report_delivery_failed(%L, 'customer did not come')$q$, (select id from sh where tag = 's2')), 'P0001', 'mode_not_supported', 'failure reporting is a SELF step');
 
 -- ---------- G. a failed attempt and a retry issue a new code ----------

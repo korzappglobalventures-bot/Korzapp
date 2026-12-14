@@ -1,7 +1,9 @@
 import { Alert, Button, Field, Input } from "@korza/ui";
 import { useState, type FormEvent } from "react";
 import { useLocale, useTranslations } from "use-intl";
-import type { GpsFix } from "./api";
+import { ImageError } from "../products/product-image";
+import { useSellerId } from "../products/hooks";
+import { uploadDeliveryPhoto, type GpsFix } from "./api";
 import { mapFulfilmentError, type FulfilmentErrorKey } from "./errors";
 import { useConfirmDelivery, useReportFailed, useRetryDelivery } from "./hooks";
 import type { ShipmentActions } from "./schema";
@@ -54,10 +56,15 @@ export function DeliveryConfirm({ shipmentId, a }: { shipmentId: string; a: Ship
   const [outcome, setOutcome] = useState<"invalid" | "locked" | "noGps" | null>(null);
   const [error, setError] = useState<FulfilmentErrorKey | null>(null);
   const [locating, setLocating] = useState(false);
+  const sellerId = useSellerId();
+  const [photo, setPhoto] = useState<File | null>(null);
+  // kept across a wrong code, so the photo is uploaded once
+  const [photoPath, setPhotoPath] = useState<string | null>(null);
+  const [uploading, setUploading] = useState(false);
 
   const pickup = a.delivery_mode === "PICKUP";
   const d = a.delivery;
-  const busy = confirm.isPending || failed.isPending || retry.isPending || locating;
+  const busy = confirm.isPending || failed.isPending || retry.isPending || locating || uploading;
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
@@ -67,6 +74,26 @@ export function DeliveryConfirm({ shipmentId, a }: { shipmentId: string; a: Ship
     const bad = !/^[0-9]{6}$/.test(clean);
     setCodeError(bad);
     if (bad) return;
+    let path = photoPath;
+    if (photo && !path) {
+      setUploading(true);
+      try {
+        if (!sellerId.data) throw new Error("not_found");
+        path = await uploadDeliveryPhoto({ sellerId: sellerId.data, shipmentId, file: photo });
+        setPhotoPath(path);
+      } catch (err) {
+        setUploading(false);
+        setError(
+          err instanceof ImageError
+            ? err.message === "type"
+              ? "imageType"
+              : "invalid"
+            : mapFulfilmentError(err),
+        );
+        return;
+      }
+      setUploading(false);
+    }
     setLocating(true);
     const gps = await currentPosition();
     setLocating(false);
@@ -76,10 +103,13 @@ export function DeliveryConfirm({ shipmentId, a }: { shipmentId: string; a: Ship
         gps,
         handedTo: handedTo.trim() || null,
         capturedAt: new Date().toISOString(),
+        photoPath: path,
       });
       if (!r.ok) setOutcome(r.error === "code_locked" ? "locked" : "invalid");
       else {
         setCode("");
+        setPhoto(null);
+        setPhotoPath(null);
         if (!gps) setOutcome("noGps");
       }
     } catch (err) {
@@ -123,6 +153,7 @@ export function DeliveryConfirm({ shipmentId, a }: { shipmentId: string; a: Ship
             <p className="text-sm">{t("delivery.handedTo", { name: d.handed_to })}</p>
           ) : null}
           <p className="text-sm">{d.gps_recorded ? t("delivery.gpsYes") : t("delivery.gpsNo")}</p>
+          <p className="text-sm">{d.has_photo ? t("delivery.photoYes") : t("delivery.photoNo")}</p>
         </Alert>
       ) : null}
 
@@ -162,6 +193,24 @@ export function DeliveryConfirm({ shipmentId, a }: { shipmentId: string; a: Ship
               )}
             </Field>
           ) : null}
+          <Field
+            label={t("delivery.photoLabel")}
+            hint={photoPath ? t("delivery.photoKept") : t("delivery.photoHint")}
+          >
+            {(control) => (
+              <input
+                type="file"
+                accept="image/*"
+                capture="environment"
+                className="h-12 w-full rounded-md border border-border bg-background py-2"
+                {...control}
+                onChange={(e) => {
+                  setPhoto(e.target.files?.[0] ?? null);
+                  setPhotoPath(null);
+                }}
+              />
+            )}
+          </Field>
           {outcome === "invalid" ? (
             <Alert variant="error">
               {t("delivery.wrong", { left: confirm.data?.attempts_left ?? d?.attempts_left ?? 0 })}
@@ -176,13 +225,15 @@ export function DeliveryConfirm({ shipmentId, a }: { shipmentId: string; a: Ship
           ) : null}
           {outcome === "noGps" ? <Alert variant="info">{t("delivery.noGpsNote")}</Alert> : null}
           <Button type="submit" size="lg" disabled={busy}>
-            {locating
-              ? t("delivery.locating")
-              : confirm.isPending
-                ? t("delivery.confirming")
-                : pickup
-                  ? t("delivery.confirmPickup")
-                  : t("delivery.confirm")}
+            {uploading
+              ? t("proof.uploading")
+              : locating
+                ? t("delivery.locating")
+                : confirm.isPending
+                  ? t("delivery.confirming")
+                  : pickup
+                    ? t("delivery.confirmPickup")
+                    : t("delivery.confirm")}
           </Button>
         </form>
       ) : null}

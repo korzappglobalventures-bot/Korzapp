@@ -21,6 +21,8 @@ Korza is a local multi-vendor marketplace for India. All planning documents live
 
 **Delivery zones, slots and cut-off (`0082`, DBSCHEMA C-85; in the repo, NOT applied to hosted dev):** seller `/settings/delivery` gains pincode-list zones (up to 20, per-zone fee), a cut-off time and up to 6 delivery slots; the fee cap is still `[TBD]` and the screen says so. Not built: zones on a map, bands, and checkout use of zones, slots or cut-off.
 
+**Delivery photo proof (`0083`, DBSCHEMA C-86; in the repo, NOT applied to hosted dev):** an optional photo on the SELF / PICKUP handover, stored in the private `delivery-proof` bucket and recorded with the code check; whether it is mandatory is `[TBD, client]`. Not built: the GPS radius guard (needs drop-off coordinates at checkout), photo quality checks, an orphan sweep.
+
 ## Source of truth (highest wins)
 
 1. `docs/03-PRD.md` — what to build (scope, business rules).

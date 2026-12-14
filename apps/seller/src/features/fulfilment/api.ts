@@ -61,12 +61,28 @@ export interface GpsFix {
   accuracy_m: number;
 }
 
+/** Shrinks the photo to WebP and uploads it to the private delivery-proof bucket under this seller and shipment. Returns the path the confirmation records. */
+export async function uploadDeliveryPhoto(args: {
+  sellerId: string;
+  shipmentId: string;
+  file: File;
+}): Promise<string> {
+  const blob = await compressProductImage(args.file);
+  const path = `sellers/${args.sellerId}/shipments/${args.shipmentId}/${crypto.randomUUID()}.webp`;
+  const { error } = await supabase.storage
+    .from("delivery-proof")
+    .upload(path, blob, { contentType: "image/webp", upsert: false });
+  if (error) throw new FulfilmentApiError("network");
+  return path;
+}
+
 export async function confirmDelivery(args: {
   shipmentId: string;
   code: string;
   gps: GpsFix | null;
   handedTo: string | null;
   capturedAt: string;
+  photoPath?: string | null;
 }): Promise<ConfirmResult> {
   return confirmResultSchema.parse(
     await call("seller_confirm_delivery", {
@@ -75,6 +91,7 @@ export async function confirmDelivery(args: {
       p_gps: args.gps,
       p_handed_to: args.handedTo,
       p_captured_at: args.capturedAt,
+      p_photo_path: args.photoPath ?? null,
     }),
   );
 }
