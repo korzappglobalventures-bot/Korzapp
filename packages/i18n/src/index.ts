@@ -8,6 +8,7 @@ import enAdminDeliveryExceptions from "../locales/en/adminDeliveryExceptions.jso
 import enAdminReturns from "../locales/en/adminReturns.json";
 import enAdminFees from "../locales/en/adminFees.json";
 import enAdminSellers from "../locales/en/adminSellers.json";
+import enAdminCatalogGovernance from "../locales/en/adminCatalogGovernance.json";
 import enCatalog from "../locales/en/catalog.json";
 import enCheckout from "../locales/en/checkout.json";
 import enDashboard from "../locales/en/dashboard.json";
@@ -42,6 +43,7 @@ import hiAdminDeliveryExceptions from "../locales/hi/adminDeliveryExceptions.jso
 import hiAdminReturns from "../locales/hi/adminReturns.json";
 import hiAdminFees from "../locales/hi/adminFees.json";
 import hiAdminSellers from "../locales/hi/adminSellers.json";
+import hiAdminCatalogGovernance from "../locales/hi/adminCatalogGovernance.json";
 import hiCatalog from "../locales/hi/catalog.json";
 import hiCheckout from "../locales/hi/checkout.json";
 import hiDashboard from "../locales/hi/dashboard.json";
@@ -106,6 +108,7 @@ export const catalogues = {
     adminReturns: enAdminReturns,
     adminFees: enAdminFees,
     adminSellers: enAdminSellers,
+    adminCatalogGovernance: enAdminCatalogGovernance,
     legal: enLegal,
     wishlist: enWishlist,
     support: enSupport,
@@ -142,6 +145,7 @@ export const catalogues = {
     adminReturns: hiAdminReturns,
     adminFees: hiAdminFees,
     adminSellers: hiAdminSellers,
+    adminCatalogGovernance: hiAdminCatalogGovernance,
     legal: hiLegal,
     wishlist: hiWishlist,
     support: hiSupport,

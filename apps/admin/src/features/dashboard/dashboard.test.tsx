@@ -199,4 +199,11 @@ describe("admin dashboard", () => {
     const link = await screen.findByRole("link", { name: "Sellers" });
     expect(link.getAttribute("href")).toBe("/sellers");
   });
+
+  it("links to the catalog governance desk from an Operations card", async () => {
+    serve({});
+    renderApp("/");
+    const link = await screen.findByRole("link", { name: "Catalog governance" });
+    expect(link.getAttribute("href")).toBe("/catalog-governance");
+  });
 });
