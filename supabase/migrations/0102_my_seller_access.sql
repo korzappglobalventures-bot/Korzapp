@@ -1,4 +1,4 @@
--- 0100_my_seller_access
+-- 0102_my_seller_access
 -- Source: supabase/migrations/0005_seed_rbac.sql (seller_delivery_agent: "Delivery module only"), docs/DBSCHEMA.md 29.1 (C-103). Depends on 0089.
 --
 -- The seller app should not show a delivery agent the screens the server now refuses (Payments, Products, earnings and the money cards of the dashboard).

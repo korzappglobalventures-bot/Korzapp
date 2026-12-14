@@ -1,4 +1,4 @@
--- pgTAP: api.my_seller_access (migration 0100, DBSCHEMA C-103). Ids prefixed 99 (file 012). S1 and S2: o1 owns S1; ag1 is an agent at S1; mix1 is an agent at S1 and staff at S2; nobody has no seller.
+-- pgTAP: api.my_seller_access (migration 0102, DBSCHEMA C-103). Ids prefixed 99 (file 012). S1 and S2: o1 owns S1; ag1 is an agent at S1; mix1 is an agent at S1 and staff at S2; nobody has no seller.
 begin;
 set local search_path to extensions, public;
 select no_plan();

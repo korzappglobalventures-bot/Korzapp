@@ -4,7 +4,7 @@ import { supabase } from "../../lib/supabase";
 
 const accessSchema = z.object({ seller_count: z.number(), agent_only: z.boolean() });
 
-/** api.my_seller_access (migration 0100). A display hint only: every screen's data is still refused or filtered by the server. */
+/** api.my_seller_access (migration 0102). A display hint only: every screen's data is still refused or filtered by the server. */
 export async function fetchSellerAccess() {
   const { data, error } = await supabase.schema("api").rpc("my_seller_access");
   if (error) throw new Error(error.message);
