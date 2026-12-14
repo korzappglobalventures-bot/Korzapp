@@ -15,6 +15,7 @@ import {
   type DeleteAddressState,
   type SaveAddressState,
 } from "./address-types";
+import { type Pin, type PinFailure, readBrowserPin } from "./address-pin";
 import { sortedStates, stateName } from "./india-states";
 
 type T = ReturnType<typeof useTranslations>;
@@ -124,6 +125,26 @@ export function AddressForm({
   const [values, setValues] = useState<Record<AddressField, string>>(() => valuesOf(address));
   const set = (f: AddressField) => (v: string) => setValues((cur) => ({ ...cur, [f]: v }));
   const states = useMemo(() => sortedStates(locale), [locale]);
+
+  // The optional delivery pin: only what this form captured is sent. An edit without a new pin keeps the stored one
+  // (unless the place itself changes, which the database handles); "Remove pin" asks for it to be cleared.
+  const [pin, setPin] = useState<Pin | null>(null);
+  const [pinBusy, setPinBusy] = useState(false);
+  const [pinFailure, setPinFailure] = useState<PinFailure | null>(null);
+  const [pinCleared, setPinCleared] = useState(false);
+  const hadPin = editing && address.hasGeo && !pinCleared;
+  const takePin = async () => {
+    setPinBusy(true);
+    setPinFailure(null);
+    const r = await readBrowserPin(typeof navigator === "undefined" ? null : navigator.geolocation);
+    setPinBusy(false);
+    if (r.ok) {
+      setPin(r.pin);
+      setPinCleared(false);
+    } else {
+      setPinFailure(r.reason);
+    }
+  };
 
   const refs = useRef<Partial<Record<AddressField, HTMLInputElement | HTMLSelectElement | null>>>(
     {},
@@ -300,6 +321,50 @@ export function AddressForm({
           />
         )}
       </Field>
+
+      <fieldset className="flex flex-col gap-2 rounded-md border border-border p-3">
+        <legend className="px-1 text-sm font-medium">{t("address.pinHeading")}</legend>
+        <p className="text-sm text-muted-foreground">{t("address.pinHint")}</p>
+        {pin ? <input type="hidden" name="pinLat" value={pin.lat} /> : null}
+        {pin ? <input type="hidden" name="pinLng" value={pin.lng} /> : null}
+        {pin && pin.accuracyM !== null ? (
+          <input type="hidden" name="pinAcc" value={pin.accuracyM} />
+        ) : null}
+        {!pin && pinCleared ? <input type="hidden" name="clearPin" value="1" /> : null}
+        <div role="status" aria-live="polite" className="text-sm">
+          {pinBusy
+            ? t("address.pinLocating")
+            : pin
+              ? t("address.pinSet", { meters: pin.accuracyM ?? 0 })
+              : pinCleared
+                ? t("address.pinRemoved")
+                : hadPin
+                  ? t("address.pinSetSaved")
+                  : null}
+        </div>
+        {pinFailure ? (
+          <p role="alert" className="text-sm text-destructive">
+            {t(`address.pinError.${pinFailure}`)}
+          </p>
+        ) : null}
+        <div className="flex flex-wrap gap-2">
+          <Button type="button" variant="outline" onClick={takePin} disabled={pinBusy}>
+            {pin || hadPin ? t("address.pinUpdate") : t("address.pinButton")}
+          </Button>
+          {pin || hadPin ? (
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => {
+                setPin(null);
+                setPinCleared(true);
+              }}
+            >
+              {t("address.pinRemove")}
+            </Button>
+          ) : null}
+        </div>
+      </fieldset>
 
       {editing ? (
         <label className="flex min-h-11 items-center gap-3 text-sm">

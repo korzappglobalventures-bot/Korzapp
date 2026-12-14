@@ -19,27 +19,27 @@ reset role;
 -- ============================================================================
 -- A. Structure and privileges
 -- ============================================================================
-select has_function('api', 'save_address', array['text','text','text','text','text','text','text','text','boolean','uuid']::name[], 'api.save_address exists');
+select has_function('api', 'save_address', array['text','text','text','text','text','text','text','text','boolean','uuid','double precision','double precision','double precision','boolean']::name[], 'api.save_address exists');
 select has_function('api', 'list_my_addresses', array[]::name[], 'api.list_my_addresses exists');
 select has_function('api', 'delete_my_address', array['uuid']::name[], 'api.delete_my_address exists');
 
 select ok((select prosecdef from pg_proc where oid = f::regprocedure), f || ' is SECURITY DEFINER')
-  from unnest(array['api.save_address(text,text,text,text,text,text,text,text,boolean,uuid)',
+  from unnest(array['api.save_address(text,text,text,text,text,text,text,text,boolean,uuid,double precision,double precision,double precision,boolean)',
                     'api.list_my_addresses()', 'api.delete_my_address(uuid)']) as f;
 select ok(exists (select 1 from pg_proc p, unnest(p.proconfig) cfg where p.oid = f::regprocedure and cfg = 'search_path=""'),
           f || ' pins search_path to empty')
-  from unnest(array['api.save_address(text,text,text,text,text,text,text,text,boolean,uuid)',
+  from unnest(array['api.save_address(text,text,text,text,text,text,text,text,boolean,uuid,double precision,double precision,double precision,boolean)',
                     'api.list_my_addresses()', 'api.delete_my_address(uuid)']) as f;
 select is(has_function_privilege('authenticated', f, 'EXECUTE'), true, 'authenticated can execute ' || f)
-  from unnest(array['api.save_address(text,text,text,text,text,text,text,text,boolean,uuid)',
+  from unnest(array['api.save_address(text,text,text,text,text,text,text,text,boolean,uuid,double precision,double precision,double precision,boolean)',
                     'api.list_my_addresses()', 'api.delete_my_address(uuid)']) as f;
 select is(has_function_privilege(r, f, 'EXECUTE'), false, r || ' cannot execute ' || f)
   from unnest(array['anon', 'service_role']) as r,
-       unnest(array['api.save_address(text,text,text,text,text,text,text,text,boolean,uuid)',
+       unnest(array['api.save_address(text,text,text,text,text,text,text,text,boolean,uuid,double precision,double precision,double precision,boolean)',
                     'api.list_my_addresses()', 'api.delete_my_address(uuid)']) as f;
 select ok(not exists (select 1 from pg_proc p, aclexplode(p.proacl) a where p.oid = f::regprocedure and a.grantee = 0),
           f || ' is not executable by PUBLIC')
-  from unnest(array['api.save_address(text,text,text,text,text,text,text,text,boolean,uuid)',
+  from unnest(array['api.save_address(text,text,text,text,text,text,text,text,boolean,uuid,double precision,double precision,double precision,boolean)',
                     'api.list_my_addresses()', 'api.delete_my_address(uuid)']) as f;
 
 -- ============================================================================
@@ -117,8 +117,8 @@ select is((select count(*)::int from res, jsonb_array_elements(r -> 'items') i w
 select is((select r -> 'items' -> 1 ->> 'line2' from res where tag = 'list1'), 'Near park', 'D. list carries line2');
 select is((select r -> 'items' -> 1 ->> 'landmark' from res where tag = 'list1'), 'Blue gate', 'D. list carries landmark');
 select is((select (select array_agg(k order by k) from jsonb_object_keys(r -> 'items' -> 0) k) from res where tag = 'list1'),
-          array['address_id','city','is_default','landmark','line1','line2','name','phone_e164','pincode','state_code'],
-          'D. item shape: the documented keys and nothing else');
+          array['address_id','city','has_geo','is_default','landmark','line1','line2','name','phone_e164','pincode','state_code'],
+          'D. item shape: the documented keys (0091 adds has_geo) and nothing else');
 
 -- update own address
 set local role authenticated;
