@@ -25,6 +25,8 @@ Korza is a local multi-vendor marketplace for India. All planning documents live
 
 **Delivery agent read gaps (`0089`, DBSCHEMA C-90; applied to hosted dev 2026-12-14 with `db query -f`, recorded by hand; verified in a rolled-back block: owner unchanged, agent gets not_found or an empty list on earnings, products, invoice and delivery settings, cannot write settings, sees a packed shipment with COD cash but null prices, and not an unpacked one):** a user who is only a delivery agent at a seller can no longer read earnings, products, invoices, delivery settings or order prices, and cannot write products, prices or delivery settings; orders show only the delivery stages with no prices (COD cash stays). Fulfilment write steps (accept, pack, dispatch) still accept an agent `[TBD, client]`. Other seller reads (support, reviews, notifications, store profile) are not agent-filtered.
 
+**Delivery agent fulfilment writes (`0090`, DBSCHEMA C-91; in the repo, NOT applied to hosted dev):** an agent-only user can no longer accept, reject, start production, mark ready, add a pack photo or mark packed; they keep dispatch and the delivery steps (confirm with code and photo, report failed, retry). Dispatch for agents is `[TBD, client]`.
+
 ## Source of truth (highest wins)
 
 1. `docs/03-PRD.md` — what to build (scope, business rules).
