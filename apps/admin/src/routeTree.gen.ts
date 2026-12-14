@@ -23,6 +23,7 @@ import { Route as MfaEnrollRouteImport } from './routes/mfa.enroll'
 import { Route as MfaVerifyRouteImport } from './routes/mfa.verify'
 import { Route as AuthedCatalogWavesIndexRouteImport } from './routes/_authed/catalog-waves.index'
 import { Route as AuthedCatalogWavesCategoryIdRouteImport } from './routes/_authed/catalog-waves.$categoryId'
+import { Route as AuthedCmsIndexRouteImport } from './routes/_authed/cms.index'
 import { Route as AuthedCustomersIndexRouteImport } from './routes/_authed/customers.index'
 import { Route as AuthedCustomersCustomerIdRouteImport } from './routes/_authed/customers.$customerId'
 import { Route as AuthedDeliveryExceptionsIndexRouteImport } from './routes/_authed/delivery-exceptions.index'
@@ -115,6 +116,11 @@ const AuthedCatalogWavesCategoryIdRoute =
     path: '/catalog-waves/$categoryId',
     getParentRoute: () => AuthedRoute,
   } as any)
+const AuthedCmsIndexRoute = AuthedCmsIndexRouteImport.update({
+  id: '/cms/',
+  path: '/cms/',
+  getParentRoute: () => AuthedRoute,
+} as any)
 const AuthedCustomersIndexRoute = AuthedCustomersIndexRouteImport.update({
   id: '/customers/',
   path: '/customers/',
@@ -250,6 +256,7 @@ export interface FileRoutesByFullPath {
   '/support/$ticketId': typeof AuthedSupportTicketIdRoute
   '/trust/$caseId': typeof AuthedTrustCaseIdRoute
   '/catalog-waves/': typeof AuthedCatalogWavesIndexRoute
+  '/cms/': typeof AuthedCmsIndexRoute
   '/customers/': typeof AuthedCustomersIndexRoute
   '/delivery-exceptions/': typeof AuthedDeliveryExceptionsIndexRoute
   '/grievances/': typeof AuthedGrievancesIndexRoute
@@ -286,6 +293,7 @@ export interface FileRoutesByTo {
   '/support/$ticketId': typeof AuthedSupportTicketIdRoute
   '/trust/$caseId': typeof AuthedTrustCaseIdRoute
   '/catalog-waves': typeof AuthedCatalogWavesIndexRoute
+  '/cms': typeof AuthedCmsIndexRoute
   '/customers': typeof AuthedCustomersIndexRoute
   '/delivery-exceptions': typeof AuthedDeliveryExceptionsIndexRoute
   '/grievances': typeof AuthedGrievancesIndexRoute
@@ -324,6 +332,7 @@ export interface FileRoutesById {
   '/_authed/support/$ticketId': typeof AuthedSupportTicketIdRoute
   '/_authed/trust/$caseId': typeof AuthedTrustCaseIdRoute
   '/_authed/catalog-waves/': typeof AuthedCatalogWavesIndexRoute
+  '/_authed/cms/': typeof AuthedCmsIndexRoute
   '/_authed/customers/': typeof AuthedCustomersIndexRoute
   '/_authed/delivery-exceptions/': typeof AuthedDeliveryExceptionsIndexRoute
   '/_authed/grievances/': typeof AuthedGrievancesIndexRoute
@@ -362,6 +371,7 @@ export interface FileRouteTypes {
     | '/support/$ticketId'
     | '/trust/$caseId'
     | '/catalog-waves/'
+    | '/cms/'
     | '/customers/'
     | '/delivery-exceptions/'
     | '/grievances/'
@@ -398,6 +408,7 @@ export interface FileRouteTypes {
     | '/support/$ticketId'
     | '/trust/$caseId'
     | '/catalog-waves'
+    | '/cms'
     | '/customers'
     | '/delivery-exceptions'
     | '/grievances'
@@ -435,6 +446,7 @@ export interface FileRouteTypes {
     | '/_authed/support/$ticketId'
     | '/_authed/trust/$caseId'
     | '/_authed/catalog-waves/'
+    | '/_authed/cms/'
     | '/_authed/customers/'
     | '/_authed/delivery-exceptions/'
     | '/_authed/grievances/'
@@ -553,6 +565,13 @@ declare module '@tanstack/react-router' {
       path: '/catalog-waves/$categoryId'
       fullPath: '/catalog-waves/$categoryId'
       preLoaderRoute: typeof AuthedCatalogWavesCategoryIdRouteImport
+      parentRoute: typeof AuthedRoute
+    }
+    '/_authed/cms/': {
+      id: '/_authed/cms/'
+      path: '/cms'
+      fullPath: '/cms/'
+      preLoaderRoute: typeof AuthedCmsIndexRouteImport
       parentRoute: typeof AuthedRoute
     }
     '/_authed/customers/': {
@@ -726,6 +745,7 @@ interface AuthedRouteChildren {
   AuthedSupportTicketIdRoute: typeof AuthedSupportTicketIdRoute
   AuthedTrustCaseIdRoute: typeof AuthedTrustCaseIdRoute
   AuthedCatalogWavesIndexRoute: typeof AuthedCatalogWavesIndexRoute
+  AuthedCmsIndexRoute: typeof AuthedCmsIndexRoute
   AuthedCustomersIndexRoute: typeof AuthedCustomersIndexRoute
   AuthedDeliveryExceptionsIndexRoute: typeof AuthedDeliveryExceptionsIndexRoute
   AuthedGrievancesIndexRoute: typeof AuthedGrievancesIndexRoute
@@ -761,6 +781,7 @@ const AuthedRouteChildren: AuthedRouteChildren = {
   AuthedSupportTicketIdRoute: AuthedSupportTicketIdRoute,
   AuthedTrustCaseIdRoute: AuthedTrustCaseIdRoute,
   AuthedCatalogWavesIndexRoute: AuthedCatalogWavesIndexRoute,
+  AuthedCmsIndexRoute: AuthedCmsIndexRoute,
   AuthedCustomersIndexRoute: AuthedCustomersIndexRoute,
   AuthedDeliveryExceptionsIndexRoute: AuthedDeliveryExceptionsIndexRoute,
   AuthedGrievancesIndexRoute: AuthedGrievancesIndexRoute,

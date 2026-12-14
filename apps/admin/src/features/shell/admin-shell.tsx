@@ -86,6 +86,13 @@ export function AdminShell({ children }: { children: ReactNode }) {
       href: "/reviews",
       active: pathname === "/reviews",
     },
+    {
+      key: "cms",
+      label: t("navCms"),
+      icon: navIcons.cms,
+      href: "/cms",
+      active: pathname === "/cms",
+    },
   ];
 
   return (
@@ -119,7 +126,9 @@ export function AdminShell({ children }: { children: ReactNode }) {
                       ? "/support"
                       : item.key === "reviews"
                         ? "/reviews"
-                        : "/"
+                        : item.key === "cms"
+                          ? "/cms"
+                          : "/"
           }
           className={className}
           aria-current={item.active ? "page" : undefined}

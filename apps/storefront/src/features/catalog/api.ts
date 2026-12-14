@@ -1,6 +1,7 @@
 import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
 import { createAnonClient } from "../../lib/supabase/anon";
+import type { CustomisationField } from "../cart/customisation";
 import { PAGE_SIZE } from "./paths";
 import type {
   Category,
@@ -142,6 +143,34 @@ function parseDelivery(v: unknown) {
   return { self: bool(d["self"], "delivery.self"), pickup: bool(d["pickup"], "delivery.pickup") };
 }
 
+function parseCustomisationFields(v: unknown): CustomisationField[] {
+  if (v == null) return []; // an older server (before 0083) has no such key
+  return arr(v, "customisation_fields").map((raw) => {
+    const f = rec(raw, "customisation field");
+    const type = str(f["type"], "customisation.type");
+    if (type !== "text" && type !== "choice") throw new CatalogError("unknown customisation type");
+    return {
+      code: str(f["code"], "customisation.code"),
+      label: str(f["label"], "customisation.label"),
+      type,
+      required: bool(f["required"], "customisation.required"),
+      maxLen: f["max_len"] == null ? null : num(f["max_len"], "customisation.max_len"),
+      priceDeltaPaise: num(f["price_delta_paise"], "customisation.price_delta_paise"),
+      options:
+        f["options"] == null
+          ? []
+          : arr(f["options"], "customisation.options").map((o) => {
+              const x = rec(o, "customisation option");
+              return {
+                value: str(x["value"], "option.value"),
+                label: str(x["label"], "option.label"),
+                priceDeltaPaise: num(x["price_delta_paise"] ?? 0, "option.price_delta_paise"),
+              };
+            }),
+    };
+  });
+}
+
 function parseProduct(data: unknown): Product {
   const o = rec(data, "product response");
   const skus = arr(o["skus"], "skus").map(parseSku);
@@ -169,6 +198,7 @@ function parseProduct(data: unknown): Product {
     seller: seller(o["seller"]),
     delivery: parseDelivery(o["delivery"]),
     skus,
+    customisationFields: parseCustomisationFields(o["customisation_fields"]),
     media,
   };
 }

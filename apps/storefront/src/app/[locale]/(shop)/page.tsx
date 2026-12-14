@@ -9,6 +9,8 @@ import { categoryPath } from "../../../features/catalog/paths";
 import { ProductList } from "../../../features/catalog/product-list";
 import { EmptyState } from "@korza/ui";
 import { Suspense } from "react";
+import { getHomeContent } from "../../../features/home-cms/api";
+import { HomeBanners, HomeCollections } from "../../../features/home-cms/sections";
 import { RecentlyViewedRail } from "../../../features/recently-viewed/rail";
 
 export async function generateMetadata({
@@ -31,17 +33,23 @@ export async function generateMetadata({
   };
 }
 
-// Static + cached: the product and category reads are `use cache` (tags: catalog, categories),
+// Static + cached: the product, category and CMS reads are `use cache` (tags: catalog, categories, cms:home, collection:{id}),
 // so this route prerenders and revalidates in the background.
 export default async function HomePage({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;
   if (!isLocale(locale)) notFound();
   const t = catalogT(locale);
-  const [categories, products] = await Promise.all([getCategories(), getProducts({ page: 1 })]);
+  const [categories, products, home] = await Promise.all([
+    getCategories(),
+    getProducts({ page: 1 }),
+    getHomeContent(),
+  ]);
   const topLevel = categories.filter((c) => c.depth === 1);
 
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-10 px-4 py-8">
+      <HomeBanners locale={locale} banners={home.banners} />
+
       <section className="flex flex-col gap-2">
         <h1 className="text-3xl font-bold">{t("home.heroTitle")}</h1>
         <p className="max-w-2xl text-lg text-muted-foreground">{t("home.heroSubtitle")}</p>
@@ -66,6 +74,8 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
           </ul>
         </section>
       ) : null}
+
+      <HomeCollections locale={locale} collections={home.collections} />
 
       {/* Private part of an otherwise static page: only a signed-in customer with history sees it (docs/05 section 9). */}
       <Suspense fallback={null}>

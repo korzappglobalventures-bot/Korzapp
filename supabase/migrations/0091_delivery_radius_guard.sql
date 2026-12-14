@@ -38,7 +38,7 @@ alter table parties.customer_address
 -- 2. The order's own copy of the drop-off pin
 -- ---------------------------------------------------------------------------------------------------------------------
 create table oms.order_dropoff_point (
-  order_id    uuid primary key references oms."order"(id),
+  order_id    uuid primary key references oms."order"(id) on delete restrict,
   geo         extensions.geography(Point, 4326) not null,
   accuracy_m  int check (accuracy_m is null or accuracy_m >= 0),
   captured_at timestamptz not null,
@@ -49,19 +49,32 @@ alter table oms.order_dropoff_point enable row level security;          -- no po
 alter table oms.order_dropoff_point owner to r_oms;
 revoke all on oms.order_dropoff_point from public, anon, authenticated, service_role;
 
+-- The module boundary: oms never reads parties tables. parties exposes ONE narrow definer function, executable by r_oms only, and the trigger
+-- function is owned by r_oms like every other oms function.
+create function parties.address_pin(p_address_id uuid, p_user_id uuid)
+returns table (geo extensions.geography, accuracy_m int, captured_at timestamptz, source text)
+language sql stable security definer set search_path = '' as $$
+  select a.geo, a.geo_accuracy_m, coalesce(a.geo_captured_at, now()), coalesce(a.geo_source, 'browser_geolocation')
+    from parties.customer_address a where a.id = p_address_id and a.user_id = p_user_id and a.geo is not null
+$$;
+revoke all on function parties.address_pin(uuid, uuid) from public, anon, authenticated, service_role;
+grant usage on schema parties to r_oms;
+grant usage on schema extensions to r_oms;
+grant execute on function parties.address_pin(uuid, uuid) to r_oms;
+
 create function oms.sync_order_dropoff() returns trigger
 language plpgsql security definer set search_path = '' as $$
-declare v_addr uuid; a parties.customer_address%rowtype;
+declare v_addr uuid; v_geo extensions.geography; v_acc int; v_at timestamptz; v_src text;
 begin
   if tg_op = 'UPDATE' and new.ship_to is not distinct from old.ship_to then return null; end if;
   v_addr := case when new.ship_to ->> 'address_id' ~ '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
                  then (new.ship_to ->> 'address_id')::uuid end;
   if v_addr is not null then
-    select * into a from parties.customer_address x where x.id = v_addr and x.user_id = new.customer_id;
+    select p.geo, p.accuracy_m, p.captured_at, p.source into v_geo, v_acc, v_at, v_src from parties.address_pin(v_addr, new.customer_id) p;
   end if;
-  if v_addr is not null and a.id is not null and a.geo is not null then
+  if v_geo is not null then
     insert into oms.order_dropoff_point (order_id, geo, accuracy_m, captured_at, source)
-    values (new.id, a.geo, a.geo_accuracy_m, coalesce(a.geo_captured_at, now()), coalesce(a.geo_source, 'browser_geolocation'))
+    values (new.id, v_geo, v_acc, v_at, v_src)
     on conflict (order_id) do update
        set geo = excluded.geo, accuracy_m = excluded.accuracy_m, captured_at = excluded.captured_at, source = excluded.source, updated_at = now();
   else
@@ -69,6 +82,7 @@ begin
   end if;
   return null;
 end $$;
+alter function oms.sync_order_dropoff() owner to r_oms;
 create trigger sync_order_dropoff after insert or update of ship_to on oms."order"
   for each row execute function oms.sync_order_dropoff();
 revoke all on function oms.sync_order_dropoff() from public, anon, authenticated, service_role;

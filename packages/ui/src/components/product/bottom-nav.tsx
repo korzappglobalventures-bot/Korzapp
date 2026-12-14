@@ -5,6 +5,7 @@ import {
   Gavel,
   House,
   LayoutDashboard,
+  LayoutPanelTop,
   LifeBuoy,
   Package,
   ShieldCheck,
@@ -54,6 +55,7 @@ export const navIcons = {
   moderation: Gavel,
   support: LifeBuoy,
   reviews: Star,
+  cms: LayoutPanelTop,
 } as const satisfies Record<string, LucideIcon>;
 
 export type RenderNavLink = (props: {

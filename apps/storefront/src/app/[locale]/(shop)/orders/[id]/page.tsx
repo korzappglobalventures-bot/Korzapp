@@ -295,6 +295,15 @@ async function OrderBody({ params, searchParams }: { params: Params; searchParam
                 <div>
                   <p className="font-medium">{i.title}</p>
                   {i.variant ? <p className="text-sm text-muted-foreground">{i.variant}</p> : null}
+                  {i.customisation.length > 0 ? (
+                    <ul className="text-sm text-muted-foreground">
+                      {i.customisation.map((c) => (
+                        <li key={c.code}>
+                          {c.label}: {c.valueLabel}
+                        </li>
+                      ))}
+                    </ul>
+                  ) : null}
                   <p className="text-sm text-muted-foreground">
                     {t("detail.qty", { qty: i.qty })} ·{" "}
                     {t("detail.each", { price: money(i.unitPricePaise) })}

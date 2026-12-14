@@ -36,6 +36,12 @@ export const KNOWN_ERROR_CODES = [
   "no_payment_intent",
   "order_expired",
   "provider_not_supported",
+  "customisation_required",
+  "customisation_too_long",
+  "customisation_invalid_choice",
+  "customisation_unknown_field",
+  "customisation_invalid_value",
+  "customisation_type_unsupported",
 ] as const;
 
 export function errorMessageKey(code: string): string {

@@ -56,7 +56,10 @@ export function CheckoutClient({
 
   // Payment method. COD is the default and the only option unless the mock provider is switched on.
   const [payment, setPayment] = useState<"cod" | "prepaid">("cod");
-  const online = mockPayments && payment === "prepaid";
+  // A customised item is prepaid only (PRD 5.3): cash on delivery is switched off for the whole order.
+  const hasCustomised = cart.groups.some((g) => g.lines.some((l) => l.customisation.length > 0));
+  const online = mockPayments && (payment === "prepaid" || hasCustomised);
+  const cannotPay = hasCustomised && !mockPayments;
 
   // The chosen address: the customer's pick if it still exists, else the default, else the first.
   const [picked, setPicked] = useState<string | null>(null);
@@ -187,13 +190,14 @@ export function CheckoutClient({
                 name="payment-choice"
                 value="cod"
                 checked={!online}
+                disabled={hasCustomised}
                 onChange={() => setPayment("cod")}
                 className="mt-1 size-5 accent-primary"
               />
               <label htmlFor="pay-cod">
                 <span className="block font-medium">{t("checkout.step3Cod")}</span>
                 <span className="block text-sm text-muted-foreground">
-                  {t("checkout.step3CodHint")}
+                  {hasCustomised ? t("checkout.step3CodCustomised") : t("checkout.step3CodHint")}
                 </span>
               </label>
             </div>
@@ -217,6 +221,11 @@ export function CheckoutClient({
               </div>
             ) : null}
           </fieldset>
+          {cannotPay ? (
+            <p id="place-needs-online" className="text-sm font-medium">
+              {t("checkout.customisedNoOnline")}
+            </p>
+          ) : null}
           {mockPayments ? (
             <p className="text-sm font-medium">{t("checkout.step3TestNotice")}</p>
           ) : (
@@ -237,6 +246,11 @@ export function CheckoutClient({
                   <li key={l.itemId} className="flex justify-between gap-3 py-2 text-sm">
                     <span>
                       {l.title} <span className="text-muted-foreground">× {l.qty}</span>
+                      {l.customisation.map((c) => (
+                        <span key={c.code} className="block text-muted-foreground">
+                          {c.label}: {c.valueLabel}
+                        </span>
+                      ))}
                     </span>
                     <span className="tabular-nums">
                       {l.lineTotalPaise === null ? "" : money(l.lineTotalPaise)}
@@ -292,8 +306,10 @@ export function CheckoutClient({
             size="lg"
             block
             loading={pending}
-            disabled={!addressId}
-            aria-describedby={addressId ? undefined : "place-needs-address"}
+            disabled={!addressId || cannotPay}
+            aria-describedby={
+              !addressId ? "place-needs-address" : cannotPay ? "place-needs-online" : undefined
+            }
           >
             {pending
               ? online

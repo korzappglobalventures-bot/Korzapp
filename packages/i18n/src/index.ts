@@ -40,6 +40,7 @@ import enSupport from "../locales/en/support.json";
 import enReviews from "../locales/en/reviews.json";
 import enAdminSupport from "../locales/en/adminSupport.json";
 import enAdminReviews from "../locales/en/adminReviews.json";
+import enAdminCms from "../locales/en/adminCms.json";
 import enSellerReviews from "../locales/en/sellerReviews.json";
 import enSellerSupport from "../locales/en/sellerSupport.json";
 import enAuth from "../locales/en/auth.json";
@@ -83,6 +84,7 @@ import hiSupport from "../locales/hi/support.json";
 import hiReviews from "../locales/hi/reviews.json";
 import hiAdminSupport from "../locales/hi/adminSupport.json";
 import hiAdminReviews from "../locales/hi/adminReviews.json";
+import hiAdminCms from "../locales/hi/adminCms.json";
 import hiSellerReviews from "../locales/hi/sellerReviews.json";
 import hiSellerSupport from "../locales/hi/sellerSupport.json";
 import hiAuth from "../locales/hi/auth.json";
@@ -139,6 +141,7 @@ export const catalogues = {
     reviews: enReviews,
     adminSupport: enAdminSupport,
     adminReviews: enAdminReviews,
+    adminCms: enAdminCms,
     sellerReviews: enSellerReviews,
     sellerSupport: enSellerSupport,
   },
@@ -184,6 +187,7 @@ export const catalogues = {
     reviews: hiReviews,
     adminSupport: hiAdminSupport,
     adminReviews: hiAdminReviews,
+    adminCms: hiAdminCms,
     sellerReviews: hiSellerReviews,
     sellerSupport: hiSellerSupport,
   },

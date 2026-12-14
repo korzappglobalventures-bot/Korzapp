@@ -136,6 +136,8 @@
     "noWarehouse": "Add a pickup address in your store settings first.",
     "notActive": "Your store is not approved yet, so you cannot list products.",
     "unknown": "Something went wrong. Try again.",
+    "tooManyFields": "You have reached the limit of options for this product.",
+    "fieldTypeUnsupported": "This kind of option is not available yet.",
     "forbidden": "Only the shop owner can do this.",
     "deleteWasPublished": "This product was live once, so it cannot be deleted. Archive it instead.",
     "deleteHasOrders": "Customers have ordered this product, so it cannot be deleted. Archive it instead.",
@@ -251,6 +253,49 @@
       "attributeRequired": "The attribute {value} is required for this category.",
       "attributeInvalid": "The value of the attribute {value} is not valid.",
       "attributeUnknown": "The attribute {value} is not used by this category."
+    }
+  },
+  "customisation": {
+    "title": "Customisation options",
+    "intro": "Let customers personalise this product, for example a name to engrave or a colour. Customised items are paid online (no cash on delivery) and cannot be returned for a change of mind.",
+    "empty": "No options yet. Products without options are sold as they are.",
+    "add": "Add an option",
+    "edit": "Edit",
+    "remove": "Remove",
+    "save": "Save option",
+    "saving": "Saving…",
+    "cancel": "Cancel",
+    "limit": "You can add up to {max} options.",
+    "formLabel": "Customisation option",
+    "label": "What the customer sees",
+    "labelHint": "For example: Name to engrave, or Colour.",
+    "type": "Kind",
+    "types": {
+      "text": "Text the customer types",
+      "choice": "Choose one"
+    },
+    "required": "The customer must fill this in",
+    "requiredShort": "Required",
+    "optionalShort": "Optional",
+    "maxLen": "Longest text allowed (1 to {max} characters)",
+    "textPrice": "Extra price when filled in (₹)",
+    "priceHint": "Leave empty for no extra charge.",
+    "options": "Choices",
+    "optionsHint": "Give each choice a name. Add an extra price only if it costs more.",
+    "optionLabel": "Choice {n}",
+    "optionPrice": "Extra ₹ for choice {n}",
+    "addOption": "Add a choice",
+    "removeOption": "Remove choice {n}",
+    "upTo": "up to {max} characters",
+    "extra": "+{amount} extra",
+    "bad": {
+      "label": "Write what the customer should see (up to 80 characters).",
+      "maxLen": "Enter a whole number for the longest text allowed.",
+      "price": "Enter the extra price in rupees, for example 50 or 49.50.",
+      "optionsCount": "Add at least one choice.",
+      "optionLabel": "Every choice needs a name (up to 60 characters).",
+      "optionDuplicate": "Two choices have the same name.",
+      "optionPrice": "Enter the extra price of each choice in rupees, or leave it empty."
     }
   }
 }

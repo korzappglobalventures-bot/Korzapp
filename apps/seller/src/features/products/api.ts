@@ -229,6 +229,29 @@ export const changeProductStatus = (a: {
     p_idempotency_key: a.idempotencyKey,
   });
 
+/** Creates a customisation field, or edits the one with the same code (migration 0083). Draft, rejected or paused products only. */
+export const saveCustomisationField = (a: {
+  productId: string;
+  field: Record<string, unknown>;
+  idempotencyKey: string;
+}) =>
+  callProduct("seller_save_customisation_field", {
+    p_product_id: a.productId,
+    p_field: a.field,
+    p_idempotency_key: a.idempotencyKey,
+  });
+
+export const deleteCustomisationField = (a: {
+  productId: string;
+  code: string;
+  idempotencyKey: string;
+}) =>
+  callProduct("seller_delete_customisation_field", {
+    p_product_id: a.productId,
+    p_code: a.code,
+    p_idempotency_key: a.idempotencyKey,
+  });
+
 /**
  * Permanently deletes a draft or rejected product that never went live (migration 0081). The server answers with the photo files; they are deleted
  * from storage here, best effort, because the database cannot delete storage objects.
