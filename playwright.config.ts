@@ -28,6 +28,7 @@ const DEV_PROJECT_SPECS = [
   "**/product-page.spec.ts",
   "**/seo.spec.ts",
   "**/reviews.spec.ts",
+  "**/recently-viewed.spec.ts",
 ];
 const MOBILE_VIEWPORT = { width: 360, height: 800 };
 

@@ -87,5 +87,12 @@
     "categoryTitle": "स्थानीय विक्रेताओं से {name}",
     "categoryDescription": "Korza पर स्थानीय विक्रेताओं और कारीगरों से {name} खरीदें।",
     "productFallbackDescription": "{seller} से {title} Korza पर खरीदें।"
+  },
+  "recentlyViewed": {
+    "heading": "हाल ही में देखे गए",
+    "headingProduct": "आपने ये भी देखे",
+    "clear": "इतिहास साफ़ करें",
+    "clearLabel": "हाल ही में देखे गए उत्पादों का इतिहास साफ़ करें",
+    "note": "इसे सिर्फ़ आप देख सकते हैं। साफ़ करने पर यह आपके खाते से हट जाता है।"
   }
 }

@@ -13,6 +13,8 @@ import { catalogT, type CatalogT } from "../../../../../features/catalog/catalog
 import { DeliveryOptions, ReturnTerms } from "../../../../../features/catalog/product-info";
 import { getReviews } from "../../../../../features/reviews/api";
 import { ReviewsSection } from "../../../../../features/reviews/reviews-section";
+import { RecordProductView } from "../../../../../features/recently-viewed/record-view";
+import { RecentlyViewedRail } from "../../../../../features/recently-viewed/rail";
 import type { ReviewSummary } from "../../../../../features/reviews/types";
 import { imageUrl } from "../../../../../features/catalog/image-url";
 import { categoryPath, localePath } from "../../../../../features/catalog/paths";
@@ -269,6 +271,13 @@ async function ProductBody({ params }: { params: Params }) {
 
       <div className="mt-8 flex flex-col gap-8">
         <ReviewsSection productId={product.id} slug={slug} locale={locale} reviews={reviewsPage} />
+      </div>
+
+      <RecordProductView productId={product.id} />
+      <div className="mt-8">
+        <Suspense fallback={null}>
+          <RecentlyViewedRail locale={locale} excludeProductId={product.id} />
+        </Suspense>
       </div>
     </>
   );

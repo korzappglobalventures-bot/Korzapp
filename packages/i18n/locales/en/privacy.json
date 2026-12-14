@@ -64,7 +64,7 @@
   },
   "export": {
     "heading": "Download your data",
-    "body": "Ask for a copy of the personal data we hold about you: your details, saved addresses, orders, invoices and your choices above. We prepare it as a file and keep it for {days} days.",
+    "body": "Ask for a copy of the personal data we hold about you: your details, saved addresses, orders, invoices, the products you recently viewed and your choices above. We prepare it as a file and keep it for {days} days.",
     "limit": "You can ask for a copy once every {hours} hours.",
     "request": "Request my data",
     "requesting": "Requesting…",
@@ -88,7 +88,7 @@
   },
   "erase": {
     "heading": "Delete your account",
-    "body": "Deleting your account removes your name, email, phone number, saved addresses and cart, and signs you out everywhere. You will not be able to sign in to this account again. Some order records are kept as the law requires.",
+    "body": "Deleting your account removes your name, email, phone number, saved addresses, cart and recently viewed products, and signs you out everywhere. You will not be able to sign in to this account again. Some order records are kept as the law requires.",
     "coolingOff": "We wait {days} days before deleting, so you can change your mind. You can cancel at any time until then.",
     "start": "Delete my account",
     "confirmHeading": "Delete your account?",

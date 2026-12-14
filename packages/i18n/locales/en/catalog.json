@@ -87,5 +87,12 @@
     "categoryTitle": "{name} from local sellers",
     "categoryDescription": "Shop {name} from local sellers and makers on Korza.",
     "productFallbackDescription": "Buy {title} from {seller} on Korza."
+  },
+  "recentlyViewed": {
+    "heading": "Recently viewed",
+    "headingProduct": "You also looked at",
+    "clear": "Clear history",
+    "clearLabel": "Clear your recently viewed history",
+    "note": "Only you can see this. Clearing it removes it from your account."
   }
 }
