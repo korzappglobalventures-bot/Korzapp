@@ -1,14 +1,6 @@
 {
   "title": "Grievance workbench",
-  "intro": "Formal grievances and NCH convergence intake, with the legal 48-hour acknowledge and one-month resolve timers.",
-  "mockNote": "Preview data for this screen. Nothing here is saved yet.",
-  "errorTitle": "Grievance not found.",
-  "showing": "Showing {shown} of {total}",
-  "pager": {
-    "label": "Pagination",
-    "previous": "Previous",
-    "next": "Next"
-  },
+  "intro": "Formal grievances and National Consumer Helpline intake, with the legal 48-hour acknowledge and one-month resolve clocks. The nearest deadline comes first.",
   "tabFilterLabel": "Filter by status",
   "tabs": {
     "open": "Open",
@@ -42,7 +34,6 @@
       "escalated": "Escalated"
     }
   },
-  "contactMasked": "Contact ending {last4}",
   "ackDue": "Acknowledge due in {hours}h",
   "ackOverdue": "Acknowledge overdue by {hours}h",
   "resolveDue": "Resolve due in {days}d",
@@ -50,22 +41,18 @@
   "tableLabel": "Grievances",
   "columns": {
     "grievanceNo": "Grievance no.",
-    "complainant": "Complainant",
     "against": "Against",
     "source": "Source",
     "status": "Status",
     "ackSla": "Acknowledge SLA",
-    "resolveSla": "Resolve SLA"
+    "resolveSla": "Resolve SLA",
+    "received": "Received"
   },
   "empty": "No grievances match this filter.",
   "emptyHint": "Grievances appear here as they are received.",
   "detail": {
     "heading": "Grievance",
     "backToList": "Back to list",
-    "reasonLabel": "Reason for this action",
-    "reasonHint": "Kept with the audit trail.",
-    "reasonRequired": "Write a reason before continuing.",
-    "makerCheckerNote": "This action is logged against your admin account for a second reviewer.",
     "cancel": "Cancel",
     "confirm": "Confirm",
     "complainantLabel": "Complainant",
@@ -73,40 +60,70 @@
     "orderLabel": "Order",
     "sourceLabel": "Source",
     "none": "None",
-    "headingComplaintCopy": "Recorded complaint copy",
     "headingSla": "SLA timer breakdown",
     "ackDueLine": "Acknowledge due {when}",
     "overdue": "overdue",
     "ackedOnLine": "acknowledged {when}",
     "resolveDueLine": "Resolve due {when}",
-    "resolvedOnLine": "resolved {when}",
     "copySentLine": "Complaint copy sent {when}",
-    "copyNotSent": "Complaint copy not yet sent",
+    "copyNotSent": "Complaint copy not sent: email and SMS are not set up yet",
     "headingActions": "Actions",
-    "acknowledgeAction": "Acknowledge within 48h",
-    "acknowledgeConfirmTitle": "Acknowledge this grievance?",
-    "acknowledgeConfirmBody": "The complainant's 48-hour acknowledge clock stops and the case moves to acknowledged.",
-    "recordResolution": "Record resolution",
-    "resolutionLabel": "Resolution",
-    "resolutionHint": "Shown to the complainant and kept with the case file.",
-    "resolutionRequired": "Write the resolution before continuing.",
-    "continue": "Continue",
-    "recordResolutionConfirmTitle": "Record this resolution?",
-    "recordResolutionConfirmBody": "The case moves to resolved and the one-month resolve clock stops.",
-    "sendCopyAction": "Send complaint copy",
-    "sendCopyConfirmTitle": "Send the recorded complaint copy?",
-    "sendCopyConfirmBody": "A copy of the recorded complaint is sent to the complainant, as the Consumer Protection (E-Commerce) Rules require.",
-    "logNchAction": "Log NCH update",
-    "logNchConfirmTitle": "Log an NCH convergence update?",
-    "logNchConfirmBody": "Adds a note to the case history against the linked NCH reference.",
     "headingResolution": "Resolution",
     "headingHistory": "Case history",
     "historyEmpty": "No history yet.",
-    "historyKind": {
-      "acknowledged": "Acknowledged",
-      "resolved": "Resolved",
-      "copy_sent": "Complaint copy sent",
-      "nch_update": "NCH update logged"
-    }
+    "contactLabel": "Contact",
+    "registered": "has an account",
+    "headingComplaint": "Recorded complaint",
+    "auditNote": "Opening this grievance is recorded in the audit log.",
+    "closedOnLine": "closed {when}",
+    "description": "Complaint, deadlines and next steps.",
+    "headingRejectedReason": "Why it was rejected",
+    "moved": "{from} → {to}",
+    "final": "This grievance is closed and cannot be changed.",
+    "action": {
+      "acknowledge": "Acknowledge within 48h",
+      "investigate": "Start investigating",
+      "resolve": "Record resolution",
+      "escalate": "Escalate",
+      "reject": "Reject"
+    },
+    "confirmTitle": {
+      "acknowledge": "Acknowledge this grievance?",
+      "investigate": "Move this grievance to investigation?",
+      "resolve": "Record this resolution?",
+      "escalate": "Escalate this grievance?",
+      "reject": "Reject this grievance?"
+    },
+    "confirmBody": {
+      "acknowledge": "The 48-hour acknowledge clock is met and the case moves to acknowledged.",
+      "investigate": "The case moves to investigating.",
+      "resolve": "The case moves to resolved and the one-month clock stops.",
+      "escalate": "The case is marked escalated, for example to a senior or the National Consumer Helpline.",
+      "reject": "The case is closed as rejected. The complainant is owed this reason."
+    },
+    "textLabel": {
+      "investigate": "Why is this coming back to investigation?",
+      "resolve": "Resolution",
+      "escalate": "Why is it being escalated, and to whom?",
+      "reject": "Why is it being rejected?"
+    },
+    "textHint": "Kept with the audit trail.",
+    "textRequired": "Write this before continuing."
+  },
+  "forbidden": "You do not have access to grievances.",
+  "notFound": "That grievance was not found.",
+  "loadError": "We could not load this. Try again.",
+  "retry": "Try again",
+  "loadMore": "Show more",
+  "working": "Saving…",
+  "errors": {
+    "network": "We could not reach the server. Check the connection and try again.",
+    "forbidden": "You do not have permission to do this.",
+    "invalid": "Check the details and try again.",
+    "notFound": "That grievance was not found.",
+    "stale": "Someone else changed this grievance. It has been reloaded; check it and try again.",
+    "illegal": "A grievance cannot move to that step from where it is now.",
+    "reason": "Write the reason first.",
+    "unknown": "Something went wrong. Please try again."
   }
 }
