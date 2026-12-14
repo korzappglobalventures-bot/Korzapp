@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { fetchDeliverySettings, saveDeliverySettings } from "./api";
+import { deleteZone, fetchDeliverySettings, saveDeliverySettings, upsertZone } from "./api";
 
 const KEY = ["delivery-settings"] as const;
 
@@ -19,5 +19,21 @@ export function useSaveDeliverySettings() {
     onError: (e) => {
       if (e.message === "stale_version") void qc.invalidateQueries({ queryKey: KEY });
     },
+  });
+}
+
+export function useUpsertZone() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: upsertZone,
+    onSuccess: (settings) => qc.setQueryData(KEY, settings),
+  });
+}
+
+export function useDeleteZone() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: deleteZone,
+    onSuccess: (settings) => qc.setQueryData(KEY, settings),
   });
 }

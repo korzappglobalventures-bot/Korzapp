@@ -8,6 +8,10 @@ export type DeliveryErrorKey =
   | "hoursRequired"
   | "noWarehouse"
   | "notActive"
+  | "duplicateZone"
+  | "pincodeInOtherZone"
+  | "tooManyZones"
+  | "zoneGone"
   | "unknown";
 
 export function mapDeliveryError(error: unknown): DeliveryErrorKey {
@@ -25,6 +29,14 @@ export function mapDeliveryError(error: unknown): DeliveryErrorKey {
       return "hoursRequired";
     case "no_warehouse":
       return "noWarehouse";
+    case "duplicate_zone":
+      return "duplicateZone";
+    case "pincode_in_other_zone":
+      return "pincodeInOtherZone";
+    case "too_many_zones":
+      return "tooManyZones";
+    case "not_found":
+      return "zoneGone";
     case "seller_not_active":
       return "notActive";
   }

@@ -5,6 +5,7 @@ import { clearAccessCache } from "../auth/access";
 import { renderApp } from "../../test/render-app";
 import { fakeSession, resetSupabaseMock, setSession, supabaseMock } from "../../test/supabase-mock";
 import { mapDeliveryError } from "./errors";
+import { parsePincodes } from "./zones";
 
 vi.mock("../../lib/supabase", async () => ({
   supabase: (await import("../../test/supabase-mock")).supabaseMock,
@@ -20,6 +21,10 @@ const settings = (over: Record<string, unknown> = {}) => ({
   pickup_hours: null,
   self_fee_cap_paise: null,
   zone_count: 0,
+  cutoff_time: null,
+  slots: null,
+  zones: [],
+  fee_cap_is_tbd: true,
   has_pickup_address: true,
   version: 0,
   can_edit: true,
@@ -179,5 +184,120 @@ describe("delivery settings", () => {
       await screen.findByText("Could not load your delivery settings", {}, { timeout: 4000 }),
     ).toBeTruthy();
     expect(screen.getByRole("button", { name: "Try again" })).toBeTruthy();
+  });
+});
+
+describe("zones, cut-off and slots", () => {
+  it("parses pincodes and maps the new codes", () => {
+    expect(parsePincodes("302001, 302002 302001")).toEqual(["302001", "302002"]);
+    expect(parsePincodes("012345")).toBeNull();
+    expect(parsePincodes("")).toBeNull();
+    expect(mapDeliveryError(new Error("duplicate_zone"))).toBe("duplicateZone");
+    expect(mapDeliveryError(new Error("pincode_in_other_zone"))).toBe("pincodeInOtherZone");
+  });
+
+  it("says the fee cap is [TBD] while no cap is set", async () => {
+    serve({ get_delivery_settings: () => settings() });
+    renderApp("/settings/delivery");
+    expect(await screen.findByText(/\[TBD\] Korza has not set a limit/)).toBeTruthy();
+  });
+
+  it("adds a zone with its pincodes and fee in paise", async () => {
+    const zone = {
+      id: "z1",
+      name: "Old city",
+      pincodes: ["302001", "302002"],
+      fee_paise: 3000,
+      active: true,
+    };
+    serve({
+      get_delivery_settings: () => settings(),
+      upsert_self_delivery_zone: () => settings({ zones: [zone], zone_count: 1 }),
+    });
+    const user = userEvent.setup();
+    renderApp("/settings/delivery");
+    await user.click(await screen.findByRole("button", { name: "Add a delivery area" }));
+    await user.type(screen.getByLabelText("Area name"), "Old city");
+    await user.type(screen.getByLabelText("Pincodes"), "302001, 302002");
+    await user.type(screen.getByLabelText(/Fee for this area/), "30");
+    await user.click(screen.getByRole("button", { name: "Save area" }));
+    await waitFor(() => expect(calls("upsert_self_delivery_zone")).toHaveLength(1));
+    expect(calls("upsert_self_delivery_zone")[0]![1]).toMatchObject({
+      p_seller_id: SELLER,
+      p_zone_id: null,
+      p_name: "Old city",
+      p_pincodes: ["302001", "302002"],
+      p_fee_paise: 3000,
+      p_active: true,
+    });
+    expect(await screen.findByText("302001, 302002")).toBeTruthy();
+  });
+
+  it("refuses a bad pincode before calling the server", async () => {
+    serve({ get_delivery_settings: () => settings() });
+    const user = userEvent.setup();
+    renderApp("/settings/delivery");
+    await user.click(await screen.findByRole("button", { name: "Add a delivery area" }));
+    await user.type(screen.getByLabelText("Area name"), "Old city");
+    await user.type(screen.getByLabelText("Pincodes"), "12345");
+    await user.click(screen.getByRole("button", { name: "Save area" }));
+    expect(await screen.findByText("Enter valid six-digit pincodes.")).toBeTruthy();
+    expect(calls("upsert_self_delivery_zone")).toHaveLength(0);
+  });
+
+  it("deletes a zone after a second click", async () => {
+    const zone = {
+      id: "z1",
+      name: "Old city",
+      pincodes: ["302001"],
+      fee_paise: null,
+      active: true,
+    };
+    serve({
+      get_delivery_settings: () => settings({ zones: [zone], zone_count: 1 }),
+      delete_self_delivery_zone: () => settings(),
+    });
+    const user = userEvent.setup();
+    renderApp("/settings/delivery");
+    await user.click(await screen.findByRole("button", { name: "Delete" }));
+    expect(calls("delete_self_delivery_zone")).toHaveLength(0);
+    await user.click(screen.getByRole("button", { name: "Yes, delete this area" }));
+    await waitFor(() => expect(calls("delete_self_delivery_zone")).toHaveLength(1));
+    expect(calls("delete_self_delivery_zone")[0]![1]).toMatchObject({ p_zone_id: "z1" });
+  });
+
+  it("saves a cut-off and a slot through the settings patch", async () => {
+    serve({
+      get_delivery_settings: () => settings(),
+      set_delivery_settings: () => settings({ version: 1 }),
+    });
+    const user = userEvent.setup();
+    renderApp("/settings/delivery");
+    const cutoff = await screen.findByLabelText("Order cut-off time");
+    await user.type(cutoff, "1630");
+    await user.click(screen.getByRole("button", { name: "Add a slot" }));
+    await user.type(screen.getByLabelText("Slot 1 name"), "Morning");
+    await user.click(screen.getByRole("button", { name: "Save settings" }));
+    await waitFor(() => expect(calls("set_delivery_settings")).toHaveLength(1));
+    expect(calls("set_delivery_settings")[0]![1]).toMatchObject({
+      p_patch: { cutoff_time: "16:30", slots: [{ label: "Morning", from: "09:00", to: "13:00" }] },
+    });
+  });
+
+  it("blocks overlapping slots", async () => {
+    serve({
+      get_delivery_settings: () =>
+        settings({
+          slots: [
+            { label: "A", from: "09:00", to: "13:00" },
+            { label: "B", from: "12:00", to: "15:00" },
+          ],
+        }),
+    });
+    const user = userEvent.setup();
+    renderApp("/settings/delivery");
+    await user.click(await screen.findByRole("button", { name: "Save settings" }));
+    expect(await screen.findByText(/no overlap with another slot/)).toBeTruthy();
+    expect(calls("set_delivery_settings")).toHaveLength(0);
   });
 });
