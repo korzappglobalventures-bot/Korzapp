@@ -20,3 +20,12 @@ export function useOrderStatusLabel() {
     return t.has(key as never) ? t(key as never) : status;
   };
 }
+
+/** Translated shipment status label; unknown statuses fall back to the raw code, never a crash. */
+export function useShipmentStatusLabel() {
+  const t = useTranslations("orders");
+  return (status: string) => {
+    const key = `status.shipment.${status}`;
+    return t.has(key as never) ? t(key as never) : status;
+  };
+}

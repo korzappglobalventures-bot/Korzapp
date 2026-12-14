@@ -1,4 +1,4 @@
-import { formatPaise, maskIndianMobile } from "@korza/shared";
+import { GST_STATES, formatPaise, maskIndianMobile } from "@korza/shared";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -10,14 +10,13 @@ import {
   AlertDialogTitle,
   Button,
   Card,
-  CheckCircle2,
-  Circle,
   Dialog,
   DialogContent,
   DialogFooter,
   DialogHeader,
   DialogTitle,
   DigitsInput,
+  EmptyState,
   Field,
   Input,
   Sheet,
@@ -26,34 +25,62 @@ import {
   SheetFooter,
   SheetHeader,
   SheetTitle,
+  Skeleton,
   StatusChip,
   Textarea,
   buttonVariants,
-  cn,
   formatDateTime,
+  useDelayed,
 } from "@korza/ui";
 import { useState, type ReactNode } from "react";
 import { useTranslations } from "use-intl";
-import { useOrderStatusLabel } from "../orders/hooks";
+import { useOrderStatusLabel, useShipmentStatusLabel } from "../orders/hooks";
+import { useAdminOrderDetail } from "./hooks";
 import {
   OVERRIDE_DELIVERY_MODES,
   OVERRIDE_STATUSES,
-  getMockOrderDetail,
   type DeliveryMode,
-  type OrderDetailMock,
   type OverrideHistoryEntry,
   type OverrideStatus,
   type ShippingAddress,
-} from "./mock";
+} from "./override-options";
+import type { AdminOrderDetail, AdminOrderDetailItem, AdminOrderDetailShipment } from "./schema";
 
 const LOCALE = "en" as const;
 const selectClass = "h-11 w-full rounded-md border border-border bg-background px-3 text-sm md:h-9";
+const stateName = (code: string) => GST_STATES.find((s) => s.code === code)?.name ?? code;
 
 type OverrideFlow =
   | { kind: "force_cancel" }
   | { kind: "fix_address"; step: "form" | "confirm"; draft: ShippingAddress }
   | { kind: "override_delivery_mode"; step: "form" | "confirm"; draft: DeliveryMode }
   | { kind: "override_status"; step: "form" | "confirm"; draft: OverrideStatus };
+
+/** Preview-only layer on top of the real order (DBSCHEMA C-107): applying an override here never
+ * calls a RPC, it only changes what this screen shows. See override-options.ts. */
+interface OverrideView {
+  status: string | null;
+  deliveryMode: DeliveryMode | null;
+  address: ShippingAddress | null;
+  history: OverrideHistoryEntry[];
+}
+
+const EMPTY_OVERRIDE_VIEW: OverrideView = {
+  status: null,
+  deliveryMode: null,
+  address: null,
+  history: [],
+};
+
+function addressFromShipTo(order: AdminOrderDetail): ShippingAddress {
+  return {
+    line1: order.ship_to.line1,
+    line2: order.ship_to.line2 ?? "",
+    city: order.ship_to.city,
+    state: stateName(order.ship_to.state_code),
+    pincode: order.ship_to.pincode,
+  };
+}
 
 function Section({ heading, children }: { heading: ReactNode; children: ReactNode }) {
   return (
@@ -73,29 +100,53 @@ function PriceRow({ label, amount }: { label: ReactNode; amount: number }) {
   );
 }
 
-function Timeline({ order }: { order: OrderDetailMock }) {
+function Items({ items }: { items: AdminOrderDetailItem[] }) {
   const t = useTranslations("orders");
   return (
-    <ol className="space-y-2">
-      {order.timeline.map((step) => {
-        const done = step.at !== null;
-        return (
-          <li key={step.key} className="flex items-start gap-2 text-sm">
-            {done ? (
-              <CheckCircle2 aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-success" />
-            ) : (
-              <Circle aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
-            )}
-            <span className={cn("flex-1", !done && "text-muted-foreground")}>
-              {t(`admin.detail.timelineSteps.${step.key}` as never)}
-            </span>
-            <span className="tabular-nums text-muted-foreground">
-              {done ? formatDateTime(step.at!, LOCALE) : t("admin.detail.timelineNotYet")}
-            </span>
-          </li>
-        );
-      })}
-    </ol>
+    <ul className="space-y-2">
+      {items.map((it, i) => (
+        <li key={i} className="flex items-center justify-between gap-2 text-sm">
+          <div>
+            <p>{it.title}</p>
+            <p className="text-muted-foreground">
+              {t("admin.detail.itemQty", { qty: it.qty })}
+              {" · "}
+              {it.seller_name ?? t("admin.detail.unknownSeller")}
+            </p>
+          </div>
+          <p className="tabular-nums">{formatPaise(it.line_total_paise, LOCALE)}</p>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function Shipments({ shipments }: { shipments: AdminOrderDetailShipment[] }) {
+  const t = useTranslations("orders");
+  const shipmentLabel = useShipmentStatusLabel();
+  if (shipments.length === 0) {
+    return <p className="text-sm text-muted-foreground">{t("admin.detail.shipmentsEmpty")}</p>;
+  }
+  return (
+    <ul className="space-y-2">
+      {shipments.map((s) => (
+        <li key={s.shipment_id} className="space-y-1 rounded-md border border-border p-2 text-sm">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="font-medium">{s.seller_name ?? t("admin.detail.unknownSeller")}</span>
+            <StatusChip machine="shipment" status={s.status} label={shipmentLabel(s.status)} />
+          </div>
+          <p className="text-muted-foreground">
+            {t(`admin.detail.deliveryMode.${s.delivery_mode}` as never)}
+            {s.payment_method === "cod" && s.cod_amount_paise > 0
+              ? ` · ${t("admin.detail.codAmount", { amount: formatPaise(s.cod_amount_paise, LOCALE) })}`
+              : ""}
+          </p>
+          <p className="tabular-nums text-muted-foreground">
+            {formatDateTime(s.created_at, LOCALE)}
+          </p>
+        </li>
+      ))}
+    </ul>
   );
 }
 
@@ -194,14 +245,16 @@ function ConfirmOverrideDialog({
 
 function OverridesPanel({
   order,
+  view,
   onApply,
 }: {
-  order: OrderDetailMock;
+  order: AdminOrderDetail;
+  view: OverrideView;
   onApply: (
     action: OverrideHistoryEntry["action"],
     reason: string,
     detail: string,
-    patch: Partial<OrderDetailMock>,
+    patch: Partial<Omit<OverrideView, "history">>,
   ) => void;
 }) {
   const t = useTranslations("orders");
@@ -209,6 +262,9 @@ function OverridesPanel({
   const [flow, setFlow] = useState<OverrideFlow | null>(null);
 
   const closeFlow = () => setFlow(null);
+  const currentStatus = view.status ?? order.status;
+  const currentDeliveryMode = view.deliveryMode ?? order.shipments[0]?.delivery_mode ?? "SELF";
+  const currentAddress = view.address ?? addressFromShipTo(order);
 
   return (
     <>
@@ -219,7 +275,7 @@ function OverridesPanel({
         <Button
           variant="outline"
           onClick={() =>
-            setFlow({ kind: "fix_address", step: "form", draft: { ...order.shipping_address } })
+            setFlow({ kind: "fix_address", step: "form", draft: { ...currentAddress } })
           }
         >
           {t("admin.detail.overrides.fixAddress")}
@@ -227,11 +283,7 @@ function OverridesPanel({
         <Button
           variant="outline"
           onClick={() =>
-            setFlow({
-              kind: "override_delivery_mode",
-              step: "form",
-              draft: order.delivery_mode,
-            })
+            setFlow({ kind: "override_delivery_mode", step: "form", draft: currentDeliveryMode })
           }
         >
           {t("admin.detail.overrides.overrideDeliveryMode")}
@@ -242,7 +294,7 @@ function OverridesPanel({
             setFlow({
               kind: "override_status",
               step: "form",
-              draft: (OVERRIDE_STATUSES.find((s) => s === order.status) ??
+              draft: (OVERRIDE_STATUSES.find((s) => s === currentStatus) ??
                 "confirmed") as OverrideStatus,
             })
           }
@@ -342,7 +394,7 @@ function OverridesPanel({
           onCancel={closeFlow}
           onConfirm={(reason) => {
             onApply("fix_address", reason, t("admin.detail.overrides.appliedFixAddress"), {
-              shipping_address: flow.draft,
+              address: flow.draft,
             });
             closeFlow();
           }}
@@ -404,7 +456,7 @@ function OverridesPanel({
               "override_delivery_mode",
               reason,
               t("admin.detail.overrides.appliedOverrideDeliveryMode", { mode: modeLabel }),
-              { delivery_mode: flow.draft },
+              { deliveryMode: flow.draft },
             );
             closeFlow();
           }}
@@ -491,15 +543,17 @@ function OverridesPanel({
 export function OrderDetailView({ orderId, onClose }: { orderId: string; onClose: () => void }) {
   const t = useTranslations("orders");
   const label = useOrderStatusLabel();
-  const [order, setOrder] = useState<OrderDetailMock>(() => getMockOrderDetail(orderId));
+  const q = useAdminOrderDetail(orderId);
+  const showSkeleton = useDelayed(q.isPending);
+  const [view, setView] = useState<OverrideView>(EMPTY_OVERRIDE_VIEW);
 
   const applyOverride = (
     action: OverrideHistoryEntry["action"],
     reason: string,
     detail: string,
-    patch: Partial<OrderDetailMock>,
+    patch: Partial<Omit<OverrideView, "history">>,
   ) => {
-    setOrder((prev) => ({
+    setView((prev) => ({
       ...prev,
       ...patch,
       history: [
@@ -509,96 +563,144 @@ export function OrderDetailView({ orderId, onClose }: { orderId: string; onClose
     }));
   };
 
+  let body: ReactNode;
+  if (q.isError) {
+    const forbidden = q.error.message === "forbidden";
+    const notFound = q.error.message === "not_found";
+    body = (
+      <EmptyState
+        role="alert"
+        title={notFound ? t("admin.detail.notFoundTitle") : t("admin.errorTitle")}
+        hint={
+          notFound
+            ? t("admin.detail.notFoundHint")
+            : forbidden
+              ? t("admin.errorForbidden")
+              : t("admin.errorHint")
+        }
+        action={
+          notFound || forbidden ? undefined : (
+            <Button onClick={() => void q.refetch()}>{t("retry")}</Button>
+          )
+        }
+      />
+    );
+  } else if (q.isPending) {
+    body = showSkeleton ? (
+      <div className="space-y-2">
+        {[0, 1, 2, 3].map((i) => (
+          <Skeleton key={i} className="h-10 w-full" />
+        ))}
+      </div>
+    ) : null;
+  } else {
+    const order = q.data;
+    const displayedStatus = view.status ?? order.status;
+    const displayedAddress = view.address ?? addressFromShipTo(order);
+
+    body = (
+      <>
+        <Section
+          heading={
+            <span className="flex flex-wrap items-center gap-2">
+              <StatusChip machine="order" status={displayedStatus} label={label(displayedStatus)} />
+              <span>{t(`paymentMethod.${order.payment_method}` as never)}</span>
+            </span>
+          }
+        >
+          <p className="text-sm text-muted-foreground">{formatDateTime(order.placed_at, LOCALE)}</p>
+        </Section>
+
+        <Section heading={t("admin.detail.headingCustomer")}>
+          <Card className="space-y-1 p-3 text-sm">
+            <p>
+              <span className="text-muted-foreground">{t("admin.detail.customerName")}: </span>
+              {order.customer.name ?? t("admin.detail.notProvided")}
+            </p>
+            <p className="tabular-nums">
+              <span className="text-muted-foreground">{t("admin.detail.customerPhone")}: </span>
+              {order.customer.phone_e164
+                ? maskIndianMobile(order.customer.phone_e164)
+                : t("admin.detail.notProvided")}
+            </p>
+          </Card>
+        </Section>
+
+        <Section heading={t("admin.detail.headingShipping")}>
+          <Card className="space-y-1 p-3 text-sm">
+            <p>{displayedAddress.line1}</p>
+            {displayedAddress.line2 ? <p>{displayedAddress.line2}</p> : null}
+            <p>
+              {displayedAddress.city}, {displayedAddress.state}{" "}
+              <span className="tabular-nums">{displayedAddress.pincode}</span>
+            </p>
+          </Card>
+        </Section>
+
+        <Section heading={t("admin.detail.headingItems")}>
+          <Items items={order.items} />
+        </Section>
+
+        <Section heading={t("admin.detail.headingPrice")}>
+          <dl className="space-y-1">
+            <PriceRow
+              label={t("admin.detail.price.itemsSubtotal")}
+              amount={order.totals.items_paise}
+            />
+            <PriceRow
+              label={t("admin.detail.price.deliveryFee")}
+              amount={order.totals.delivery_fee_paise}
+            />
+            {order.totals.cod_fee_paise > 0 ? (
+              <PriceRow
+                label={t("admin.detail.price.codFee")}
+                amount={order.totals.cod_fee_paise}
+              />
+            ) : null}
+            {order.totals.round_off_paise !== 0 ? (
+              <PriceRow
+                label={t("admin.detail.price.roundOff")}
+                amount={order.totals.round_off_paise}
+              />
+            ) : null}
+            <div className="flex items-center justify-between border-t border-border pt-1 text-sm font-semibold">
+              <dt>{t("admin.detail.price.grandTotal")}</dt>
+              <dd className="tabular-nums">
+                {formatPaise(order.totals.grand_total_paise, LOCALE)}
+              </dd>
+            </div>
+          </dl>
+          <p className="text-xs text-muted-foreground">{t("admin.detail.taxPlaceholderNote")}</p>
+        </Section>
+
+        <Section heading={t("admin.detail.headingShipments")}>
+          <Shipments shipments={order.shipments} />
+        </Section>
+
+        <Section heading={t("admin.detail.headingOverrides")}>
+          <OverridesPanel order={order} view={view} onApply={applyOverride} />
+        </Section>
+
+        <Section heading={t("admin.detail.headingHistory")}>
+          <HistoryList history={view.history} />
+        </Section>
+      </>
+    );
+  }
+
   return (
     <Sheet open onOpenChange={(next) => !next && onClose()}>
       <SheetContent side="right" className="sm:max-w-xl">
         <SheetHeader>
           <div className="flex items-center gap-2">
             <SheetTitle>{t("admin.detail.headingSummary")}</SheetTitle>
-            <span className="tabular-nums">{order.order_no}</span>
+            {q.data ? <span className="tabular-nums">{q.data.order_no}</span> : null}
           </div>
-          <SheetDescription>{t("admin.detail.mockNote")}</SheetDescription>
+          <SheetDescription>{t("admin.detail.dataNote")}</SheetDescription>
         </SheetHeader>
 
-        <div className="space-y-6">
-          <Section
-            heading={
-              <span className="flex flex-wrap items-center gap-2">
-                <StatusChip machine="order" status={order.status} label={label(order.status)} />
-                <span>{t(`paymentMethod.${order.payment_method}` as never)}</span>
-              </span>
-            }
-          >
-            <p className="text-sm text-muted-foreground">
-              {formatDateTime(order.placed_at, LOCALE)}
-            </p>
-          </Section>
-
-          <Section heading={t("admin.detail.headingCustomer")}>
-            <Card className="space-y-1 p-3 text-sm">
-              <p>
-                <span className="text-muted-foreground">{t("admin.detail.customerName")}: </span>
-                {order.customer.name}
-              </p>
-              <p className="tabular-nums">
-                <span className="text-muted-foreground">{t("admin.detail.customerPhone")}: </span>
-                {maskIndianMobile(order.customer.phone)}
-              </p>
-            </Card>
-          </Section>
-
-          <Section heading={t("admin.detail.headingShipping")}>
-            <Card className="space-y-1 p-3 text-sm">
-              <p>{order.shipping_address.line1}</p>
-              {order.shipping_address.line2 ? <p>{order.shipping_address.line2}</p> : null}
-              <p>
-                {order.shipping_address.city}, {order.shipping_address.state}{" "}
-                <span className="tabular-nums">{order.shipping_address.pincode}</span>
-              </p>
-              <p className="text-muted-foreground">
-                {t("admin.detail.deliveryModeLabel")}:{" "}
-                {t(`admin.detail.deliveryMode.${order.delivery_mode}` as never)}
-              </p>
-            </Card>
-          </Section>
-
-          <Section heading={t("admin.detail.headingPrice")}>
-            <dl className="space-y-1">
-              <PriceRow
-                label={t("admin.detail.price.itemsSubtotal")}
-                amount={order.price.items_subtotal_paise}
-              />
-              {order.price.discount_paise > 0 ? (
-                <PriceRow
-                  label={t("admin.detail.price.discount")}
-                  amount={-order.price.discount_paise}
-                />
-              ) : null}
-              <PriceRow
-                label={t("admin.detail.price.deliveryFee")}
-                amount={order.price.delivery_fee_paise}
-              />
-              <PriceRow label={t("admin.detail.price.gst")} amount={order.price.gst_paise} />
-              <div className="flex items-center justify-between border-t border-border pt-1 text-sm font-semibold">
-                <dt>{t("admin.detail.price.grandTotal")}</dt>
-                <dd className="tabular-nums">
-                  {formatPaise(order.price.grand_total_paise, LOCALE)}
-                </dd>
-              </div>
-            </dl>
-          </Section>
-
-          <Section heading={t("admin.detail.headingTimeline")}>
-            <Timeline order={order} />
-          </Section>
-
-          <Section heading={t("admin.detail.headingOverrides")}>
-            <OverridesPanel order={order} onApply={applyOverride} />
-          </Section>
-
-          <Section heading={t("admin.detail.headingHistory")}>
-            <HistoryList history={order.history} />
-          </Section>
+        <div aria-live="polite" aria-busy={q.isFetching} className="space-y-6">
+          {body}
         </div>
 
         <SheetFooter>

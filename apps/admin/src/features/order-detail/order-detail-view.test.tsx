@@ -17,35 +17,113 @@ vi.mock("../../lib/supabase", async () => ({
 
 const ORDER_ID = "c0ffee00-0000-7000-8000-000000000001";
 
+const DETAIL = {
+  order_id: ORDER_ID,
+  order_no: "KZ-000123",
+  status: "confirmed",
+  payment_method: "cod",
+  placed_at: "2026-12-01T10:00:00.000Z",
+  tax_mode: "placeholder_no_gst",
+  customer: { name: "Aarav Shah", phone_e164: "+919876500011" },
+  ship_to: {
+    name: "Aarav Shah",
+    phone_e164: "+919876500011",
+    line1: "12, MG Road",
+    line2: null,
+    landmark: null,
+    city: "Jaipur",
+    state_code: "08",
+    pincode: "302001",
+  },
+  totals: {
+    items_paise: 100000,
+    delivery_fee_paise: 3900,
+    cod_fee_paise: 0,
+    round_off_paise: 0,
+    grand_total_paise: 103900,
+  },
+  items: [
+    {
+      title: "Blue vase",
+      variant: { size: "M" },
+      qty: 2,
+      seller_id: "51000000-0000-7000-8000-000000000001",
+      seller_name: "Shop One",
+      unit_price_paise: 50000,
+      line_total_paise: 100000,
+    },
+  ],
+  shipments: [
+    {
+      shipment_id: "61000000-0000-7000-8000-000000000001",
+      seller_id: "51000000-0000-7000-8000-000000000001",
+      seller_name: "Shop One",
+      status: "confirmed",
+      delivery_mode: "SELF",
+      payment_method: "cod",
+      cod_amount_paise: 103900,
+      promise_at: null,
+      delivered_at: null,
+      created_at: "2026-12-01T10:00:00.000Z",
+    },
+  ],
+  invoices: [],
+};
+
+function mockRpc(detail: unknown = DETAIL) {
+  supabaseMock.rpc.mockImplementation(async (name: string) => {
+    if (name === "holds_permission") return { data: true, error: null };
+    if (name === "admin_order_detail") return { data: detail, error: null };
+    return { data: null, error: { message: "unexpected rpc " + name } };
+  });
+}
+
 beforeEach(() => {
   resetSupabaseMock();
   clearAccessCache();
   setSession(fakeSession());
   setPermissions(["orders.view"]);
-  supabaseMock.rpc.mockImplementation(async (name) =>
-    name === "holds_permission" ? { data: true, error: null } : { data: null, error: null },
-  );
+  mockRpc();
 });
 
 describe("OrderDetailView", () => {
-  it("renders the order summary, customer, shipping and price breakup from the preview fixture", async () => {
+  it("renders the real order summary, customer, shipping, items and price breakup", async () => {
     renderApp(`/orders/${ORDER_ID}`);
-    await screen.findByText(/KZ-/);
+    await screen.findByText("KZ-000123");
     expect(screen.getByText("Customer")).toBeTruthy();
+    expect(screen.getByText("Aarav Shah")).toBeTruthy();
     expect(screen.getByText("Shipping address")).toBeTruthy();
+    expect(screen.getByText("12, MG Road")).toBeTruthy();
+    expect(screen.getByText("Items")).toBeTruthy();
+    expect(screen.getByText("Blue vase")).toBeTruthy();
     expect(screen.getByText("Price breakup")).toBeTruthy();
     expect(screen.getByText("Items subtotal")).toBeTruthy();
     expect(screen.getByText("Grand total")).toBeTruthy();
+    expect(screen.queryByText("GST")).toBeNull();
+    expect(screen.queryByText("Discount")).toBeNull();
     expect(
-      screen.getByText("Preview data for this screen. Nothing here is saved yet."),
+      screen.getByText(
+        "This order's data is real. The override actions below are a preview: applying one changes only this screen, not the order.",
+      ),
     ).toBeTruthy();
   });
 
-  it("shows the timeline with Placed always reached", async () => {
+  it("shows the real shipments instead of a fabricated timeline", async () => {
     renderApp(`/orders/${ORDER_ID}`);
-    await screen.findByText("Order timeline");
-    const placedRow = screen.getByText("Placed").closest("li")!;
-    expect(within(placedRow).queryByText("Not yet reached")).toBeNull();
+    await screen.findByText("Shipments");
+    const row = screen.getByText("Shop One").closest("li")!;
+    expect(within(row).getByText("Awaiting your confirmation")).toBeTruthy();
+  });
+
+  it("shows a not-found state for an order id that does not exist", async () => {
+    mockRpc();
+    supabaseMock.rpc.mockImplementation(async (name: string) => {
+      if (name === "holds_permission") return { data: true, error: null };
+      if (name === "admin_order_detail") return { data: null, error: { message: "not_found" } };
+      return { data: null, error: { message: "unexpected rpc " + name } };
+    });
+    renderApp(`/orders/${ORDER_ID}`);
+    await screen.findByText("We could not find this order");
   });
 
   it("closing the sheet navigates back to the orders list", async () => {
@@ -76,12 +154,13 @@ describe("OrderDetailView", () => {
     expect(screen.getByText((text) => text.includes("Customer requested by phone"))).toBeTruthy();
   });
 
-  it("fix address collects the new address, then confirms with a reason before applying it", async () => {
+  it("fix address collects the new address (seeded from the real ship_to), then confirms with a reason", async () => {
     const user = userEvent.setup();
     renderApp(`/orders/${ORDER_ID}`);
     await user.click(await screen.findByRole("button", { name: "Fix address" }));
 
     const line1 = screen.getByLabelText(/Address line 1/);
+    expect((line1 as HTMLInputElement).value).toBe("12, MG Road");
     await user.clear(line1);
     await user.type(line1, "221B Baker Street");
     await user.clear(screen.getByLabelText(/City/));
