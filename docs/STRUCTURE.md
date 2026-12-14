@@ -64,6 +64,7 @@ Korzapp/
 | RPC | migration (in `api` schema, `security definer`, `search_path=''`) + pgTAP + `packages/shared/src/api` wrapper |
 | Permission key, status, constant, error code, event name | `packages/shared`, then run codegen |
 | Event consumer or timer | `apps/worker/src/<module>/{consumers,jobs}` |
+| Job that deletes files from Storage | `apps/worker/src/<module>/jobs` plus an entry in the `platform.storage_sweep_*` allowlist (0093): a new bucket needs its own reference rule and test, never automatic |
 | Provider (payment, delivery, SMS…) | `packages/adapters/src/<kind>/<provider>` + webhook function + contract tests |
 | Storefront page | `apps/storefront/src/app/...` + row in the route cache table (05 §8.1) |
 | Seller or admin screen | `apps/<seller|admin>/src/routes` |
