@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useTranslations } from "use-intl";
 import { CreateStoreForm } from "../../features/onboarding/create-store-form";
 
-export const Route = createFileRoute("/_authed/onboarding/")({ component: OnboardingRoute });
+export const Route = createFileRoute("/_session/onboarding/")({ component: OnboardingRoute });
 
 function OnboardingRoute() {
   const t = useTranslations("onboarding");
