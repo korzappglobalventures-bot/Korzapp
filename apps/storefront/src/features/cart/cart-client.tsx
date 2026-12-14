@@ -48,6 +48,13 @@ function LineProblems({ line, locale, t }: { line: CartLine; locale: Locale; t: 
             </li>
           );
         }
+        if (p === "customisation_invalid") {
+          return (
+            <li key={p}>
+              <Alert variant="error">{t("cart.problem.customisation_invalid")}</Alert>
+            </li>
+          );
+        }
         if (p === "unavailable") {
           return (
             <li key={p}>
@@ -84,6 +91,16 @@ function Line({
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0 flex-1">
           <p className="font-medium">{line.title}</p>
+          {line.customisation.length > 0 ? (
+            <ul className="text-sm text-muted-foreground">
+              {line.customisation.map((c) => (
+                <li key={c.code}>
+                  {c.label}: {c.valueLabel}
+                  {c.priceDeltaPaise > 0 ? ` (+${formatPaise(c.priceDeltaPaise, locale)})` : ""}
+                </li>
+              ))}
+            </ul>
+          ) : null}
           {line.unitPricePaise !== null ? (
             <p className="text-sm text-muted-foreground">
               {t("cart.unitPrice", { price: formatPaise(line.unitPricePaise, locale) })}

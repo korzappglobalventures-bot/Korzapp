@@ -1,0 +1,93 @@
+{
+  "title": "Home page",
+  "intro": "Banners and curated product lists shown on the storefront home page. Nothing appears until you activate it.",
+  "tabsLabel": "Home page content",
+  "tabs": {
+    "banners": "Banners",
+    "collections": "Collections"
+  },
+  "errorTitle": "We could not load this. Try again.",
+  "forbidden": "You do not have access to the home page editor.",
+  "retry": "Try again",
+  "working": "Saving…",
+  "save": "Save",
+  "cancel": "Cancel",
+  "edit": "Edit",
+  "activate": "Activate",
+  "deactivate": "Deactivate",
+  "moveUp": "Move {name} up",
+  "moveDown": "Move {name} down",
+  "status": {
+    "inactive": "Not shown (inactive)",
+    "live": "Shown on the home page",
+    "scheduled": "Active, waiting for its start date"
+  },
+  "banners": {
+    "intro": "Up to {max} banners can be active at once. A banner needs a picture, a short description for screen readers and a link.",
+    "add": "Add a banner",
+    "newTitle": "New banner",
+    "editTitle": "Edit banner",
+    "empty": "No banners yet.",
+    "image": "Picture",
+    "imageHint": "Any photo. It is shrunk to a WebP of at most 1 MB. Wide pictures (about 8 : 3) look best.",
+    "imageRequired": "Choose a picture.",
+    "altEn": "Description (English)",
+    "altHi": "Description (Hindi)",
+    "labelEn": "Text on the banner (English)",
+    "labelHi": "Text on the banner (Hindi)",
+    "link": "Link",
+    "linkHint": "A page on the site such as /c/pots, or a full address starting with https://",
+    "startsAt": "Show from",
+    "endsAt": "Show until",
+    "windowHint": "Optional. Leave both empty to show it until you deactivate it. Times are UTC.",
+    "window": "From {from} to {to}",
+    "open": "no limit",
+    "noWindow": "No dates set"
+  },
+  "collections": {
+    "intro": "A collection is a named list of products you pick by hand, shown as a row on the home page. Mark one as Deals to label it as a deals row.",
+    "add": "Add a collection",
+    "newTitle": "New collection",
+    "editTitle": "Edit collection",
+    "empty": "No collections yet.",
+    "titleEn": "Title (English)",
+    "titleHi": "Title (Hindi)",
+    "titleRequired": "Write a title.",
+    "kind": "Kind",
+    "kindHint": "Deals only adds a Deals label. Prices and discounts come from the live listings.",
+    "kinds": {
+      "curated": "Curated",
+      "deals": "Deals"
+    },
+    "count": "{count, plural, one {# product} other {# products}}",
+    "products": "Products"
+  },
+  "items": {
+    "title": "Products ({count} of {max})",
+    "empty": "No products yet. Search below to add some.",
+    "offSale": "(not for sale now, hidden on the site)",
+    "remove": "Remove {name}",
+    "removeShort": "Remove",
+    "search": "Add a product",
+    "searchHint": "Type at least 2 letters of the product name. Only products for sale are listed.",
+    "noHits": "No matching product is for sale.",
+    "add": "Add {name}",
+    "addShort": "Add",
+    "added": "Added",
+    "save": "Save product list",
+    "saved": "Saved."
+  },
+  "errors": {
+    "network": "The connection failed. Check it and try again.",
+    "forbidden": "You do not have access to this.",
+    "invalid": "Something in the form is not valid. Check the link (a /path or https:// address) and the dates.",
+    "notFound": "This item no longer exists. Reload the page.",
+    "stale": "Someone else changed this. The page was refreshed, so try again.",
+    "tooManyActive": "Too many banners are active. Deactivate one first.",
+    "full": "This collection is full. Remove a product first.",
+    "unavailable": "One of the products is not for sale now.",
+    "incomplete": "A banner needs a picture, a description and a link.",
+    "upload": "The picture could not be prepared or uploaded. Try another picture.",
+    "unknown": "Something went wrong. Try again."
+  }
+}

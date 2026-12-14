@@ -13,6 +13,7 @@ import {
 } from "./hooks";
 import { ProductForm } from "./product-form";
 import { ImageSection } from "./image-section";
+import { CustomisationSection } from "./customisation-section";
 import { SkuSection } from "./sku-section";
 
 function missingLabel(key: string, t: ReturnType<typeof useTranslations>): string {
@@ -245,6 +246,7 @@ export function ProductDetailView({ productId }: { productId: string }) {
       )}
       <ImageSection product={product} />
       <SkuSection product={product} />
+      <CustomisationSection product={product} />
     </div>
   );
 }

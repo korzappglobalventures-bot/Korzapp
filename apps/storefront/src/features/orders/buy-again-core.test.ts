@@ -4,6 +4,7 @@ import {
   judgeAfterAdd,
   parseBuyAgainNote,
   planAdds,
+  reasonForError,
   runBuyAgain,
   runBuyAgainDetailed,
   type CartLineLike,
@@ -69,6 +70,18 @@ describe("planAdds", () => {
     const p = planAdds([{ skuId: null, title: "Old", variant: "M", qty: 1 }]);
     expect(p.wanted).toEqual([]);
     expect(p.skipped).toEqual([{ title: "Old (M)", reason: "unavailable" }]);
+  });
+  it("does not re-add a customised line: its options must be chosen again", () => {
+    const p = planAdds([
+      { skuId: A, title: "Mug", variant: null, qty: 1, customisation: [{ code: "engraving" }] },
+      { skuId: B, title: "Lamp", variant: null, qty: 1, customisation: [] },
+    ]);
+    expect(p.wanted).toEqual([{ skuId: B, title: "Lamp", qty: 1 }]);
+    expect(p.skipped).toEqual([{ title: "Mug", reason: "customised" }]);
+  });
+  it("reports a missing or invalid customisation from the server as customised", () => {
+    expect(reasonForError("customisation_required")).toBe("customised");
+    expect(reasonForError("customisation_invalid_choice")).toBe("customised");
   });
 });
 

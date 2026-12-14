@@ -25,7 +25,7 @@ const num = (v: unknown, what: string): number => {
   return v;
 };
 
-function parseItem(raw: unknown): ProductSummary {
+export function parseItem(raw: unknown): ProductSummary {
   const i = rec(raw, "recently viewed item");
   const img = i["image"] == null ? null : rec(i["image"], "image");
   const cat = rec(i["category"], "category");
