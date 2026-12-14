@@ -1,0 +1,112 @@
+{
+  "title": "शिकायत डेस्क",
+  "intro": "औपचारिक शिकायतें और एनसीएच अभिसरण इनटेक, साथ ही कानूनी 48 घंटे की स्वीकृति और एक महीने की समाधान समय-सीमा।",
+  "mockNote": "इस स्क्रीन का नमूना डेटा है। यहाँ कुछ भी सेव नहीं हुआ है।",
+  "errorTitle": "शिकायत नहीं मिली।",
+  "showing": "{total} में से {shown} दिखाए गए",
+  "pager": {
+    "label": "पेजिनेशन",
+    "previous": "पिछला",
+    "next": "आगे"
+  },
+  "tabFilterLabel": "स्थिति के अनुसार फ़िल्टर करें",
+  "tabs": {
+    "open": "खुली",
+    "ack_due": "स्वीकृति शेष",
+    "nch_escalated": "एनसीएच को भेजी गई",
+    "resolved": "सुलझाई गई",
+    "closed": "बंद"
+  },
+  "source": {
+    "web_form": "स्टोरफ़्रंट फ़ॉर्म",
+    "app": "ऐप",
+    "email": "ईमेल",
+    "nch": "एनसीएच अभिसरण",
+    "phone": "फ़ोन",
+    "field": "फ़ील्ड एजेंट"
+  },
+  "against": {
+    "seller": "विक्रेता",
+    "platform": "प्लेटफ़ॉर्म",
+    "delivery": "डिलीवरी",
+    "listing": "लिस्टिंग",
+    "other": "अन्य"
+  },
+  "status": {
+    "grievance": {
+      "received": "प्राप्त",
+      "acknowledged": "स्वीकृत",
+      "investigating": "जाँच जारी",
+      "resolved": "सुलझाई गई",
+      "rejected": "अस्वीकृत",
+      "escalated": "आगे भेजी गई"
+    }
+  },
+  "contactMasked": "{last4} पर समाप्त होने वाला संपर्क",
+  "ackDue": "स्वीकृति {hours} घं में देय",
+  "ackOverdue": "स्वीकृति {hours} घं पहले छूट गई",
+  "resolveDue": "समाधान {days} दिन में देय",
+  "resolveOverdue": "समाधान {days} दिन पहले छूट गया",
+  "tableLabel": "शिकायतें",
+  "columns": {
+    "grievanceNo": "शिकायत सं.",
+    "complainant": "शिकायतकर्ता",
+    "against": "किसके विरुद्ध",
+    "source": "स्रोत",
+    "status": "स्थिति",
+    "ackSla": "स्वीकृति एसएलए",
+    "resolveSla": "समाधान एसएलए"
+  },
+  "empty": "इस फ़िल्टर से कोई शिकायत मेल नहीं खाती।",
+  "emptyHint": "शिकायतें प्राप्त होते ही यहाँ दिखेंगी।",
+  "detail": {
+    "heading": "शिकायत",
+    "backToList": "सूची पर वापस जाएँ",
+    "reasonLabel": "इस कार्रवाई का कारण",
+    "reasonHint": "ऑडिट ट्रेल के साथ रखा जाता है।",
+    "reasonRequired": "आगे बढ़ने से पहले एक कारण लिखें।",
+    "makerCheckerNote": "यह कार्रवाई दूसरे समीक्षक के लिए आपके एडमिन खाते के विरुद्ध दर्ज की जाती है।",
+    "cancel": "रद्द करें",
+    "confirm": "पुष्टि करें",
+    "complainantLabel": "शिकायतकर्ता",
+    "againstLabel": "किसके विरुद्ध",
+    "orderLabel": "ऑर्डर",
+    "sourceLabel": "स्रोत",
+    "none": "कोई नहीं",
+    "headingComplaintCopy": "दर्ज की गई शिकायत की प्रति",
+    "headingSla": "एसएलए समय-सीमा का विवरण",
+    "ackDueLine": "स्वीकृति {when} तक देय",
+    "overdue": "छूट गई",
+    "ackedOnLine": "{when} को स्वीकृत",
+    "resolveDueLine": "समाधान {when} तक देय",
+    "resolvedOnLine": "{when} को सुलझाई गई",
+    "copySentLine": "शिकायत की प्रति {when} को भेजी गई",
+    "copyNotSent": "शिकायत की प्रति अभी नहीं भेजी गई",
+    "headingActions": "कार्रवाई",
+    "acknowledgeAction": "48 घंटे में स्वीकार करें",
+    "acknowledgeConfirmTitle": "इस शिकायत को स्वीकार करें?",
+    "acknowledgeConfirmBody": "शिकायतकर्ता की 48 घंटे की स्वीकृति समय-सीमा रुक जाती है और मामला स्वीकृत स्थिति में चला जाता है।",
+    "recordResolution": "समाधान दर्ज करें",
+    "resolutionLabel": "समाधान",
+    "resolutionHint": "शिकायतकर्ता को दिखाया जाता है और मामले की फ़ाइल के साथ रखा जाता है।",
+    "resolutionRequired": "आगे बढ़ने से पहले समाधान लिखें।",
+    "continue": "आगे बढ़ें",
+    "recordResolutionConfirmTitle": "यह समाधान दर्ज करें?",
+    "recordResolutionConfirmBody": "मामला सुलझाई गई स्थिति में चला जाता है और एक महीने की समाधान समय-सीमा रुक जाती है।",
+    "sendCopyAction": "शिकायत की प्रति भेजें",
+    "sendCopyConfirmTitle": "दर्ज की गई शिकायत की प्रति भेजें?",
+    "sendCopyConfirmBody": "उपभोक्ता संरक्षण (ई-कॉमर्स) नियमों की माँग के अनुसार शिकायतकर्ता को शिकायत की एक प्रति भेजी जाती है।",
+    "logNchAction": "एनसीएच अपडेट दर्ज करें",
+    "logNchConfirmTitle": "एनसीएच अभिसरण अपडेट दर्ज करें?",
+    "logNchConfirmBody": "जुड़े हुए एनसीएच संदर्भ के विरुद्ध मामले के इतिहास में एक टिप्पणी जोड़ी जाती है।",
+    "headingResolution": "समाधान",
+    "headingHistory": "मामले का इतिहास",
+    "historyEmpty": "अभी कोई इतिहास नहीं है।",
+    "historyKind": {
+      "acknowledged": "स्वीकृत",
+      "resolved": "सुलझाई गई",
+      "copy_sent": "शिकायत की प्रति भेजी गई",
+      "nch_update": "एनसीएच अपडेट दर्ज किया गया"
+    }
+  }
+}

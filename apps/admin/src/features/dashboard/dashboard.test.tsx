@@ -213,4 +213,32 @@ describe("admin dashboard", () => {
     const link = await screen.findByRole("link", { name: "Category waves and gates" });
     expect(link.getAttribute("href")).toBe("/catalog-waves");
   });
+
+  it("links to the grievance workbench from an Operations card", async () => {
+    serve({});
+    renderApp("/");
+    const link = await screen.findByRole("link", { name: "Grievance workbench" });
+    expect(link.getAttribute("href")).toBe("/grievances");
+  });
+
+  it("links to Trust and safety from an Operations card", async () => {
+    serve({});
+    renderApp("/");
+    const link = await screen.findByRole("link", { name: "Trust and safety" });
+    expect(link.getAttribute("href")).toBe("/trust");
+  });
+
+  it("links to the Compliance centre from an Operations card", async () => {
+    serve({});
+    renderApp("/");
+    const link = await screen.findByRole("link", { name: "Compliance centre" });
+    expect(link.getAttribute("href")).toBe("/compliance");
+  });
+
+  it("links to Kill switches and feature flags from an Operations card", async () => {
+    serve({});
+    renderApp("/");
+    const link = await screen.findByRole("link", { name: "Kill switches and feature flags" });
+    expect(link.getAttribute("href")).toBe("/flags");
+  });
 });

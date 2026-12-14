@@ -1,0 +1,126 @@
+{
+  "title": "Compliance centre",
+  "intro": "The yearly dark-pattern self-audit and certificate, policy versions, DPDP erasure requests, and the prior-price and ranking audit log.",
+  "mockNote": "Preview data for this screen. Nothing here is saved yet.",
+  "reasonLabel": "Reason for this action",
+  "reasonHint": "Kept with the audit trail.",
+  "reasonRequired": "Write a reason before continuing.",
+  "makerCheckerNote": "This action is logged against your admin account for a second reviewer.",
+  "cancel": "Cancel",
+  "confirm": "Confirm",
+  "typedConfirmLabel": "Type {phrase} to confirm",
+  "typedConfirmRequired": "Type {phrase} exactly to continue.",
+  "sectionTabsLabel": "Compliance centre sections",
+  "sectionTabs": {
+    "audit": "Dark-pattern audit",
+    "policies": "Policy versions and DPDP",
+    "log": "Prior-price and ranking log"
+  },
+  "audit": {
+    "heading": "Dark-pattern self-audit and certificate",
+    "logNewAudit": "Log new audit",
+    "conductedBy": "{year} audit by {auditor}",
+    "certificateDisplayed": "Certificate displayed {from} to {until}",
+    "noCertificate": "No certificate on display.",
+    "result": {
+      "pass": "Pass",
+      "pass_with_actions": "Pass, with actions",
+      "fail": "Fail"
+    },
+    "outcome": {
+      "pass": "No instance found",
+      "action_needed": "Action needed"
+    },
+    "pattern": {
+      "false_urgency": "False urgency",
+      "basket_sneaking": "Basket sneaking",
+      "confirm_shaming": "Confirm shaming",
+      "forced_action": "Forced action",
+      "subscription_trap": "Subscription trap",
+      "interface_interference": "Interface interference",
+      "bait_and_switch": "Bait and switch",
+      "drip_pricing": "Drip pricing",
+      "disguised_ad": "Disguised advertisement",
+      "nagging": "Nagging",
+      "trick_wording": "Trick wording",
+      "saas_billing": "SaaS billing",
+      "rank_manipulation": "Rank manipulation"
+    },
+    "logDialogTitle": "Log a new dark-pattern audit",
+    "form": {
+      "auditorName": "Auditor name",
+      "scope": "Scope",
+      "result": "Result",
+      "required": "This field is required.",
+      "continue": "Continue"
+    },
+    "logConfirmTitle": "Save this audit as the latest?",
+    "logConfirmBody": "It replaces the audit shown above and, if it passes, resets the displayed certificate dates."
+  },
+  "policies": {
+    "heading": "Policy versions",
+    "tableLabel": "Policy versions",
+    "columns": {
+      "policy": "Policy",
+      "version": "Version",
+      "effectiveFrom": "Effective from",
+      "locales": "Locales",
+      "materialChange": "Material change"
+    },
+    "key": {
+      "terms": "Terms",
+      "privacy": "Privacy",
+      "returns": "Returns",
+      "seller_agreement": "Seller agreement"
+    },
+    "materialChangeYes": "Yes — forces re-acceptance",
+    "materialChangeNo": "No",
+    "versionLine": "Version {version}"
+  },
+  "erasure": {
+    "heading": "DPDP erasure requests",
+    "tableLabel": "DPDP erasure requests",
+    "columns": {
+      "user": "User",
+      "requestedAt": "Requested",
+      "status": "Status",
+      "action": "Action"
+    },
+    "status": {
+      "pending": "Pending",
+      "blocked": "Blocked",
+      "completed": "Completed"
+    },
+    "blockedReason": {
+      "open_order": "Blocked: an order is still open",
+      "pending_refund": "Blocked: a refund is pending",
+      "open_dispute": "Blocked: a dispute is open",
+      "staff_or_seller_account": "Blocked: this is a staff or seller account"
+    },
+    "approveAction": "Approve erasure",
+    "approveConfirmTitle": "Approve this erasure request?",
+    "approveConfirmBody": "The account's personal data is erased by the next scheduled run; this cannot be undone."
+  },
+  "log": {
+    "heading": "Prior-price and ranking audit log",
+    "tableLabel": "Prior-price and ranking audit log",
+    "columns": {
+      "at": "When",
+      "kind": "Kind",
+      "summary": "Summary",
+      "action": "Action"
+    },
+    "kind": {
+      "prior_price_check": "Prior-price check",
+      "ranking_version_change": "Ranking version change"
+    },
+    "viewDetail": "View detail",
+    "close": "Close",
+    "mrpLine": "MRP: {value}",
+    "sellingPriceLine": "Selling price: {value}",
+    "lowestPriceLine": "Lowest price in the last 30 days: {value}",
+    "versionLine": "Ranking version {version}",
+    "paidLabelsLine": "{count} sponsored slots in this version",
+    "approvedByLine": "Approved by {by}"
+  }
+}
