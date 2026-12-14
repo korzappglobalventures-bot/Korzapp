@@ -1,10 +1,13 @@
--- pgTAP: storage orphan sweep (migration 0094, C-97): allowlist, per-bucket reference rules, grace period, mode gate, run record, privileges.
+-- pgTAP: storage orphan sweep (migration 0097, C-100): allowlist, per-bucket reference rules, grace period, mode gate, run record, privileges.
 -- Fixture names all contain the hex tag 5a920000 so the checks ignore whatever else the bucket holds (the dev database has demo files).
 -- Fake low-entropy values only. Everything is rolled back.
 set lock_timeout = '5s';
 begin;
 set local search_path to extensions, public;
 select no_plan();
+
+-- Real runs on a long-lived database (the hosted dev one) leave rows here that would open the mode gate or postpone 'due'. This transaction is rolled back.
+delete from platform.storage_sweep_run;
 
 -- ============================================================================
 -- A. Structure and privileges

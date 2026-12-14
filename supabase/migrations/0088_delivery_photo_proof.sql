@@ -8,7 +8,7 @@
 -- The photo is OPTIONAL: whether it must be required is a client decision, [TBD, client] (no config row, no invented rule). A wrong code writes nothing,
 -- so a photo uploaded before a wrong code is reused by the next try (the screen keeps the path).
 -- NOT here: the GPS-within-radius guard (checkout stores no drop-off coordinates; see 0071), photo quality checks. Photos whose
--- confirmation never went through are removed by the storage orphan sweep (0094, C-97).
+-- confirmation never went through are removed by the storage orphan sweep (0097, C-100).
 set lock_timeout = '5s';
 
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)

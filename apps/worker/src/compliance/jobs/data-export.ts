@@ -78,7 +78,7 @@ async function buildOne(deps: ExportDeps): Promise<"none" | "built" | "failed"> 
     );
     // The file may already be uploaded (for example complete_data_export refused because the account was erased meanwhile):
     // remove it so no orphan holding personal data is left in the bucket. Best effort; a 404 is fine. If this delete fails too, the storage
-    // orphan sweep (platform/jobs/storage-orphan-sweep.ts, C-97) removes the file after its grace period: a data-exports file is referenced
+    // orphan sweep (platform/jobs/storage-orphan-sweep.ts, C-100) removes the file after its grace period: a data-exports file is referenced
     // only while its request is requested, building or ready.
     try {
       await deps.fetch(objectUrl(deps.supabaseUrl, claim.file_path), {
