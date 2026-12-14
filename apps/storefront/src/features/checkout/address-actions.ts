@@ -75,7 +75,8 @@ export async function saveAddress(
   // The optional delivery pin (browser location). Anything that does not validate is refused, never saved half-way.
   const pinLat = text(formData, "pinLat");
   const pinLng = text(formData, "pinLng");
-  const pin = pinLat === "" && pinLng === "" ? null : parsePin(pinLat, pinLng, text(formData, "pinAcc"));
+  const pin =
+    pinLat === "" && pinLng === "" ? null : parsePin(pinLat, pinLng, text(formData, "pinAcc"));
   if ((pinLat !== "" || pinLng !== "") && pin === null)
     return { status: "error", code: "invalid_input", seq: seqNow() };
   const clearPin = pin === null && formData.get("clearPin") === "1";

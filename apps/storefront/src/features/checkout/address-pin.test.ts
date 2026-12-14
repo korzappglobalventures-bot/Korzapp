@@ -7,7 +7,11 @@ describe("parsePin", () => {
   });
   it("accepts form strings and a missing accuracy", () => {
     expect(parsePin("26.913", "75.7873")).toEqual({ lat: 26.913, lng: 75.7873, accuracyM: null });
-    expect(parsePin("26.913", "75.7873", "")).toEqual({ lat: 26.913, lng: 75.7873, accuracyM: null });
+    expect(parsePin("26.913", "75.7873", "")).toEqual({
+      lat: 26.913,
+      lng: 75.7873,
+      accuracyM: null,
+    });
   });
   it("accepts the far corners of the box (Andaman, Ladakh, Gujarat, Arunachal)", () => {
     expect(parsePin(11.6, 92.7)).not.toBeNull();
