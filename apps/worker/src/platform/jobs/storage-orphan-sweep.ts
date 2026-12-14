@@ -1,10 +1,10 @@
-// Storage orphan sweep (docs/DBSCHEMA.md C-95, migration 0093). Finds files in Supabase Storage that no database row points to and are older than
+// Storage orphan sweep (docs/DBSCHEMA.md C-97, migration 0094). Finds files in Supabase Storage that no database row points to and are older than
 // the grace period, and deletes them. It is a DRY RUN unless three things are all true (the database decides, see platform.storage_sweep_begin):
 //   1. an approved config row storage.orphan_sweep.mode = 'delete',
 //   2. this worker has STORAGE_SWEEP_ALLOW_DELETE=true,
 //   3. that bucket already has a completed dry run.
 // Only the buckets in SWEEP_BUCKETS can be swept; the database refuses every other bucket as well (allowlist, never a denylist). kyc-documents and
-// payout-proof are NOT on it: their retention rules are still [VERIFY]. A new bucket needs its own reference rule in 0093, a test, and an entry here.
+// payout-proof are NOT on it: their retention rules are still [VERIFY]. A new bucket needs its own reference rule in 0094, a test, and an entry here.
 // Safety: one advisory lock for the whole pass; stats and the candidate list come from one SQL snapshot; each batch is re-checked right before it is
 // deleted; deletions are capped per run; a failing reference query, a bucket with no references at all, or too many orphans abort the bucket and delete
 // nothing; every run is recorded in platform.storage_sweep_run (a dry run keeps every candidate path there). Paths are never logged, only counts.
@@ -12,7 +12,7 @@ import { getPool } from "../../core/db.js";
 import { logger } from "../../core/logger.js";
 import type { Db, Log } from "../../payments/types.js";
 
-/** The only buckets this job may touch. Keep in step with platform.storage_sweep_buckets() in migration 0093 (a test compares them). */
+/** The only buckets this job may touch. Keep in step with platform.storage_sweep_buckets() in migration 0094 (a test compares them). */
 export const SWEEP_BUCKETS = [
   "product-media",
   "store-logos",

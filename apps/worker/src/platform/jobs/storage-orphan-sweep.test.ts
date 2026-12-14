@@ -115,9 +115,9 @@ describe("allowlist", () => {
     ]);
   });
 
-  it("matches the database allowlist in migration 0093", () => {
+  it("matches the database allowlist in migration 0094", () => {
     const sql = readFileSync(
-      new URL("../../../../../supabase/migrations/0093_storage_orphan_sweep.sql", import.meta.url),
+      new URL("../../../../../supabase/migrations/0094_storage_orphan_sweep.sql", import.meta.url),
       "utf8",
     );
     const m = sql.match(/select array\[([^\]]+)\]::text\[\]/);

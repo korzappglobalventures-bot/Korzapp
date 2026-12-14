@@ -1,4 +1,4 @@
--- 0093 storage orphan sweep: the database side of the worker job that deletes Storage files no row points to (docs/DBSCHEMA.md C-95,
+-- 0094 storage orphan sweep: the database side of the worker job that deletes Storage files no row points to (docs/DBSCHEMA.md C-97,
 -- docs/05-system-design.md worker module "platform", apps/worker/src/platform/jobs/storage-orphan-sweep.ts).
 --
 -- WHAT IT DOES
@@ -30,7 +30,7 @@
 --   storage.orphan_sweep.mode               dry_run  text 'dry_run' | 'delete'
 -- No config rows are seeded: a seeded row would skip the maker-checker approval that config_value enforces.
 --
--- Deviation (logged as C-95): these functions read tables of several modules (catalog, parties, compliance). One place, read-only, SECURITY DEFINER
+-- Deviation (logged as C-97): these functions read tables of several modules (catalog, parties, compliance). One place, read-only, SECURITY DEFINER
 -- owned by postgres, EXECUTE for r_worker and postgres only. The alternative (a function per module) would split one allowlist across five files.
 set lock_timeout = '5s';
 

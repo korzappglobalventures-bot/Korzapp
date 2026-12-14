@@ -1,4 +1,4 @@
--- pgTAP: storage orphan sweep (migration 0093, C-95): allowlist, per-bucket reference rules, grace period, mode gate, run record, privileges.
+-- pgTAP: storage orphan sweep (migration 0094, C-97): allowlist, per-bucket reference rules, grace period, mode gate, run record, privileges.
 -- Fixture names all contain the hex tag 5a920000 so the checks ignore whatever else the bucket holds (the dev database has demo files).
 -- Fake low-entropy values only. Everything is rolled back.
 set lock_timeout = '5s';
