@@ -21,7 +21,9 @@ const filesOnly = process.argv.includes("--files-only");
 export function listRepo(migrationsDir = dir) {
   const rows = [];
   const problems = [];
-  for (const f of readdirSync(migrationsDir).filter((x) => x.endsWith(".sql")).sort()) {
+  for (const f of readdirSync(migrationsDir)
+    .filter((x) => x.endsWith(".sql"))
+    .sort()) {
     const m = /^(\d{4})_([a-z0-9_]+)\.sql$/.exec(f);
     if (!m) {
       problems.push(`file name does not match NNNN_snake_case.sql: ${f}`);
@@ -31,7 +33,10 @@ export function listRepo(migrationsDir = dir) {
   }
   const seen = new Map();
   for (const r of rows) {
-    if (seen.has(r.version)) problems.push(`duplicate migration number ${r.version}: ${seen.get(r.version)} and ${r.file}`);
+    if (seen.has(r.version))
+      problems.push(
+        `duplicate migration number ${r.version}: ${seen.get(r.version)} and ${r.file}`,
+      );
     else seen.set(r.version, r.file);
   }
   return { rows, problems };
@@ -50,12 +55,20 @@ export function compare(repoRows, recorded) {
     else state = "NO_REPO_FILE";
     out.push({ version: v, repo: a?.name ?? null, recorded: b?.name ?? null, state });
   }
-  const maxRecorded = recorded.map((r) => r.version).sort().at(-1) ?? "";
-  for (const o of out) if (o.state === "NOT_RECORDED" && o.version < maxRecorded) o.state = "NOT_RECORDED_OUT_OF_ORDER";
+  const maxRecorded =
+    recorded
+      .map((r) => r.version)
+      .sort()
+      .at(-1) ?? "";
+  for (const o of out)
+    if (o.state === "NOT_RECORDED" && o.version < maxRecorded)
+      o.state = "NOT_RECORDED_OUT_OF_ORDER";
   return out;
 }
 
-const isMain = process.argv[1] && import.meta.url.endsWith(process.argv[1].replaceAll("\\", "/").split("/").at(-1));
+const isMain =
+  process.argv[1] &&
+  import.meta.url.endsWith(process.argv[1].replaceAll("\\", "/").split("/").at(-1));
 if (isMain) {
   const { rows, problems } = listRepo();
   let diffs = [];
@@ -67,7 +80,13 @@ if (isMain) {
     }
     const require = createRequire(join(root, "apps", "worker", "package.json"));
     const pg = require("pg");
-    const client = new pg.Client({ connectionString: url, ssl: url.includes("localhost") || url.includes("127.0.0.1") ? false : { rejectUnauthorized: false } });
+    const client = new pg.Client({
+      connectionString: url,
+      ssl:
+        url.includes("localhost") || url.includes("127.0.0.1")
+          ? false
+          : { rejectUnauthorized: false },
+    });
     try {
       await client.connect();
       const { rows: recorded } = await client.query(
@@ -84,8 +103,16 @@ if (isMain) {
   if (json) console.log(JSON.stringify({ problems, diffs }, null, 2));
   else {
     for (const p of problems) console.log(`PROBLEM  ${p}`);
-    for (const d of diffs) console.log(`${d.state.padEnd(27)} ${d.version}  repo=${d.repo ?? "-"}  recorded=${d.recorded ?? "-"}`);
-    if (!problems.length && !diffs.length) console.log(filesOnly ? "repo migration files: OK" : "migrations: repo and database agree on version and name");
+    for (const d of diffs)
+      console.log(
+        `${d.state.padEnd(27)} ${d.version}  repo=${d.repo ?? "-"}  recorded=${d.recorded ?? "-"}`,
+      );
+    if (!problems.length && !diffs.length)
+      console.log(
+        filesOnly
+          ? "repo migration files: OK"
+          : "migrations: repo and database agree on version and name",
+      );
   }
   process.exit(problems.length || diffs.length ? 1 : 0);
 }
