@@ -49,7 +49,7 @@ set local role authenticated;
 select set_config('request.jwt.claims', '{"sub":"0a890000-0000-7000-8000-0000000000a1","role":"authenticated"}', true);
 select is(cardinality(api.current_seller_ids()), 1, 'owner: one seller');
 reset role;
-select is((select has_function_privilege('authenticated', 'parties.seller_ids_full()', 'EXECUTE')), false, 'the helper is not callable by clients');
+select is((select has_function_privilege('anon', 'parties.seller_ids_full()', 'EXECUTE')), false, 'the helper is not callable by anon (authenticated may, for storage policies, 0098)');
 
 -- ---------- owner and staff: unchanged ----------
 set local role authenticated;
