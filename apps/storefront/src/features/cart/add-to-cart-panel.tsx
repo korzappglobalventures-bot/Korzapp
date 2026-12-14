@@ -1,19 +1,23 @@
 "use client";
 
 import type { Locale } from "@korza/i18n";
-import { Button, StockBadge, type StockTone } from "@korza/ui";
+import { formatPaise } from "@korza/shared";
+import { Button, Field, Input, StockBadge, type StockTone } from "@korza/ui";
 import { useTranslations } from "next-intl";
 import Link from "next/link";
-import { useActionState, useId, useState } from "react";
+import { useActionState, useId, useRef, useState } from "react";
 import { localePath } from "../catalog/paths";
 import type { AddToCartState } from "./action-types";
 import { ActionMessage } from "./action-message";
 import { addToCart } from "./actions";
+import { checkCustomisation, type CustomisationField } from "./customisation";
 import { errorMessageKey } from "./errors";
 
 export type PanelSku = {
   skuId: string;
   label: string;
+  /** Base selling price; customisation extras are added to it on screen (the database prices the order). */
+  pricePaise: number;
   priceLabel: string;
   mrpLabel: string | null;
   stockLabel: string;
@@ -31,12 +35,15 @@ export function AddToCartPanel({
   locale,
   slug,
   skus,
+  fields = [],
   showOptions,
   optionsHeading,
 }: {
   locale: Locale;
   slug: string;
   skus: PanelSku[];
+  /** Personalisation inputs of the product (0083); none for most products. */
+  fields?: CustomisationField[];
   showOptions: boolean;
   optionsHeading: string;
 }) {
@@ -52,6 +59,23 @@ export function AddToCartPanel({
   const maxQty = Math.max(1, Math.min(20, selected.maxQty));
   const effectiveQty = Math.min(qty, maxQty);
   const canAdd = selected.inStock;
+
+  // Customisation (0083): the same rules as the database, checked before the form is sent.
+  const [values, setValues] = useState<Record<string, string>>({});
+  const [showErrors, setShowErrors] = useState(false);
+  const fieldRefs = useRef<Record<string, HTMLInputElement | HTMLSelectElement | null>>({});
+  const check = checkCustomisation(fields, values);
+  const hasFields = fields.length > 0;
+  const unitPaise = selected.pricePaise + check.deltaPaise;
+  const guardedAction = (fd: FormData) => {
+    const first = fields.find((f) => check.problems[f.code]);
+    if (first) {
+      setShowErrors(true);
+      fieldRefs.current[first.code]?.focus();
+      return;
+    }
+    formAction(fd);
+  };
 
   const message =
     state.status === "ok" ? (
@@ -87,11 +111,14 @@ export function AddToCartPanel({
 
   return (
     <>
-      <form id={formId} action={formAction} className="contents">
+      <form id={formId} action={guardedAction} className="contents">
         <input type="hidden" name="locale" value={locale} />
         <input type="hidden" name="slug" value={slug} />
         <input type="hidden" name="sku" value={selected.skuId} />
         <input type="hidden" name="qty" value={effectiveQty} />
+        {hasFields ? (
+          <input type="hidden" name="customisation" value={JSON.stringify(check.values)} />
+        ) : null}
       </form>
 
       {showOptions ? (
@@ -123,6 +150,74 @@ export function AddToCartPanel({
               </li>
             ))}
           </ul>
+        </fieldset>
+      ) : null}
+
+      {hasFields ? (
+        <fieldset className="flex flex-col gap-3 rounded-md border border-border p-3">
+          <legend className="px-1 text-lg font-semibold">{t("customise.heading")}</legend>
+          {fields.map((f) => {
+            const problem = showErrors ? check.problems[f.code] : undefined;
+            const error = problem
+              ? t(`customise.error.${problem}`, { max: f.maxLen ?? 0 })
+              : undefined;
+            const labelText =
+              f.type === "text" && f.priceDeltaPaise > 0
+                ? `${f.label} (+${formatPaise(f.priceDeltaPaise, locale)})`
+                : f.label;
+            return (
+              <Field
+                key={f.code}
+                label={f.required ? labelText : `${labelText} — ${t("customise.optional")}`}
+                required={f.required}
+                error={error}
+                hint={
+                  f.type === "text"
+                    ? t("customise.counter", {
+                        used: [...(values[f.code] ?? "")].length,
+                        max: f.maxLen ?? 0,
+                      })
+                    : undefined
+                }
+              >
+                {(control) =>
+                  f.type === "text" ? (
+                    <Input
+                      {...control}
+                      ref={(el: HTMLInputElement | null) => {
+                        fieldRefs.current[f.code] = el;
+                      }}
+                      value={values[f.code] ?? ""}
+                      onChange={(e) => setValues((v) => ({ ...v, [f.code]: e.target.value }))}
+                    />
+                  ) : (
+                    <select
+                      {...control}
+                      ref={(el) => {
+                        fieldRefs.current[f.code] = el;
+                      }}
+                      value={values[f.code] ?? ""}
+                      onChange={(e) => setValues((v) => ({ ...v, [f.code]: e.target.value }))}
+                      className="h-12 w-full rounded-md border border-input bg-background px-3 text-base focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                    >
+                      <option value="">{t("customise.choose")}</option>
+                      {f.options.map((o) => (
+                        <option key={o.value} value={o.value}>
+                          {o.priceDeltaPaise > 0
+                            ? `${o.label} (+${formatPaise(o.priceDeltaPaise, locale)})`
+                            : o.label}
+                        </option>
+                      ))}
+                    </select>
+                  )
+                }
+              </Field>
+            );
+          })}
+          <p className="text-sm font-medium tabular-nums" aria-live="polite">
+            {t("customise.yourPrice", { price: formatPaise(unitPaise, locale) })}
+          </p>
+          <p className="text-sm text-muted-foreground">{t("customise.terms")}</p>
         </fieldset>
       ) : null}
 
@@ -168,7 +263,9 @@ export function AddToCartPanel({
                   {selected.mrpLabel}
                 </span>
               ) : null}
-              <span className="text-lg font-bold tabular-nums">{selected.priceLabel}</span>
+              <span className="text-lg font-bold tabular-nums">
+                {hasFields ? formatPaise(unitPaise, locale) : selected.priceLabel}
+              </span>
             </div>
             <div className="flex-1">{button()}</div>
           </div>

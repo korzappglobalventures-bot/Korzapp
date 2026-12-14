@@ -7,6 +7,7 @@ import { refresh } from "next/cache";
 import { arr, callRpc, rec, num, RpcError } from "../../lib/rpc";
 import { createClient } from "../../lib/supabase/server";
 import type { AddToCartState, CartActionState } from "./action-types";
+import { parseCustomisationInput } from "./customisation";
 import { ensureGuestToken, readGuestToken } from "./guest";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -37,16 +38,23 @@ export async function addToCart(
 ): Promise<AddToCartState> {
   const sku = parseUuid(formData.get("sku"));
   const qty = parseQty(formData.get("qty"));
-  if (!sku || qty === null) return { status: "error", code: "invalid_input", seq: seqNow() };
+  // customisation values (0083): shape-checked here, validated against the live fields by the database
+  const customisation = parseCustomisationInput(formData.get("customisation"));
+  if (!sku || qty === null || customisation === null)
+    return { status: "error", code: "invalid_input", seq: seqNow() };
 
   try {
     const res = (await signedIn())
-      ? rec(await callRpc("add_item", { p_sku_id: sku, p_qty: qty }), "add_item response")
+      ? rec(
+          await callRpc("add_item", { p_sku_id: sku, p_qty: qty, p_customisation: customisation }),
+          "add_item response",
+        )
       : rec(
           await callRpc("guest_add_item", {
             p_token: await ensureGuestToken(),
             p_sku_id: sku,
             p_qty: qty,
+            p_customisation: customisation,
           }),
           "guest_add_item response",
         );

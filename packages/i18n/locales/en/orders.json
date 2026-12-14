@@ -476,7 +476,8 @@
       "out_of_stock": "Out of stock right now",
       "cart_full": "Your cart is full",
       "try_again": "Could not be added just now. Please try again",
-      "error": "Could not be added. Please try again"
+      "error": "Could not be added. Please try again",
+      "customised": "Options must be chosen again on the product page"
     }
   },
   "next": {

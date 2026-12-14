@@ -1,3 +1,5 @@
+import type { CustomisationChoice } from "./customisation";
+
 export type CartLine = {
   itemId: string;
   skuId: string;
@@ -12,6 +14,8 @@ export type CartLine = {
   /** Problem codes from checkout_preview: unavailable | out_of_stock | price_changed. */
   problems: string[];
   blocking: boolean;
+  /** What the customer chose (customisation fields); empty for a plain line. The unit price already includes it. */
+  customisation: CustomisationChoice[];
 };
 
 export type SellerGroup = {

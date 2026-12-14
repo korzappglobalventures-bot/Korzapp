@@ -1,6 +1,7 @@
 import "server-only";
 import { arr, bool, callRpc, num, optNum, rec, str } from "../../lib/rpc";
 import { createClient } from "../../lib/supabase/server";
+import { parseChoices } from "./customisation";
 import { readGuestToken } from "./guest";
 import type { CartLine, CartView, SellerGroup } from "./types";
 
@@ -41,6 +42,7 @@ function parsePreview(data: unknown) {
       availableQty: num(l["available_qty"], "available_qty"),
       problems: arr(l["problems"], "problems").map((p) => str(p, "problem")),
       blocking: bool(l["blocking"], "blocking"),
+      customisation: parseChoices(l["customisation"]),
     };
   });
   const totals = rec(o["totals"], "preview.totals");
@@ -123,6 +125,7 @@ export async function getCartView(): Promise<CartView> {
         availableQty: 0,
         problems: [],
         blocking: false,
+        customisation: [],
       }
     );
   });
