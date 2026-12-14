@@ -1,4 +1,4 @@
-// Customisation fields on a product (migration 0081). Pure helpers shared by the product page (client checks before
+// Customisation fields on a product (migration 0082). Pure helpers shared by the product page (client checks before
 // "Add to cart") and the add-to-cart Server Action (shape check only). The database is the authority: it re-validates every
 // value against the live field definitions at add-to-cart, at checkout preview and at place_order.
 

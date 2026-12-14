@@ -15,6 +15,12 @@ export type ProductErrorKey =
   | "imageTooLarge"
   | "noWarehouse"
   | "notActive"
+  | "forbidden"
+  | "deleteWasPublished"
+  | "deleteHasOrders"
+  | "deleteInCart"
+  | "deleteHasStock"
+  | "deleteHasReferences"
   | "unknown";
 
 export function mapProductError(error: unknown): ProductErrorKey {
@@ -43,6 +49,18 @@ export function mapProductError(error: unknown): ProductErrorKey {
       return "fieldTypeUnsupported";
     case "no_warehouse":
       return "noWarehouse";
+    case "forbidden":
+      return "forbidden";
+    case "was_published":
+      return "deleteWasPublished";
+    case "has_orders":
+      return "deleteHasOrders";
+    case "in_cart":
+      return "deleteInCart";
+    case "has_stock_history":
+      return "deleteHasStock";
+    case "has_references":
+      return "deleteHasReferences";
     case "seller_not_active":
       return "notActive";
   }

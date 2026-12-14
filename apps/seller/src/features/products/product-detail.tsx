@@ -1,5 +1,5 @@
 import { Alert, Button, Card, EmptyState, Skeleton, buttonVariants, useDelayed } from "@korza/ui";
-import { Link } from "@tanstack/react-router";
+import { Link, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { useTranslations } from "use-intl";
 import type { ProductDetail } from "./detail-schema";
@@ -7,6 +7,7 @@ import { hashOf, mapProductError, type ProductErrorKey } from "./errors";
 import {
   useCategoryAttributes,
   useChangeProductStatus,
+  useDeleteProduct,
   useProduct,
   useSubmitProduct,
 } from "./hooks";
@@ -52,9 +53,13 @@ function Actions({ product }: { product: ProductDetail }) {
   const t = useTranslations("products");
   const submit = useSubmitProduct();
   const change = useChangeProductStatus();
+  const del = useDeleteProduct();
+  const navigate = useNavigate();
+  const [confirmDelete, setConfirmDelete] = useState(false);
   const [formId] = useState(() => crypto.randomUUID());
   const [error, setError] = useState<ProductErrorKey | null>(null);
-  const busy = submit.isPending || change.isPending;
+  const busy = submit.isPending || change.isPending || del.isPending;
+  const canDelete = product.status === "draft" || product.status === "rejected";
 
   const run = async (fn: () => Promise<unknown>) => {
     setError(null);
@@ -136,6 +141,16 @@ function Actions({ product }: { product: ProductDetail }) {
             {t("actions.resume")}
           </Button>
         ) : null}
+        {canDelete ? (
+          <Button
+            size="lg"
+            variant="outline"
+            disabled={busy}
+            onClick={() => setConfirmDelete(true)}
+          >
+            {t("actions.delete")}
+          </Button>
+        ) : null}
         {["draft", "rejected", "paused"].includes(product.status) ? (
           <Button
             size="lg"
@@ -147,6 +162,32 @@ function Actions({ product }: { product: ProductDetail }) {
           </Button>
         ) : null}
       </div>
+      {canDelete && confirmDelete ? (
+        <Alert variant="error">
+          <p className="font-medium">{t("actions.deleteConfirm")}</p>
+          <p className="text-sm">{t("actions.deleteHint")}</p>
+          <div className="mt-2 flex gap-2">
+            <Button
+              disabled={busy}
+              onClick={() =>
+                void run(async () => {
+                  await del.mutateAsync({
+                    productId: product.product_id,
+                    expectedVersion: product.version,
+                    idempotencyKey: `${formId}-del-${product.version}`,
+                  });
+                  await navigate({ to: "/products" });
+                })
+              }
+            >
+              {del.isPending ? t("actions.deleting") : t("actions.deleteYes")}
+            </Button>
+            <Button variant="outline" disabled={busy} onClick={() => setConfirmDelete(false)}>
+              {t("actions.deleteNo")}
+            </Button>
+          </div>
+        </Alert>
+      ) : null}
     </Card>
   );
 }

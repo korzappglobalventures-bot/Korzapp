@@ -1,6 +1,7 @@
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   addProductImage,
+  deleteProduct,
   removeProductImage,
   reorderProductImages,
   changeProductStatus,
@@ -96,3 +97,20 @@ export const useReorderProductImages = () => useProductWrite(reorderProductImage
 
 export const useSaveCustomisationField = () => useProductWrite(saveCustomisationField);
 export const useDeleteCustomisationField = () => useProductWrite(deleteCustomisationField);
+
+/** A deleted product leaves the list, the dashboard counts and the cache. */
+export function useDeleteProduct() {
+  const qc = useQueryClient();
+  return useMutation<
+    { productId: string },
+    Error,
+    { productId: string; expectedVersion: number; idempotencyKey: string }
+  >({
+    mutationFn: deleteProduct,
+    onSuccess: ({ productId }) => {
+      qc.removeQueries({ queryKey: detailKey(productId) });
+      void qc.invalidateQueries({ queryKey: ["seller-products"] });
+      void qc.invalidateQueries({ queryKey: ["seller-products-summary"] });
+    },
+  });
+}

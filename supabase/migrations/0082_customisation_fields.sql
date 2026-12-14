@@ -1,7 +1,7 @@
--- 0081_customisation_fields
+-- 0082_customisation_fields
 -- Source: docs/03-PRD.md 4.1 (product page: customisation fields; custom items non-returnable for change of mind) and 5.3 (made-to-order or
 -- customised item: prepaid only), docs/04-local-maker-model-analysis.md 5.2, docs/DBSCHEMA.md 7 (catalog.customisation_field, 0007), 10 (cart_item.customisation),
--- 11 (order_item.customisation_values), 29.1 C-84. Depends on 0007, 0012, 0030, 0041, 0054, 0057, 0060, 0065, 0069.
+-- 11 (order_item.customisation_values), 29.1 C-85. Depends on 0007, 0012, 0030, 0041, 0054, 0057, 0060, 0065, 0069.
 --
 -- OWNER DECISION (2026-12-14): built now, ahead of the standing recommendation to defer (CLIENT-DECISIONS-RECOMMENDED #20). The tax treatment of the
 -- price delta stays open [VERIFY - CA]: the delta is added to the line price like any price and GST stays at the existing placeholder (0, C-25 c).
@@ -292,7 +292,7 @@ begin
     'missing', to_jsonb(v_gaps));
 end $$;
 
--- api.add_item: new optional p_customisation (0081). The old (uuid, int) signature is dropped first.
+-- api.add_item: new optional p_customisation (0082). The old (uuid, int) signature is dropped first.
 drop function api.add_item(uuid, int);
 create function api.add_item(p_sku_id uuid, p_qty int default 1, p_customisation jsonb default null) returns jsonb
 language plpgsql security definer set search_path = '' as $$
@@ -336,7 +336,7 @@ begin
   if not v_sku_active or v_listing is null or v_seller_status is distinct from 'approved' or v_price is null then
     raise exception 'unavailable' using errcode = 'P0001';
   end if;
-  -- 0081: the customer's values are checked against the product's live fields; the stored price includes the delta
+  -- 0082: the customer's values are checked against the product's live fields; the stored price includes the delta
   v_cust := catalog.validate_customisation(v_product, p_customisation);
 
   -- one active cart per user (partial unique index in 0012): conditional insert, then lock the row so concurrent
@@ -438,7 +438,7 @@ begin
   return jsonb_build_object('cart_id', v_cart_id, 'item_id', v_item_id, 'qty', v_qty);
 end $$;
 
--- cart.preview_for: unit price includes the customisation delta; an invalid customisation blocks the line (0081).
+-- cart.preview_for: unit price includes the customisation delta; an invalid customisation blocks the line (0082).
 create or replace function cart.preview_for(p_cart_id uuid) returns jsonb
 language plpgsql stable security definer set search_path = '' as $$
 declare
@@ -526,7 +526,7 @@ begin
   );
 end $$;
 
--- api.get_cart: prices include the delta, lines show what was chosen (0081).
+-- api.get_cart: prices include the delta, lines show what was chosen (0082).
 create or replace function api.get_cart() returns jsonb
 language plpgsql security definer set search_path = '' as $$
 declare
@@ -761,7 +761,7 @@ begin
       raise exception 'cod_not_available' using errcode = 'P0001',
         detail = 'made-to-order or customised item is prepaid only (PRD 5.3); sku ' || r.sku_id::text;
     end if;
-    -- 0081: the values are re-validated against the LIVE field definitions (required, choices, max_len); the delta is billed
+    -- 0082: the values are re-validated against the LIVE field definitions (required, choices, max_len); the delta is billed
     v_cust := catalog.validate_customisation(r.product_id, r.customisation);
     v_delta := (v_cust ->> 'delta_paise')::bigint;
 

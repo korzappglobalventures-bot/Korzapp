@@ -24,7 +24,7 @@ export const skuSchema = z.object({
     .nullable(),
 });
 
-/** One customisation field (migration 0081). A choice field's price lives on its options; a text field's price applies when the customer fills it in. */
+/** One customisation field (migration 0082). A choice field's price lives on its options; a text field's price applies when the customer fills it in. */
 export const customisationFieldSchema = z.object({
   code: z.string(),
   label: z.string(),
