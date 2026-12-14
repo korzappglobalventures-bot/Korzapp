@@ -38,6 +38,9 @@ const messages = getMessages(locale, [
   "adminCatalogGovernance",
   "adminCatalogWaves",
   "adminGrievances",
+  "adminTrust",
+  "adminCompliance",
+  "adminFlags",
 ]);
 
 const rootElement = document.getElementById("root")!;

@@ -1,0 +1,126 @@
+{
+  "title": "अनुपालन केंद्र",
+  "intro": "सालाना डार्क-पैटर्न स्व-ऑडिट और प्रमाणपत्र, नीति संस्करण, DPDP मिटाने के अनुरोध, और पूर्व-मूल्य व रैंकिंग ऑडिट लॉग।",
+  "mockNote": "इस स्क्रीन का नमूना डेटा है। यहाँ कुछ भी सेव नहीं हुआ है।",
+  "reasonLabel": "इस कार्रवाई का कारण",
+  "reasonHint": "ऑडिट ट्रेल के साथ रखा जाता है।",
+  "reasonRequired": "आगे बढ़ने से पहले एक कारण लिखें।",
+  "makerCheckerNote": "यह कार्रवाई दूसरे समीक्षक के लिए आपके एडमिन खाते के विरुद्ध दर्ज की जाती है।",
+  "cancel": "रद्द करें",
+  "confirm": "पुष्टि करें",
+  "typedConfirmLabel": "पुष्टि के लिए {phrase} टाइप करें",
+  "typedConfirmRequired": "आगे बढ़ने के लिए {phrase} बिल्कुल वैसे ही टाइप करें।",
+  "sectionTabsLabel": "अनुपालन केंद्र के भाग",
+  "sectionTabs": {
+    "audit": "डार्क-पैटर्न ऑडिट",
+    "policies": "नीति संस्करण और DPDP",
+    "log": "पूर्व-मूल्य और रैंकिंग लॉग"
+  },
+  "audit": {
+    "heading": "डार्क-पैटर्न स्व-ऑडिट और प्रमाणपत्र",
+    "logNewAudit": "नया ऑडिट दर्ज करें",
+    "conductedBy": "{year} का ऑडिट {auditor} द्वारा",
+    "certificateDisplayed": "प्रमाणपत्र {from} से {until} तक प्रदर्शित",
+    "noCertificate": "अभी कोई प्रमाणपत्र प्रदर्शित नहीं है।",
+    "result": {
+      "pass": "उत्तीर्ण",
+      "pass_with_actions": "उत्तीर्ण, सुधार के साथ",
+      "fail": "अनुत्तीर्ण"
+    },
+    "outcome": {
+      "pass": "कोई उदाहरण नहीं मिला",
+      "action_needed": "सुधार ज़रूरी"
+    },
+    "pattern": {
+      "false_urgency": "झूठी जल्दबाज़ी",
+      "basket_sneaking": "बास्केट में चुपके से जोड़ना",
+      "confirm_shaming": "पुष्टि पर शर्मिंदा करना",
+      "forced_action": "जबरन कार्रवाई",
+      "subscription_trap": "सदस्यता जाल",
+      "interface_interference": "इंटरफ़ेस में हस्तक्षेप",
+      "bait_and_switch": "लालच देकर बदलना",
+      "drip_pricing": "कतरा-कतरा क़ीमत जोड़ना",
+      "disguised_ad": "छिपा हुआ विज्ञापन",
+      "nagging": "बार-बार टोकना",
+      "trick_wording": "भ्रामक शब्द-चयन",
+      "saas_billing": "SaaS बिलिंग जाल",
+      "rank_manipulation": "रैंक में हेरफेर"
+    },
+    "logDialogTitle": "नया डार्क-पैटर्न ऑडिट दर्ज करें",
+    "form": {
+      "auditorName": "ऑडिटर का नाम",
+      "scope": "दायरा",
+      "result": "नतीजा",
+      "required": "यह फ़ील्ड ज़रूरी है।",
+      "continue": "आगे बढ़ें"
+    },
+    "logConfirmTitle": "इसे नवीनतम ऑडिट के रूप में सेव करें?",
+    "logConfirmBody": "यह ऊपर दिखाए गए ऑडिट की जगह लेता है और, उत्तीर्ण होने पर, प्रदर्शित प्रमाणपत्र की तारीखें फिर से सेट करता है।"
+  },
+  "policies": {
+    "heading": "नीति संस्करण",
+    "tableLabel": "नीति संस्करण",
+    "columns": {
+      "policy": "नीति",
+      "version": "संस्करण",
+      "effectiveFrom": "प्रभावी तिथि",
+      "locales": "भाषाएँ",
+      "materialChange": "बड़ा बदलाव"
+    },
+    "key": {
+      "terms": "नियम और शर्तें",
+      "privacy": "गोपनीयता",
+      "returns": "रिटर्न",
+      "seller_agreement": "विक्रेता समझौता"
+    },
+    "materialChangeYes": "हाँ — फिर से स्वीकृति ज़रूरी",
+    "materialChangeNo": "नहीं",
+    "versionLine": "संस्करण {version}"
+  },
+  "erasure": {
+    "heading": "DPDP मिटाने के अनुरोध",
+    "tableLabel": "DPDP मिटाने के अनुरोध",
+    "columns": {
+      "user": "उपयोगकर्ता",
+      "requestedAt": "अनुरोध किया गया",
+      "status": "स्थिति",
+      "action": "कार्रवाई"
+    },
+    "status": {
+      "pending": "लंबित",
+      "blocked": "रोका गया",
+      "completed": "पूरा हुआ"
+    },
+    "blockedReason": {
+      "open_order": "रोका गया: एक ऑर्डर अभी भी खुला है",
+      "pending_refund": "रोका गया: एक रिफ़ंड लंबित है",
+      "open_dispute": "रोका गया: एक विवाद खुला है",
+      "staff_or_seller_account": "रोका गया: यह स्टाफ़ या विक्रेता खाता है"
+    },
+    "approveAction": "मिटाना मंज़ूर करें",
+    "approveConfirmTitle": "इस मिटाने के अनुरोध को मंज़ूर करें?",
+    "approveConfirmBody": "अगले तय चक्र में खाते का निजी डेटा मिटा दिया जाता है; इसे वापस नहीं किया जा सकता।"
+  },
+  "log": {
+    "heading": "पूर्व-मूल्य और रैंकिंग ऑडिट लॉग",
+    "tableLabel": "पूर्व-मूल्य और रैंकिंग ऑडिट लॉग",
+    "columns": {
+      "at": "कब",
+      "kind": "प्रकार",
+      "summary": "सारांश",
+      "action": "कार्रवाई"
+    },
+    "kind": {
+      "prior_price_check": "पूर्व-मूल्य जाँच",
+      "ranking_version_change": "रैंकिंग संस्करण बदलाव"
+    },
+    "viewDetail": "विवरण देखें",
+    "close": "बंद करें",
+    "mrpLine": "MRP मूल्य: {value}",
+    "sellingPriceLine": "बिक्री मूल्य: {value}",
+    "lowestPriceLine": "पिछले 30 दिनों का सबसे कम मूल्य: {value}",
+    "versionLine": "रैंकिंग संस्करण {version}",
+    "paidLabelsLine": "इस संस्करण में {count} प्रायोजित स्लॉट",
+    "approvedByLine": "{by} द्वारा मंज़ूर"
+  }
+}

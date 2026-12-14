@@ -49,7 +49,12 @@ export type Machine =
   | "takedown_case"
   | "category_gate"
   | "licence_checklist"
-  | "grievance";
+  | "grievance"
+  | "trust_case"
+  | "trust_risk"
+  | "dark_pattern_audit"
+  | "erasure_request"
+  | "feature_flag";
 
 /**
  * machine -> status -> appearance. Status values are the exact CHECK-constraint values from
@@ -363,6 +368,53 @@ export const statusMap: Record<Machine, Record<string, StatusEntry>> = {
       icon: AlertTriangle,
       labelKey: "status.grievance.escalated",
     },
+  },
+  // The Trust & Safety desk (PRD "fraud queues") has no migration yet (CLAUDE.md "Not built");
+  // these are mock-only UI states, same reasoning as takedown_case and licence_checklist.
+  trust_case: {
+    open: { token: "warning", icon: Clock, labelKey: "status.trust_case.open" },
+    flagged: { token: "destructive", icon: AlertTriangle, labelKey: "status.trust_case.flagged" },
+    cod_frozen: { token: "destructive", icon: Ban, labelKey: "status.trust_case.cod_frozen" },
+    reviews_suspended: {
+      token: "warning",
+      icon: PauseCircle,
+      labelKey: "status.trust_case.reviews_suspended",
+    },
+    dismissed: { token: "muted", icon: MinusCircle, labelKey: "status.trust_case.dismissed" },
+  },
+  // Same desk; a severity signal, not a lifecycle state, so it has no CHECK-constraint backing.
+  trust_risk: {
+    low: { token: "success", icon: ShieldCheck, labelKey: "status.trust_risk.low" },
+    medium: { token: "warning", icon: AlertTriangle, labelKey: "status.trust_risk.medium" },
+    high: { token: "destructive", icon: ShieldAlert, labelKey: "status.trust_risk.high" },
+  },
+  // compliance.dark_pattern_audit.result CHECK values (docs/DBSCHEMA.md section 20).
+  dark_pattern_audit: {
+    pass: { token: "success", icon: CheckCircle2, labelKey: "status.dark_pattern_audit.pass" },
+    pass_with_actions: {
+      token: "warning",
+      icon: AlertTriangle,
+      labelKey: "status.dark_pattern_audit.pass_with_actions",
+    },
+    fail: { token: "destructive", icon: XCircle, labelKey: "status.dark_pattern_audit.fail" },
+  },
+  // compliance.erasure_request has no full DDL in docs/DBSCHEMA.md (only the prose states in
+  // C-63: a pending request, its cooling-off, the blockers, and completion); these three keys are
+  // a direct read of that prose, not invented.
+  erasure_request: {
+    pending: { token: "warning", icon: Clock, labelKey: "status.erasure_request.pending" },
+    blocked: { token: "destructive", icon: Ban, labelKey: "status.erasure_request.blocked" },
+    completed: {
+      token: "success",
+      icon: CheckCircle2,
+      labelKey: "status.erasure_request.completed",
+    },
+  },
+  // Derived from platform.feature_flag's `enabled` boolean (docs/DBSCHEMA.md section 21.2); same
+  // shape as commission_rate and hsn_rate above, there is no status column to read.
+  feature_flag: {
+    enabled: { token: "success", icon: CheckCircle2, labelKey: "status.feature_flag.enabled" },
+    disabled: { token: "muted", icon: MinusCircle, labelKey: "status.feature_flag.disabled" },
   },
 };
 
