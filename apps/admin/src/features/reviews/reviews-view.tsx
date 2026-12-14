@@ -216,27 +216,25 @@ export function ReviewsView() {
           </button>
         ))}
       </div>
-      <div
-        role="tablist"
-        aria-label={t("tabsLabel")}
-        className={mode === "reported" ? "hidden" : "flex flex-wrap gap-2"}
-      >
-        {REVIEW_KINDS.map((k) => (
-          <button
-            key={k}
-            type="button"
-            role="tab"
-            aria-selected={k === kind}
-            onClick={() => setKind(k)}
-            className={`inline-flex min-h-11 items-center rounded-md border px-3 text-sm font-medium md:min-h-9 ${
-              k === kind ? "border-primary bg-primary/10" : "border-border hover:bg-muted"
-            }`}
-          >
-            {t(`tabs.${k}` as never)}
-            {k === kind && q.data ? ` (${q.data.pages[0]!.total})` : ""}
-          </button>
-        ))}
-      </div>
+      {mode === "reported" ? null : (
+        <div role="tablist" aria-label={t("tabsLabel")} className="flex flex-wrap gap-2">
+          {REVIEW_KINDS.map((k) => (
+            <button
+              key={k}
+              type="button"
+              role="tab"
+              aria-selected={k === kind}
+              onClick={() => setKind(k)}
+              className={`inline-flex min-h-11 items-center rounded-md border px-3 text-sm font-medium md:min-h-9 ${
+                k === kind ? "border-primary bg-primary/10" : "border-border hover:bg-muted"
+              }`}
+            >
+              {t(`tabs.${k}` as never)}
+              {k === kind && q.data ? ` (${q.data.pages[0]!.total})` : ""}
+            </button>
+          ))}
+        </div>
+      )}
       {q.isError ? (
         <EmptyState
           role="alert"
@@ -253,7 +251,11 @@ export function ReviewsView() {
       ) : items.length === 0 ? (
         <EmptyState
           title={t(
-            mode === "published" ? "emptyPublished" : mode === "reported" ? "emptyReported" : "empty",
+            mode === "published"
+              ? "emptyPublished"
+              : mode === "reported"
+                ? "emptyReported"
+                : "empty",
           )}
         />
       ) : (

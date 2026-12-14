@@ -379,7 +379,7 @@ reset role;
 select is((select title is null and body is null and seller_reply is null and seller_replied_at is null and author_removed_at is not null and status = 'removed'
              from reviews.review where id = (select id from ids where tag = 'r2')), true, 'G. words and reply cleared, author_removed_at set');
 select is((select rating from reviews.review where id = (select id from ids where tag = 'r2')), 2::smallint, 'G. the rating is kept on the row (anonymised on erasure)');
-select is((select review_count from reviews.rating_summary where product_id = 'b77d0000-0000-7000-8000-000000000001'), 2, 'G. the review left the summary');
+select is((select review_count from reviews.rating_summary where product_id = 'b77d0000-0000-7000-8000-000000000001'), 1, 'G. the review left the summary');
 select is((select count(*)::int from audit.audit_log where action = 'reviews.review.delete' and target_id = (select id from ids where tag = 'r2')::text), 1, 'G. one audit row');
 select is((select (before::text || after::text) like '%Meh jug%' from audit.audit_log where action = 'reviews.review.delete' and target_id = (select id from ids where tag = 'r2')::text), false, 'G. ... without the words');
 -- a moderator removal is not an author delete, and it closes the open reports

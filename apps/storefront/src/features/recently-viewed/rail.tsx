@@ -1,6 +1,6 @@
 import type { Locale } from "@korza/i18n";
 import { catalogT } from "../catalog/catalog-t";
-import { RatedProductList } from "../catalog/product-list";
+import { RatedProductList } from "../catalog/rated-product-list";
 import { clearRecentlyViewed } from "./actions";
 import { getRecentlyViewed } from "./api";
 

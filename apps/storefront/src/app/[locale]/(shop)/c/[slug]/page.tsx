@@ -13,7 +13,7 @@ import { Suspense } from "react";
 import { getCategories, getProducts } from "../../../../../features/catalog/api";
 import { catalogT } from "../../../../../features/catalog/catalog-t";
 import { categoryPath, localePath, parsePage } from "../../../../../features/catalog/paths";
-import { RatedProductList } from "../../../../../features/catalog/product-list";
+import { RatedProductList } from "../../../../../features/catalog/rated-product-list";
 import { JsonLd } from "../../../../../lib/json-ld";
 import { breadcrumbJsonLd, pageAlternates, socialMeta } from "../../../../../lib/seo";
 

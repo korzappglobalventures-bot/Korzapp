@@ -5,7 +5,6 @@ import type { CatalogT } from "./catalog-t";
 import { imageUrl } from "./image-url";
 import { productPath } from "./paths";
 import { toCardRatingProps, type CardRating } from "../reviews/card-rating";
-import { getCardRatings } from "../reviews/card-ratings";
 import { reviewsT } from "../reviews/reviews-t";
 import { WishlistHeart } from "../wishlist/heart";
 import { heartLabels } from "../wishlist/heart-labels";
@@ -58,14 +57,4 @@ export function ProductList({
       })}
     </ProductGrid>
   );
-}
-
-/** ProductList with the ratings of this page of cards: ONE extra read for the whole list (never one per card). */
-export async function RatedProductList(props: {
-  items: ProductSummary[];
-  locale: Locale;
-  t: CatalogT;
-}) {
-  const ratings = await getCardRatings(props.items.map((p) => p.productId));
-  return <ProductList {...props} ratings={ratings} />;
 }

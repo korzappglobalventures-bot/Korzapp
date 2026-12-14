@@ -3,7 +3,7 @@ import { buttonVariants, EmptyState, PaginationNav } from "@korza/ui";
 import Link from "next/link";
 import { catalogT } from "../catalog/catalog-t";
 import { localePath } from "../catalog/paths";
-import { RatedProductList } from "../catalog/product-list";
+import { RatedProductList } from "../catalog/rated-product-list";
 import { searchProducts } from "./api";
 import { FilterPanel } from "./filter-panel";
 import {

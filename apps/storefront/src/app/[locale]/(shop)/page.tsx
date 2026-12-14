@@ -6,7 +6,7 @@ import { pageAlternates, socialMeta } from "../../../lib/seo";
 import { getCategories, getProducts } from "../../../features/catalog/api";
 import { catalogT } from "../../../features/catalog/catalog-t";
 import { categoryPath } from "../../../features/catalog/paths";
-import { RatedProductList } from "../../../features/catalog/product-list";
+import { RatedProductList } from "../../../features/catalog/rated-product-list";
 import { EmptyState } from "@korza/ui";
 import { Suspense } from "react";
 import { getHomeContent } from "../../../features/home-cms/api";
@@ -47,7 +47,9 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
   ]);
   const topLevel = categories.filter((c) => c.depth === 1);
   // one read for every rail of the home page (the main list below reads its own)
-  const homeRatings = await getCardRatings(home.collections.flatMap((c) => c.items.map((i) => i.productId)));
+  const homeRatings = await getCardRatings(
+    home.collections.flatMap((c) => c.items.map((i) => i.productId)),
+  );
 
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-10 px-4 py-8">
