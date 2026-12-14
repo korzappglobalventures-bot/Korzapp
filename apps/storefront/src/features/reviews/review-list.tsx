@@ -1,0 +1,86 @@
+"use client";
+
+import { Button } from "@korza/ui";
+import { useTranslations } from "next-intl";
+import { useState, useTransition } from "react";
+import { loadMoreReviews } from "./actions";
+import { formatDate } from "./core";
+import { Stars } from "./stars";
+import type { Cursor, ReviewItem } from "./types";
+
+/** Published reviews, newest first, with the seller's reply inline and a "Show more" button for the next page. */
+export function ReviewList({
+  productId,
+  locale,
+  initialItems,
+  initialNext,
+}: {
+  productId: string;
+  locale: string;
+  initialItems: ReviewItem[];
+  initialNext: Cursor | null;
+}) {
+  const t = useTranslations("reviews");
+  const [items, setItems] = useState(initialItems);
+  const [next, setNext] = useState(initialNext);
+  const [failed, setFailed] = useState(false);
+  const [pending, startTransition] = useTransition();
+
+  function more() {
+    if (!next) return;
+    setFailed(false);
+    startTransition(async () => {
+      const res = await loadMoreReviews(productId, next);
+      if (res.status !== "ok") {
+        setFailed(true);
+        return;
+      }
+      // a review that arrived on both pages (a new one shifted the cursor) is shown once
+      setItems((cur) => [...cur, ...res.items.filter((r) => !cur.some((c) => c.id === r.id))]);
+      setNext(res.next);
+    });
+  }
+
+  if (items.length === 0) return null;
+  return (
+    <div className="flex flex-col gap-4">
+      <ul className="flex flex-col gap-4" aria-label={t("heading")}>
+        {items.map((r) => (
+          <li key={r.id} className="flex flex-col gap-2 rounded-lg border border-border p-4">
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+              <Stars rating={r.rating} label={t("summary.stars", { rating: r.rating })} />
+              <span className="font-semibold">{r.title ?? t("item.untitled")}</span>
+            </div>
+            {r.body ? <p className="whitespace-pre-line">{r.body}</p> : null}
+            <p className="text-sm text-muted-foreground">
+              {r.verifiedPurchase ? `${t("item.verified")} · ` : ""}
+              {t("item.by", { name: r.reviewer ?? t("item.anonymous") })} ·{" "}
+              {formatDate(r.createdAt, locale)}
+            </p>
+            {r.sellerReply ? (
+              <div className="rounded-md bg-muted p-3 text-sm">
+                <p className="font-semibold">{t("item.sellerReply")}</p>
+                <p className="whitespace-pre-line">{r.sellerReply}</p>
+              </div>
+            ) : null}
+          </li>
+        ))}
+      </ul>
+      {failed ? (
+        <p role="alert" className="text-sm text-destructive">
+          {t("list.loadError")}
+        </p>
+      ) : null}
+      {next ? (
+        <div>
+          <Button type="button" variant="outline" loading={pending} onClick={more}>
+            {t("list.more")}
+          </Button>
+          <p className="sr-only" role="status">
+            {pending ? t("list.loading") : ""}
+          </p>
+        </div>
+      ) : null}
+    </div>
+  );
+}

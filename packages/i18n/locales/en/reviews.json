@@ -1,0 +1,90 @@
+{
+  "heading": "Customer reviews",
+  "summary": {
+    "none": "No reviews yet.",
+    "average": "{average} out of 5",
+    "count": "{count, plural, one {# review} other {# reviews}}",
+    "stars": "{rating} out of 5 stars",
+    "histogramHeading": "Ratings by stars",
+    "histogramRow": "{stars} star, {count, plural, one {# review} other {# reviews}}",
+    "honest": "Every approved review is shown, whatever its rating."
+  },
+  "item": {
+    "verified": "Verified purchase",
+    "by": "by {name}",
+    "anonymous": "Korza customer",
+    "sellerReply": "Reply from the seller",
+    "untitled": "Review"
+  },
+  "list": {
+    "more": "Show more reviews",
+    "loading": "Loading reviews",
+    "loadError": "More reviews could not be loaded. Please try again.",
+    "unavailable": "Reviews could not be loaded right now. Please try again later."
+  },
+  "write": {
+    "heading": "Write a review",
+    "signIn": "Sign in to review a product you bought.",
+    "signInLink": "Sign in",
+    "rating": "Your rating",
+    "ratingOption": "{rating} out of 5",
+    "title": "Title (optional)",
+    "body": "Your review (optional)",
+    "language": "Language of your review",
+    "languages": { "en": "English", "hi": "Hindi", "hinglish": "Hinglish" },
+    "submit": "Submit review",
+    "success": "Thank you. Your review will appear here once it has been checked.",
+    "errors": {
+      "invalid_input": "Please choose a rating and keep the title under 120 and the review under 4000 characters.",
+      "not_delivered": "You can review this product after your order is delivered.",
+      "already_reviewed": "You have already reviewed this purchase.",
+      "window_closed": "The time to review this purchase has ended.",
+      "not_found": "We could not find this purchase on your account.",
+      "media_not_supported": "Photos cannot be added to a review yet.",
+      "generic": "Your review could not be sent. Please try again."
+    },
+    "blocked": {
+      "not_purchased": "Only customers who bought this product can review it.",
+      "not_delivered": "You can review this product after your order is delivered.",
+      "already_reviewed": "You have already reviewed this product.",
+      "window_closed": "The time to review your purchase of this product has ended."
+    },
+    "mine": {
+      "pending": "Your review is waiting to be checked. It will appear here once it is approved.",
+      "published": "Your review is published. Thank you.",
+      "rejected": "Your review was not approved, so it is not shown.",
+      "removed": "Your review was removed after it was published."
+    }
+  },
+  "qa": {
+    "heading": "Questions and answers",
+    "none": "No questions yet.",
+    "askHeading": "Ask a question",
+    "askLabel": "Your question",
+    "askHint": "Between 5 and 1000 characters. It appears here once it has been checked.",
+    "askSubmit": "Send question",
+    "askSuccess": "Thank you. Your question will appear here once it has been checked.",
+    "askSignIn": "Sign in to ask a question.",
+    "question": "Question",
+    "askedBy": "asked by {name}",
+    "noAnswer": "No answers yet.",
+    "answerToggle": "Answer this question",
+    "answerLabel": "Your answer",
+    "answerSubmit": "Send answer",
+    "answerSuccess": "Thank you. Your answer will appear here once it has been checked.",
+    "answerSignIn": "Sign in to answer.",
+    "answerBy": {
+      "seller": "Seller",
+      "staff": "Korza team",
+      "customer": "Customer"
+    },
+    "more": "Show more questions",
+    "loadError": "More questions could not be loaded. Please try again.",
+    "unavailable": "Questions could not be loaded right now. Please try again later.",
+    "errors": {
+      "invalid_input": "Your text is too short or too long.",
+      "not_found": "This question is no longer available.",
+      "generic": "It could not be sent. Please try again."
+    }
+  }
+}

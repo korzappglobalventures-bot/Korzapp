@@ -5,8 +5,10 @@ import {
   Gavel,
   House,
   LayoutDashboard,
+  LifeBuoy,
   Package,
   ShieldCheck,
+  Star,
   Truck,
   Wallet,
   type LucideIcon,
@@ -50,6 +52,8 @@ export const navIcons = {
   dashboard: LayoutDashboard,
   kyc: ShieldCheck,
   moderation: Gavel,
+  support: LifeBuoy,
+  reviews: Star,
 } as const satisfies Record<string, LucideIcon>;
 
 export type RenderNavLink = (props: {

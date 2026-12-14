@@ -57,6 +57,15 @@ insert into res select 'p3', api.place_order('k-trd-3', 'cod', 'ad750000-0000-70
 reset role;
 insert into sh select 's' || right(tag, 1), s.id from res r join oms.shipment s on s.order_id = (r.r ->> 'order_id')::uuid;
 insert into ex select 'sales_' || sh.tag, (select sum(i.line_total_paise)::bigint from oms.shipment_item si join oms.order_item i on i.id = si.order_item_id where si.shipment_id = sh.id) from sh;
+-- confirm orders 1 and 3 so their shipments leave pending_payment (which the trend RPC excludes); order 2 is left
+-- unconfirmed and forced straight to cancelled below, since the trend only needs its final status, not its path.
+set local role authenticated;
+select set_config('request.jwt.claims', '{"sub":"c6750000-0000-7000-8000-000000000001","role":"authenticated"}', true);
+select api.confirm_cod_order((select (r ->> 'order_id')::uuid from res where tag = 'p1'));
+select set_config('request.jwt.claims', '{"sub":"c6750000-0000-7000-8000-000000000003","role":"authenticated"}', true);
+select api.confirm_cod_order((select (r ->> 'order_id')::uuid from res where tag = 'p3'));
+reset role;
+
 -- shipment 2 is cancelled: it must not count as an order or as sales, but it shows in the status mix
 update oms.shipment set status = 'cancelled' where id = (select id from sh where tag = 's2');
 
@@ -67,7 +76,7 @@ select is(jsonb_array_length(api.seller_sales_trend(7) -> 'days'), 7, 'a 7 day w
 select is(jsonb_array_length(api.seller_sales_trend(1) -> 'days'), 7, 'fewer than 7 days is raised to 7');
 select is(jsonb_array_length(api.seller_sales_trend(500) -> 'days'), 90, 'more than 90 days is cut to 90');
 select is((api.seller_sales_trend(7) ->> 'total_orders')::int, 1, 'one counted order (the cancelled one is not)');
-select is((api.seller_sales_trend(7) ->> 'total_sales_paise')::bigint, (select v from ex where tag = 's1'), 'sales = the order lines of the counted shipment');
+select is((api.seller_sales_trend(7) ->> 'total_sales_paise')::bigint, (select v from ex where tag = 'sales_s1'), 'sales = the order lines of the counted shipment');
 select is((api.seller_sales_trend(7) -> 'status' ->> 'cancelled')::int, 1, 'the status mix still shows the cancelled shipment');
 select is((api.seller_sales_trend(7) -> 'status' ->> 'confirmed')::int, 1, 'and the confirmed one');
 select is((api.seller_sales_trend(7) -> 'days' -> 6 ->> 'orders')::int, 1, 'today is the last day and holds the order');
@@ -77,7 +86,7 @@ select is((api.seller_sales_trend(7) -> 'top_products' -> 0 ->> 'units')::int, 1
 select throws_ok($$select api.seller_sales_trend(7, '56750000-0000-7000-8000-000000000002')$$, 'P0001', 'invalid_input', 'another seller''s id is refused');
 select set_config('request.jwt.claims', '{"sub":"0a750000-0000-7000-8000-000000000002","role":"authenticated"}', true);
 select is((api.seller_sales_trend(7) ->> 'total_orders')::int, 1, 'seller 2 sees only their own order');
-select is((api.seller_sales_trend(7) ->> 'total_sales_paise')::bigint, (select v from ex where tag = 's3'), 'and their own sales');
+select is((api.seller_sales_trend(7) ->> 'total_sales_paise')::bigint, (select v from ex where tag = 'sales_s3'), 'and their own sales');
 select set_config('request.jwt.claims', '{"sub":"0a750000-0000-7000-8000-0000000000d1","role":"authenticated"}', true);
 select throws_ok($$select api.seller_sales_trend(7)$$, 'P0001', 'forbidden', 'a delivery agent cannot read sales');
 

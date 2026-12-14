@@ -1,0 +1,69 @@
+{
+  "title": "Support tickets",
+  "more": { "title": "Support tickets", "hint": "Ask Korza for help and follow the answer" },
+  "errorTitle": "We could not load this. Try again.",
+  "notFound": "That ticket was not found on your store.",
+  "retry": "Try again",
+  "loading": "Loading…",
+  "loadMore": "Show more",
+  "status": {
+    "open": "Open",
+    "pending_customer": "Waiting for the customer",
+    "pending_seller": "Waiting for your reply",
+    "pending_internal": "Being looked into",
+    "resolved": "Resolved",
+    "closed": "Closed"
+  },
+  "categories": {
+    "order": "An order",
+    "delivery": "Delivery",
+    "payment_refund": "Payment or refund",
+    "product": "A product",
+    "account": "My account",
+    "other": "Something else"
+  },
+  "list": {
+    "new": "Raise a ticket",
+    "empty": "You have no tickets yet.",
+    "rowLabel": "Open ticket {ticketNo}: {subject}",
+    "aboutOrder": "Order {orderNo}"
+  },
+  "form": {
+    "title": "Raise a ticket",
+    "category": "What is it about?",
+    "categoryPlaceholder": "Choose one",
+    "subject": "Subject",
+    "body": "Details",
+    "invalid": "Check this field.",
+    "submit": "Send ticket",
+    "sending": "Sending…",
+    "cancel": "Cancel"
+  },
+  "thread": {
+    "back": "All tickets",
+    "title": "Conversation",
+    "you": "You",
+    "author": {
+      "staff": "Korza support",
+      "customer": "Customer",
+      "seller": "Your store team",
+      "other": "Korza"
+    },
+    "nextMessages": "Show the next messages",
+    "replyLabel": "Your reply",
+    "send": "Send reply",
+    "sending": "Sending…",
+    "empty": "Write a message first.",
+    "closedNote": "This ticket is {status} and takes no new replies. Raise a new ticket if you still need help."
+  },
+  "errors": {
+    "network": "We could not reach the server. Check your connection and try again.",
+    "forbidden": "This account cannot do that.",
+    "invalid": "Choose a category and fill in the subject and the details.",
+    "notFound": "That ticket was not found on your store.",
+    "closed": "This ticket is closed, so it cannot take new replies. Raise a new ticket instead.",
+    "profileRequired": "Please finish setting up your account first, then try again.",
+    "conflict": "That ticket was already sent with different details. Reload the page and try again.",
+    "unknown": "Something went wrong and your message was not sent. Please try again."
+  }
+}

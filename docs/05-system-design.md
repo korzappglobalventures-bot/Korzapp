@@ -115,7 +115,7 @@
 | `logistics` | pincodes, serviceability, fee bands, provider accounts/quotes/bookings, delivery proof, pickup codes, tracking events | `quote_delivery`, `submit_delivery_proof` | `shipment.*` (via oms) |
 | `returns` | return requests, QC, claims, disputes | `request_return`, `record_qc` | `return.*` |
 | `trust` | guarantee timers, promise breaches, compensations, caps | `evaluate_promise` | `promise.breached` |
-| `reviews`, `support` | reviews/Q&A; tickets, grievances, SLA timers | — | `grievance.*` |
+| `reviews`, `support` | reviews/Q&A; tickets, grievances, SLA timers | — | `grievance.*`, `review.published`, `review.unpublished` |
 | `compliance` | policy versions, acceptance, consent ledger, dark-pattern audit, ranking versions | `record_consent` | `consent.changed` |
 | `notify` | templates, notification log, preferences | `enqueue_notification` | — |
 | `search` | derived product documents, synonyms, query logs | `search_products` | — |
@@ -730,6 +730,8 @@ Gateway outage · OTP/SMS outage · WhatsApp outage · hyperlocal provider outag
 6. Porter webhook authentication and payload; Shadowfax API details; WhatsApp receipt timing for fallback threshold.
 7. Valkey parity with Redis for Lua lock scripts.
 8. Ledger presentation of seller output GST, TDS base, deposit accounting — CA.
+
+**Reviews and Q&A (built, 0077, DBSCHEMA C-78).** Verified-purchase reviews only (a delivered or picked-up shipment event, window `reviews.window_days` `[TBD]`, no row = no deadline). Reviews, questions, customer answers and staff answers are moderated (`listings.moderate`, AAL2) before they show; a seller's answer on their own product and their reply to a published review show at once. The display aggregate is `reviews.rating_summary`, recounted by a trigger in the same transaction as the status change (the card projector does not exist yet); `review.published` / `review.unpublished` go to the outbox so a projector can replace the trigger's `listing_card` write later. The product page reads reviews and Q&A per request (they are not in the cached product payload), so a moderator's decision shows at once.
 
 ## 39. Decisions recorded here
 
