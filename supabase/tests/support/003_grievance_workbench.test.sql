@@ -18,7 +18,10 @@ select v.u, r.id, '00000000-0000-7000-8000-000000000001'::uuid
                ('f0840000-0000-7000-8000-000000000003'::uuid, 'support_agent')) v(u, c)
   join identity.role r on r.code = v.c;
 
--- ten grievances; contacts differ so the intake dedupe never fires. Clocks are set by hand (the RPC under test never moves them).
+-- The intake rate guard looks back from each row's received_at, so backdated fixtures would count real dev rows: switch it off for
+-- this rolled-back transaction only (the guard itself is tested in 001).
+alter table support.grievance disable trigger grievance_rate_guard;
+-- nine grievances; contacts differ so the intake dedupe never fires. Clocks are set by hand (the RPC under test never moves them).
 insert into support.grievance (id, grievance_no, complainant_id, complainant_name, complainant_contact, against_type, description,
                                status, received_at, acknowledged_at, acknowledge_due_at, resolve_due_at)
 values
@@ -46,6 +49,7 @@ values
   'investigating', now(), now(), now() + interval '48 hours', now() + interval '30 days'),
  ('f0840000-0000-7000-8000-000000000109', 'GW-9', null, 'Walk D', '+919999900109', 'seller', 'walk d',
   'rejected', now(), null, now() + interval '48 hours', now() + interval '30 days');
+alter table support.grievance enable trigger grievance_rate_guard;
 
 create function pg_temp.as_user(p_n int, p_aal text default 'aal2') returns void language plpgsql as $$
 begin
