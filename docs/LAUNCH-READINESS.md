@@ -37,7 +37,7 @@ operational hardening (load, chaos, pen test) that only makes sense once the fea
 
 | Item | Status |
 |---|---|
-| Serviceable and COD pincodes configured; Porter/Shadowfax connected with fallback tested; seller delivery mode tested on low-end phones; store pickup tested | **Partly.** SELF and PICKUP delivery modes are fully built (settings, fulfilment, delivery proof with OTP/GPS — migrations 0061, 0062, 0071). HYPERLOCAL and COURIER are explicitly not built — they need Porter/Shadowfax/Shiprocket vendor accounts and the `logistics` schema (0015), neither of which exists; the webhook folders are empty. Pincode serviceability is unbuilt, blocked on the client's served-pincode list. Low-end-phone testing not done. |
+| Serviceable and COD pincodes configured; Porter/Shadowfax connected with fallback tested; seller delivery mode tested on low-end phones; store pickup tested | **Partly.** SELF and PICKUP delivery modes are fully built (settings, fulfilment, delivery proof with OTP/GPS — migrations 0061, 0062, 0071). HYPERLOCAL and COURIER are explicitly not built — they need Porter/Shadowfax/Shiprocket vendor accounts and the `logistics` schema (0015), neither of which exists; the webhook folders are empty. Pincode serviceability is unbuilt, blocked on the client's served-pincode list. **Known gap, tracked:** sellers can now save pincode zones, delivery slots and an order cut-off (migration 0082), but checkout does not read them: no serviceability check against a seller's zones, no per-zone fee, no promise date from slots and cut-off. That is a checkout change (serviceability plus promise date), not a quick follow-up. Low-end-phone testing not done. |
 
 ## Platform
 
