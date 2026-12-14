@@ -227,8 +227,8 @@ set local role authenticated;
 select set_config('request.jwt.claims', '{"sub":"c9100000-0000-7000-8000-0000000000e1","role":"authenticated"}', true);
 select is((api.seller_shipment_actions((select id from sh where tag = 's2')) -> 'delivery')::text ~* '(radius|distance|dropoff|within|outside)', false, 'H. the shipment view carries none either');
 select is((api.seller_shipment_actions((select id from sh where tag = 's2')) -> 'delivery' ->> 'gps_recorded'), 'true', 'H. only gps_recorded, as before');
-select is(has_table_privilege('authenticated', 'logistics.delivery_proof', 'SELECT'), false, 'H. and a seller cannot read the proof table');
 reset role;
+select is(has_table_privilege('authenticated', 'logistics.delivery_proof', 'SELECT'), false, 'H. and a seller cannot read the proof table');
 select is((select count(*)::int from audit.audit_log where action = 'logistics.delivery.confirmed' and target_id = (select id::text from sh where tag = 's1')
              and after ->> 'radius_check' = 'within' and (after ->> 'distance_m')::int between 55 and 80), 1, 'H. the audit row has the verdict and the distance');
 select is((select count(*)::int from audit.audit_log where action = 'logistics.delivery.confirmed' and target_id in (select id::text from sh) and after::text ~ '(26\.9|75\.78|"lat"|"lng")'), 0, 'H. and never a coordinate');
