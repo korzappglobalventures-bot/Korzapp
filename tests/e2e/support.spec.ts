@@ -26,7 +26,8 @@ async function signIn(page: Page, next = "/account") {
   await page.getByRole("button", { name: "Send code" }).click();
   await page.getByLabel("6-digit code").fill(OTP);
   await page.getByRole("button", { name: "Verify and continue" }).click();
-  await expect(page).toHaveURL(new RegExp(next.replace(/[/?]/g, "\\$&")));
+  // the first visit to a route compiles it in dev, which can take a while
+  await expect(page).toHaveURL(new RegExp(next.replace(/[/?]/g, "\\$&")), { timeout: 90_000 });
 }
 
 test("a signed-out visitor sees the help page and is sent to sign in for tickets", async ({
