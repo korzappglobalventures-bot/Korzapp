@@ -1,5 +1,6 @@
 import {
   buttonVariants,
+  Button,
   Card,
   EmptyState,
   Field,
@@ -10,22 +11,17 @@ import {
   SheetFooter,
   SheetHeader,
   SheetTitle,
+  Skeleton,
   cn,
   formatDateTime,
+  useDelayed,
 } from "@korza/ui";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { useTranslations } from "use-intl";
-import { offsetForPage, PAGE_SIZE, type AuditSearch } from "./filters";
-import {
-  AUDIT_ACTOR_ROLES,
-  getMockAuditEntry,
-  listAuditActions,
-  listAuditLog,
-  listAuditTargetTypes,
-  type AuditLogRow,
-  type JsonRecord,
-} from "./mock";
+import { offsetForPage, type AuditSearch } from "./filters";
+import { useAuditActorRoleLabel, useAuditLog, useAuditLogFilters } from "./hooks";
+import type { AuditLogItem } from "./schema";
 
 const LOCALE = "en" as const;
 
@@ -35,7 +31,7 @@ const LOCALE = "en" as const;
 function auditSearch(
   search: AuditSearch,
   overrides: {
-    actorRole?: AuditSearch["actorRole"] | undefined;
+    actorRole?: string | undefined;
     action?: string | undefined;
     targetType?: string | undefined;
     page?: number;
@@ -56,8 +52,11 @@ function auditSearch(
 function FiltersForm({ search }: { search: AuditSearch }) {
   const t = useTranslations("adminAudit");
   const navigate = useNavigate();
-  const actions = listAuditActions();
-  const targetTypes = listAuditTargetTypes();
+  const actorRoleLabel = useAuditActorRoleLabel();
+  const filtersQuery = useAuditLogFilters();
+  const actorRoles = filtersQuery.data?.actor_roles ?? [];
+  const actions = filtersQuery.data?.actions ?? [];
+  const targetTypes = filtersQuery.data?.target_types ?? [];
 
   return (
     <form
@@ -70,11 +69,7 @@ function FiltersForm({ search }: { search: AuditSearch }) {
         const targetType = String(data.get("targetType") ?? "") || undefined;
         void navigate({
           to: "/audit",
-          search: auditSearch(search, {
-            actorRole: actorRole as AuditSearch["actorRole"],
-            action,
-            targetType,
-          }),
+          search: auditSearch(search, { actorRole, action, targetType }),
         });
       }}
     >
@@ -87,9 +82,9 @@ function FiltersForm({ search }: { search: AuditSearch }) {
             className="h-11 min-w-40 rounded-md border border-input bg-background px-3 text-base"
           >
             <option value="">{t("filters.all")}</option>
-            {AUDIT_ACTOR_ROLES.map((r) => (
+            {actorRoles.map((r) => (
               <option key={r} value={r}>
-                {t(`actorRole.${r}`)}
+                {actorRoleLabel(r)}
               </option>
             ))}
           </select>
@@ -136,34 +131,43 @@ function FiltersForm({ search }: { search: AuditSearch }) {
   );
 }
 
-function DiffBlock({ before, after }: { before: JsonRecord | null; after: JsonRecord | null }) {
+function DiffBlock({
+  before,
+  after,
+}: {
+  before: Record<string, unknown>;
+  after: Record<string, unknown>;
+}) {
   const t = useTranslations("adminAudit");
+  const show = (v: Record<string, unknown>) =>
+    Object.keys(v).length > 0 ? JSON.stringify(v, null, 2) : t("detail.none");
   return (
     <div className="grid gap-3 sm:grid-cols-2">
       <div>
         <p className="text-sm font-medium text-muted-foreground">{t("detail.before")}</p>
         <pre className="overflow-x-auto rounded-md border border-border bg-muted/40 p-2 text-xs">
-          {before ? JSON.stringify(before, null, 2) : t("detail.none")}
+          {show(before)}
         </pre>
       </div>
       <div>
         <p className="text-sm font-medium text-muted-foreground">{t("detail.after")}</p>
         <pre className="overflow-x-auto rounded-md border border-border bg-muted/40 p-2 text-xs">
-          {after ? JSON.stringify(after, null, 2) : t("detail.none")}
+          {show(after)}
         </pre>
       </div>
     </div>
   );
 }
 
-function DetailSheet({ entry, onClose }: { entry: AuditLogRow | null; onClose: () => void }) {
+function DetailSheet({ entry, onClose }: { entry: AuditLogItem | null; onClose: () => void }) {
   const t = useTranslations("adminAudit");
+  const actorRoleLabel = useAuditActorRoleLabel();
   return (
     <Sheet open={entry !== null} onOpenChange={(next) => !next && onClose()}>
       <SheetContent side="right" className="sm:max-w-xl">
         <SheetHeader>
           <SheetTitle>{entry?.action ?? t("detail.heading")}</SheetTitle>
-          <SheetDescription>{t("mockNote")}</SheetDescription>
+          <SheetDescription>{t("intro")}</SheetDescription>
         </SheetHeader>
         {entry ? (
           <div className="space-y-4">
@@ -173,18 +177,23 @@ function DetailSheet({ entry, onClose }: { entry: AuditLogRow | null; onClose: (
                 <span className="tabular-nums">{formatDateTime(entry.at, LOCALE)}</span>
               </p>
               <p>
-                {t("detail.actorLabel")}: {t(`actorRole.${entry.actorRole}`)}
+                {t("detail.actorLabel")}:{" "}
+                {entry.actor_role ? actorRoleLabel(entry.actor_role) : t("detail.none")}
                 {entry.reason ? ` — ${entry.reason}` : ""}
               </p>
               <p>
-                {t("detail.targetLabel")}: {entry.targetType} / {entry.targetId}
+                {t("detail.targetLabel")}: {entry.target_type ?? "—"} / {entry.target_id ?? "—"}
               </p>
-              <p className="tabular-nums text-muted-foreground">
-                {t("detail.requestIdLabel")}: {entry.requestId}
-              </p>
-              <p className="tabular-nums text-muted-foreground">
-                {t("detail.rowHashLabel")}: {entry.rowHash}
-              </p>
+              {entry.request_id ? (
+                <p className="tabular-nums text-muted-foreground">
+                  {t("detail.requestIdLabel")}: {entry.request_id}
+                </p>
+              ) : null}
+              {entry.row_hash ? (
+                <p className="tabular-nums text-muted-foreground">
+                  {t("detail.rowHashLabel")}: {entry.row_hash}
+                </p>
+              ) : null}
             </Card>
             <DiffBlock before={entry.before} after={entry.after} />
           </div>
@@ -203,8 +212,9 @@ function DetailSheet({ entry, onClose }: { entry: AuditLogRow | null; onClose: (
   );
 }
 
-function Rows({ items, onOpen }: { items: AuditLogRow[]; onOpen: (row: AuditLogRow) => void }) {
+function Rows({ items, onOpen }: { items: AuditLogItem[]; onOpen: (row: AuditLogItem) => void }) {
   const t = useTranslations("adminAudit");
+  const actorRoleLabel = useAuditActorRoleLabel();
   return (
     <>
       <Card className="hidden overflow-x-auto md:block">
@@ -235,10 +245,10 @@ function Rows({ items, onOpen }: { items: AuditLogRow[]; onOpen: (row: AuditLogR
                 <th scope="row" className="px-3 py-2 text-left font-medium tabular-nums">
                   {formatDateTime(r.at, LOCALE)}
                 </th>
-                <td className="px-3 py-2">{t(`actorRole.${r.actorRole}`)}</td>
+                <td className="px-3 py-2">{r.actor_role ? actorRoleLabel(r.actor_role) : "—"}</td>
                 <td className="px-3 py-2">{r.action}</td>
                 <td className="px-3 py-2">
-                  {r.targetType} / {r.targetId}
+                  {r.target_type ?? "—"} / {r.target_id ?? "—"}
                 </td>
                 <td className="px-3 py-2">
                   <button
@@ -260,7 +270,8 @@ function Rows({ items, onOpen }: { items: AuditLogRow[]; onOpen: (row: AuditLogR
             <Card className="space-y-1 p-3 text-sm">
               <p className="font-medium">{r.action}</p>
               <p className="text-muted-foreground">
-                {t(`actorRole.${r.actorRole}`)} · {r.targetType} / {r.targetId}
+                {r.actor_role ? actorRoleLabel(r.actor_role) : "—"} · {r.target_type ?? "—"} /{" "}
+                {r.target_id ?? "—"}
               </p>
               <p className="text-muted-foreground tabular-nums">{formatDateTime(r.at, LOCALE)}</p>
               <button
@@ -282,64 +293,89 @@ export function AuditView({ search }: { search: AuditSearch }) {
   const t = useTranslations("adminAudit");
   const page = search.page ?? 1;
   const offset = offsetForPage(page);
-  const { items, total } = listAuditLog(
-    { actorRole: search.actorRole, action: search.action, targetType: search.targetType },
-    offset,
-    PAGE_SIZE,
-  );
-  const [openId, setOpenId] = useState<string | null>(null);
-  const openEntry = openId ? getMockAuditEntry(openId) : null;
-  const hasPrev = page > 1;
-  const hasNext = offset + items.length < total;
-  const btn = (off: boolean) =>
-    cn(
-      buttonVariants({ variant: "outline", size: "sm" }),
-      "min-h-11 md:min-h-9",
-      off && "invisible",
+  const q = useAuditLog(search);
+  const showSkeleton = useDelayed(q.isPending);
+  const [openRow, setOpenRow] = useState<AuditLogItem | null>(null);
+
+  let body;
+  if (q.isError) {
+    const forbidden = q.error.message === "forbidden";
+    body = (
+      <EmptyState
+        role="alert"
+        title={t("errorTitle")}
+        hint={forbidden ? t("errorForbidden") : t("errorHint")}
+        action={
+          forbidden ? undefined : <Button onClick={() => void q.refetch()}>{t("retry")}</Button>
+        }
+      />
     );
+  } else if (q.isPending) {
+    body = showSkeleton ? (
+      <div className="space-y-2">
+        {[0, 1, 2, 3, 4].map((i) => (
+          <Skeleton key={i} className="h-10 w-full" />
+        ))}
+      </div>
+    ) : null;
+  } else if (q.data.items.length === 0) {
+    body = <EmptyState title={t("empty")} hint={t("emptyHint")} />;
+  } else {
+    const { total, items } = q.data;
+    const hasPrev = page > 1;
+    const hasNext = offset + items.length < total;
+    const btn = (off: boolean) =>
+      cn(
+        buttonVariants({ variant: "outline", size: "sm" }),
+        "min-h-11 md:min-h-9",
+        off && "invisible",
+      );
+    body = (
+      <>
+        <Rows items={items} onOpen={setOpenRow} />
+        <PaginationNav
+          label={t("pager.label")}
+          prev={{ href: "#", label: t("pager.previous") }}
+          next={{ href: "#", label: t("pager.next") }}
+          status={t("showing", { shown: offset + items.length, total })}
+          renderLink={({ side }) =>
+            side === "prev" ? (
+              <Link
+                to="/audit"
+                search={auditSearch(search, { page: page - 1 })}
+                rel="prev"
+                className={btn(!hasPrev)}
+                aria-hidden={!hasPrev}
+                tabIndex={hasPrev ? undefined : -1}
+              >
+                {t("pager.previous")}
+              </Link>
+            ) : (
+              <Link
+                to="/audit"
+                search={auditSearch(search, { page: page + 1 })}
+                rel="next"
+                className={btn(!hasNext)}
+                aria-hidden={!hasNext}
+                tabIndex={hasNext ? undefined : -1}
+              >
+                {t("pager.next")}
+              </Link>
+            )
+          }
+        />
+      </>
+    );
+  }
 
   return (
     <div className="space-y-4">
       <FiltersForm search={search} />
-      {items.length === 0 ? (
-        <EmptyState title={t("empty")} hint={t("emptyHint")} />
-      ) : (
-        <>
-          <Rows items={items} onOpen={(row) => setOpenId(row.id)} />
-          <PaginationNav
-            label={t("pager.label")}
-            prev={{ href: "#", label: t("pager.previous") }}
-            next={{ href: "#", label: t("pager.next") }}
-            status={t("showing", { shown: offset + items.length, total })}
-            renderLink={({ side }) =>
-              side === "prev" ? (
-                <Link
-                  to="/audit"
-                  search={auditSearch(search, { page: page - 1 })}
-                  rel="prev"
-                  className={btn(!hasPrev)}
-                  aria-hidden={!hasPrev}
-                  tabIndex={hasPrev ? undefined : -1}
-                >
-                  {t("pager.previous")}
-                </Link>
-              ) : (
-                <Link
-                  to="/audit"
-                  search={auditSearch(search, { page: page + 1 })}
-                  rel="next"
-                  className={btn(!hasNext)}
-                  aria-hidden={!hasNext}
-                  tabIndex={hasNext ? undefined : -1}
-                >
-                  {t("pager.next")}
-                </Link>
-              )
-            }
-          />
-        </>
-      )}
-      <DetailSheet entry={openEntry} onClose={() => setOpenId(null)} />
+      <div aria-live="polite" aria-busy={q.isFetching} className="space-y-4">
+        {q.isPending ? <p className="sr-only">{t("loading")}</p> : null}
+        {body}
+      </div>
+      <DetailSheet entry={openRow} onClose={() => setOpenRow(null)} />
     </div>
   );
 }

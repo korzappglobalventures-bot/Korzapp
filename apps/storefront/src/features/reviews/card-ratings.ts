@@ -3,7 +3,7 @@ import { cacheLife, cacheTag } from "next/cache";
 import { createAnonClient } from "../../lib/supabase/anon";
 import { parseCardRatings, type CardRating } from "./card-rating";
 
-// Ratings for one page of product cards: ONE read per page (api.product_ratings, migration 0105), never one per card. It reads
+// Ratings for one page of product cards: ONE read per page (api.product_ratings, migration 0106), never one per card. It reads
 // reviews.rating_summary only, so it does not touch search.live_rows or any catalogue read. Cached like the catalogue reads
 // (minutes, tags catalog and ratings), so a new rating shows within about a minute. A failed read gives NO ratings: the cards
 // still render, they just show no stars.

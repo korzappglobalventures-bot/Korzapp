@@ -1,6 +1,6 @@
--- 0105_review_followups
+-- 0106_review_followups
 -- Source: docs/STOREFRONT-BACKLOG.md section 2 (reviews: "Left"), docs/03-PRD.md section 4.1 (Reviews and ratings: report abuse) and the
--- trust-and-safety fake-review queue, docs/DBSCHEMA.md section 18 and 29.1 C-109. Depends on 0077 (reviews), 0070 (seller
+-- trust-and-safety fake-review queue, docs/DBSCHEMA.md section 18 and 29.1 C-110. Depends on 0077 (reviews), 0070 (seller
 -- notifications), 0086 (published tab), 0091 (the latest text of compliance.build_export and compliance.erase_user).
 --
 -- WHAT THIS ADDS
@@ -18,12 +18,12 @@
 --   Tables / columns
 --     reviews.review_report                         NEW
 --     reviews.review.author_removed_at              NEW: the author deleted it (a moderator removal leaves it null)
---     reviews.review.content_version                NEW: bumped ONLY when the author changes the words or rating (see C-109)
+--     reviews.review.content_version                NEW: bumped ONLY when the author changes the words or rating (see C-110)
 --   Seller notification kind `review_new` (extends the CHECK list of 0070), written by an AFTER trigger when a review becomes published.
 --   Config (global, approved, in force): reviews.edit_window_days [TBD, client] (no row = no limit),
 --     reviews.write_rate_per_hour and reviews.report_rate_per_hour (technical, developer-chosen, default 20, no row seeded).
 --   Replaced: reviews.tg_review_aggregate (0077 text, one early-return line added), compliance.build_export and compliance.erase_user
---     (0091 text, statements ADDED). Any later change to those two must start from THIS file.
+--     (0105 text, statements ADDED: the 0091 + 0105 Verified Maker text with the review reports on top). Any later change to those two must start from THIS file.
 --
 -- RULES (owner decisions 2026-12-14)
 --   * Every real change by the author (rating, title or body) sends the review back to pending: the words were moderated. A no-op
@@ -124,7 +124,7 @@ begin
   if tg_op = 'INSERT' then
     if new.status <> 'published' then return null; end if;
   elsif old.status <> 'published' and new.status <> 'published' then
-    return null;                                   -- never published, still not published (C-109)
+    return null;                                   -- never published, still not published (C-110)
   elsif (old.status = 'published') = (new.status = 'published') and old.rating = new.rating then
     return null;                                   -- neither entering nor leaving published, rating unchanged
   end if;
@@ -168,10 +168,19 @@ create trigger review_reports_close after update of status, content_version on r
 -- =====================================================================================================================
 -- Seller notification: a review became published (new, or after a moderator approved it, or after an edit was approved again)
 -- =====================================================================================================================
-alter table notify.seller_notification drop constraint seller_notification_kind_check;
-alter table notify.seller_notification add constraint seller_notification_kind_check
-  check (kind in ('order_new','order_update','product_approved','product_rejected','product_in_review',
-                  'kyc_approved','kyc_rejected','kyc_info_needed','account_alert','review_new'));
+-- The CHECK is rebuilt from what it allows TODAY plus 'review_new', so another migration's kinds (0105 added the maker_* ones) are never lost.
+do $$
+declare v_name text; v_def text; v_kinds text[];
+begin
+  select c.conname, pg_get_constraintdef(c.oid) into v_name, v_def from pg_constraint c
+   where c.conrelid = 'notify.seller_notification'::regclass and c.contype = 'c'
+     and pg_get_constraintdef(c.oid) like '%kind%' and pg_get_constraintdef(c.oid) like '%order_new%';
+  if v_name is null then raise exception 'seller_notification kind check not found'; end if;
+  select array_agg(distinct m[1] order by m[1]) into v_kinds from regexp_matches(v_def, '''([a-z_]+)''::text', 'g') m;
+  v_kinds := (select array_agg(distinct k order by k) from unnest(v_kinds || array['review_new']) k);
+  execute format('alter table notify.seller_notification drop constraint %I', v_name);
+  execute format('alter table notify.seller_notification add constraint seller_notification_kind_check check (kind = any (%L::text[]))', v_kinds);
+end $$;
 
 create function notify.on_review_published() returns trigger
 language plpgsql security definer set search_path = '' as $$
@@ -471,6 +480,11 @@ begin
     'answers', coalesce((select jsonb_agg(jsonb_build_object('type', a.answerer_type, 'body', a.body, 'status', a.status, 'created_at', a.created_at)
                     order by a.created_at desc, a.id)
                   from reviews.answer a where a.answered_by = v_r.user_id), '[]'::jsonb),
+    'maker_verifications', coalesce((select jsonb_agg(jsonb_build_object('method', m.method, 'status', m.status, 'note', m.note, 'reason', m.reason,
+                    'requested_at', m.requested_at, 'decided_at', coalesce(m.revoked_at, m.verified_at), 'badge_valid_to', m.badge_valid_to,
+                    'workshop_location', m.evidence -> 'geo', 'video_link', m.evidence ->> 'video_url',
+                    'photos', coalesce(jsonb_array_length(m.evidence -> 'files'), 0)) order by m.requested_at desc, m.id)
+                  from parties.seller_maker_verification m join parties.seller s on s.id = m.seller_id where s.owner_user_id = v_r.user_id), '[]'::jsonb),
     'review_reports', coalesce((select jsonb_agg(jsonb_build_object('product', p.title, 'reason', x.reason, 'note', x.note, 'created_at', x.created_at)
                     order by x.created_at desc, x.id)
                   from reviews.review_report x join reviews.review rv1 on rv1.id = x.review_id join catalog.product p on p.id = rv1.product_id
@@ -514,6 +528,12 @@ begin
   delete from growth.wishlist_item where user_id = v_r.user_id;
   -- 2b2. browsing history (recently viewed)
   delete from growth.recently_viewed_item where user_id = v_r.user_id;
+  -- 2b3. Verified Maker requests of a seller this user owns: the workshop location, the video link and the note go (the decision, reason and dates stay as
+  --      the record; the photos stay in the private bucket, which has no sweep rule yet: see STOREFRONT-BACKLOG). A seller owner is blocked from this flow by
+  --      erasure_blockers today, so this is a safeguard for when that rule changes.
+  update parties.seller_maker_verification m set evidence = m.evidence - 'geo' - 'video_url', note = null
+    from parties.seller s where s.id = m.seller_id and s.owner_user_id = v_r.user_id
+     and (m.evidence ? 'geo' or m.evidence ? 'video_url' or m.note is not null);
   -- 2c. reviews, questions, answers: the words go, the rating stays (anonymised: the profile below becomes a tombstone).
   --     Rows are updated, not deleted, so the product's published aggregate is unchanged and a seller reply stays attached to
   --     a rating. A placeholder keeps the length checks of the question and answer tables satisfied.

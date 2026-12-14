@@ -19,7 +19,7 @@ export const queueItemSchema = z.object({
   language: z.string().nullish(),
   verified_purchase: z.boolean().nullish(),
   media_count: z.number().nullish(),
-  // reported tab (api.review_reports_queue, migration 0105): counts, reasons and note text only, never who reported
+  // reported tab (api.review_reports_queue, migration 0106): counts, reasons and note text only, never who reported
   report_count: z.number().nullish(),
   reasons: z.record(z.string(), z.number()).nullish(),
   notes: z.array(z.string()).nullish(),

@@ -1,0 +1,106 @@
+{
+  "title": "Verified Maker requests",
+  "intro": "Sellers who ask for the Verified Maker badge. Check the evidence, then approve or reject. The reason you write for a rejection or a withdrawal is shown to the seller.",
+  "tabsLabel": "Request status",
+  "tabs": {
+    "pending": "Waiting",
+    "passed": "Approved",
+    "failed": "Rejected",
+    "revoked": "Withdrawn"
+  },
+  "tableLabel": "Verified Maker requests",
+  "columns": {
+    "shop": "Shop",
+    "method": "Preferred check",
+    "evidence": "Evidence",
+    "requested": "Asked",
+    "badge": "Badge until"
+  },
+  "methods": {
+    "field_visit": "Workshop visit",
+    "video_call": "Video call",
+    "sample_review": "Photos and samples"
+  },
+  "evidenceCount": "{photos, plural, =0 {No photos} one {1 photo} other {# photos}}",
+  "evidenceLocation": "location",
+  "evidenceVideo": "video link",
+  "ownRequestNote": "You cannot decide this one",
+  "empty": "Nothing here.",
+  "errorTitle": "We could not load the requests.",
+  "errorHint": "Check your connection and try again.",
+  "errorForbidden": "You do not have permission to see these requests.",
+  "retry": "Try again",
+  "loadMore": "Load more",
+  "loadingMore": "Loading…",
+  "back": "Back to requests",
+  "detail": {
+    "title": "Verified Maker request",
+    "shop": "Shop",
+    "shopStatus": "Shop status",
+    "method": "Preferred check",
+    "requested": "Asked on",
+    "decided": "Decided on",
+    "badgeUntil": "Badge until",
+    "note": "Seller's note",
+    "none": "None",
+    "reason": "Reviewer's reason (shown to the seller)",
+    "evidenceTitle": "Evidence",
+    "photo": "Open photo {n}",
+    "photosNone": "No photos were added.",
+    "locationTitle": "Workshop location",
+    "locationNote": "Reported by the seller's phone when the request was made. It is not proof that the photos were taken there. Do not share it.",
+    "locationNone": "The seller did not record a location.",
+    "locationValue": "{lat}, {lng} (about {accuracy} m)",
+    "videoTitle": "Video link",
+    "videoNote": "The seller's own link. It opens in a new tab only when you choose to. Check it before you trust it.",
+    "videoOpen": "Open the link from {host}",
+    "videoNone": "No link was added.",
+    "historyTitle": "Earlier requests of this shop",
+    "historyNone": "No earlier requests.",
+    "historyLine": "{status}, asked {date}",
+    "status": {
+      "pending": "Waiting",
+      "passed": "Approved",
+      "failed": "Rejected",
+      "revoked": "Withdrawn"
+    }
+  },
+  "decision": {
+    "title": "Your decision",
+    "approve": "Approve and give the badge",
+    "reject": "Reject",
+    "reasonLabel": "Reason",
+    "reasonHint": "Required to reject. The seller will read this.",
+    "confirmReject": "Reject the request",
+    "cancel": "Cancel",
+    "saved": "Decision saved.",
+    "approveNote": "The badge starts today and runs for the length set in the settings.",
+    "cannot": "You cannot decide this request. Another reviewer must, because you onboarded this seller, made the request, or are the seller."
+  },
+  "revoke": {
+    "title": "Withdraw the badge",
+    "body": "The shop stops showing the badge at once. Write the reason. The seller will read it, and may ask again straight away.",
+    "button": "Withdraw the badge",
+    "confirm": "Withdraw",
+    "saved": "The badge was withdrawn.",
+    "cannot": "You cannot withdraw this badge because you approved it, onboarded this seller or made the request."
+  },
+  "errors": {
+    "network": "We could not reach the server. Check your connection and try again.",
+    "forbidden": "You do not have permission to do this.",
+    "stale": "Someone else changed this request. The page was refreshed. Look again and retry.",
+    "notReviewable": "This request was already decided.",
+    "notRevocable": "This badge is not active, so it cannot be withdrawn.",
+    "makerChecker": "A different person must do this.",
+    "reasonRequired": "Write a reason.",
+    "configMissing": "The badge length is not set yet. Ask an owner to approve the setting first.",
+    "viewFailed": "We could not open the file. Try again.",
+    "unknown": "Something went wrong. Try again."
+  },
+  "notFoundTitle": "Request not found",
+  "notFoundHint": "It may have been removed.",
+  "sellers": {
+    "makerLink": "Open Verified Maker requests",
+    "makerLinkHint": "Badges are now given from the real request queue."
+  }
+}

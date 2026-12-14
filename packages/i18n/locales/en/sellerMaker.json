@@ -1,0 +1,87 @@
+{
+  "more": {
+    "title": "Verified Maker badge",
+    "hint": "Show customers that you make what you sell"
+  },
+  "title": "Verified Maker badge",
+  "back": "Back",
+  "retry": "Try again",
+  "loadError": "We could not load your badge status.",
+  "loadErrorHint": "Check your connection and try again.",
+  "notFoundTitle": "No store found",
+  "notFoundHint": "This account is not linked to a store.",
+  "intro": "The badge tells customers that you make your products yourself. A reviewer checks your photos and details before it is given. It stays for a limited time and can be renewed.",
+  "state": {
+    "not_requested": {
+      "title": "Not verified yet",
+      "body": "Ask for the badge below. Add photos of your workshop and your work."
+    },
+    "pending": {
+      "title": "Your request is being reviewed",
+      "body": "We received it on {date}. You will get a notification when a reviewer decides."
+    },
+    "verified": {
+      "title": "Verified Maker until {date}",
+      "body": "Customers see the badge on your shop page."
+    },
+    "expired": {
+      "title": "Your badge ended on {date}",
+      "body": "Ask again to get it back. Your old badge is no longer shown to customers."
+    },
+    "rejected": {
+      "title": "Not verified",
+      "body": "You can ask again at any time."
+    },
+    "revoked": {
+      "title": "Your badge was withdrawn",
+      "body": "It is no longer shown to customers. You can ask again at any time."
+    }
+  },
+  "expiring": "Your badge ends on {date}. Ask again to keep it. The current badge stays until a new one is given.",
+  "reason": "Reviewer note: {reason}",
+  "renewing": "A renewal request is being reviewed. Your badge stays until it is decided.",
+  "ownerOnly": "Only the store owner can ask for the badge.",
+  "notApproved": "Your store must be approved before you can ask for the badge.",
+  "form": {
+    "title": "Ask for the badge",
+    "titleRenew": "Ask again to renew",
+    "method": "How would you like to be checked?",
+    "methodHint": "This is your preference. Our team arranges visits and calls with you directly.",
+    "methods": {
+      "field_visit": "A visit to my workshop",
+      "video_call": "A video call",
+      "sample_review": "Photos and samples only"
+    },
+    "note": "Tell us about your work (optional)",
+    "noteHint": "What you make, where, and for how long. Up to 500 characters.",
+    "photos": "Photos of your workshop and work",
+    "photosRequired": "Photos are required when you choose photos and samples only.",
+    "photosHint": "Up to {max} photos. Clear photos of you at work, your tools and finished pieces help most.",
+    "addPhotos": "Add photos",
+    "removePhoto": "Remove photo {n}",
+    "photoAlt": "Photo {n} of your work",
+    "video": "Link to a short video of how you make your products (optional)",
+    "videoHint": "A link that starts with https. We do not upload videos here.",
+    "location": "Record my workshop location (optional)",
+    "locationHint": "Use this only while you are at your workshop. Only our review team sees it.",
+    "locating": "Finding your location…",
+    "locationSaved": "Location recorded.",
+    "locationRemove": "Remove location",
+    "locationDenied": "We could not get your location. You can send the request without it.",
+    "submit": "Send request",
+    "submitting": "Sending…"
+  },
+  "errors": {
+    "network": "We could not reach the server. Check your connection and try again.",
+    "forbidden": "Only the store owner can send this request.",
+    "notApproved": "Your store must be approved first.",
+    "requestOpen": "You already have a request being reviewed.",
+    "evidenceMissing": "Add at least one photo, or choose another way to be checked.",
+    "invalidInput": "Please check the details. Photos, the video link or the note may not be valid.",
+    "photoType": "Choose photos from your phone.",
+    "photoTooLarge": "A photo is too large even after shrinking. Choose a different one.",
+    "photoFailed": "We could not read a photo. Choose a different one.",
+    "tooManyPhotos": "You can add up to {max} photos.",
+    "unknown": "Something went wrong. Try again."
+  }
+}

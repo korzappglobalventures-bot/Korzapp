@@ -83,7 +83,7 @@ export function barPercent(count: number, histogram: readonly number[]): number 
   return max === 0 ? 0 : Math.round((count / max) * 100);
 }
 
-/** The fixed list of report reasons (migration 0105). The wording is a draft `[TBD wording]` in en and hi. */
+/** The fixed list of report reasons (migration 0106). The wording is a draft `[TBD wording]` in en and hi. */
 export const REPORT_REASONS = [
   "fake_or_paid",
   "offensive",

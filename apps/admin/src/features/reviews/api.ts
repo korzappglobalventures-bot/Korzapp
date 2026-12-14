@@ -18,7 +18,7 @@ export async function fetchQueue(
   after: QueueCursor | null,
 ): Promise<Queue> {
   if (mode === "reported") {
-    // published reviews with open reports (migration 0105); reviews only, no kind
+    // published reviews with open reports (migration 0106); reviews only, no kind
     const { data, error } = await supabase
       .schema("api")
       .rpc("review_reports_queue", { p_limit: REVIEWS_PAGE_SIZE, p_after: after });
@@ -52,7 +52,7 @@ export async function moderate(a: {
   if (error) throw new ReviewsApiError(error.message);
 }
 
-/** "Keep": the open reports on a published review are closed and the review stays (migration 0105). */
+/** "Keep": the open reports on a published review are closed and the review stays (migration 0106). */
 export async function dismissReports(a: { id: string; reason: string | null }): Promise<void> {
   const { error } = await supabase
     .schema("api")

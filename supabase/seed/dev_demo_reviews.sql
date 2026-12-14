@@ -1,7 +1,7 @@
 -- ============================================================================================================
 -- DEV ONLY - never run in production. Needs dev_demo.sql first, and ONE order of the demo diya set placed by the sandbox
 -- customer 9999900002 (any checkout e2e spec leaves one; or place one by hand through the storefront).
--- For the review follow-ups e2e spec (migration 0105, DBSCHEMA C-109):
+-- For the review follow-ups e2e spec (migration 0106, DBSCHEMA C-110):
 --   * marks that customer's most recent order of "Brass Diya Set" (slug demo-brass-diya-set) as delivered (shipment status,
 --     delivered_at and the delivered event, the same facts the seller's confirm-delivery step writes), and
 --   * writes ONE published review on it (id dede0011-0000-7000-8000-000000000001, 5 stars), so the product card shows

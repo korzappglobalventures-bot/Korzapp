@@ -10,5 +10,6 @@ export function paramsOf(n: SellerNotification): Record<string, string> {
     reason: str(n.params.reason),
     status: str(n.params.status),
     rating: str(n.params.rating),
+    date: str(n.params.badge_valid_to),
   };
 }

@@ -1,4 +1,4 @@
--- pgTAP: review follow-ups (migration 0105, DBSCHEMA C-109): card ratings, edit and delete of one's own review, report abuse, the staff
+-- pgTAP: review follow-ups (migration 0106, DBSCHEMA C-110): card ratings, edit and delete of one's own review, report abuse, the staff
 -- reported queue, the review_new seller notification, the privacy hooks. Fixtures follow 001_reviews (real api.place_order, delivered
 -- shipment events), ids prefixed b77. Every caller is real (`set local role authenticated` + request.jwt.claims). Rolled back.
 set lock_timeout = '5s';

@@ -1,8 +1,12 @@
 {
   "title": "Audit log",
   "intro": "Every staff and system action recorded for review, with personal data masked in every before/after diff.",
-  "mockNote": "Preview data for this screen. Nothing here is saved yet.",
   "tableLabel": "Audit log",
+  "loading": "Loading…",
+  "retry": "Try again",
+  "errorTitle": "Could not load the audit log",
+  "errorForbidden": "You do not have permission to view the audit log.",
+  "errorHint": "Something went wrong. Try again.",
   "empty": "No audit entries match these filters",
   "emptyHint": "Try a different role, action or target type.",
   "viewDetail": "View detail",

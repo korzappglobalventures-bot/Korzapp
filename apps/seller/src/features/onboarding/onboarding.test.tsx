@@ -43,15 +43,21 @@ const app = (over: Record<string, unknown> = {}) => ({
 });
 
 function serve(handlers: { get?: () => Reply; create?: (a: Record<string, unknown>) => Reply }) {
+  // a test that supplies a create handler is about a person with no application yet: get answers not_found until create succeeded
+  let created = false;
   supabaseMock.rpc.mockImplementation(async (name, args) => {
     if (name === "current_seller_ids") return { data: [SELLER], error: null };
     if (name === "get_my_application") {
-      return handlers.get ? handlers.get() : { data: app(), error: null };
+      if (handlers.get) return handlers.get();
+      if (handlers.create && !created) return { data: null, error: { message: "not_found" } };
+      return { data: app(), error: null };
     }
     if (name === "create_seller_application") {
-      return handlers.create
-        ? handlers.create(args as Record<string, unknown>)
+      const r = handlers.create
+        ? await handlers.create(args as Record<string, unknown>)
         : { data: app({ status: "applied" }), error: null };
+      if (!r.error) created = true;
+      return r;
     }
     return { data: null, error: { message: "unexpected rpc " + name } };
   });
@@ -173,7 +179,7 @@ async function fill(user: ReturnType<typeof userEvent.setup>) {
 
 describe("create your store", () => {
   it("shows errors under the fields and sends nothing when the form is empty", async () => {
-    serve({});
+    serve({ get: async () => ({ data: null, error: { message: "not_found" } }) });
     const user = userEvent.setup();
     renderApp("/onboarding");
     await user.click(await screen.findByRole("button", { name: "Continue" }));

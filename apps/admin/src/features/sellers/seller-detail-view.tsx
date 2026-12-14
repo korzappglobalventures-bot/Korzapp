@@ -21,6 +21,7 @@ import {
   buttonVariants,
   formatDateTime,
 } from "@korza/ui";
+import { Link } from "@tanstack/react-router";
 import { useState, type ReactNode } from "react";
 import { useTranslations } from "use-intl";
 import { GstThresholdBadge, VerifiedMakerBadge } from "./sellers-view";
@@ -28,7 +29,7 @@ import { getMockSeller, isGstThresholdAlert, type Seller, type SellerHistoryEntr
 
 const LOCALE = "en" as const;
 
-type ActionFlow = "issue_warning" | "put_on_hold" | "suspend" | "verify_maker";
+type ActionFlow = "issue_warning" | "put_on_hold" | "suspend";
 
 function Section({ heading, children }: { heading: ReactNode; children: ReactNode }) {
   return (
@@ -142,13 +143,13 @@ function ActionsPanel({
   onApply: (flow: ActionFlow, reason: string) => void;
 }) {
   const t = useTranslations("adminSellers");
+  const tm = useTranslations("adminMaker");
   const [flow, setFlow] = useState<ActionFlow | null>(null);
   const closeFlow = () => setFlow(null);
 
   const canIssueWarning = s.status !== "suspended" && s.status !== "closed";
   const canPutOnHold = s.status !== "on_hold" && s.status !== "suspended" && s.status !== "closed";
   const canSuspend = s.status !== "suspended" && s.status !== "closed";
-  const canVerifyMaker = !s.verifiedMaker;
 
   return (
     <>
@@ -168,11 +169,10 @@ function ActionsPanel({
             {t("detail.suspendSeller")}
           </Button>
         ) : null}
-        {canVerifyMaker ? (
-          <Button variant="outline" onClick={() => setFlow("verify_maker")}>
-            {t("detail.verifyMaker")}
-          </Button>
-        ) : null}
+        {/* The badge is decided on the real request queue (migration 0103); this screen still runs on sample data. */}
+        <Link to="/maker-verifications" className={buttonVariants({ variant: "outline" })}>
+          {tm("sellers.makerLink")}
+        </Link>
       </div>
 
       <ConfirmActionDialog
@@ -202,16 +202,6 @@ function ActionsPanel({
         onCancel={closeFlow}
         onConfirm={(reason) => {
           onApply("suspend", reason);
-          closeFlow();
-        }}
-      />
-      <ConfirmActionDialog
-        open={flow === "verify_maker"}
-        title={t("detail.verifyMakerTitle")}
-        description={t("detail.verifyMakerBody")}
-        onCancel={closeFlow}
-        onConfirm={(reason) => {
-          onApply("verify_maker", reason);
           closeFlow();
         }}
       />
@@ -249,13 +239,6 @@ export function SellerDetailView({ sellerId, onClose }: { sellerId: string; onCl
           return { ...prev, status: "on_hold", history: [entry("on_hold"), ...prev.history] };
         case "suspend":
           return { ...prev, status: "suspended", history: [entry("suspended"), ...prev.history] };
-        case "verify_maker":
-          return {
-            ...prev,
-            verifiedMaker: true,
-            makerBadgeValidTo: new Date(Date.now() + 365 * 86_400_000).toISOString(),
-            history: [entry("maker_verified"), ...prev.history],
-          };
       }
     });
   };

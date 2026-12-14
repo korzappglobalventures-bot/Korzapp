@@ -166,7 +166,7 @@ export async function isSignedIn(): Promise<boolean> {
   return !!data?.claims;
 }
 
-/** The caller's own reviews of this product (api.my_reviews, migration 0105). A failed read shows no panel, never a wrong one. */
+/** The caller's own reviews of this product (api.my_reviews, migration 0106). A failed read shows no panel, never a wrong one. */
 export function parseMyReview(raw: unknown): MyReview {
   const r = rec(raw, "my review");
   const status = str(r["status"], "status");

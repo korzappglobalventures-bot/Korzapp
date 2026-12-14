@@ -61,7 +61,7 @@ export type Eligibility =
   /** The eligibility read failed: show nothing rather than a wrong reason. */
   | { state: "unknown" };
 
-/** One of the signed-in customer's own reviews of a product (api.my_reviews, migration 0105). */
+/** One of the signed-in customer's own reviews of a product (api.my_reviews, migration 0106). */
 export type MyReview = {
   id: string;
   orderItemId: string;

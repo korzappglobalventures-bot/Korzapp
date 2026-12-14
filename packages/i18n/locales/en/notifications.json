@@ -70,6 +70,20 @@
     "account_alert": {
       "title": "Important: your account",
       "body": "Status: {status}"
+    },
+    "maker_verified": {
+      "title": "You are a Verified Maker",
+      "body": "Your badge is valid until {date}."
+    },
+    "maker_rejected": {
+      "title": "Verified Maker request not approved",
+      "body": "Reviewer note: {reason}",
+      "bodyNoReason": "Open the badge page to see what happened."
+    },
+    "maker_revoked": {
+      "title": "Your Verified Maker badge was withdrawn",
+      "body": "Reviewer note: {reason}",
+      "bodyNoReason": "Open the badge page to see what happened."
     }
   }
 }

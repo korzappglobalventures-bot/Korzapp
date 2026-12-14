@@ -1,4 +1,4 @@
-// The rating shown on a product card (migration 0105, api.product_ratings). Pure, so it can be unit-tested; no server-only import.
+// The rating shown on a product card (migration 0106, api.product_ratings). Pure, so it can be unit-tested; no server-only import.
 import type { ReviewsT } from "./reviews-t";
 
 export type CardRating = { average: number; count: number };

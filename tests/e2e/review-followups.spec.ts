@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 
-// Review follow-ups (migration 0105, DBSCHEMA C-109): stars on product cards, report this review, edit and delete one's own review.
+// Review follow-ups (migration 0106, DBSCHEMA C-110): stars on product cards, report this review, edit and delete one's own review.
 // NEEDS supabase/seed/dev_demo_reviews.sql to have been run (it delivers the sandbox customer's diya order and writes ONE published
 // review on it). The last tests change that review (edit, then delete); run the seed again to put it back, or
 // supabase/seed/dev_demo_reviews_cleanup.sql to remove it and the reports this spec makes. Sandbox numbers and OTP as elsewhere.
