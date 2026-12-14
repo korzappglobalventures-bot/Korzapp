@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 
-// Product customisation fields (migration 0083, DBSCHEMA C-92), end to end.
+// Product customisation fields (migration 0083, DBSCHEMA C-96), end to end.
 // REQUIREMENTS (dev servers only): migration 0083 applied; supabase/seed/dev_demo.sql then supabase/seed/dev_demo_customised.sql loaded
 // (the product "Personalised Name Plate": engraving = required text up to 12 characters, +Rs 50; finish = optional choice, Gold polish +Rs 100);
 // the storefront runs with PAYMENTS_MOCK_ENABLED=1 (a customised item is prepaid only and the real gateway is not built).

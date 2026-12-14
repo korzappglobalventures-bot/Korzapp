@@ -566,7 +566,7 @@ Order of computation per order item (all in paise, half-up once per line):
 
 ## 25. Snapshots and audit
 
-`oms.order_item` stores immutable: title, SKU attributes, customisation (the chosen values as `{code: {label, type, value, value_label, price_delta_paise}}`, frozen at `place_order`; the unit price and line total include the delta, C-92), seller id, legal name, GSTIN/Udyam, segment, HSN, GST rate bps, place of supply, MRP, price, discount allocation, taxable value, commission bps **and rate row id**, fee config version, stock type, lead time, return policy snapshot, delivery mode, promise. Money and tax never re-join live tables.
+`oms.order_item` stores immutable: title, SKU attributes, customisation (the chosen values as `{code: {label, type, value, value_label, price_delta_paise}}`, frozen at `place_order`; the unit price and line total include the delta, C-96), seller id, legal name, GSTIN/Udyam, segment, HSN, GST rate bps, place of supply, MRP, price, discount allocation, taxable value, commission bps **and rate row id**, fee config version, stock type, lead time, return policy snapshot, delivery mode, promise. Money and tax never re-join live tables.
 
 ```sql
 create table audit.audit_log (
