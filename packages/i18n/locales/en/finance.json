@@ -13,7 +13,8 @@
     "statement": "Statement",
     "settlements": "Settlements",
     "cod": "COD account",
-    "deposit": "Deposit"
+    "deposit": "Deposit",
+    "activity": "Activity"
   },
   "status": {
     "pending": "Waiting for review",
@@ -39,7 +40,20 @@
     "title": "Bank account",
     "verified": "{holder}, account ending {last4}",
     "pending": "Account ending {last4} is waiting for verification. You can ask for a payout once it is verified.",
-    "none": "No bank account yet. Add one in your application so that we can pay you."
+    "none": "No bank account yet. Add one in your application so that we can pay you.",
+    "changePending": "Your new account ending {last4} is waiting for verification. The account above stays in use until it is checked, and payout requests are paused meanwhile.",
+    "changeSent": "New account sent for verification.",
+    "changeNote": "We check the new account before it is used. Until then your current account stays in use and you cannot ask for a payout.",
+    "change": "Change bank account",
+    "add": "Add bank account",
+    "holder": "Account holder name",
+    "ifsc": "IFSC code",
+    "account": "Account number",
+    "again": "Account number again",
+    "invalid": "Check this value.",
+    "mismatch": "The two account numbers do not match.",
+    "changeSend": "Send for verification",
+    "cancel": "Cancel"
   },
   "request": {
     "title": "Ask for a payout",
@@ -144,6 +158,35 @@
     "exceedsAvailable": "That is more than you can ask for.",
     "bankNotVerified": "Your bank account is not verified yet.",
     "notActive": "Your shop is not active, so payouts are paused.",
-    "unknown": "Something went wrong. Try again."
+    "unknown": "Something went wrong. Try again.",
+    "bankChangePending": "A new bank account is waiting for verification. Payouts are paused until it is checked."
+  },
+  "activity": {
+    "empty": "No payment activity yet.",
+    "intro": "What happened on your payments, newest first.",
+    "action": {
+      "other": "Payment update",
+      "finance_settlement_request": "Payout requested",
+      "finance_settlement_cancel": "Payout request cancelled",
+      "finance_settlement_approve": "Payout approved",
+      "finance_settlement_reject": "Payout request rejected",
+      "finance_settlement_processing": "Transfer started",
+      "finance_settlement_fail": "Payout failed",
+      "finance_payout_record": "Payout sent",
+      "finance_cod_remittance_record": "COD payment recorded",
+      "finance_cod_remittance_reconcile": "COD payment checked",
+      "finance_netting": "Commission settled from your balance",
+      "finance_deposit_received": "Deposit received",
+      "finance_deposit_requirement": "Deposit requirement set",
+      "finance_deposit_forfeit_propose": "Deduction proposed",
+      "finance_deposit_forfeit_approve": "Deposit deduction approved",
+      "finance_deposit_forfeit_reject": "Deduction rejected",
+      "finance_deposit_refund_request": "Deposit refund requested",
+      "finance_deposit_refund_approve": "Deposit refund approved",
+      "finance_deposit_refund_reject": "Deposit refund rejected",
+      "finance_bank_account_change_requested": "Bank account change requested",
+      "finance_bank_account_verify": "Bank account verified",
+      "finance_bank_account_reject": "Bank account rejected"
+    }
   }
 }

@@ -122,7 +122,29 @@ export function createHandler(deps: Deps) {
       return json(502, { error: "upstream_error" }, cors);
     }
     const application = (await app.json()) as { can_edit?: unknown };
-    if (application.can_edit !== true) return json(409, { error: "not_editable" }, cors);
+    if (application.can_edit !== true) {
+      // An APPROVED seller cannot edit the application, but the shop owner may change the bank account (migration 0080): the database decides.
+      let allowed = false;
+      if (body.field === "bank_account") {
+        try {
+          const r = await doFetch(`${config.supabaseUrl}/rest/v1/rpc/can_change_bank_account`, {
+            method: "POST",
+            headers: {
+              apikey: config.anonKey,
+              authorization: auth,
+              "content-type": "application/json",
+              "content-profile": "api",
+            },
+            body: JSON.stringify({ p_seller_id: body.seller_id }),
+          });
+          allowed = r.ok && (await r.json()) === true;
+        } catch {
+          log({ level: "error", request_id: requestId, event: "bank_gate_unreachable" });
+          return json(502, { error: "upstream_error" }, cors);
+        }
+      }
+      if (!allowed) return json(409, { error: "not_editable" }, cors);
+    }
 
     let blob: Uint8Array;
     try {

@@ -15,11 +15,18 @@ const ENV = {
 const jsonRes = (status: number, body: unknown) =>
   new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
 
-function setup(opts: { env?: Record<string, string>; app?: Response | Error } = {}) {
+function setup(
+  opts: { env?: Record<string, string>; app?: Response | Error; gate?: Response | Error } = {},
+) {
   const logs: Record<string, unknown>[] = [];
   const calls: { url: string; init?: RequestInit | undefined }[] = [];
   const fetchMock = vi.fn(async (input: string | URL | Request, init?: RequestInit) => {
     calls.push({ url: String(input), init });
+    if (String(input).includes("can_change_bank_account")) {
+      const g = opts.gate ?? jsonRes(200, false);
+      if (g instanceof Error) throw g;
+      return g.clone();
+    }
     const r = opts.app ?? jsonRes(200, { can_edit: true });
     if (r instanceof Error) throw r;
     return r.clone();
@@ -167,5 +174,54 @@ describe("encrypt-kyc-field", () => {
         "access-control-allow-origin",
       ),
     ).toBeNull();
+  });
+
+  describe("bank change for an approved seller (migration 0080)", () => {
+    const bank = { seller_id: SELLER, field: "bank_account", value: "123456789012" };
+    it("encrypts a bank account when the application is closed but the database allows the change", async () => {
+      const t = setup({ app: jsonRes(200, { can_edit: false }), gate: jsonRes(200, true) });
+      const r = await t.call(bank);
+      expect(r.status).toBe(200);
+      expect(((await r.json()) as { last4: string }).last4).toBe("9012");
+      expect(t.calls.some((c) => c.url.includes("can_change_bank_account"))).toBe(true);
+    });
+    it("refuses when the database says no", async () => {
+      expect(
+        (
+          await setup({ app: jsonRes(200, { can_edit: false }), gate: jsonRes(200, false) }).call(
+            bank,
+          )
+        ).status,
+      ).toBe(409);
+    });
+    it("refuses when the gate call fails or is unreachable", async () => {
+      expect(
+        (
+          await setup({
+            app: jsonRes(200, { can_edit: false }),
+            gate: jsonRes(400, { message: "forbidden" }),
+          }).call(bank)
+        ).status,
+      ).toBe(409);
+      expect(
+        (
+          await setup({ app: jsonRes(200, { can_edit: false }), gate: new Error("down") }).call(
+            bank,
+          )
+        ).status,
+      ).toBe(502);
+    });
+    it("never asks the gate for a PAN: a closed application stays closed", async () => {
+      const t = setup({ app: jsonRes(200, { can_edit: false }), gate: jsonRes(200, true) });
+      expect((await t.call({ seller_id: SELLER, field: "pan", value: "ABCDE1234F" })).status).toBe(
+        409,
+      );
+      expect(t.calls.some((c) => c.url.includes("can_change_bank_account"))).toBe(false);
+    });
+    it("does not ask the gate when the application is open", async () => {
+      const t = setup({ gate: jsonRes(200, false) });
+      expect((await t.call(bank)).status).toBe(200);
+      expect(t.calls.some((c) => c.url.includes("can_change_bank_account"))).toBe(false);
+    });
   });
 });

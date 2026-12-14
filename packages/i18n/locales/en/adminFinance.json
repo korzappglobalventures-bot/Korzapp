@@ -11,7 +11,8 @@
     "settlements": "Settlements",
     "cod": "COD",
     "deposits": "Deposits",
-    "banks": "Bank accounts"
+    "banks": "Bank accounts",
+    "audit": "Audit"
   },
   "status": {
     "pending": "Pending",
@@ -37,7 +38,11 @@
     "reasonLabel": "Reason",
     "method": "Method",
     "utr": "UTR / reference",
-    "date": "Transfer date"
+    "date": "Transfer date",
+    "proof": "Proof of transfer (optional, PDF or image up to 2 MB)",
+    "viewProof": "View proof",
+    "proofFailed": "Could not open the proof.",
+    "bankChangePending": "This seller has a bank account change waiting for verification. Verify or reject it before approving a payout."
   },
   "cod": {
     "owing": "Sellers who owe commission",
@@ -118,6 +123,43 @@
     "exceeds": "That amount is more than is allowed.",
     "bankNotVerified": "The seller's bank account is not verified.",
     "conflict": "That key was already used for a different entry.",
-    "unknown": "Something went wrong. Try again."
+    "unknown": "Something went wrong. Try again.",
+    "bankChangePending": "A bank account change is waiting for verification.",
+    "fileType": "Use a PDF, PNG, JPG or WebP file.",
+    "fileSize": "The file is larger than 2 MB."
+  },
+  "audit": {
+    "seller": "Seller ID (optional)",
+    "action": "Action",
+    "anyAction": "Any money action",
+    "from": "From date",
+    "to": "To date",
+    "apply": "Apply filters",
+    "note": "Read only. Newest first; without dates the last 30 days are shown. Account numbers are never shown here.",
+    "empty": "No money actions in this period.",
+    "noSeller": "No seller",
+    "actions": {
+      "finance_settlement_request": "Payout requested",
+      "finance_settlement_cancel": "Payout request cancelled",
+      "finance_settlement_approve": "Payout approved",
+      "finance_settlement_reject": "Payout rejected",
+      "finance_settlement_processing": "Transfer started",
+      "finance_settlement_fail": "Payout failed",
+      "finance_payout_record": "Payout recorded",
+      "finance_cod_remittance_record": "COD payment recorded",
+      "finance_cod_remittance_reconcile": "COD payment reconciled",
+      "finance_netting": "Commission netted against payable",
+      "finance_deposit_received": "Deposit received",
+      "finance_deposit_requirement": "Deposit requirement set",
+      "finance_deposit_forfeit_propose": "Deposit deduction proposed",
+      "finance_deposit_forfeit_approve": "Deposit deduction approved",
+      "finance_deposit_forfeit_reject": "Deposit deduction rejected",
+      "finance_deposit_refund_request": "Deposit refund requested",
+      "finance_deposit_refund_approve": "Deposit refund approved",
+      "finance_deposit_refund_reject": "Deposit refund rejected",
+      "finance_bank_account_change_requested": "Bank account change requested",
+      "finance_bank_account_verify": "Bank account verified",
+      "finance_bank_account_reject": "Bank account rejected"
+    }
   }
 }

@@ -11,7 +11,8 @@
     "settlements": "भुगतान अनुरोध",
     "cod": "कैश ऑन डिलीवरी",
     "deposits": "डिपॉज़िट",
-    "banks": "बैंक खाते"
+    "banks": "बैंक खाते",
+    "audit": "ऑडिट"
   },
   "status": {
     "pending": "लंबित",
@@ -37,7 +38,11 @@
     "reasonLabel": "कारण",
     "method": "तरीका",
     "utr": "UTR / रेफ़रेंस",
-    "date": "ट्रांसफर की तारीख"
+    "date": "ट्रांसफर की तारीख",
+    "proof": "ट्रांसफर का सबूत (वैकल्पिक, PDF या फ़ोटो, 2 MB तक)",
+    "viewProof": "सबूत देखें",
+    "proofFailed": "सबूत नहीं खुल पाया।",
+    "bankChangePending": "इस विक्रेता का बैंक खाता बदलाव सत्यापन के इंतज़ार में है। भुगतान मंज़ूर करने से पहले उसे सत्यापित या अस्वीकार करें।"
   },
   "cod": {
     "owing": "जिन विक्रेताओं पर कमीशन बाकी है",
@@ -118,6 +123,43 @@
     "exceeds": "यह रकम अनुमति से ज़्यादा है।",
     "bankNotVerified": "विक्रेता का बैंक खाता सत्यापित नहीं है।",
     "conflict": "यह कुंजी पहले किसी और प्रविष्टि के लिए इस्तेमाल हुई है।",
-    "unknown": "कुछ गड़बड़ हुई। फिर कोशिश करें।"
+    "unknown": "कुछ गड़बड़ हुई। फिर कोशिश करें।",
+    "bankChangePending": "बैंक खाता बदलाव सत्यापन के इंतज़ार में है।",
+    "fileType": "PDF, PNG, JPG या WebP फ़ाइल चुनें।",
+    "fileSize": "फ़ाइल 2 MB से बड़ी है।"
+  },
+  "audit": {
+    "seller": "विक्रेता आईडी (वैकल्पिक)",
+    "action": "कार्रवाई",
+    "anyAction": "कोई भी पैसे की कार्रवाई",
+    "from": "शुरू की तारीख",
+    "to": "आख़िरी तारीख",
+    "apply": "फ़िल्टर लगाएँ",
+    "note": "सिर्फ़ पढ़ने के लिए। सबसे नया ऊपर; तारीख न दें तो पिछले 30 दिन दिखते हैं। खाता नंबर यहाँ कभी नहीं दिखते।",
+    "empty": "इस अवधि में पैसे की कोई कार्रवाई नहीं।",
+    "noSeller": "कोई विक्रेता नहीं",
+    "actions": {
+      "finance_settlement_request": "भुगतान माँगा गया",
+      "finance_settlement_cancel": "भुगतान अनुरोध रद्द हुआ",
+      "finance_settlement_approve": "भुगतान मंज़ूर हुआ",
+      "finance_settlement_reject": "भुगतान अस्वीकृत हुआ",
+      "finance_settlement_processing": "ट्रांसफर शुरू हुआ",
+      "finance_settlement_fail": "भुगतान विफल हुआ",
+      "finance_payout_record": "पेआउट दर्ज हुआ",
+      "finance_cod_remittance_record": "COD भुगतान दर्ज हुआ",
+      "finance_cod_remittance_reconcile": "COD भुगतान का मिलान हुआ",
+      "finance_netting": "कमीशन देय रकम से समायोजित हुआ",
+      "finance_deposit_received": "डिपॉज़िट मिला",
+      "finance_deposit_requirement": "डिपॉज़िट की ज़रूरत तय हुई",
+      "finance_deposit_forfeit_propose": "डिपॉज़िट कटौती प्रस्तावित हुई",
+      "finance_deposit_forfeit_approve": "डिपॉज़िट कटौती मंज़ूर हुई",
+      "finance_deposit_forfeit_reject": "डिपॉज़िट कटौती अस्वीकृत हुई",
+      "finance_deposit_refund_request": "डिपॉज़िट वापसी माँगी गई",
+      "finance_deposit_refund_approve": "डिपॉज़िट वापसी मंज़ूर हुई",
+      "finance_deposit_refund_reject": "डिपॉज़िट वापसी अस्वीकृत हुई",
+      "finance_bank_account_change_requested": "बैंक खाता बदलने का अनुरोध",
+      "finance_bank_account_verify": "बैंक खाता सत्यापित हुआ",
+      "finance_bank_account_reject": "बैंक खाता अस्वीकृत हुआ"
+    }
   }
 }

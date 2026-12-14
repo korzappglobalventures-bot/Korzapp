@@ -127,6 +127,21 @@ export const depositSchema = z.object({
   ),
 });
 
+/** api.seller_finance_activity (migration 0080): the shop's finance audit rows, newest first. No actor id, no staff reason. */
+export const activitySchema = z.object({
+  items: z.array(
+    z.object({
+      id: z.number(),
+      at: z.string(),
+      action: z.string(),
+      actor_role: z.string().nullable(),
+      detail: z.record(z.string(), z.unknown()).default({}),
+    }),
+  ),
+  next: z.object({ at: z.string(), id: z.number() }).nullable(),
+});
+
+export type Activity = z.infer<typeof activitySchema>;
 export type Summary = z.infer<typeof summarySchema>;
 export type Statement = z.infer<typeof statementSchema>;
 export type Requests = z.infer<typeof requestsSchema>;

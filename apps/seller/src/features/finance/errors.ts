@@ -8,6 +8,7 @@ export type FinanceErrorKey =
   | "requestOpen"
   | "exceedsAvailable"
   | "bankNotVerified"
+  | "bankChangePending"
   | "notActive"
   | "unknown";
 
@@ -26,6 +27,8 @@ export function mapFinanceError(error: unknown): FinanceErrorKey {
       return "requestOpen";
     case "exceeds_available":
       return "exceedsAvailable";
+    case "bank_change_pending":
+      return "bankChangePending";
     case "bank_not_verified":
       return "bankNotVerified";
     case "seller_not_active":

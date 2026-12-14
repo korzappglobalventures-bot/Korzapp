@@ -15,7 +15,9 @@ import { useLocale, useTranslations } from "use-intl";
 import { hashOf, rupeesToPaise } from "../products/errors";
 import { mapFinanceError, type FinanceErrorKey } from "./errors";
 import {
+  useActivity,
   useCancelSettlement,
+  useChangeBank,
   useCod,
   useDeposit,
   useRequestDepositRefund,
@@ -25,8 +27,8 @@ import {
   useSummary,
 } from "./hooks";
 
-type Tab = "overview" | "statement" | "settlements" | "cod" | "deposit";
-const TABS: Tab[] = ["overview", "statement", "settlements", "cod", "deposit"];
+type Tab = "overview" | "statement" | "settlements" | "cod" | "deposit" | "activity";
+const TABS: Tab[] = ["overview", "statement", "settlements", "cod", "deposit", "activity"];
 
 function Money({ paise }: { paise: number }) {
   const locale = useLocale() === "hi" ? "hi" : "en";
@@ -121,18 +123,7 @@ function Overview() {
                   </dl>
                 </Card>
 
-                <Card className="space-y-3 p-4">
-                  <h2 className="text-base font-semibold">{t("bank.title")}</h2>
-                  {s.bank ? (
-                    <p>{t("bank.verified", { holder: s.bank.holder, last4: s.bank.last4 })}</p>
-                  ) : s.bank_pending ? (
-                    <Alert variant="info">
-                      {t("bank.pending", { last4: s.bank_pending.last4 })}
-                    </Alert>
-                  ) : (
-                    <Alert variant="info">{t("bank.none")}</Alert>
-                  )}
-                </Card>
+                <BankCard summary={s} />
 
                 <Card className="space-y-3 p-4">
                   <h2 className="text-base font-semibold">{t("request.title")}</h2>
@@ -181,7 +172,9 @@ function Overview() {
                       <Button
                         type="submit"
                         size="lg"
-                        disabled={req.isPending || s.available_paise < 1 || !s.bank}
+                        disabled={
+                          req.isPending || s.available_paise < 1 || !s.bank || !!s.bank_pending
+                        }
                       >
                         {req.isPending ? t("request.sending") : t("request.send")}
                       </Button>
@@ -193,6 +186,215 @@ function Overview() {
             );
           })()
         : null}
+    </Loading>
+  );
+}
+
+// ---------------------------------------------------------------------------------------------------------
+/** The payout account. A new account is only a REQUEST: the verified one stays in use until finance has checked the new one. */
+function BankCard({ summary: s }: { summary: import("./schema").Summary }) {
+  const t = useTranslations("finance");
+  const change = useChangeBank();
+  const [open, setOpen] = useState(false);
+  const [formId] = useState(() => crypto.randomUUID());
+  const [f, setF] = useState({ holder: "", ifsc: "", account: "", again: "" });
+  const [bad, setBad] = useState<string[]>([]);
+  const [error, setError] = useState<FinanceErrorKey | null>(null);
+  const [sent, setSent] = useState(false);
+  const set = (k: keyof typeof f) => (e: { target: { value: string } }) =>
+    setF((v) => ({ ...v, [k]: e.target.value }));
+
+  const submit = async (e: FormEvent) => {
+    e.preventDefault();
+    setError(null);
+    setSent(false);
+    const account = f.account.replace(/[\s-]/g, "");
+    const errs = [
+      f.holder.trim().length < 2 || f.holder.trim().length > 120 ? "holder" : "",
+      !/^[A-Za-z]{4}0[A-Za-z0-9]{6}$/.test(f.ifsc.trim()) ? "ifsc" : "",
+      !/^[0-9]{9,18}$/.test(account) ? "account" : "",
+      account !== f.again.replace(/[\s-]/g, "") ? "again" : "",
+    ].filter(Boolean);
+    setBad(errs);
+    if (errs.length > 0) return;
+    try {
+      await change.mutateAsync({
+        sellerId: s.seller_id,
+        holder: f.holder.trim(),
+        ifsc: f.ifsc.trim().toUpperCase(),
+        accountNumber: account,
+        key: `${formId}-${hashOf([f.ifsc, account])}`,
+      });
+      setF({ holder: "", ifsc: "", account: "", again: "" });
+      setOpen(false);
+      setSent(true);
+    } catch (err) {
+      setError(mapFinanceError(err));
+    }
+  };
+
+  return (
+    <Card className="space-y-3 p-4">
+      <h2 className="text-base font-semibold">{t("bank.title")}</h2>
+      {s.bank ? (
+        <p>{t("bank.verified", { holder: s.bank.holder, last4: s.bank.last4 })}</p>
+      ) : (
+        <Alert variant="info">{t("bank.none")}</Alert>
+      )}
+      {s.bank_pending && s.bank_pending.status === "pending" ? (
+        <Alert variant="info">
+          {s.bank
+            ? t("bank.changePending", { last4: s.bank_pending.last4 })
+            : t("bank.pending", { last4: s.bank_pending.last4 })}
+        </Alert>
+      ) : null}
+      {sent ? <Alert variant="success">{t("bank.changeSent")}</Alert> : null}
+      {error ? <Alert variant="error">{t(`errors.${error}` as never)}</Alert> : null}
+      {open ? (
+        <form onSubmit={(e) => void submit(e)} noValidate className="space-y-2">
+          <p className="text-sm text-muted-foreground">{t("bank.changeNote")}</p>
+          <Field
+            label={t("bank.holder")}
+            required
+            {...(bad.includes("holder") ? { error: t("bank.invalid") } : {})}
+          >
+            {(control) => (
+              <Input
+                size="lg"
+                autoComplete="off"
+                maxLength={120}
+                {...control}
+                value={f.holder}
+                onChange={set("holder")}
+              />
+            )}
+          </Field>
+          <Field
+            label={t("bank.ifsc")}
+            required
+            {...(bad.includes("ifsc") ? { error: t("bank.invalid") } : {})}
+          >
+            {(control) => (
+              <Input
+                size="lg"
+                autoComplete="off"
+                maxLength={11}
+                {...control}
+                value={f.ifsc}
+                onChange={set("ifsc")}
+              />
+            )}
+          </Field>
+          <Field
+            label={t("bank.account")}
+            required
+            {...(bad.includes("account") ? { error: t("bank.invalid") } : {})}
+          >
+            {(control) => (
+              <Input
+                size="lg"
+                inputMode="numeric"
+                autoComplete="off"
+                {...control}
+                value={f.account}
+                onChange={set("account")}
+              />
+            )}
+          </Field>
+          <Field
+            label={t("bank.again")}
+            required
+            {...(bad.includes("again") ? { error: t("bank.mismatch") } : {})}
+          >
+            {(control) => (
+              <Input
+                size="lg"
+                inputMode="numeric"
+                autoComplete="off"
+                {...control}
+                value={f.again}
+                onChange={set("again")}
+              />
+            )}
+          </Field>
+          <div className="flex gap-2">
+            <Button type="submit" size="lg" disabled={change.isPending}>
+              {change.isPending ? t("request.sending") : t("bank.changeSend")}
+            </Button>
+            <Button type="button" variant="ghost" size="lg" onClick={() => setOpen(false)}>
+              {t("bank.cancel")}
+            </Button>
+          </div>
+        </form>
+      ) : (
+        <Button
+          variant="outline"
+          onClick={() => {
+            setSent(false);
+            setOpen(true);
+          }}
+        >
+          {s.bank ? t("bank.change") : t("bank.add")}
+        </Button>
+      )}
+    </Card>
+  );
+}
+
+// ---------------------------------------------------------------------------------------------------------
+function Activity() {
+  const t = useTranslations("finance");
+  const locale = useLocale() === "hi" ? "hi" : "en";
+  const q = useActivity();
+  if (q.isError) return <Failed onRetry={() => void q.refetch()} />;
+  const items = q.data?.pages.flatMap((p) => p.items) ?? [];
+  return (
+    <Loading pending={q.isPending}>
+      {items.length === 0 ? (
+        <EmptyState title={t("activity.empty")} />
+      ) : (
+        <div className="space-y-3">
+          <p className="text-sm text-muted-foreground">{t("activity.intro")}</p>
+          <ul className="space-y-2">
+            {items.map((i) => {
+              const amount =
+                typeof i.detail.amount_paise === "number" ? i.detail.amount_paise : null;
+              const ref =
+                typeof i.detail.utr === "string"
+                  ? i.detail.utr
+                  : typeof i.detail.reference === "string"
+                    ? i.detail.reference
+                    : null;
+              return (
+                <li key={i.id}>
+                  <Card className="space-y-0.5 p-3">
+                    <p className="font-medium">
+                      {t.has(`activity.action.${i.action.replace(/\./g, "_")}` as never)
+                        ? t(`activity.action.${i.action.replace(/\./g, "_")}` as never)
+                        : t("activity.action.other")}
+                    </p>
+                    <p className="text-sm text-muted-foreground">
+                      {amount !== null ? <Money paise={amount} /> : null}
+                      {ref ? ` ${t("statement.ref", { ref })}` : ""}
+                    </p>
+                    <p className="text-xs text-muted-foreground">{formatDateTime(i.at, locale)}</p>
+                  </Card>
+                </li>
+              );
+            })}
+          </ul>
+          {q.hasNextPage ? (
+            <Button
+              variant="outline"
+              className="w-full"
+              disabled={q.isFetchingNextPage}
+              onClick={() => void q.fetchNextPage()}
+            >
+              {q.isFetchingNextPage ? t("loading") : t("loadMore")}
+            </Button>
+          ) : null}
+        </div>
+      )}
     </Loading>
   );
 }
@@ -592,6 +794,7 @@ export function PaymentsView() {
       {tab === "settlements" ? <Settlements /> : null}
       {tab === "cod" ? <CodAccount /> : null}
       {tab === "deposit" ? <Deposit /> : null}
+      {tab === "activity" ? <Activity /> : null}
     </div>
   );
 }

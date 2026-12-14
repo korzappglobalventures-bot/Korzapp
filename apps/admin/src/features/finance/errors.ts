@@ -10,6 +10,9 @@ export type FinanceErrorKey =
   | "duplicate"
   | "exceeds"
   | "bankNotVerified"
+  | "bankChangePending"
+  | "fileType"
+  | "fileSize"
   | "conflict"
   | "unknown";
 
@@ -34,6 +37,12 @@ export function mapFinanceError(error: unknown): FinanceErrorKey {
     case "exceeds_available":
     case "exceeds_outstanding":
       return "exceeds";
+    case "bank_change_pending":
+      return "bankChangePending";
+    case "file_type":
+      return "fileType";
+    case "file_size":
+      return "fileSize";
     case "bank_not_verified":
       return "bankNotVerified";
     case "idempotency_conflict":
