@@ -1,0 +1,120 @@
+{
+  "title": "विक्रेता",
+  "intro": "विक्रेता डायरेक्टरी और विक्रेता सक्सेस कंसोल। अभी डेमो डेटा है; बैकएंड से अभी नहीं जुड़ा।",
+  "mockNote": "अभी डेमो डेटा है; बैकएंड से अभी नहीं जुड़ा।",
+  "errorTitle": "विक्रेता नहीं मिला।",
+  "showing": "{total} में से {shown} दिखाए गए",
+  "pager": {
+    "label": "विक्रेता पृष्ठ",
+    "previous": "पिछला",
+    "next": "अगला"
+  },
+  "tabs": {
+    "directory": "विक्रेता डायरेक्टरी",
+    "success": "विक्रेता सक्सेस कंसोल"
+  },
+  "status": {
+    "approved": "स्वीकृत",
+    "live": "लाइव",
+    "warned": "चेतावनी दी गई",
+    "on_hold": "रोक पर",
+    "suspended": "निलंबित",
+    "closed": "बंद"
+  },
+  "segment": {
+    "A": "खंड A",
+    "B": "खंड B",
+    "C": "खंड C"
+  },
+  "directory": {
+    "tableLabel": "विक्रेता सूची",
+    "columns": {
+      "seller": "विक्रेता",
+      "segment": "कर खंड",
+      "status": "स्थिति",
+      "flags": "संकेत",
+      "commissionOverride": "कमीशन ओवरराइड"
+    },
+    "searchLabel": "विक्रेता खोजें",
+    "searchButton": "खोजें",
+    "statusFilterLabel": "स्थिति से छाँटें",
+    "segmentFilterLabel": "कर खंड से छाँटें",
+    "filterAll": "सभी",
+    "verifiedMaker": "सत्यापित कारीगर",
+    "gstThresholdAlert": "GST सीमा का {pct}%",
+    "overrideLine": "{label}: {pct}% कमीशन",
+    "empty": "इन फ़िल्टर से कोई विक्रेता नहीं मिला।",
+    "emptyHint": "दूसरी स्थिति, कर खंड या खोज शब्द आज़माएँ।"
+  },
+  "success": {
+    "funnelHeading": "ऑनबोर्डिंग फ़नल",
+    "funnel": {
+      "lead": "संभावित विक्रेता",
+      "kyc": "केवाईसी",
+      "firstListing": "पहली लिस्टिंग",
+      "live5Plus": "लाइव (5+ प्रोडक्ट)",
+      "firstSale": "पहली बिक्री"
+    },
+    "visitsHeading": "फ़ील्ड एजेंट विज़िट लॉग",
+    "visitsTableLabel": "फ़ील्ड एजेंट विज़िट",
+    "columns": {
+      "seller": "विक्रेता",
+      "agent": "एजेंट",
+      "purpose": "उद्देश्य",
+      "outcome": "नतीजा",
+      "visitedAt": "विज़िट की तारीख़"
+    },
+    "purpose": {
+      "assisted_onboarding": "सहायता सहित ऑनबोर्डिंग",
+      "listing_help": "लिस्टिंग में मदद",
+      "cohort_training": "समूह प्रशिक्षण",
+      "follow_up": "फॉलो-अप"
+    }
+  },
+  "detail": {
+    "heading": "विक्रेता",
+    "backToList": "विक्रेता सूची पर वापस जाएँ",
+    "reasonLabel": "इस कार्रवाई की वजह",
+    "reasonHint": "यह विक्रेता को दिखेगा और उसके इतिहास में दर्ज रहेगा।",
+    "reasonRequired": "आगे बढ़ने से पहले वजह लिखें।",
+    "makerCheckerNote": "किसी दूसरे स्टाफ़ सदस्य को बाद में इसे मंज़ूर करना होगा; अभी यह समीक्षा के इंतज़ार में दर्ज है।",
+    "cancel": "रद्द करें",
+    "confirm": "पुष्टि करें",
+    "headingIdentifiers": "पहचान विवरण",
+    "gstin": "GSTIN नंबर",
+    "udyam": "उद्यम नंबर",
+    "pan": "PAN नंबर",
+    "bank": "बैंक खाता",
+    "masked": "अंतिम अंक {last4}",
+    "notApplicable": "लागू नहीं",
+    "headingMaker": "कारीगर सत्यापन",
+    "notVerified": "अभी सत्यापित नहीं हुआ।",
+    "badgeValidTo": "बैज {date} तक मान्य",
+    "headingCommission": "कमीशन ओवरराइड",
+    "noOverride": "कोई सक्रिय कमीशन ओवरराइड नहीं है।",
+    "overrideRate": "{pct}% कमीशन",
+    "overrideApprovedBy": "{name} द्वारा मंज़ूर",
+    "headingActions": "कार्रवाइयाँ",
+    "issueWarning": "चेतावनी दें",
+    "issueWarningTitle": "क्या इस विक्रेता को चेतावनी दी जाए?",
+    "issueWarningBody": "यह वजह विक्रेता को उसके परफ़ॉर्मेंस पेज पर दिखेगी।",
+    "putOnHold": "रोक पर रखें",
+    "putOnHoldTitle": "क्या इस विक्रेता को रोक पर रखा जाए?",
+    "putOnHoldBody": "रोक हटने तक नए ऑर्डर बंद रहेंगे।",
+    "suspendSeller": "विक्रेता निलंबित करें",
+    "suspendSellerTitle": "क्या इस विक्रेता को निलंबित किया जाए?",
+    "suspendSellerBody": "लिस्टिंग हटा दी जाएँगी और कोई नया ऑर्डर स्वीकार नहीं होगा।",
+    "verifyMaker": "कारीगर बैज सत्यापित करें",
+    "verifyMakerTitle": "क्या सत्यापित कारीगर बैज दिया जाए?",
+    "verifyMakerBody": "यह पुष्टि करता है कि फ़ील्ड विज़िट, वीडियो कॉल या सैंपल समीक्षा पास हुई।",
+    "headingHistory": "इतिहास",
+    "historyEmpty": "अभी तक कोई चेतावनी या रोक नहीं है।",
+    "historyKind": {
+      "warning": "चेतावनी दी गई",
+      "on_hold": "रोक पर रखा गया",
+      "suspended": "निलंबित किया गया",
+      "reinstated": "फिर से बहाल किया गया",
+      "maker_verified": "कारीगर बैज सत्यापित हुआ"
+    }
+  }
+}

@@ -33,7 +33,8 @@
     "title": "Operations",
     "deliveryExceptions": "Delivery exceptions",
     "returns": "Returns, disputes and claims",
-    "fees": "Fees and commission"
+    "fees": "Fees and commission",
+    "sellers": "Sellers"
   },
   "queue": {
     "title": "Oldest waiting",
