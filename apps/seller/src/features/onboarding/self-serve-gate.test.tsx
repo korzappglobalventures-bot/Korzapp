@@ -1,4 +1,5 @@
 import { screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { clearAccessCache } from "../auth/access";
 import { renderApp } from "../../test/render-app";
@@ -16,7 +17,9 @@ beforeEach(() => {
   supabaseMock.rpc.mockImplementation(async (name) =>
     name === "current_seller_ids"
       ? { data: [], error: null }
-      : { data: null, error: { message: "unexpected rpc " + name } },
+      : name === "get_my_application"
+        ? { data: null, error: { message: "not_found" } }
+        : { data: null, error: { message: "unexpected rpc " + name } },
   );
 });
 
@@ -40,5 +43,75 @@ describe("self-serve onboarding gate", () => {
     setSession(null);
     renderApp("/onboarding");
     expect(await screen.findByText(/Sign in|OTP|phone/i)).toBeTruthy();
+  });
+});
+
+const SELLER = "b4700000-0000-7000-8000-0000000000c1";
+const application = (over: Record<string, unknown> = {}) => ({
+  seller_id: SELLER,
+  status: "applied",
+  version: 1,
+  display_name: "Test Seller One",
+  legal_name: null,
+  tax_segment: "C",
+  home_state_code: "08",
+  gstin: null,
+  enrolment_number: null,
+  udyam_number: null,
+  pan_last4: null,
+  bank: null,
+  documents: [],
+  consent: { recorded: false, at: null },
+  info_request: null,
+  decision: null,
+  can_edit: true,
+  can_submit: false,
+  missing: ["legal_name", "pan", "enrolment_number", "udyam_number", "consent"],
+  required_documents: [],
+  timeline: [],
+  ...over,
+});
+
+/** The server as a brand-new applicant sees it: no seller and no application until create_seller_application succeeds. */
+function newApplicantServer() {
+  let created = false;
+  supabaseMock.rpc.mockImplementation(async (name) => {
+    if (name === "current_seller_ids") return { data: created ? [SELLER] : [], error: null };
+    if (name === "get_my_application")
+      return created
+        ? { data: application(), error: null }
+        : { data: null, error: { message: "not_found" } };
+    if (name === "create_seller_application") {
+      created = true;
+      return { data: application(), error: null };
+    }
+    return { data: null, error: { message: "unexpected rpc " + name } };
+  });
+}
+
+describe("a new applicant, from Create your store to the application page", () => {
+  it("creates the store and lands on the application page with the details form", async () => {
+    newApplicantServer();
+    const user = userEvent.setup();
+    renderApp("/onboarding");
+    await user.type(await screen.findByLabelText(/Store name/), "Test Seller One");
+    await user.click(screen.getByRole("radio", { name: "Not registered for GST" }));
+    await user.selectOptions(screen.getByLabelText(/State/), "08");
+    await user.click(screen.getByRole("button", { name: "Continue" }));
+    expect(await screen.findByRole("heading", { name: "Your application" })).toBeTruthy();
+    expect(screen.queryByText("No seller account yet")).toBeNull();
+    // the details form is offered (the application is still editable)
+    expect(await screen.findByLabelText(/Legal name/i)).toBeTruthy();
+  });
+
+  it("resumes at the application page after a refresh, instead of the create form", async () => {
+    supabaseMock.rpc.mockImplementation(async (name) => {
+      if (name === "current_seller_ids") return { data: [SELLER], error: null };
+      if (name === "get_my_application") return { data: application(), error: null };
+      return { data: null, error: { message: "unexpected rpc " + name } };
+    });
+    renderApp("/onboarding");
+    expect(await screen.findByRole("heading", { name: "Your application" })).toBeTruthy();
+    expect(screen.queryByLabelText(/Store name/)).toBeNull();
   });
 });
