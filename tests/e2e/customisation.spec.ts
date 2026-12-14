@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 
-// Product customisation fields (migration 0083, DBSCHEMA C-86), end to end. Written, not yet run by the author.
+// Product customisation fields (migration 0083, DBSCHEMA C-90), end to end.
 // REQUIREMENTS (dev servers only): migration 0083 applied; supabase/seed/dev_demo.sql then supabase/seed/dev_demo_customised.sql loaded
 // (the product "Personalised Name Plate": engraving = required text up to 12 characters, +Rs 50; finish = optional choice, Gold polish +Rs 100);
 // the storefront runs with PAYMENTS_MOCK_ENABLED=1 (a customised item is prepaid only and the real gateway is not built).
@@ -53,7 +53,7 @@ test.describe.serial("customisation fields", () => {
     await page.goto(`/p/${SLUG}`);
     await expect(page.getByRole("heading", { name: TITLE })).toBeVisible();
     await expect(page.getByRole("group", { name: "Make it yours" })).toBeVisible();
-    await expect(page.getByText(/paid online \(no cash on delivery\)/)).toBeVisible();
+    await expect(page.getByText(/you pay online \(no cash on delivery\)/)).toBeVisible();
 
     // nothing is sent while a required field is empty or too long
     const add = page.getByRole("button", { name: "Add to cart" }).first();
@@ -75,7 +75,7 @@ test.describe.serial("customisation fields", () => {
 
     // the cart shows what was chosen, at the price with extras
     await page.goto("/cart");
-    await expect(page.getByText("Name to engrave: Asha")).toBeVisible();
+    await expect(page.getByText("Name to engrave: Asha").first()).toBeVisible();
     await expect(page.getByText(/Finish: Gold polish/)).toBeVisible();
     await expect(page.getByText(/₹949/).first()).toBeVisible();
     await expectNoRawKeys(page);
@@ -86,7 +86,7 @@ test.describe.serial("customisation fields", () => {
   }) => {
     await signIn(page);
     await page.goto("/cart");
-    await expect(page.getByText("Name to engrave: Asha")).toBeVisible();
+    await expect(page.getByText("Name to engrave: Asha").first()).toBeVisible();
     await page.getByRole("link", { name: "Proceed to checkout" }).click();
     await expect(page.getByRole("heading", { name: "Checkout" })).toBeVisible();
 
@@ -118,8 +118,8 @@ test.describe.serial("customisation fields", () => {
 
     await expect(page).toHaveURL(/\/orders\/[0-9a-f-]{36}/);
     await expect(page.getByText("Confirmed", { exact: true }).first()).toBeVisible();
-    await expect(page.getByText("Name to engrave: Asha")).toBeVisible();
-    await expect(page.getByText("Finish: Gold polish")).toBeVisible();
+    await expect(page.getByText("Name to engrave: Asha").first()).toBeVisible();
+    await expect(page.getByText("Finish: Gold polish").first()).toBeVisible();
     await expect(page.getByText(/₹949/).first()).toBeVisible();
     await expectNoRawKeys(page);
   });

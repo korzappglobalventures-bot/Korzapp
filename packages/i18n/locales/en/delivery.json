@@ -16,7 +16,7 @@
     "capHint": "A flat fee per order. Korza allows up to {cap}.",
     "freeAbove": "Free delivery above (₹)",
     "freeAboveHint": "Optional. Orders above this amount ship free.",
-    "noZone": "Your delivery area is not set yet. Setting the area on a map is coming soon."
+    "noZone": "Your delivery area is not set yet. Add a delivery area below."
   },
   "pickup": {
     "toggle": "Customers can collect from my shop",
@@ -50,6 +50,46 @@
     "hoursRequired": "Set your pickup hours first.",
     "noWarehouse": "Add a pickup address in your store settings first.",
     "notActive": "Your store is not approved yet.",
-    "unknown": "Something went wrong. Try again."
+    "unknown": "Something went wrong. Try again.",
+    "duplicateZone": "You already have an area with this name.",
+    "pincodeInOtherZone": "One of these pincodes is already in another active area.",
+    "tooManyZones": "You can have up to 20 delivery areas.",
+    "zoneGone": "This area no longer exists. Reload and try again."
+  },
+  "timing": {
+    "title": "Order cut-off and delivery slots",
+    "hint": "Optional. Customers will see these once checkout uses them.",
+    "cutoff": "Order cut-off time",
+    "cutoffHint": "Orders placed after this time are delivered the next day.",
+    "clear": "Clear",
+    "slots": "Delivery slots",
+    "slotLabel": "Slot {n} name",
+    "slotFrom": "Slot {n} starts",
+    "slotTo": "Slot {n} ends",
+    "removeSlot": "Remove slot {n}",
+    "addSlot": "Add a slot",
+    "slotsInvalid": "Give every slot a name, an end time after its start, and no overlap with another slot."
+  },
+  "zones": {
+    "title": "Delivery areas",
+    "hint": "Add the pincodes you deliver to. You can set a different fee for each area.",
+    "capTbd": "[TBD] Korza has not set a limit on delivery fees yet, so any fee is accepted for now.",
+    "empty": "No delivery area yet.",
+    "add": "Add a delivery area",
+    "name": "Area name",
+    "nameInvalid": "Enter a name of 2 to 60 characters.",
+    "pincodes": "Pincodes",
+    "pincodesHint": "Six-digit pincodes separated by commas or spaces. Up to 50.",
+    "pincodesInvalid": "Enter valid six-digit pincodes.",
+    "fee": "Fee for this area (₹)",
+    "feeHint": "Optional. Leave empty to use your delivery fee above.",
+    "active": "Deliver to this area",
+    "save": "Save area",
+    "cancel": "Cancel",
+    "edit": "Edit",
+    "delete": "Delete",
+    "confirmDelete": "Yes, delete this area",
+    "inactive": "(paused)",
+    "defaultFee": "Your delivery fee"
   }
 }

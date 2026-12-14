@@ -1,6 +1,8 @@
 import { z } from "zod";
 
 export const REVIEW_KINDS = ["review", "question", "answer"] as const;
+export const REVIEW_MODES = ["pending", "published"] as const;
+export type ReviewMode = (typeof REVIEW_MODES)[number];
 export type ReviewKind = (typeof REVIEW_KINDS)[number];
 
 /** api.review_moderation_queue (migration 0077). One shape for the three kinds; the fields a kind does not have are absent. */

@@ -35,6 +35,7 @@ const messages = getMessages(locale, [
   "adminReviews",
   "adminFees",
   "adminSellers",
+  "adminCatalogGovernance",
 ]);
 
 const rootElement = document.getElementById("root")!;

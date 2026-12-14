@@ -47,7 +47,13 @@ export function useConfirmDelivery(shipmentId: string) {
   return useMutation<
     ConfirmResult,
     Error,
-    { code: string; gps: GpsFix | null; handedTo: string | null; capturedAt: string }
+    {
+      code: string;
+      gps: GpsFix | null;
+      handedTo: string | null;
+      capturedAt: string;
+      photoPath?: string | null;
+    }
   >({
     mutationFn: (a) => confirmDelivery({ shipmentId, ...a }),
     onSuccess: (r) => {

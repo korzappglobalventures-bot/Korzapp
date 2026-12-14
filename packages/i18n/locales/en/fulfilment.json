@@ -82,6 +82,11 @@
     "reportConfirm": "Save",
     "cancel": "Cancel",
     "failedInfo": "This delivery did not go through. When you try again, the customer gets a new code.",
-    "retry": "Try delivery again"
+    "retry": "Try delivery again",
+    "photoYes": "A delivery photo is saved.",
+    "photoNo": "No delivery photo.",
+    "photoLabel": "Delivery photo (optional)",
+    "photoHint": "A photo of the parcel at the door or handed over. It is kept as proof.",
+    "photoKept": "The photo is already uploaded. Enter the code again."
   }
 }

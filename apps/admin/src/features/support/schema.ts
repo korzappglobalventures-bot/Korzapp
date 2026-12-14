@@ -15,6 +15,10 @@ export type TicketStatus = (typeof TICKET_STATUSES)[number];
 export type TicketPriority = (typeof TICKET_PRIORITIES)[number];
 export type QueueScope = (typeof QUEUE_SCOPES)[number];
 
+/** api.support_staff (migration 0086): who a ticket can be assigned to. The name is null when the profile has none. */
+export const staffSchema = z.array(z.object({ id: z.string(), name: z.string().nullable() }));
+export type StaffMember = z.infer<typeof staffSchema>[number];
+
 /** api.support_queue and api.get_ticket for staff (migration 0076, support.ticket_item with p_staff = true). */
 export const ticketSchema = z.object({
   id: z.string(),

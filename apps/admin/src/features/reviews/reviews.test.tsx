@@ -149,4 +149,62 @@ describe("admin review moderation", () => {
     await user.click(await screen.findByRole("button", { name: "Publish" }));
     expect(await screen.findByText(/Someone else already decided/)).toBeTruthy();
   });
+
+  it("lists published reviews under a Published tab and removes one with a reason", async () => {
+    serve({
+      review_moderation_queue: (a) => q(a.p_kind as string, []),
+      review_moderation_published: (a) =>
+        a.p_kind === "review"
+          ? q("review", [review({ id: "r9", body: "Live review text" })])
+          : q(a.p_kind as string, []),
+      review_moderate: () => ({ kind: "review", id: "r9", status: "removed" }),
+    });
+    const user = userEvent.setup();
+    renderApp("/reviews");
+    expect(await screen.findByText("Nothing is waiting for review.")).toBeTruthy();
+    expect(calls("review_moderation_published")).toHaveLength(0);
+    await user.click(screen.getByRole("tab", { name: "Published" }));
+    expect(await screen.findByText("Live review text")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Publish" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Reject" })).toBeNull();
+    await user.click(screen.getByRole("button", { name: "Remove" }));
+    await user.click(screen.getByRole("button", { name: "Remove with this reason" }));
+    expect(await screen.findByText("Write a reason of 3 to 500 characters.")).toBeTruthy();
+    expect(calls("review_moderate")).toHaveLength(0);
+    await user.type(
+      screen.getByLabelText(/^Reason \(shown in the audit trail\)/),
+      "Contains a phone number",
+    );
+    await user.click(screen.getByRole("button", { name: "Remove with this reason" }));
+    await waitFor(() => expect(calls("review_moderate")).toHaveLength(1));
+    expect(calls("review_moderate")[0]![1]).toEqual({
+      p_kind: "review",
+      p_id: "r9",
+      p_action: "remove",
+      p_reason: "Contains a phone number",
+    });
+  });
+
+  it("disables Remove on the moderator's own published content and shows the empty state", async () => {
+    serve({
+      review_moderation_queue: (a) => q(a.p_kind as string, []),
+      review_moderation_published: (a) =>
+        a.p_kind === "review"
+          ? q("review", [review({ own_content: true })])
+          : q(a.p_kind as string, []),
+    });
+    const user = userEvent.setup();
+    renderApp("/reviews");
+    await user.click(await screen.findByRole("tab", { name: "Published" }));
+    expect(
+      ((await screen.findByRole("button", { name: "Remove" })) as HTMLButtonElement).disabled,
+    ).toBe(true);
+    await user.click(screen.getByRole("tab", { name: /Questions/ }));
+    expect(await screen.findByText("Nothing is published yet.")).toBeTruthy();
+    expect(
+      calls("review_moderation_published").some(
+        (c) => (c[1] as { p_kind: string }).p_kind === "question",
+      ),
+    ).toBe(true);
+  });
 });

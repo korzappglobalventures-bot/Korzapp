@@ -1,8 +1,10 @@
 import { supabase } from "../../lib/supabase";
 import {
   queueSchema,
+  staffSchema,
   threadSchema,
   type Queue,
+  type StaffMember,
   type QueueCursor,
   type QueueScope,
   type Thread,
@@ -52,6 +54,11 @@ export const postMessage = (a: { ticketId: string; body: string; internal: boole
     p_body: a.body,
     p_is_internal: a.internal,
   });
+
+/** Active staff who can work tickets (names only), for the assignee picker. */
+export async function fetchStaff(): Promise<StaffMember[]> {
+  return staffSchema.parse(await call("support_staff", {}));
+}
 
 /** `assignee` null clears the assignee (the RPC reads null as "nobody", not "me"). */
 export const assignTicket = (ticketId: string, assignee: string | null) =>

@@ -5,12 +5,14 @@ import { useLocale, useTranslations } from "use-intl";
 import { hashOf, paiseToRupees, rupeesToPaise } from "../products/errors";
 import { mapDeliveryError, type DeliveryErrorKey } from "./errors";
 import { useDeliverySettings, useSaveDeliverySettings } from "./hooks";
+import { ZonesCard } from "./zones";
 import {
   DAYS,
   type DeliverySettings,
   type Day,
   type PickupHours,
   type SettingsPatch,
+  type Slot,
 } from "./schema";
 
 interface DayState {
@@ -44,10 +46,15 @@ function Form({ settings }: { settings: DeliverySettings }) {
   );
   const [pickupOn, setPickupOn] = useState(settings.pickup_enabled);
   const [days, setDays] = useState(initialDays(settings.pickup_hours));
+  const [cutoff, setCutoff] = useState(settings.cutoff_time ?? "");
+  const [slots, setSlots] = useState<Slot[]>(settings.slots ?? []);
   const [error, setError] = useState<DeliveryErrorKey | null>(null);
-  const [fieldError, setFieldError] = useState<{ fee?: boolean; free?: boolean; hours?: boolean }>(
-    {},
-  );
+  const [fieldError, setFieldError] = useState<{
+    fee?: boolean;
+    free?: boolean;
+    hours?: boolean;
+    slots?: boolean;
+  }>({});
   const [done, setDone] = useState(false);
   const readOnly = !settings.can_edit;
 
@@ -69,8 +76,9 @@ function Form({ settings }: { settings: DeliverySettings }) {
         (openDays.length === 0 ||
           openDays.some((d) => !days[d].from || !days[d].to || days[d].to <= days[d].from)),
     };
-    setFieldError(bad);
-    if (bad.fee || bad.free || bad.hours) return;
+    const slotsBad = slotsInvalid(slots);
+    setFieldError({ ...bad, ...(slotsBad ? { slots: true } : {}) });
+    if (bad.fee || bad.free || bad.hours || slotsBad) return;
 
     const patch: SettingsPatch = {};
     if (selfOn !== settings.self_enabled) patch.self_enabled = selfOn;
@@ -80,6 +88,11 @@ function Form({ settings }: { settings: DeliverySettings }) {
     if (pickupOn || settings.pickup_hours) {
       const same = JSON.stringify(hours) === JSON.stringify(normalise(settings.pickup_hours));
       if (!same && openDays.length > 0) patch.pickup_hours = hours;
+    }
+    if (cutoff !== (settings.cutoff_time ?? "")) patch.cutoff_time = cutoff === "" ? null : cutoff;
+    const sortedSlots = [...slots].sort((a, b) => a.from.localeCompare(b.from));
+    if (JSON.stringify(sortedSlots) !== JSON.stringify(settings.slots ?? [])) {
+      patch.slots = sortedSlots.length === 0 ? null : sortedSlots;
     }
     if (Object.keys(patch).length === 0) {
       setDone(true);
@@ -226,6 +239,88 @@ function Form({ settings }: { settings: DeliverySettings }) {
         ) : null}
       </Card>
 
+      <Card className="space-y-3 p-4">
+        <h2 className="font-medium">{t("timing.title")}</h2>
+        <p className="text-sm text-muted-foreground">{t("timing.hint")}</p>
+        <label className="flex flex-wrap items-center gap-2">
+          <span className="w-40">{t("timing.cutoff")}</span>
+          <input
+            type="time"
+            aria-label={t("timing.cutoff")}
+            className="h-11 rounded-md border border-border bg-background px-2"
+            value={cutoff}
+            disabled={readOnly}
+            onChange={(e) => setCutoff(e.target.value)}
+          />
+          {cutoff !== "" && !readOnly ? (
+            <Button type="button" size="sm" variant="ghost" onClick={() => setCutoff("")}>
+              {t("timing.clear")}
+            </Button>
+          ) : null}
+        </label>
+        <p className="text-sm text-muted-foreground">{t("timing.cutoffHint")}</p>
+        <fieldset className="space-y-2">
+          <legend className="text-sm font-medium">{t("timing.slots")}</legend>
+          {fieldError.slots ? <Alert variant="error">{t("timing.slotsInvalid")}</Alert> : null}
+          {slots.map((s, i) => (
+            <div key={i} className="flex flex-wrap items-center gap-2">
+              <input
+                aria-label={t("timing.slotLabel", { n: i + 1 })}
+                className="h-11 w-36 rounded-md border border-border bg-background px-2"
+                value={s.label}
+                maxLength={40}
+                disabled={readOnly}
+                onChange={(e) =>
+                  setSlots(slots.map((x, j) => (j === i ? { ...x, label: e.target.value } : x)))
+                }
+              />
+              <input
+                type="time"
+                aria-label={t("timing.slotFrom", { n: i + 1 })}
+                className="h-11 rounded-md border border-border bg-background px-2"
+                value={s.from}
+                disabled={readOnly}
+                onChange={(e) =>
+                  setSlots(slots.map((x, j) => (j === i ? { ...x, from: e.target.value } : x)))
+                }
+              />
+              <span aria-hidden="true">–</span>
+              <input
+                type="time"
+                aria-label={t("timing.slotTo", { n: i + 1 })}
+                className="h-11 rounded-md border border-border bg-background px-2"
+                value={s.to}
+                disabled={readOnly}
+                onChange={(e) =>
+                  setSlots(slots.map((x, j) => (j === i ? { ...x, to: e.target.value } : x)))
+                }
+              />
+              {!readOnly ? (
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="ghost"
+                  onClick={() => setSlots(slots.filter((_, j) => j !== i))}
+                >
+                  {t("timing.removeSlot", { n: i + 1 })}
+                </Button>
+              ) : null}
+            </div>
+          ))}
+          {!readOnly && slots.length < 6 ? (
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setSlots([...slots, { label: "", from: "09:00", to: "13:00" }])}
+            >
+              {t("timing.addSlot")}
+            </Button>
+          ) : null}
+        </fieldset>
+      </Card>
+
+      <ZonesCard settings={settings} />
+
       {!readOnly ? (
         <Button type="submit" size="lg" className="w-full" disabled={save.isPending}>
           {save.isPending ? t("saving") : t("save")}
@@ -233,6 +328,14 @@ function Form({ settings }: { settings: DeliverySettings }) {
       ) : null}
     </form>
   );
+}
+
+/** Same rules as the server: a label, an end after the start, no overlap. */
+function slotsInvalid(slots: Slot[]): boolean {
+  if (slots.some((s) => s.label.trim().length === 0 || !s.from || !s.to || s.to <= s.from))
+    return true;
+  const sorted = [...slots].sort((a, b) => a.from.localeCompare(b.from));
+  return sorted.some((s, i) => i > 0 && s.from < sorted[i - 1]!.to);
 }
 
 /** What the server stores for pickup_hours, as the form builds it: every day present, closed days null. */

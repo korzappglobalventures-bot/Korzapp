@@ -44,7 +44,9 @@ export type Machine =
   | "seller_cod"
   | "kyc_document"
   | "payment"
-  | "product";
+  | "product"
+  | "hsn_rate"
+  | "takedown_case";
 
 /**
  * machine -> status -> appearance. Status values are the exact CHECK-constraint values from
@@ -306,6 +308,24 @@ export const statusMap: Record<Machine, Record<string, StatusEntry>> = {
     paused: { token: "warning", icon: PauseCircle, labelKey: "status.product.paused" },
     rejected: { token: "destructive", icon: XCircle, labelKey: "status.product.rejected" },
     archived: { token: "muted", icon: MinusCircle, labelKey: "status.product.archived" },
+  },
+  // Derived from catalog.hsn_rate's `valid` tstzrange (docs/DBSCHEMA.md section 7), same shape as
+  // commission_rate above: there is no status column, so these keys are display states.
+  hsn_rate: {
+    scheduled: { token: "info", icon: Clock, labelKey: "status.hsn_rate.scheduled" },
+    active: { token: "success", icon: CheckCircle2, labelKey: "status.hsn_rate.active" },
+    expired: { token: "muted", icon: MinusCircle, labelKey: "status.hsn_rate.expired" },
+  },
+  // The catalog governance takedown desk (PRD "duplicate merge, IP and counterfeit takedown
+  // desk") has no migration yet (CLAUDE.md "Not built"); these are mock-only UI states.
+  takedown_case: {
+    open: { token: "warning", icon: Clock, labelKey: "status.takedown_case.open" },
+    action_taken: {
+      token: "destructive",
+      icon: Ban,
+      labelKey: "status.takedown_case.action_taken",
+    },
+    dismissed: { token: "muted", icon: MinusCircle, labelKey: "status.takedown_case.dismissed" },
   },
 };
 

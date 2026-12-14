@@ -34,7 +34,8 @@
     "deliveryExceptions": "Delivery exceptions",
     "returns": "Returns, disputes and claims",
     "fees": "Fees and commission",
-    "sellers": "Sellers"
+    "sellers": "Sellers",
+    "catalogGovernance": "Catalog governance"
   },
   "queue": {
     "title": "Oldest waiting",

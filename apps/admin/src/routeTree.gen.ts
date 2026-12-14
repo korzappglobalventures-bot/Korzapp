@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as AuthedRouteImport } from './routes/_authed'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as AuthedIndexRouteImport } from './routes/_authed/index'
+import { Route as AuthedCatalogGovernanceRouteImport } from './routes/_authed/catalog-governance'
 import { Route as AuthedFeesRouteImport } from './routes/_authed/fees'
 import { Route as AuthedFinanceRouteImport } from './routes/_authed/finance'
 import { Route as MfaEnrollRouteImport } from './routes/mfa.enroll'
@@ -44,6 +45,11 @@ const LoginRoute = LoginRouteImport.update({
 const AuthedIndexRoute = AuthedIndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => AuthedRoute,
+} as any)
+const AuthedCatalogGovernanceRoute = AuthedCatalogGovernanceRouteImport.update({
+  id: '/catalog-governance',
+  path: '/catalog-governance',
   getParentRoute: () => AuthedRoute,
 } as any)
 const AuthedFeesRoute = AuthedFeesRouteImport.update({
@@ -148,6 +154,7 @@ const AuthedSupportTicketIdRoute = AuthedSupportTicketIdRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof AuthedIndexRoute
   '/login': typeof LoginRoute
+  '/catalog-governance': typeof AuthedCatalogGovernanceRoute
   '/fees': typeof AuthedFeesRoute
   '/finance': typeof AuthedFinanceRoute
   '/mfa/enroll': typeof MfaEnrollRoute
@@ -170,6 +177,7 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/login': typeof LoginRoute
+  '/catalog-governance': typeof AuthedCatalogGovernanceRoute
   '/fees': typeof AuthedFeesRoute
   '/finance': typeof AuthedFinanceRoute
   '/mfa/enroll': typeof MfaEnrollRoute
@@ -195,6 +203,7 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/_authed': typeof AuthedRouteWithChildren
   '/login': typeof LoginRoute
+  '/_authed/catalog-governance': typeof AuthedCatalogGovernanceRoute
   '/_authed/fees': typeof AuthedFeesRoute
   '/_authed/finance': typeof AuthedFinanceRoute
   '/mfa/enroll': typeof MfaEnrollRoute
@@ -221,6 +230,7 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/login'
+    | '/catalog-governance'
     | '/fees'
     | '/finance'
     | '/mfa/enroll'
@@ -243,6 +253,7 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/login'
+    | '/catalog-governance'
     | '/fees'
     | '/finance'
     | '/mfa/enroll'
@@ -267,6 +278,7 @@ export interface FileRouteTypes {
     | '__root__'
     | '/_authed'
     | '/login'
+    | '/_authed/catalog-governance'
     | '/_authed/fees'
     | '/_authed/finance'
     | '/mfa/enroll'
@@ -317,6 +329,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof AuthedIndexRouteImport
+      parentRoute: typeof AuthedRoute
+    }
+    '/_authed/catalog-governance': {
+      id: '/_authed/catalog-governance'
+      path: '/catalog-governance'
+      fullPath: '/catalog-governance'
+      preLoaderRoute: typeof AuthedCatalogGovernanceRouteImport
       parentRoute: typeof AuthedRoute
     }
     '/_authed/fees': {
@@ -456,6 +475,7 @@ declare module '@tanstack/react-router' {
 }
 
 interface AuthedRouteChildren {
+  AuthedCatalogGovernanceRoute: typeof AuthedCatalogGovernanceRoute
   AuthedFeesRoute: typeof AuthedFeesRoute
   AuthedFinanceRoute: typeof AuthedFinanceRoute
   AuthedIndexRoute: typeof AuthedIndexRoute
@@ -477,6 +497,7 @@ interface AuthedRouteChildren {
 }
 
 const AuthedRouteChildren: AuthedRouteChildren = {
+  AuthedCatalogGovernanceRoute: AuthedCatalogGovernanceRoute,
   AuthedFeesRoute: AuthedFeesRoute,
   AuthedFinanceRoute: AuthedFinanceRoute,
   AuthedIndexRoute: AuthedIndexRoute,

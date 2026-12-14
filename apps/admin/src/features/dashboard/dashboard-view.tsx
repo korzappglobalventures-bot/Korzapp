@@ -461,6 +461,14 @@ function OperationsLinks() {
             {t("operations.sellers")}
           </Link>
         </li>
+        <li>
+          <Link
+            to="/catalog-governance"
+            className="flex min-h-11 items-center justify-between rounded-md border border-border px-3 text-sm font-medium hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+          >
+            {t("operations.catalogGovernance")}
+          </Link>
+        </li>
       </ul>
     </Card>
   );

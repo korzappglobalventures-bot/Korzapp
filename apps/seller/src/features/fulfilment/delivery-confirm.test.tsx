@@ -10,6 +10,12 @@ vi.mock("../../lib/supabase", async () => ({
   supabase: (await import("../../test/supabase-mock")).supabaseMock,
 }));
 
+// jsdom cannot encode WebP: the compressor is replaced, the upload path is what is under test.
+vi.mock("../products/product-image", async (orig) => ({
+  ...(await orig<typeof import("../products/product-image")>()),
+  compressProductImage: vi.fn(async () => new Blob(["webp"], { type: "image/webp" })),
+}));
+
 const SELLER = "56710000-0000-7000-8000-000000000001";
 const SHIP = "6f1f5a38-0000-4000-8000-000000000071";
 const detail = (status: string, mode: string) => ({
@@ -138,6 +144,62 @@ describe("delivery confirmation", () => {
     expect(await screen.findByText(/Confirmed on/)).toBeTruthy();
     expect(screen.getByText("Received by: Ramesh")).toBeTruthy();
     expect(screen.getByText("Your location was recorded with the confirmation.")).toBeTruthy();
+  });
+
+  it("uploads the delivery photo to the private bucket and sends its path with the code", async () => {
+    STATUS = "delivered";
+    const upload = vi.fn(async (path: string, _b?: Blob, _o?: unknown) => ({
+      data: { path },
+      error: null,
+    }));
+    supabaseMock.storage.from.mockReturnValue({ upload } as never);
+    serve({
+      seller_shipment_actions: () => actions(),
+      seller_confirm_delivery: () => ({
+        ok: true,
+        shipment: actions({
+          status: "delivered",
+          next: [],
+          delivery: delivery({ confirmed_at: "2026-12-12T11:00:00Z", has_photo: true }),
+        }),
+      }),
+    });
+    const user = userEvent.setup();
+    renderApp(`/orders/${SHIP}`);
+    await user.type(await screen.findByLabelText(/Delivery code/), "123456");
+    await user.upload(
+      screen.getByLabelText(/Delivery photo/),
+      new File(["x"], "door.jpg", { type: "image/jpeg" }),
+    );
+    await user.click(screen.getByRole("button", { name: "Confirm delivery" }));
+    await waitFor(() => expect(calls("seller_confirm_delivery")).toHaveLength(1));
+    expect(supabaseMock.storage.from).toHaveBeenCalledWith("delivery-proof");
+    const path = String(upload.mock.calls[0]![0]);
+    expect(path).toMatch(new RegExp(`^sellers/${SELLER}/shipments/${SHIP}/[0-9a-f-]{36}\\.webp$`));
+    expect(calls("seller_confirm_delivery")[0]![1]).toMatchObject({ p_photo_path: path });
+    expect(await screen.findByText("A delivery photo is saved.")).toBeTruthy();
+  });
+
+  it("sends no photo path when none was chosen", async () => {
+    STATUS = "delivered";
+    serve({
+      seller_shipment_actions: () => actions(),
+      seller_confirm_delivery: () => ({
+        ok: true,
+        shipment: actions({
+          status: "delivered",
+          next: [],
+          delivery: delivery({ confirmed_at: "2026-12-12T11:00:00Z" }),
+        }),
+      }),
+    });
+    const user = userEvent.setup();
+    renderApp(`/orders/${SHIP}`);
+    await user.type(await screen.findByLabelText(/Delivery code/), "123456");
+    await user.click(screen.getByRole("button", { name: "Confirm delivery" }));
+    await waitFor(() => expect(calls("seller_confirm_delivery")).toHaveLength(1));
+    expect(calls("seller_confirm_delivery")[0]![1]).toMatchObject({ p_photo_path: null });
+    expect(await screen.findByText("No delivery photo.")).toBeTruthy();
   });
 
   it("still delivers when the location cannot be read, and says so", async () => {

@@ -34,7 +34,8 @@
     "deliveryExceptions": "डिलीवरी अपवाद",
     "returns": "रिटर्न, विवाद और दावे",
     "fees": "शुल्क और कमीशन",
-    "sellers": "विक्रेता"
+    "sellers": "विक्रेता",
+    "catalogGovernance": "कैटलॉग गवर्नेंस"
   },
   "queue": {
     "title": "सबसे पुरानी प्रतीक्षा",

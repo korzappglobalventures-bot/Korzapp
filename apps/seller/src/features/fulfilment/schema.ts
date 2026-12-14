@@ -23,6 +23,8 @@ export const actionsSchema = z.object({
       handed_to: z.string().nullable(),
       gps_recorded: z.boolean(),
       gps_accuracy_m: z.number().nullable(),
+      has_photo: z.boolean().default(false),
+      photo_path: z.string().nullable().default(null),
     })
     .nullable()
     .default(null),

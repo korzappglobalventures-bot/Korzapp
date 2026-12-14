@@ -13,12 +13,18 @@ import { useState, type FormEvent } from "react";
 import { useLocale, useTranslations } from "use-intl";
 import { mapReviewsError, type ReviewsErrorKey } from "./errors";
 import { useModerate, useReviewQueue } from "./hooks";
-import { REVIEW_KINDS, type QueueItem, type ReviewKind } from "./schema";
+import {
+  REVIEW_KINDS,
+  REVIEW_MODES,
+  type QueueItem,
+  type ReviewKind,
+  type ReviewMode,
+} from "./schema";
 
 const REASON_MIN = 3;
 const REASON_MAX = 500;
 
-function Item({ kind, item }: { kind: ReviewKind; item: QueueItem }) {
+function Item({ kind, mode, item }: { kind: ReviewKind; mode: ReviewMode; item: QueueItem }) {
   const t = useTranslations("adminReviews");
   const locale = useLocale() === "hi" ? "hi" : "en";
   const moderate = useModerate();
@@ -28,7 +34,8 @@ function Item({ kind, item }: { kind: ReviewKind; item: QueueItem }) {
   const [error, setError] = useState<ReviewsErrorKey | null>(null);
   const own = item.own_content === true;
 
-  const run = async (action: "publish" | "reject", why: string | null) => {
+  const published = mode === "published";
+  const run = async (action: "publish" | "reject" | "remove", why: string | null) => {
     setError(null);
     try {
       await moderate.mutateAsync({ kind, id: item.id, action, reason: why });
@@ -44,7 +51,7 @@ function Item({ kind, item }: { kind: ReviewKind; item: QueueItem }) {
       return;
     }
     setBadReason(false);
-    void run("reject", why);
+    void run(published ? "remove" : "reject", why);
   };
 
   return (
@@ -104,13 +111,23 @@ function Item({ kind, item }: { kind: ReviewKind; item: QueueItem }) {
             </label>
             <div className="flex gap-2">
               <Button type="submit" variant="destructive" disabled={moderate.isPending}>
-                {t("item.confirmReject")}
+                {published ? t("item.confirmRemove") : t("item.confirmReject")}
               </Button>
               <Button type="button" variant="ghost" onClick={() => setRejecting(false)}>
                 {t("cancel")}
               </Button>
             </div>
           </form>
+        ) : published ? (
+          <div className="flex flex-wrap gap-2">
+            <Button
+              variant="outline"
+              disabled={own || moderate.isPending}
+              onClick={() => setRejecting(true)}
+            >
+              {t("item.remove")}
+            </Button>
+          </div>
         ) : (
           <div className="flex flex-wrap gap-2">
             <Button disabled={own || moderate.isPending} onClick={() => void run("publish", null)}>
@@ -134,12 +151,29 @@ function Item({ kind, item }: { kind: ReviewKind; item: QueueItem }) {
 export function ReviewsView() {
   const t = useTranslations("adminReviews");
   const [kind, setKind] = useState<ReviewKind>("review");
-  const q = useReviewQueue(kind);
+  const [mode, setMode] = useState<ReviewMode>("pending");
+  const q = useReviewQueue(kind, mode);
   const showSkeleton = useDelayed(q.isPending);
   const items = q.data?.pages.flatMap((p) => p.items) ?? [];
 
   return (
     <div className="space-y-4">
+      <div role="tablist" aria-label={t("modesLabel")} className="flex flex-wrap gap-2">
+        {REVIEW_MODES.map((m) => (
+          <button
+            key={m}
+            type="button"
+            role="tab"
+            aria-selected={m === mode}
+            onClick={() => setMode(m)}
+            className={`inline-flex min-h-11 items-center rounded-md border px-3 text-sm font-medium md:min-h-9 ${
+              m === mode ? "border-primary bg-primary/10" : "border-border hover:bg-muted"
+            }`}
+          >
+            {t(`modes.${m}` as never)}
+          </button>
+        ))}
+      </div>
       <div role="tablist" aria-label={t("tabsLabel")} className="flex flex-wrap gap-2">
         {REVIEW_KINDS.map((k) => (
           <button
@@ -171,11 +205,11 @@ export function ReviewsView() {
           </div>
         ) : null
       ) : items.length === 0 ? (
-        <EmptyState title={t("empty")} />
+        <EmptyState title={t(mode === "published" ? "emptyPublished" : "empty")} />
       ) : (
         <ul className="space-y-3" role="tabpanel">
           {items.map((i) => (
-            <Item key={i.id} kind={kind} item={i} />
+            <Item key={`${mode}-${i.id}`} kind={kind} mode={mode} item={i} />
           ))}
         </ul>
       )}

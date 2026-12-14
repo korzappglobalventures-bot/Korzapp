@@ -33,5 +33,14 @@ export function useTicketAction<A>(fn: (a: A) => Promise<unknown>) {
   });
 }
 
+/** The picker is a convenience: when the list cannot load, the screen keeps "assign to me" and "unassign". */
+export const useSupportStaff = () =>
+  useQuery({
+    queryKey: ["admin-support", "staff"],
+    queryFn: api.fetchStaff,
+    staleTime: 5 * 60 * 1000,
+    retry: false,
+  });
+
 export const useCurrentUserId = () =>
   useQuery({ queryKey: ["admin-support", "me"], queryFn: api.currentUserId, staleTime: Infinity });
