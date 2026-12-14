@@ -8,6 +8,8 @@ set local search_path to extensions, public;
 select no_plan();
 
 -- ---------- fixtures (as the migrating role) ----------
+-- a dev database may hold the seeded maker.* config rows (supabase/seed/dev_maker_config.sql); this test controls them itself (all rolled back)
+delete from platform.config_value where key like 'maker.%';
 insert into auth.users (id, email)
 select u::uuid, 'pgt-maker-' || right(u, 2) || '@korza.internal'
   from unnest(array['b5300000-0000-7000-8000-000000000003', 'b5300000-0000-7000-8000-000000000005', 'b5300000-0000-7000-8000-000000000009']) u;
@@ -350,7 +352,7 @@ select ok((select count(*) > 0 from jsonb_array_elements(compliance.build_export
 select ok((compliance.build_export('b5300000-0000-7000-8000-0000000000c1') -> 'maker_verifications') @> '[{"workshop_location": {"lat": 26.9124}}]'::jsonb, 'including the workshop location');
 select ok(compliance.build_export('b5300000-0000-7000-8000-0000000000c1') ?& array['profile', 'addresses', 'orders', 'wishlist', 'recently_viewed', 'reviews', 'questions', 'answers', 'consents'], 'every earlier export section is still there');
 select is(compliance.build_export('b5300000-0000-7000-8000-0000000000c1') -> 'addresses', '[]'::jsonb, 'sections are unchanged for a user with none');
-select ok(pg_get_functiondef('compliance.erase_user(uuid)'::regprocedure) ~ 'seller_maker_verification' and pg_get_functiondef('compliance.erase_user(uuid)'::regprocedure) ~ 'order_dropoff_point'
+select ok(pg_get_functiondef('compliance.erase_user(uuid)'::regprocedure) ~ 'strip_maker_personal_data' and pg_get_functiondef('compliance.erase_user(uuid)'::regprocedure) ~ 'order_dropoff_point'
           and pg_get_functiondef('compliance.erase_user(uuid)'::regprocedure) ~ 'recently_viewed_item', 'erase_user clears the maker location and keeps the earlier steps');
 
 select * from finish();
