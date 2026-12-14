@@ -12,7 +12,7 @@ export type OrderLineIn = {
   title: string;
   variant: string | null;
   qty: number;
-  /** What was chosen on a customised line (0080). Such a line is not re-added: the options must be chosen again. */
+  /** What was chosen on a customised line (0081). Such a line is not re-added: the options must be chosen again. */
   customisation?: readonly unknown[];
 };
 export type Wanted = { skuId: string; title: string; qty: number };

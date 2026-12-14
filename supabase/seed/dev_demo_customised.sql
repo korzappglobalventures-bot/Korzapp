@@ -1,6 +1,6 @@
 -- ============================================================================================================
 -- DEV ONLY - never run in production. Needs dev_demo.sql first (seller 1, its warehouse, category 1).
--- One extra demo product with customisation fields (migration 0080), for the customisation e2e spec:
+-- One extra demo product with customisation fields (migration 0081), for the customisation e2e spec:
 --   "Personalised Name Plate" (slug demo-personalised-name-plate), Rangoli Home Studio, Rs 799, 40 in stock.
 --   engraving  text, required, up to 12 characters, +Rs 50
 --   finish     choose one, optional: Matte (no extra), Gold polish (+Rs 100)

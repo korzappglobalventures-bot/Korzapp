@@ -144,7 +144,7 @@ function parseDelivery(v: unknown) {
 }
 
 function parseCustomisationFields(v: unknown): CustomisationField[] {
-  if (v == null) return []; // an older server (before 0080) has no such key
+  if (v == null) return []; // an older server (before 0081) has no such key
   return arr(v, "customisation_fields").map((raw) => {
     const f = rec(raw, "customisation field");
     const type = str(f["type"], "customisation.type");

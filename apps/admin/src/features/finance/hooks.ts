@@ -1,6 +1,6 @@
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import * as api from "./api";
-import type { Queue } from "./schema";
+import type { Audit, Queue } from "./schema";
 
 const retry = (count: number, err: Error) =>
   /fetch|network|timeout/i.test(err.message) && count < 1;
@@ -33,3 +33,17 @@ export function useFinanceAction<A>(fn: (a: A) => Promise<unknown>) {
     onSuccess: () => qc.invalidateQueries({ queryKey: ["admin-finance"] }),
   });
 }
+
+export const useAudit = (f: {
+  sellerId: string | null;
+  from: string | null;
+  to: string | null;
+  action: string | null;
+}) =>
+  useInfiniteQuery({
+    queryKey: ["admin-finance", "audit", f],
+    queryFn: ({ pageParam }) => api.fetchAudit(f, pageParam),
+    initialPageParam: null as Audit["next"],
+    getNextPageParam: (last) => last.next,
+    retry,
+  });

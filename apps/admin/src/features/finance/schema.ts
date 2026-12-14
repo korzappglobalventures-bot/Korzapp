@@ -16,12 +16,14 @@ export const queueSchema = z.object({
       version: z.number(),
       bank: bank.nullable(),
       payable_paise: z.number(),
+      bank_change_pending: z.boolean().optional(),
       payout: z
         .object({
           method: z.string(),
           utr: z.string(),
           transfer_date: z.string(),
           has_proof: z.boolean(),
+          proof_path: z.string().nullable().optional(),
         })
         .nullable(),
     }),
@@ -93,6 +95,26 @@ export const sellerFinanceSchema = z.object({
   bank_pending: bank.extend({ id: z.string(), status: z.string() }).nullable().optional(),
 });
 
+export const auditSchema = z.object({
+  items: z.array(
+    z.object({
+      id: z.number(),
+      at: z.string(),
+      action: z.string(),
+      actor_role: z.string().nullable(),
+      actor: z.string().nullable(),
+      seller_id: z.string().nullable(),
+      seller_name: z.string().nullable(),
+      reason: z.string().nullable(),
+      detail: z.record(z.string(), z.unknown()).default({}),
+    }),
+  ),
+  next: z.object({ at: z.string(), id: z.number() }).nullable(),
+  from: z.string(),
+  to: z.string(),
+});
+
+export type Audit = z.infer<typeof auditSchema>;
 export type Queue = z.infer<typeof queueSchema>;
 export type QueueItem = Queue["items"][number];
 export type CodAccounts = z.infer<typeof codAccountsSchema>;

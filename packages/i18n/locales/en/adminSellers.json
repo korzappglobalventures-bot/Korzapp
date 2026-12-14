@@ -1,0 +1,120 @@
+{
+  "title": "Sellers",
+  "intro": "Sellers directory and the Seller Success console. Mock data for now; no backend wiring yet.",
+  "mockNote": "Mock data for now; no backend wiring yet.",
+  "errorTitle": "Seller not found.",
+  "showing": "Showing {shown} of {total}",
+  "pager": {
+    "label": "Sellers pages",
+    "previous": "Previous",
+    "next": "Next"
+  },
+  "tabs": {
+    "directory": "Sellers directory",
+    "success": "Seller Success console"
+  },
+  "status": {
+    "approved": "Approved",
+    "live": "Live",
+    "warned": "Warned",
+    "on_hold": "On hold",
+    "suspended": "Suspended",
+    "closed": "Closed"
+  },
+  "segment": {
+    "A": "Segment A",
+    "B": "Segment B",
+    "C": "Segment C"
+  },
+  "directory": {
+    "tableLabel": "Sellers",
+    "columns": {
+      "seller": "Seller",
+      "segment": "Tax segment",
+      "status": "Status",
+      "flags": "Flags",
+      "commissionOverride": "Commission override"
+    },
+    "searchLabel": "Search sellers",
+    "searchButton": "Search",
+    "statusFilterLabel": "Filter by status",
+    "segmentFilterLabel": "Filter by tax segment",
+    "filterAll": "All",
+    "verifiedMaker": "Verified Maker",
+    "gstThresholdAlert": "{pct}% of GST threshold",
+    "overrideLine": "{label}: {pct}% commission",
+    "empty": "No sellers match these filters.",
+    "emptyHint": "Try a different status, segment or search term."
+  },
+  "success": {
+    "funnelHeading": "Onboarding funnel",
+    "funnel": {
+      "lead": "Lead",
+      "kyc": "KYC",
+      "firstListing": "First listing",
+      "live5Plus": "Live (5+ products)",
+      "firstSale": "First sale"
+    },
+    "visitsHeading": "Field-agent visit log",
+    "visitsTableLabel": "Field-agent visits",
+    "columns": {
+      "seller": "Seller",
+      "agent": "Agent",
+      "purpose": "Purpose",
+      "outcome": "Outcome",
+      "visitedAt": "Visited"
+    },
+    "purpose": {
+      "assisted_onboarding": "Assisted onboarding",
+      "listing_help": "Listing help",
+      "cohort_training": "Cohort training",
+      "follow_up": "Follow-up"
+    }
+  },
+  "detail": {
+    "heading": "Seller",
+    "backToList": "Back to sellers",
+    "reasonLabel": "Reason for this action",
+    "reasonHint": "Visible to the seller and kept in the seller's history.",
+    "reasonRequired": "Write a reason before continuing.",
+    "makerCheckerNote": "A different staff member must approve this later; it is recorded as pending review.",
+    "cancel": "Cancel",
+    "confirm": "Confirm",
+    "headingIdentifiers": "Identifiers",
+    "gstin": "GSTIN",
+    "udyam": "Udyam number",
+    "pan": "PAN",
+    "bank": "Bank account",
+    "masked": "ending {last4}",
+    "notApplicable": "Not applicable",
+    "headingMaker": "Maker verification",
+    "notVerified": "Not verified yet.",
+    "badgeValidTo": "Badge valid to {date}",
+    "headingCommission": "Commission override",
+    "noOverride": "No active commission override.",
+    "overrideRate": "{pct}% commission",
+    "overrideApprovedBy": "Approved by {name}",
+    "headingActions": "Actions",
+    "issueWarning": "Issue warning",
+    "issueWarningTitle": "Issue a warning to this seller?",
+    "issueWarningBody": "The seller sees this reason on their performance page.",
+    "putOnHold": "Put on hold",
+    "putOnHoldTitle": "Put this seller on hold?",
+    "putOnHoldBody": "New orders stop until the hold is lifted.",
+    "suspendSeller": "Suspend seller",
+    "suspendSellerTitle": "Suspend this seller?",
+    "suspendSellerBody": "Listings are delisted and no new orders are accepted.",
+    "verifyMaker": "Verify maker badge",
+    "verifyMakerTitle": "Grant the Verified Maker badge?",
+    "verifyMakerBody": "Confirms a field visit, video call or sample review passed.",
+    "headingHistory": "History",
+    "historyEmpty": "No warnings or holds yet.",
+    "historyKind": {
+      "warning": "Warning issued",
+      "on_hold": "Put on hold",
+      "suspended": "Suspended",
+      "reinstated": "Reinstated",
+      "maker_verified": "Maker badge verified"
+    }
+  }
+}

@@ -8,6 +8,7 @@ import {
   useCodAccounts,
   useDepositQueue,
   useFinanceAction,
+  useAudit,
   useQueue,
   useSellerFinance,
 } from "./hooks";
@@ -22,7 +23,8 @@ const inputClass = "h-11 w-full rounded-md border border-border bg-background px
 type FieldDef = {
   name: string;
   label: string;
-  kind?: "text" | "money" | "date" | "select" | "uuid";
+  kind?: "text" | "money" | "date" | "select" | "uuid" | "file";
+  accept?: string;
   options?: string[];
   optional?: boolean;
   initial?: string;
@@ -36,10 +38,11 @@ function MiniForm({
 }: {
   fields: FieldDef[];
   submit: string;
-  onSubmit: (values: Record<string, string>) => Promise<void>;
+  onSubmit: (values: Record<string, string>, files: Record<string, File | null>) => Promise<void>;
   onCancel?: () => void;
 }) {
   const t = useTranslations("adminFinance");
+  const [files, setFiles] = useState<Record<string, File | null>>({});
   const [values, setValues] = useState<Record<string, string>>(() =>
     Object.fromEntries(
       fields.map((f) => [
@@ -53,6 +56,10 @@ function MiniForm({
   const [busy, setBusy] = useState(false);
 
   const invalid = (f: FieldDef): boolean => {
+    if (f.kind === "file") {
+      const file = files[f.name];
+      return file ? !api.proofExtension(file.type) || file.size > api.PROOF_MAX_BYTES : !f.optional;
+    }
     const v = (values[f.name] ?? "").trim();
     if (v === "") return !f.optional;
     if (f.kind === "money") return rupeesToPaise(v) === null || rupeesToPaise(v)! < 1;
@@ -68,7 +75,7 @@ function MiniForm({
     if (b.length > 0) return;
     setBusy(true);
     try {
-      await onSubmit(values);
+      await onSubmit(values, files);
     } catch (err) {
       setError(mapFinanceError(err));
     } finally {
@@ -85,7 +92,14 @@ function MiniForm({
       {fields.map((f) => (
         <label key={f.name} className="block space-y-1 text-sm">
           <span className="font-medium">{f.label}</span>
-          {f.kind === "select" ? (
+          {f.kind === "file" ? (
+            <input
+              className={inputClass}
+              type="file"
+              accept={f.accept}
+              onChange={(e) => setFiles((x) => ({ ...x, [f.name]: e.target.files?.[0] ?? null }))}
+            />
+          ) : f.kind === "select" ? (
             <select
               className={inputClass}
               value={values[f.name]}
@@ -242,18 +256,33 @@ function SettlementActions({ item }: { item: QueueItem }) {
             { name: "method", label: t("settlements.method"), kind: "select", options: METHODS },
             { name: "utr", label: t("settlements.utr") },
             { name: "date", label: t("settlements.date"), kind: "date" },
+            {
+              name: "proof",
+              label: t("settlements.proof"),
+              kind: "file",
+              optional: true,
+              accept: "application/pdf,image/png,image/jpeg,image/webp",
+            },
           ]}
           submit={t("settlements.recordPayout")}
           onCancel={() => setMode(null)}
-          onSubmit={(v) =>
-            run(() =>
-              payout.mutateAsync({
-                id: item.id,
-                method: v.method!,
-                utr: v.utr!.trim(),
-                date: v.date!.trim(),
-              }),
-            )
+          onSubmit={(v, f) =>
+            run(async () => {
+              // the proof goes up first; if the payout is then refused the unrecorded file is removed again
+              const proofPath = f.proof ? await api.uploadProof(item.id, f.proof) : null;
+              try {
+                await payout.mutateAsync({
+                  id: item.id,
+                  method: v.method!,
+                  utr: v.utr!.trim(),
+                  date: v.date!.trim(),
+                  proofPath,
+                });
+              } catch (e) {
+                if (proofPath) await api.removeProof(proofPath);
+                throw e;
+              }
+            })
           }
         />
       ) : null}
@@ -270,6 +299,28 @@ const STATUSES = [
   "rejected",
   "cancelled",
 ];
+
+function ProofLink({ path }: { path: string }) {
+  const t = useTranslations("adminFinance");
+  const [error, setError] = useState(false);
+  return (
+    <div>
+      <Button
+        variant="outline"
+        onClick={() => {
+          setError(false);
+          api.proofUrl(path).then(
+            (u) => window.open(u, "_blank", "noopener"),
+            () => setError(true),
+          );
+        }}
+      >
+        {t("settlements.viewProof")}
+      </Button>
+      {error ? <p className="text-sm text-destructive">{t("settlements.proofFailed")}</p> : null}
+    </div>
+  );
+}
 
 function Settlements() {
   const t = useTranslations("adminFinance");
@@ -339,6 +390,10 @@ function Settlements() {
                           date: i.payout.transfer_date,
                         })}
                       </p>
+                    ) : null}
+                    {i.payout?.proof_path ? <ProofLink path={i.payout.proof_path} /> : null}
+                    {i.bank_change_pending ? (
+                      <Alert variant="error">{t("settlements.bankChangePending")}</Alert>
                     ) : null}
                     {i.decision_reason ? (
                       <p className="text-sm text-muted-foreground">{i.decision_reason}</p>
@@ -801,8 +856,176 @@ function Banks() {
 }
 
 // ---------------------------------------------------------------------------------------------------------
-type Tab = "settlements" | "cod" | "deposits" | "banks";
-const TABS: Tab[] = ["settlements", "cod", "deposits", "banks"];
+const AUDIT_ACTIONS = [
+  "finance.settlement.request",
+  "finance.settlement.cancel",
+  "finance.settlement.approve",
+  "finance.settlement.reject",
+  "finance.settlement.processing",
+  "finance.settlement.fail",
+  "finance.payout.record",
+  "finance.cod_remittance.record",
+  "finance.cod_remittance.reconcile",
+  "finance.netting",
+  "finance.deposit.received",
+  "finance.deposit.requirement",
+  "finance.deposit.forfeit.propose",
+  "finance.deposit.forfeit.approve",
+  "finance.deposit.forfeit.reject",
+  "finance.deposit.refund.request",
+  "finance.deposit.refund.approve",
+  "finance.deposit.refund.reject",
+  "finance.bank_account.change_requested",
+  "finance.bank_account.verify",
+  "finance.bank_account.reject",
+];
+
+/** Read-only history of every money action (the audit rows 0073 to 0080 write). Filter by seller, date and action. The newest 30 days load first. */
+function AuditPanel() {
+  const t = useTranslations("adminFinance");
+  const [draft, setDraft] = useState({ seller: "", from: "", to: "", action: "" });
+  const [filters, setFilters] = useState<{
+    sellerId: string | null;
+    from: string | null;
+    to: string | null;
+    action: string | null;
+  }>({ sellerId: null, from: null, to: null, action: null });
+  const [bad, setBad] = useState<string[]>([]);
+  const q = useAudit(filters);
+  const items = q.data?.pages.flatMap((p) => p.items) ?? [];
+  const date = (v: string) => v === "" || /^\d{4}-\d{2}-\d{2}$/.test(v);
+  const apply = (e: FormEvent) => {
+    e.preventDefault();
+    const b = [
+      draft.seller !== "" && !isUuid(draft.seller) ? "seller" : "",
+      !date(draft.from) ? "from" : "",
+      !date(draft.to) ? "to" : "",
+    ].filter(Boolean);
+    setBad(b);
+    if (b.length > 0) return;
+    setFilters({
+      sellerId: draft.seller.trim() || null,
+      from: draft.from || null,
+      to: draft.to || null,
+      action: draft.action || null,
+    });
+  };
+  const money = (p: unknown) => (typeof p === "number" ? formatPaise(p, "en") : null);
+  return (
+    <div className="space-y-3">
+      <form
+        onSubmit={apply}
+        noValidate
+        className="grid gap-2 rounded-md border border-border p-3 sm:grid-cols-2"
+      >
+        <label className="space-y-1 text-sm">
+          <span className="font-medium">{t("audit.seller")}</span>
+          <input
+            className={inputClass}
+            value={draft.seller}
+            onChange={(e) => setDraft((d) => ({ ...d, seller: e.target.value }))}
+          />
+          {bad.includes("seller") ? (
+            <span className="text-destructive">{t("invalidField")}</span>
+          ) : null}
+        </label>
+        <label className="space-y-1 text-sm">
+          <span className="font-medium">{t("audit.action")}</span>
+          <select
+            className={inputClass}
+            value={draft.action}
+            onChange={(e) => setDraft((d) => ({ ...d, action: e.target.value }))}
+          >
+            <option value="">{t("audit.anyAction")}</option>
+            {AUDIT_ACTIONS.map((a) => (
+              <option key={a} value={a}>
+                {t.has(`audit.actions.${a.replace(/\./g, "_")}` as never)
+                  ? t(`audit.actions.${a.replace(/\./g, "_")}` as never)
+                  : a}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="space-y-1 text-sm">
+          <span className="font-medium">{t("audit.from")}</span>
+          <input
+            className={inputClass}
+            placeholder="YYYY-MM-DD"
+            value={draft.from}
+            onChange={(e) => setDraft((d) => ({ ...d, from: e.target.value }))}
+          />
+          {bad.includes("from") ? (
+            <span className="text-destructive">{t("invalidField")}</span>
+          ) : null}
+        </label>
+        <label className="space-y-1 text-sm">
+          <span className="font-medium">{t("audit.to")}</span>
+          <input
+            className={inputClass}
+            placeholder="YYYY-MM-DD"
+            value={draft.to}
+            onChange={(e) => setDraft((d) => ({ ...d, to: e.target.value }))}
+          />
+          {bad.includes("to") ? (
+            <span className="text-destructive">{t("invalidField")}</span>
+          ) : null}
+        </label>
+        <div className="sm:col-span-2">
+          <Button type="submit">{t("audit.apply")}</Button>
+        </div>
+      </form>
+      <p className="text-sm text-muted-foreground">{t("audit.note")}</p>
+      {q.isError ? (
+        <Failed onRetry={() => void q.refetch()} />
+      ) : (
+        <Pending pending={q.isPending}>
+          {items.length === 0 ? (
+            <EmptyState title={t("audit.empty")} />
+          ) : (
+            <ul className="space-y-2">
+              {items.map((r) => (
+                <li key={r.id}>
+                  <Card className="space-y-0.5 p-3">
+                    <p className="font-medium">
+                      {t.has(`audit.actions.${r.action.replace(/\./g, "_")}` as never)
+                        ? t(`audit.actions.${r.action.replace(/\./g, "_")}` as never)
+                        : r.action}
+                    </p>
+                    <p className="text-sm text-muted-foreground">
+                      {r.seller_name ?? r.seller_id ?? t("audit.noSeller")}
+                      {money(r.detail.amount_paise) ? ` · ${money(r.detail.amount_paise)}` : ""}
+                      {typeof r.detail.utr === "string" ? ` · UTR ${r.detail.utr}` : ""}
+                      {typeof r.detail.reference === "string" ? ` · ${r.detail.reference}` : ""}
+                      {typeof r.detail.status === "string" ? ` · ${r.detail.status}` : ""}
+                    </p>
+                    {r.reason ? <p className="text-sm">{r.reason}</p> : null}
+                    <p className="text-xs text-muted-foreground">
+                      {formatDateTime(r.at, "en")} · {r.actor_role ?? "?"}
+                      {r.actor ? ` · …${r.actor}` : ""}
+                    </p>
+                  </Card>
+                </li>
+              ))}
+            </ul>
+          )}
+          {q.hasNextPage ? (
+            <Button
+              variant="outline"
+              disabled={q.isFetchingNextPage}
+              onClick={() => void q.fetchNextPage()}
+            >
+              {t("loadMore")}
+            </Button>
+          ) : null}
+        </Pending>
+      )}
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------------------------------------
+type Tab = "settlements" | "cod" | "deposits" | "banks" | "audit";
+const TABS: Tab[] = ["settlements", "cod", "deposits", "banks", "audit"];
 
 /** Admin finance desk: settlement requests and manual payouts, COD remittances and reconciliation, security deposits, bank account checks. Every transfer is recorded by hand with its reference. */
 export function FinanceView() {
@@ -832,6 +1055,7 @@ export function FinanceView() {
       {tab === "cod" ? <Cod /> : null}
       {tab === "deposits" ? <Deposits /> : null}
       {tab === "banks" ? <Banks /> : null}
+      {tab === "audit" ? <AuditPanel /> : null}
     </div>
   );
 }

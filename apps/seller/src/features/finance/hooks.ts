@@ -1,6 +1,8 @@
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   cancelSettlement,
+  changeBankAccount,
+  fetchActivity,
   fetchCod,
   fetchDeposit,
   fetchRequests,
@@ -9,7 +11,7 @@ import {
   requestDepositRefund,
   requestSettlement,
 } from "./api";
-import type { Requests, Statement } from "./schema";
+import type { Activity, Requests, Statement } from "./schema";
 
 const retry = (count: number, err: Error) =>
   /fetch|network|timeout/i.test(err.message) && count < 1;
@@ -63,6 +65,27 @@ export function useRequestDepositRefund() {
   const refresh = useRefresh();
   return useMutation<unknown, Error, { amountPaise: number; reason: string; key: string }>({
     mutationFn: ({ amountPaise, reason, key }) => requestDepositRefund(amountPaise, reason, key),
+    onSuccess: refresh,
+  });
+}
+
+export const useActivity = () =>
+  useInfiniteQuery({
+    queryKey: ["finance", "activity"],
+    queryFn: ({ pageParam }) => fetchActivity(pageParam),
+    initialPageParam: null as Activity["next"],
+    getNextPageParam: (last) => last.next,
+    retry,
+  });
+
+export function useChangeBank() {
+  const refresh = useRefresh();
+  return useMutation<
+    void,
+    Error,
+    { sellerId: string; holder: string; ifsc: string; accountNumber: string; key: string }
+  >({
+    mutationFn: changeBankAccount,
     onSuccess: refresh,
   });
 }

@@ -1,9 +1,11 @@
 import { supabase } from "../../lib/supabase";
 import {
+  auditSchema,
   codAccountsSchema,
   depositQueueSchema,
   queueSchema,
   sellerFinanceSchema,
+  type Audit,
   type CodAccounts,
   type DepositQueue,
   type Queue,
@@ -45,14 +47,73 @@ export const decideSettlement = (a: {
 export const startSettlement = (id: string) => call("admin_settlement_start", { p_request_id: id });
 export const failSettlement = (id: string, reason: string) =>
   call("admin_settlement_fail", { p_request_id: id, p_reason: reason });
-export const recordPayout = (a: { id: string; method: string; utr: string; date: string }) =>
+export const recordPayout = (a: {
+  id: string;
+  method: string;
+  utr: string;
+  date: string;
+  proofPath?: string | null;
+}) =>
   call("admin_record_payout", {
     p_request_id: a.id,
     p_method: a.method,
     p_utr: a.utr,
     p_transfer_date: a.date,
-    p_proof_path: null,
+    p_proof_path: a.proofPath ?? null,
   });
+
+export const PROOF_MAX_BYTES = 2 * 1024 * 1024;
+const PROOF_EXT: Record<string, string> = {
+  "image/webp": "webp",
+  "image/jpeg": "jpg",
+  "image/png": "png",
+  "application/pdf": "pdf",
+};
+export const proofExtension = (mime: string): string | null => PROOF_EXT[mime] ?? null;
+
+/** Uploads the proof of a manual transfer to the private payout-proof bucket (staff only). Returns the object path to record. */
+export async function uploadProof(requestId: string, file: File): Promise<string> {
+  const ext = proofExtension(file.type);
+  if (!ext) throw new FinanceApiError("file_type");
+  if (file.size > PROOF_MAX_BYTES) throw new FinanceApiError("file_size");
+  const path = `payouts/${requestId}/${crypto.randomUUID()}.${ext}`;
+  const { error } = await supabase.storage
+    .from("payout-proof")
+    .upload(path, file, { contentType: file.type, upsert: false });
+  if (error) throw new FinanceApiError("network");
+  return path;
+}
+
+/** Best effort: removes an upload that no payout recorded (the policy refuses a file a payout points at). */
+export async function removeProof(path: string): Promise<void> {
+  try {
+    await supabase.storage.from("payout-proof").remove([path]);
+  } catch {
+    /* a leftover unreferenced file is harmless */
+  }
+}
+
+/** A link that works for one minute. Staff only (storage policy). */
+export async function proofUrl(path: string): Promise<string> {
+  const { data, error } = await supabase.storage.from("payout-proof").createSignedUrl(path, 60);
+  if (error || !data?.signedUrl) throw new FinanceApiError("network");
+  return data.signedUrl;
+}
+
+export const fetchAudit = async (
+  f: { sellerId: string | null; from: string | null; to: string | null; action: string | null },
+  after: Audit["next"],
+): Promise<Audit> =>
+  auditSchema.parse(
+    await call("admin_finance_audit", {
+      p_seller_id: f.sellerId,
+      p_from: f.from,
+      p_to: f.to,
+      p_action: f.action,
+      p_limit: 25,
+      p_after: after,
+    }),
+  );
 
 export const recordRemittance = (a: {
   sellerId: string;

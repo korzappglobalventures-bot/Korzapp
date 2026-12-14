@@ -28,6 +28,8 @@ export const supabaseMock = {
   schema: vi.fn(),
   /** `supabase.functions.invoke(name, { body })`: the signed-URL Edge Function. */
   functions: { invoke: vi.fn() },
+  /** `supabase.storage.from(bucket)`: the payout proof upload and its signed link. */
+  storage: { from: vi.fn() },
 };
 
 let current: Session | null = null;
@@ -52,6 +54,7 @@ export function resetSupabaseMock(): void {
     rpc,
     schema,
     supabaseMock.functions.invoke,
+    supabaseMock.storage.from,
   ])
     fn.mockReset();
   setAal("aal2");

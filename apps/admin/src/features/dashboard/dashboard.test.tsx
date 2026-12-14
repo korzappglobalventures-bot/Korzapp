@@ -192,4 +192,11 @@ describe("admin dashboard", () => {
     const link = await screen.findByRole("link", { name: "Fees and commission" });
     expect(link.getAttribute("href")).toBe("/fees");
   });
+
+  it("links to the sellers desk from an Operations card", async () => {
+    serve({});
+    renderApp("/");
+    const link = await screen.findByRole("link", { name: "Sellers" });
+    expect(link.getAttribute("href")).toBe("/sellers");
+  });
 });

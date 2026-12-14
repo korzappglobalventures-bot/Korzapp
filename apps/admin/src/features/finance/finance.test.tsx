@@ -302,4 +302,203 @@ describe("admin finance", () => {
     renderApp("/finance");
     expect(await screen.findByText("We could not load this. Try again.")).toBeTruthy();
   });
+
+  describe("payout proof, bank-change warning and audit", () => {
+    const approved = () => item({ status: "approved", version: 2 });
+    const fillPayout = async (user: ReturnType<typeof userEvent.setup>) => {
+      await user.click(await screen.findByRole("button", { name: "Record payout" }));
+      await user.type(screen.getByLabelText(/^UTR \/ reference/), "UTR123456789");
+    };
+
+    it("uploads the proof first, then records the payout with its path", async () => {
+      const upload = vi.fn(async (path: string) => ({ data: { path }, error: null }));
+      supabaseMock.storage.from.mockReturnValue({ upload } as never);
+      serve({
+        admin_settlement_queue: () => ({ items: [approved()], next: null }),
+        admin_record_payout: () => ({ status: "completed" }),
+      });
+      const user = userEvent.setup({ applyAccept: false });
+      renderApp("/finance");
+      await fillPayout(user);
+      await user.upload(
+        screen.getByLabelText(/Proof of transfer/),
+        new File(["x"], "advice.pdf", { type: "application/pdf" }),
+      );
+      await user.click(screen.getAllByRole("button", { name: "Record payout" })[1]!);
+      await waitFor(() => expect(calls("admin_record_payout")).toHaveLength(1));
+      expect(supabaseMock.storage.from).toHaveBeenCalledWith("payout-proof");
+      const path = String(upload.mock.calls[0]![0]);
+      expect(path).toMatch(/^payouts\/r1\/[0-9a-f-]{36}\.pdf$/);
+      expect(calls("admin_record_payout")[0]![1]).toMatchObject({
+        p_proof_path: path,
+        p_utr: "UTR123456789",
+      });
+    });
+
+    it("works without a proof file", async () => {
+      serve({
+        admin_settlement_queue: () => ({ items: [approved()], next: null }),
+        admin_record_payout: () => ({ status: "completed" }),
+      });
+      const user = userEvent.setup();
+      renderApp("/finance");
+      await fillPayout(user);
+      await user.click(screen.getAllByRole("button", { name: "Record payout" })[1]!);
+      await waitFor(() => expect(calls("admin_record_payout")).toHaveLength(1));
+      expect(calls("admin_record_payout")[0]![1]).toMatchObject({ p_proof_path: null });
+    });
+
+    it("refuses a proof of the wrong type or size before uploading", async () => {
+      const upload = vi.fn();
+      supabaseMock.storage.from.mockReturnValue({ upload } as never);
+      serve({
+        admin_settlement_queue: () => ({ items: [approved()], next: null }),
+        admin_record_payout: () => ({}),
+      });
+      const user = userEvent.setup({ applyAccept: false });
+      renderApp("/finance");
+      await fillPayout(user);
+      await user.upload(
+        screen.getByLabelText(/Proof of transfer/),
+        new File(["x"], "a.exe", { type: "application/x-msdownload" }),
+      );
+      await user.click(screen.getAllByRole("button", { name: "Record payout" })[1]!);
+      expect(await screen.findByText("Check this value.")).toBeTruthy();
+      expect(upload).not.toHaveBeenCalled();
+      expect(calls("admin_record_payout")).toHaveLength(0);
+    });
+
+    it("removes the uploaded file again when the payout is refused", async () => {
+      const upload = vi.fn(async (path: string) => ({ data: { path }, error: null }));
+      const remove = vi.fn(async (_p: string[]) => ({ data: [], error: null }));
+      supabaseMock.storage.from.mockReturnValue({ upload, remove } as never);
+      serve({
+        admin_settlement_queue: () => ({ items: [approved()], next: null }),
+        admin_record_payout: () => new Error("duplicate_reference"),
+      });
+      const user = userEvent.setup({ applyAccept: false });
+      renderApp("/finance");
+      await fillPayout(user);
+      await user.upload(
+        screen.getByLabelText(/Proof of transfer/),
+        new File(["x"], "advice.png", { type: "image/png" }),
+      );
+      await user.click(screen.getAllByRole("button", { name: "Record payout" })[1]!);
+      expect(await screen.findByText("That reference was already used.")).toBeTruthy();
+      expect(remove).toHaveBeenCalledWith([String(upload.mock.calls[0]![0])]);
+    });
+
+    it("opens the proof of a completed payout through a short-lived link", async () => {
+      const createSignedUrl = vi.fn(async (_p: string, _s: number) => ({
+        data: { signedUrl: "https://signed.example/proof" },
+        error: null,
+      }));
+      supabaseMock.storage.from.mockReturnValue({ createSignedUrl } as never);
+      const open = vi.spyOn(window, "open").mockReturnValue(null);
+      serve({
+        admin_settlement_queue: () => ({
+          items: [
+            item({
+              status: "completed",
+              payout: {
+                method: "neft",
+                utr: "UTR123456789",
+                transfer_date: "2026-12-12",
+                has_proof: true,
+                proof_path: "payouts/r1/abc.pdf",
+              },
+            }),
+          ],
+          next: null,
+        }),
+      });
+      const user = userEvent.setup();
+      renderApp("/finance");
+      await user.click(await screen.findByRole("button", { name: "View proof" }));
+      await waitFor(() =>
+        expect(open).toHaveBeenCalledWith("https://signed.example/proof", "_blank", "noopener"),
+      );
+      expect(createSignedUrl).toHaveBeenCalledWith("payouts/r1/abc.pdf", 60);
+      open.mockRestore();
+    });
+
+    it("warns when the seller has a bank change waiting", async () => {
+      serve({
+        admin_settlement_queue: () => ({
+          items: [item({ bank_change_pending: true })],
+          next: null,
+        }),
+      });
+      renderApp("/finance");
+      expect(await screen.findByText(/bank account change waiting for verification/)).toBeTruthy();
+    });
+
+    it("shows the audit history, filters it and pages with the server cursor", async () => {
+      const rows = [
+        {
+          id: 9,
+          at: "2026-12-12T10:00:00Z",
+          action: "finance.payout.record",
+          actor_role: "finance_maker",
+          actor: "ab12cd",
+          seller_id: SELLER,
+          seller_name: "Fin One",
+          reason: null,
+          detail: { amount_paise: 10000, utr: "UTR123456789" },
+        },
+      ];
+      serve({
+        admin_finance_audit: (a) => ({
+          items: a.p_after ? [] : rows,
+          next: a.p_after ? null : { at: "2026-12-12T10:00:00Z", id: 9 },
+          from: "2026-11-14",
+          to: "2026-12-14",
+        }),
+      });
+      const user = userEvent.setup();
+      renderApp("/finance");
+      await user.click(await screen.findByRole("tab", { name: "Audit" }));
+      expect((await screen.findAllByText("Payout recorded")).length).toBeGreaterThan(1);
+      expect(screen.getByText(/UTR UTR123456789/)).toBeTruthy();
+      await user.type(screen.getByLabelText(/Seller ID/), "not-a-uuid");
+      await user.click(screen.getByRole("button", { name: "Apply filters" }));
+      expect(await screen.findByText("Check this value.")).toBeTruthy();
+      await user.clear(screen.getByLabelText(/Seller ID/));
+      await user.type(screen.getByLabelText(/Seller ID/), SELLER);
+      await user.selectOptions(screen.getByLabelText("Action"), "finance.payout.record");
+      await user.click(screen.getByRole("button", { name: "Apply filters" }));
+      await waitFor(() =>
+        expect(
+          calls("admin_finance_audit").some(
+            (c) => (c[1] as { p_seller_id: string | null }).p_seller_id === SELLER,
+          ),
+        ).toBe(true),
+      );
+      expect(calls("admin_finance_audit").at(-1)![1]).toMatchObject({
+        p_seller_id: SELLER,
+        p_action: "finance.payout.record",
+      });
+      await user.click(await screen.findByRole("button", { name: "Show more" }));
+      await waitFor(() =>
+        expect(
+          calls("admin_finance_audit").some((c) => (c[1] as { p_after: unknown }).p_after !== null),
+        ).toBe(true),
+      );
+    });
+
+    it("shows an empty state for the audit history", async () => {
+      serve({
+        admin_finance_audit: () => ({
+          items: [],
+          next: null,
+          from: "2026-11-14",
+          to: "2026-12-14",
+        }),
+      });
+      const user = userEvent.setup();
+      renderApp("/finance");
+      await user.click(await screen.findByRole("tab", { name: "Audit" }));
+      expect(await screen.findByText("No money actions in this period.")).toBeTruthy();
+    });
+  });
 });

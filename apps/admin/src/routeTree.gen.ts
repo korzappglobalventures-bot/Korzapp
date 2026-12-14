@@ -27,6 +27,8 @@ import { Route as AuthedOrdersOrderIdRouteImport } from './routes/_authed/orders
 import { Route as AuthedReturnsIndexRouteImport } from './routes/_authed/returns.index'
 import { Route as AuthedReturnsReturnIdRouteImport } from './routes/_authed/returns.$returnId'
 import { Route as AuthedReviewsIndexRouteImport } from './routes/_authed/reviews.index'
+import { Route as AuthedSellersIndexRouteImport } from './routes/_authed/sellers.index'
+import { Route as AuthedSellersSellerIdRouteImport } from './routes/_authed/sellers.$sellerId'
 import { Route as AuthedSupportIndexRouteImport } from './routes/_authed/support.index'
 import { Route as AuthedSupportTicketIdRouteImport } from './routes/_authed/support.$ticketId'
 
@@ -122,6 +124,16 @@ const AuthedReviewsIndexRoute = AuthedReviewsIndexRouteImport.update({
   path: '/reviews/',
   getParentRoute: () => AuthedRoute,
 } as any)
+const AuthedSellersIndexRoute = AuthedSellersIndexRouteImport.update({
+  id: '/sellers/',
+  path: '/sellers/',
+  getParentRoute: () => AuthedRoute,
+} as any)
+const AuthedSellersSellerIdRoute = AuthedSellersSellerIdRouteImport.update({
+  id: '/sellers/$sellerId',
+  path: '/sellers/$sellerId',
+  getParentRoute: () => AuthedRoute,
+} as any)
 const AuthedSupportIndexRoute = AuthedSupportIndexRouteImport.update({
   id: '/support/',
   path: '/support/',
@@ -145,6 +157,7 @@ export interface FileRoutesByFullPath {
   '/moderation/$productId': typeof AuthedModerationProductIdRoute
   '/orders/$orderId': typeof AuthedOrdersOrderIdRoute
   '/returns/$returnId': typeof AuthedReturnsReturnIdRoute
+  '/sellers/$sellerId': typeof AuthedSellersSellerIdRoute
   '/support/$ticketId': typeof AuthedSupportTicketIdRoute
   '/delivery-exceptions/': typeof AuthedDeliveryExceptionsIndexRoute
   '/kyc/': typeof AuthedKycIndexRoute
@@ -152,6 +165,7 @@ export interface FileRoutesByFullPath {
   '/orders/': typeof AuthedOrdersIndexRoute
   '/returns/': typeof AuthedReturnsIndexRoute
   '/reviews/': typeof AuthedReviewsIndexRoute
+  '/sellers/': typeof AuthedSellersIndexRoute
   '/support/': typeof AuthedSupportIndexRoute
 }
 export interface FileRoutesByTo {
@@ -166,6 +180,7 @@ export interface FileRoutesByTo {
   '/moderation/$productId': typeof AuthedModerationProductIdRoute
   '/orders/$orderId': typeof AuthedOrdersOrderIdRoute
   '/returns/$returnId': typeof AuthedReturnsReturnIdRoute
+  '/sellers/$sellerId': typeof AuthedSellersSellerIdRoute
   '/support/$ticketId': typeof AuthedSupportTicketIdRoute
   '/delivery-exceptions': typeof AuthedDeliveryExceptionsIndexRoute
   '/kyc': typeof AuthedKycIndexRoute
@@ -173,6 +188,7 @@ export interface FileRoutesByTo {
   '/orders': typeof AuthedOrdersIndexRoute
   '/returns': typeof AuthedReturnsIndexRoute
   '/reviews': typeof AuthedReviewsIndexRoute
+  '/sellers': typeof AuthedSellersIndexRoute
   '/support': typeof AuthedSupportIndexRoute
 }
 export interface FileRoutesById {
@@ -189,6 +205,7 @@ export interface FileRoutesById {
   '/_authed/moderation/$productId': typeof AuthedModerationProductIdRoute
   '/_authed/orders/$orderId': typeof AuthedOrdersOrderIdRoute
   '/_authed/returns/$returnId': typeof AuthedReturnsReturnIdRoute
+  '/_authed/sellers/$sellerId': typeof AuthedSellersSellerIdRoute
   '/_authed/support/$ticketId': typeof AuthedSupportTicketIdRoute
   '/_authed/delivery-exceptions/': typeof AuthedDeliveryExceptionsIndexRoute
   '/_authed/kyc/': typeof AuthedKycIndexRoute
@@ -196,6 +213,7 @@ export interface FileRoutesById {
   '/_authed/orders/': typeof AuthedOrdersIndexRoute
   '/_authed/returns/': typeof AuthedReturnsIndexRoute
   '/_authed/reviews/': typeof AuthedReviewsIndexRoute
+  '/_authed/sellers/': typeof AuthedSellersIndexRoute
   '/_authed/support/': typeof AuthedSupportIndexRoute
 }
 export interface FileRouteTypes {
@@ -212,6 +230,7 @@ export interface FileRouteTypes {
     | '/moderation/$productId'
     | '/orders/$orderId'
     | '/returns/$returnId'
+    | '/sellers/$sellerId'
     | '/support/$ticketId'
     | '/delivery-exceptions/'
     | '/kyc/'
@@ -219,6 +238,7 @@ export interface FileRouteTypes {
     | '/orders/'
     | '/returns/'
     | '/reviews/'
+    | '/sellers/'
     | '/support/'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -233,6 +253,7 @@ export interface FileRouteTypes {
     | '/moderation/$productId'
     | '/orders/$orderId'
     | '/returns/$returnId'
+    | '/sellers/$sellerId'
     | '/support/$ticketId'
     | '/delivery-exceptions'
     | '/kyc'
@@ -240,6 +261,7 @@ export interface FileRouteTypes {
     | '/orders'
     | '/returns'
     | '/reviews'
+    | '/sellers'
     | '/support'
   id:
     | '__root__'
@@ -255,6 +277,7 @@ export interface FileRouteTypes {
     | '/_authed/moderation/$productId'
     | '/_authed/orders/$orderId'
     | '/_authed/returns/$returnId'
+    | '/_authed/sellers/$sellerId'
     | '/_authed/support/$ticketId'
     | '/_authed/delivery-exceptions/'
     | '/_authed/kyc/'
@@ -262,6 +285,7 @@ export interface FileRouteTypes {
     | '/_authed/orders/'
     | '/_authed/returns/'
     | '/_authed/reviews/'
+    | '/_authed/sellers/'
     | '/_authed/support/'
   fileRoutesById: FileRoutesById
 }
@@ -400,6 +424,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthedReviewsIndexRouteImport
       parentRoute: typeof AuthedRoute
     }
+    '/_authed/sellers/': {
+      id: '/_authed/sellers/'
+      path: '/sellers'
+      fullPath: '/sellers/'
+      preLoaderRoute: typeof AuthedSellersIndexRouteImport
+      parentRoute: typeof AuthedRoute
+    }
+    '/_authed/sellers/$sellerId': {
+      id: '/_authed/sellers/$sellerId'
+      path: '/sellers/$sellerId'
+      fullPath: '/sellers/$sellerId'
+      preLoaderRoute: typeof AuthedSellersSellerIdRouteImport
+      parentRoute: typeof AuthedRoute
+    }
     '/_authed/support/': {
       id: '/_authed/support/'
       path: '/support'
@@ -426,6 +464,7 @@ interface AuthedRouteChildren {
   AuthedModerationProductIdRoute: typeof AuthedModerationProductIdRoute
   AuthedOrdersOrderIdRoute: typeof AuthedOrdersOrderIdRoute
   AuthedReturnsReturnIdRoute: typeof AuthedReturnsReturnIdRoute
+  AuthedSellersSellerIdRoute: typeof AuthedSellersSellerIdRoute
   AuthedSupportTicketIdRoute: typeof AuthedSupportTicketIdRoute
   AuthedDeliveryExceptionsIndexRoute: typeof AuthedDeliveryExceptionsIndexRoute
   AuthedKycIndexRoute: typeof AuthedKycIndexRoute
@@ -433,6 +472,7 @@ interface AuthedRouteChildren {
   AuthedOrdersIndexRoute: typeof AuthedOrdersIndexRoute
   AuthedReturnsIndexRoute: typeof AuthedReturnsIndexRoute
   AuthedReviewsIndexRoute: typeof AuthedReviewsIndexRoute
+  AuthedSellersIndexRoute: typeof AuthedSellersIndexRoute
   AuthedSupportIndexRoute: typeof AuthedSupportIndexRoute
 }
 
@@ -446,6 +486,7 @@ const AuthedRouteChildren: AuthedRouteChildren = {
   AuthedModerationProductIdRoute: AuthedModerationProductIdRoute,
   AuthedOrdersOrderIdRoute: AuthedOrdersOrderIdRoute,
   AuthedReturnsReturnIdRoute: AuthedReturnsReturnIdRoute,
+  AuthedSellersSellerIdRoute: AuthedSellersSellerIdRoute,
   AuthedSupportTicketIdRoute: AuthedSupportTicketIdRoute,
   AuthedDeliveryExceptionsIndexRoute: AuthedDeliveryExceptionsIndexRoute,
   AuthedKycIndexRoute: AuthedKycIndexRoute,
@@ -453,6 +494,7 @@ const AuthedRouteChildren: AuthedRouteChildren = {
   AuthedOrdersIndexRoute: AuthedOrdersIndexRoute,
   AuthedReturnsIndexRoute: AuthedReturnsIndexRoute,
   AuthedReviewsIndexRoute: AuthedReviewsIndexRoute,
+  AuthedSellersIndexRoute: AuthedSellersIndexRoute,
   AuthedSupportIndexRoute: AuthedSupportIndexRoute,
 }
 

@@ -306,4 +306,140 @@ describe("payments screen", () => {
     expect(await screen.findByText("We could not load this. Try again.")).toBeTruthy();
     expect(screen.getByRole("button", { name: "Try again" })).toBeTruthy();
   });
+
+  describe("bank change and activity", () => {
+    it("validates the form before anything is sent", async () => {
+      serve({ seller_finance_summary: () => summary() });
+      const user = userEvent.setup();
+      renderApp("/payments");
+      await user.click(await screen.findByRole("button", { name: "Change bank account" }));
+      await user.type(screen.getByLabelText(/Account holder name/), "New Holder");
+      await user.type(screen.getByLabelText(/IFSC code/), "BAD");
+      await user.type(screen.getByLabelText(/Account number(?! again)/), "12345678");
+      await user.type(screen.getByLabelText(/Account number again/), "1234");
+      await user.click(screen.getByRole("button", { name: "Send for verification" }));
+      expect((await screen.findAllByText("Check this value.")).length).toBeGreaterThan(0);
+      expect(screen.getByText("The two account numbers do not match.")).toBeTruthy();
+      expect(supabaseMock.functions.invoke).not.toHaveBeenCalled();
+      expect(calls("seller_change_bank_account")).toHaveLength(0);
+    });
+
+    it("encrypts the number first and sends only the ciphertext and the last four digits", async () => {
+      supabaseMock.functions.invoke.mockResolvedValue({
+        data: { enc: "QUJDRA==", last4: "9012", key_id: "dev-1" },
+        error: null,
+      });
+      serve({
+        seller_finance_summary: () => summary(),
+        seller_change_bank_account: () => ({ id: "b2", status: "pending", last4: "9012" }),
+      });
+      const user = userEvent.setup();
+      renderApp("/payments");
+      await user.click(await screen.findByRole("button", { name: "Change bank account" }));
+      await user.type(screen.getByLabelText(/Account holder name/), "New Holder");
+      await user.type(screen.getByLabelText(/IFSC code/), "icic0004321");
+      await user.type(screen.getByLabelText(/Account number(?! again)/), "123456789012");
+      await user.type(screen.getByLabelText(/Account number again/), "123456789012");
+      await user.click(screen.getByRole("button", { name: "Send for verification" }));
+      await waitFor(() => expect(calls("seller_change_bank_account")).toHaveLength(1));
+      expect(supabaseMock.functions.invoke).toHaveBeenCalledWith("encrypt-kyc-field", {
+        body: { seller_id: SELLER, field: "bank_account", value: "123456789012" },
+      });
+      const args = calls("seller_change_bank_account")[0]![1] as Record<string, unknown>;
+      expect(args).toMatchObject({
+        p_holder: "New Holder",
+        p_ifsc: "ICIC0004321",
+        p_account_enc: "QUJDRA==",
+        p_account_last4: "9012",
+        p_key_id: "dev-1",
+      });
+      expect(JSON.stringify(args)).not.toContain("123456789012");
+      expect(await screen.findByText("New account sent for verification.")).toBeTruthy();
+    });
+
+    it("shows the new account as waiting while the old one stays, and does not offer a payout meanwhile", async () => {
+      serve({
+        seller_finance_summary: () =>
+          summary({
+            bank_pending: {
+              id: "b2",
+              holder: "New",
+              ifsc: "ICIC0004321",
+              last4: "9012",
+              status: "pending",
+            },
+          }),
+      });
+      renderApp("/payments");
+      expect(
+        await screen.findByText(/new account ending 9012 is waiting for verification/),
+      ).toBeTruthy();
+      expect(screen.getByText("Fin One Pvt Ltd, account ending 4321")).toBeTruthy();
+      expect(
+        (screen.getByRole("button", { name: "Send request" }) as HTMLButtonElement).disabled,
+      ).toBe(true);
+    });
+
+    it("explains a refused change without raw server text", async () => {
+      supabaseMock.functions.invoke.mockResolvedValue({
+        data: { enc: "QUJDRA==", last4: "9012", key_id: "dev-1" },
+        error: null,
+      });
+      serve({
+        seller_finance_summary: () => summary(),
+        seller_change_bank_account: () => new Error("request_open"),
+      });
+      const user = userEvent.setup();
+      renderApp("/payments");
+      await user.click(await screen.findByRole("button", { name: "Change bank account" }));
+      await user.type(screen.getByLabelText(/Account holder name/), "New Holder");
+      await user.type(screen.getByLabelText(/IFSC code/), "ICIC0004321");
+      await user.type(screen.getByLabelText(/Account number(?! again)/), "123456789012");
+      await user.type(screen.getByLabelText(/Account number again/), "123456789012");
+      await user.click(screen.getByRole("button", { name: "Send for verification" }));
+      expect(await screen.findByText("You already have a request in progress.")).toBeTruthy();
+    });
+
+    it("lists the shop's finance activity with plain words and the payout reference", async () => {
+      serve({
+        seller_finance_summary: () => summary(),
+        seller_finance_activity: () => ({
+          items: [
+            {
+              id: 9,
+              at: "2026-12-12T10:00:00Z",
+              action: "finance.payout.record",
+              actor_role: "finance_maker",
+              detail: { amount_paise: 10000, utr: "UTR123456789" },
+            },
+            {
+              id: 8,
+              at: "2026-12-12T09:00:00Z",
+              action: "finance.unknown.thing",
+              actor_role: null,
+              detail: {},
+            },
+          ],
+          next: null,
+        }),
+      });
+      const user = userEvent.setup();
+      renderApp("/payments");
+      await user.click(await screen.findByRole("tab", { name: "Activity" }));
+      expect(await screen.findByText("Payout sent")).toBeTruthy();
+      expect(screen.getByText(/UTR123456789/)).toBeTruthy();
+      expect(screen.getByText("Payment update")).toBeTruthy();
+    });
+
+    it("shows an empty state", async () => {
+      serve({
+        seller_finance_summary: () => summary(),
+        seller_finance_activity: () => ({ items: [], next: null }),
+      });
+      const user = userEvent.setup();
+      renderApp("/payments");
+      await user.click(await screen.findByRole("tab", { name: "Activity" }));
+      expect(await screen.findByText("No payment activity yet.")).toBeTruthy();
+    });
+  });
 });

@@ -13,7 +13,8 @@
     "statement": "स्टेटमेंट",
     "settlements": "भुगतान अनुरोध",
     "cod": "COD खाता",
-    "deposit": "डिपॉज़िट"
+    "deposit": "डिपॉज़िट",
+    "activity": "गतिविधि"
   },
   "status": {
     "pending": "समीक्षा का इंतज़ार",
@@ -39,7 +40,20 @@
     "title": "बैंक खाता",
     "verified": "{holder}, खाता अंक {last4} पर समाप्त",
     "pending": "{last4} पर समाप्त होने वाला खाता सत्यापन का इंतज़ार कर रहा है। सत्यापन के बाद आप भुगतान माँग सकेंगे।",
-    "none": "अभी कोई बैंक खाता नहीं है। भुगतान पाने के लिए अपने आवेदन में जोड़ें।"
+    "none": "अभी कोई बैंक खाता नहीं है। भुगतान पाने के लिए अपने आवेदन में जोड़ें।",
+    "changePending": "{last4} पर समाप्त होने वाला आपका नया खाता सत्यापन का इंतज़ार कर रहा है। जाँच तक ऊपर वाला खाता चलता रहेगा और भुगतान के अनुरोध रुके रहेंगे।",
+    "changeSent": "नया खाता सत्यापन के लिए भेज दिया गया।",
+    "changeNote": "नया खाता इस्तेमाल से पहले जाँचा जाता है। तब तक आपका मौजूदा खाता चलता है और आप भुगतान नहीं माँग सकते।",
+    "change": "बैंक खाता बदलें",
+    "add": "बैंक खाता जोड़ें",
+    "holder": "खाताधारक का नाम",
+    "ifsc": "IFSC कोड",
+    "account": "खाता नंबर",
+    "again": "खाता नंबर दोबारा",
+    "invalid": "यह मान जाँचें।",
+    "mismatch": "दोनों खाता नंबर मेल नहीं खाते।",
+    "changeSend": "सत्यापन के लिए भेजें",
+    "cancel": "रद्द करें"
   },
   "request": {
     "title": "भुगतान माँगें",
@@ -144,6 +158,35 @@
     "exceedsAvailable": "यह उससे ज़्यादा है जो आप माँग सकते हैं।",
     "bankNotVerified": "आपका बैंक खाता अभी सत्यापित नहीं है।",
     "notActive": "आपकी दुकान सक्रिय नहीं है, इसलिए भुगतान रुके हैं।",
-    "unknown": "कुछ गड़बड़ हुई। फिर कोशिश करें।"
+    "unknown": "कुछ गड़बड़ हुई। फिर कोशिश करें।",
+    "bankChangePending": "नया बैंक खाता सत्यापन का इंतज़ार कर रहा है। जाँच तक भुगतान रुके हैं।"
+  },
+  "activity": {
+    "empty": "अभी कोई भुगतान गतिविधि नहीं है।",
+    "intro": "आपके भुगतानों में क्या हुआ, सबसे नया ऊपर।",
+    "action": {
+      "other": "भुगतान अपडेट",
+      "finance_settlement_request": "भुगतान माँगा गया",
+      "finance_settlement_cancel": "भुगतान अनुरोध रद्द हुआ",
+      "finance_settlement_approve": "भुगतान मंज़ूर हुआ",
+      "finance_settlement_reject": "भुगतान अनुरोध अस्वीकृत हुआ",
+      "finance_settlement_processing": "ट्रांसफर शुरू हुआ",
+      "finance_settlement_fail": "भुगतान विफल हुआ",
+      "finance_payout_record": "भुगतान भेज दिया गया",
+      "finance_cod_remittance_record": "COD भुगतान दर्ज हुआ",
+      "finance_cod_remittance_reconcile": "COD भुगतान की जाँच हुई",
+      "finance_netting": "कमीशन आपके बैलेंस से चुकाया गया",
+      "finance_deposit_received": "डिपॉज़िट मिला",
+      "finance_deposit_requirement": "डिपॉज़िट की ज़रूरत तय हुई",
+      "finance_deposit_forfeit_propose": "कटौती प्रस्तावित हुई",
+      "finance_deposit_forfeit_approve": "डिपॉज़िट से कटौती मंज़ूर हुई",
+      "finance_deposit_forfeit_reject": "कटौती अस्वीकृत हुई",
+      "finance_deposit_refund_request": "डिपॉज़िट वापसी माँगी गई",
+      "finance_deposit_refund_approve": "डिपॉज़िट वापसी मंज़ूर हुई",
+      "finance_deposit_refund_reject": "डिपॉज़िट वापसी अस्वीकृत हुई",
+      "finance_bank_account_change_requested": "बैंक खाता बदलने का अनुरोध",
+      "finance_bank_account_verify": "बैंक खाता सत्यापित हुआ",
+      "finance_bank_account_reject": "बैंक खाता अस्वीकृत हुआ"
+    }
   }
 }

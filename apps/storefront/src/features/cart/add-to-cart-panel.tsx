@@ -42,7 +42,7 @@ export function AddToCartPanel({
   locale: Locale;
   slug: string;
   skus: PanelSku[];
-  /** Personalisation inputs of the product (0080); none for most products. */
+  /** Personalisation inputs of the product (0081); none for most products. */
   fields?: CustomisationField[];
   showOptions: boolean;
   optionsHeading: string;
@@ -60,7 +60,7 @@ export function AddToCartPanel({
   const effectiveQty = Math.min(qty, maxQty);
   const canAdd = selected.inStock;
 
-  // Customisation (0080): the same rules as the database, checked before the form is sent.
+  // Customisation (0081): the same rules as the database, checked before the form is sent.
   const [values, setValues] = useState<Record<string, string>>({});
   const [showErrors, setShowErrors] = useState(false);
   const fieldRefs = useRef<Record<string, HTMLInputElement | HTMLSelectElement | null>>({});
