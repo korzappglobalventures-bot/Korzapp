@@ -262,4 +262,26 @@ describe("admin dashboard", () => {
     const link = await screen.findByRole("link", { name: "Audit log" });
     expect(link.getAttribute("href")).toBe("/audit");
   });
+
+  it("links to Home page (CMS) from an Operations card", async () => {
+    serve({});
+    renderApp("/");
+    const links = await screen.findAllByRole("link", { name: "Home page" });
+    const operationsLink = links.find((l) => l.getAttribute("href") === "/cms");
+    expect(operationsLink).toBeDefined();
+  });
+
+  it("links to Reports & analytics from an Operations card", async () => {
+    serve({});
+    renderApp("/");
+    const link = await screen.findByRole("link", { name: "Reports & analytics" });
+    expect(link.getAttribute("href")).toBe("/reports");
+  });
+
+  it("links to Content, FAQs & templates from an Operations card", async () => {
+    serve({});
+    renderApp("/");
+    const link = await screen.findByRole("link", { name: "Content, FAQs & templates" });
+    expect(link.getAttribute("href")).toBe("/content");
+  });
 });
