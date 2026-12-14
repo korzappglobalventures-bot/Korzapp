@@ -36,6 +36,10 @@
       "title": "Order {order_no} updated",
       "body": "Status: {status}"
     },
+    "review_new": {
+      "title": "New review",
+      "body": "{title}: {rating} out of 5 stars. It is now live."
+    },
     "product_approved": {
       "title": "Product approved",
       "body": "{title} is live in the store."

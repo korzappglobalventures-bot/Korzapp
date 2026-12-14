@@ -2,11 +2,12 @@
   "title": "Reviews and questions",
   "intro": "Customer reviews, questions and answers wait here until a moderator publishes or rejects them. A seller's own answers and replies show at once.",
   "modesLabel": "Pending or published",
-  "modes": { "pending": "Waiting for review", "published": "Published" },
+  "modes": { "pending": "Waiting for review", "published": "Published", "reported": "Reported" },
   "tabsLabel": "Kind of content",
   "tabs": { "review": "Reviews", "question": "Questions", "answer": "Answers" },
   "empty": "Nothing is waiting for review.",
   "emptyPublished": "Nothing is published yet.",
+  "emptyReported": "No reviews have open reports.",
   "errorTitle": "We could not load this. Try again.",
   "forbidden": "You do not have access to review moderation.",
   "retry": "Try again",
@@ -24,6 +25,9 @@
     "questionWas": "Question: {question}",
     "photos": "{count} photos attached",
     "own": "You wrote this, so another moderator has to decide.",
+    "reports": "{count, plural, one {# open report} other {# open reports}}",
+    "reportNotes": "What people wrote",
+    "keep": "Keep",
     "publish": "Publish",
     "reject": "Reject",
     "remove": "Remove",
@@ -31,6 +35,14 @@
     "confirmReject": "Reject with this reason",
     "reasonLabel": "Reason (shown in the audit trail)",
     "reasonInvalid": "Write a reason of {min} to {max} characters."
+  },
+  "reportReasons": {
+    "fake_or_paid": "Looks fake or paid",
+    "offensive": "Abusive or offensive",
+    "off_topic": "Not about this product",
+    "personal_info": "Shares personal details",
+    "spam_or_ad": "Spam or advertising",
+    "other": "Something else"
   },
   "errors": {
     "network": "We could not reach the server. Check the connection and try again.",

@@ -62,3 +62,6 @@ New in the last steps: delivery zones, cut-off and slots (`delivery` keys timing
 | wishlist | storefront/shared | 28 |
 
 Not part of this list: the legal and policy pages hold structure only; their real text and its Hindi need the client's lawyer.
+
+## Draft wording to confirm (review follow-ups, 0105)
+The six report reasons (`reviews.json` `report.reasons.*` and `adminReviews.json` `reportReasons.*`) and the report and edit messages are DRAFT wording `[TBD wording]` in English and Hindi, not yet seen by a native speaker or the client.

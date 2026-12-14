@@ -17,6 +17,7 @@ import type {
   BlockedReason,
   Cursor,
   Eligibility,
+  MyReview,
   MyReviewStatus,
   QuestionItem,
   QuestionsPage,
@@ -163,4 +164,35 @@ export async function isSignedIn(): Promise<boolean> {
   const supabase = await createClient();
   const { data } = await supabase.auth.getClaims();
   return !!data?.claims;
+}
+
+/** The caller's own reviews of this product (api.my_reviews, migration 0105). A failed read shows no panel, never a wrong one. */
+export function parseMyReview(raw: unknown): MyReview {
+  const r = rec(raw, "my review");
+  const status = str(r["status"], "status");
+  if (!MY_STATUS.includes(status)) throw new Error("unexpected review status");
+  return {
+    id: str(r["id"], "id"),
+    orderItemId: str(r["order_item_id"], "order_item_id"),
+    status: status as MyReviewStatus,
+    rating: num(r["rating"], "rating"),
+    title: optStr(r["title"], "title"),
+    body: optStr(r["body"], "body"),
+    language: str(r["language"], "language"),
+    version: num(r["version"], "version"),
+    sellerReply: optStr(r["seller_reply"], "seller_reply"),
+    createdAt: str(r["created_at"], "created_at"),
+    authorRemoved: bool(r["author_removed"], "author_removed"),
+    editable: bool(r["editable"], "editable"),
+  };
+}
+
+export async function getMyReviews(productId: string): Promise<MyReview[]> {
+  try {
+    return arr(await callRpc("my_reviews", { p_product_id: productId }), "my reviews").map(
+      parseMyReview,
+    );
+  } catch {
+    return [];
+  }
 }

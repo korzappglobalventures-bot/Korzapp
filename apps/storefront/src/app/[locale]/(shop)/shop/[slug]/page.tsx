@@ -13,7 +13,7 @@ import { Suspense } from "react";
 import { catalogT } from "../../../../../features/catalog/catalog-t";
 import { imageUrl } from "../../../../../features/catalog/image-url";
 import { localePath } from "../../../../../features/catalog/paths";
-import { ProductList } from "../../../../../features/catalog/product-list";
+import { RatedProductList } from "../../../../../features/catalog/product-list";
 import { getShop, getShopProducts } from "../../../../../features/shop/api";
 import { ShopStory } from "../../../../../features/shop/shop-story";
 import {
@@ -160,7 +160,7 @@ async function ShopBody({ params, searchParams }: { params: Params; searchParams
                 </Link>
               ))}
             </nav>
-            <ProductList items={products.items} locale={locale} t={t} />
+            <RatedProductList items={products.items} locale={locale} t={t} />
             <PaginationNav
               label={t("pagination.label")}
               {...(after

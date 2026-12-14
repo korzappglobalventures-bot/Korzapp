@@ -1,8 +1,9 @@
 import { getMessages, type Locale } from "@korza/i18n";
 import { IntlProvider } from "../../i18n/intl-provider";
 import { localePath } from "../catalog/paths";
-import { getEligibility, getQuestions, isSignedIn } from "./api";
+import { getEligibility, getMyReviews, getQuestions, isSignedIn } from "./api";
 import { barPercent, formatAverage } from "./core";
+import { MyReviews } from "./my-reviews";
 import { Questions } from "./questions";
 import { ReviewList } from "./review-list";
 import { reviewsT } from "./reviews-t";
@@ -35,6 +36,8 @@ export async function ReviewsSection({
     isSignedIn(),
     getQuestions(productId, null).catch((): QuestionsPage | null => null),
   ]);
+  // the customer's own reviews of this product (a product bought twice can have two); nothing for a signed-out visitor
+  const mine = signedIn ? await getMyReviews(productId) : [];
 
   return (
     <IntlProvider locale={locale} messages={getMessages(locale, ["reviews"])}>
@@ -106,9 +109,14 @@ export async function ReviewsSection({
               locale={locale}
               initialItems={reviews.items}
               initialNext={reviews.next}
+              ownReviewIds={mine.map((m) => m.id)}
+              signedIn={signedIn}
+              loginHref={loginHref}
             />
           </>
         )}
+
+        <MyReviews reviews={mine} locale={locale} />
 
         <div className="flex flex-col gap-3">
           <h3 className="text-base font-semibold">{t("write.heading")}</h3>

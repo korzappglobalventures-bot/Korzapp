@@ -2,6 +2,7 @@ import type { Locale } from "@korza/i18n";
 import { catalogT } from "../catalog/catalog-t";
 import { imageUrl } from "../catalog/image-url";
 import { ProductList } from "../catalog/product-list";
+import type { CardRating } from "../reviews/card-rating";
 import { BannerStrip, type StripSlide } from "./banner-strip";
 import { bannerHref, pick, type HomeContent } from "./parse";
 
@@ -44,9 +45,12 @@ export function HomeBanners({
 export function HomeCollections({
   locale,
   collections,
+  ratings,
 }: {
   locale: Locale;
   collections: HomeContent["collections"];
+  /** Ratings for every product in every rail, read once by the page. */
+  ratings?: ReadonlyMap<string, CardRating>;
 }) {
   const t = catalogT(locale);
   return (
@@ -63,7 +67,7 @@ export function HomeCollections({
                 </span>
               ) : null}
             </h2>
-            <ProductList items={c.items} locale={locale} t={t} />
+            <ProductList items={c.items} locale={locale} t={t} {...(ratings ? { ratings } : {})} />
           </section>
         );
       })}

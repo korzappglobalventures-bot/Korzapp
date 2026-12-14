@@ -13,6 +13,31 @@ import { VerifiedMakerBadge } from "./verified-maker-badge";
 import { StockBadge } from "./stock-badge";
 import { Skeleton } from "../ui/skeleton";
 
+describe("ProductCard rating", () => {
+  it("shows stars, the number and the count, with ONE accessible name that says it in words", () => {
+    const out = renderToStaticMarkup(
+      <ProductCard
+        href="/p/1"
+        title="Clay pot"
+        priceLabel="₹199"
+        imageUrl="/a.jpg"
+        rating={{ average: "4.3", count: "12", label: "4.3 out of 5 stars, 12 reviews" }}
+      />,
+    );
+    expect(out).toContain('role="img"');
+    expect(out).toContain('aria-label="4.3 out of 5 stars, 12 reviews"');
+    expect(out).toContain("4.3");
+    expect(out).toContain("(12)");
+    // the glyph and numbers are hidden from assistive technology so the name is read once
+    expect(out.match(/aria-hidden="true"/g)?.length).toBe(3);
+  });
+  it("shows nothing at all without a rating (never '0 stars')", () => {
+    const out = renderToStaticMarkup(<ProductCard href="/p/1" title="Clay pot" priceLabel="₹199" />);
+    expect(out).not.toContain("★");
+    expect(out).not.toContain('role="img"');
+  });
+});
+
 describe("ProductCard", () => {
   it("is one link with lazy image, title and price", () => {
     const out = renderToStaticMarkup(

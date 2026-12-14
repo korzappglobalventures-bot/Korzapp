@@ -3,7 +3,7 @@ import { buttonVariants, EmptyState, PaginationNav } from "@korza/ui";
 import Link from "next/link";
 import { catalogT } from "../catalog/catalog-t";
 import { localePath } from "../catalog/paths";
-import { ProductList } from "../catalog/product-list";
+import { RatedProductList } from "../catalog/product-list";
 import { searchProducts } from "./api";
 import { FilterPanel } from "./filter-panel";
 import {
@@ -124,7 +124,7 @@ export async function ResultsView({ state, locale }: { state: SearchState; local
               }
             />
           ) : (
-            <ProductList items={result.items} locale={locale} t={ct} />
+            <RatedProductList items={result.items} locale={locale} t={ct} />
           )}
           <PaginationNav
             label={t("pagination.label")}

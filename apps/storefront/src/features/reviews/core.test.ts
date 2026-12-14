@@ -5,6 +5,9 @@ import {
   defaultReviewLanguage,
   formatAverage,
   formatDate,
+  parseDeleteForm,
+  parseEditForm,
+  parseReportForm,
   parseReviewForm,
 } from "./core";
 
@@ -73,5 +76,57 @@ describe("display helpers", () => {
   it("formats a date in India time, and an invalid one as empty", () => {
     expect(formatDate("2026-12-12T20:00:00Z", "en")).toContain("2026");
     expect(formatDate("not a date", "en")).toBe("");
+  });
+});
+
+const REVIEW = "b7700000-0000-7000-8000-000000000011";
+
+describe("parseEditForm", () => {
+  const ok = { reviewId: REVIEW, version: "3", rating: "5", title: " Nice ", body: " Good ", language: "hi" };
+  it("accepts a valid form, trims, and keeps the version the page showed", () => {
+    expect(parseEditForm(form(ok))).toEqual({
+      reviewId: REVIEW,
+      version: 3,
+      rating: 5,
+      title: "Nice",
+      body: "Good",
+      language: "hi",
+    });
+  });
+  it("refuses a missing or malformed review id, version, rating or language", () => {
+    expect(parseEditForm(form({ ...ok, reviewId: "nope" }))).toBeNull();
+    expect(parseEditForm(form({ ...ok, version: "-1" }))).toBeNull();
+    expect(parseEditForm(form({ ...ok, version: "1.5" }))).toBeNull();
+    expect(parseEditForm(form({ ...ok, version: "" }))).toBeNull();
+    expect(parseEditForm(form({ ...ok, rating: "0" }))).toBeNull();
+    expect(parseEditForm(form({ ...ok, language: "fr" }))).toBeNull();
+  });
+  it("refuses a title over 120 and a body over 4000 characters", () => {
+    expect(parseEditForm(form({ ...ok, title: "x".repeat(121) }))).toBeNull();
+    expect(parseEditForm(form({ ...ok, body: "x".repeat(4001) }))).toBeNull();
+  });
+});
+
+describe("parseDeleteForm", () => {
+  it("needs the review id and its version", () => {
+    expect(parseDeleteForm(form({ reviewId: REVIEW, version: "0" }))).toEqual({ reviewId: REVIEW, version: 0 });
+    expect(parseDeleteForm(form({ reviewId: REVIEW }))).toBeNull();
+    expect(parseDeleteForm(form({ reviewId: "x", version: "1" }))).toBeNull();
+  });
+});
+
+describe("parseReportForm", () => {
+  it("takes a reason from the fixed list and an optional trimmed note", () => {
+    expect(parseReportForm(form({ reviewId: REVIEW, reason: "offensive", note: "  rude  " }))).toEqual({
+      reviewId: REVIEW,
+      reason: "offensive",
+      note: "rude",
+    });
+    expect(parseReportForm(form({ reviewId: REVIEW, reason: "other" }))?.note).toBeNull();
+  });
+  it("refuses an unknown reason, a missing id and a note over 300", () => {
+    expect(parseReportForm(form({ reviewId: REVIEW, reason: "bogus" }))).toBeNull();
+    expect(parseReportForm(form({ reviewId: "x", reason: "other" }))).toBeNull();
+    expect(parseReportForm(form({ reviewId: REVIEW, reason: "other", note: "x".repeat(301) }))).toBeNull();
   });
 });

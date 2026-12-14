@@ -86,5 +86,66 @@
       "not_found": "This question is no longer available.",
       "generic": "It could not be sent. Please try again."
     }
+  },
+  "card": {
+    "stars": "{average} out of 5 stars, {count, plural, one {# review} other {# reviews}}"
+  },
+  "mine": {
+    "heading": "Your reviews of this product",
+    "item": "Your review from {date}",
+    "status": {
+      "pending": "Waiting to be checked. It is not shown yet.",
+      "published": "Published",
+      "rejected": "Not approved, so it is not shown. You can change it and send it again.",
+      "removed": "Removed",
+      "deleted": "You deleted this review."
+    },
+    "edit": "Edit",
+    "delete": "Delete",
+    "cancel": "Cancel",
+    "save": "Save changes",
+    "editHeading": "Edit your review",
+    "hideNotice": "When you save a change, your review is hidden until it has been checked again. Until then your rating is not counted and the seller's reply to it is removed.",
+    "deleteConfirm": "Delete this review? Its words are removed for good and it stops counting in the rating. You cannot write another review for this purchase.",
+    "deleteYes": "Yes, delete it",
+    "saved": "Saved. Your review is hidden until it has been checked again.",
+    "unchanged": "Nothing was changed.",
+    "deleted": "Your review was deleted.",
+    "windowClosed": "The time to change this review has ended. You can still delete it.",
+    "errors": {
+      "invalid_input": "Please choose a rating and keep the title under 120 and the review under 4000 characters.",
+      "stale_version": "This review changed since you opened it. Please reload the page and try again.",
+      "window_closed": "The time to change this review has ended.",
+      "rate_limited": "You have made too many changes in the last hour. Please try again later.",
+      "invalid_state": "This review can no longer be changed.",
+      "not_found": "We could not find this review.",
+      "generic": "It could not be saved. Please try again."
+    }
+  },
+  "report": {
+    "toggle": "Report this review",
+    "intro": "Tell us what is wrong with this review. We look at every report. A report does not remove a review by itself.",
+    "reason": "Reason",
+    "reasons": {
+      "fake_or_paid": "Looks fake or paid",
+      "offensive": "Abusive or offensive",
+      "off_topic": "Not about this product",
+      "personal_info": "Shares personal details",
+      "spam_or_ad": "Spam or advertising",
+      "other": "Something else"
+    },
+    "note": "More detail (optional)",
+    "noteHint": "Up to 300 characters. Do not add personal details.",
+    "submit": "Send report",
+    "cancel": "Cancel",
+    "success": "Thank you. We will look at this review.",
+    "already": "You have already reported this review. Thank you.",
+    "signIn": "Sign in to report a review.",
+    "errors": {
+      "invalid_input": "Please choose a reason. The detail can be up to 300 characters.",
+      "not_found": "This review is no longer shown.",
+      "rate_limited": "You have sent many reports in the last hour. Please try again later.",
+      "generic": "The report could not be sent. Please try again."
+    }
   }
 }

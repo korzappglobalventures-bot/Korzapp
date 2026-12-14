@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import { useState, useTransition } from "react";
 import { loadMoreReviews } from "./actions";
 import { formatDate } from "./core";
+import { ReportReview } from "./report-review";
 import { Stars } from "./stars";
 import type { Cursor, ReviewItem } from "./types";
 
@@ -14,9 +15,16 @@ export function ReviewList({
   locale,
   initialItems,
   initialNext,
+  ownReviewIds,
+  signedIn,
+  loginHref,
 }: {
   productId: string;
   locale: string;
+  /** The signed-in customer's own review ids of this product: a review cannot be reported by its own author. */
+  ownReviewIds: readonly string[];
+  signedIn: boolean;
+  loginHref: string;
   initialItems: ReviewItem[];
   initialNext: Cursor | null;
 }) {
@@ -63,6 +71,9 @@ export function ReviewList({
                 <p className="whitespace-pre-line">{r.sellerReply}</p>
               </div>
             ) : null}
+            {ownReviewIds.includes(r.id) ? null : (
+              <ReportReview reviewId={r.id} signedIn={signedIn} loginHref={loginHref} />
+            )}
           </li>
         ))}
       </ul>

@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 export const REVIEW_KINDS = ["review", "question", "answer"] as const;
-export const REVIEW_MODES = ["pending", "published"] as const;
+export const REVIEW_MODES = ["pending", "published", "reported"] as const;
 export type ReviewMode = (typeof REVIEW_MODES)[number];
 export type ReviewKind = (typeof REVIEW_KINDS)[number];
 
@@ -19,6 +19,11 @@ export const queueItemSchema = z.object({
   language: z.string().nullish(),
   verified_purchase: z.boolean().nullish(),
   media_count: z.number().nullish(),
+  // reported tab (api.review_reports_queue, migration 0105): counts, reasons and note text only, never who reported
+  report_count: z.number().nullish(),
+  reasons: z.record(z.string(), z.number()).nullish(),
+  notes: z.array(z.string()).nullish(),
+  last_reported_at: z.string().nullish(),
   reviewer: z.string().nullish(),
   // question
   asker: z.string().nullish(),
@@ -31,7 +36,7 @@ export const queueItemSchema = z.object({
 export const cursorSchema = z.object({ created_at: z.string(), id: z.string() });
 
 export const queueSchema = z.object({
-  kind: z.string(),
+  kind: z.string().optional(),
   total: z.number(),
   items: z.array(queueItemSchema),
   next: cursorSchema.nullable(),

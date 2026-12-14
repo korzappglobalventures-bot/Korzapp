@@ -1,6 +1,6 @@
 import type { Locale } from "@korza/i18n";
 import { catalogT } from "../catalog/catalog-t";
-import { ProductList } from "../catalog/product-list";
+import { RatedProductList } from "../catalog/product-list";
 import { clearRecentlyViewed } from "./actions";
 import { getRecentlyViewed } from "./api";
 
@@ -40,7 +40,7 @@ export async function RecentlyViewedRail({
           </button>
         </form>
       </div>
-      <ProductList items={items} locale={locale} t={t} />
+      <RatedProductList items={items} locale={locale} t={t} />
     </section>
   );
 }

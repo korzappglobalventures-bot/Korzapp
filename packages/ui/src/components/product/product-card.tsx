@@ -10,6 +10,12 @@ export interface ProductCardProps {
   sellerName?: string;
   stockLabel?: string;
   stockTone?: "ok" | "warn" | "muted";
+  /**
+   * Average rating and review count of a product that HAS published reviews. Leave it out otherwise: a card never shows
+   * "0 stars". `label` is the whole accessible name ("4.3 out of 5 stars, 12 reviews"); the visible glyph and numbers are
+   * hidden from assistive technology so the name is read once, and the number is shown as text so it is not colour alone.
+   */
+  rating?: { average: string; count: string; label: string };
   className?: string;
   /**
    * An optional control (for example a save-to-wishlist button) laid over the top-right corner of the image. It is a
@@ -34,6 +40,7 @@ export function ProductCard({
   sellerName,
   stockLabel,
   stockTone = "muted",
+  rating,
   className,
   action,
 }: ProductCardProps) {
@@ -65,6 +72,19 @@ export function ProductCard({
         <span className="line-clamp-2 text-base font-medium">{title}</span>
         {sellerName ? (
           <span className="truncate text-sm text-muted-foreground">{sellerName}</span>
+        ) : null}
+        {rating ? (
+          <span role="img" aria-label={rating.label} className="flex items-center gap-1 text-sm">
+            <span aria-hidden="true" className="text-warning">
+              ★
+            </span>
+            <span aria-hidden="true" className="font-medium tabular-nums">
+              {rating.average}
+            </span>
+            <span aria-hidden="true" className="tabular-nums text-muted-foreground">
+              ({rating.count})
+            </span>
+          </span>
         ) : null}
         <span className="text-lg font-bold tabular-nums">{priceLabel}</span>
         {stockLabel ? (

@@ -1,5 +1,5 @@
 import { useInfiniteQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { fetchQueue, moderate } from "./api";
+import { dismissReports, fetchQueue, moderate } from "./api";
 import type { QueueCursor, ReviewKind, ReviewMode } from "./schema";
 
 export const useReviewQueue = (kind: ReviewKind, mode: ReviewMode = "pending") =>
@@ -15,6 +15,14 @@ export function useModerate() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: moderate,
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["admin-reviews"] }),
+  });
+}
+
+export function useDismissReports() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: dismissReports,
     onSuccess: () => qc.invalidateQueries({ queryKey: ["admin-reviews"] }),
   });
 }

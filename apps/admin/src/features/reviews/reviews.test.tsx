@@ -207,4 +207,67 @@ describe("admin review moderation", () => {
       ),
     ).toBe(true);
   });
+
+  const reported = (over: Record<string, unknown> = {}) =>
+    review({
+      id: "r7",
+      body: "Shop is a scam, call 99999 00000",
+      report_count: 3,
+      reasons: { fake_or_paid: 2, personal_info: 1 },
+      notes: ["looks paid", "has a phone number"],
+      last_reported_at: "2026-12-13T10:00:00Z",
+      ...over,
+    });
+
+  it("lists reported reviews with counts, reasons and notes, never who reported", async () => {
+    serve({
+      review_moderation_queue: (a) => q(a.p_kind as string, []),
+      review_reports_queue: () => ({ total: 1, items: [reported()], next: null }),
+    });
+    const user = userEvent.setup();
+    renderApp("/reviews");
+    await screen.findByText("Nothing is waiting for review.");
+    expect(calls("review_reports_queue")).toHaveLength(0);
+    await user.click(screen.getByRole("tab", { name: "Reported" }));
+    expect(await screen.findByText("Shop is a scam, call 99999 00000")).toBeTruthy();
+    expect(screen.getByText("3 open reports")).toBeTruthy();
+    expect(screen.getByText("Looks fake or paid: 2")).toBeTruthy();
+    expect(screen.getByText("Shares personal details: 1")).toBeTruthy();
+    expect(screen.getByText("looks paid")).toBeTruthy();
+    expect(screen.getByText("has a phone number")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Publish" })).toBeNull();
+    // the kind tabs do not apply to reports (reviews only)
+    expect(screen.queryByRole("tab", { name: /Questions/ })).toBeNull();
+    expect(calls("review_reports_queue")[0]![1]).toEqual({ p_limit: 25, p_after: null });
+  });
+
+  it("Keep closes the reports and Remove needs a reason", async () => {
+    serve({
+      review_moderation_queue: (a) => q(a.p_kind as string, []),
+      review_reports_queue: () => ({ total: 1, items: [reported()], next: null }),
+      review_reports_dismiss: () => ({ id: "r7", dismissed: 3 }),
+      review_moderate: () => ({ kind: "review", id: "r7", status: "removed" }),
+    });
+    const user = userEvent.setup();
+    renderApp("/reviews");
+    await user.click(await screen.findByRole("tab", { name: "Reported" }));
+    await user.click(await screen.findByRole("button", { name: "Keep" }));
+    await waitFor(() => expect(calls("review_reports_dismiss")).toHaveLength(1));
+    expect(calls("review_reports_dismiss")[0]![1]).toEqual({ p_review_id: "r7", p_reason: null });
+    await user.click(await screen.findByRole("button", { name: "Remove" }));
+    await user.click(screen.getByRole("button", { name: "Remove with this reason" }));
+    expect(await screen.findByText("Write a reason of 3 to 500 characters.")).toBeTruthy();
+    expect(calls("review_moderate")).toHaveLength(0);
+  });
+
+  it("shows an empty state when no review has open reports", async () => {
+    serve({
+      review_moderation_queue: (a) => q(a.p_kind as string, []),
+      review_reports_queue: () => ({ total: 0, items: [], next: null }),
+    });
+    const user = userEvent.setup();
+    renderApp("/reviews");
+    await user.click(await screen.findByRole("tab", { name: "Reported" }));
+    expect(await screen.findByText("No reviews have open reports.")).toBeTruthy();
+  });
 });

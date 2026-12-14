@@ -12,7 +12,7 @@ import { Link } from "@tanstack/react-router";
 import { useState, type FormEvent } from "react";
 import { useLocale, useTranslations } from "use-intl";
 import { mapReviewsError, type ReviewsErrorKey } from "./errors";
-import { useModerate, useReviewQueue } from "./hooks";
+import { useDismissReports, useModerate, useReviewQueue } from "./hooks";
 import {
   REVIEW_KINDS,
   REVIEW_MODES,
@@ -28,17 +28,28 @@ function Item({ kind, mode, item }: { kind: ReviewKind; mode: ReviewMode; item: 
   const t = useTranslations("adminReviews");
   const locale = useLocale() === "hi" ? "hi" : "en";
   const moderate = useModerate();
+  const dismiss = useDismissReports();
   const [rejecting, setRejecting] = useState(false);
   const [reason, setReason] = useState("");
   const [badReason, setBadReason] = useState(false);
   const [error, setError] = useState<ReviewsErrorKey | null>(null);
   const own = item.own_content === true;
 
-  const published = mode === "published";
+  const reported = mode === "reported";
+  // a live review (published tab or reported tab) can only be removed; a pending one is published or rejected
+  const published = mode === "published" || reported;
   const run = async (action: "publish" | "reject" | "remove", why: string | null) => {
     setError(null);
     try {
       await moderate.mutateAsync({ kind, id: item.id, action, reason: why });
+    } catch (e) {
+      setError(mapReviewsError(e));
+    }
+  };
+  const keep = async () => {
+    setError(null);
+    try {
+      await dismiss.mutateAsync({ id: item.id, reason: null });
     } catch (e) {
       setError(mapReviewsError(e));
     }
@@ -91,6 +102,30 @@ function Item({ kind, mode, item }: { kind: ReviewKind; mode: ReviewMode; item: 
             {t("item.photos", { count: item.media_count ?? 0 })}
           </p>
         ) : null}
+        {reported ? (
+          <div className="space-y-1 rounded-md bg-muted p-3 text-sm">
+            <p className="font-medium">{t("item.reports", { count: item.report_count ?? 0 })}</p>
+            <ul className="list-disc pl-5">
+              {Object.entries(item.reasons ?? {}).map(([reason, count]) => (
+                <li key={reason}>
+                  {t(`reportReasons.${reason}` as never)}: {count}
+                </li>
+              ))}
+            </ul>
+            {(item.notes ?? []).length > 0 ? (
+              <>
+                <p className="font-medium">{t("item.reportNotes")}</p>
+                <ul className="list-disc pl-5">
+                  {(item.notes ?? []).map((n, idx) => (
+                    <li key={idx} className="whitespace-pre-wrap">
+                      {n}
+                    </li>
+                  ))}
+                </ul>
+              </>
+            ) : null}
+          </div>
+        ) : null}
         {own ? <Alert variant="info">{t("item.own")}</Alert> : null}
         {error ? <Alert variant="error">{t(`errors.${error}` as never)}</Alert> : null}
         {rejecting ? (
@@ -120,6 +155,11 @@ function Item({ kind, mode, item }: { kind: ReviewKind; mode: ReviewMode; item: 
           </form>
         ) : published ? (
           <div className="flex flex-wrap gap-2">
+            {reported ? (
+              <Button disabled={own || dismiss.isPending} onClick={() => void keep()}>
+                {t("item.keep")}
+              </Button>
+            ) : null}
             <Button
               variant="outline"
               disabled={own || moderate.isPending}
@@ -152,7 +192,8 @@ export function ReviewsView() {
   const t = useTranslations("adminReviews");
   const [kind, setKind] = useState<ReviewKind>("review");
   const [mode, setMode] = useState<ReviewMode>("pending");
-  const q = useReviewQueue(kind, mode);
+  // the reported tab lists reviews only
+  const q = useReviewQueue(mode === "reported" ? "review" : kind, mode);
   const showSkeleton = useDelayed(q.isPending);
   const items = q.data?.pages.flatMap((p) => p.items) ?? [];
 
@@ -171,10 +212,15 @@ export function ReviewsView() {
             }`}
           >
             {t(`modes.${m}` as never)}
+            {m === mode && mode === "reported" && q.data ? ` (${q.data.pages[0]!.total})` : ""}
           </button>
         ))}
       </div>
-      <div role="tablist" aria-label={t("tabsLabel")} className="flex flex-wrap gap-2">
+      <div
+        role="tablist"
+        aria-label={t("tabsLabel")}
+        className={mode === "reported" ? "hidden" : "flex flex-wrap gap-2"}
+      >
         {REVIEW_KINDS.map((k) => (
           <button
             key={k}
@@ -205,11 +251,20 @@ export function ReviewsView() {
           </div>
         ) : null
       ) : items.length === 0 ? (
-        <EmptyState title={t(mode === "published" ? "emptyPublished" : "empty")} />
+        <EmptyState
+          title={t(
+            mode === "published" ? "emptyPublished" : mode === "reported" ? "emptyReported" : "empty",
+          )}
+        />
       ) : (
         <ul className="space-y-3" role="tabpanel">
           {items.map((i) => (
-            <Item key={`${mode}-${i.id}`} kind={kind} mode={mode} item={i} />
+            <Item
+              key={`${mode}-${i.id}`}
+              kind={mode === "reported" ? "review" : kind}
+              mode={mode}
+              item={i}
+            />
           ))}
         </ul>
       )}

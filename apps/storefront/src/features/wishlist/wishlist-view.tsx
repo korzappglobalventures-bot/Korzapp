@@ -3,6 +3,9 @@ import { formatPaise } from "@korza/shared";
 import { buttonVariants, EmptyState, ProductCard, ProductGrid, ProductGridItem } from "@korza/ui";
 import Link from "next/link";
 import { imageUrl } from "../catalog/image-url";
+import { toCardRatingProps } from "../reviews/card-rating";
+import { getCardRatings } from "../reviews/card-ratings";
+import { reviewsT } from "../reviews/reviews-t";
 import { localePath, productPath } from "../catalog/paths";
 import { moveToCart, removeFromWishlist } from "./actions";
 import type { SavedAvailable, WishlistPage } from "./types";
@@ -16,8 +19,10 @@ const canMove = (i: SavedAvailable): i is SavedAvailable & { skuId: string } =>
   i.skuCount === 1 && i.skuId !== null && i.inStock;
 
 /** The saved list: live price and stock from the database, never from what the customer saw when they saved it. */
-export function WishlistView({ page, locale }: { page: WishlistPage; locale: Locale }) {
+export async function WishlistView({ page, locale }: { page: WishlistPage; locale: Locale }) {
   const t = wishlistT(locale);
+  const ratings = await getCardRatings(page.items.map((i) => i.productId));
+  const rt = reviewsT(locale);
   if (page.items.length === 0) {
     return (
       <EmptyState
@@ -76,6 +81,7 @@ export function WishlistView({ page, locale }: { page: WishlistPage; locale: Loc
             );
           }
           const url = imageUrl(i.image?.path);
+          const rating = toCardRatingProps(rt, ratings.get(i.productId));
           return (
             <ProductGridItem key={i.productId}>
               <div className="flex h-full flex-col gap-2">
@@ -87,6 +93,7 @@ export function WishlistView({ page, locale }: { page: WishlistPage; locale: Loc
                   sellerName={i.seller.displayName}
                   stockLabel={i.inStock ? t("page.inStock") : t("page.outOfStock")}
                   stockTone={i.inStock ? "ok" : "muted"}
+                  {...(rating ? { rating } : {})}
                 />
                 <div className="flex flex-wrap gap-2">
                   {canMove(i) ? (

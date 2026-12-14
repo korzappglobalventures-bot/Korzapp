@@ -32,7 +32,8 @@ export function NotificationsView() {
 
   const open = (n: SellerNotification) => {
     if (!n.read) mark.mutate([n.id]);
-    if (n.entity_type === "shipment")
+    if (n.kind === "review_new") void navigate({ to: "/reviews" });
+    else if (n.entity_type === "shipment")
       void navigate({ to: "/orders/$shipmentId", params: { shipmentId: n.entity_id } });
     else if (n.entity_type === "product")
       void navigate({ to: "/products/$productId", params: { productId: n.entity_id } });

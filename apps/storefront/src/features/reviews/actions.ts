@@ -4,7 +4,15 @@
 // code that the component maps to a translated message. Every write is an api.* RPC with the signed-in cookie client.
 import { RpcError, callRpc, isAuthError } from "../../lib/rpc";
 import { getQuestions, getReviews } from "./api";
-import { LIMITS, cleanText, isUuid, parseReviewForm } from "./core";
+import {
+  LIMITS,
+  cleanText,
+  isUuid,
+  parseDeleteForm,
+  parseEditForm,
+  parseReportForm,
+  parseReviewForm,
+} from "./core";
 import type { Cursor, MoreQuestionsResult, MoreReviewsResult, WriteState } from "./types";
 
 const seq = () => Date.now();
@@ -28,6 +36,60 @@ export async function submitReview(_prev: WriteState, formData: FormData): Promi
       p_media_ids: [], // review photos wait for an upload path (C-78)
     });
     return { status: "ok", seq: seq() };
+  } catch (e) {
+    return failure(e);
+  }
+}
+
+/**
+ * Change one of the customer's own reviews. A real change sends it back to pending (it is hidden until a moderator checks
+ * it again); the same words and rating change nothing. A stale version is refused.
+ */
+export async function editReview(_prev: WriteState, formData: FormData): Promise<WriteState> {
+  const input = parseEditForm(formData);
+  if (!input) return { status: "error", code: "invalid_input", seq: seq() };
+  try {
+    const res = await callRpc("edit_my_review", {
+      p_review_id: input.reviewId,
+      p_version: input.version,
+      p_rating: input.rating,
+      p_title: input.title,
+      p_body: input.body,
+      p_language: input.language,
+    });
+    const changed = (res as { changed?: unknown } | null)?.changed !== false;
+    return changed
+      ? { status: "ok", seq: seq() }
+      : { status: "ok", seq: seq(), info: "unchanged" };
+  } catch (e) {
+    return failure(e);
+  }
+}
+
+/** Delete one of the customer's own reviews (soft: its words are cleared, it stops counting). */
+export async function deleteReview(_prev: WriteState, formData: FormData): Promise<WriteState> {
+  const input = parseDeleteForm(formData);
+  if (!input) return { status: "error", code: "invalid_input", seq: seq() };
+  try {
+    await callRpc("delete_my_review", { p_review_id: input.reviewId, p_version: input.version });
+    return { status: "ok", seq: seq() };
+  } catch (e) {
+    return failure(e);
+  }
+}
+
+/** Report a published review. It never hides the review by itself; staff decide. */
+export async function reportReview(_prev: WriteState, formData: FormData): Promise<WriteState> {
+  const input = parseReportForm(formData);
+  if (!input) return { status: "error", code: "invalid_input", seq: seq() };
+  try {
+    const res = await callRpc("report_review", {
+      p_review_id: input.reviewId,
+      p_reason: input.reason,
+      p_note: input.note,
+    });
+    const already = (res as { already_reported?: unknown } | null)?.already_reported === true;
+    return already ? { status: "ok", seq: seq(), info: "already" } : { status: "ok", seq: seq() };
   } catch (e) {
     return failure(e);
   }

@@ -61,10 +61,30 @@ export type Eligibility =
   /** The eligibility read failed: show nothing rather than a wrong reason. */
   | { state: "unknown" };
 
+/** One of the signed-in customer's own reviews of a product (api.my_reviews, migration 0105). */
+export type MyReview = {
+  id: string;
+  orderItemId: string;
+  status: MyReviewStatus;
+  rating: number;
+  title: string | null;
+  body: string | null;
+  language: string;
+  /** Sent back on edit and delete: a stale one is refused (`stale_version`). */
+  version: number;
+  sellerReply: string | null;
+  createdAt: string;
+  /** The author deleted it (a moderator removal leaves this false). */
+  authorRemoved: boolean;
+  /** False once the edit window (if one is configured) has closed; delete is always allowed. */
+  editable: boolean;
+};
+
 /** Result of a Server Action that writes something, for useActionState. */
 export type WriteState =
   | { status: "idle" }
-  | { status: "ok"; seq: number }
+  /** `info` tells a no-op edit ("unchanged") or a repeated report ("already") from a first-time success. */
+  | { status: "ok"; seq: number; info?: "unchanged" | "already" }
   | { status: "signed_out"; seq: number }
   | { status: "error"; code: string; seq: number };
 

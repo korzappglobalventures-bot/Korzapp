@@ -36,6 +36,10 @@
       "title": "ऑर्डर {order_no} बदला",
       "body": "स्थिति: {status}"
     },
+    "review_new": {
+      "title": "नई समीक्षा",
+      "body": "{title}: 5 में से {rating} स्टार। यह अब दिख रही है।"
+    },
     "product_approved": {
       "title": "प्रोडक्ट मंज़ूर",
       "body": "{title} अब स्टोर में दिख रहा है।"
