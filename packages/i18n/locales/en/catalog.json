@@ -6,7 +6,8 @@
     "primary": "Main",
     "cart": "Cart",
     "cartWithCount": "Cart, {count, plural, one {# item} other {# items}}",
-    "orders": "Orders"
+    "orders": "Orders",
+    "sell": "Become a Seller"
   },
   "footer": {
     "tagline": "Korza is a marketplace for local sellers and makers across India."

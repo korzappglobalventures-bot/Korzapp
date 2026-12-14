@@ -20,11 +20,11 @@ const messages = getMessages("en", [
   "adminReturns",
   "adminSupport",
   "adminReviews",
-  "adminGrievance",
   "adminFees",
   "adminSellers",
   "adminCatalogGovernance",
   "adminCatalogWaves",
+  "adminGrievances",
 ]);
 
 /** Mounts the real route tree and providers at `path`, with an in-memory history. */

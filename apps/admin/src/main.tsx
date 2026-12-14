@@ -33,11 +33,11 @@ const messages = getMessages(locale, [
   "adminReturns",
   "adminSupport",
   "adminReviews",
-  "adminGrievance",
   "adminFees",
   "adminSellers",
   "adminCatalogGovernance",
   "adminCatalogWaves",
+  "adminGrievances",
 ]);
 
 const rootElement = document.getElementById("root")!;

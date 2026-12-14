@@ -11,7 +11,8 @@ export const sellerOrderItemSchema = z.object({
   delivery_mode: z.string().nullish(),
   payment_method: z.enum(["prepaid", "cod"]),
   cod_amount_paise: paise.default(0),
-  total_paise: paise,
+  /** Null for a delivery agent: prices are hidden from them (migration 0089). */
+  total_paise: paise.nullish(),
   item_count: z.number().int().nonnegative().default(0),
   placed_at: z.string(),
 });
@@ -46,8 +47,8 @@ export const sellerOrderLineSchema = z.object({
   title: z.string(),
   variant: variantText,
   qty: z.number().int().positive(),
-  unit_price_paise: paise,
-  line_total_paise: paise,
+  unit_price_paise: paise.nullish(),
+  line_total_paise: paise.nullish(),
 });
 
 export const sellerOrderDetailSchema = z.object({
@@ -64,8 +65,10 @@ export const sellerOrderDetailSchema = z.object({
 export type SellerOrderDetail = z.infer<typeof sellerOrderDetailSchema>;
 
 /** Grand total to show: the server value, else the sum of the lines. */
-export function detailTotalPaise(d: SellerOrderDetail): number {
-  return d.total_paise ?? d.items.reduce((sum, i) => sum + i.line_total_paise, 0);
+export function detailTotalPaise(d: SellerOrderDetail): number | null {
+  if (d.total_paise != null) return d.total_paise;
+  if (d.items.some((i) => i.line_total_paise == null)) return null;
+  return d.items.reduce((sum, i) => sum + (i.line_total_paise ?? 0), 0);
 }
 
 /** Body of api.seller_accept_shipment / api.seller_reject_shipment (migration 0038). */

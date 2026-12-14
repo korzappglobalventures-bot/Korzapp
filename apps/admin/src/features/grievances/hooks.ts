@@ -32,5 +32,10 @@ export function useGrievanceAction() {
   return useMutation<unknown, Error, api.ActionInput>({
     mutationFn: api.runAction,
     onSuccess: () => qc.invalidateQueries({ queryKey: ["admin-grievance"] }),
+    // someone else moved it first: read the grievance again so the next step is chosen from what it is now
+    onError: (e) => {
+      if (e.message === "stale_version")
+        void qc.invalidateQueries({ queryKey: ["admin-grievance"] });
+    },
   });
 }

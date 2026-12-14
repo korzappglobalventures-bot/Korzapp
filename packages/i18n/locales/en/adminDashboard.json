@@ -36,7 +36,8 @@
     "fees": "Fees and commission",
     "sellers": "Sellers",
     "catalogGovernance": "Catalog governance",
-    "catalogWaves": "Category waves and gates"
+    "catalogWaves": "Category waves and gates",
+    "grievances": "Grievance workbench"
   },
   "queue": {
     "title": "Oldest waiting",

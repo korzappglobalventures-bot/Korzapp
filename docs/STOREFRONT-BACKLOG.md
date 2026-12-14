@@ -129,7 +129,7 @@ Remove or review these before the first production deploy. None of them belongs 
 
 **Deferred from the grievance migration (0066), not built here:**
 
-- ~~**The staff grievance workbench.**~~ **Built (0087, C-91):** admin `/grievance` queue and detail with acknowledge, investigate, resolve, reject and escalate. C-66 had said the reject and escalate edges were already seeded; they were not, and 0087 adds them.
+- ~~**The staff grievance workbench.**~~ **Built (0087, C-91):** admin `/grievances` queue and detail with acknowledge, investigate, resolve, reject and escalate. C-66 had said the reject and escalate edges were already seeded; they were not, and 0087 adds them.
 - **Attachment upload on the grievance form.** The task asked for it "if storage rules allow": a bucket
   anonymous visitors can write to, with no auth-based ownership check to gate what lands in it, is a real
   abuse vector (arbitrary file hosting, no quota per visitor). Revisit once there is a safe way to gate it

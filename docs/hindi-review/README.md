@@ -1,0 +1,64 @@
+# Hindi native review list
+
+Every Hindi string is in `hindi-strings.csv` (UTF-8 with BOM, opens in Excel or Sheets): columns priority, app, namespace, key, english, hindi, and two empty columns for the reviewer (verdict, suggestion). Source files: `packages/i18n/locales/hi/*.json`. Wording rules: `docs/HINDI-GLOSSARY.md`.
+
+No native speaker has reviewed any of these yet. The tests only check that keys and placeholders match English, that Hindi differs from English, and the glossary spelling rules.
+
+## What to check
+- Natural, polite shop-owner Hindi (aap form); no machine-translation stiffness.
+- Glossary terms used consistently (settlement, payout, deposit, pincode, OTP, GST, COD).
+- Money, dates and numbers read right; `{placeholders}` kept and the sentence still works around them.
+- Gender-neutral forms where the text addresses the seller (for example "पहुँचाता/पहुँचाती").
+- Strings marked `[TBD]` in English are kept as markers on purpose; do not translate the marker, only the sentence.
+
+## Priority 1: seller and admin screens built in this phase (778 strings)
+New in the last steps: delivery zones, cut-off and slots (`delivery` keys timing_*, zones_*), delivery photo (`fulfilment` delivery_photo*), product delete (`products` actions delete*, errors delete*), bank change and finance activity (`finance`, `adminFinance`), notifications, dashboard charts.
+
+| Namespace | App | Strings |
+|---|---|---|
+| adminFinance | admin | 141 |
+| dashboard | seller | 37 |
+| delivery | seller | 79 |
+| earnings | seller | 32 |
+| finance | seller | 148 |
+| fulfilment | seller | 80 |
+| notifications | seller | 43 |
+| products | seller | 218 |
+
+## Priority 2: other seller and admin screens (1104 strings)
+| Namespace | App | Strings |
+|---|---|---|
+| adminCatalogGovernance | admin | 135 |
+| adminCatalogWaves | admin | 72 |
+| adminDashboard | admin | 60 |
+| adminDeliveryExceptions | admin | 81 |
+| adminFees | admin | 97 |
+| adminReturns | admin | 110 |
+| adminReviews | admin | 39 |
+| adminSellers | admin | 94 |
+| adminSupport | admin | 71 |
+| moderation | admin | 48 |
+| onboarding | seller | 205 |
+| sellerReviews | seller | 38 |
+| sellerSupport | seller | 54 |
+
+## Priority 3: storefront and shared (1233 strings)
+| Namespace | App | Strings |
+|---|---|---|
+| account | storefront/shared | 13 |
+| auth | storefront/shared | 22 |
+| catalog | storefront/shared | 71 |
+| checkout | storefront/shared | 179 |
+| common | storefront/shared | 17 |
+| legal | storefront/shared | 85 |
+| mfa | storefront/shared | 23 |
+| orders | storefront/shared | 427 |
+| privacy | storefront/shared | 105 |
+| pwa | storefront/shared | 8 |
+| reviews | storefront/shared | 70 |
+| search | storefront/shared | 59 |
+| store | storefront/shared | 54 |
+| support | storefront/shared | 72 |
+| wishlist | storefront/shared | 28 |
+
+Not part of this list: the legal and policy pages hold structure only; their real text and its Hindi need the client's lawyer.
