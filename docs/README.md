@@ -18,6 +18,10 @@ Korza is a local multi-vendor marketplace for India (Jaipur assumed). These file
 | [01-platform-requirements-baseline.md](01-platform-requirements-baseline.md) | Engineering baseline, module inventory, legal register | background |
 | [02-tech-research.md](02-tech-research.md) | Vendors, costs, approvals, verification backlog | background |
 | [04-local-maker-model-analysis.md](04-local-maker-model-analysis.md) | Local-maker business model, worked unit economics | background |
+| [CLIENT-QUESTIONS.md](CLIENT-QUESTIONS.md) | Source list of everything only the client can decide or obtain | client decisions |
+| [VENDOR-DEPENDENCIES.md](VENDOR-DEPENDENCIES.md) | Every external account/vendor/approval needed (payments, SMS, WhatsApp, logistics, KYC, pen test), grouped and prioritised | client/ops checklist |
+| [CLIENT-DECISIONS-RECOMMENDED.md](CLIENT-DECISIONS-RECOMMENDED.md) | Every client decision question with a recommended answer and reason, for quick confirm-or-override | client decisions |
+| [LAUNCH-READINESS.md](LAUNCH-READINESS.md) | `PHASES.md` §11 go/no-go checklist checked item by item against what is actually built today | status snapshot |
 
 ## Reading order for a new task
 

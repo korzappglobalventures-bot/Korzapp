@@ -6,6 +6,7 @@ import enAdminFinance from "../locales/en/adminFinance.json";
 import enAdminDashboard from "../locales/en/adminDashboard.json";
 import enAdminDeliveryExceptions from "../locales/en/adminDeliveryExceptions.json";
 import enAdminReturns from "../locales/en/adminReturns.json";
+import enAdminFees from "../locales/en/adminFees.json";
 import enCatalog from "../locales/en/catalog.json";
 import enCheckout from "../locales/en/checkout.json";
 import enDashboard from "../locales/en/dashboard.json";
@@ -38,6 +39,7 @@ import hiAdminFinance from "../locales/hi/adminFinance.json";
 import hiAdminDashboard from "../locales/hi/adminDashboard.json";
 import hiAdminDeliveryExceptions from "../locales/hi/adminDeliveryExceptions.json";
 import hiAdminReturns from "../locales/hi/adminReturns.json";
+import hiAdminFees from "../locales/hi/adminFees.json";
 import hiCatalog from "../locales/hi/catalog.json";
 import hiCheckout from "../locales/hi/checkout.json";
 import hiDashboard from "../locales/hi/dashboard.json";
@@ -100,6 +102,7 @@ export const catalogues = {
     adminFinance: enAdminFinance,
     adminDeliveryExceptions: enAdminDeliveryExceptions,
     adminReturns: enAdminReturns,
+    adminFees: enAdminFees,
     legal: enLegal,
     wishlist: enWishlist,
     support: enSupport,
@@ -134,6 +137,7 @@ export const catalogues = {
     adminFinance: hiAdminFinance,
     adminDeliveryExceptions: hiAdminDeliveryExceptions,
     adminReturns: hiAdminReturns,
+    adminFees: hiAdminFees,
     legal: hiLegal,
     wishlist: hiWishlist,
     support: hiSupport,

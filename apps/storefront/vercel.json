@@ -1,0 +1,3 @@
+{
+  "ignoreCommand": "npx turbo-ignore@2.11.14 --fallback=HEAD^"
+}
