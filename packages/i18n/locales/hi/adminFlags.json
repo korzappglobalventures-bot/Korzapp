@@ -1,0 +1,30 @@
+{
+  "title": "किल स्विच और फ़ीचर फ़्लैग",
+  "intro": "पूरे प्लेटफ़ॉर्म के किल स्विच और रिलीज़ फ़्लैग। हर टॉगल के लिए टाइप करके पुष्टि और एक कारण ज़रूरी है।",
+  "tableLabel": "किल स्विच और फ़ीचर फ़्लैग",
+  "reasonLabel": "इस कार्रवाई का कारण",
+  "reasonHint": "ऑडिट ट्रेल के साथ रखा जाता है।",
+  "reasonRequired": "आगे बढ़ने से पहले एक कारण लिखें।",
+  "makerCheckerNote": "यह कार्रवाई दूसरे समीक्षक के लिए आपके एडमिन खाते के विरुद्ध दर्ज की जाती है।",
+  "cancel": "रद्द करें",
+  "confirm": "पुष्टि करें",
+  "typedConfirmLabel": "पुष्टि के लिए {phrase} टाइप करें",
+  "typedConfirmRequired": "आगे बढ़ने के लिए {phrase} बिल्कुल वैसे ही टाइप करें।",
+  "kind": {
+    "release": "रिलीज़ फ़्लैग",
+    "kill_switch": "किल स्विच",
+    "experiment": "प्रयोग"
+  },
+  "status": {
+    "enabled": "चालू",
+    "disabled": "बंद"
+  },
+  "rolloutLine": "{pct}% रोलआउट",
+  "lastUpdatedLine": "संस्करण {version} · {by} द्वारा · {when}",
+  "turnOnAction": "चालू करें",
+  "turnOffAction": "बंद करें",
+  "turnOnConfirmTitle": "{key} चालू करें?",
+  "turnOnConfirmBody": "यह हर मेल खाते ऑर्डर या पेज व्यू पर तुरंत लागू होता है।",
+  "turnOffConfirmTitle": "{key} बंद करें?",
+  "turnOffConfirmBody": "यह हर मेल खाते ऑर्डर या पेज व्यू पर तुरंत लागू होता है।"
+}

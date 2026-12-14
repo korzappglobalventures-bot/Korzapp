@@ -1,6 +1,6 @@
 -- pgTAP: a delivery-agent-only user cannot read money or write the catalog (migration 0089, DBSCHEMA C-90): parties.seller_ids_full, api.seller_earnings,
 -- api.seller_products, api.seller_get_product, api.seller_get_invoice, api.get_delivery_settings, catalog.guard_seller, api.seller_orders, api.get_seller_order.
--- Ids are hex uuids prefixed 89. One seller S1: owner o1 (also a seller_owner role), staff st1 (seller_staff), agent ag1 (seller_delivery_agent, user_role),
+-- Migration 0090 (C-91) adds the fulfilment-write checks at the end. Ids are hex uuids prefixed 89. One seller S1: owner o1 (also a seller_owner role), staff st1 (seller_staff), agent ag1 (seller_delivery_agent, user_role),
 -- agent ag2 (seller_delivery_agent as staff_membership). Customer c1 placed one COD order. Fixtures roll back.
 begin;
 set local search_path to extensions, public;
@@ -96,6 +96,28 @@ set local role authenticated;
 select set_config('request.jwt.claims', '{"sub":"0a890000-0000-7000-8000-0000000000d1","role":"authenticated"}', true);
 select throws_ok(format($q$select api.get_seller_order(%L)$q$, (select id from sh where tag = 's1')), 'P0001', 'not_found', 'agent: an order before packing is not found');
 select is((api.seller_orders() ->> 'total')::int, 0, 'agent: and not listed');
+reset role;
+
+-- ---------- fulfilment writes (migration 0090, C-91): the delivery steps stay, the seller steps go ----------
+reset role;
+update oms.shipment set status = 'seller_accepted' where id = (select id from sh where tag = 's1');
+set local role authenticated;
+select set_config('request.jwt.claims', '{"sub":"0a890000-0000-7000-8000-0000000000a1","role":"authenticated"}', true);
+select is(api.seller_shipment_actions((select id from sh where tag = 's1')) -> 'next' @> '["mark_packed", "add_pack_proof"]'::jsonb, true, 'owner is offered pack steps');
+select set_config('request.jwt.claims', '{"sub":"0a890000-0000-7000-8000-0000000000d1","role":"authenticated"}', true);
+select is(api.seller_shipment_actions((select id from sh where tag = 's1')) -> 'next', '[]'::jsonb, 'agent is offered no seller steps');
+select throws_ok(format($q$select api.seller_accept_shipment(%L)$q$, (select id from sh where tag = 's1')), 'P0001', 'not_found', 'agent cannot accept');
+select throws_ok(format($q$select api.seller_reject_shipment(%L, 'no stock')$q$, (select id from sh where tag = 's1')), 'P0001', 'not_found', 'agent cannot reject');
+select throws_ok(format($q$select api.seller_start_production(%L)$q$, (select id from sh where tag = 's1')), 'P0001', 'not_found', 'agent cannot start production');
+select throws_ok(format($q$select api.seller_mark_ready(%L)$q$, (select id from sh where tag = 's1')), 'P0001', 'not_found', 'agent cannot mark ready');
+select throws_ok(format($q$select api.seller_add_pack_proof(%L, %L)$q$, (select id from sh where tag = 's1'), 'sellers/56890000-0000-7000-8000-000000000001/shipments/' || (select id from sh where tag = 's1') || '/b6890000-0000-7000-8000-0000000000f1.webp'), 'P0001', 'not_found', 'agent cannot add a pack photo');
+select throws_ok(format($q$select api.seller_mark_packed(%L)$q$, (select id from sh where tag = 's1')), 'P0001', 'not_found', 'agent cannot mark packed');
+reset role;
+update oms.shipment set status = 'packed' where id = (select id from sh where tag = 's1');
+set local role authenticated;
+select set_config('request.jwt.claims', '{"sub":"0a890000-0000-7000-8000-0000000000d1","role":"authenticated"}', true);
+select is(api.seller_shipment_actions((select id from sh where tag = 's1')) -> 'next', '["dispatch"]'::jsonb, 'agent is offered dispatch on a packed shipment');
+select is(api.seller_dispatch((select id from sh where tag = 's1')) ->> 'status', 'out_for_delivery', 'agent can dispatch');
 reset role;
 
 select * from finish();
