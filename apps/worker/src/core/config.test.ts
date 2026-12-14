@@ -15,6 +15,23 @@ describe("parseConfig", () => {
     expect(cfg.NOTIFY_POLL_INTERVAL_MS).toBe(1000);
   });
 
+  it("keeps the storage sweep dry-run only unless STORAGE_SWEEP_ALLOW_DELETE is exactly true", () => {
+    expect(parseConfig({ DATABASE_URL: DB }).STORAGE_SWEEP_ALLOW_DELETE).toBe(false);
+    for (const v of ["", "1", "TRUE", "yes", "false"]) {
+      expect(
+        parseConfig({ DATABASE_URL: DB, STORAGE_SWEEP_ALLOW_DELETE: v }).STORAGE_SWEEP_ALLOW_DELETE,
+      ).toBe(false);
+    }
+    expect(
+      parseConfig({ DATABASE_URL: DB, STORAGE_SWEEP_ALLOW_DELETE: "true" })
+        .STORAGE_SWEEP_ALLOW_DELETE,
+    ).toBe(true);
+    expect(parseConfig({ DATABASE_URL: DB }).STORAGE_SWEEP_INTERVAL_MS).toBe(3600000);
+    expect(() => parseConfig({ DATABASE_URL: DB, STORAGE_SWEEP_INTERVAL_MS: "10" })).toThrow(
+      /STORAGE_SWEEP_INTERVAL_MS/,
+    );
+  });
+
   it("validates NOTIFY_POLL_INTERVAL_MS", () => {
     expect(
       parseConfig({ DATABASE_URL: DB, NOTIFY_POLL_INTERVAL_MS: "250" }).NOTIFY_POLL_INTERVAL_MS,

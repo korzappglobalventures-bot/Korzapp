@@ -1,0 +1,85 @@
+{
+  "title": "कॉन्टेंट, FAQ और सूचना टेम्पलेट",
+  "intro": "स्थिर व कानूनी पेज, FAQ और सूचना टेम्पलेट। अभी मॉक डेटा है; बैकएंड से जोड़ना बाकी है।",
+  "cancel": "रद्द करें",
+  "confirm": "पुष्टि करें",
+  "reasonLabel": "कारण",
+  "reasonRequired": "कारण देना ज़रूरी है।",
+  "sectionTabsLabel": "कंटेंट अनुभाग",
+  "sectionTabs": {
+    "pages": "स्थिर व कानूनी पेज",
+    "faqs": "सामान्य प्रश्न (FAQ)",
+    "templates": "सूचना टेम्पलेट"
+  },
+  "pages": {
+    "columns": {
+      "page": "पेज",
+      "version": "वर्शन",
+      "status": "स्थिति",
+      "updatedAt": "अंतिम अपडेट",
+      "actions": "कार्रवाई"
+    },
+    "pageKey": {
+      "terms": "उपयोग की शर्तें",
+      "privacy": "गोपनीयता सूचना",
+      "returns": "रिटर्न नीति",
+      "shipping": "शिपिंग नीति",
+      "seller_agreement": "विक्रेता समझौता",
+      "grievance": "शिकायत पेज"
+    },
+    "status": {
+      "draft": "ड्राफ़्ट",
+      "published": "प्रकाशित"
+    },
+    "actions": {
+      "edit": "पेज बदलें",
+      "publish": "वर्शन प्रकाशित करें"
+    },
+    "editDialogTitle": "{page} बदलें",
+    "bodyLabel": "पेज की सामग्री",
+    "saveDraft": "ड्राफ़्ट सहेजें",
+    "publishConfirmTitle": "क्या यह वर्शन प्रकाशित करें?",
+    "publishConfirmBody": "यह {page} का मौजूदा ड्राफ़्ट प्रकाशित करता है। आगंतुकों को नया वर्शन दिखेगा।"
+  },
+  "faqs": {
+    "searchLabel": "FAQ खोजें",
+    "categoryFilterLabel": "श्रेणी",
+    "categoryAll": "सभी श्रेणियाँ",
+    "addFaq": "FAQ जोड़ें",
+    "editFaq": "बदलें",
+    "columns": {
+      "question": "प्रश्न",
+      "category": "श्रेणी",
+      "actions": "कार्रवाई"
+    },
+    "pager": {
+      "label": "FAQ पृष्ठ",
+      "previous": "पिछला",
+      "next": "अगला"
+    },
+    "showing": "{total} में से {shown} दिखाए जा रहे हैं",
+    "addDialogTitle": "FAQ जोड़ें",
+    "editDialogTitle": "FAQ बदलें",
+    "categoryLabel": "श्रेणी",
+    "categoryRequired": "श्रेणी देना ज़रूरी है।",
+    "questionLabel": "प्रश्न",
+    "questionRequired": "प्रश्न देना ज़रूरी है।",
+    "answerLabel": "उत्तर",
+    "answerRequired": "उत्तर देना ज़रूरी है।",
+    "save": "FAQ सहेजें"
+  },
+  "templates": {
+    "columns": {
+      "key": "टेम्पलेट",
+      "channel": "चैनल",
+      "actions": "कार्रवाई"
+    },
+    "channel": {
+      "whatsapp": "व्हाट्सऐप",
+      "sms": "एसएमएस"
+    },
+    "preview": "पूर्वावलोकन",
+    "bodyEn": "अंग्रेज़ी मूल पाठ",
+    "bodyHi": "हिंदी मूल पाठ"
+  }
+}

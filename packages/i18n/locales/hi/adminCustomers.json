@@ -1,0 +1,73 @@
+{
+  "title": "ग्राहक",
+  "intro": "ग्राहक खातों को खोजें, उनका ऑर्डर और रिटर्न इतिहास, धोखाधड़ी के निशान और DPDP सहमति देखें, और खाते पर कार्रवाई करें।",
+  "mockNote": "इस स्क्रीन का नमूना डेटा है। यहाँ कुछ भी सेव नहीं हुआ है।",
+  "errorTitle": "यह ग्राहक नहीं मिला।",
+  "searchLabel": "नाम, फ़ोन या शहर से खोजें",
+  "searchButton": "खोजें",
+  "empty": "इस खोज से कोई ग्राहक नहीं मिला",
+  "emptyHint": "कोई अलग नाम, फ़ोन नंबर या शहर आज़माएँ।",
+  "tableLabel": "ग्राहक",
+  "columns": {
+    "customer": "ग्राहक",
+    "location": "स्थान",
+    "orders": "ऑर्डर",
+    "returnsDisputes": "रिटर्न / विवाद",
+    "fraudFlag": "धोखाधड़ी निशान",
+    "status": "खाता स्थिति"
+  },
+  "fraudFlagged": "धोखाधड़ी या रिटर्न-दुरुपयोग के लिए चिह्नित",
+  "ordersCountLine": "{count} ऑर्डर",
+  "returnsDisputesCountLine": "{count} रिटर्न या विवाद",
+  "accountStatus": {
+    "active": "सक्रिय",
+    "suspended": "निलंबित",
+    "deletion_requested": "मिटाने का अनुरोध",
+    "erased": "मिटाया गया"
+  },
+  "pager": {
+    "label": "पृष्ठांकन",
+    "previous": "पिछला",
+    "next": "अगला"
+  },
+  "showing": "{total} में से {shown} दिखाए गए",
+  "detail": {
+    "heading": "ग्राहक",
+    "backToList": "सूची पर वापस जाएँ",
+    "reasonLabel": "इस कार्रवाई का कारण",
+    "reasonHint": "ऑडिट ट्रेल के साथ रखा जाता है।",
+    "reasonRequired": "आगे बढ़ने से पहले एक कारण लिखें।",
+    "makerCheckerNote": "यह कार्रवाई दूसरे समीक्षक के लिए आपके एडमिन खाते के विरुद्ध दर्ज की जाती है।",
+    "cancel": "रद्द करें",
+    "confirm": "पुष्टि करें",
+    "typedConfirmLabel": "पुष्टि के लिए {phrase} टाइप करें",
+    "typedConfirmRequired": "आगे बढ़ने के लिए {phrase} बिल्कुल वैसे ही टाइप करें।",
+    "phoneLabel": "फ़ोन",
+    "locationLabel": "स्थान",
+    "headingOrders": "हाल के ऑर्डर",
+    "ordersEmpty": "कोई हाल का ऑर्डर नहीं है।",
+    "headingTickets": "हाल के सहायता टिकट",
+    "ticketsEmpty": "कोई हाल का सहायता टिकट नहीं है।",
+    "headingConsent": "DPDP सहमति",
+    "consentPurpose": {
+      "marketing": "मार्केटिंग संदेश",
+      "analytics": "विश्लेषण",
+      "personalisation": "निजीकरण"
+    },
+    "consentGranted": "दी गई",
+    "consentWithheld": "रोकी गई",
+    "headingActions": "कार्रवाइयाँ",
+    "blockAction": "खाता ब्लॉक / निलंबित करें",
+    "blockConfirmTitle": "इस ग्राहक का खाता ब्लॉक करें?",
+    "blockConfirmBody": "जब तक इसे वापस न लिया जाए, वे साइन इन या ऑर्डर नहीं कर पाएँगे।",
+    "clearFraudFlagAction": "धोखाधड़ी निशान हटाएँ",
+    "clearFraudFlagConfirmTitle": "धोखाधड़ी / रिटर्न-दुरुपयोग का निशान हटाएँ?",
+    "clearFraudFlagConfirmBody": "अब इस खाते को धोखाधड़ी या रिटर्न-दुरुपयोग के लिए चिह्नित नहीं माना जाएगा।",
+    "exportAction": "DPDP एक्सपोर्ट शुरू करें",
+    "exportConfirmTitle": "इस ग्राहक के लिए DPDP डेटा एक्सपोर्ट शुरू करें?",
+    "exportConfirmBody": "उनके निजी डेटा की एक प्रति एक्सपोर्ट जॉब द्वारा तैयार कर उन्हें उपलब्ध कराई जाती है।",
+    "eraseAction": "DPDP मिटाने का अनुरोध शुरू करें",
+    "eraseConfirmTitle": "इस ग्राहक के लिए DPDP मिटाने का अनुरोध शुरू करें?",
+    "eraseConfirmBody": "किसी कूलिंग-ऑफ़ अवधि और रुकावटों के हटने के बाद अगले तय चक्र में उनका निजी डेटा मिटा दिया जाता है; इसे वापस नहीं किया जा सकता।"
+  }
+}

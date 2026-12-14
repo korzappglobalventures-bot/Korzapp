@@ -509,6 +509,54 @@ function OperationsLinks() {
             {t("operations.flags")}
           </Link>
         </li>
+        <li>
+          <Link
+            to="/admin-users"
+            className="flex min-h-11 items-center justify-between rounded-md border border-border px-3 text-sm font-medium hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+          >
+            {t("operations.adminUsers")}
+          </Link>
+        </li>
+        <li>
+          <Link
+            to="/customers"
+            className="flex min-h-11 items-center justify-between rounded-md border border-border px-3 text-sm font-medium hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+          >
+            {t("operations.customers")}
+          </Link>
+        </li>
+        <li>
+          <Link
+            to="/audit"
+            className="flex min-h-11 items-center justify-between rounded-md border border-border px-3 text-sm font-medium hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+          >
+            {t("operations.audit")}
+          </Link>
+        </li>
+        <li>
+          <Link
+            to="/cms"
+            className="flex min-h-11 items-center justify-between rounded-md border border-border px-3 text-sm font-medium hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+          >
+            {t("operations.cms")}
+          </Link>
+        </li>
+        <li>
+          <Link
+            to="/reports"
+            className="flex min-h-11 items-center justify-between rounded-md border border-border px-3 text-sm font-medium hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+          >
+            {t("operations.reports")}
+          </Link>
+        </li>
+        <li>
+          <Link
+            to="/content"
+            className="flex min-h-11 items-center justify-between rounded-md border border-border px-3 text-sm font-medium hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+          >
+            {t("operations.content")}
+          </Link>
+        </li>
       </ul>
     </Card>
   );

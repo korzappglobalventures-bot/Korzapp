@@ -241,4 +241,47 @@ describe("admin dashboard", () => {
     const link = await screen.findByRole("link", { name: "Kill switches and feature flags" });
     expect(link.getAttribute("href")).toBe("/flags");
   });
+
+  it("links to Admin users and roles from an Operations card", async () => {
+    serve({});
+    renderApp("/");
+    const link = await screen.findByRole("link", { name: "Admin users and roles" });
+    expect(link.getAttribute("href")).toBe("/admin-users");
+  });
+
+  it("links to Customers from an Operations card", async () => {
+    serve({});
+    renderApp("/");
+    const link = await screen.findByRole("link", { name: "Customers" });
+    expect(link.getAttribute("href")).toBe("/customers");
+  });
+
+  it("links to the Audit log from an Operations card", async () => {
+    serve({});
+    renderApp("/");
+    const link = await screen.findByRole("link", { name: "Audit log" });
+    expect(link.getAttribute("href")).toBe("/audit");
+  });
+
+  it("links to Home page (CMS) from an Operations card", async () => {
+    serve({});
+    renderApp("/");
+    const links = await screen.findAllByRole("link", { name: "Home page" });
+    const operationsLink = links.find((l) => l.getAttribute("href") === "/cms");
+    expect(operationsLink).toBeDefined();
+  });
+
+  it("links to Reports & analytics from an Operations card", async () => {
+    serve({});
+    renderApp("/");
+    const link = await screen.findByRole("link", { name: "Reports & analytics" });
+    expect(link.getAttribute("href")).toBe("/reports");
+  });
+
+  it("links to Content, FAQs & templates from an Operations card", async () => {
+    serve({});
+    renderApp("/");
+    const link = await screen.findByRole("link", { name: "Content, FAQs & templates" });
+    expect(link.getAttribute("href")).toBe("/content");
+  });
 });

@@ -1,0 +1,73 @@
+{
+  "title": "Customers",
+  "intro": "Search customer accounts, their order and return history, fraud flags and DPDP consent, and act on an account.",
+  "mockNote": "Preview data for this screen. Nothing here is saved yet.",
+  "errorTitle": "This customer could not be found.",
+  "searchLabel": "Search by name, phone or city",
+  "searchButton": "Search",
+  "empty": "No customers match this search",
+  "emptyHint": "Try a different name, phone number or city.",
+  "tableLabel": "Customers",
+  "columns": {
+    "customer": "Customer",
+    "location": "Location",
+    "orders": "Orders",
+    "returnsDisputes": "Returns / disputes",
+    "fraudFlag": "Fraud flag",
+    "status": "Account status"
+  },
+  "fraudFlagged": "Flagged for fraud or return abuse",
+  "ordersCountLine": "{count} orders",
+  "returnsDisputesCountLine": "{count} returns or disputes",
+  "accountStatus": {
+    "active": "Active",
+    "suspended": "Suspended",
+    "deletion_requested": "Deletion requested",
+    "erased": "Erased"
+  },
+  "pager": {
+    "label": "Pagination",
+    "previous": "Previous",
+    "next": "Next"
+  },
+  "showing": "Showing {shown} of {total}",
+  "detail": {
+    "heading": "Customer",
+    "backToList": "Back to list",
+    "reasonLabel": "Reason for this action",
+    "reasonHint": "Kept with the audit trail.",
+    "reasonRequired": "Write a reason before continuing.",
+    "makerCheckerNote": "This action is logged against your admin account for a second reviewer.",
+    "cancel": "Cancel",
+    "confirm": "Confirm",
+    "typedConfirmLabel": "Type {phrase} to confirm",
+    "typedConfirmRequired": "Type {phrase} exactly to continue.",
+    "phoneLabel": "Phone",
+    "locationLabel": "Location",
+    "headingOrders": "Recent orders",
+    "ordersEmpty": "No recent orders.",
+    "headingTickets": "Recent support tickets",
+    "ticketsEmpty": "No recent support tickets.",
+    "headingConsent": "DPDP consent",
+    "consentPurpose": {
+      "marketing": "Marketing messages",
+      "analytics": "Analytics",
+      "personalisation": "Personalisation"
+    },
+    "consentGranted": "Granted",
+    "consentWithheld": "Withheld",
+    "headingActions": "Actions",
+    "blockAction": "Block / suspend account",
+    "blockConfirmTitle": "Block this customer's account?",
+    "blockConfirmBody": "They can no longer sign in or place orders until this is reversed.",
+    "clearFraudFlagAction": "Clear fraud flag",
+    "clearFraudFlagConfirmTitle": "Clear the fraud / return-abuse flag?",
+    "clearFraudFlagConfirmBody": "This account is no longer treated as flagged for fraud or return abuse.",
+    "exportAction": "Trigger DPDP export",
+    "exportConfirmTitle": "Trigger a DPDP data export for this customer?",
+    "exportConfirmBody": "A copy of their personal data is prepared by the export job and made available to them.",
+    "eraseAction": "Trigger DPDP erasure",
+    "eraseConfirmTitle": "Trigger a DPDP erasure request for this customer?",
+    "eraseConfirmBody": "Their personal data is erased by the next scheduled run once any cooling-off period and blockers clear; this cannot be undone."
+  }
+}

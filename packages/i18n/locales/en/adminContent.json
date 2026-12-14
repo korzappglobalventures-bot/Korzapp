@@ -1,0 +1,85 @@
+{
+  "title": "Content, FAQs & templates",
+  "intro": "Static and legal pages, FAQs and notification templates. Mock data for now; no backend wiring yet.",
+  "cancel": "Cancel",
+  "confirm": "Confirm",
+  "reasonLabel": "Reason",
+  "reasonRequired": "A reason is required.",
+  "sectionTabsLabel": "Content sections",
+  "sectionTabs": {
+    "pages": "Static & legal pages",
+    "faqs": "FAQs",
+    "templates": "Notification templates"
+  },
+  "pages": {
+    "columns": {
+      "page": "Page",
+      "version": "Version",
+      "status": "Status",
+      "updatedAt": "Last updated",
+      "actions": "Actions"
+    },
+    "pageKey": {
+      "terms": "Terms of Use",
+      "privacy": "Privacy Notice",
+      "returns": "Returns Policy",
+      "shipping": "Shipping Policy",
+      "seller_agreement": "Seller Agreement",
+      "grievance": "Grievance Page"
+    },
+    "status": {
+      "draft": "Draft",
+      "published": "Published"
+    },
+    "actions": {
+      "edit": "Edit page",
+      "publish": "Publish version"
+    },
+    "editDialogTitle": "Edit {page}",
+    "bodyLabel": "Page body",
+    "saveDraft": "Save draft",
+    "publishConfirmTitle": "Publish this version?",
+    "publishConfirmBody": "This publishes the current draft of {page}. The page will show the new version to visitors."
+  },
+  "faqs": {
+    "searchLabel": "Search FAQs",
+    "categoryFilterLabel": "Category",
+    "categoryAll": "All categories",
+    "addFaq": "Add FAQ",
+    "editFaq": "Edit",
+    "columns": {
+      "question": "Question",
+      "category": "Category",
+      "actions": "Actions"
+    },
+    "pager": {
+      "label": "FAQ pages",
+      "previous": "Previous",
+      "next": "Next"
+    },
+    "showing": "Showing {shown} of {total}",
+    "addDialogTitle": "Add FAQ",
+    "editDialogTitle": "Edit FAQ",
+    "categoryLabel": "Category",
+    "categoryRequired": "Category is required.",
+    "questionLabel": "Question",
+    "questionRequired": "Question is required.",
+    "answerLabel": "Answer",
+    "answerRequired": "Answer is required.",
+    "save": "Save FAQ"
+  },
+  "templates": {
+    "columns": {
+      "key": "Template",
+      "channel": "Channel",
+      "actions": "Actions"
+    },
+    "channel": {
+      "whatsapp": "WhatsApp",
+      "sms": "SMS"
+    },
+    "preview": "Preview",
+    "bodyEn": "English body",
+    "bodyHi": "Hindi body"
+  }
+}

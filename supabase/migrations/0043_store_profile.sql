@@ -26,7 +26,7 @@
 --   * Renaming parties.seller.display_name is allowed and audited. slug never changes. Invoices use legal_name, not display_name.
 --   * Logo: the client uploads a WebP to bucket 'store-logos' at sellers/{seller_id}/logo/{uuid}.webp, then saves that path. The RPC
 --     accepts only that exact shape for this seller. Replacing a logo uploads a new uuid; the old object is deleted by the client
---     (the delete policy allows it) or left as an orphan to sweep later.
+--     (the delete policy allows it) or left unreferenced; the storage orphan sweep (0097, C-100) removes it after the grace period.
 --   * Holiday mode, return policy, pickup hours and the maker video are NOT in this slice (no columns, no limits invented).
 --
 -- Error codes (SQLSTATE P0001, message = code): not_authenticated, invalid_input, not_found, forbidden, seller_not_editable,

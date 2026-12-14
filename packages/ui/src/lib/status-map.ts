@@ -54,7 +54,10 @@ export type Machine =
   | "trust_risk"
   | "dark_pattern_audit"
   | "erasure_request"
-  | "feature_flag";
+  | "feature_flag"
+  | "staff_membership"
+  | "customer_account"
+  | "content_page";
 
 /**
  * machine -> status -> appearance. Status values are the exact CHECK-constraint values from
@@ -415,6 +418,39 @@ export const statusMap: Record<Machine, Record<string, StatusEntry>> = {
   feature_flag: {
     enabled: { token: "success", icon: CheckCircle2, labelKey: "status.feature_flag.enabled" },
     disabled: { token: "muted", icon: MinusCircle, labelKey: "status.feature_flag.disabled" },
+  },
+  // identity.staff_membership.status CHECK values (docs/DBSCHEMA.md identity section).
+  staff_membership: {
+    invited: { token: "info", icon: Clock, labelKey: "status.staff_membership.invited" },
+    active: { token: "success", icon: CheckCircle2, labelKey: "status.staff_membership.active" },
+    suspended: {
+      token: "destructive",
+      icon: Ban,
+      labelKey: "status.staff_membership.suspended",
+    },
+    removed: { token: "muted", icon: MinusCircle, labelKey: "status.staff_membership.removed" },
+  },
+  // identity.user_profile.status CHECK values (docs/DBSCHEMA.md identity section).
+  customer_account: {
+    active: { token: "success", icon: CheckCircle2, labelKey: "status.customer_account.active" },
+    suspended: {
+      token: "destructive",
+      icon: Ban,
+      labelKey: "status.customer_account.suspended",
+    },
+    deletion_requested: {
+      token: "warning",
+      icon: Clock,
+      labelKey: "status.customer_account.deletion_requested",
+    },
+    erased: { token: "muted", icon: MinusCircle, labelKey: "status.customer_account.erased" },
+  },
+  // mock-only: static/legal pages have no backing table yet (docs/DBSCHEMA.md has no
+  // static_page/legal_page schema -- only /cms's growth.home_banner/collection, which is a
+  // different desk). published/draft here is this UI-only screen's own vocabulary.
+  content_page: {
+    draft: { token: "muted", icon: MinusCircle, labelKey: "status.content_page.draft" },
+    published: { token: "success", icon: CheckCircle2, labelKey: "status.content_page.published" },
   },
 };
 

@@ -14,6 +14,11 @@ import enAdminGrievances from "../locales/en/adminGrievances.json";
 import enAdminTrust from "../locales/en/adminTrust.json";
 import enAdminCompliance from "../locales/en/adminCompliance.json";
 import enAdminFlags from "../locales/en/adminFlags.json";
+import enAdminAdminUsers from "../locales/en/adminAdminUsers.json";
+import enAdminCustomers from "../locales/en/adminCustomers.json";
+import enAdminAudit from "../locales/en/adminAudit.json";
+import enAdminReports from "../locales/en/adminReports.json";
+import enAdminContent from "../locales/en/adminContent.json";
 import enCatalog from "../locales/en/catalog.json";
 import enCheckout from "../locales/en/checkout.json";
 import enDashboard from "../locales/en/dashboard.json";
@@ -55,6 +60,11 @@ import hiAdminGrievances from "../locales/hi/adminGrievances.json";
 import hiAdminTrust from "../locales/hi/adminTrust.json";
 import hiAdminCompliance from "../locales/hi/adminCompliance.json";
 import hiAdminFlags from "../locales/hi/adminFlags.json";
+import hiAdminAdminUsers from "../locales/hi/adminAdminUsers.json";
+import hiAdminCustomers from "../locales/hi/adminCustomers.json";
+import hiAdminAudit from "../locales/hi/adminAudit.json";
+import hiAdminReports from "../locales/hi/adminReports.json";
+import hiAdminContent from "../locales/hi/adminContent.json";
 import hiCatalog from "../locales/hi/catalog.json";
 import hiCheckout from "../locales/hi/checkout.json";
 import hiDashboard from "../locales/hi/dashboard.json";
@@ -126,6 +136,11 @@ export const catalogues = {
     adminTrust: enAdminTrust,
     adminCompliance: enAdminCompliance,
     adminFlags: enAdminFlags,
+    adminAdminUsers: enAdminAdminUsers,
+    adminCustomers: enAdminCustomers,
+    adminAudit: enAdminAudit,
+    adminReports: enAdminReports,
+    adminContent: enAdminContent,
     legal: enLegal,
     wishlist: enWishlist,
     support: enSupport,
@@ -169,6 +184,11 @@ export const catalogues = {
     adminTrust: hiAdminTrust,
     adminCompliance: hiAdminCompliance,
     adminFlags: hiAdminFlags,
+    adminAdminUsers: hiAdminAdminUsers,
+    adminCustomers: hiAdminCustomers,
+    adminAudit: hiAdminAudit,
+    adminReports: hiAdminReports,
+    adminContent: hiAdminContent,
     legal: hiLegal,
     wishlist: hiWishlist,
     support: hiSupport,

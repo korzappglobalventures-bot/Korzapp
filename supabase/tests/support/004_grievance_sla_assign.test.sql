@@ -1,4 +1,4 @@
--- pgTAP: grievance SLA breach recording and assignment (migration 0095, DBSCHEMA C-96).
+-- pgTAP: grievance SLA breach recording and assignment (migration 0098, DBSCHEMA C-101).
 -- support.sla_breach (insert-only), support.record_grievance_breaches, support.sweep_sla, the recorder call inside
 -- support.grievance_transition, api.grievance_assign / api.grievance_staff, and the new queue scopes and detail fields.
 -- Callers are real roles (`set local role authenticated` + request.jwt.claims; staff carry aal2). Ids use the 'f0850000' prefix.

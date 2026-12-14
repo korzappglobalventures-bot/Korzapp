@@ -1,0 +1,113 @@
+{
+  "title": "एडमिन उपयोगकर्ता और भूमिकाएँ",
+  "intro": "प्लेटफ़ॉर्म एडमिन साइन-इन के लिए स्टाफ़ खाते और सत्र, भूमिका और अनुमति मैट्रिक्स, और IP अनुमति-सूची।",
+  "sectionTabsLabel": "एडमिन उपयोगकर्ता के भाग",
+  "sectionTabs": {
+    "staff": "स्टाफ़ और सत्र",
+    "matrix": "भूमिका और अनुमति मैट्रिक्स",
+    "ip_allowlist": "IP अनुमति-सूची नियम"
+  },
+  "reasonLabel": "इस कार्रवाई का कारण",
+  "reasonHint": "ऑडिट ट्रेल के साथ रखा जाता है।",
+  "reasonRequired": "आगे बढ़ने से पहले एक कारण लिखें।",
+  "makerCheckerNote": "यह कार्रवाई दूसरे समीक्षक के लिए आपके एडमिन खाते के विरुद्ध दर्ज की जाती है।",
+  "cancel": "रद्द करें",
+  "confirm": "पुष्टि करें",
+  "typedConfirmLabel": "पुष्टि के लिए {phrase} टाइप करें",
+  "typedConfirmRequired": "आगे बढ़ने के लिए {phrase} बिल्कुल वैसे ही टाइप करें।",
+  "pager": {
+    "label": "पृष्ठांकन",
+    "previous": "पिछला",
+    "next": "अगला"
+  },
+  "showing": "{total} में से {shown} दिखाए गए",
+  "role": {
+    "super_admin": "सुपर एडमिन",
+    "ops_admin": "ऑप्स एडमिन",
+    "catalog_moderator": "कैटलॉग मॉडरेटर",
+    "finance_maker": "फ़ाइनेंस मेकर",
+    "finance_checker": "फ़ाइनेंस चेकर",
+    "support_agent": "सहायता एजेंट",
+    "grievance_officer": "शिकायत अधिकारी",
+    "compliance_officer": "अनुपालन अधिकारी",
+    "field_agent": "फ़ील्ड एजेंट"
+  },
+  "staffStatus": {
+    "invited": "आमंत्रित",
+    "active": "सक्रिय",
+    "suspended": "निलंबित",
+    "removed": "हटाया गया"
+  },
+  "staff": {
+    "heading": "स्टाफ़ और सत्र",
+    "inviteAdmin": "एडमिन को आमंत्रित करें",
+    "empty": "अभी कोई स्टाफ़ खाता नहीं है",
+    "emptyHint": "शुरू करने के लिए किसी एडमिन को आमंत्रित करें।",
+    "tableLabel": "स्टाफ़ और सत्र",
+    "columns": {
+      "name": "नाम",
+      "role": "भूमिका",
+      "status": "स्थिति",
+      "aal2": "AAL2 (TOTP सत्यापन)",
+      "lastSeen": "आख़िरी बार देखा गया",
+      "actions": "कार्रवाइयाँ"
+    },
+    "aal2Yes": "नामांकित",
+    "aal2No": "नामांकित नहीं",
+    "actions": {
+      "suspend": "निलंबित करें",
+      "revokeSessions": "सत्र रद्द करें",
+      "changeRole": "भूमिका बदलें"
+    },
+    "suspendConfirmTitle": "इस एडमिन खाते को निलंबित करें?",
+    "suspendConfirmBody": "{name} को फिर से सक्रिय किए जाने तक हर एडमिन स्क्रीन की पहुँच खो देते हैं।",
+    "revokeConfirmTitle": "इस एडमिन के सत्र रद्द करें?",
+    "revokeConfirmBody": "{name} हर जगह से साइन आउट हो जाते हैं और उन्हें फिर से साइन इन करना होगा।",
+    "changeRoleConfirmTitle": "इस एडमिन की भूमिका बदलें?",
+    "changeRoleConfirmBody": "{name} की अनुमतियाँ नई भूमिका के अनुसार तुरंत बदल जाती हैं।",
+    "changeRoleLabel": "नई भूमिका"
+  },
+  "invite": {
+    "dialogTitle": "एक एडमिन को आमंत्रित करें",
+    "nameLabel": "पूरा नाम",
+    "nameRequired": "एक नाम दर्ज करें।",
+    "phoneLabel": "फ़ोन नंबर",
+    "phoneHint": "10 अंक, देश कोड के बिना।",
+    "phoneRequired": "10 अंकों का फ़ोन नंबर दर्ज करें।",
+    "roleLabel": "भूमिका",
+    "submit": "आमंत्रण भेजें"
+  },
+  "matrix": {
+    "heading": "भूमिका और अनुमति मैट्रिक्स",
+    "intro": "यह केवल देखने के लिए है कि हर प्लेटफ़ॉर्म भूमिका को कौन-सी लॉन्च अनुमति कुंजियाँ दी गई हैं (supabase/migrations/0005_seed_rbac.sql)। super_admin के पास हर अनुमति कुंजी है, इसलिए इसे अलग निशान वाले कॉलम में नहीं दिखाया गया है।",
+    "tableLabel": "भूमिका और अनुमति मैट्रिक्स",
+    "columns": {
+      "permission": "अनुमति कुंजी"
+    },
+    "granted": "दी गई"
+  },
+  "ip": {
+    "heading": "IP अनुमति-सूची नियम",
+    "addRule": "IP नियम जोड़ें",
+    "empty": "अभी कोई IP नियम नहीं है",
+    "emptyHint": "एडमिन साइन-इन सीमित करने के लिए एक CIDR रेंज जोड़ें।",
+    "tableLabel": "IP अनुमति-सूची नियम",
+    "columns": {
+      "cidr": "CIDR रेंज",
+      "label": "लेबल",
+      "addedBy": "जोड़ा गया द्वारा",
+      "addedAt": "जोड़ा गया",
+      "actions": "कार्रवाइयाँ"
+    },
+    "removeRule": "नियम हटाएँ",
+    "addDialogTitle": "IP अनुमति-सूची नियम जोड़ें",
+    "cidrLabel": "CIDR रेंज",
+    "cidrHint": "उदाहरण के लिए 103.21.244.0/24।",
+    "cidrRequired": "एक CIDR रेंज दर्ज करें।",
+    "labelLabel": "लेबल",
+    "labelRequired": "एक लेबल दर्ज करें।",
+    "addSubmit": "नियम जोड़ें",
+    "removeConfirmTitle": "इस IP नियम को हटाएँ?",
+    "removeConfirmBody": "यह नियम हटाए जाने के बाद {cidr} से एडमिन साइन-इन की अनुमति नहीं रहेगी।"
+  }
+}
