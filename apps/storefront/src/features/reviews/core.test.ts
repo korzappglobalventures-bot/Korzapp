@@ -82,7 +82,14 @@ describe("display helpers", () => {
 const REVIEW = "b7700000-0000-7000-8000-000000000011";
 
 describe("parseEditForm", () => {
-  const ok = { reviewId: REVIEW, version: "3", rating: "5", title: " Nice ", body: " Good ", language: "hi" };
+  const ok = {
+    reviewId: REVIEW,
+    version: "3",
+    rating: "5",
+    title: " Nice ",
+    body: " Good ",
+    language: "hi",
+  };
   it("accepts a valid form, trims, and keeps the version the page showed", () => {
     expect(parseEditForm(form(ok))).toEqual({
       reviewId: REVIEW,
@@ -109,7 +116,10 @@ describe("parseEditForm", () => {
 
 describe("parseDeleteForm", () => {
   it("needs the review id and its version", () => {
-    expect(parseDeleteForm(form({ reviewId: REVIEW, version: "0" }))).toEqual({ reviewId: REVIEW, version: 0 });
+    expect(parseDeleteForm(form({ reviewId: REVIEW, version: "0" }))).toEqual({
+      reviewId: REVIEW,
+      version: 0,
+    });
     expect(parseDeleteForm(form({ reviewId: REVIEW }))).toBeNull();
     expect(parseDeleteForm(form({ reviewId: "x", version: "1" }))).toBeNull();
   });
@@ -117,7 +127,9 @@ describe("parseDeleteForm", () => {
 
 describe("parseReportForm", () => {
   it("takes a reason from the fixed list and an optional trimmed note", () => {
-    expect(parseReportForm(form({ reviewId: REVIEW, reason: "offensive", note: "  rude  " }))).toEqual({
+    expect(
+      parseReportForm(form({ reviewId: REVIEW, reason: "offensive", note: "  rude  " })),
+    ).toEqual({
       reviewId: REVIEW,
       reason: "offensive",
       note: "rude",
@@ -127,6 +139,8 @@ describe("parseReportForm", () => {
   it("refuses an unknown reason, a missing id and a note over 300", () => {
     expect(parseReportForm(form({ reviewId: REVIEW, reason: "bogus" }))).toBeNull();
     expect(parseReportForm(form({ reviewId: "x", reason: "other" }))).toBeNull();
-    expect(parseReportForm(form({ reviewId: REVIEW, reason: "other", note: "x".repeat(301) }))).toBeNull();
+    expect(
+      parseReportForm(form({ reviewId: REVIEW, reason: "other", note: "x".repeat(301) })),
+    ).toBeNull();
   });
 });

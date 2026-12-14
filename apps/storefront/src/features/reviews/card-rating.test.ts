@@ -32,7 +32,9 @@ describe("toCardRatingProps", () => {
       count: "12",
       label: "4.3 out of 5 stars, 12 reviews",
     });
-    expect(toCardRatingProps(reviewsT("en"), { average: 5, count: 1 })?.label).toBe("5.0 out of 5 stars, 1 review");
+    expect(toCardRatingProps(reviewsT("en"), { average: 5, count: 1 })?.label).toBe(
+      "5.0 out of 5 stars, 1 review",
+    );
     expect(toCardRatingProps(reviewsT("hi"), { average: 4, count: 2 })?.label).toContain("स्टार");
   });
 });

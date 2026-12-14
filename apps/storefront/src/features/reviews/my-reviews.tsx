@@ -35,7 +35,9 @@ function useRefreshOnOk(state: WriteState) {
 
 function EditForm({ review, onClose }: { review: MyReview; onClose: () => void }) {
   const t = useTranslations("reviews");
-  const [state, submit, pending] = useActionState<WriteState, FormData>(editReview, { status: "idle" });
+  const [state, submit, pending] = useActionState<WriteState, FormData>(editReview, {
+    status: "idle",
+  });
   useRefreshOnOk(state);
 
   if (state.status === "ok") {
@@ -119,10 +121,13 @@ function EditForm({ review, onClose }: { review: MyReview; onClose: () => void }
 
 function DeleteForm({ review, onClose }: { review: MyReview; onClose: () => void }) {
   const t = useTranslations("reviews");
-  const [state, submit, pending] = useActionState<WriteState, FormData>(deleteReview, { status: "idle" });
+  const [state, submit, pending] = useActionState<WriteState, FormData>(deleteReview, {
+    status: "idle",
+  });
   useRefreshOnOk(state);
 
-  if (state.status === "ok") return <ActionMessage variant="success">{t("mine.deleted")}</ActionMessage>;
+  if (state.status === "ok")
+    return <ActionMessage variant="success">{t("mine.deleted")}</ActionMessage>;
   return (
     <form action={submit} className="flex flex-col gap-3">
       <input type="hidden" name="reviewId" value={review.id} />

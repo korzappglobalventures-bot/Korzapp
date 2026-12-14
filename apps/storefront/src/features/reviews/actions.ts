@@ -58,9 +58,7 @@ export async function editReview(_prev: WriteState, formData: FormData): Promise
       p_language: input.language,
     });
     const changed = (res as { changed?: unknown } | null)?.changed !== false;
-    return changed
-      ? { status: "ok", seq: seq() }
-      : { status: "ok", seq: seq(), info: "unchanged" };
+    return changed ? { status: "ok", seq: seq() } : { status: "ok", seq: seq(), info: "unchanged" };
   } catch (e) {
     return failure(e);
   }

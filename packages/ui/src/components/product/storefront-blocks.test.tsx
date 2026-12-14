@@ -32,7 +32,9 @@ describe("ProductCard rating", () => {
     expect(out.match(/aria-hidden="true"/g)?.length).toBe(3);
   });
   it("shows nothing at all without a rating (never '0 stars')", () => {
-    const out = renderToStaticMarkup(<ProductCard href="/p/1" title="Clay pot" priceLabel="₹199" />);
+    const out = renderToStaticMarkup(
+      <ProductCard href="/p/1" title="Clay pot" priceLabel="₹199" />,
+    );
     expect(out).not.toContain("★");
     expect(out).not.toContain('role="img"');
   });
