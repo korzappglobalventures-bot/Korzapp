@@ -8,6 +8,7 @@ import { startOrderEventsConsumer } from "./notify/consumers/order-events.js";
 import { buildProviderRegistry, startPaymentsConsumer } from "./payments/consumers/webhooks.js";
 import { startRefundExecutor } from "./payments/jobs/execute-refunds.js";
 import { startDataExportRunner } from "./compliance/jobs/data-export.js";
+import { startStorageOrphanSweep } from "./platform/jobs/storage-orphan-sweep.js";
 import { loadConfig } from "./core/config.js";
 import { closePool } from "./core/db.js";
 import { logger } from "./core/logger.js";
@@ -47,6 +48,22 @@ const stopExports =
         );
       };
 
+const stopSweep =
+  cfg.SUPABASE_URL && cfg.SUPABASE_SERVICE_ROLE_KEY
+    ? startStorageOrphanSweep(
+        {
+          supabaseUrl: cfg.SUPABASE_URL,
+          serviceKey: cfg.SUPABASE_SERVICE_ROLE_KEY,
+          allowDelete: cfg.STORAGE_SWEEP_ALLOW_DELETE,
+        },
+        cfg.STORAGE_SWEEP_INTERVAL_MS,
+      )
+    : () => {
+        logger.warn(
+          "storage orphan sweep not started: set SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY",
+        );
+      };
+
 async function shutdown(signal: string) {
   logger.info({ signal }, "worker shutting down");
   stopRelay();
@@ -54,6 +71,7 @@ async function shutdown(signal: string) {
   stopPayments();
   stopRefunds();
   stopExports();
+  stopSweep();
   server.close();
   await closePool();
   await stopOtel();
