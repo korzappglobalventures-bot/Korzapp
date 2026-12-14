@@ -1,6 +1,6 @@
 import { rupeesToPaise } from "./errors";
 
-/** Bounds enforced by the server (migration 0082; the limits are config rows `[TBD]`, these are the built-in defaults). The server stays the judge. */
+/** Bounds enforced by the server (migration 0083; the limits are config rows `[TBD]`, these are the built-in defaults). The server stays the judge. */
 export const CUSTOMISATION_LIMITS = {
   maxLen: 200,
   maxOptions: 20,

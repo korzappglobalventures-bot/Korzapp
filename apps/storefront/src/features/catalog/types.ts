@@ -71,7 +71,7 @@ export type Product = {
   seller: { id: string; displayName: string; slug: string };
   delivery: DeliveryModes;
   skus: Sku[];
-  /** Personalisation inputs (text or choose-one); empty for most products (0082). */
+  /** Personalisation inputs (text or choose-one); empty for most products (0083). */
   customisationFields: CustomisationField[];
   media: ProductMedia[];
 };

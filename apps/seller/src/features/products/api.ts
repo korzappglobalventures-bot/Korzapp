@@ -229,7 +229,7 @@ export const changeProductStatus = (a: {
     p_idempotency_key: a.idempotencyKey,
   });
 
-/** Creates a customisation field, or edits the one with the same code (migration 0082). Draft, rejected or paused products only. */
+/** Creates a customisation field, or edits the one with the same code (migration 0083). Draft, rejected or paused products only. */
 export const saveCustomisationField = (a: {
   productId: string;
   field: Record<string, unknown>;

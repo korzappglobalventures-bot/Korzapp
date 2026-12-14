@@ -34,7 +34,7 @@ export type OrderDetail = {
     skuId: string | null;
     title: string;
     variant: string | null;
-    /** What the customer chose on a customised item (frozen at order time, 0082); empty otherwise. */
+    /** What the customer chose on a customised item (frozen at order time, 0083); empty otherwise. */
     customisation: CustomisationChoice[];
     qty: number;
     unitPricePaise: number;
