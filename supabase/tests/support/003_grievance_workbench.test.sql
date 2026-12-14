@@ -1,4 +1,4 @@
--- pgTAP: staff grievance workbench (migration 0087, DBSCHEMA C-91): oms.transition edges for machine 'grievance',
+-- pgTAP: staff grievance workbench (migration 0087, DBSCHEMA C-92): oms.transition edges for machine 'grievance',
 -- api.grievance_queue / _detail / _acknowledge / _investigate / _resolve / _reject / _escalate.
 -- Callers are real roles (`set local role authenticated` + request.jwt.claims; staff carry aal2). Ids use the 'f0840000' prefix.
 set lock_timeout = '5s';

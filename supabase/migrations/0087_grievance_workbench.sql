@@ -1,6 +1,6 @@
 -- 0087_grievance_workbench
 -- Source: docs/03-PRD.md section 8 (grievance register, 48 h acknowledge / one month resolve); docs/DBSCHEMA.md section 19
--- (support.grievance), 4.6 (oms.transition, machine 'grievance'), 29.1 (C-91, which corrects C-66). Depends on 0005
+-- (support.grievance), 4.6 (oms.transition, machine 'grievance'), 29.1 (C-92, which corrects C-66). Depends on 0005
 -- (grievance.manage), 0014 (grievance edges), 0066 (support.grievance), 0040 (api.has_permission needs AAL2), 0002
 -- (audit.audit_log), 0010 (platform.emit_outbox_event).
 --
