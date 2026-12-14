@@ -12,6 +12,8 @@ export type OrderLineIn = {
   title: string;
   variant: string | null;
   qty: number;
+  /** What was chosen on a customised line (0079). Such a line is not re-added: the options must be chosen again. */
+  customisation?: readonly unknown[];
 };
 export type Wanted = { skuId: string; title: string; qty: number };
 
@@ -21,6 +23,7 @@ export const SKIP_REASONS = [
   "out_of_stock",
   "cart_full",
   "try_again",
+  "customised",
   "error",
 ] as const;
 export type SkipReason = (typeof SKIP_REASONS)[number];
@@ -55,6 +58,10 @@ export function planAdds(lines: OrderLineIn[]): {
   const skipped: Skipped[] = [];
   const capped: string[] = [];
   for (const l of lines) {
+    if (l.customisation && l.customisation.length > 0) {
+      skipped.push({ title: lineTitle(l), reason: "customised" });
+      continue;
+    }
     if (!l.skuId) {
       skipped.push({ title: lineTitle(l), reason: "unavailable" });
       continue;
@@ -84,6 +91,12 @@ export function reasonForError(code: string): SkipReason {
       return "unavailable";
     case "cart_full":
       return "cart_full";
+    case "customisation_required":
+    case "customisation_too_long":
+    case "customisation_invalid_choice":
+    case "customisation_unknown_field":
+    case "customisation_invalid_value":
+      return "customised";
     case "rate_limited":
     case "request_in_progress":
     case "network":

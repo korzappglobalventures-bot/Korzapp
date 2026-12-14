@@ -228,3 +228,26 @@ export const changeProductStatus = (a: {
     p_expected_version: a.expectedVersion,
     p_idempotency_key: a.idempotencyKey,
   });
+
+/** Creates a customisation field, or edits the one with the same code (migration 0079). Draft, rejected or paused products only. */
+export const saveCustomisationField = (a: {
+  productId: string;
+  field: Record<string, unknown>;
+  idempotencyKey: string;
+}) =>
+  callProduct("seller_save_customisation_field", {
+    p_product_id: a.productId,
+    p_field: a.field,
+    p_idempotency_key: a.idempotencyKey,
+  });
+
+export const deleteCustomisationField = (a: {
+  productId: string;
+  code: string;
+  idempotencyKey: string;
+}) =>
+  callProduct("seller_delete_customisation_field", {
+    p_product_id: a.productId,
+    p_code: a.code,
+    p_idempotency_key: a.idempotencyKey,
+  });

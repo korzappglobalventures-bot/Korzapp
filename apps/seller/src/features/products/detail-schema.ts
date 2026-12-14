@@ -24,6 +24,19 @@ export const skuSchema = z.object({
     .nullable(),
 });
 
+/** One customisation field (migration 0079). A choice field's price lives on its options; a text field's price applies when the customer fills it in. */
+export const customisationFieldSchema = z.object({
+  code: z.string(),
+  label: z.string(),
+  type: z.enum(["text", "choice"]),
+  required: z.boolean(),
+  max_len: z.number().nullable(),
+  price_delta_paise: z.number(),
+  options: z
+    .array(z.object({ value: z.string(), label: z.string(), price_delta_paise: z.number() }))
+    .nullable(),
+});
+
 export const productDetailSchema = z.object({
   product_id: z.string(),
   seller_id: z.string(),
@@ -49,6 +62,7 @@ export const productDetailSchema = z.object({
       }),
     )
     .default([]),
+  customisation_fields: z.array(customisationFieldSchema).default([]),
   can_edit: z.boolean(),
   can_submit: z.boolean(),
   missing: z.array(z.string()),
@@ -79,5 +93,6 @@ export const categoryAttributesSchema = z.object({
 });
 
 export type CategoryAttribute = z.infer<typeof categoryAttributesSchema>["attributes"][number];
+export type CustomisationField = z.infer<typeof customisationFieldSchema>;
 export type Sku = z.infer<typeof skuSchema>;
 export type ProductDetail = z.infer<typeof productDetailSchema>;

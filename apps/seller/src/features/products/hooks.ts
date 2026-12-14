@@ -5,11 +5,13 @@ import {
   reorderProductImages,
   changeProductStatus,
   createProduct,
+  deleteCustomisationField,
   fetchCategories,
   fetchCategoryAttributes,
   fetchProduct,
   fetchSellerId,
   fetchSellerProducts,
+  saveCustomisationField,
   saveSku,
   setPrice,
   setStock,
@@ -91,3 +93,6 @@ export const useChangeProductStatus = () => useProductWrite(changeProductStatus)
 export const useAddProductImage = () => useProductWrite(addProductImage);
 export const useRemoveProductImage = () => useProductWrite(removeProductImage);
 export const useReorderProductImages = () => useProductWrite(reorderProductImages);
+
+export const useSaveCustomisationField = () => useProductWrite(saveCustomisationField);
+export const useDeleteCustomisationField = () => useProductWrite(deleteCustomisationField);

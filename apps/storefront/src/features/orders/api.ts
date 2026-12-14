@@ -1,4 +1,5 @@
 import "server-only";
+import { parseChoices, type CustomisationChoice } from "../cart/customisation";
 import { arr, callRpc, num, optStr, rec, RpcError, str } from "../../lib/rpc";
 
 // Signed-in order reads (contract: migration 0036). Never cached.
@@ -33,6 +34,8 @@ export type OrderDetail = {
     skuId: string | null;
     title: string;
     variant: string | null;
+    /** What the customer chose on a customised item (frozen at order time, 0079); empty otherwise. */
+    customisation: CustomisationChoice[];
     qty: number;
     unitPricePaise: number;
     lineTotalPaise: number;
@@ -151,6 +154,7 @@ export async function getMyOrder(orderId: string): Promise<OrderDetail | null> {
         skuId: optStr(i["sku_id"], "sku_id"),
         title: str(i["title"], "title"),
         variant: variantText(i["variant"]),
+        customisation: parseChoices(i["customisation"]),
         qty: num(i["qty"], "qty"),
         unitPricePaise: num(i["unit_price_paise"], "unit_price_paise"),
         lineTotalPaise: num(i["line_total_paise"], "line_total_paise"),

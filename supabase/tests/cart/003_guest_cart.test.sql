@@ -19,7 +19,7 @@ select ok(p.prosecdef and coalesce(p.proconfig @> array['search_path=""'], false
    and p.proname in ('guest_add_item','guest_update_item_qty','guest_remove_item','guest_cart_count','guest_cart_preview','merge_guest_cart');
 select is(has_function_privilege(r.rname, f.fn, 'EXECUTE'), r.expected, r.rname || ' EXECUTE on ' || f.fn)
   from (values ('anon', true), ('authenticated', true), ('service_role', false)) r(rname, expected)
- cross join (values ('api.guest_add_item(text, uuid, int)'), ('api.guest_update_item_qty(text, uuid, int)'),
+ cross join (values ('api.guest_add_item(text, uuid, int, jsonb)'), ('api.guest_update_item_qty(text, uuid, int)'),
                     ('api.guest_remove_item(text, uuid)'), ('api.guest_cart_count(text)'),
                     ('api.guest_cart_preview(text)')) f(fn);
 select is(has_function_privilege(r.rname, 'api.merge_guest_cart(text)', 'EXECUTE'), r.expected, r.rname || ' EXECUTE on merge_guest_cart')

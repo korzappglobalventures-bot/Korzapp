@@ -9,6 +9,8 @@ export type ProductErrorKey =
   | "incomplete"
   | "invalidState"
   | "tooManyImages"
+  | "tooManyFields"
+  | "fieldTypeUnsupported"
   | "imageType"
   | "imageTooLarge"
   | "noWarehouse"
@@ -35,6 +37,10 @@ export function mapProductError(error: unknown): ProductErrorKey {
       return "invalidState";
     case "too_many_images":
       return "tooManyImages";
+    case "too_many_fields":
+      return "tooManyFields";
+    case "customisation_type_unsupported":
+      return "fieldTypeUnsupported";
     case "no_warehouse":
       return "noWarehouse";
     case "seller_not_active":

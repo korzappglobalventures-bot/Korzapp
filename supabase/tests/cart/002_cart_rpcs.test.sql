@@ -24,7 +24,7 @@ select ok(p.prosecdef and coalesce(p.proconfig @> array['search_path=""'], false
    and p.proname in ('add_item','update_item_qty','remove_item','clear_cart','get_cart','checkout_preview');
 select is(has_function_privilege(r.rname, f.fn, 'EXECUTE'), r.expected, r.rname || ' EXECUTE on ' || f.fn)
   from (values ('anon', false), ('service_role', false), ('authenticated', true)) r(rname, expected)
- cross join (values ('api.add_item(uuid, int)'), ('api.update_item_qty(uuid, int)'), ('api.remove_item(uuid)'),
+ cross join (values ('api.add_item(uuid, int, jsonb)'), ('api.update_item_qty(uuid, int)'), ('api.remove_item(uuid)'),
                     ('api.clear_cart()'), ('api.get_cart()'), ('api.checkout_preview()')) f(fn);
 select is((select count(*)::int from pg_proc p, aclexplode(p.proacl) a
             where p.pronamespace = 'api'::regnamespace and a.grantee = 0

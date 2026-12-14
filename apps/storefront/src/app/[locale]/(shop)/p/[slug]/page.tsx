@@ -161,6 +161,7 @@ async function ProductBody({ params }: { params: Params }) {
     return {
       skuId: sku.skuId,
       label: variantText(sku, product.title),
+      pricePaise: sku.pricePaise,
       priceLabel: formatPaise(sku.pricePaise, locale),
       mrpLabel: sku.mrpPaise > sku.pricePaise ? formatPaise(sku.mrpPaise, locale) : null,
       stockLabel: st.label,
@@ -236,6 +237,7 @@ async function ProductBody({ params }: { params: Params }) {
               locale={locale}
               slug={slug}
               skus={panelSkus}
+              fields={product.customisationFields}
               showOptions={showVariants}
               optionsHeading={t("product.variantsHeading")}
             />

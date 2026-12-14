@@ -52,6 +52,10 @@ export type DeliveryModes = { self: boolean; pickup: boolean };
 
 export type ProductMedia = { path: string; alt: string | null; kind: string };
 
+import type { CustomisationField } from "../cart/customisation";
+
+export type { CustomisationField };
+
 export type Product = {
   id: string;
   listingId: string;
@@ -67,5 +71,7 @@ export type Product = {
   seller: { id: string; displayName: string; slug: string };
   delivery: DeliveryModes;
   skus: Sku[];
+  /** Personalisation inputs (text or choose-one); empty for most products (0079). */
+  customisationFields: CustomisationField[];
   media: ProductMedia[];
 };

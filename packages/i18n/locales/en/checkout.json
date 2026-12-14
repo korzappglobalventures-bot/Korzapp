@@ -36,7 +36,8 @@
       "unavailable": "This item is no longer available. Remove it to continue.",
       "out_of_stock": "Only {available, plural, one {# unit is} other {# units are}} available. Lower the quantity or remove this item.",
       "out_of_stock_none": "This item is out of stock. Remove it to continue.",
-      "price_changed": "The price changed from {before} to {after}. You will pay {after} each."
+      "price_changed": "The price changed from {before} to {after}. You will pay {after} each.",
+      "customisation_invalid": "This item's options are no longer available. Remove it and choose again on the product page."
     },
     "updating": "Updating your cart…",
     "updated": "Cart updated.",
@@ -91,7 +92,9 @@
     "reviewPayOnline": "You pay online now. After you place the order you go to the payment page.",
     "totalNoteOnline": "You pay this amount online now (test mode).",
     "placeAndPay": "Place order and pay",
-    "placingAndPay": "Placing order and opening payment…"
+    "placingAndPay": "Placing order and opening payment…",
+    "step3CodCustomised": "Customised items are paid online, so cash on delivery is off for this order.",
+    "customisedNoOnline": "Online payment is not available yet, so an order with a customised item cannot be placed right now."
   },
   "address": {
     "chooseLegend": "Choose where to deliver this order",
@@ -192,7 +195,13 @@
     "order_expired": "The time to pay for this order has run out. Your items were released. Add them to your cart again to order.",
     "provider_not_supported": "This payment option is not available right now. Please try again later.",
     "rate_limited": "We are getting a lot of new carts right now. Please wait a minute and try again.",
-    "cart_full": "A cart without an account has a size limit. Sign in to add more, or remove one first."
+    "cart_full": "A cart without an account has a size limit. Sign in to add more, or remove one first.",
+    "customisation_required": "Fill in the required option on the product page, then add the item again.",
+    "customisation_too_long": "One of your entries is too long. Shorten it and try again.",
+    "customisation_invalid_choice": "That choice is no longer offered. Choose again on the product page.",
+    "customisation_unknown_field": "The options for this item changed. Open the product page and choose again.",
+    "customisation_invalid_value": "One of your entries is not valid. Check it and try again.",
+    "customisation_type_unsupported": "This option is not available yet."
   },
   "error": {
     "title": "We could not load this page",
@@ -213,5 +222,18 @@
     "holdNote": "Your items are held for a short time while the order waits for payment.",
     "viewOrder": "View this order",
     "backToOrders": "Back to your orders"
+  },
+  "customise": {
+    "heading": "Make it yours",
+    "optional": "optional",
+    "choose": "Choose…",
+    "counter": "{used} of {max} characters",
+    "yourPrice": "Your price with these options: {price} each",
+    "terms": "Customised items are made for you: you pay online (no cash on delivery) and they cannot be returned if you change your mind. They can still be returned if faulty, not as described or late.",
+    "error": {
+      "required": "This is needed before you can add the item.",
+      "tooLong": "Use at most {max} characters.",
+      "invalidChoice": "Choose one of the listed options."
+    }
   }
 }
