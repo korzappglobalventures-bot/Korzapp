@@ -16,7 +16,11 @@
     "heroTitle": "आपके पास के स्थानीय कारीगर",
     "heroSubtitle": "अपने शहर के विक्रेताओं से सीधे हस्तनिर्मित और देसी उत्पाद खरीदें।",
     "categoriesHeading": "श्रेणी के अनुसार देखें",
-    "productsHeading": "स्थानीय कारीगरों से ताज़ा"
+    "productsHeading": "स्थानीय कारीगरों से ताज़ा",
+    "bannersLabel": "खास",
+    "bannerPrev": "पिछला बैनर",
+    "bannerNext": "अगला बैनर",
+    "dealsBadge": "ऑफ़र"
   },
   "breadcrumb": {
     "label": "ब्रेडक्रम्ब",

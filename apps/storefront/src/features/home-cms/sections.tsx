@@ -1,0 +1,72 @@
+import type { Locale } from "@korza/i18n";
+import { catalogT } from "../catalog/catalog-t";
+import { imageUrl } from "../catalog/image-url";
+import { ProductList } from "../catalog/product-list";
+import { BannerStrip, type StripSlide } from "./banner-strip";
+import { bannerHref, pick, type HomeContent } from "./parse";
+
+/** The banners at the top of the home page. Renders nothing when there are none. */
+export function HomeBanners({
+  locale,
+  banners,
+}: {
+  locale: Locale;
+  banners: HomeContent["banners"];
+}) {
+  const t = catalogT(locale);
+  const slides = banners.flatMap((b): StripSlide[] => {
+    const url = imageUrl(`cms-banners/${b.imagePath}`);
+    if (!url) return [];
+    const { href, external } = bannerHref(locale, b.link);
+    return [
+      {
+        id: b.id,
+        imageUrl: url,
+        alt: pick(locale, b.altEn, b.altHi),
+        label: pick(locale, b.labelEn ?? "", b.labelHi) || null,
+        href,
+        external,
+      },
+    ];
+  });
+  if (slides.length === 0) return null;
+  return (
+    <BannerStrip
+      slides={slides}
+      label={t("home.bannersLabel")}
+      prevLabel={t("home.bannerPrev")}
+      nextLabel={t("home.bannerNext")}
+    />
+  );
+}
+
+/** One rail per active collection that has products for sale. Renders nothing when there are none. */
+export function HomeCollections({
+  locale,
+  collections,
+}: {
+  locale: Locale;
+  collections: HomeContent["collections"];
+}) {
+  const t = catalogT(locale);
+  return (
+    <>
+      {collections.map((c) => {
+        const id = `home-collection-${c.id}`;
+        return (
+          <section key={c.id} aria-labelledby={id} className="flex flex-col gap-4">
+            <h2 id={id} className="flex items-center gap-2 text-xl font-semibold">
+              {pick(locale, c.titleEn, c.titleHi)}
+              {c.kind === "deals" ? (
+                <span className="rounded-full border border-border bg-muted px-2 py-0.5 text-xs font-medium">
+                  {t("home.dealsBadge")}
+                </span>
+              ) : null}
+            </h2>
+            <ProductList items={c.items} locale={locale} t={t} />
+          </section>
+        );
+      })}
+    </>
+  );
+}
