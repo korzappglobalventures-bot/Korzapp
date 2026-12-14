@@ -1,0 +1,99 @@
+{
+  "title": "Grievances",
+  "intro": "Formal complaints. Acknowledge within 48 hours and resolve within one month. The nearest deadline comes first.",
+  "errorTitle": "We could not load this. Try again.",
+  "forbidden": "You do not have access to grievances.",
+  "notFound": "That grievance was not found.",
+  "retry": "Try again",
+  "loadMore": "Show more",
+  "working": "Saving…",
+  "queue": {
+    "statusFilter": "Status",
+    "scopeFilter": "Show",
+    "allOpen": "All open grievances",
+    "empty": "No grievances match.",
+    "rowLabel": "Open grievance {no}",
+    "received": "Received {when}",
+    "ackDue": "Acknowledge by {when}",
+    "ackedAt": "Acknowledged {when}",
+    "resolveDue": "Resolve by {when}"
+  },
+  "scope": { "all": "All", "overdue": "Overdue only" },
+  "overdue": { "ack": "Acknowledgement overdue", "resolve": "Resolution overdue" },
+  "status": {
+    "received": "Received",
+    "acknowledged": "Acknowledged",
+    "investigating": "Investigating",
+    "escalated": "Escalated",
+    "resolved": "Resolved",
+    "rejected": "Rejected"
+  },
+  "against": {
+    "seller": "A seller",
+    "platform": "The platform",
+    "delivery": "A delivery",
+    "listing": "A listing",
+    "other": "Something else"
+  },
+  "source": {
+    "web_form": "Web form",
+    "app": "App",
+    "email": "Email",
+    "nch": "National Consumer Helpline",
+    "phone": "Phone",
+    "field": "Field visit"
+  },
+  "detail": {
+    "back": "Back to grievances",
+    "none": "Not yet",
+    "complainant": "Complainant",
+    "registered": "has an account",
+    "contact": "Contact",
+    "against": "About",
+    "source": "Received through",
+    "seller": "Seller",
+    "order": "Order",
+    "nch": "Helpline reference",
+    "auditNote": "Opening this page is recorded in the audit log.",
+    "clocks": "Deadlines",
+    "received": "Received",
+    "ackDue": "Acknowledge by",
+    "acknowledged": "Acknowledged",
+    "resolveDue": "Resolve by",
+    "closed": "Closed",
+    "copyNotSent": "The complainant's copy of this complaint has not been sent. Sending needs email or SMS, which is not set up yet.",
+    "copySent": "Copy sent to the complainant {when}.",
+    "resolution": "Resolution",
+    "rejectedReason": "Why it was rejected",
+    "trail": "History",
+    "moved": "{from} → {to}"
+  },
+  "actions": {
+    "title": "Next step",
+    "final": "This grievance is closed and cannot be changed.",
+    "acknowledge": "Acknowledge",
+    "investigate": "Start investigating",
+    "resolve": "Resolve",
+    "escalate": "Escalate",
+    "reject": "Reject",
+    "confirm": "Confirm",
+    "cancel": "Cancel",
+    "textEmpty": "Write this first.",
+    "textLabel": {
+      "investigate": "Why is this coming back to investigation?",
+      "resolve": "What was the resolution? The complainant is told this.",
+      "escalate": "Why is it being escalated, and to whom?",
+      "reject": "Why is it being rejected?"
+    }
+  },
+  "errors": {
+    "network": "We could not reach the server. Check the connection and try again.",
+    "forbidden": "You do not have permission to do this.",
+    "invalid": "Check the details and try again.",
+    "notFound": "That grievance was not found.",
+    "stale": "Someone else changed this grievance. The page has been reloaded; check it and try again.",
+    "illegal": "A grievance cannot move to that step from where it is now.",
+    "reason": "Write the reason first.",
+    "unknown": "Something went wrong. Please try again."
+  }
+}

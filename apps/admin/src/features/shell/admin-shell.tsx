@@ -80,6 +80,13 @@ export function AdminShell({ children }: { children: ReactNode }) {
       ...(supportCount ? { badge: supportCount } : {}),
     },
     {
+      key: "grievance",
+      label: t("navGrievance"),
+      icon: navIcons.moderation,
+      href: "/grievance",
+      active: pathname === "/grievance" || pathname.startsWith("/grievance/"),
+    },
+    {
       key: "reviews",
       label: t("navReviews"),
       icon: navIcons.reviews,
@@ -119,7 +126,9 @@ export function AdminShell({ children }: { children: ReactNode }) {
                       ? "/support"
                       : item.key === "reviews"
                         ? "/reviews"
-                        : "/"
+                        : item.key === "grievance"
+                          ? "/grievance"
+                          : "/"
           }
           className={className}
           aria-current={item.active ? "page" : undefined}
