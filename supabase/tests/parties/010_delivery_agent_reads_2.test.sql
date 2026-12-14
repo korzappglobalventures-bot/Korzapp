@@ -8,6 +8,7 @@ insert into parties.seller (id, owner_user_id, display_name, legal_name, slug, t
 values ('56930000-0000-7000-8000-000000000001', '0a930000-0000-7000-8000-0000000000a1', 'Agt2 1', 'Agt2 1 Pvt Ltd', 'agt2-s1', 'A', '08AAAAA9301A1Z5', '08', 'approved', 'enabled', now(), '0a930000-0000-7000-8000-0000000000a2');
 create temp table res (tag text primary key, r jsonb);
 grant all on res to authenticated;
+insert into auth.users (id, email) values ('0a930000-0000-7000-8000-0000000000a1', 'pgt-a2-o1@korza.internal'), ('0a930000-0000-7000-8000-0000000000e1', 'pgt-a2-st@korza.internal'), ('0a930000-0000-7000-8000-0000000000d1', 'pgt-a2-ag@korza.internal'), ('c6930000-0000-7000-8000-000000000001', 'pgt-a2-c1@korza.internal');
 insert into identity.user_profile (user_id, display_name) values
   ('0a930000-0000-7000-8000-0000000000a1', 'Owner'), ('0a930000-0000-7000-8000-0000000000e1', 'Staff'), ('0a930000-0000-7000-8000-0000000000d1', 'Agent'), ('c6930000-0000-7000-8000-000000000001', 'Cust');
 insert into identity.user_role (user_id, role_id, seller_id, granted_by)

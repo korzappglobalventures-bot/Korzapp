@@ -29,6 +29,14 @@ const EnvSchema = z
     SUPABASE_URL: z.string().url().optional(),
     SUPABASE_SERVICE_ROLE_KEY: z.string().min(20).optional(),
     DATA_EXPORT_INTERVAL_MS: z.coerce.number().int().min(1000).default(15000),
+    // Storage orphan sweep (same URL and key as the export runner). The loop only checks every STORAGE_SWEEP_INTERVAL_MS; a bucket really runs once
+    // per storage.orphan_sweep.interval_hours (config row, default 24). STORAGE_SWEEP_ALLOW_DELETE is the deployment-level key for real deletion:
+    // anything but the exact word "true" keeps this worker dry-run only, whatever the config row says.
+    STORAGE_SWEEP_INTERVAL_MS: z.coerce.number().int().min(60000).default(3600000),
+    STORAGE_SWEEP_ALLOW_DELETE: z
+      .string()
+      .optional()
+      .transform((v) => v === "true"),
     MOCK_PA_WEBHOOK_SECRET: z.string().min(16).optional(),
     LOG_LEVEL: z.enum(["trace", "debug", "info", "warn", "error", "fatal"]).default("info"),
     OTEL_EXPORTER_OTLP_ENDPOINT: z.string().optional(), // unset = no exporter is configured

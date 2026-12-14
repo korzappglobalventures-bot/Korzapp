@@ -498,6 +498,8 @@ Every saga has `deadline_at`; past it → `manual` + ops ticket.
 
 **Account and privacy centre (built 0064, DBSCHEMA C-63).** Customer-facing DPDP rights live in the `compliance` module: a consent ledger (append-only), a data export (worker job, private bucket, 7 days, signed link per click) and erasure (cooling-off from config `compliance.erasure_cooling_off_days`, cancel during it, blocked while an order, refund or dispute is open, daily job anonymises the login and personal data and never touches invoices, ledger, audit or consent proof). Identity always comes from the token. See DBSCHEMA C-63 for the exact steps and what survives.
 
+**Storage orphan sweep (built 0097, DBSCHEMA C-100).** A worker job in the `platform` module (`apps/worker/src/platform/jobs/storage-orphan-sweep.ts`) deletes Storage files that no row references and that are older than a grace period (default 7 days, floor 1). The database decides everything that protects data: an **allowlist of five buckets** (`product-media`, `store-logos`, `pack-proof`, `delivery-proof`, `data-exports`), each with its own reference rule; other buckets, `kyc-documents` and `payout-proof` included (retention `[VERIFY]`), are refused. It is a **dry run unless** the approved config row `storage.orphan_sweep.mode = delete`, the worker env `STORAGE_SWEEP_ALLOW_DELETE=true` and a completed dry run of that bucket all hold. One advisory lock per pass, per-bucket cadence from the run table (default 24 h), batches of 100 re-checked right before deletion, a cap per run, and an abort (nothing deleted) when the reference query fails, nothing is referenced, or orphans exceed 20% of the bucket and 20 files. Every run is a row in `platform.storage_sweep_run`; a dry run keeps every candidate path. The safety values are technical values chosen by the developer, not business rules.
+
 ## 21. Inventory and made-to-order capacity
 
 ```sql
@@ -566,7 +568,7 @@ Order of computation per order item (all in paise, half-up once per line):
 
 ## 25. Snapshots and audit
 
-`oms.order_item` stores immutable: title, SKU attributes, customisation (the chosen values as `{code: {label, type, value, value_label, price_delta_paise}}`, frozen at `place_order`; the unit price and line total include the delta, C-92), seller id, legal name, GSTIN/Udyam, segment, HSN, GST rate bps, place of supply, MRP, price, discount allocation, taxable value, commission bps **and rate row id**, fee config version, stock type, lead time, return policy snapshot, delivery mode, promise. Money and tax never re-join live tables.
+`oms.order_item` stores immutable: title, SKU attributes, customisation (the chosen values as `{code: {label, type, value, value_label, price_delta_paise}}`, frozen at `place_order`; the unit price and line total include the delta, C-99), seller id, legal name, GSTIN/Udyam, segment, HSN, GST rate bps, place of supply, MRP, price, discount allocation, taxable value, commission bps **and rate row id**, fee config version, stock type, lead time, return policy snapshot, delivery mode, promise. Money and tax never re-join live tables.
 
 ```sql
 create table audit.audit_log (
