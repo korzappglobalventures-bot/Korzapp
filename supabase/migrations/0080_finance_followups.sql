@@ -67,7 +67,9 @@ begin
   if exists (select 1 from ledger.settlement_request q where q.seller_id = v_id and q.status in ('pending', 'approved', 'processing')) then
     raise exception 'request_open' using errcode = 'P0001';
   end if;
-  if exists (select 1 from parties.seller_bank_account b where b.seller_id = v_id and b.status = 'pending') then
+  -- a CHANGE: a pending account next to a verified one. With no verified account the answer stays bank_not_verified.
+  if exists (select 1 from parties.seller_bank_account b where b.seller_id = v_id and b.status = 'pending')
+     and exists (select 1 from parties.seller_bank_account b where b.seller_id = v_id and b.status = 'verified' and b.is_primary) then
     raise exception 'bank_change_pending' using errcode = 'P0001';        -- [VERIFY] default: money does not move to an account change nobody has checked
   end if;
   v_fin := parties.finance_json(v_id);
