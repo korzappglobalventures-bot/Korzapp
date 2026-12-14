@@ -178,4 +178,11 @@ describe("admin dashboard", () => {
     const link = await screen.findByRole("link", { name: "Delivery exceptions" });
     expect(link.getAttribute("href")).toBe("/delivery-exceptions");
   });
+
+  it("links to the returns desk from an Operations card", async () => {
+    serve({});
+    renderApp("/");
+    const link = await screen.findByRole("link", { name: "Returns, disputes and claims" });
+    expect(link.getAttribute("href")).toBe("/returns");
+  });
 });

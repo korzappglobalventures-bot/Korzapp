@@ -23,6 +23,8 @@ import { Route as AuthedModerationIndexRouteImport } from './routes/_authed/mode
 import { Route as AuthedModerationProductIdRouteImport } from './routes/_authed/moderation.$productId'
 import { Route as AuthedOrdersIndexRouteImport } from './routes/_authed/orders.index'
 import { Route as AuthedOrdersOrderIdRouteImport } from './routes/_authed/orders.$orderId'
+import { Route as AuthedReturnsIndexRouteImport } from './routes/_authed/returns.index'
+import { Route as AuthedReturnsReturnIdRouteImport } from './routes/_authed/returns.$returnId'
 
 const AuthedRoute = AuthedRouteImport.update({
   id: '/_authed',
@@ -96,6 +98,16 @@ const AuthedOrdersOrderIdRoute = AuthedOrdersOrderIdRouteImport.update({
   path: '/orders/$orderId',
   getParentRoute: () => AuthedRoute,
 } as any)
+const AuthedReturnsIndexRoute = AuthedReturnsIndexRouteImport.update({
+  id: '/returns/',
+  path: '/returns/',
+  getParentRoute: () => AuthedRoute,
+} as any)
+const AuthedReturnsReturnIdRoute = AuthedReturnsReturnIdRouteImport.update({
+  id: '/returns/$returnId',
+  path: '/returns/$returnId',
+  getParentRoute: () => AuthedRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof AuthedIndexRoute
@@ -107,10 +119,12 @@ export interface FileRoutesByFullPath {
   '/kyc/$sellerId': typeof AuthedKycSellerIdRoute
   '/moderation/$productId': typeof AuthedModerationProductIdRoute
   '/orders/$orderId': typeof AuthedOrdersOrderIdRoute
+  '/returns/$returnId': typeof AuthedReturnsReturnIdRoute
   '/delivery-exceptions/': typeof AuthedDeliveryExceptionsIndexRoute
   '/kyc/': typeof AuthedKycIndexRoute
   '/moderation/': typeof AuthedModerationIndexRoute
   '/orders/': typeof AuthedOrdersIndexRoute
+  '/returns/': typeof AuthedReturnsIndexRoute
 }
 export interface FileRoutesByTo {
   '/login': typeof LoginRoute
@@ -122,10 +136,12 @@ export interface FileRoutesByTo {
   '/kyc/$sellerId': typeof AuthedKycSellerIdRoute
   '/moderation/$productId': typeof AuthedModerationProductIdRoute
   '/orders/$orderId': typeof AuthedOrdersOrderIdRoute
+  '/returns/$returnId': typeof AuthedReturnsReturnIdRoute
   '/delivery-exceptions': typeof AuthedDeliveryExceptionsIndexRoute
   '/kyc': typeof AuthedKycIndexRoute
   '/moderation': typeof AuthedModerationIndexRoute
   '/orders': typeof AuthedOrdersIndexRoute
+  '/returns': typeof AuthedReturnsIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -139,10 +155,12 @@ export interface FileRoutesById {
   '/_authed/kyc/$sellerId': typeof AuthedKycSellerIdRoute
   '/_authed/moderation/$productId': typeof AuthedModerationProductIdRoute
   '/_authed/orders/$orderId': typeof AuthedOrdersOrderIdRoute
+  '/_authed/returns/$returnId': typeof AuthedReturnsReturnIdRoute
   '/_authed/delivery-exceptions/': typeof AuthedDeliveryExceptionsIndexRoute
   '/_authed/kyc/': typeof AuthedKycIndexRoute
   '/_authed/moderation/': typeof AuthedModerationIndexRoute
   '/_authed/orders/': typeof AuthedOrdersIndexRoute
+  '/_authed/returns/': typeof AuthedReturnsIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -156,10 +174,12 @@ export interface FileRouteTypes {
     | '/kyc/$sellerId'
     | '/moderation/$productId'
     | '/orders/$orderId'
+    | '/returns/$returnId'
     | '/delivery-exceptions/'
     | '/kyc/'
     | '/moderation/'
     | '/orders/'
+    | '/returns/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/login'
@@ -171,10 +191,12 @@ export interface FileRouteTypes {
     | '/kyc/$sellerId'
     | '/moderation/$productId'
     | '/orders/$orderId'
+    | '/returns/$returnId'
     | '/delivery-exceptions'
     | '/kyc'
     | '/moderation'
     | '/orders'
+    | '/returns'
   id:
     | '__root__'
     | '/_authed'
@@ -187,10 +209,12 @@ export interface FileRouteTypes {
     | '/_authed/kyc/$sellerId'
     | '/_authed/moderation/$productId'
     | '/_authed/orders/$orderId'
+    | '/_authed/returns/$returnId'
     | '/_authed/delivery-exceptions/'
     | '/_authed/kyc/'
     | '/_authed/moderation/'
     | '/_authed/orders/'
+    | '/_authed/returns/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -300,6 +324,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthedOrdersOrderIdRouteImport
       parentRoute: typeof AuthedRoute
     }
+    '/_authed/returns/': {
+      id: '/_authed/returns/'
+      path: '/returns'
+      fullPath: '/returns/'
+      preLoaderRoute: typeof AuthedReturnsIndexRouteImport
+      parentRoute: typeof AuthedRoute
+    }
+    '/_authed/returns/$returnId': {
+      id: '/_authed/returns/$returnId'
+      path: '/returns/$returnId'
+      fullPath: '/returns/$returnId'
+      preLoaderRoute: typeof AuthedReturnsReturnIdRouteImport
+      parentRoute: typeof AuthedRoute
+    }
   }
 }
 
@@ -310,10 +348,12 @@ interface AuthedRouteChildren {
   AuthedKycSellerIdRoute: typeof AuthedKycSellerIdRoute
   AuthedModerationProductIdRoute: typeof AuthedModerationProductIdRoute
   AuthedOrdersOrderIdRoute: typeof AuthedOrdersOrderIdRoute
+  AuthedReturnsReturnIdRoute: typeof AuthedReturnsReturnIdRoute
   AuthedDeliveryExceptionsIndexRoute: typeof AuthedDeliveryExceptionsIndexRoute
   AuthedKycIndexRoute: typeof AuthedKycIndexRoute
   AuthedModerationIndexRoute: typeof AuthedModerationIndexRoute
   AuthedOrdersIndexRoute: typeof AuthedOrdersIndexRoute
+  AuthedReturnsIndexRoute: typeof AuthedReturnsIndexRoute
 }
 
 const AuthedRouteChildren: AuthedRouteChildren = {
@@ -324,10 +364,12 @@ const AuthedRouteChildren: AuthedRouteChildren = {
   AuthedKycSellerIdRoute: AuthedKycSellerIdRoute,
   AuthedModerationProductIdRoute: AuthedModerationProductIdRoute,
   AuthedOrdersOrderIdRoute: AuthedOrdersOrderIdRoute,
+  AuthedReturnsReturnIdRoute: AuthedReturnsReturnIdRoute,
   AuthedDeliveryExceptionsIndexRoute: AuthedDeliveryExceptionsIndexRoute,
   AuthedKycIndexRoute: AuthedKycIndexRoute,
   AuthedModerationIndexRoute: AuthedModerationIndexRoute,
   AuthedOrdersIndexRoute: AuthedOrdersIndexRoute,
+  AuthedReturnsIndexRoute: AuthedReturnsIndexRoute,
 }
 
 const AuthedRouteWithChildren =
