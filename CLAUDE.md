@@ -27,6 +27,8 @@ Korza is a local multi-vendor marketplace for India. All planning documents live
 
 **Delivery agent fulfilment writes (`0090`, DBSCHEMA C-91; applied to hosted dev 2026-12-14 with `db query -f`, recorded by hand; verified in a rolled-back block: agent gets not_found on accept, reject, production, ready, packed and pack photo, sees no seller steps, is offered dispatch on a packed shipment and gets past authorisation, stopped only by the demo shipment having no pack photo):** an agent-only user can no longer accept, reject, start production, mark ready, add a pack photo or mark packed; they keep dispatch and the delivery steps (confirm with code and photo, report failed, retry). Dispatch for agents is `[TBD, client]`.
 
+**Unpushed migrations on hosted dev:** `0083_customisation_fields` (seller customisation field RPCs, validation, changes to `api.place_order` and `catalog.seller_product_json`) and `0087_grievance_workbench` (`api.grievance_*`) were applied by someone whose files are not in the repo. A commented, functions-only read-back is in `supabase/reference/RECONSTRUCTED-0083-0087.sql` (reference only, not a migration; delete it when the real files land). Until then `db push` is blocked, and any migration that replaces `place_order`, `seller_product_json` or a grievance function must carry those changes forward.
+
 ## Source of truth (highest wins)
 
 1. `docs/03-PRD.md` — what to build (scope, business rules).
