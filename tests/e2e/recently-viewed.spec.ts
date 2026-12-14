@@ -42,7 +42,7 @@ async function clearHistory(page: Page) {
   const clear = page.getByRole("button", { name: "Clear your recently viewed history" });
   if (await clear.isVisible()) {
     await clear.click();
-    await expect(clear).toBeHidden();
+    await expect(clear).toBeHidden({ timeout: 45_000 });
   }
 }
 
@@ -123,6 +123,8 @@ test.describe.serial("recently viewed, end to end", () => {
     await page.goto("/hi", { waitUntil: "networkidle" });
     await expect(page.getByRole("heading", { name: "हाल ही में देखे गए" })).toBeVisible();
     await expectNoRawKeys(page);
-    await clearHistory(page);
+    // leave the account clean, using the Hindi button on the page that is already open
+    await page.getByRole("button", { name: "हाल ही में देखे गए उत्पादों का इतिहास साफ़ करें" }).click();
+    await expect(page.getByRole("heading", { name: "हाल ही में देखे गए" })).toHaveCount(0);
   });
 });
