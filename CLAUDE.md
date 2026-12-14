@@ -23,6 +23,8 @@ Korza is a local multi-vendor marketplace for India. All planning documents live
 
 **Delivery photo proof (`0088`, DBSCHEMA C-86, renumbered from 0083 because another developer already applied their own `0083_customisation_fields` to hosted dev; applied to hosted dev 2026-12-14):** an optional photo on the SELF / PICKUP handover, stored in the private `delivery-proof` bucket and recorded with the code check; whether it is mandatory is `[TBD, client]`. Not built: the GPS radius guard (needs drop-off coordinates at checkout), photo quality checks, an orphan sweep. 0081, 0082 and 0088 were applied with `supabase db query -f` and recorded by hand in `supabase_migrations.schema_migrations`, because `db push` refuses while hosted dev holds `0083` and `0087` whose files are not in the repo yet; verified in a rolled-back block (draft and rejected deleted, published refused with `invalid_state`, zone + cut-off + slot saved, overlapping pincode refused, `delivery-proof` bucket private with 2 policies, `seller_confirm_delivery` takes `p_photo_path`).
 
+**Delivery agent read gaps (`0089`, DBSCHEMA C-90; in the repo, NOT applied to hosted dev):** a user who is only a delivery agent at a seller can no longer read earnings, products, invoices, delivery settings or order prices, and cannot write products, prices or delivery settings; orders show only the delivery stages with no prices (COD cash stays). Fulfilment write steps (accept, pack, dispatch) still accept an agent `[TBD, client]`. Other seller reads (support, reviews, notifications, store profile) are not agent-filtered.
+
 ## Source of truth (highest wins)
 
 1. `docs/03-PRD.md` — what to build (scope, business rules).

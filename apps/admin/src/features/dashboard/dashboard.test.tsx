@@ -213,4 +213,11 @@ describe("admin dashboard", () => {
     const link = await screen.findByRole("link", { name: "Category waves and gates" });
     expect(link.getAttribute("href")).toBe("/catalog-waves");
   });
+
+  it("links to the grievance workbench from an Operations card", async () => {
+    serve({});
+    renderApp("/");
+    const link = await screen.findByRole("link", { name: "Grievance workbench" });
+    expect(link.getAttribute("href")).toBe("/grievances");
+  });
 });

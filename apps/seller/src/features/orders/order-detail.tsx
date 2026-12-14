@@ -73,13 +73,17 @@ export function OrderDetail({ shipmentId }: { shipmentId: string }) {
                   </p>
                 ) : null}
                 <p className="text-sm text-muted-foreground tabular-nums">
-                  {t("seller.qty", { qty: i.qty })} ·{" "}
-                  {t("seller.each", { amount: formatPaise(i.unit_price_paise, locale) })}
+                  {t("seller.qty", { qty: i.qty })}
+                  {i.unit_price_paise != null
+                    ? " · " + t("seller.each", { amount: formatPaise(i.unit_price_paise, locale) })
+                    : ""}
                 </p>
               </div>
-              <p className="text-base font-medium tabular-nums">
-                {formatPaise(i.line_total_paise, locale)}
-              </p>
+              {i.line_total_paise != null ? (
+                <p className="text-base font-medium tabular-nums">
+                  {formatPaise(i.line_total_paise, locale)}
+                </p>
+              ) : null}
             </li>
           ))}
         </ul>
@@ -108,10 +112,12 @@ export function OrderDetail({ shipmentId }: { shipmentId: string }) {
               <dd className="tabular-nums">{formatPaise(d.cod_amount_paise, locale)}</dd>
             </div>
           ) : null}
-          <div className="flex justify-between gap-3 text-lg font-semibold">
-            <dt>{t("seller.grandTotal")}</dt>
-            <dd className="tabular-nums">{formatPaise(detailTotalPaise(d), locale)}</dd>
-          </div>
+          {detailTotalPaise(d) != null ? (
+            <div className="flex justify-between gap-3 text-lg font-semibold">
+              <dt>{t("seller.grandTotal")}</dt>
+              <dd className="tabular-nums">{formatPaise(detailTotalPaise(d) ?? 0, locale)}</dd>
+            </div>
+          ) : null}
         </dl>
       </Card>
 

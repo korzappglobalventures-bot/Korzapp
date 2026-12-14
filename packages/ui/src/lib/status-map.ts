@@ -48,7 +48,8 @@ export type Machine =
   | "hsn_rate"
   | "takedown_case"
   | "category_gate"
-  | "licence_checklist";
+  | "licence_checklist"
+  | "grievance";
 
 /**
  * machine -> status -> appearance. Status values are the exact CHECK-constraint values from
@@ -348,6 +349,19 @@ export const statusMap: Record<Machine, Record<string, StatusEntry>> = {
       token: "destructive",
       icon: ShieldAlert,
       labelKey: "status.licence_checklist.missing",
+    },
+  },
+  // support.grievance's exact CHECK-constraint values (docs/DBSCHEMA.md section 19).
+  grievance: {
+    received: { token: "warning", icon: Clock, labelKey: "status.grievance.received" },
+    acknowledged: { token: "info", icon: Loader2, labelKey: "status.grievance.acknowledged" },
+    investigating: { token: "info", icon: Loader2, labelKey: "status.grievance.investigating" },
+    resolved: { token: "success", icon: CheckCircle2, labelKey: "status.grievance.resolved" },
+    rejected: { token: "muted", icon: MinusCircle, labelKey: "status.grievance.rejected" },
+    escalated: {
+      token: "destructive",
+      icon: AlertTriangle,
+      labelKey: "status.grievance.escalated",
     },
   },
 };

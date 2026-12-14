@@ -24,6 +24,7 @@ const messages = getMessages("en", [
   "adminSellers",
   "adminCatalogGovernance",
   "adminCatalogWaves",
+  "adminGrievances",
 ]);
 
 /** Mounts the real route tree and providers at `path`, with an in-memory history. */
