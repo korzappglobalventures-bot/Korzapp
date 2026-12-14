@@ -1,4 +1,4 @@
--- pgTAP: resuming a paused product goes back to review (migration 0079, DBSCHEMA C-81).
+-- pgTAP: resuming a paused product goes back to review (migration 0079, DBSCHEMA C-82).
 -- Ids are hex uuids prefixed 79. S1 owner o1, S2 owner o2, moderator m (catalog_moderator, AAL2 needed). Fixtures roll back.
 set lock_timeout = '5s';
 begin;

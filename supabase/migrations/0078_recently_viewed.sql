@@ -1,7 +1,7 @@
 -- 0078_recently_viewed
 -- Source: docs/03-PRD.md section 4.1 ("Home and discovery": recently viewed), docs/05-system-design.md section 9 (home route:
 -- "recently viewed (private)"), docs/STOREFRONT-BACKLOG.md (home page row), docs/DBSCHEMA.md section 4.5 (config pattern),
--- 4.7 (writes only through RPCs), 29.1 (C-80).
+-- 4.7 (writes only through RPCs), 29.1 (C-81).
 -- Depends on 0001 (growth schema, r_growth), 0007 (catalog.product), 0050 (search.live_rows, the live price, stock, image and
 -- seller projection that search and the wishlist also use), 0064 + 0068 + 0077 (compliance.build_export and
 -- compliance.erase_user; both replaced below from the 0077 text with ONE added statement each).

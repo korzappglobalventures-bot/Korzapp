@@ -1,5 +1,5 @@
 -- 0079_resume_needs_review
--- Source: docs/03-PRD.md 4.2 (listings pass moderation), docs/DBSCHEMA.md 7 (catalog.product / listing statuses), 29.1 (C-81). Depends on 0057, 0070.
+-- Source: docs/03-PRD.md 4.2 (listings pass moderation), docs/DBSCHEMA.md 7 (catalog.product / listing statuses), 29.1 (C-82). Depends on 0057, 0070.
 --
 -- Closes a moderation bypass found in the seller module audit: a seller could pause a published product, edit it (title, description, category,
 -- HSN, photos: all allowed while paused) and press "resume", which put it straight back to published with no review.
