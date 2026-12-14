@@ -46,7 +46,9 @@ export type Machine =
   | "payment"
   | "product"
   | "hsn_rate"
-  | "takedown_case";
+  | "takedown_case"
+  | "category_gate"
+  | "licence_checklist";
 
 /**
  * machine -> status -> appearance. Status values are the exact CHECK-constraint values from
@@ -326,6 +328,27 @@ export const statusMap: Record<Machine, Record<string, StatusEntry>> = {
       labelKey: "status.takedown_case.action_taken",
     },
     dismissed: { token: "muted", icon: MinusCircle, labelKey: "status.takedown_case.dismissed" },
+  },
+  // Derived from catalog.category.active (docs/DBSCHEMA.md section 7); "gated" is this screen's
+  // display name for a category that has been taken off active, not a separate column.
+  category_gate: {
+    active: { token: "success", icon: CheckCircle2, labelKey: "status.category_gate.active" },
+    gated: { token: "destructive", icon: Ban, labelKey: "status.category_gate.gated" },
+  },
+  // The category waves and gates desk's per-seller licence checklist (PRD "Category waves and
+  // gates") has no migration yet (CLAUDE.md "Not built"); these are mock-only UI states.
+  licence_checklist: {
+    verified: {
+      token: "success",
+      icon: ShieldCheck,
+      labelKey: "status.licence_checklist.verified",
+    },
+    pending: { token: "warning", icon: Clock, labelKey: "status.licence_checklist.pending" },
+    missing: {
+      token: "destructive",
+      icon: ShieldAlert,
+      labelKey: "status.licence_checklist.missing",
+    },
   },
 };
 

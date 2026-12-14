@@ -469,6 +469,14 @@ function OperationsLinks() {
             {t("operations.catalogGovernance")}
           </Link>
         </li>
+        <li>
+          <Link
+            to="/catalog-waves"
+            className="flex min-h-11 items-center justify-between rounded-md border border-border px-3 text-sm font-medium hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+          >
+            {t("operations.catalogWaves")}
+          </Link>
+        </li>
       </ul>
     </Card>
   );
