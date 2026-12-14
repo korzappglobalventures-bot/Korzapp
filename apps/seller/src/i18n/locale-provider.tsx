@@ -36,6 +36,8 @@ export function LocaleProvider({ children }: { children: ReactNode }) {
         "finance",
         "notifications",
         "dashboard",
+        "sellerReviews",
+        "sellerSupport",
       ]),
     [locale],
   );

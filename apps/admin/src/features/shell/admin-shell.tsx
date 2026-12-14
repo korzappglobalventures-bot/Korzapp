@@ -7,6 +7,7 @@ import { useSession } from "../auth/session";
 import { SignOutButton } from "../auth/sign-out-button";
 import { useKycQueue } from "../kyc/hooks";
 import { useModerationQueue } from "../moderation/hooks";
+import { useSupportQueue } from "../support/hooks";
 
 /** The _authed layout only renders once the TOTP step (AAL2) has passed, so this is always true here. */
 function TwoFaChip() {
@@ -31,6 +32,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
   const pathname = useRouterState({ select: (state) => state.location.pathname });
   const kycCount = useKycQueue("kyc_pending").data?.pages[0]?.items.length;
   const moderationCount = useModerationQueue().data?.pages[0]?.total;
+  const supportCount = useSupportQueue(null, "unassigned").data?.pages[0]?.items.length;
   const navItems: BottomNavItem[] = [
     {
       key: "dashboard",
@@ -69,6 +71,21 @@ export function AdminShell({ children }: { children: ReactNode }) {
       href: "/finance",
       active: pathname === "/finance",
     },
+    {
+      key: "support",
+      label: t("navSupport"),
+      icon: navIcons.support,
+      href: "/support",
+      active: pathname === "/support" || pathname.startsWith("/support/"),
+      ...(supportCount ? { badge: supportCount } : {}),
+    },
+    {
+      key: "reviews",
+      label: t("navReviews"),
+      icon: navIcons.reviews,
+      href: "/reviews",
+      active: pathname === "/reviews",
+    },
   ];
 
   return (
@@ -98,7 +115,11 @@ export function AdminShell({ children }: { children: ReactNode }) {
                   ? "/moderation"
                   : item.key === "finance"
                     ? "/finance"
-                    : "/"
+                    : item.key === "support"
+                      ? "/support"
+                      : item.key === "reviews"
+                        ? "/reviews"
+                        : "/"
           }
           className={className}
           aria-current={item.active ? "page" : undefined}

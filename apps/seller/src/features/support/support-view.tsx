@@ -1,0 +1,287 @@
+import {
+  Alert,
+  Button,
+  Card,
+  EmptyState,
+  Skeleton,
+  Textarea,
+  formatDateTime,
+  useDelayed,
+} from "@korza/ui";
+import { Link, useNavigate } from "@tanstack/react-router";
+import { useRef, useState, type FormEvent } from "react";
+import { useLocale, useTranslations } from "use-intl";
+import * as api from "./api";
+import { mapSupportError, type SupportErrorKey } from "./errors";
+import { useSupportAction, useThread, useTickets } from "./hooks";
+import { TICKET_CATEGORIES } from "./schema";
+
+const inputClass = "h-11 w-full rounded-md border border-border bg-background px-3 text-base";
+const asLocale = (l: string) => (l === "hi" ? "hi" : "en");
+
+/** Raise a ticket. The idempotency key lives as long as the form, so a double tap sends one ticket. */
+function NewTicketForm({ onDone }: { onDone: (id: string) => void }) {
+  const t = useTranslations("sellerSupport");
+  const key = useRef(crypto.randomUUID());
+  const [category, setCategory] = useState("");
+  const [subject, setSubject] = useState("");
+  const [body, setBody] = useState("");
+  const [bad, setBad] = useState<string[]>([]);
+  const [error, setError] = useState<SupportErrorKey | null>(null);
+  const submit = useSupportAction(api.submitTicket);
+
+  const go = async (e: FormEvent) => {
+    e.preventDefault();
+    setError(null);
+    const b: string[] = [];
+    if (!category) b.push("category");
+    if (subject.trim() === "" || subject.trim().length > 200) b.push("subject");
+    if (body.trim() === "" || body.trim().length > 8000) b.push("body");
+    setBad(b);
+    if (b.length > 0) return;
+    try {
+      const made = await submit.mutateAsync({
+        category,
+        subject: subject.trim(),
+        body: body.trim(),
+        idempotencyKey: key.current,
+      });
+      onDone(made.id);
+    } catch (err) {
+      setError(mapSupportError(err));
+    }
+  };
+  const err = (name: string) =>
+    bad.includes(name) ? <span className="text-destructive">{t("form.invalid")}</span> : null;
+  return (
+    <form onSubmit={(e) => void go(e)} noValidate className="space-y-3">
+      <h2 className="text-lg font-semibold">{t("form.title")}</h2>
+      {error ? <Alert variant="error">{t(`errors.${error}` as never)}</Alert> : null}
+      <label className="block space-y-1 text-sm">
+        <span className="font-medium">{t("form.category")}</span>
+        <select
+          className={inputClass}
+          value={category}
+          onChange={(e) => setCategory(e.target.value)}
+        >
+          <option value="">{t("form.categoryPlaceholder")}</option>
+          {TICKET_CATEGORIES.map((c) => (
+            <option key={c} value={c}>
+              {t(`categories.${c}` as never)}
+            </option>
+          ))}
+        </select>
+        {err("category")}
+      </label>
+      <label className="block space-y-1 text-sm">
+        <span className="font-medium">{t("form.subject")}</span>
+        <input
+          className={inputClass}
+          maxLength={200}
+          value={subject}
+          onChange={(e) => setSubject(e.target.value)}
+        />
+        {err("subject")}
+      </label>
+      <label className="block space-y-1 text-sm">
+        <span className="font-medium">{t("form.body")}</span>
+        <Textarea
+          rows={5}
+          maxLength={8000}
+          value={body}
+          onChange={(e) => setBody(e.target.value)}
+        />
+        {err("body")}
+      </label>
+      <Button type="submit" disabled={submit.isPending}>
+        {submit.isPending ? t("form.sending") : t("form.submit")}
+      </Button>
+    </form>
+  );
+}
+
+/** The shop's tickets, newest first, and a form to raise one. */
+export function SupportListView() {
+  const t = useTranslations("sellerSupport");
+  const locale = asLocale(useLocale());
+  const navigate = useNavigate();
+  const [creating, setCreating] = useState(false);
+  const q = useTickets();
+  const showSkeleton = useDelayed(q.isPending);
+  const items = q.data?.pages.flatMap((p) => p.items) ?? [];
+
+  if (creating)
+    return (
+      <div className="space-y-3">
+        <NewTicketForm
+          onDone={(id) => void navigate({ to: "/support/$ticketId", params: { ticketId: id } })}
+        />
+        <Button variant="ghost" onClick={() => setCreating(false)}>
+          {t("form.cancel")}
+        </Button>
+      </div>
+    );
+  return (
+    <div className="space-y-4">
+      <Button onClick={() => setCreating(true)}>{t("list.new")}</Button>
+      {q.isError ? (
+        <EmptyState
+          role="alert"
+          title={t("errorTitle")}
+          action={<Button onClick={() => void q.refetch()}>{t("retry")}</Button>}
+        />
+      ) : q.isPending ? (
+        showSkeleton ? (
+          <Skeleton className="h-20 w-full" aria-busy="true" />
+        ) : null
+      ) : items.length === 0 ? (
+        <EmptyState title={t("list.empty")} />
+      ) : (
+        <ul className="space-y-3">
+          {items.map((i) => (
+            <li key={i.id}>
+              <Link
+                to="/support/$ticketId"
+                params={{ ticketId: i.id }}
+                aria-label={t("list.rowLabel", { ticketNo: i.ticket_no, subject: i.subject })}
+                className="block rounded-lg outline-offset-2 focus-visible:outline-2 focus-visible:outline-ring"
+              >
+                <Card className="space-y-1 p-4">
+                  <p className="text-base font-medium">
+                    {i.ticket_no} · {i.subject}
+                  </p>
+                  <p className="text-sm text-muted-foreground">
+                    {t(`status.${i.status}` as never)}
+                    {i.order_no ? ` · ${t("list.aboutOrder", { orderNo: i.order_no })}` : ""}
+                    {` · ${formatDateTime(i.created_at, locale)}`}
+                  </p>
+                </Card>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
+      {q.hasNextPage ? (
+        <Button
+          variant="outline"
+          className="w-full"
+          disabled={q.isFetchingNextPage}
+          onClick={() => void q.fetchNextPage()}
+        >
+          {q.isFetchingNextPage ? t("loading") : t("loadMore")}
+        </Button>
+      ) : null}
+    </div>
+  );
+}
+
+/** One ticket: the conversation and a reply box (hidden once the ticket is resolved or closed). */
+export function SupportThreadView({ ticketId }: { ticketId: string }) {
+  const t = useTranslations("sellerSupport");
+  const locale = asLocale(useLocale());
+  const q = useThread(ticketId);
+  const post = useSupportAction(api.postMessage);
+  const showSkeleton = useDelayed(q.isPending);
+  const [body, setBody] = useState("");
+  const [empty, setEmpty] = useState(false);
+  const [error, setError] = useState<SupportErrorKey | null>(null);
+
+  if (q.isError)
+    return (
+      <EmptyState
+        role="alert"
+        title={t(q.error.message === "not_found" ? "notFound" : "errorTitle")}
+        action={<Button onClick={() => void q.refetch()}>{t("retry")}</Button>}
+      />
+    );
+  if (q.isPending)
+    return showSkeleton ? <Skeleton className="h-40 w-full" aria-busy="true" /> : null;
+
+  const ticket = q.data.pages[0]!.ticket;
+  const messages = q.data.pages.flatMap((p) => p.messages);
+  const closed = ticket.status === "resolved" || ticket.status === "closed";
+  const author = (m: { author_type: string; mine?: boolean | null | undefined }) =>
+    m.mine
+      ? t("thread.you")
+      : t(
+          (["staff", "customer", "seller"].includes(m.author_type)
+            ? `thread.author.${m.author_type}`
+            : "thread.author.other") as never,
+        );
+
+  const send = async (e: FormEvent) => {
+    e.preventDefault();
+    setError(null);
+    if (body.trim() === "") {
+      setEmpty(true);
+      return;
+    }
+    setEmpty(false);
+    try {
+      await post.mutateAsync({ ticketId, body: body.trim() });
+      setBody("");
+    } catch (err) {
+      setError(mapSupportError(err));
+    }
+  };
+
+  return (
+    <div className="space-y-4">
+      <Link to="/support" className="inline-block text-sm underline">
+        {t("thread.back")}
+      </Link>
+      <Card className="space-y-1 p-4">
+        <h2 className="text-lg font-semibold">
+          {ticket.ticket_no} · {ticket.subject}
+        </h2>
+        <p className="text-sm text-muted-foreground">
+          {t(`status.${ticket.status}` as never)}
+          {ticket.order_no ? ` · ${t("list.aboutOrder", { orderNo: ticket.order_no })}` : ""}
+          {` · ${formatDateTime(ticket.created_at, locale)}`}
+        </p>
+      </Card>
+      <ul className="space-y-3" aria-label={t("thread.title")}>
+        {messages.map((m) => (
+          <li key={m.id}>
+            <Card className={`space-y-1 p-3 ${m.mine ? "border-primary" : ""}`}>
+              <p className="text-sm font-medium">
+                {author(m)}{" "}
+                <span className="text-xs font-normal text-muted-foreground">
+                  {formatDateTime(m.created_at, locale)}
+                </span>
+              </p>
+              <p className="whitespace-pre-wrap text-sm">{m.body}</p>
+            </Card>
+          </li>
+        ))}
+      </ul>
+      {q.hasNextPage ? (
+        <Button
+          variant="outline"
+          className="w-full"
+          disabled={q.isFetchingNextPage}
+          onClick={() => void q.fetchNextPage()}
+        >
+          {q.isFetchingNextPage ? t("loading") : t("thread.nextMessages")}
+        </Button>
+      ) : null}
+      {closed ? (
+        <Alert variant="info">
+          {t("thread.closedNote", { status: t(`status.${ticket.status}` as never) })}
+        </Alert>
+      ) : (
+        <form onSubmit={(e) => void send(e)} noValidate className="space-y-2">
+          {error ? <Alert variant="error">{t(`errors.${error}` as never)}</Alert> : null}
+          <label className="block space-y-1 text-sm">
+            <span className="font-medium">{t("thread.replyLabel")}</span>
+            <Textarea value={body} maxLength={8000} onChange={(e) => setBody(e.target.value)} />
+            {empty ? <span className="text-destructive">{t("thread.empty")}</span> : null}
+          </label>
+          <Button type="submit" disabled={post.isPending}>
+            {post.isPending ? t("thread.sending") : t("thread.send")}
+          </Button>
+        </form>
+      )}
+    </div>
+  );
+}

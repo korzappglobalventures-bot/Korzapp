@@ -1,0 +1,218 @@
+import { screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { clearAccessCache } from "../auth/access";
+import { renderApp } from "../../test/render-app";
+import { fakeSession, resetSupabaseMock, setSession, supabaseMock } from "../../test/supabase-mock";
+import { mapSupportError } from "./errors";
+
+vi.mock("../../lib/supabase", async () => ({
+  supabase: (await import("../../test/supabase-mock")).supabaseMock,
+}));
+
+const TICKET = "77600000-0000-7000-8000-000000000001";
+const ticket = (over: Record<string, unknown> = {}) => ({
+  id: TICKET,
+  ticket_no: "T-1001",
+  category: "delivery",
+  subject: "Parcel never came",
+  status: "open",
+  order_id: null,
+  order_no: null,
+  created_at: "2026-12-12T10:00:00Z",
+  requester_id: "u-9",
+  requester_type: "customer",
+  seller_id: null,
+  priority: "normal",
+  assigned_to: null,
+  channel: "web",
+  first_response_due_at: null,
+  first_response_status: null,
+  resolve_due_at: null,
+  resolve_status: null,
+  rank: 2,
+  ...over,
+});
+const thread = (t = ticket(), messages: unknown[] = []) => ({
+  ticket: t,
+  messages: messages.length
+    ? messages
+    : [
+        {
+          id: 1,
+          author_type: "customer",
+          body: "Where is my parcel?",
+          created_at: "2026-12-12T10:00:00Z",
+          mine: false,
+          author_id: "u-9",
+          is_internal: false,
+        },
+        {
+          id: 2,
+          author_type: "staff",
+          body: "Checking with the courier",
+          created_at: "2026-12-12T11:00:00Z",
+          mine: true,
+          author_id: "user-1",
+          is_internal: true,
+        },
+      ],
+  messages_next: null,
+});
+
+type Handler = (args: Record<string, unknown>) => unknown;
+function serve(handlers: Record<string, Handler>) {
+  supabaseMock.rpc.mockImplementation(async (name, args) => {
+    if (name === "holds_permission") return { data: true, error: null };
+    const h = handlers[name];
+    if (!h) return { data: null, error: { message: "unexpected rpc " + name } };
+    const out = h((args ?? {}) as Record<string, unknown>);
+    return out instanceof Error
+      ? { data: null, error: { message: out.message } }
+      : { data: out, error: null };
+  });
+}
+const calls = (name: string) => supabaseMock.rpc.mock.calls.filter((c) => c[0] === name);
+
+beforeEach(() => {
+  resetSupabaseMock();
+  clearAccessCache();
+  setSession(fakeSession());
+});
+
+describe("support error mapping", () => {
+  it("maps server codes", () => {
+    expect(mapSupportError(new Error("ticket_closed"))).toBe("closed");
+    expect(mapSupportError(new Error("not_assignee"))).toBe("notAssignee");
+    expect(mapSupportError(new Error("invalid_transition"))).toBe("transition");
+    expect(mapSupportError(new Error("Failed to fetch"))).toBe("network");
+  });
+});
+
+describe("admin support queue", () => {
+  it("lists tickets and asks the server for the chosen scope and status", async () => {
+    serve({
+      support_queue: () => ({
+        items: [
+          ticket(),
+          ticket({ id: "t2", ticket_no: "T-1002", priority: "urgent", requester_type: "seller" }),
+        ],
+        next: null,
+      }),
+    });
+    const user = userEvent.setup();
+    renderApp("/support");
+    expect(await screen.findByText("T-1001 · Parcel never came")).toBeTruthy();
+    expect(screen.getByText("T-1002 · Parcel never came")).toBeTruthy();
+    expect(screen.getByText("Urgent")).toBeTruthy();
+    await user.selectOptions(screen.getByLabelText("Show"), "mine");
+    await user.selectOptions(screen.getByLabelText("Status"), "resolved");
+    await waitFor(() =>
+      expect(
+        calls("support_queue").some(
+          (c) =>
+            (c[1] as Record<string, unknown>).p_scope === "mine" &&
+            (c[1] as Record<string, unknown>).p_status === "resolved",
+        ),
+      ).toBe(true),
+    );
+  });
+
+  it("shows an empty message and a clear no-access message", async () => {
+    serve({ support_queue: () => ({ items: [], next: null }) });
+    renderApp("/support");
+    expect(await screen.findByText("No tickets match.")).toBeTruthy();
+  });
+
+  it("shows a no-access message when the server refuses", async () => {
+    serve({ support_queue: () => new Error("forbidden") });
+    renderApp("/support");
+    expect(await screen.findByText("You do not have access to support tickets.")).toBeTruthy();
+  });
+});
+
+describe("admin ticket thread", () => {
+  it("shows an internal note marked as such", async () => {
+    serve({ get_ticket: () => thread(), support_queue: () => ({ items: [], next: null }) });
+    renderApp(`/support/${TICKET}`);
+    expect(await screen.findByText("Where is my parcel?")).toBeTruthy();
+    expect(screen.getByText("Checking with the courier")).toBeTruthy();
+    expect(screen.getAllByText("Internal note").length).toBeGreaterThan(0);
+  });
+
+  it("sends a public reply, and an internal note when the toggle is on", async () => {
+    serve({
+      get_ticket: () => thread(),
+      post_ticket_message: () => ({ id: 3, ticket_status: "pending_customer" }),
+    });
+    const user = userEvent.setup();
+    renderApp(`/support/${TICKET}`);
+    await screen.findByText("Where is my parcel?");
+    await user.type(screen.getByLabelText("Reply to the requester"), "On its way");
+    await user.click(screen.getByRole("button", { name: "Send reply" }));
+    await waitFor(() => expect(calls("post_ticket_message")).toHaveLength(1));
+    expect(calls("post_ticket_message")[0]![1]).toEqual({
+      p_ticket_id: TICKET,
+      p_body: "On its way",
+      p_is_internal: false,
+    });
+    await user.click(screen.getByLabelText("Internal note"));
+    await user.type(
+      screen.getByLabelText("Internal note (the requester cannot see it)"),
+      "Courier confirmed",
+    );
+    await user.click(screen.getByRole("button", { name: "Add note" }));
+    await waitFor(() => expect(calls("post_ticket_message")).toHaveLength(2));
+    expect((calls("post_ticket_message")[1]![1] as Record<string, unknown>).p_is_internal).toBe(
+      true,
+    );
+  });
+
+  it("assigns to the signed-in agent and unassigns with null", async () => {
+    let assigned: string | null = null;
+    serve({
+      get_ticket: () => thread(ticket({ assigned_to: assigned })),
+      assign_ticket: (a) => {
+        assigned = a.p_assignee as string | null;
+        return { id: TICKET, assigned_to: assigned };
+      },
+    });
+    const user = userEvent.setup();
+    renderApp(`/support/${TICKET}`);
+    await user.click(await screen.findByRole("button", { name: "Assign to me" }));
+    await waitFor(() => expect(calls("assign_ticket")).toHaveLength(1));
+    expect(calls("assign_ticket")[0]![1]).toEqual({ p_ticket_id: TICKET, p_assignee: "user-1" });
+    await user.click(await screen.findByRole("button", { name: "Unassign" }));
+    await waitFor(() => expect(calls("assign_ticket")).toHaveLength(2));
+    expect(calls("assign_ticket")[1]![1]).toEqual({ p_ticket_id: TICKET, p_assignee: null });
+  });
+
+  it("changes status and priority, and explains a refused move", async () => {
+    serve({
+      get_ticket: () => thread(),
+      set_ticket_status: () => new Error("invalid_transition"),
+      set_ticket_priority: () => ({ id: TICKET, priority: "high" }),
+    });
+    const user = userEvent.setup();
+    renderApp(`/support/${TICKET}`);
+    await screen.findByText("Where is my parcel?");
+    await user.selectOptions(screen.getByLabelText("Priority"), "high");
+    await waitFor(() => expect(calls("set_ticket_priority")).toHaveLength(1));
+    expect(calls("set_ticket_priority")[0]![1]).toEqual({
+      p_ticket_id: TICKET,
+      p_priority: "high",
+    });
+    await user.selectOptions(screen.getByLabelText("Status"), "closed");
+    expect(
+      await screen.findByText("A ticket cannot move to that status from where it is now."),
+    ).toBeTruthy();
+    expect(calls("set_ticket_status")[0]![1]).toEqual({ p_ticket_id: TICKET, p_status: "closed" });
+  });
+
+  it("hides the reply box on a resolved ticket", async () => {
+    serve({ get_ticket: () => thread(ticket({ status: "resolved" })) });
+    renderApp(`/support/${TICKET}`);
+    expect(await screen.findByText(/takes no new messages/)).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Send reply" })).toBeNull();
+  });
+});

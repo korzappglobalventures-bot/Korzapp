@@ -1,0 +1,37 @@
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import * as api from "./api";
+import type { QueueCursor, QueueScope, TicketStatus } from "./schema";
+
+const retry = (count: number, err: Error) =>
+  /fetch|network|timeout/i.test(err.message) && count < 1;
+
+export const useSupportQueue = (status: TicketStatus | null, scope: QueueScope) =>
+  useInfiniteQuery({
+    queryKey: ["admin-support", "queue", status, scope],
+    queryFn: ({ pageParam }) => api.fetchQueue(status, scope, pageParam),
+    initialPageParam: null as QueueCursor | null,
+    getNextPageParam: (last) => last.next,
+    retry,
+  });
+
+/** Messages come oldest first, a page at a time; the ticket header is read from the newest page. */
+export const useThread = (ticketId: string) =>
+  useInfiniteQuery({
+    queryKey: ["admin-support", "thread", ticketId],
+    queryFn: ({ pageParam }) => api.fetchThread(ticketId, pageParam),
+    initialPageParam: null as number | null,
+    getNextPageParam: (last) => last.messages_next ?? null,
+    retry: (count, err) => !["forbidden", "not_found"].includes(err.message) && retry(count, err),
+  });
+
+/** Any ticket write makes the queue and the thread stale. */
+export function useTicketAction<A>(fn: (a: A) => Promise<unknown>) {
+  const qc = useQueryClient();
+  return useMutation<unknown, Error, A>({
+    mutationFn: fn,
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["admin-support"] }),
+  });
+}
+
+export const useCurrentUserId = () =>
+  useQuery({ queryKey: ["admin-support", "me"], queryFn: api.currentUserId, staleTime: Infinity });

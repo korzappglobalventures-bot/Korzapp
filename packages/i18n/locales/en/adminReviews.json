@@ -1,0 +1,39 @@
+{
+  "title": "Reviews and questions",
+  "intro": "Customer reviews, questions and answers wait here until a moderator publishes or rejects them. A seller's own answers and replies show at once.",
+  "tabsLabel": "Kind of content",
+  "tabs": { "review": "Reviews", "question": "Questions", "answer": "Answers" },
+  "empty": "Nothing is waiting for review.",
+  "errorTitle": "We could not load this. Try again.",
+  "forbidden": "You do not have access to review moderation.",
+  "retry": "Try again",
+  "loadMore": "Show more",
+  "working": "Loading…",
+  "cancel": "Cancel",
+  "item": {
+    "by": "by {name}",
+    "answerer": {
+      "customer": "Answer from a customer",
+      "seller": "Answer from the seller",
+      "staff": "Answer from staff"
+    },
+    "rating": "{rating} out of 5 stars",
+    "questionWas": "Question: {question}",
+    "photos": "{count} photos attached",
+    "own": "You wrote this, so another moderator has to decide.",
+    "publish": "Publish",
+    "reject": "Reject",
+    "confirmReject": "Reject with this reason",
+    "reasonLabel": "Reason (shown in the audit trail)",
+    "reasonInvalid": "Write a reason of {min} to {max} characters."
+  },
+  "errors": {
+    "network": "We could not reach the server. Check the connection and try again.",
+    "forbidden": "You do not have permission to do this.",
+    "invalid": "Check the details and try again.",
+    "notFound": "That item was not found.",
+    "notPending": "Someone else already decided this item. The list has been refreshed.",
+    "ownContent": "You cannot moderate something you wrote.",
+    "unknown": "Something went wrong. Please try again."
+  }
+}

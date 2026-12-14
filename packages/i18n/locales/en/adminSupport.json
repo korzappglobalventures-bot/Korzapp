@@ -1,0 +1,76 @@
+{
+  "title": "Support tickets",
+  "intro": "Tickets raised by customers and sellers. Urgent ones come first, then the oldest.",
+  "errorTitle": "We could not load this. Try again.",
+  "forbidden": "You do not have access to support tickets.",
+  "notFound": "That ticket was not found.",
+  "retry": "Try again",
+  "loadMore": "Show more",
+  "working": "Saving…",
+  "queue": {
+    "statusFilter": "Status",
+    "scopeFilter": "Show",
+    "allOpen": "All open tickets",
+    "empty": "No tickets match.",
+    "rowLabel": "Open ticket {ticketNo}: {subject}",
+    "aboutOrder": "Order {orderNo}",
+    "category": "Category: {category}",
+    "raised": "Raised {when}",
+    "assigned": "Assigned",
+    "unassigned": "Not assigned"
+  },
+  "scope": { "all": "All tickets", "mine": "Assigned to me", "unassigned": "Not assigned" },
+  "status": {
+    "open": "Open",
+    "pending_customer": "Waiting for customer",
+    "pending_seller": "Waiting for seller",
+    "pending_internal": "Waiting for staff",
+    "resolved": "Resolved",
+    "closed": "Closed"
+  },
+  "priority": { "low": "Low", "normal": "Normal", "high": "High", "urgent": "Urgent" },
+  "requester": { "customer": "Customer", "seller": "Seller" },
+  "author": {
+    "customer": "Customer",
+    "seller": "Seller",
+    "staff": "Staff",
+    "agent": "Staff",
+    "system": "System",
+    "bot": "System"
+  },
+  "controls": {
+    "status": "Status",
+    "priority": "Priority",
+    "assignedToMe": "Assigned to you",
+    "assignedToOther": "Assigned to another agent",
+    "unassigned": "Not assigned",
+    "assignToMe": "Assign to me",
+    "unassign": "Unassign"
+  },
+  "thread": {
+    "back": "All tickets",
+    "title": "Conversation",
+    "orderLink": "Open order {orderNo}",
+    "firstResponseDue": "First reply due {when}.",
+    "resolveDue": "Resolve by {when}.",
+    "internalBadge": "Internal note",
+    "nextMessages": "Show the next messages",
+    "replyLabel": "Reply to the requester",
+    "noteLabel": "Internal note (the requester cannot see it)",
+    "internalToggle": "Internal note",
+    "send": "Send reply",
+    "addNote": "Add note",
+    "empty": "Write a message first.",
+    "closedNote": "This ticket is resolved or closed and takes no new messages. Reopen it from the status list to continue."
+  },
+  "errors": {
+    "network": "We could not reach the server. Check the connection and try again.",
+    "forbidden": "You do not have permission to do this.",
+    "invalid": "Check the details and try again.",
+    "notFound": "That ticket was not found.",
+    "closed": "This ticket is closed, so it cannot be changed.",
+    "transition": "A ticket cannot move to that status from where it is now.",
+    "notAssignee": "This ticket is assigned to someone else. Assign it to yourself first.",
+    "unknown": "Something went wrong. Please try again."
+  }
+}
