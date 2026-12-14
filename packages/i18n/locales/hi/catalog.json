@@ -6,7 +6,8 @@
     "primary": "मुख्य मेनू",
     "cart": "कार्ट",
     "cartWithCount": "कार्ट, {count, plural, one {# सामान} other {# सामान}}",
-    "orders": "ऑर्डर"
+    "orders": "ऑर्डर",
+    "sell": "विक्रेता बनें"
   },
   "footer": {
     "tagline": "Korza पूरे भारत के स्थानीय विक्रेताओं और कारीगरों का बाज़ार है।"

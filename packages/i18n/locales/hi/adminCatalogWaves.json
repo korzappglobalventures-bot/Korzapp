@@ -1,0 +1,92 @@
+{
+  "title": "श्रेणी वेव और गेट",
+  "intro": "कौन सी श्रेणी किस रोलआउट वेव में लाइव है, उनके ज़रूरी लाइसेंस और रोके गए दावे, और विक्रेता लाइसेंस अनुपालन।",
+  "mockNote": "इस स्क्रीन का नमूना डेटा है। यहाँ कुछ भी सेव नहीं हुआ है।",
+  "errorTitle": "श्रेणी नहीं मिली।",
+  "showing": "{total} में से {shown} दिखाए गए",
+  "pager": {
+    "label": "पेजिनेशन",
+    "previous": "पिछला",
+    "next": "आगे"
+  },
+  "waveFilterLabel": "वेव से फ़िल्टर करें",
+  "filterAll": "सभी",
+  "wave": {
+    "launch": "लॉन्च",
+    "wave1": "वेव 1",
+    "wave2": "वेव 2",
+    "allIndia": "पूरे भारत में"
+  },
+  "licence": {
+    "fssai": "FSSAI लाइसेंस",
+    "bis": "BIS प्रमाणन",
+    "legal_metrology": "लीगल मेट्रोलॉजी",
+    "cosmetics_licence": "कॉस्मेटिक्स लाइसेंस"
+  },
+  "claim": {
+    "gi_tag": "GI टैग",
+    "handloom": "हैंडलूम",
+    "handmade": "हस्तनिर्मित",
+    "medical_claim": "मेडिकल दावा",
+    "other": "अन्य"
+  },
+  "complianceLine": "{total} में से {compliant} विक्रेता अनुपालन में",
+  "tableLabel": "श्रेणी वेव और गेट",
+  "columns": {
+    "category": "श्रेणी",
+    "wave": "वेव",
+    "status": "स्थिति",
+    "licences": "ज़रूरी लाइसेंस",
+    "claims": "रोके गए दावे",
+    "compliance": "विक्रेता अनुपालन"
+  },
+  "allIndiaReady": "पूरे भारत में भेजने के लिए तैयार",
+  "status": {
+    "active": "सक्रिय",
+    "gated": "गेटेड"
+  },
+  "empty": "इस फ़िल्टर से कोई श्रेणी नहीं मिली।",
+  "emptyHint": "किसी श्रेणी को लॉन्च वेव मिलते ही वह यहाँ दिखेगी।",
+  "detail": {
+    "heading": "श्रेणी",
+    "backToList": "सूची पर वापस जाएँ",
+    "reasonLabel": "इस कार्रवाई का कारण",
+    "reasonHint": "ऑडिट ट्रेल के साथ रखा जाता है।",
+    "reasonRequired": "आगे बढ़ने से पहले एक कारण लिखें।",
+    "makerCheckerNote": "यह कार्रवाई दूसरे समीक्षक के लिए आपके एडमिन खाते के विरुद्ध दर्ज की जाती है।",
+    "cancel": "रद्द करें",
+    "confirm": "पुष्टि करें",
+    "notAllIndiaReady": "अभी पूरे भारत में कूरियर से भेजने के योग्य नहीं है।",
+    "headingLicencesClaims": "ज़रूरी लाइसेंस और रोके गए दावे",
+    "requiredLicencesLabel": "ज़रूरी लाइसेंस",
+    "blockedClaimsLabel": "रोके गए दावे",
+    "none": "कोई नहीं",
+    "headingChecklist": "विक्रेता लाइसेंस चेकलिस्ट",
+    "checklistEmpty": "इस श्रेणी के लिए अभी जाँचने को कोई विक्रेता नहीं है।",
+    "checklistStatus": {
+      "verified": "सत्यापित",
+      "pending": "लंबित",
+      "missing": "अनुपस्थित"
+    },
+    "headingActions": "कार्रवाई",
+    "gateCategory": "श्रेणी को गेट करें",
+    "enableCategory": "श्रेणी सक्षम करें",
+    "gateCategoryTitle": "इस श्रेणी को गेट करें?",
+    "gateCategoryBody": "फिर से सक्षम होने तक विक्रेता इस श्रेणी में नए प्रोडक्ट लिस्ट नहीं कर सकेंगे।",
+    "enableCategoryTitle": "इस श्रेणी को सक्षम करें?",
+    "enableCategoryBody": "विक्रेता इस श्रेणी में फिर से प्रोडक्ट लिस्ट और प्रकाशित कर सकेंगे।",
+    "editLicencesClaims": "ज़रूरी लाइसेंस और रोके गए दावे बदलें",
+    "editDialogTitle": "ज़रूरी लाइसेंस और रोके गए दावे बदलें",
+    "continue": "आगे बढ़ें",
+    "editConfirmTitle": "ये लाइसेंस और दावा नियम सेव करें?",
+    "editConfirmBody": "इस श्रेणी की नई लिस्टिंग अब से बदले हुए नियमों के अनुसार जाँची जाएँगी।",
+    "headingHistory": "वेव और गेट इतिहास",
+    "historyEmpty": "अभी कोई इतिहास नहीं है।",
+    "historyKind": {
+      "gated": "गेट किया गया",
+      "enabled": "सक्षम किया गया",
+      "licences_updated": "ज़रूरी लाइसेंस बदले गए",
+      "claims_updated": "रोके गए दावे बदले गए"
+    }
+  }
+}

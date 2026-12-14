@@ -1,0 +1,92 @@
+{
+  "title": "Category waves and gates",
+  "intro": "Which categories are live in which rollout wave, their required licences and blocked claims, and seller licence compliance.",
+  "mockNote": "Preview data for this screen. Nothing here is saved yet.",
+  "errorTitle": "Category not found.",
+  "showing": "Showing {shown} of {total}",
+  "pager": {
+    "label": "Pagination",
+    "previous": "Previous",
+    "next": "Next"
+  },
+  "waveFilterLabel": "Filter by wave",
+  "filterAll": "All",
+  "wave": {
+    "launch": "Launch",
+    "wave1": "Wave 1",
+    "wave2": "Wave 2",
+    "allIndia": "All-India"
+  },
+  "licence": {
+    "fssai": "FSSAI",
+    "bis": "BIS",
+    "legal_metrology": "Legal Metrology",
+    "cosmetics_licence": "Cosmetics licence"
+  },
+  "claim": {
+    "gi_tag": "GI tag",
+    "handloom": "Handloom",
+    "handmade": "Handmade",
+    "medical_claim": "Medical claim",
+    "other": "Other"
+  },
+  "complianceLine": "{compliant} / {total} sellers compliant",
+  "tableLabel": "Category waves and gates",
+  "columns": {
+    "category": "Category",
+    "wave": "Wave",
+    "status": "Status",
+    "licences": "Required licences",
+    "claims": "Blocked claims",
+    "compliance": "Seller compliance"
+  },
+  "allIndiaReady": "All-India ready",
+  "status": {
+    "active": "Active",
+    "gated": "Gated"
+  },
+  "empty": "No categories match this filter.",
+  "emptyHint": "Categories appear here once they have a launch wave.",
+  "detail": {
+    "heading": "Category",
+    "backToList": "Back to list",
+    "reasonLabel": "Reason for this action",
+    "reasonHint": "Kept with the audit trail.",
+    "reasonRequired": "Write a reason before continuing.",
+    "makerCheckerNote": "This action is logged against your admin account for a second reviewer.",
+    "cancel": "Cancel",
+    "confirm": "Confirm",
+    "notAllIndiaReady": "Not yet eligible for All-India (courier) shipping.",
+    "headingLicencesClaims": "Required licences and blocked claims",
+    "requiredLicencesLabel": "Required licences",
+    "blockedClaimsLabel": "Blocked claims",
+    "none": "None",
+    "headingChecklist": "Seller licence checklist",
+    "checklistEmpty": "No sellers to check for this category yet.",
+    "checklistStatus": {
+      "verified": "Verified",
+      "pending": "Pending",
+      "missing": "Missing"
+    },
+    "headingActions": "Actions",
+    "gateCategory": "Gate category",
+    "enableCategory": "Enable category",
+    "gateCategoryTitle": "Gate this category?",
+    "gateCategoryBody": "Sellers can no longer list new products in this category until it is enabled again.",
+    "enableCategoryTitle": "Enable this category?",
+    "enableCategoryBody": "Sellers can list and publish products in this category again.",
+    "editLicencesClaims": "Edit required licences and blocked claims",
+    "editDialogTitle": "Edit required licences and blocked claims",
+    "continue": "Continue",
+    "editConfirmTitle": "Save these licence and claim rules?",
+    "editConfirmBody": "New listings in this category are checked against the updated rules going forward.",
+    "headingHistory": "Wave and gate history",
+    "historyEmpty": "No history yet.",
+    "historyKind": {
+      "gated": "Gated",
+      "enabled": "Enabled",
+      "licences_updated": "Required licences updated",
+      "claims_updated": "Blocked claims updated"
+    }
+  }
+}

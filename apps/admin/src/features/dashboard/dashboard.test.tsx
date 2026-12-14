@@ -206,4 +206,11 @@ describe("admin dashboard", () => {
     const link = await screen.findByRole("link", { name: "Catalog governance" });
     expect(link.getAttribute("href")).toBe("/catalog-governance");
   });
+
+  it("links to the category waves and gates desk from an Operations card", async () => {
+    serve({});
+    renderApp("/");
+    const link = await screen.findByRole("link", { name: "Category waves and gates" });
+    expect(link.getAttribute("href")).toBe("/catalog-waves");
+  });
 });
