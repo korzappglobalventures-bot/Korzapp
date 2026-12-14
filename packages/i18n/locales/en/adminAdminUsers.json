@@ -1,0 +1,113 @@
+{
+  "title": "Admin users and roles",
+  "intro": "Staff accounts and sessions, the role and permission matrix, and the IP allow-list for platform admin sign-in.",
+  "sectionTabsLabel": "Admin users sections",
+  "sectionTabs": {
+    "staff": "Staff and sessions",
+    "matrix": "Role and permission matrix",
+    "ip_allowlist": "IP allow-list rules"
+  },
+  "reasonLabel": "Reason for this action",
+  "reasonHint": "Kept with the audit trail.",
+  "reasonRequired": "Write a reason before continuing.",
+  "makerCheckerNote": "This action is logged against your admin account for a second reviewer.",
+  "cancel": "Cancel",
+  "confirm": "Confirm",
+  "typedConfirmLabel": "Type {phrase} to confirm",
+  "typedConfirmRequired": "Type {phrase} exactly to continue.",
+  "pager": {
+    "label": "Pagination",
+    "previous": "Previous",
+    "next": "Next"
+  },
+  "showing": "Showing {shown} of {total}",
+  "role": {
+    "super_admin": "Super admin",
+    "ops_admin": "Ops admin",
+    "catalog_moderator": "Catalog moderator",
+    "finance_maker": "Finance maker",
+    "finance_checker": "Finance checker",
+    "support_agent": "Support agent",
+    "grievance_officer": "Grievance officer",
+    "compliance_officer": "Compliance officer",
+    "field_agent": "Field agent"
+  },
+  "staffStatus": {
+    "invited": "Invited",
+    "active": "Active",
+    "suspended": "Suspended",
+    "removed": "Removed"
+  },
+  "staff": {
+    "heading": "Staff and sessions",
+    "inviteAdmin": "Invite admin",
+    "empty": "No staff accounts yet",
+    "emptyHint": "Invite an admin to get started.",
+    "tableLabel": "Staff and sessions",
+    "columns": {
+      "name": "Name",
+      "role": "Role",
+      "status": "Status",
+      "aal2": "AAL2 (TOTP)",
+      "lastSeen": "Last seen",
+      "actions": "Actions"
+    },
+    "aal2Yes": "Enrolled",
+    "aal2No": "Not enrolled",
+    "actions": {
+      "suspend": "Suspend",
+      "revokeSessions": "Revoke sessions",
+      "changeRole": "Change role"
+    },
+    "suspendConfirmTitle": "Suspend this admin account?",
+    "suspendConfirmBody": "{name} loses access to every admin screen until reinstated.",
+    "revokeConfirmTitle": "Revoke this admin's sessions?",
+    "revokeConfirmBody": "{name} is signed out everywhere and must sign in again.",
+    "changeRoleConfirmTitle": "Change this admin's role?",
+    "changeRoleConfirmBody": "{name}'s permissions change immediately to match the new role.",
+    "changeRoleLabel": "New role"
+  },
+  "invite": {
+    "dialogTitle": "Invite an admin",
+    "nameLabel": "Full name",
+    "nameRequired": "Enter a name.",
+    "phoneLabel": "Phone number",
+    "phoneHint": "10 digits, no country code.",
+    "phoneRequired": "Enter a 10-digit phone number.",
+    "roleLabel": "Role",
+    "submit": "Send invite"
+  },
+  "matrix": {
+    "heading": "Role and permission matrix",
+    "intro": "A read-only view of which launch permission keys each platform role is seeded with (supabase/migrations/0005_seed_rbac.sql). super_admin holds every permission key and is not shown as a separate column of checks.",
+    "tableLabel": "Role and permission matrix",
+    "columns": {
+      "permission": "Permission key"
+    },
+    "granted": "Granted"
+  },
+  "ip": {
+    "heading": "IP allow-list rules",
+    "addRule": "Add IP rule",
+    "empty": "No IP rules yet",
+    "emptyHint": "Add a CIDR range to restrict admin sign-in.",
+    "tableLabel": "IP allow-list rules",
+    "columns": {
+      "cidr": "CIDR range",
+      "label": "Label",
+      "addedBy": "Added by",
+      "addedAt": "Added",
+      "actions": "Actions"
+    },
+    "removeRule": "Remove rule",
+    "addDialogTitle": "Add an IP allow-list rule",
+    "cidrLabel": "CIDR range",
+    "cidrHint": "For example 103.21.244.0/24.",
+    "cidrRequired": "Enter a CIDR range.",
+    "labelLabel": "Label",
+    "labelRequired": "Enter a label.",
+    "addSubmit": "Add rule",
+    "removeConfirmTitle": "Remove this IP rule?",
+    "removeConfirmBody": "Admin sign-in from {cidr} is no longer allowed once this rule is removed."
+  }
+}
