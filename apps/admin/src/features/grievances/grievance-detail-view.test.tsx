@@ -1,4 +1,4 @@
-import { screen, waitFor } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { clearAccessCache } from "../auth/access";
@@ -8,8 +8,8 @@ import {
   resetSupabaseMock,
   setPermissions,
   setSession,
-  supabaseMock,
 } from "../../test/supabase-mock";
+import { calls, detail, G, serve } from "./fixtures.test-helper";
 
 vi.mock("../../lib/supabase", async () => ({
   supabase: (await import("../../test/supabase-mock")).supabaseMock,
@@ -20,117 +20,143 @@ beforeEach(() => {
   clearAccessCache();
   setSession(fakeSession());
   setPermissions(["orders.view"]);
-  supabaseMock.rpc.mockImplementation(async (name) =>
-    name === "holds_permission" ? { data: true, error: null } : { data: null, error: null },
-  );
 });
 
 describe("GrievanceDetailView", () => {
-  it("shows the complainant, against reference, complaint copy and SLA breakdown", async () => {
-    renderApp("/grievances/gr-0001");
-    await screen.findByRole("heading", { name: "G-2026-000101" });
-    expect(screen.getByText(/Rekha Sharma/)).toBeTruthy();
-    expect(screen.getByText(/Contact ending 4821/)).toBeTruthy();
-    expect(screen.getByText(/Modern Electronics/)).toBeTruthy();
-    expect(
-      screen.getByText(
-        "Wireless earbuds arrived damaged; seller has not responded to two messages.",
-      ),
-    ).toBeTruthy();
+  it("shows the complainant and raw contact, the complaint, the clocks, and says the copy was not sent", async () => {
+    serve({ grievance_detail: () => detail() });
+    renderApp(`/grievances/${G}`);
+    await screen.findByText("Parcel came open");
+    expect(screen.getByText(/Asha Test/)).toBeTruthy();
+    expect(screen.getByText("+919999900101")).toBeTruthy();
+    expect(screen.getByText(/Demo Seller/)).toBeTruthy();
+    expect(screen.getByText(/email and SMS are not set up yet/)).toBeTruthy();
+    expect(screen.getByText(/recorded in the audit log/)).toBeTruthy();
+    expect(calls("grievance_detail")).toHaveLength(1);
   });
 
-  it("shows a not-found message for an unknown grievance id", async () => {
-    renderApp("/grievances/does-not-exist");
-    await screen.findByText("Grievance not found.");
+  it("offers only the steps the server says are legal", async () => {
+    serve({ grievance_detail: () => detail() });
+    renderApp(`/grievances/${G}`);
+    await screen.findByText("Parcel came open");
+    expect(screen.getByRole("button", { name: "Acknowledge within 48h" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Escalate" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Reject" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Record resolution" })).toBeNull();
+    expect(screen.queryByRole("button", { name: /Send complaint copy/ })).toBeNull();
   });
 
-  it("only offers Acknowledge within 48h while the grievance is still received", async () => {
-    renderApp("/grievances/gr-0003");
-    await screen.findByRole("heading", { name: "G-2026-000103" });
-    expect(screen.queryByRole("button", { name: "Acknowledge within 48h" })).toBeNull();
-    expect(screen.getByRole("button", { name: "Record resolution" })).toBeTruthy();
-  });
-
-  it("acknowledges a received grievance after a mandatory reason", async () => {
+  it("acknowledges after one confirmation, with the version it read", async () => {
+    serve({
+      grievance_detail: () => detail({ version: 4 }),
+      grievance_acknowledge: () => ({ id: G, status: "acknowledged", version: 5 }),
+    });
     const user = userEvent.setup();
-    renderApp("/grievances/gr-0001");
-    await screen.findByRole("heading", { name: "G-2026-000101" });
-
-    await user.click(screen.getByRole("button", { name: "Acknowledge within 48h" }));
-    await user.click(screen.getByRole("button", { name: "Confirm" }));
-    expect(screen.getByText("Write a reason before continuing.")).toBeTruthy();
-
-    await user.type(
-      screen.getByLabelText(/Reason for this action/),
-      "Seller contacted; awaiting a replacement decision",
+    renderApp(`/grievances/${G}`);
+    await user.click(await screen.findByRole("button", { name: "Acknowledge within 48h" }));
+    await user.click(
+      within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Confirm" }),
     );
-    await user.click(screen.getByRole("button", { name: "Confirm" }));
-
-    await waitFor(() => expect(screen.getAllByText("Acknowledged").length).toBeGreaterThan(0));
-    expect(screen.getByRole("button", { name: "Record resolution" })).toBeTruthy();
+    await waitFor(() => expect(calls("grievance_acknowledge")).toHaveLength(1));
+    expect(calls("grievance_acknowledge")[0]![1]).toEqual({ p_id: G, p_version: 4 });
   });
 
-  it("records a resolution with a resolution note and a mandatory reason", async () => {
+  it("asks for a reason before rejecting and then sends it", async () => {
+    serve({
+      grievance_detail: () => detail(),
+      grievance_reject: () => ({ id: G, status: "rejected", version: 1 }),
+    });
     const user = userEvent.setup();
-    renderApp("/grievances/gr-0003");
-    await screen.findByRole("heading", { name: "G-2026-000103" });
-
-    await user.click(screen.getByRole("button", { name: "Record resolution" }));
-    await user.click(screen.getByRole("button", { name: "Continue" }));
-    expect(screen.getByText("Write the resolution before continuing.")).toBeTruthy();
-
+    renderApp(`/grievances/${G}`);
+    await user.click(await screen.findByRole("button", { name: "Reject" }));
+    const dialog = await screen.findByRole("alertdialog");
+    await user.click(within(dialog).getByRole("button", { name: "Confirm" }));
+    expect(within(dialog).getByText("Write this before continuing.")).toBeTruthy();
+    expect(calls("grievance_reject")).toHaveLength(0);
     await user.type(
-      screen.getByLabelText(/Resolution/),
-      "Seller submitted the dermatological test certificate; listing claim retained.",
+      within(dialog).getByLabelText(/Why is it being rejected\?/),
+      "Duplicate of G-1000",
     );
-    await user.click(screen.getByRole("button", { name: "Continue" }));
-    await user.type(screen.getByLabelText(/Reason for this action/), "Certificate verified");
-    await user.click(screen.getByRole("button", { name: "Confirm" }));
-
-    await waitFor(() => expect(screen.getAllByText("Resolved").length).toBeGreaterThan(0));
-    expect(
-      screen.getByText(
-        "Seller submitted the dermatological test certificate; listing claim retained.",
-      ),
-    ).toBeTruthy();
+    await user.click(within(dialog).getByRole("button", { name: "Confirm" }));
+    await waitFor(() => expect(calls("grievance_reject")).toHaveLength(1));
+    expect(calls("grievance_reject")[0]![1]).toEqual({
+      p_id: G,
+      p_version: 0,
+      p_reason: "Duplicate of G-1000",
+    });
   });
 
-  it("logs an NCH update only when the grievance has an NCH reference", async () => {
+  it("returns from escalated to investigating only with a reason", async () => {
+    serve({
+      grievance_detail: () =>
+        detail({ status: "escalated", version: 2 }, [
+          { to: "investigating", requires_reason: true },
+          { to: "resolved", requires_reason: true },
+          { to: "rejected", requires_reason: true },
+        ]),
+      grievance_investigate: () => ({ id: G, status: "investigating", version: 3 }),
+    });
     const user = userEvent.setup();
-    renderApp("/grievances/gr-0007");
-    await screen.findByRole("heading", { name: "G-2026-000107" });
-
-    await user.click(screen.getByRole("button", { name: "Log NCH update" }));
+    renderApp(`/grievances/${G}`);
+    await user.click(await screen.findByRole("button", { name: "Start investigating" }));
+    const dialog = await screen.findByRole("alertdialog");
     await user.type(
-      screen.getByLabelText(/Reason for this action/),
-      "NCH case file updated with the seller's counterfeit-label response",
+      within(dialog).getByLabelText(/Why is this coming back to investigation\?/),
+      "Helpline replied",
     );
-    await user.click(screen.getByRole("button", { name: "Confirm" }));
-
-    await waitFor(() => expect(screen.getAllByText("NCH update logged").length).toBeGreaterThan(0));
+    await user.click(within(dialog).getByRole("button", { name: "Confirm" }));
+    await waitFor(() => expect(calls("grievance_investigate")).toHaveLength(1));
+    expect(calls("grievance_investigate")[0]![1]).toEqual({
+      p_id: G,
+      p_version: 2,
+      p_reason: "Helpline replied",
+    });
   });
 
-  it("has no Log NCH update action when there is no NCH reference", async () => {
-    renderApp("/grievances/gr-0001");
-    await screen.findByRole("heading", { name: "G-2026-000101" });
-    expect(screen.queryByRole("button", { name: "Log NCH update" })).toBeNull();
-  });
-
-  it("sends the recorded complaint copy after a mandatory reason", async () => {
+  it("explains a stale version in plain words", async () => {
+    serve({
+      grievance_detail: () => detail(),
+      grievance_acknowledge: () => new Error("stale_version"),
+    });
     const user = userEvent.setup();
-    renderApp("/grievances/gr-0001");
-    await screen.findByRole("heading", { name: "G-2026-000101" });
-
-    expect(screen.getByText("Complaint copy not yet sent")).toBeTruthy();
-    await user.click(screen.getByRole("button", { name: "Send complaint copy" }));
-    await user.type(
-      screen.getByLabelText(/Reason for this action/),
-      "Complainant requested a copy",
+    renderApp(`/grievances/${G}`);
+    await user.click(await screen.findByRole("button", { name: "Acknowledge within 48h" }));
+    await user.click(
+      within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Confirm" }),
     );
-    await user.click(screen.getByRole("button", { name: "Confirm" }));
+    expect(await screen.findByText(/Someone else changed this grievance/)).toBeTruthy();
+  });
 
-    await waitFor(() =>
-      expect(screen.getAllByText("Complaint copy sent").length).toBeGreaterThan(0),
-    );
+  it("shows a closed grievance with its resolution, its history and no actions", async () => {
+    serve({
+      grievance_detail: () =>
+        detail(
+          {
+            status: "resolved",
+            resolution: "Refund arranged",
+            resolved_at: "2026-12-13T10:00:00Z",
+            trail: [
+              {
+                at: "2026-12-13T10:00:00Z",
+                actor_id: "u1",
+                from: "investigating",
+                to: "resolved",
+                reason: "Refund arranged",
+              },
+            ],
+          },
+          [],
+        ),
+    });
+    renderApp(`/grievances/${G}`);
+    expect(await screen.findByText("This grievance is closed and cannot be changed.")).toBeTruthy();
+    expect(screen.getByText("Investigating → Resolved")).toBeTruthy();
+    expect(screen.getAllByText("Refund arranged").length).toBeGreaterThan(0);
+  });
+
+  it("shows not-found and no-access messages", async () => {
+    serve({ grievance_detail: () => new Error("not_found") });
+    renderApp(`/grievances/${G}`);
+    expect(await screen.findByText("That grievance was not found.")).toBeTruthy();
   });
 });

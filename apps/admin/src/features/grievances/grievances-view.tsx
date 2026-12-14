@@ -1,36 +1,27 @@
-import { Card, EmptyState, PaginationNav, StatusChip, buttonVariants, cn } from "@korza/ui";
+import {
+  Button,
+  Card,
+  EmptyState,
+  Skeleton,
+  StatusChip,
+  cn,
+  formatDateTime,
+  useDelayed,
+} from "@korza/ui";
 import { Link } from "@tanstack/react-router";
 import { useState } from "react";
-import { useTranslations } from "use-intl";
-import {
-  offsetForPage,
-  PAGE_SIZE,
-  type GrievanceTabFilter,
-  type GrievancesSearch,
-} from "./filters";
-import {
-  isAckOverdue,
-  isResolveOverdue,
-  listGrievances,
-  type Grievance,
-  type GrievanceTab,
-} from "./mock";
+import { useLocale, useTranslations } from "use-intl";
+import { STATUS_FOR_TAB, type GrievanceTabFilter, type GrievancesSearch } from "./filters";
+import { useGrievanceQueue } from "./hooks";
+import type { QueueItem } from "./schema";
 
 const TABS: GrievanceTabFilter[] = ["open", "ack_due", "nch_escalated", "resolved", "closed"];
 
-/** Builds a `/grievances` search object for a Link, carrying the current tab forward and omitting
- * any key whose value is undefined (exactOptionalPropertyTypes forbids assigning `key: undefined`
- * to an optional field, same convention as ../catalog-waves/catalog-waves-view.tsx). */
-function grievancesSearch(
-  search: GrievancesSearch,
-  overrides: { tab?: GrievanceTabFilter | undefined; page?: number } = {},
-): GrievancesSearch {
-  const tab = "tab" in overrides ? overrides.tab : search.tab;
-  const page = overrides.page;
-  const result: GrievancesSearch = {};
-  if (tab) result.tab = tab;
-  if (page && page > 1) result.page = page;
-  return result;
+/** Builds a `/grievances` search object for a Link; the default tab is left out of the URL
+ * (exactOptionalPropertyTypes forbids assigning `key: undefined`, same convention as
+ * ../catalog-waves/catalog-waves-view.tsx). */
+function grievancesSearch(tab: GrievanceTabFilter): GrievancesSearch {
+  return tab === "open" ? {} : { tab };
 }
 
 function pillClass(active: boolean) {
@@ -49,7 +40,7 @@ function FilterTabs({ search }: { search: GrievancesSearch }) {
         <Link
           key={tab}
           to="/grievances"
-          search={grievancesSearch(search, { tab: tab === "open" ? undefined : tab })}
+          search={grievancesSearch(tab)}
           role="tab"
           aria-selected={current === tab}
           className={pillClass(current === tab)}
@@ -61,45 +52,49 @@ function FilterTabs({ search }: { search: GrievancesSearch }) {
   );
 }
 
-function SourceBadge({ source }: { source: Grievance["source"] }) {
+function SourceBadge({ source }: { source: QueueItem["source"] }) {
   const t = useTranslations("adminGrievances");
   return (
     <span className="inline-flex items-center rounded-md border border-border bg-background px-2 py-0.5 text-xs font-medium">
-      {t(`source.${source}`)}
+      {t(`source.${source}` as never)}
     </span>
   );
 }
 
-function AckSlaCell({ g }: { g: Grievance }) {
+/** The server computes "overdue" from its own clock; the hours are only for the label. */
+function AckSlaCell({ g }: { g: QueueItem }) {
   const t = useTranslations("adminGrievances");
   const [now] = useState(() => Date.now());
   if (g.status !== "received") return <span className="text-muted-foreground">—</span>;
-  const overdue = isAckOverdue(g, now);
-  const hours = Math.round(Math.abs(Date.parse(g.acknowledgeDueAt) - now) / 3_600_000);
+  const hours = Math.round(Math.abs(Date.parse(g.acknowledge_due_at) - now) / 3_600_000);
   return (
-    <span className={cn("tabular-nums", overdue ? "font-medium text-destructive" : undefined)}>
-      {overdue ? t("ackOverdue", { hours }) : t("ackDue", { hours })}
+    <span
+      className={cn("tabular-nums", g.ack_overdue ? "font-medium text-destructive" : undefined)}
+    >
+      {g.ack_overdue ? t("ackOverdue", { hours }) : t("ackDue", { hours })}
     </span>
   );
 }
 
-function ResolveSlaCell({ g }: { g: Grievance }) {
+function ResolveSlaCell({ g }: { g: QueueItem }) {
   const t = useTranslations("adminGrievances");
   const [now] = useState(() => Date.now());
   if (g.status === "resolved" || g.status === "rejected") {
     return <span className="text-muted-foreground">—</span>;
   }
-  const overdue = isResolveOverdue(g, now);
-  const days = Math.round(Math.abs(Date.parse(g.resolveDueAt) - now) / 86_400_000);
+  const days = Math.round(Math.abs(Date.parse(g.resolve_due_at) - now) / 86_400_000);
   return (
-    <span className={cn("tabular-nums", overdue ? "font-medium text-destructive" : undefined)}>
-      {overdue ? t("resolveOverdue", { days }) : t("resolveDue", { days })}
+    <span
+      className={cn("tabular-nums", g.resolve_overdue ? "font-medium text-destructive" : undefined)}
+    >
+      {g.resolve_overdue ? t("resolveOverdue", { days }) : t("resolveDue", { days })}
     </span>
   );
 }
 
-function Rows({ items }: { items: Grievance[] }) {
+function Rows({ items }: { items: QueueItem[] }) {
   const t = useTranslations("adminGrievances");
+  const locale = useLocale() === "hi" ? "hi" : "en";
   return (
     <>
       <Card className="hidden overflow-x-auto md:block">
@@ -111,7 +106,7 @@ function Rows({ items }: { items: Grievance[] }) {
                 {t("columns.grievanceNo")}
               </th>
               <th scope="col" className="px-3 py-2 font-medium">
-                {t("columns.complainant")}
+                {t("columns.received")}
               </th>
               <th scope="col" className="px-3 py-2 font-medium">
                 {t("columns.against")}
@@ -139,16 +134,11 @@ function Rows({ items }: { items: Grievance[] }) {
                     params={{ grievanceId: g.id }}
                     className="rounded-sm underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                   >
-                    {g.grievanceNo}
+                    {g.grievance_no}
                   </Link>
                 </th>
-                <td className="px-3 py-2">
-                  {g.complainantName}
-                  <p className="font-normal text-muted-foreground tabular-nums">
-                    {t("contactMasked", { last4: g.complainantContactLast4 })}
-                  </p>
-                </td>
-                <td className="px-3 py-2">{t(`against.${g.againstType}`)}</td>
+                <td className="px-3 py-2 tabular-nums">{formatDateTime(g.received_at, locale)}</td>
+                <td className="px-3 py-2">{t(`against.${g.against_type}` as never)}</td>
                 <td className="px-3 py-2">
                   <SourceBadge source={g.source} />
                 </td>
@@ -156,7 +146,7 @@ function Rows({ items }: { items: Grievance[] }) {
                   <StatusChip
                     machine="grievance"
                     status={g.status}
-                    label={t(`status.grievance.${g.status}`)}
+                    label={t(`status.grievance.${g.status}` as never)}
                   />
                 </td>
                 <td className="px-3 py-2">
@@ -180,18 +170,18 @@ function Rows({ items }: { items: Grievance[] }) {
                   params={{ grievanceId: g.id }}
                   className="font-medium underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                 >
-                  {g.grievanceNo}
+                  {g.grievance_no}
                 </Link>
                 <StatusChip
                   machine="grievance"
                   status={g.status}
-                  label={t(`status.grievance.${g.status}`)}
+                  label={t(`status.grievance.${g.status}` as never)}
                 />
               </div>
-              <p className="text-sm text-muted-foreground">
-                {g.complainantName} · {t("contactMasked", { last4: g.complainantContactLast4 })}
+              <p className="text-sm text-muted-foreground tabular-nums">
+                {formatDateTime(g.received_at, locale)}
               </p>
-              <p className="text-sm">{t(`against.${g.againstType}`)}</p>
+              <p className="text-sm">{t(`against.${g.against_type}` as never)}</p>
               <SourceBadge source={g.source} />
               <p className="text-sm">
                 <AckSlaCell g={g} />
@@ -207,62 +197,46 @@ function Rows({ items }: { items: Grievance[] }) {
   );
 }
 
+/** Open grievances by tab, nearest resolution deadline first (the order comes from the RPC).
+ * The list carries no personal data; the complainant's name and contact are on the audited detail. */
 export function GrievancesView({ search }: { search: GrievancesSearch }) {
   const t = useTranslations("adminGrievances");
-  const page = search.page ?? 1;
-  const tab: GrievanceTab = search.tab ?? "open";
-  const offset = offsetForPage(page);
-  const { items, total } = listGrievances(tab, offset, PAGE_SIZE);
-  const hasPrev = page > 1;
-  const hasNext = offset + items.length < total;
-  const btn = (off: boolean) =>
-    cn(
-      buttonVariants({ variant: "outline", size: "sm" }),
-      "min-h-11 md:min-h-9",
-      off && "invisible",
-    );
+  const tab: GrievanceTabFilter = search.tab ?? "open";
+  const q = useGrievanceQueue(STATUS_FOR_TAB[tab], "all");
+  const showSkeleton = useDelayed(q.isPending);
+  const items = q.data?.pages.flatMap((p) => p.items) ?? [];
 
   return (
     <div className="space-y-4">
       <FilterTabs search={search} />
-      {items.length === 0 ? (
+      {q.isError ? (
+        <EmptyState
+          role="alert"
+          title={t(q.error.message === "forbidden" ? "forbidden" : "loadError")}
+          action={<Button onClick={() => void q.refetch()}>{t("retry")}</Button>}
+        />
+      ) : q.isPending ? (
+        showSkeleton ? (
+          <div className="space-y-3" aria-busy="true">
+            <Skeleton className="h-20 w-full" />
+            <Skeleton className="h-20 w-full" />
+          </div>
+        ) : null
+      ) : items.length === 0 ? (
         <EmptyState title={t("empty")} hint={t("emptyHint")} />
       ) : (
-        <>
-          <Rows items={items} />
-          <PaginationNav
-            label={t("pager.label")}
-            prev={{ href: "#", label: t("pager.previous") }}
-            next={{ href: "#", label: t("pager.next") }}
-            status={t("showing", { shown: offset + items.length, total })}
-            renderLink={({ side }) =>
-              side === "prev" ? (
-                <Link
-                  to="/grievances"
-                  search={grievancesSearch(search, { page: page - 1 })}
-                  rel="prev"
-                  className={btn(!hasPrev)}
-                  aria-hidden={!hasPrev}
-                  tabIndex={hasPrev ? undefined : -1}
-                >
-                  {t("pager.previous")}
-                </Link>
-              ) : (
-                <Link
-                  to="/grievances"
-                  search={grievancesSearch(search, { page: page + 1 })}
-                  rel="next"
-                  className={btn(!hasNext)}
-                  aria-hidden={!hasNext}
-                  tabIndex={hasNext ? undefined : -1}
-                >
-                  {t("pager.next")}
-                </Link>
-              )
-            }
-          />
-        </>
+        <Rows items={items} />
       )}
+      {q.hasNextPage ? (
+        <Button
+          variant="outline"
+          className="w-full"
+          disabled={q.isFetchingNextPage}
+          onClick={() => void q.fetchNextPage()}
+        >
+          {q.isFetchingNextPage ? t("working") : t("loadMore")}
+        </Button>
+      ) : null}
     </div>
   );
 }
