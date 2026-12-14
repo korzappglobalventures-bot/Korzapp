@@ -34,6 +34,8 @@ import { Route as AuthedGrievancesIndexRouteImport } from './routes/_authed/grie
 import { Route as AuthedGrievancesGrievanceIdRouteImport } from './routes/_authed/grievances.$grievanceId'
 import { Route as AuthedKycIndexRouteImport } from './routes/_authed/kyc.index'
 import { Route as AuthedKycSellerIdRouteImport } from './routes/_authed/kyc.$sellerId'
+import { Route as AuthedMakerVerificationsIndexRouteImport } from './routes/_authed/maker-verifications.index'
+import { Route as AuthedMakerVerificationsIdRouteImport } from './routes/_authed/maker-verifications.$id'
 import { Route as AuthedModerationIndexRouteImport } from './routes/_authed/moderation.index'
 import { Route as AuthedModerationProductIdRouteImport } from './routes/_authed/moderation.$productId'
 import { Route as AuthedOrdersIndexRouteImport } from './routes/_authed/orders.index'
@@ -177,6 +179,18 @@ const AuthedKycSellerIdRoute = AuthedKycSellerIdRouteImport.update({
   path: '/kyc/$sellerId',
   getParentRoute: () => AuthedRoute,
 } as any)
+const AuthedMakerVerificationsIndexRoute =
+  AuthedMakerVerificationsIndexRouteImport.update({
+    id: '/maker-verifications/',
+    path: '/maker-verifications/',
+    getParentRoute: () => AuthedRoute,
+  } as any)
+const AuthedMakerVerificationsIdRoute =
+  AuthedMakerVerificationsIdRouteImport.update({
+    id: '/maker-verifications/$id',
+    path: '/maker-verifications/$id',
+    getParentRoute: () => AuthedRoute,
+  } as any)
 const AuthedModerationIndexRoute = AuthedModerationIndexRouteImport.update({
   id: '/moderation/',
   path: '/moderation/',
@@ -263,6 +277,7 @@ export interface FileRoutesByFullPath {
   '/delivery-exceptions/$exceptionId': typeof AuthedDeliveryExceptionsExceptionIdRoute
   '/grievances/$grievanceId': typeof AuthedGrievancesGrievanceIdRoute
   '/kyc/$sellerId': typeof AuthedKycSellerIdRoute
+  '/maker-verifications/$id': typeof AuthedMakerVerificationsIdRoute
   '/moderation/$productId': typeof AuthedModerationProductIdRoute
   '/orders/$orderId': typeof AuthedOrdersOrderIdRoute
   '/returns/$returnId': typeof AuthedReturnsReturnIdRoute
@@ -275,6 +290,7 @@ export interface FileRoutesByFullPath {
   '/delivery-exceptions/': typeof AuthedDeliveryExceptionsIndexRoute
   '/grievances/': typeof AuthedGrievancesIndexRoute
   '/kyc/': typeof AuthedKycIndexRoute
+  '/maker-verifications/': typeof AuthedMakerVerificationsIndexRoute
   '/moderation/': typeof AuthedModerationIndexRoute
   '/orders/': typeof AuthedOrdersIndexRoute
   '/returns/': typeof AuthedReturnsIndexRoute
@@ -302,6 +318,7 @@ export interface FileRoutesByTo {
   '/delivery-exceptions/$exceptionId': typeof AuthedDeliveryExceptionsExceptionIdRoute
   '/grievances/$grievanceId': typeof AuthedGrievancesGrievanceIdRoute
   '/kyc/$sellerId': typeof AuthedKycSellerIdRoute
+  '/maker-verifications/$id': typeof AuthedMakerVerificationsIdRoute
   '/moderation/$productId': typeof AuthedModerationProductIdRoute
   '/orders/$orderId': typeof AuthedOrdersOrderIdRoute
   '/returns/$returnId': typeof AuthedReturnsReturnIdRoute
@@ -314,6 +331,7 @@ export interface FileRoutesByTo {
   '/delivery-exceptions': typeof AuthedDeliveryExceptionsIndexRoute
   '/grievances': typeof AuthedGrievancesIndexRoute
   '/kyc': typeof AuthedKycIndexRoute
+  '/maker-verifications': typeof AuthedMakerVerificationsIndexRoute
   '/moderation': typeof AuthedModerationIndexRoute
   '/orders': typeof AuthedOrdersIndexRoute
   '/returns': typeof AuthedReturnsIndexRoute
@@ -343,6 +361,7 @@ export interface FileRoutesById {
   '/_authed/delivery-exceptions/$exceptionId': typeof AuthedDeliveryExceptionsExceptionIdRoute
   '/_authed/grievances/$grievanceId': typeof AuthedGrievancesGrievanceIdRoute
   '/_authed/kyc/$sellerId': typeof AuthedKycSellerIdRoute
+  '/_authed/maker-verifications/$id': typeof AuthedMakerVerificationsIdRoute
   '/_authed/moderation/$productId': typeof AuthedModerationProductIdRoute
   '/_authed/orders/$orderId': typeof AuthedOrdersOrderIdRoute
   '/_authed/returns/$returnId': typeof AuthedReturnsReturnIdRoute
@@ -355,6 +374,7 @@ export interface FileRoutesById {
   '/_authed/delivery-exceptions/': typeof AuthedDeliveryExceptionsIndexRoute
   '/_authed/grievances/': typeof AuthedGrievancesIndexRoute
   '/_authed/kyc/': typeof AuthedKycIndexRoute
+  '/_authed/maker-verifications/': typeof AuthedMakerVerificationsIndexRoute
   '/_authed/moderation/': typeof AuthedModerationIndexRoute
   '/_authed/orders/': typeof AuthedOrdersIndexRoute
   '/_authed/returns/': typeof AuthedReturnsIndexRoute
@@ -384,6 +404,7 @@ export interface FileRouteTypes {
     | '/delivery-exceptions/$exceptionId'
     | '/grievances/$grievanceId'
     | '/kyc/$sellerId'
+    | '/maker-verifications/$id'
     | '/moderation/$productId'
     | '/orders/$orderId'
     | '/returns/$returnId'
@@ -396,6 +417,7 @@ export interface FileRouteTypes {
     | '/delivery-exceptions/'
     | '/grievances/'
     | '/kyc/'
+    | '/maker-verifications/'
     | '/moderation/'
     | '/orders/'
     | '/returns/'
@@ -423,6 +445,7 @@ export interface FileRouteTypes {
     | '/delivery-exceptions/$exceptionId'
     | '/grievances/$grievanceId'
     | '/kyc/$sellerId'
+    | '/maker-verifications/$id'
     | '/moderation/$productId'
     | '/orders/$orderId'
     | '/returns/$returnId'
@@ -435,6 +458,7 @@ export interface FileRouteTypes {
     | '/delivery-exceptions'
     | '/grievances'
     | '/kyc'
+    | '/maker-verifications'
     | '/moderation'
     | '/orders'
     | '/returns'
@@ -463,6 +487,7 @@ export interface FileRouteTypes {
     | '/_authed/delivery-exceptions/$exceptionId'
     | '/_authed/grievances/$grievanceId'
     | '/_authed/kyc/$sellerId'
+    | '/_authed/maker-verifications/$id'
     | '/_authed/moderation/$productId'
     | '/_authed/orders/$orderId'
     | '/_authed/returns/$returnId'
@@ -475,6 +500,7 @@ export interface FileRouteTypes {
     | '/_authed/delivery-exceptions/'
     | '/_authed/grievances/'
     | '/_authed/kyc/'
+    | '/_authed/maker-verifications/'
     | '/_authed/moderation/'
     | '/_authed/orders/'
     | '/_authed/returns/'
@@ -668,6 +694,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthedKycSellerIdRouteImport
       parentRoute: typeof AuthedRoute
     }
+    '/_authed/maker-verifications/': {
+      id: '/_authed/maker-verifications/'
+      path: '/maker-verifications'
+      fullPath: '/maker-verifications/'
+      preLoaderRoute: typeof AuthedMakerVerificationsIndexRouteImport
+      parentRoute: typeof AuthedRoute
+    }
+    '/_authed/maker-verifications/$id': {
+      id: '/_authed/maker-verifications/$id'
+      path: '/maker-verifications/$id'
+      fullPath: '/maker-verifications/$id'
+      preLoaderRoute: typeof AuthedMakerVerificationsIdRouteImport
+      parentRoute: typeof AuthedRoute
+    }
     '/_authed/moderation/': {
       id: '/_authed/moderation/'
       path: '/moderation'
@@ -778,6 +818,7 @@ interface AuthedRouteChildren {
   AuthedDeliveryExceptionsExceptionIdRoute: typeof AuthedDeliveryExceptionsExceptionIdRoute
   AuthedGrievancesGrievanceIdRoute: typeof AuthedGrievancesGrievanceIdRoute
   AuthedKycSellerIdRoute: typeof AuthedKycSellerIdRoute
+  AuthedMakerVerificationsIdRoute: typeof AuthedMakerVerificationsIdRoute
   AuthedModerationProductIdRoute: typeof AuthedModerationProductIdRoute
   AuthedOrdersOrderIdRoute: typeof AuthedOrdersOrderIdRoute
   AuthedReturnsReturnIdRoute: typeof AuthedReturnsReturnIdRoute
@@ -790,6 +831,7 @@ interface AuthedRouteChildren {
   AuthedDeliveryExceptionsIndexRoute: typeof AuthedDeliveryExceptionsIndexRoute
   AuthedGrievancesIndexRoute: typeof AuthedGrievancesIndexRoute
   AuthedKycIndexRoute: typeof AuthedKycIndexRoute
+  AuthedMakerVerificationsIndexRoute: typeof AuthedMakerVerificationsIndexRoute
   AuthedModerationIndexRoute: typeof AuthedModerationIndexRoute
   AuthedOrdersIndexRoute: typeof AuthedOrdersIndexRoute
   AuthedReturnsIndexRoute: typeof AuthedReturnsIndexRoute
@@ -816,6 +858,7 @@ const AuthedRouteChildren: AuthedRouteChildren = {
     AuthedDeliveryExceptionsExceptionIdRoute,
   AuthedGrievancesGrievanceIdRoute: AuthedGrievancesGrievanceIdRoute,
   AuthedKycSellerIdRoute: AuthedKycSellerIdRoute,
+  AuthedMakerVerificationsIdRoute: AuthedMakerVerificationsIdRoute,
   AuthedModerationProductIdRoute: AuthedModerationProductIdRoute,
   AuthedOrdersOrderIdRoute: AuthedOrdersOrderIdRoute,
   AuthedReturnsReturnIdRoute: AuthedReturnsReturnIdRoute,
@@ -828,6 +871,7 @@ const AuthedRouteChildren: AuthedRouteChildren = {
   AuthedDeliveryExceptionsIndexRoute: AuthedDeliveryExceptionsIndexRoute,
   AuthedGrievancesIndexRoute: AuthedGrievancesIndexRoute,
   AuthedKycIndexRoute: AuthedKycIndexRoute,
+  AuthedMakerVerificationsIndexRoute: AuthedMakerVerificationsIndexRoute,
   AuthedModerationIndexRoute: AuthedModerationIndexRoute,
   AuthedOrdersIndexRoute: AuthedOrdersIndexRoute,
   AuthedReturnsIndexRoute: AuthedReturnsIndexRoute,

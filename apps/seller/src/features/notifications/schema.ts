@@ -11,6 +11,9 @@ export const NOTIFICATION_KINDS = [
   "kyc_rejected",
   "kyc_info_needed",
   "account_alert",
+  "maker_verified",
+  "maker_rejected",
+  "maker_revoked",
 ] as const;
 
 export const notificationSchema = z.object({

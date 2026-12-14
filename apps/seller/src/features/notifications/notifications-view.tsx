@@ -36,6 +36,7 @@ export function NotificationsView() {
       void navigate({ to: "/orders/$shipmentId", params: { shipmentId: n.entity_id } });
     else if (n.entity_type === "product")
       void navigate({ to: "/products/$productId", params: { productId: n.entity_id } });
+    else if (n.kind.startsWith("maker_")) void navigate({ to: "/settings/maker" });
     else void navigate({ to: "/onboarding/status" });
   };
 
@@ -52,7 +53,9 @@ export function NotificationsView() {
     if (
       (n.kind === "product_rejected" ||
         n.kind === "kyc_rejected" ||
-        n.kind === "kyc_info_needed") &&
+        n.kind === "kyc_info_needed" ||
+        n.kind === "maker_rejected" ||
+        n.kind === "maker_revoked") &&
       !p.reason
     )
       return tt(`kinds.${n.kind}.bodyNoReason`);

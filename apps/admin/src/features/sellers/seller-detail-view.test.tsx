@@ -63,23 +63,12 @@ describe("SellerDetailView", () => {
     expect(screen.getByText("Warning issued")).toBeTruthy();
   });
 
-  it("verifying the maker badge replaces the action with the Verified Maker badge", async () => {
-    const user = userEvent.setup();
+  it("points to the real Verified Maker queue instead of a mock verify action", async () => {
     renderApp("/sellers/seller-0002");
     await screen.findByRole("heading", { name: "Modern Electronics" });
-    expect(screen.getByText("Not verified yet.")).toBeTruthy();
-
-    await user.click(screen.getByRole("button", { name: "Verify maker badge" }));
-    await user.type(
-      screen.getByLabelText(/Reason for this action/),
-      "Field visit confirmed the workshop",
-    );
-    await user.click(screen.getByRole("button", { name: "Confirm" }));
-
-    await waitFor(() =>
-      expect(screen.queryByRole("button", { name: "Verify maker badge" })).toBeNull(),
-    );
-    expect(screen.getAllByText("Verified Maker").length).toBeGreaterThan(0);
+    expect(screen.queryByRole("button", { name: "Verify maker badge" })).toBeNull();
+    const link = screen.getByRole("link", { name: "Open Verified Maker requests" });
+    expect(link.getAttribute("href")).toBe("/maker-verifications");
   });
 
   it("suspending a seller removes the warning and hold actions", async () => {

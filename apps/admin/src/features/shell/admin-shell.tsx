@@ -57,6 +57,13 @@ export function AdminShell({ children }: { children: ReactNode }) {
       ...(kycCount ? { badge: kycCount } : {}),
     },
     {
+      key: "maker",
+      label: t("navMaker"),
+      icon: navIcons.kyc,
+      href: "/maker-verifications",
+      active: pathname === "/maker-verifications" || pathname.startsWith("/maker-verifications/"),
+    },
+    {
       key: "moderation",
       label: t("navModeration"),
       icon: navIcons.moderation,
@@ -118,17 +125,19 @@ export function AdminShell({ children }: { children: ReactNode }) {
               ? "/orders"
               : item.key === "kyc"
                 ? "/kyc"
-                : item.key === "moderation"
-                  ? "/moderation"
-                  : item.key === "finance"
-                    ? "/finance"
-                    : item.key === "support"
-                      ? "/support"
-                      : item.key === "reviews"
-                        ? "/reviews"
-                        : item.key === "cms"
-                          ? "/cms"
-                          : "/"
+                : item.key === "maker"
+                  ? "/maker-verifications"
+                  : item.key === "moderation"
+                    ? "/moderation"
+                    : item.key === "finance"
+                      ? "/finance"
+                      : item.key === "support"
+                        ? "/support"
+                        : item.key === "reviews"
+                          ? "/reviews"
+                          : item.key === "cms"
+                            ? "/cms"
+                            : "/"
           }
           className={className}
           aria-current={item.active ? "page" : undefined}

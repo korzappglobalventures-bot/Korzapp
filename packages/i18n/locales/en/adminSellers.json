@@ -104,9 +104,6 @@
     "suspendSeller": "Suspend seller",
     "suspendSellerTitle": "Suspend this seller?",
     "suspendSellerBody": "Listings are delisted and no new orders are accepted.",
-    "verifyMaker": "Verify maker badge",
-    "verifyMakerTitle": "Grant the Verified Maker badge?",
-    "verifyMakerBody": "Confirms a field visit, video call or sample review passed.",
     "headingHistory": "History",
     "historyEmpty": "No warnings or holds yet.",
     "historyKind": {

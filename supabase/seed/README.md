@@ -63,3 +63,12 @@ account gets HTTP 500 `{"code":"unexpected_failure","message":"Error generating 
 enrolment cannot start. The email is not used to sign in (admins sign in with phone OTP plus TOTP). The seed sets
 `admin-test@korza.dev` on `9999900003` (only if the email is empty). The enrol screen now says "This admin account has no
 email address..." for this case.
+
+## Verified Maker config (DEV ONLY)
+
+`dev_maker_config.sql` inserts the two approved config rows the Verified Maker review needs on a dev database:
+`maker.badge_validity_months` = 12 and `maker.renewal_window_days` = 30 (dev value; optional in production). It refuses to
+run unless the dev marker row `env.name = "dev"` exists. **In production** approving a request fails with
+`config_missing` until two different real staff members create and approve `maker.badge_validity_months` (12 is the
+client's decision of 2026-12-14); a migration cannot create an approved row. Run it with a one-file scratch runner
+like `_run-seed.mjs`.
