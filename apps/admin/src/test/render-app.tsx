@@ -28,6 +28,9 @@ const messages = getMessages("en", [
   "adminTrust",
   "adminCompliance",
   "adminFlags",
+  "adminAdminUsers",
+  "adminCustomers",
+  "adminAudit",
 ]);
 
 /** Mounts the real route tree and providers at `path`, with an in-memory history. */

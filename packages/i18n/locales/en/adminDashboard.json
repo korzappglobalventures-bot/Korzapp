@@ -40,7 +40,10 @@
     "grievances": "Grievance workbench",
     "trust": "Trust and safety",
     "compliance": "Compliance centre",
-    "flags": "Kill switches and feature flags"
+    "flags": "Kill switches and feature flags",
+    "adminUsers": "Admin users and roles",
+    "customers": "Customers",
+    "audit": "Audit log"
   },
   "queue": {
     "title": "Oldest waiting",

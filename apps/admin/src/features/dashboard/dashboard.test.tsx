@@ -241,4 +241,25 @@ describe("admin dashboard", () => {
     const link = await screen.findByRole("link", { name: "Kill switches and feature flags" });
     expect(link.getAttribute("href")).toBe("/flags");
   });
+
+  it("links to Admin users and roles from an Operations card", async () => {
+    serve({});
+    renderApp("/");
+    const link = await screen.findByRole("link", { name: "Admin users and roles" });
+    expect(link.getAttribute("href")).toBe("/admin-users");
+  });
+
+  it("links to Customers from an Operations card", async () => {
+    serve({});
+    renderApp("/");
+    const link = await screen.findByRole("link", { name: "Customers" });
+    expect(link.getAttribute("href")).toBe("/customers");
+  });
+
+  it("links to the Audit log from an Operations card", async () => {
+    serve({});
+    renderApp("/");
+    const link = await screen.findByRole("link", { name: "Audit log" });
+    expect(link.getAttribute("href")).toBe("/audit");
+  });
 });

@@ -1,0 +1,55 @@
+{
+  "title": "Audit log",
+  "intro": "Every staff and system action recorded for review, with personal data masked in every before/after diff.",
+  "mockNote": "Preview data for this screen. Nothing here is saved yet.",
+  "tableLabel": "Audit log",
+  "empty": "No audit entries match these filters",
+  "emptyHint": "Try a different role, action or target type.",
+  "viewDetail": "View detail",
+  "pager": {
+    "label": "Pagination",
+    "previous": "Previous",
+    "next": "Next"
+  },
+  "showing": "Showing {shown} of {total}",
+  "columns": {
+    "at": "When",
+    "actorRole": "Actor role",
+    "action": "Action",
+    "target": "Target",
+    "detail": "Detail"
+  },
+  "actorRole": {
+    "super_admin": "Super admin",
+    "ops_admin": "Ops admin",
+    "catalog_moderator": "Catalog moderator",
+    "finance_maker": "Finance maker",
+    "finance_checker": "Finance checker",
+    "support_agent": "Support agent",
+    "grievance_officer": "Grievance officer",
+    "compliance_officer": "Compliance officer",
+    "field_agent": "Field agent",
+    "system": "System",
+    "worker": "Worker job",
+    "cron": "Scheduled job"
+  },
+  "filters": {
+    "actorRole": "Actor role",
+    "action": "Action",
+    "targetType": "Target type",
+    "all": "All",
+    "apply": "Apply filters"
+  },
+  "detail": {
+    "heading": "Audit entry",
+    "close": "Close",
+    "atLabel": "When",
+    "actorLabel": "Actor",
+    "targetLabel": "Target",
+    "requestIdLabel": "Request ID",
+    "rowHashLabel": "Row hash",
+    "before": "Before",
+    "after": "After",
+    "none": "— none —"
+  }
+}
