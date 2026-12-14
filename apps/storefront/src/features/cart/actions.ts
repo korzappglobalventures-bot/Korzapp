@@ -38,7 +38,7 @@ export async function addToCart(
 ): Promise<AddToCartState> {
   const sku = parseUuid(formData.get("sku"));
   const qty = parseQty(formData.get("qty"));
-  // customisation values (0079): shape-checked here, validated against the live fields by the database
+  // customisation values (0080): shape-checked here, validated against the live fields by the database
   const customisation = parseCustomisationInput(formData.get("customisation"));
   if (!sku || qty === null || customisation === null)
     return { status: "error", code: "invalid_input", seq: seqNow() };

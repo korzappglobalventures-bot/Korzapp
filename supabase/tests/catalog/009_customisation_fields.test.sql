@@ -1,4 +1,4 @@
--- pgTAP: product customisation fields (migration 0079, DBSCHEMA C-82): seller definition RPCs and their validation, the customer's
+-- pgTAP: product customisation fields (migration 0080, DBSCHEMA C-83): seller definition RPCs and their validation, the customer's
 -- values checked in the cart, the delta in the price, the frozen snapshot on the order item, COD refused, privileges.
 -- Users (hex uuids, rolled back): 0a..01 owner of S1 (approved), 0a..02 owner of S2, c1..01 / c1..03 customers.
 set lock_timeout = '5s';
