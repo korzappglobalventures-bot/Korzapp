@@ -1,4 +1,4 @@
--- 0083_delivery_photo_proof
+-- 0088_delivery_photo_proof
 -- Source: docs/03-PRD.md 5.1 (delivery proof), docs/DBSCHEMA.md 15 (logistics.delivery_proof.photo_media_id, method photo / otp_photo), 29.1 (C-86).
 -- Depends on 0062 (pack-proof pattern, catalog.media owner 'shipment'), 0071 (delivery_proof, seller_confirm_delivery, seller_shipment_json).
 --
