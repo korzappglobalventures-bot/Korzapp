@@ -1,6 +1,14 @@
 import { getMessages, isLocale, type Locale } from "@korza/i18n";
 import { formatPaise } from "@korza/shared";
-import { Breadcrumb, Gallery, PriceBlock, SellerBlock, Skeleton, StockBadge } from "@korza/ui";
+import {
+  Breadcrumb,
+  Gallery,
+  PriceBlock,
+  SellerBlock,
+  Skeleton,
+  StockBadge,
+  VerifiedMakerBadge,
+} from "@korza/ui";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
@@ -18,6 +26,8 @@ import { RecentlyViewedRail } from "../../../../../features/recently-viewed/rail
 import type { ReviewSummary } from "../../../../../features/reviews/types";
 import { imageUrl } from "../../../../../features/catalog/image-url";
 import { categoryPath, localePath } from "../../../../../features/catalog/paths";
+import { getShop } from "../../../../../features/shop/api";
+import { shopPath } from "../../../../../features/shop/params";
 import type { Product, Sku } from "../../../../../features/catalog/types";
 import { JsonLd } from "../../../../../lib/json-ld";
 import { breadcrumbJsonLd, pageAlternates, socialMeta } from "../../../../../lib/seo";
@@ -137,6 +147,9 @@ async function ProductBody({ params }: { params: Params }) {
   const product = await getProduct(slug); // throws on RPC failure; null only for not_found
   if (!product) notFound();
   const t = catalogT(locale);
+  // The Verified Maker flag comes from the cached shop read (the same one the shop page uses). A failed
+  // read only leaves the badge off; it never breaks the product page.
+  const shop = await getShop(product.seller.slug).catch(() => null);
   // A failed reviews read never breaks the product page: the section shows a notice instead.
   const reviewsPage = await getReviews(product.id, null).catch(() => null);
 
@@ -267,6 +280,10 @@ async function ProductBody({ params }: { params: Params }) {
             heading={t("product.soldBy")}
             name={product.seller.displayName}
             details={[]}
+            href={shopPath(locale, product.seller.slug)}
+            badge={
+              shop?.verifiedMaker ? <VerifiedMakerBadge label={t("shop.verifiedMaker")} /> : null
+            }
           />
         </div>
       </div>

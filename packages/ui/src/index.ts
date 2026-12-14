@@ -37,6 +37,7 @@ export * from "./components/product/product-card-skeleton";
 export * from "./components/product/product-grid";
 export * from "./components/product/seller-block";
 export * from "./components/product/stock-badge";
+export * from "./components/product/verified-maker-badge";
 
 export * from "./components/product/status-chip";
 export * from "./lib/format-time";

@@ -8,7 +8,7 @@ import { absoluteUrl, sitemapAlternates } from "../lib/seo";
 // Served at /sitemap.xml. Real, public routes only; every URL lists its en and hi alternates.
 // Excluded on purpose: /account, /cart, /checkout, /orders, /pay, /login (private) and /search
 // (noindex). Products and categories come from the live catalogue reads (cached, tagged
-// `catalog`), so the sitemap follows the shop. A failing read throws: serving a truncated sitemap
+// `catalog`), so the sitemap follows the shop. Shop pages are listed for every seller that has a product in it. A failing read throws: serving a truncated sitemap
 // would tell crawlers that products were removed.
 
 const STATIC_PATHS = [
@@ -65,12 +65,16 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   }
 
   const seen = new Set<string>();
+  // Shop pages: slugs come from the sellers of the products listed below, so a shop with nothing for
+  // sale (noindex) is never listed and no extra database read is needed.
+  const shops = new Set<string>();
   for (let page = 1; page <= MAX_PRODUCT_PAGES; page++) {
     const res = await getProducts({ page });
     if (!res || res.items.length === 0) break;
     for (const p of res.items) {
       if (seen.has(p.slug)) continue;
       seen.add(p.slug);
+      shops.add(p.seller.slug);
       items.push(
         ...entries(`/p/${encodeURIComponent(p.slug)}`, {
           priority: 0.8,
@@ -79,6 +83,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       );
     }
     if (res.offset + res.items.length >= res.total) break;
+  }
+
+  for (const slug of [...shops].sort()) {
+    items.push(
+      ...entries(`/shop/${encodeURIComponent(slug)}`, { priority: 0.6, changeFrequency: "weekly" }),
+    );
   }
 
   return items;

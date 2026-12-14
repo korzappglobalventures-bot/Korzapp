@@ -33,6 +33,7 @@ const nextConfig: NextConfig = {
         { source: "/account/wishlist", destination: "/en/account/wishlist" },
         { source: "/c/:slug", destination: "/en/c/:slug" },
         { source: "/p/:slug", destination: "/en/p/:slug" },
+        { source: "/shop/:slug", destination: "/en/shop/:slug" },
         { source: "/search", destination: "/en/search" },
         { source: "/how-we-rank", destination: "/en/how-we-rank" },
         { source: "/cart", destination: "/en/cart" },

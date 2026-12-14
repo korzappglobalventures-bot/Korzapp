@@ -241,7 +241,7 @@ RPC txn ─► outbox_event ─► relay (worker, SKIP LOCKED, lease) ─► pgm
 | `/c/[slug]` | static | facets + first page per (category, sort, filters) | pincode badges, price/stock overlay | `category:*`, `listing:*` |
 | `/s` | static frame | popular queries only, short | results | — |
 | `/p/[slug]` | static | product, offers, prior price, reviews summary | pincode promise & fee, COD flag, live stock, other sellers | `product:*`, `price:*`, `stock:*` |
-| `/shop/[slug]` | static | shop profile, maker story, listings | distance, delivers-today | `shop:*` |
+| `/shop/[slug]` | static | shop profile, maker story, first product page (built, C-105: `api.get_shop`, `api.list_shop_products`, `use cache` tagged `catalog` and `shop:{slug}`, one-minute revalidate; sort and keyset cursor in the URL) | distance, delivers-today (not built) | `shop:*` |
 | `/cart` | static frame | — | whole cart (private, revalidated on open) | — |
 | `/checkout` | dynamic, `noindex` | — | everything | — |
 | `/account`, `/orders/*` | static frame | — | all user data | — |

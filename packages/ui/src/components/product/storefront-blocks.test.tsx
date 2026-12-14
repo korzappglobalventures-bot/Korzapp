@@ -9,6 +9,7 @@ import { ProductCard } from "./product-card";
 import { ProductGrid, ProductGridItem } from "./product-grid";
 import { ProductGridSkeleton } from "./product-card-skeleton";
 import { SellerBlock } from "./seller-block";
+import { VerifiedMakerBadge } from "./verified-maker-badge";
 import { StockBadge } from "./stock-badge";
 import { Skeleton } from "../ui/skeleton";
 
@@ -101,6 +102,28 @@ describe("SellerBlock", () => {
     expect(out).toContain("<dl");
     expect(out).toContain("<dt");
     expect(out).toContain("22AAAAA0000A1Z5");
+  });
+});
+
+describe("SellerBlock shop link and badge", () => {
+  it("links the name to the shop and shows the badge only when given", () => {
+    const withBoth = renderToStaticMarkup(
+      <SellerBlock
+        heading="Sold by"
+        name="Asha Crafts"
+        details={[]}
+        href="/shop/asha-crafts"
+        badge={<VerifiedMakerBadge label="Verified Maker" />}
+      />,
+    );
+    expect(withBoth).toContain('<a href="/shop/asha-crafts"');
+    expect(withBoth).toContain(">Asha Crafts</a>");
+    expect(withBoth).toContain("Verified Maker");
+    const plain = renderToStaticMarkup(
+      <SellerBlock heading="Sold by" name="Asha Crafts" details={[]} />,
+    );
+    expect(plain).not.toContain("<a ");
+    expect(plain).not.toContain("Verified Maker");
   });
 });
 

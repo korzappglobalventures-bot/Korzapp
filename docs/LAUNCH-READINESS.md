@@ -54,6 +54,7 @@ operational hardening (load, chaos, pen test) that only makes sense once the fea
 |---|---|
 | Pre-launch cohort live (≥50 sellers × ≥5 listings); demand campaign running | **Not done.** This is Phase 1a, which needs a hired/contracted field team (Phase 0 item P0-12) and only starts once seller onboarding is usable on staging — which it is, technically, but no real sellers have been recruited. |
 | Seller onboarding guide and Academy basics; support team, SLAs, escalation ready | **Partly.** The product-side seller onboarding flow (KYC, listings, delivery settings) is fully built and tested. A written onboarding *guide* for humans, an Academy, and a trained support team do not exist — support tickets (migration 0076) give the *tooling*, not the staffed process. |
+| Staff takedown for seller-written store profile text (shop description and maker story) | **Open owner decision.** Store profile text is public the moment an approved seller saves it (0100); nothing reviews it. Today the only control is the "Report this shop" link into the grievance form. Options: a staff takedown RPC, or review before publishing like products. Needs a decision before launch. |
 
 ## What this means, plainly
 

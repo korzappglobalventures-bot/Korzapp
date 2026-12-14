@@ -91,7 +91,8 @@
     "siteDescription": "Korza पर पूरे भारत के स्थानीय विक्रेताओं से हस्तनिर्मित और देसी उत्पाद खरीदें।",
     "categoryTitle": "स्थानीय विक्रेताओं से {name}",
     "categoryDescription": "Korza पर स्थानीय विक्रेताओं और कारीगरों से {name} खरीदें।",
-    "productFallbackDescription": "{seller} से {title} Korza पर खरीदें।"
+    "productFallbackDescription": "{seller} से {title} Korza पर खरीदें।",
+    "shopDescriptionFallback": "Korza पर {name} के प्रोडक्ट खरीदें।"
   },
   "recentlyViewed": {
     "heading": "हाल ही में देखे गए",
@@ -99,5 +100,26 @@
     "clear": "इतिहास साफ़ करें",
     "clearLabel": "हाल ही में देखे गए उत्पादों का इतिहास साफ़ करें",
     "note": "इसे सिर्फ़ आप देख सकते हैं। साफ़ करने पर यह आपके खाते से हट जाता है।"
+  },
+  "shop": {
+    "verifiedMaker": "सत्यापित कारीगर",
+    "logoAlt": "{name} का लोगो",
+    "cityLine": "{city} में",
+    "storyHeading": "कारीगर की कहानी",
+    "storyNote": "यह विक्रेता ने लिखा है और जैसा लिखा गया वैसा ही दिखाया गया है।",
+    "storyEmpty": "इस दुकान ने अभी अपनी कहानी नहीं बताई है।",
+    "productsHeading": "{name} के प्रोडक्ट",
+    "productsEmptyTitle": "अभी यहाँ कुछ बिक्री के लिए नहीं है",
+    "productsEmptyHint": "इस दुकान का कोई प्रोडक्ट अभी सूची में नहीं है। कृपया कुछ समय बाद देखें।",
+    "sortLabel": "प्रोडक्ट क्रम में लगाएँ",
+    "sortOptions": {
+      "newest": "सबसे नए पहले",
+      "price_asc": "कीमत: कम से ज़्यादा",
+      "price_desc": "कीमत: ज़्यादा से कम"
+    },
+    "firstPage": "पहले पेज पर वापस जाएँ",
+    "reportLink": "इस दुकान की शिकायत करें",
+    "reportHint": "इस पेज पर कुछ गलत है? हमें बताइए।",
+    "reportPrefill": "दुकान \"{name}\" ({url}) के बारे में:"
   }
 }

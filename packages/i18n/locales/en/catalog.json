@@ -91,7 +91,8 @@
     "siteDescription": "Shop handmade and homegrown products from local sellers across India on Korza.",
     "categoryTitle": "{name} from local sellers",
     "categoryDescription": "Shop {name} from local sellers and makers on Korza.",
-    "productFallbackDescription": "Buy {title} from {seller} on Korza."
+    "productFallbackDescription": "Buy {title} from {seller} on Korza.",
+    "shopDescriptionFallback": "Shop products from {name} on Korza."
   },
   "recentlyViewed": {
     "heading": "Recently viewed",
@@ -99,5 +100,26 @@
     "clear": "Clear history",
     "clearLabel": "Clear your recently viewed history",
     "note": "Only you can see this. Clearing it removes it from your account."
+  },
+  "shop": {
+    "verifiedMaker": "Verified Maker",
+    "logoAlt": "Logo of {name}",
+    "cityLine": "Based in {city}",
+    "storyHeading": "The maker's story",
+    "storyNote": "Written by the seller, shown as they wrote it.",
+    "storyEmpty": "This shop has not shared its story yet.",
+    "productsHeading": "Products from {name}",
+    "productsEmptyTitle": "Nothing for sale here right now",
+    "productsEmptyHint": "This shop has no products listed at the moment. Please check back soon.",
+    "sortLabel": "Sort products",
+    "sortOptions": {
+      "newest": "Newest first",
+      "price_asc": "Price: low to high",
+      "price_desc": "Price: high to low"
+    },
+    "firstPage": "Back to the first page",
+    "reportLink": "Report this shop",
+    "reportHint": "Something wrong on this page? Tell us.",
+    "reportPrefill": "About the shop \"{name}\" ({url}):"
   }
 }

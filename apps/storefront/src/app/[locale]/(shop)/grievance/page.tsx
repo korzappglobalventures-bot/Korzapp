@@ -5,6 +5,7 @@ import { Suspense } from "react";
 import { IntlProvider } from "../../../../i18n/intl-provider";
 import { pageAlternates, socialMeta } from "../../../../lib/seo";
 import { GrievanceForm } from "../../../../features/legal/grievance-form";
+import { parseGrievancePrefill } from "../../../../features/legal/prefill";
 import { legalT } from "../../../../features/legal/legal-t";
 import { getGrievanceOfficerContact } from "../../../../features/legal/officer";
 
@@ -38,7 +39,36 @@ async function OfficerContact({ locale }: { locale: Locale }) {
   );
 }
 
-export default async function GrievancePage({ params }: { params: Params }) {
+type SearchParams = Promise<{ category?: string | string[]; about?: string | string[] }>;
+
+/** The form with the optional ?category= and ?about= prefill. searchParams are runtime data, so this
+ * is read inside <Suspense>; the shell (and the plain form as fallback) stay static. */
+async function PrefilledForm({
+  locale,
+  searchParams,
+}: {
+  locale: Locale;
+  searchParams: SearchParams;
+}) {
+  const prefill = parseGrievancePrefill(await searchParams);
+  return (
+    <IntlProvider locale={locale} messages={getMessages(locale, ["legal"])}>
+      <GrievanceForm
+        locale={locale}
+        defaultCategory={prefill.category}
+        defaultMessage={prefill.message}
+      />
+    </IntlProvider>
+  );
+}
+
+export default async function GrievancePage({
+  params,
+  searchParams,
+}: {
+  params: Params;
+  searchParams: SearchParams;
+}) {
   const { locale } = await params;
   if (!isLocale(locale)) notFound();
   const t = legalT(locale);
@@ -63,9 +93,15 @@ export default async function GrievancePage({ params }: { params: Params }) {
         </Suspense>
       </div>
 
-      <IntlProvider locale={locale} messages={getMessages(locale, ["legal"])}>
-        <GrievanceForm locale={locale} />
-      </IntlProvider>
+      <Suspense
+        fallback={
+          <IntlProvider locale={locale} messages={getMessages(locale, ["legal"])}>
+            <GrievanceForm locale={locale} />
+          </IntlProvider>
+        }
+      >
+        <PrefilledForm locale={locale} searchParams={searchParams} />
+      </Suspense>
     </div>
   );
 }

@@ -11,7 +11,8 @@ import type { SubmitGrievanceState } from "./action-types";
 import { submitGrievance } from "./actions";
 
 const KNOWN_ERRORS = ["invalid_input", "invalid_contact", "not_found", "rate_limited"];
-const AGAINST_TYPES = ["seller", "platform", "delivery", "listing", "other"] as const;
+export const AGAINST_TYPES = ["seller", "platform", "delivery", "listing", "other"] as const;
+export type AgainstType = (typeof AGAINST_TYPES)[number];
 
 /** `code` is a stable error string from the server, not a literal next-intl knows at compile time;
  * the explicit `: string` return widens the key so `t()` takes its generic (checked-at-runtime) path. */
@@ -26,7 +27,16 @@ function formErrorKey(code: string): string {
  * number, category, message. On success shows the reference number and the two statutory
  * deadlines returned by the database (never computed client-side).
  */
-export function GrievanceForm({ locale }: { locale: Locale }) {
+export function GrievanceForm({
+  locale,
+  defaultCategory,
+  defaultMessage,
+}: {
+  locale: Locale;
+  /** Optional prefill (from the shop page "Report this shop" link). The visitor still reviews and submits. */
+  defaultCategory?: AgainstType | undefined;
+  defaultMessage?: string | undefined;
+}) {
   const t = useTranslations("legal");
   const [state, submit, pending] = useActionState<SubmitGrievanceState, FormData>(submitGrievance, {
     status: "idle",
@@ -69,7 +79,13 @@ export function GrievanceForm({ locale }: { locale: Locale }) {
 
       <Field label={t("grievance.form.category")} required>
         {(c) => (
-          <select {...c} name="category" defaultValue="" required className={inputClassName}>
+          <select
+            {...c}
+            name="category"
+            defaultValue={defaultCategory ?? ""}
+            required
+            className={inputClassName}
+          >
             <option value="" disabled>
               {t("grievance.form.category")}
             </option>
@@ -87,6 +103,7 @@ export function GrievanceForm({ locale }: { locale: Locale }) {
           <textarea
             {...c}
             name="message"
+            defaultValue={defaultMessage}
             maxLength={4000}
             required
             rows={6}

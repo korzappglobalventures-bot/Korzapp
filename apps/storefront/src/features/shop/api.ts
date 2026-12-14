@@ -1,0 +1,67 @@
+import "server-only";
+import { cacheLife, cacheTag } from "next/cache";
+import { createAnonClient } from "../../lib/supabase/anon";
+import { CatalogError, arr, bool, optStr, parseProductItem, rec, str } from "../catalog/api";
+import { PAGE_SIZE } from "../catalog/paths";
+import type { ShopSort } from "./params";
+import type { Shop, ShopProductsPage } from "./types";
+
+// Public shop reads (0100). Same pattern as the catalogue reads: `use cache` ('minutes' = revalidate
+// 1 min, expire 1 h), tagged so a change can revalidate them. A failing RPC THROWS (error boundary);
+// the only soft failure is `not_found`, returned as null. The database answers an unknown slug and a
+// hidden (not approved) seller identically, so null never tells the two apart.
+
+function parseShop(data: unknown): Shop {
+  const o = rec(data, "shop response");
+  return {
+    slug: str(o["slug"], "shop.slug"),
+    displayName: str(o["display_name"], "shop.display_name"),
+    logoPath: optStr(o["logo_path"], "shop.logo_path"),
+    description: optStr(o["description"], "shop.description"),
+    makerStory: optStr(o["maker_story"], "shop.maker_story"),
+    city: optStr(o["city"], "shop.city"),
+    verifiedMaker: bool(o["verified_maker"], "shop.verified_maker"),
+  };
+}
+
+export async function getShop(slug: string): Promise<Shop | null> {
+  "use cache";
+  cacheLife("minutes");
+  cacheTag("catalog", `shop:${slug}`);
+
+  const { data, error } = await createAnonClient().schema("api").rpc("get_shop", { p_slug: slug });
+  if (error) {
+    if (error.message === "not_found") return null;
+    throw new CatalogError(`get_shop failed: ${error.message}`);
+  }
+  return parseShop(data);
+}
+
+/** One page of a shop's products. Null when the shop is unknown or hidden. `after` is the cursor of the previous page. */
+export async function getShopProducts(opts: {
+  slug: string;
+  sort: ShopSort;
+  after?: string | undefined;
+}): Promise<ShopProductsPage | null> {
+  "use cache";
+  cacheLife("minutes");
+  cacheTag("catalog", `shop:${opts.slug}`);
+
+  const { data, error } = await createAnonClient()
+    .schema("api")
+    .rpc("list_shop_products", {
+      p_slug: opts.slug,
+      p_sort: opts.sort,
+      p_limit: PAGE_SIZE,
+      p_after: opts.after ?? null,
+    });
+  if (error) {
+    if (error.message === "not_found") return null;
+    throw new CatalogError(`list_shop_products failed: ${error.message}`);
+  }
+  const o = rec(data, "shop products response");
+  return {
+    items: arr(o["items"], "items").map(parseProductItem),
+    nextCursor: optStr(o["next_cursor"], "next_cursor"),
+  };
+}
