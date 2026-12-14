@@ -27,15 +27,7 @@ grant execute on function catalog.media_in_live_use(text) to authenticated;
 create policy product_media_select on storage.objects for select to authenticated
   using (
     bucket_id = 'product-media'
-    and case when name ~ '^sellers/[0-9a-f-]{36}/products/[0-9a-f-]{36}\.webp on storage.objects;
-create policy product_media_delete on storage.objects for delete to authenticated
-  using (
-    bucket_id = 'product-media'
     and case when name ~ '^sellers/[0-9a-f-]{36}/products/[0-9a-f-]{36}\.webp$'
-             then split_part(name, '/', 2)::uuid = any (coalesce((select api.current_seller_ids()), '{}'::uuid[]))
-                  and not catalog.media_in_live_use(name)
-             else false end);
-
              then split_part(name, '/', 2)::uuid = any (coalesce((select api.current_seller_ids()), '{}'::uuid[]))
              else false end);
 
