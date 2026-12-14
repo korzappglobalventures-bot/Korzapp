@@ -30,7 +30,7 @@ Korzapp/
 │  ├─ tests/<module>/             pgTAP per module + rls/
 │  └─ seed/                       roles, permissions, chart of accounts, transitions, config keys
 ├─ tests/                         e2e (Playwright), load (k6), property (fast-check), chaos, recon, ai
-├─ scripts/                       codegen/ (generate from packages/shared), checks/
+├─ scripts/                       codegen/ (generate from packages/shared), checks/ (migration-numbers.mjs), db/ (migration-status.mjs, drift.mjs: read-only migration history tools, README inside)
 ├─ infra/                         ECS, CloudFront, Valkey, Cloudflare, secrets (IaC tool [TBD])
 ├─ .github/                       PR template (D1–D18 + Definition of Done), workflows/ (none yet)
 └─ package.json  pnpm-workspace.yaml  turbo.json  tsconfig.base.json  .dependency-cruiser.cjs  .env.example

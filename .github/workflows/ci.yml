@@ -54,6 +54,11 @@ jobs:
       - name: Prettier check
         run: pnpm exec prettier --check .
 
+      # Blocking, no database: duplicate migration numbers, badly named migration files, duplicate | C-nn | rows
+      # in docs/DBSCHEMA.md 29.1 (scripts/checks/migration-numbers.mjs; why: docs/DBSCHEMA.md 26).
+      - name: Migration numbers and C-nn rows are unique
+        run: node scripts/checks/migration-numbers.mjs
+
   secrets-and-vuln-scan:
     name: gitleaks + Trivy
     runs-on: ubuntu-latest
@@ -113,6 +118,32 @@ jobs:
           cat pgtap.out
           grep -E 'not ok|Failed|# |ERROR|rror:' pgtap.out | head -60 | while IFS= read -r l; do echo "::error::$l"; done
           exit 1
+
+      # NON-BLOCKING drift report, step 1: fingerprint of the freshly built database, kept as an artifact.
+      # Step 2 is on demand: DATABASE_URL=<hosted dev> node scripts/db/drift.mjs dump dev.json, then
+      # node scripts/db/drift.mjs compare fresh.json dev.json (docs/STRUCTURE.md, scripts/db/README.md).
+      # Make it blocking only after the report has been quiet for a while.
+      - uses: pnpm/action-setup@v4
+        with:
+          version: ${{ env.PNPM_VERSION }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: "pnpm"
+      - name: Fingerprint the fresh schema
+        continue-on-error: true
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:54322/postgres
+        run: |
+          pnpm install --frozen-lockfile --filter worker...
+          node scripts/db/drift.mjs dump fresh-schema.json
+      - name: Upload fresh-schema fingerprint
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: fresh-schema-fingerprint
+          path: fresh-schema.json
+          if-no-files-found: ignore
 
       - name: Stop stack
         if: always()
