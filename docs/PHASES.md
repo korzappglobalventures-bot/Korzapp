@@ -558,6 +558,7 @@ Decision meeting at W24. All items must be Yes. Any No needs a dated fix or a de
 | 31 | Re-provision the dev Supabase project (`jdcnfxvvqmokionjwcxn`, Seoul `ap-northeast-2`) in `ap-south-1` Mumbai before any real user data exists (D15, DPDP) | `05` §39 | before any non-dev seller/customer signs up | Tech lead |
 | 32 | Every admin account must have an email, used only as the TOTP account label (Supabase Auth returns 500 "Error generating QR Code" for a phone-only user, found 2026-12-10). Admins still sign in with phone OTP plus TOTP. Assisted admin onboarding must collect an email. The enrol screen shows a clear message when it is missing | `05` §39 | before the first real admin is created | Tech lead |
 | 33 | Retention period for customers' browsing history (recently viewed). Today only a count cap applies (config `recently_viewed.max_items`, default 50) and the customer can clear it; there is no time-based expiry. Does DPDP notice wording need a period? | DBSCHEMA C-81 | before launch (privacy notice) | Client + privacy lead |
+| 34 | Retention period for the customer's delivery pin (the optional browser-location point saved on an address, and its copy on each order in `oms.order_dropoff_point`). Today it is kept until the customer removes it or is erased; the order copy stays with the order. Also: the radius for the dispute evidence, `delivery.proof_radius_m` (about 200 m is only a suggestion). Does the DPDP notice need to name the pin and a period? | DBSCHEMA C-92 | before launch (privacy notice) | Client + privacy lead |
 
 ---
 

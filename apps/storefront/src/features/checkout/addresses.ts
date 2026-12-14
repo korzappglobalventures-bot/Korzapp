@@ -18,6 +18,7 @@ export async function getMyAddresses(): Promise<AddressItem[]> {
       stateCode: str(a["state_code"], "state_code"),
       pincode: str(a["pincode"], "pincode"),
       isDefault: bool(a["is_default"], "is_default"),
+      hasGeo: a["has_geo"] === true,
     };
   });
 }

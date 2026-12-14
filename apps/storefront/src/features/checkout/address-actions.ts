@@ -14,6 +14,7 @@ import {
   type FieldErrors,
   type SaveAddressState,
 } from "./address-types";
+import { parsePin } from "./address-pin";
 import { isStateCode } from "./india-states";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -71,6 +72,14 @@ export async function saveAddress(
     return { status: "error", code: "invalid_input", seq: seqNow() };
   const makeDefault = editId === null ? true : formData.get("makeDefault") === "on";
 
+  // The optional delivery pin (browser location). Anything that does not validate is refused, never saved half-way.
+  const pinLat = text(formData, "pinLat");
+  const pinLng = text(formData, "pinLng");
+  const pin = pinLat === "" && pinLng === "" ? null : parsePin(pinLat, pinLng, text(formData, "pinAcc"));
+  if ((pinLat !== "" || pinLng !== "") && pin === null)
+    return { status: "error", code: "invalid_input", seq: seqNow() };
+  const clearPin = pin === null && formData.get("clearPin") === "1";
+
   if (!(await signedIn())) return { status: "error", code: "not_authenticated", seq: seqNow() };
 
   try {
@@ -86,6 +95,10 @@ export async function saveAddress(
         p_pincode: v.pincode,
         p_make_default: makeDefault,
         p_address_id: editId,
+        p_lat: pin?.lat ?? null,
+        p_lng: pin?.lng ?? null,
+        p_geo_accuracy_m: pin?.accuracyM ?? null,
+        p_clear_geo: clearPin,
       }),
       "save_address response",
     );

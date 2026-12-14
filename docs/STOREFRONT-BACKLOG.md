@@ -146,3 +146,21 @@ Remove or review these before the first production deploy. None of them belongs 
   pipeline this codebase uses for PAN/bank numbers was not stood up a third time for this task, and the rest
   of the schema already stores phone/email at the same sensitivity in plain text. Revisit when a generic
   PII-KEK exists.
+
+## 11. Delivery pin on addresses (0091, C-92)
+
+Built: an optional "Pin my delivery spot" button on the address form (checkout and `/account/addresses`, en and hi). It uses the
+browser's location, says it is only valid if the customer is at the address now, can be skipped, can be removed, and checkout never
+depends on it. The server action validates the point (finite, inside a box around India, not (0,0)) before the RPC; the list shows
+only that a pin exists (`hasGeo`), never the coordinates. No geocoding vendor and no map library.
+
+Not built, and open:
+
+- **A map to drag the pin.** Needs a map library and a tile provider (PHASES P0-15 geocode bake-off). Until then the pin is the
+  device's location at the moment of the tap, which is wrong when the customer is not at the address.
+- **Asking for a pin at checkout, or showing "no pin" as a nudge.** Not decided; a business choice. Today nothing nags.
+- **A pin added to an address after an order was placed** is not copied to that order (the order keeps what it was placed with).
+- **Retention of the pin** `[TBD, client]` (PHASES §15 #34) and the dispute radius `delivery.proof_radius_m` `[TBD, client]`
+  (no config row means the verdict is `not_configured`; the distance is still recorded).
+- **Showing the evidence** (distance, verdict) to staff: it is in `logistics.delivery_proof` for the delivery-exceptions screen
+  once that is wired to real data; no seller or customer screen shows it, on purpose.

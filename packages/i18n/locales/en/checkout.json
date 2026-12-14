@@ -156,7 +156,23 @@
     "editLabel": "Edit the address for {name}",
     "editHeading": "Edit delivery address",
     "saveEdit": "Save changes",
-    "makeDefault": "Use as my default address"
+    "makeDefault": "Use as my default address",
+    "pinHeading": "Pin your delivery spot (optional)",
+    "pinHint": "Use this only if you are at the delivery address right now. Your order does not need it, and you can skip it.",
+    "pinButton": "Pin my delivery spot",
+    "pinUpdate": "Pin again from here",
+    "pinLocating": "Finding your location...",
+    "pinSet": "Spot pinned, accurate to about {meters} m. It is saved with this address.",
+    "pinSetSaved": "A delivery spot is saved for this address.",
+    "pinRemove": "Remove pin",
+    "pinRemoved": "The pin will be removed when you save.",
+    "pinError": {
+      "denied": "Location is switched off for this site. You can skip this step.",
+      "unavailable": "We could not find your location. You can skip this step.",
+      "timeout": "Finding your location took too long. Try again or skip this step.",
+      "unsupported": "This browser cannot share its location. You can skip this step.",
+      "invalid": "That location does not look like a place in India. You can skip this step."
+    }
   },
   "errors": {
     "generic": "Something went wrong on our side. Please try again in a moment.",

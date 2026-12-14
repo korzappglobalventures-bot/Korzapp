@@ -12,6 +12,8 @@ export type AddressItem = {
   stateCode: string;
   pincode: string;
   isDefault: boolean;
+  /** A delivery spot is pinned on this address. The coordinates themselves never reach the browser. */
+  hasGeo: boolean;
 };
 
 export const ADDRESS_FIELDS = [
