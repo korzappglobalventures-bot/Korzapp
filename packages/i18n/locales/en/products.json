@@ -116,7 +116,13 @@
       "image": "Add at least one photo",
       "attribute": "Fill in: {name}"
     },
-    "done": "Done."
+    "done": "Done.",
+    "delete": "Delete product",
+    "deleteConfirm": "Delete this product for good?",
+    "deleteHint": "Its variants, prices and photos are removed and this cannot be undone. Only products that were never published and never ordered can be deleted; anything else can only be archived.",
+    "deleteYes": "Yes, delete it",
+    "deleteNo": "Keep it",
+    "deleting": "Deleting…"
   },
   "errors": {
     "network": "Could not reach the server. Try again.",
@@ -129,7 +135,13 @@
     "invalidState": "That is not possible in the current status.",
     "noWarehouse": "Add a pickup address in your store settings first.",
     "notActive": "Your store is not approved yet, so you cannot list products.",
-    "unknown": "Something went wrong. Try again."
+    "unknown": "Something went wrong. Try again.",
+    "forbidden": "Only the shop owner can do this.",
+    "deleteWasPublished": "This product was live once, so it cannot be deleted. Archive it instead.",
+    "deleteHasOrders": "Customers have ordered this product, so it cannot be deleted. Archive it instead.",
+    "deleteInCart": "This product is in a customer's cart, so it cannot be deleted now. Archive it instead.",
+    "deleteHasStock": "Stock was entered for this product, and stock history is kept, so it cannot be deleted. Archive it instead.",
+    "deleteHasReferences": "Something else still refers to this product, so it cannot be deleted. Archive it instead."
   },
   "images": {
     "title": "Photos",

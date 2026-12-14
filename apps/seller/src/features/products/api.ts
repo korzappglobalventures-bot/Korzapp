@@ -228,3 +228,26 @@ export const changeProductStatus = (a: {
     p_expected_version: a.expectedVersion,
     p_idempotency_key: a.idempotencyKey,
   });
+
+/**
+ * Permanently deletes a draft or rejected product that never went live (migration 0081). The server answers with the photo files; they are deleted
+ * from storage here, best effort, because the database cannot delete storage objects.
+ */
+export async function deleteProduct(a: {
+  productId: string;
+  expectedVersion: number;
+  idempotencyKey: string;
+}): Promise<{ productId: string }> {
+  const { data, error } = await supabase.schema("api").rpc("seller_delete_product", {
+    p_product_id: a.productId,
+    p_expected_version: a.expectedVersion,
+    p_idempotency_key: a.idempotencyKey,
+  });
+  if (error) throw new ProductsApiError(error.message);
+  const out = data as { product_id?: string; image_paths?: unknown } | null;
+  const paths = Array.isArray(out?.image_paths)
+    ? out.image_paths.filter((p): p is string => typeof p === "string")
+    : [];
+  for (const p of paths) await removeStoredImage(p);
+  return { productId: out?.product_id ?? a.productId };
+}

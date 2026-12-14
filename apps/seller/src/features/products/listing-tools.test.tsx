@@ -344,4 +344,88 @@ describe("product page", () => {
       expect(await screen.findByText("Fill in: fabric")).toBeTruthy();
     });
   });
+
+  describe("delete product", () => {
+    const draft = (over: Record<string, unknown> = {}) =>
+      product({ status: "draft", version: 3, missing: ["price:POT-1"], ...over });
+
+    it("offers Delete only for a draft or a rejected product", async () => {
+      serve({ seller_get_product: () => draft() });
+      const first = renderApp(`/products/${PID}`);
+      expect(await screen.findByRole("button", { name: "Delete product" })).toBeTruthy();
+      first.unmount?.();
+    });
+
+    it.each(["published", "paused", "archived"])(
+      "does not offer it on a %s product",
+      async (status) => {
+        serve({
+          seller_get_product: () => product({ status, can_edit: status === "paused", missing: [] }),
+        });
+        renderApp(`/products/${PID}`);
+        await screen.findByText(/Blue Pot/);
+        expect(screen.queryByRole("button", { name: "Delete product" })).toBeNull();
+      },
+    );
+
+    it("asks first, and nothing is sent until the seller says yes", async () => {
+      serve({ seller_get_product: () => draft() });
+      const user = userEvent.setup();
+      renderApp(`/products/${PID}`);
+      await user.click(await screen.findByRole("button", { name: "Delete product" }));
+      expect(screen.getByText("Delete this product for good?")).toBeTruthy();
+      await user.click(screen.getByRole("button", { name: "Keep it" }));
+      expect(screen.queryByText("Delete this product for good?")).toBeNull();
+      expect(calls("seller_delete_product")).toHaveLength(0);
+    });
+
+    it("deletes with the version it loaded, removes the photo files and leaves for the list", async () => {
+      const remove = vi.fn(async (_p: string[]) => ({ data: [], error: null }));
+      supabaseMock.storage.from.mockReturnValue({ remove } as never);
+      serve({
+        seller_get_product: () => draft(),
+        seller_delete_product: () => ({
+          product_id: PID,
+          deleted: true,
+          image_paths: [`sellers/${SELLER}/products/a.webp`, `sellers/${SELLER}/products/b.webp`],
+        }),
+        seller_products: () => ({ items: [], next: null, counts: {} }),
+      });
+      const user = userEvent.setup();
+      renderApp(`/products/${PID}`);
+      await user.click(await screen.findByRole("button", { name: "Delete product" }));
+      await user.click(screen.getByRole("button", { name: "Yes, delete it" }));
+      await waitFor(() => expect(calls("seller_delete_product")).toHaveLength(1));
+      expect(calls("seller_delete_product")[0]![1]).toMatchObject({
+        p_product_id: PID,
+        p_expected_version: 3,
+      });
+      await waitFor(() => expect(remove).toHaveBeenCalledTimes(2));
+      expect(remove.mock.calls[0]![0]).toEqual([`sellers/${SELLER}/products/a.webp`]);
+      await waitFor(() => expect(calls("seller_products").length).toBeGreaterThan(0));
+    });
+
+    it.each([
+      ["forbidden", "Only the shop owner can do this."],
+      ["was_published", "This product was live once, so it cannot be deleted. Archive it instead."],
+      [
+        "has_orders",
+        "Customers have ordered this product, so it cannot be deleted. Archive it instead.",
+      ],
+      [
+        "has_stock_history",
+        "Stock was entered for this product, and stock history is kept, so it cannot be deleted. Archive it instead.",
+      ],
+    ])("explains a refusal (%s) in words and keeps the files", async (code, text) => {
+      const remove = vi.fn();
+      supabaseMock.storage.from.mockReturnValue({ remove } as never);
+      serve({ seller_get_product: () => draft(), seller_delete_product: () => new Error(code) });
+      const user = userEvent.setup();
+      renderApp(`/products/${PID}`);
+      await user.click(await screen.findByRole("button", { name: "Delete product" }));
+      await user.click(screen.getByRole("button", { name: "Yes, delete it" }));
+      expect(await screen.findByText(text)).toBeTruthy();
+      expect(remove).not.toHaveBeenCalled();
+    });
+  });
 });

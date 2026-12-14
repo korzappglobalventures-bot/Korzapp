@@ -17,6 +17,8 @@ Korza is a local multi-vendor marketplace for India. All planning documents live
 
 **Finance follow-ups (`0080`, DBSCHEMA C-83; applied to hosted dev 2026-12-14 with `supabase db push`; the Edge Function `encrypt-kyc-field` was redeployed the same day, version 2, with the approved-seller bank gate; verified in a rolled-back transaction: change request is pending and not primary, the verified account stays in force, a payout request gives `bank_change_pending`; the Edge Function itself was not called live):** payout proof upload in admin `/finance`, bank change after approval (new account stays pending until a finance maker verifies it; payouts pause meanwhile `[VERIFY]`), read-only finance audit history (admin tab and seller Activity tab).
 
+**Hard delete of a product (`0081`, DBSCHEMA C-84; in the repo, NOT applied to hosted dev):** the shop owner can permanently delete a draft or rejected product that was never published, never ordered and never given stock; everything else stays archive-only.
+
 ## Source of truth (highest wins)
 
 1. `docs/03-PRD.md` — what to build (scope, business rules).
