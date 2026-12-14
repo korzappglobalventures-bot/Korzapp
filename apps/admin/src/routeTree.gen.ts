@@ -17,6 +17,7 @@ import { Route as AuthedFeesRouteImport } from './routes/_authed/fees'
 import { Route as AuthedFinanceRouteImport } from './routes/_authed/finance'
 import { Route as MfaEnrollRouteImport } from './routes/mfa.enroll'
 import { Route as MfaVerifyRouteImport } from './routes/mfa.verify'
+import { Route as AuthedCmsIndexRouteImport } from './routes/_authed/cms.index'
 import { Route as AuthedDeliveryExceptionsIndexRouteImport } from './routes/_authed/delivery-exceptions.index'
 import { Route as AuthedDeliveryExceptionsExceptionIdRouteImport } from './routes/_authed/delivery-exceptions.$exceptionId'
 import { Route as AuthedKycIndexRouteImport } from './routes/_authed/kyc.index'
@@ -71,6 +72,11 @@ const MfaVerifyRoute = MfaVerifyRouteImport.update({
   id: '/mfa/verify',
   path: '/mfa/verify',
   getParentRoute: () => rootRouteImport,
+} as any)
+const AuthedCmsIndexRoute = AuthedCmsIndexRouteImport.update({
+  id: '/cms/',
+  path: '/cms/',
+  getParentRoute: () => AuthedRoute,
 } as any)
 const AuthedDeliveryExceptionsIndexRoute =
   AuthedDeliveryExceptionsIndexRouteImport.update({
@@ -166,6 +172,7 @@ export interface FileRoutesByFullPath {
   '/returns/$returnId': typeof AuthedReturnsReturnIdRoute
   '/sellers/$sellerId': typeof AuthedSellersSellerIdRoute
   '/support/$ticketId': typeof AuthedSupportTicketIdRoute
+  '/cms/': typeof AuthedCmsIndexRoute
   '/delivery-exceptions/': typeof AuthedDeliveryExceptionsIndexRoute
   '/kyc/': typeof AuthedKycIndexRoute
   '/moderation/': typeof AuthedModerationIndexRoute
@@ -190,6 +197,7 @@ export interface FileRoutesByTo {
   '/returns/$returnId': typeof AuthedReturnsReturnIdRoute
   '/sellers/$sellerId': typeof AuthedSellersSellerIdRoute
   '/support/$ticketId': typeof AuthedSupportTicketIdRoute
+  '/cms': typeof AuthedCmsIndexRoute
   '/delivery-exceptions': typeof AuthedDeliveryExceptionsIndexRoute
   '/kyc': typeof AuthedKycIndexRoute
   '/moderation': typeof AuthedModerationIndexRoute
@@ -216,6 +224,7 @@ export interface FileRoutesById {
   '/_authed/returns/$returnId': typeof AuthedReturnsReturnIdRoute
   '/_authed/sellers/$sellerId': typeof AuthedSellersSellerIdRoute
   '/_authed/support/$ticketId': typeof AuthedSupportTicketIdRoute
+  '/_authed/cms/': typeof AuthedCmsIndexRoute
   '/_authed/delivery-exceptions/': typeof AuthedDeliveryExceptionsIndexRoute
   '/_authed/kyc/': typeof AuthedKycIndexRoute
   '/_authed/moderation/': typeof AuthedModerationIndexRoute
@@ -242,6 +251,7 @@ export interface FileRouteTypes {
     | '/returns/$returnId'
     | '/sellers/$sellerId'
     | '/support/$ticketId'
+    | '/cms/'
     | '/delivery-exceptions/'
     | '/kyc/'
     | '/moderation/'
@@ -266,6 +276,7 @@ export interface FileRouteTypes {
     | '/returns/$returnId'
     | '/sellers/$sellerId'
     | '/support/$ticketId'
+    | '/cms'
     | '/delivery-exceptions'
     | '/kyc'
     | '/moderation'
@@ -291,6 +302,7 @@ export interface FileRouteTypes {
     | '/_authed/returns/$returnId'
     | '/_authed/sellers/$sellerId'
     | '/_authed/support/$ticketId'
+    | '/_authed/cms/'
     | '/_authed/delivery-exceptions/'
     | '/_authed/kyc/'
     | '/_authed/moderation/'
@@ -365,6 +377,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/mfa/verify'
       preLoaderRoute: typeof MfaVerifyRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/_authed/cms/': {
+      id: '/_authed/cms/'
+      path: '/cms'
+      fullPath: '/cms/'
+      preLoaderRoute: typeof AuthedCmsIndexRouteImport
+      parentRoute: typeof AuthedRoute
     }
     '/_authed/delivery-exceptions/': {
       id: '/_authed/delivery-exceptions/'
@@ -486,6 +505,7 @@ interface AuthedRouteChildren {
   AuthedReturnsReturnIdRoute: typeof AuthedReturnsReturnIdRoute
   AuthedSellersSellerIdRoute: typeof AuthedSellersSellerIdRoute
   AuthedSupportTicketIdRoute: typeof AuthedSupportTicketIdRoute
+  AuthedCmsIndexRoute: typeof AuthedCmsIndexRoute
   AuthedDeliveryExceptionsIndexRoute: typeof AuthedDeliveryExceptionsIndexRoute
   AuthedKycIndexRoute: typeof AuthedKycIndexRoute
   AuthedModerationIndexRoute: typeof AuthedModerationIndexRoute
@@ -509,6 +529,7 @@ const AuthedRouteChildren: AuthedRouteChildren = {
   AuthedReturnsReturnIdRoute: AuthedReturnsReturnIdRoute,
   AuthedSellersSellerIdRoute: AuthedSellersSellerIdRoute,
   AuthedSupportTicketIdRoute: AuthedSupportTicketIdRoute,
+  AuthedCmsIndexRoute: AuthedCmsIndexRoute,
   AuthedDeliveryExceptionsIndexRoute: AuthedDeliveryExceptionsIndexRoute,
   AuthedKycIndexRoute: AuthedKycIndexRoute,
   AuthedModerationIndexRoute: AuthedModerationIndexRoute,

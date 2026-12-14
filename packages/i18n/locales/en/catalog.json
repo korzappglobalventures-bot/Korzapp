@@ -15,7 +15,11 @@
     "heroTitle": "Local makers, near you",
     "heroSubtitle": "Shop handmade and homegrown products straight from sellers in your city.",
     "categoriesHeading": "Browse by category",
-    "productsHeading": "Fresh from local makers"
+    "productsHeading": "Fresh from local makers",
+    "bannersLabel": "Featured",
+    "bannerPrev": "Previous banner",
+    "bannerNext": "Next banner",
+    "dealsBadge": "Deals"
   },
   "breadcrumb": {
     "label": "Breadcrumb",
