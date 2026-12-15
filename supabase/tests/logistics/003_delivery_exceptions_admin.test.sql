@@ -113,6 +113,7 @@ select set_config('request.jwt.claims', '{"sub":"c6730000-0000-7000-8000-0000000
 select api.seller_accept_shipment((select id from sh where tag = 's3')) is not null as a3;
 select api.seller_add_pack_proof((select id from sh where tag = 's3'), 'sellers/56730000-0000-7000-8000-000000000003/shipments/' || (select id from sh where tag = 's3') || '/b6730000-0000-7000-8000-0000000000f3.webp') is not null as f3;
 select api.seller_mark_packed((select id from sh where tag = 's3')) is not null as k3;
+select set_config('request.jwt.claims', '{"sub":"c6730000-0000-7000-8000-0000000000e1","role":"authenticated"}', true);
 select is(api.seller_dispatch((select id from sh where tag = 's1')) ->> 'status', 'out_for_delivery', 'S1 dispatched (SELF)');
 select set_config('request.jwt.claims', '{"sub":"c6730000-0000-7000-8000-0000000000e2","role":"authenticated"}', true);
 select is(api.seller_dispatch((select id from sh where tag = 's2')) ->> 'status', 'out_for_delivery', 'S2 dispatched (SELF)');
@@ -159,7 +160,7 @@ reset role;
 -- definer functions and the worker/service role), so these checks run as the privileged test-runner role, same as 001.
 select is((select count(*)::int from oms.shipment_event where shipment_id = (select id from sh where tag = 's1') and to_status = 'out_for_delivery' and actor_role = 'staff'), 1, 'one staff-attributed event');
 select is((select count(*)::int from audit.audit_log where action = 'logistics.delivery.admin_retry' and target_id = (select id::text from sh where tag = 's1')), 1, 'one audit row');
-select is((select count(*)::int from platform.outbox_event where aggregate_type = 'shipment' and aggregate_id = (select id::text from sh where tag = 's1') and event_type = 'shipment.out_for_delivery'), 1, 'one outbox event');
+select is((select count(*)::int from platform.outbox_event where aggregate_type = 'shipment' and aggregate_id = (select id::text from sh where tag = 's1') and event_type = 'shipment.out_for_delivery'), 2, 'two outbox events: the original dispatch and the admin retry');
 select is((select locked_until from logistics.delivery_code where shipment_id = (select id from sh where tag = 's1')), null, 'a fresh code was issued (unlocked)');
 insert into cd select 's1b', code from logistics.delivery_code where shipment_id = (select id from sh where tag = 's1');
 
@@ -210,7 +211,7 @@ select is(jsonb_array_length(api.admin_delivery_exceptions_queue() -> 'items'), 
 select throws_ok($$select api.admin_delivery_exception_detail('00000000-0000-7000-8000-000000000000')$$, 'P0001', 'not_found', 'an unknown shipment is not_found');
 select throws_ok($$select api.admin_retry_delivery('00000000-0000-7000-8000-000000000000', 'because')$$, 'P0001', 'not_found', 'retrying an unknown shipment is not_found');
 select throws_ok($$select api.admin_delivery_exceptions_queue('not_a_kind')$$, 'P0001', 'invalid_input', 'an unrecognised kind is refused');
-select is(api.admin_delivery_exceptions_queue() -> 'next', null, 'no next page when the queue is empty');
+select is(api.admin_delivery_exceptions_queue() ->> 'next', null, 'no next page when the queue is empty');
 reset role;
 
 select * from finish();
