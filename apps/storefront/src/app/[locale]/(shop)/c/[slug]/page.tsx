@@ -108,7 +108,7 @@ async function CategoryBody({
         />
       ) : (
         <>
-          <RatedProductList items={products.items} locale={locale} t={t} />
+          <RatedProductList items={products.items} locale={locale} t={t} priorityCount={2} />
           <PaginationNav
             label={t("pagination.label")}
             status={t("pagination.status", { page })}

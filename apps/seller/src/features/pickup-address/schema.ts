@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-/** api.get_pickup_address and api.set_pickup_address (migration 0108). */
+/** api.get_pickup_address and api.set_pickup_address (migration 0110). */
 export const pickupAddressSchema = z.object({
   seller_id: z.string(),
   label: z.string().nullable(),

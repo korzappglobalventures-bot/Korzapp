@@ -114,6 +114,7 @@ async function ShopBody({ params, searchParams }: { params: Params; searchParams
             width={96}
             height={96}
             decoding="async"
+            fetchPriority="high"
             className="size-24 shrink-0 rounded-lg border border-border bg-muted object-cover"
           />
         ) : null}
@@ -160,7 +161,7 @@ async function ShopBody({ params, searchParams }: { params: Params; searchParams
                 </Link>
               ))}
             </nav>
-            <RatedProductList items={products.items} locale={locale} t={t} />
+            <RatedProductList items={products.items} locale={locale} t={t} priorityCount={2} />
             <PaginationNav
               label={t("pagination.label")}
               {...(after

@@ -11,6 +11,7 @@ const FAKE_SUPABASE_ENV = {
 
 const PWA_SPEC = "**/pwa.spec.ts";
 const STOREFRONT_PWA_SPEC = "**/storefront-pwa.spec.ts";
+const A11Y_STATIC_SPEC = "**/a11y-static.spec.ts";
 // These specs need real dev servers and the dev Supabase project: playwright.cod.config.ts.
 const DEV_PROJECT_SPECS = [
   "**/cod-checkout.spec.ts",
@@ -29,6 +30,8 @@ const DEV_PROJECT_SPECS = [
   "**/seo.spec.ts",
   "**/reviews.spec.ts",
   "**/recently-viewed.spec.ts",
+  "**/a11y-catalog.spec.ts",
+  "**/hindi-checkout.spec.ts",
 ];
 const MOBILE_VIEWPORT = { width: 360, height: 800 };
 
@@ -43,12 +46,12 @@ export default defineConfig({
   projects: [
     {
       name: "seller",
-      testIgnore: [PWA_SPEC, STOREFRONT_PWA_SPEC, ...DEV_PROJECT_SPECS],
+      testIgnore: [PWA_SPEC, STOREFRONT_PWA_SPEC, A11Y_STATIC_SPEC, ...DEV_PROJECT_SPECS],
       use: { baseURL: "http://localhost:5174" },
     },
     {
       name: "admin",
-      testIgnore: [PWA_SPEC, STOREFRONT_PWA_SPEC, ...DEV_PROJECT_SPECS],
+      testIgnore: [PWA_SPEC, STOREFRONT_PWA_SPEC, A11Y_STATIC_SPEC, ...DEV_PROJECT_SPECS],
       use: { baseURL: "http://localhost:5175" },
     },
     // The seller PWA only exists in a production build, so it runs against `vite preview`.
@@ -58,6 +61,13 @@ export default defineConfig({
     {
       name: "storefront-pwa",
       testMatch: STOREFRONT_PWA_SPEC,
+      use: { baseURL: "http://localhost:3101" },
+    },
+    // axe on the storefront pages that read no data, in English and Hindi, on the same production
+    // server as the PWA project (port 3101). The data pages are in a11y-catalog.spec.ts (cod config).
+    {
+      name: "storefront-a11y",
+      testMatch: A11Y_STATIC_SPEC,
       use: { baseURL: "http://localhost:3101" },
     },
   ],

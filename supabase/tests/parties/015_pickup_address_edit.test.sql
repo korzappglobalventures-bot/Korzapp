@@ -1,4 +1,4 @@
--- pgTAP: pickup address add/edit after onboarding (migration 0108, DBSCHEMA C-112): read, write, validation, version, gates, audit.
+-- pgTAP: pickup address add/edit after onboarding (migration 0110, DBSCHEMA C-113): read, write, validation, version, gates, audit.
 -- Real callers: `authenticated` role plus request.jwt.claims. Ids are hex uuids prefixed b108 (b1080000-0000-7000-8000-0000000000XX). All rolled back.
 --   Sellers: S1 a1 (approved, has a pickup address already), S2 a2 (approved, no pickup address yet), S3 a3 (kyc_pending, not editable),
 --            S4 a4 (approved; owner 06 is also staff at S5, for seller_selection_required).

@@ -307,7 +307,7 @@ async function ProductBody({ params }: { params: Params }) {
 export default function ProductPage({ params }: { params: Params }) {
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 pb-40 pt-8 md:pb-8">
-      <Suspense fallback={<Skeleton className="h-96 w-full" />}>
+      <Suspense fallback={<Skeleton className="min-h-dvh w-full" />}>
         <ProductBody params={params} />
       </Suspense>
     </div>

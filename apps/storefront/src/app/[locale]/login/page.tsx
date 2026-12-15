@@ -44,7 +44,7 @@ export default async function LoginPage({
             href={other.href}
             hrefLang={locale === "hi" ? "en" : "hi"}
             lang={locale === "hi" ? "en" : "hi"}
-            className="underline underline-offset-4"
+            className="inline-flex min-h-11 min-w-11 items-center justify-center underline underline-offset-4"
           >
             {other.label}
           </Link>

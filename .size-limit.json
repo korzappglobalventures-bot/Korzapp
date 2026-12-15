@@ -1,0 +1,16 @@
+[
+  {
+    "name": "storefront: all client JS (gzip)",
+    "path": "apps/storefront/.next/static/chunks/*.js",
+    "gzip": true,
+    "limit": "355 KB",
+    "running": false
+  },
+  {
+    "name": "storefront: all CSS (gzip)",
+    "path": "apps/storefront/.next/static/chunks/*.css",
+    "gzip": true,
+    "limit": "12 KB",
+    "running": false
+  }
+]

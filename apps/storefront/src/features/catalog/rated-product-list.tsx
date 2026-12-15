@@ -9,6 +9,7 @@ export async function RatedProductList(props: {
   items: ProductSummary[];
   locale: Locale;
   t: CatalogT;
+  priorityCount?: number;
 }) {
   const ratings = await getCardRatings(props.items.map((p) => p.productId));
   return <ProductList {...props} ratings={ratings} />;

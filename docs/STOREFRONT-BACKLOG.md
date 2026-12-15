@@ -37,9 +37,8 @@ refund status, order timeline, address change, invoice view).
 2. ~~**Clearer order status copy**~~ **Done**: a plain "What happens next" line under the order status (English and Hindi), chosen from the tracking timeline's last done step (`features/orders/next-step.ts`, keys `orders.next.*` match `orders.timeline.steps.*`); payment, cancelled and refund states have their own lines.
 3. **Trust signals**: **Partly done** (0100, C-105): the maker story and the Verified Maker badge are on the shop page, and the badge is on the product page seller block (the seller name links to the shop). The badge is dark until the verification workflow exists (§12). Still missing: the mark on product cards and search results (§12).
 4. ~~**SEO**~~ **Done** (no migration): `sitemap.xml` (home, footer pages, every category and product, en and hi entries with hreflang alternates, built from the cached catalogue reads, refreshed hourly), `robots.txt` (private routes and `/search` disallowed, sitemap named), `metadataBase` from the server-only `SITE_URL`, canonical and hreflang (en, hi, x-default) on every public page through `pageAlternates()` in `src/lib/seo.ts`, Open Graph and Twitter cards through `socialMeta()` (product pages use the product photos, other pages the brand icon), a `%s | Korza` title template, Organization and WebSite JSON-LD site-wide, BreadcrumbList on category and product pages (the product `Product` block was already there), `noindex` on sign-in. Check: `tests/e2e/seo.spec.ts`, `src/lib/seo.test.ts`. Left: a designed share image per page type (brand assets `[TBD]`), a category canonical that keeps `?page=n` (needs `searchParams` in `generateMetadata`, which would make the route dynamic), sitemap splitting past 50,000 URLs (`generateSitemaps`), Search Console and Bing verification once there is a domain.
-5. **Speed and accessibility pass**: product images are plain `<img>` today (real sizing, LCP), axe on the storefront
-   pages, real Lighthouse targets (the CI budget job has no meaningful thresholds yet).
-6. **More browser tests**: Hindi flow, mobile viewport, accessibility checks on storefront pages.
+5. **Speed and accessibility pass**: **Done for the storefront, with open items** (section 13): LCP image priority, layout shift, first-load JS from about 330 KB to about 205 KB, fonts from 415 KB to 191 KB, axe clean except one brand-colour contrast finding, report-only budgets in CI. Still open: the 170 KB JS target, resized image variants, the badge contrast.
+6. **More browser tests**: **Done**: axe in English and Hindi at 360 px (`a11y-static.spec.ts` in the default config, `a11y-catalog.spec.ts` with the dev database) and a Hindi COD purchase (`hindi-checkout.spec.ts`). Still no browser test of the seller or admin apps.
 7. **Back-in-stock "notify me"**: record the interest now, send later when SMS/WhatsApp exists.
 
 ## 4. Suggested order
@@ -176,3 +175,30 @@ Left (no data or no decision yet):
 - **The grievance contact** on the shop page: left off by the owner's decision (DPDP wording `[TBD]`).
 - **Out of scope, no data yet:** maker photo, maker video, craft tags, GI or handloom certificates, shop location and distance, "delivers today in your area", store-pickup hours, "Shops near you" and "New makers of [city]" collections, return policy and holiday mode on the shop page.
 - The shop page uses the seller's text as written and does not translate it; a store-logo orphan sweep and revalidation by outbox event (edits show within the one-minute cache) are not built.
+
+## 13. Speed and accessibility pass (2026-12-14): what is left
+
+**Measured** with Lighthouse CI 0.16.1 (mobile preset, simulated Slow 4G, median of 3 runs) and axe 4.14.1 against a production build, hosted dev data, demo seed. Before and after, English / Hindi:
+
+| Page | LCP ms before | LCP after | First-load JS KB before | after | Fonts KB before | after | CLS before | after |
+|---|---|---|---|---|---|---|---|---|
+| Home | 5521 / 6032 | 4145 / 3751 | 331 | 206 / 231 | 415 | 191 | 0 / 0.032 | 0 / 0.032 |
+| Category | 5319 / 5877 | 3988 / 4182 | 330 | 205 / 230 | 415 | 191 | 0 | 0 |
+| Search | 1005 / 935 | 945 / 999 | 330 | 205 | 415 | 191 | 0 | 0 |
+| Product | 5116 / 5180 | 4077 / 4223 | 335 | 210 | 250 | 178 | 0.104 / 0.109 | 0 |
+| Shop | 5385 / 5391 | 3781 / 3622 | 330 | 205 / 230 | 415 | 178 / 191 | 0 | 0 / 0.001 |
+| Cart | 920 / 978 | 928 / 966 | 337 | 228 | 250 | 178 | 0 / 0.072 | 0 / 0.072 |
+| Login | 767 / 768 | 765 / 772 | 216 | 185 | 250 | 178 | 0 | 0 / 0.010 |
+
+(JS and fonts are Lighthouse transfer sizes. Lighthouse performance score on the image pages went from 60 to 73 up to 78 to 88. Lab numbers on a busy Windows machine are noisy and simulated; use them to compare, not as promises. The demo images are 8 to 11 KB placeholders, so image bytes are not representative.)
+
+**What was wrong and is fixed:** `@korza/i18n` was imported at runtime by two client components (`status-views`, `search-box`) and an error view, which put every app's messages (storefront, seller, admin: 326 KB raw, 63 KB gzip) into the browser on every shop page; `@korza/shared` pulled zod (58 KB gzip) into every page through its barrel (now `sideEffects: false`); the product-card images on home, category, search and shop were all `loading="lazy"` including the LCP one; the product page streamed in under a 384 px skeleton so the footer jumped (CLS 0.104); the fonts (see `docs/DESIGN.md` 1.6); the language switch had an `aria-label` that did not contain its visible text (serious on every Hindi page); the login brand and footer sat outside any landmark; several standalone links were under 24 px high.
+
+**Open, decided by someone else or not built:**
+- **Product badge contrast (owner decision, brand colour).** "In stock" and "Ready to ship" are `--success` text on a 10% tint: 4.27:1, the AA minimum is 4.5:1 (`#007e57` on `#e2eee7`). The nearest passing text colour is about `#007a54` (4.50:1) and `#007852` (4.63:1, about `oklch(0.50 0.12 165)`). Not changed. `a11y-catalog.spec.ts` lists it as a known finding for the product page only; remove the `known` entry when it is fixed.
+- **Resized image variants (follow-up in the seller upload, not built).** Seller photos are WebP up to 1600 px and 1 MiB (`product-image.ts`, migration 0060) and the storefront shows them at about 400 by 300 on cards and 360 to 800 wide on the page, so a phone downloads the full file for each card. Estimate only, from a synthetic 1600 px test image: about 500 KB at 1600 px against about 15 KB at 640 px (real photos are smaller at both sizes but the ratio is the same order). Plan: create a 640 px and a 1280 px WebP at upload time next to the original, store their paths, and build `srcset` and `sizes` in `ProductCard` and `Gallery`. **These are new files in the `product-media` bucket, so the same change must add a reference rule for them to the storage orphan sweep (migration 0097, DBSCHEMA C-100, `SWEEP_BUCKETS`): otherwise the sweep treats them as unreferenced the day real deletion is turned on.** Also set `cacheControl` on the upload: the seller upload sets none, so the files carry the Supabase default of one hour (`max-age=3600`); the paths are unique per upload and never overwritten, so a year (`31536000`) is safe. Not changed (seller app and storage are out of scope here).
+- **First-load JS 170 KB target is not met** (205 to 257 KB gzip). What is left is mostly React and Next themselves; the next candidates are the review and Q&A forms, the install banner and `next-intl` message loading, each only after a measurement.
+- **Hindi layout shift when the font swaps** (home `/hi` 0.032, cart `/hi` 0.072, both under the 0.1 limit): `next/font` has no size-adjusted fallback for Devanagari. Moving to `font-display: optional` for Devanagari would remove it at the cost of the first view using the system font; not done.
+- **Budgets are report-only** (`docs/05-system-design.md` 8.2): becomes blocking after 10 green `main` runs and one week. The CI job runs against an empty local catalogue, so image LCP is not measured there.
+- **Not verified:** real-device INP (lab TBT only, 110 to 290 ms), a screen reader on Hindi pages, and the pages behind sign-in (checkout, account, orders) with axe.
+- `posthog-js`, `web-vitals` and `@marsidev/react-turnstile` are listed in `apps/storefront/package.json` but imported by no storefront source file, so they cost nothing today. There is no consent question yet; decide it before the first import.

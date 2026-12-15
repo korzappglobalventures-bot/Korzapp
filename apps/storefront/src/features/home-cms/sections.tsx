@@ -55,7 +55,7 @@ export function HomeCollections({
   const t = catalogT(locale);
   return (
     <>
-      {collections.map((c) => {
+      {collections.map((c, index) => {
         const id = `home-collection-${c.id}`;
         return (
           <section key={c.id} aria-labelledby={id} className="flex flex-col gap-4">
@@ -67,7 +67,13 @@ export function HomeCollections({
                 </span>
               ) : null}
             </h2>
-            <ProductList items={c.items} locale={locale} t={t} {...(ratings ? { ratings } : {})} />
+            <ProductList
+              items={c.items}
+              locale={locale}
+              t={t}
+              priorityCount={index === 0 ? 2 : 0}
+              {...(ratings ? { ratings } : {})}
+            />
           </section>
         );
       })}

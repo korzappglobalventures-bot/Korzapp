@@ -17,12 +17,12 @@ export function AuthShell({
 }) {
   return (
     <div className="mx-auto flex min-h-dvh w-full max-w-md flex-col px-4 py-6 md:justify-center md:py-12">
-      <div className="mb-6">{brand}</div>
+      <header className="mb-6">{brand}</header>
       <main id="main-content" tabIndex={-1} className="outline-none">
         <Card className="p-5 md:p-8">{children}</Card>
       </main>
       {footer ? (
-        <div className="mt-6 text-center text-sm text-muted-foreground">{footer}</div>
+        <footer className="mt-6 text-center text-sm text-muted-foreground">{footer}</footer>
       ) : null}
     </div>
   );

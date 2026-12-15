@@ -11,7 +11,7 @@ export async function fetchPickupAddress(): Promise<PickupAddress> {
   return pickupAddressSchema.parse(data);
 }
 
-/** Migration 0108. Waits for the server; the saved state is shown only after it answers. */
+/** Migration 0110. Waits for the server; the saved state is shown only after it answers. */
 export async function savePickupAddress(args: {
   sellerId: string;
   expectedVersion: number;

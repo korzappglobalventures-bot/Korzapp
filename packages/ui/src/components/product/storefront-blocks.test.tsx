@@ -59,6 +59,15 @@ describe("ProductCard", () => {
     expect(out).toContain("tabular-nums");
     expect(out).toContain("line-clamp-2");
   });
+  it("loads an above-the-fold card eagerly with high priority, never lazily (LCP)", () => {
+    const out = renderToStaticMarkup(
+      <ProductCard href="/p/1" title="T" priceLabel="₹1" imageUrl="/a.jpg" priority />,
+    );
+    expect(out).toContain('fetchPriority="high"');
+    expect(out).not.toContain('loading="lazy"');
+    expect(out).toContain('width="400"');
+    expect(out).toContain('height="300"');
+  });
   it("shows a placeholder and no img without an image", () => {
     const out = renderToStaticMarkup(
       <ProductCard href="/p/1" title="Clay pot" priceLabel="₹199" imageUrl={null} />,
@@ -77,6 +86,24 @@ describe("ProductCard", () => {
       />,
     );
     expect(out).toContain("Out of stock");
+  });
+});
+
+describe("Gallery image priority", () => {
+  it("marks the main image as the high-priority one and keeps thumbnails lazy", () => {
+    const out = renderToStaticMarkup(
+      <Gallery
+        images={[
+          { url: "/a.jpg", alt: "A" },
+          { url: "/b.jpg", alt: "B" },
+        ]}
+        emptyLabel="none"
+      />,
+    );
+    // React 19 also hoists a preload link for a high-priority image, so count only <img> tags.
+    const imgs = out.match(/<img[^>]*>/g) ?? [];
+    expect(imgs.filter((i) => i.includes('fetchPriority="high"'))).toHaveLength(1);
+    expect(imgs.filter((i) => i.includes('loading="lazy"'))).toHaveLength(2);
   });
 });
 

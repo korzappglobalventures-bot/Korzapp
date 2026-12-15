@@ -170,7 +170,7 @@ function AddressForm({ current }: { current: PickupAddress }) {
   );
 }
 
-/** Settings → Delivery: add or change the one pickup address (api.get_pickup_address / set_pickup_address, 0108). */
+/** Settings → Delivery: add or change the one pickup address (api.get_pickup_address / set_pickup_address, 0110). */
 export function PickupAddressCard() {
   const t = useTranslations("delivery");
   const q = usePickupAddress();

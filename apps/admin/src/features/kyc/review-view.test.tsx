@@ -57,6 +57,11 @@ function serve(handlers: Record<string, Handler> = {}, initial = review()) {
     return { data: null, error: { message: "unexpected rpc " + name } };
   });
 }
+/** Final decisions are confirmed in a dialog before anything is sent. */
+async function confirmDialog(user: ReturnType<typeof userEvent.setup>) {
+  const dialog = await screen.findByRole("alertdialog");
+  await user.click(within(dialog).getByRole("button", { name: "Yes, confirm" }));
+}
 const calls = (name: string) => supabaseMock.rpc.mock.calls.filter((c) => c[0] === name);
 
 beforeEach(() => {
@@ -77,22 +82,96 @@ describe("KYC review", () => {
     expect(calls("kyc_application")[0]?.[1]).toEqual({ p_seller_id: SELLER });
   });
 
-  it("opens a document through the signed-URL function", async () => {
+  it("shows the document inside the application through the signed-URL function", async () => {
     supabaseMock.functions.invoke.mockResolvedValue({
       data: { url: "https://signed.test/x" },
       error: null,
     });
-    const open = vi.spyOn(window, "open").mockImplementation(() => null);
     serve();
     const user = userEvent.setup();
     renderApp(`/kyc/${SELLER}`);
     await user.click(await screen.findByRole("button", { name: "View PAN card" }));
-    await waitFor(() => expect(open).toHaveBeenCalled());
+    const frame = await screen.findByTitle("Preview: PAN card");
+    expect(frame.getAttribute("src")).toBe("https://signed.test/x");
     expect(supabaseMock.functions.invoke).toHaveBeenCalledWith("kyc-document-url", {
       body: { document_id: "d1" },
     });
-    expect(open.mock.calls[0]?.[0]).toBe("https://signed.test/x");
-    open.mockRestore();
+    expect(screen.getByRole("link", { name: "Open in a new tab" }).getAttribute("href")).toBe(
+      "https://signed.test/x",
+    );
+    await user.click(screen.getByRole("button", { name: "Close" }));
+    expect(screen.queryByTitle("Preview: PAN card")).toBeNull();
+  });
+
+  it("asks for a fresh link when the preview is reloaded", async () => {
+    supabaseMock.functions.invoke
+      .mockResolvedValueOnce({ data: { url: "https://signed.test/first" }, error: null })
+      .mockResolvedValueOnce({ data: { url: "https://signed.test/second" }, error: null });
+    serve();
+    const user = userEvent.setup();
+    renderApp(`/kyc/${SELLER}`);
+    await user.click(await screen.findByRole("button", { name: "View PAN card" }));
+    expect((await screen.findByTitle("Preview: PAN card")).getAttribute("src")).toBe(
+      "https://signed.test/first",
+    );
+    await user.click(screen.getByRole("button", { name: "Reload preview" }));
+    await waitFor(() =>
+      expect(screen.getByTitle("Preview: PAN card").getAttribute("src")).toBe(
+        "https://signed.test/second",
+      ),
+    );
+  });
+
+  it("says so when the document cannot be loaded, and does not show a frame", async () => {
+    supabaseMock.functions.invoke.mockResolvedValue({ data: null, error: { message: "boom" } });
+    serve();
+    const user = userEvent.setup();
+    renderApp(`/kyc/${SELLER}`);
+    await user.click(await screen.findByRole("button", { name: "View PAN card" }));
+    expect(await screen.findByText(/Could not open the document/)).toBeTruthy();
+    expect(screen.queryByTitle("Preview: PAN card")).toBeNull();
+  });
+
+  it("shows the seller id, status, submission date, bank and pickup address", async () => {
+    serve(
+      {},
+      review({
+        bank: {
+          holder: "Store One Traders",
+          ifsc: "HDFC0001234",
+          account_last4: "9012",
+          status: "pending",
+        },
+        warehouse: {
+          label: "Main pickup",
+          pincode: "302001",
+          address: { line1: "12 Market Road", city: "Jaipur", state: "Rajasthan" },
+        },
+        timeline: [
+          { kind: "created", at: "2026-12-11T09:00:00Z" },
+          { kind: "submitted", at: "2026-12-11T10:00:00Z" },
+        ],
+      }),
+    );
+    renderApp(`/kyc/${SELLER}`);
+    expect(await screen.findByText(SELLER)).toBeTruthy();
+    expect(screen.getByText("Submitted on")).toBeTruthy();
+    expect(screen.getAllByText("Store One Traders")).toHaveLength(2); // legal name and account holder
+    expect(screen.getByText("ending 9012")).toBeTruthy();
+    expect(screen.getByText("HDFC0001234")).toBeTruthy();
+    expect(screen.getByText("Not verified yet")).toBeTruthy();
+    expect(screen.getByText("12 Market Road")).toBeTruthy();
+    expect(screen.getByText("Jaipur")).toBeTruthy();
+    expect(screen.getByText("302001")).toBeTruthy();
+    expect(screen.queryByText(/123456789012/)).toBeNull(); // no full account number anywhere
+  });
+
+  it("lists what is missing before approval", async () => {
+    serve({}, review({ missing: ["pan", "document:pan"] }));
+    renderApp(`/kyc/${SELLER}`);
+    const box = await screen.findByText("Missing before this can be approved");
+    const list = within(box.closest("div")!.parentElement ?? document.body);
+    expect(list.getByText("Document: PAN card")).toBeTruthy();
   });
 
   it("verifies a document", async () => {
@@ -144,6 +223,8 @@ describe("KYC review", () => {
     const user = userEvent.setup();
     renderApp(`/kyc/${SELLER}`);
     await user.click(await screen.findByRole("button", { name: "Approve" }));
+    expect(calls("review_seller")).toHaveLength(0); // nothing is sent before the dialog is confirmed
+    await confirmDialog(user);
     await waitFor(() => expect(calls("review_seller")).toHaveLength(1));
     expect(calls("review_seller")[0]![1]).toMatchObject({
       p_seller_id: SELLER,
@@ -163,6 +244,8 @@ describe("KYC review", () => {
     expect(calls("review_seller")).toHaveLength(0);
     await user.type(screen.getByLabelText("Reason (shown to the seller)"), "Upload a clearer PAN");
     await user.click(screen.getByRole("button", { name: "Ask for more information" }));
+    expect(calls("review_seller")).toHaveLength(0);
+    await confirmDialog(user);
     await waitFor(() => expect(calls("review_seller")).toHaveLength(1));
     expect(calls("review_seller")[0]![1]).toMatchObject({
       p_decision: "request_info",
@@ -175,6 +258,7 @@ describe("KYC review", () => {
     const user = userEvent.setup();
     renderApp(`/kyc/${SELLER}`);
     await user.click(await screen.findByRole("button", { name: "Approve" }));
+    await confirmDialog(user);
     expect(await screen.findByText(/Verify every document first/)).toBeTruthy();
   });
 
@@ -196,5 +280,36 @@ describe("KYC review", () => {
     renderApp(`/kyc/${SELLER}`);
     const alert = await screen.findByRole("alert");
     expect(within(alert).getByText("You do not have access to review applications.")).toBeTruthy();
+  });
+
+  it("sends nothing when the decision dialog is cancelled", async () => {
+    serve({ review_seller: () => review({ status: "approved", version: 10 }) });
+    const user = userEvent.setup();
+    renderApp(`/kyc/${SELLER}`);
+    await user.click(await screen.findByRole("button", { name: "Approve" }));
+    const dialog = await screen.findByRole("alertdialog");
+    expect(within(dialog).getByText(/not verified yet/)).toBeTruthy(); // the document is still "Not reviewed"
+    await user.click(within(dialog).getByRole("button", { name: "Cancel" }));
+    await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
+    expect(calls("review_seller")).toHaveLength(0);
+  });
+
+  it("asks to confirm a rejection and shows the reason that will be sent", async () => {
+    serve({ review_seller: () => review({ status: "rejected", version: 10 }) });
+    const user = userEvent.setup();
+    renderApp(`/kyc/${SELLER}`);
+    await user.type(
+      await screen.findByLabelText("Reason (shown to the seller)"),
+      "PAN does not match",
+    );
+    await user.click(screen.getByRole("button", { name: "Reject application" }));
+    const dialog = await screen.findByRole("alertdialog");
+    expect(within(dialog).getByText("PAN does not match")).toBeTruthy();
+    await confirmDialog(user);
+    await waitFor(() => expect(calls("review_seller")).toHaveLength(1));
+    expect(calls("review_seller")[0]![1]).toMatchObject({
+      p_decision: "reject",
+      p_reason: "PAN does not match",
+    });
   });
 });

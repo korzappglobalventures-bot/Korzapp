@@ -1,4 +1,4 @@
--- 0108_pickup_address_edit
+-- 0110_pickup_address_edit
 -- Source: owner request 2026-12-14 ("Audit & Implement Seller Store Address Management"). Audit finding: a seller's
 -- postal/business address is not a separate concept anywhere in this schema (not on parties.seller, not on
 -- parties.seller_profile / 0043, not in docs/03-PRD.md or docs/DBSCHEMA.md) - only the pickup/warehouse address
@@ -31,7 +31,7 @@
 --                                                       left untouched (not in scope here).
 --
 -- NOT a business decision: no new field, no new limit invented. The shape, limits and gate already existed
--- (0053, 0089); this only adds a second door to the same table for the window 0053 never covered. DBSCHEMA 29.1 C-112.
+-- (0053, 0089); this only adds a second door to the same table for the window 0053 never covered. DBSCHEMA 29.1 C-113.
 --
 -- Privacy: the audit row logs only that the address changed, never the street address itself (the same choice 0053
 -- made for this exact column - its own audit row logs 'keys', not values). audit.mask_pii only matches top-level

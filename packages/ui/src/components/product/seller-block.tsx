@@ -24,7 +24,10 @@ export function SellerBlock({
       <h2 className="text-sm font-medium text-muted-foreground">{heading}</h2>
       <p className="text-lg font-bold">
         {href ? (
-          <a href={href} className="underline-offset-4 hover:underline">
+          <a
+            href={href}
+            className="inline-flex min-h-11 items-center underline-offset-4 hover:underline"
+          >
             {name}
           </a>
         ) : (

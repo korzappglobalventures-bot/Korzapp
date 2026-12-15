@@ -17,6 +17,8 @@ export interface ProductCardProps {
    */
   rating?: { average: string; count: string; label: string };
   className?: string;
+  /** True for a card that is above the fold: its image loads eagerly with high priority (a candidate for the LCP image). */
+  priority?: boolean;
   /**
    * An optional control (for example a save-to-wishlist button) laid over the top-right corner of the image. It is a
    * SIBLING of the card link, never inside it, so there is no interactive element nested in another.
@@ -42,6 +44,7 @@ export function ProductCard({
   stockTone = "muted",
   rating,
   className,
+  priority = false,
   action,
 }: ProductCardProps) {
   const link = (
@@ -60,9 +63,9 @@ export function ProductCard({
             alt={imageAlt ?? ""}
             width={400}
             height={300}
-            loading="lazy"
             decoding="async"
             className="size-full object-cover"
+            {...(priority ? { fetchPriority: "high" as const } : { loading: "lazy" as const })}
           />
         ) : (
           <div data-testid="image-placeholder" aria-hidden="true" className="size-full bg-muted" />

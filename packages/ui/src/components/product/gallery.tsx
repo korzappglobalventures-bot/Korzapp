@@ -32,6 +32,7 @@ export function Gallery({
           width={800}
           height={600}
           decoding="async"
+          fetchPriority="high"
           className="size-full object-cover"
         />
       </div>
