@@ -40,14 +40,15 @@ insert into identity.user_role (user_id, role_id, granted_by) values
   ('c1040000-0000-7000-8000-0000000000e1', 'ae040000-0000-7000-8000-000000000001', '0a040000-0000-7000-8000-0000000000a2'),
   ('c1040000-0000-7000-8000-0000000000e2', 'ae040000-0000-7000-8000-000000000002', '0a040000-0000-7000-8000-0000000000a2');
 
--- three rows spread in time, distinct actor_role/action/target_type; row 1 carries a masked-key field in `after`
+-- three rows, the newest in the table at insert time (clock_timestamp, 1 ms apart: the read RPC pages newest-first, so the test must not depend on how many
+-- rows other work already wrote). Every role, action and target_type is fixture-only (pgt_*), so filter counts stay exact on a database with real audit rows. Distinct actor_role/action/target_type; row 1 carries a masked-key field in `after`
 -- UNMASKED (as if a future call site forgot audit.mask_pii), to prove the RPC's defensive re-mask actually fires.
 insert into audit.audit_log (at, actor_id, actor_role, action, target_type, target_id, reason, request_id, before, after) values
-  (now() - interval '3 hours', 'c1040000-0000-7000-8000-000000000001', 'catalog_moderator', 'pgt.listing.moderate', 'catalog.listing', 'lst-0001',
+  (clock_timestamp(), 'c1040000-0000-7000-8000-000000000001', 'pgt_moderator', 'pgt.listing.moderate', 'pgt.listing', 'lst-0001',
    'looks fine', 'req-0001', null, jsonb_build_object('status', 'published', 'phone', '+919876500099')),
-  (now() - interval '2 hours', 'c1040000-0000-7000-8000-000000000002', 'ops_admin', 'pgt.seller.suspend', 'parties.seller', 'slr-0001',
+  (clock_timestamp() + interval '1 millisecond', 'c1040000-0000-7000-8000-000000000002', 'pgt_ops_admin', 'pgt.seller.suspend', 'pgt.seller', 'slr-0001',
    'policy violation', 'req-0002', jsonb_build_object('status', 'approved'), jsonb_build_object('status', 'suspended')),
-  (now() - interval '1 hour', null, 'system', 'pgt.cron.sweep', 'platform.job', 'job-0001',
+  (clock_timestamp() + interval '2 milliseconds', null, 'system', 'pgt.cron.sweep', 'pgt.job', 'job-0001',
    null, 'req-0003', null, jsonb_build_object('deleted', 3));
 create temp table rows_ (tag text primary key, id bigint);
 insert into rows_ select 'r1', a.id from audit.audit_log a where a.request_id = 'req-0001';
@@ -83,9 +84,9 @@ reset role;
 set local role authenticated;
 select set_config('request.jwt.claims', '{"sub":"c1040000-0000-7000-8000-0000000000e1","role":"authenticated","aal":"aal2"}', true);
 insert into res select 'all', api.get_audit_log(null, null, null, 50, 0);
-insert into res select 'by_role', api.get_audit_log('ops_admin');
+insert into res select 'by_role', api.get_audit_log('pgt_ops_admin');
 insert into res select 'by_action', api.get_audit_log(null, 'pgt.cron.sweep');
-insert into res select 'by_target', api.get_audit_log(null, null, 'catalog.listing');
+insert into res select 'by_target', api.get_audit_log(null, null, 'pgt.listing');
 insert into res select 'p1', api.get_audit_log(null, null, null, 1, 0);
 insert into res select 'filters', api.audit_log_filters();
 reset role;
@@ -104,7 +105,7 @@ select is((select array_agg((e ->> 'id')::bigint order by n_) from res, jsonb_ar
           'D. newest first');
 select is((select e ->> 'actor_role' || '|' || (e ->> 'action') || '|' || (e ->> 'target_type') || '|' || (e ->> 'reason')
              from res, jsonb_array_elements(r -> 'items') e where tag = 'all' and (e ->> 'id')::bigint = (select id from rows_ where tag = 'r2')),
-          'ops_admin|pgt.seller.suspend|parties.seller|policy violation', 'D. row 2: actor_role, action, target_type, reason');
+          'pgt_ops_admin|pgt.seller.suspend|pgt.seller|policy violation', 'D. row 2: actor_role, action, target_type, reason');
 select is((select e -> 'before' ->> 'status' || '|' || (e -> 'after' ->> 'status')
              from res, jsonb_array_elements(r -> 'items') e where tag = 'all' and (e ->> 'id')::bigint = (select id from rows_ where tag = 'r2')),
           'approved|suspended', 'D. row 2: before/after status survive untouched (not a masked key)');
@@ -114,9 +115,9 @@ select is((select e -> 'after' ->> 'status' from res, jsonb_array_elements(r -> 
           'published', 'D. row 1: a non-masked-key field in the same object is untouched');
 select is((select e ->> 'actor_id' from res, jsonb_array_elements(r -> 'items') e where tag = 'all' and (e ->> 'id')::bigint = (select id from rows_ where tag = 'r3')),
           null, 'D. row 3 (a system actor): actor_id is null, not an error');
-select is((select concat_ws('|', r ->> 'total', jsonb_array_length(r -> 'items')) from res where tag = 'by_role'), '1|1', 'D. actor_role filter: ops_admin returns exactly row 2');
+select is((select concat_ws('|', r ->> 'total', jsonb_array_length(r -> 'items')) from res where tag = 'by_role'), '1|1', 'D. actor_role filter: pgt_ops_admin returns exactly row 2');
 select is((select concat_ws('|', r ->> 'total', jsonb_array_length(r -> 'items')) from res where tag = 'by_action'), '1|1', 'D. action filter: pgt.cron.sweep returns exactly row 3');
-select is((select concat_ws('|', r ->> 'total', jsonb_array_length(r -> 'items')) from res where tag = 'by_target'), '1|1', 'D. target_type filter: catalog.listing returns exactly row 1');
+select is((select concat_ws('|', r ->> 'total', jsonb_array_length(r -> 'items')) from res where tag = 'by_target'), '1|1', 'D. target_type filter: pgt.listing returns exactly row 1');
 select is((select r ->> 'limit' from res where tag = 'p1'), '1', 'D. limit is echoed');
 select is((select jsonb_array_length(r -> 'items') from res where tag = 'p1'), 1, 'D. limit 1 returns one row');
 
@@ -127,8 +128,8 @@ select is((select array_agg(k order by k) from jsonb_object_keys((select r from 
           array['actions', 'actor_roles', 'target_types'], 'E. audit_log_filters top-level keys are exactly actor_roles, actions and target_types');
 select ok((select r -> 'actions' ? 'pgt.listing.moderate' from res where tag = 'filters'), 'E. actions includes a fixture action');
 select ok((select r -> 'actions' ? 'pgt.seller.suspend' from res where tag = 'filters'), 'E. actions includes another fixture action');
-select ok((select r -> 'target_types' ? 'parties.seller' from res where tag = 'filters'), 'E. target_types includes a fixture target type');
-select ok((select r -> 'actor_roles' ? 'ops_admin' from res where tag = 'filters'), 'E. actor_roles includes a fixture actor_role');
+select ok((select r -> 'target_types' ? 'pgt.seller' from res where tag = 'filters'), 'E. target_types includes a fixture target type');
+select ok((select r -> 'actor_roles' ? 'pgt_ops_admin' from res where tag = 'filters'), 'E. actor_roles includes a fixture actor_role');
 select ok((select r -> 'actor_roles' ? 'system' from res where tag = 'filters'), 'E. actor_roles includes the system actor fixture');
 select is((select jsonb_typeof(r -> 'actions') from res where tag = 'filters'), 'array', 'E. actions is a JSON array');
 

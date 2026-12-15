@@ -17,6 +17,7 @@ _Compiled 2026-12-15 from `docs/PHASES.md` §15 and the recent build chats. Writ
 | 8 | **Review rules.** How many days after delivery can a customer edit a review? Wording of the six "report this review" reasons (English and Hindi). | Today there is no time limit. | A fixed number of days after delivery (you choose). |
 | 9 | **Support.** Ticket categories and response hours. | No promise of a response time can be shown or measured without them. | You set the hours. |
 | 10 | **Grievance officer.** Name and contact. The legal 48-hour and one-month clocks. | It must appear on the site and in the footer. A lawyer should confirm the clocks. | Name a person; ask counsel to confirm the clocks. |
+| 27 | **One person, both finance roles?** May the same person hold both `finance_maker` (prepares a payout) and `finance_checker` (approves it)? Today nothing stops it, and the system already refuses a person approving their own payout, so the question is only whether the two roles should also never sit with one person. | A small team may need one person to do both jobs on different days; a rule that forbids it could block payouts. | Allow it; the system already stops self-approval. Forbid it only if you want a stricter rule. |
 
 ## B. Needed before launch: privacy and law
 

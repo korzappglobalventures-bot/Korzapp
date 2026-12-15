@@ -37,6 +37,15 @@ describe("admin getAccess", () => {
     expect(await getAccess("user-1")).toBe("denied");
   });
 
+  // Intended and pinned (staff access follow-ups, DBSCHEMA C-119): `admins.manage` is NOT an entry key. A person who holds only that
+  // permission cannot enter the admin app; the owners of the desk (super_admin) get in through other keys. Do not add it to
+  // ADMIN_ENTRY_PERMISSIONS without a decision (PHASES section 15 #45).
+  it("denies a person who holds only admins.manage and no entry permission", async () => {
+    expect(ADMIN_ENTRY_PERMISSIONS as readonly string[]).not.toContain("admins.manage");
+    setPermissions(["admins.manage"]);
+    expect(await getAccess("user-1")).toBe("denied");
+  });
+
   it("fails closed with 'error' when the check itself fails", async () => {
     setPermissions("error");
     expect(await getAccess("user-1")).toBe("error");
