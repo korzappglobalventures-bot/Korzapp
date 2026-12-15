@@ -47,6 +47,7 @@ operational hardening (load, chaos, pen test) that only makes sense once the fea
 | Load test at 10× peak; chaos drills; pen test (no open critical/high) | **Not done.** None of M5's hardening work has started. |
 | Monitoring, alerts, backups, PITR, restore test done; runbooks rehearsed | **Not done.** Observability is a known, logged gap (the worker's OpenTelemetry instrumentation isn't wired — noted directly in `PHASES.md` §5.2). No dashboards, no alerting, no restore test run. |
 | Kill switches verified in production | **Infrastructure exists, not verified.** `platform.feature_flag` (migration 0021-area) is built and used for config/flag reads, but there's no evidence the specific launch kill switches (payments, each delivery mode, COD, checkout, coupons, search, outbound WhatsApp) have been individually wired and tested. |
+| Admin Customers directory checked live by real staff (0127, C-131) | **Not run.** pgTAP and unit tests only. Needs a real signed-in `super_admin`, `ops_admin` and `support_agent` with 2FA to open the list, run one number search and open one customer; and the owner's answers on who holds `customers.view` (CLIENT-DECISIONS A 29). |
 
 ## People and supply
 

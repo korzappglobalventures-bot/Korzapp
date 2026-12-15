@@ -1,4 +1,4 @@
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { createFileRoute } from "@tanstack/react-router";
 import { CustomerDetailView } from "../../features/customers/customer-detail-view";
 
 export const Route = createFileRoute("/_authed/customers/$customerId")({
@@ -7,11 +7,13 @@ export const Route = createFileRoute("/_authed/customers/$customerId")({
 
 function CustomerDetailPage() {
   const { customerId } = Route.useParams();
-  const navigate = useNavigate();
   return (
-    <CustomerDetailView
-      customerId={customerId}
-      onClose={() => void navigate({ to: "/customers" })}
-    />
+    <main
+      id="main-content"
+      tabIndex={-1}
+      className="mx-auto w-full max-w-3xl space-y-4 p-4 outline-none"
+    >
+      <CustomerDetailView customerId={customerId} />
+    </main>
   );
 }

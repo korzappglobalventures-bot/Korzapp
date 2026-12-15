@@ -23,9 +23,9 @@ select is((select count(*)::int from auth.users where email like '%@korza.intern
 
 -- ---------- seed: roles and permissions ----------
 select is((select count(*)::int from identity.role where is_system), 13, '13 system roles are seeded');
-select is((select count(distinct code)::int from identity.permission), 28, '28 distinct permission keys are seeded (24 from PRD 3.5, plus tickets.manage C-76, sellers.view C-115, compliance.view and compliance.audit_manage C-120)');
+select is((select count(distinct code)::int from identity.permission), 29, '29 distinct permission keys are seeded (24 from PRD 3.5, plus tickets.manage C-76, sellers.view C-115, compliance.view and compliance.audit_manage C-120, customers.view C-131)');
 select is((select count(*)::int from identity.permission p join identity.role r on r.id = p.role_id where r.code = 'super_admin'),
-          28, 'super_admin holds every key');
+          29, 'super_admin holds every key');
 select ok(exists (select 1 from identity.permission where code = 'sellers.kyc.review'), 'three-segment keys such as sellers.kyc.review are accepted');
 select ok(exists (select 1 from identity.permission where code = 'refunds.approve.l1'), 'keys with digits such as refunds.approve.l1 are accepted');
 

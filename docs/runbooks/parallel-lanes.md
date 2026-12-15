@@ -15,7 +15,7 @@ Several Claude chats work at the same time, each in its own git worktree, and pu
 
 | Lane | Migration | C-n | Status |
 |---|---|---|---|
-| Admin customers directory | 0116 | C-120 | in flight, keeps 0116 |
+| Admin customers directory | 0127 | C-131 | renumbered from 0116 / C-120 (the compliance desk took them); done in the repo, from the spare range |
 | Product image variants | 0117 | C-121 | applied to hosted dev |
 | Delivery fee (Part B) | 0118 | C-122 | in flight, renumbers from 0116 / C-120 |
 | Admin compliance desk | 0119 to 0120 | C-123 to C-124 | next |

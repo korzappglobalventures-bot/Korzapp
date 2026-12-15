@@ -4,59 +4,68 @@ import {
   EmptyState,
   Field,
   Input,
-  PaginationNav,
+  Skeleton,
   StatusChip,
-  buttonVariants,
   cn,
+  useDelayed,
 } from "@korza/ui";
 import { Link, useNavigate } from "@tanstack/react-router";
-import { useTranslations } from "use-intl";
-import { offsetForPage, PAGE_SIZE, type CustomersSearch } from "./filters";
-import { searchCustomers, type CustomerRow } from "./mock";
+import { useState } from "react";
+import { useLocale, useTranslations } from "use-intl";
+import {
+  classifySearch,
+  CUSTOMER_SORTS,
+  CUSTOMER_STATUSES,
+  CUSTOMERS_SEARCH_MAX,
+  type CustomersSearch,
+  type CustomerSort,
+  type CustomerStatus,
+} from "./filters";
+import { useCustomers } from "./hooks";
+import type { CustomerItem } from "./schema";
+import { CustomersApiError } from "./api";
 
-/** Builds a `/customers` search object for a Link/navigate call, carrying the current query
- * forward and omitting any key whose value is undefined (exactOptionalPropertyTypes forbids
- * assigning `key: undefined` to an optional field, same convention as ../sellers/sellers-view.tsx). */
-function customersSearch(
+/** Builds a `/customers` search object, carrying the current filters forward and omitting undefined keys
+ * (exactOptionalPropertyTypes forbids `key: undefined`). */
+function directorySearch(
   search: CustomersSearch,
-  overrides: { q?: string | undefined; page?: number } = {},
+  overrides: {
+    status?: CustomerStatus | undefined;
+    sort?: CustomerSort | undefined;
+    q?: string | undefined;
+  } = {},
 ): CustomersSearch {
+  const status = "status" in overrides ? overrides.status : search.status;
+  const sort = "sort" in overrides ? overrides.sort : search.sort;
   const q = "q" in overrides ? overrides.q : search.q;
-  const page = overrides.page;
   const result: CustomersSearch = {};
   if (q) result.q = q;
-  if (page && page > 1) result.page = page;
+  if (status) result.status = status;
+  if (sort && sort !== "newest") result.sort = sort;
   return result;
 }
 
-function SearchBox({ search }: { search: CustomersSearch }) {
+export function useCustomerStatusLabel() {
   const t = useTranslations("adminCustomers");
-  const navigate = useNavigate();
-  return (
-    <form
-      className="flex flex-wrap items-end gap-2"
-      onSubmit={(e) => {
-        e.preventDefault();
-        const value = new FormData(e.currentTarget).get("q");
-        const q = typeof value === "string" ? value : "";
-        void navigate({
-          to: "/customers",
-          search: customersSearch(search, { q: q.trim() || undefined }),
-        });
-      }}
-    >
-      <Field label={t("searchLabel")}>
-        {(c) => <Input {...c} type="search" name="q" defaultValue={search.q ?? ""} />}
-      </Field>
-      <Button type="submit" variant="outline">
-        {t("searchButton")}
-      </Button>
-    </form>
-  );
+  return (status: string) =>
+    t.has(`accountStatus.${status}` as never) ? t(`accountStatus.${status}` as never) : status;
 }
 
-function Rows({ items }: { items: CustomerRow[] }) {
+export function useDateFormat() {
+  const locale = useLocale();
+  const tag = locale === "hi" ? "hi-IN" : "en-IN";
+  return (iso: string) => new Date(iso).toLocaleDateString(tag, { dateStyle: "medium" });
+}
+
+function Rows({ items }: { items: CustomerItem[] }) {
   const t = useTranslations("adminCustomers");
+  const statusLabel = useCustomerStatusLabel();
+  const date = useDateFormat();
+  const place = (c: CustomerItem) =>
+    c.city ? `${c.city}, ${c.state_code ?? ""}`.replace(/, $/, "") : "—";
+  const name = (c: CustomerItem) => c.display_name ?? t("noName");
+  const linkClass =
+    "rounded-sm underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
   return (
     <>
       <Card className="hidden overflow-x-auto md:block">
@@ -64,60 +73,42 @@ function Rows({ items }: { items: CustomerRow[] }) {
           <caption className="sr-only">{t("tableLabel")}</caption>
           <thead>
             <tr className="border-b border-border text-left text-muted-foreground">
-              <th scope="col" className="px-3 py-2 font-medium">
-                {t("columns.customer")}
-              </th>
-              <th scope="col" className="px-3 py-2 font-medium">
-                {t("columns.location")}
-              </th>
-              <th scope="col" className="px-3 py-2 font-medium">
-                {t("columns.orders")}
-              </th>
-              <th scope="col" className="px-3 py-2 font-medium">
-                {t("columns.returnsDisputes")}
-              </th>
-              <th scope="col" className="px-3 py-2 font-medium">
-                {t("columns.fraudFlag")}
-              </th>
-              <th scope="col" className="px-3 py-2 font-medium">
-                {t("columns.status")}
-              </th>
+              {(["customer", "phone", "location", "orders", "status", "created"] as const).map(
+                (c) => (
+                  <th
+                    key={c}
+                    scope="col"
+                    className={cn("px-3 py-2 font-medium", c === "orders" && "text-right")}
+                  >
+                    {t(`columns.${c}`)}
+                  </th>
+                ),
+              )}
             </tr>
           </thead>
           <tbody>
             {items.map((c) => (
-              <tr key={c.id} className="border-b border-border last:border-0">
+              <tr key={c.customer_id} className="border-b border-border last:border-0">
                 <th scope="row" className="px-3 py-2 text-left font-medium">
                   <Link
                     to="/customers/$customerId"
-                    params={{ customerId: c.id }}
-                    className="rounded-sm underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                    params={{ customerId: c.customer_id }}
+                    className={cn(linkClass, !c.display_name && "text-muted-foreground")}
                   >
-                    {c.name}
+                    {name(c)}
                   </Link>
-                  <p className="font-normal text-muted-foreground tabular-nums">{c.maskedPhone}</p>
                 </th>
-                <td className="px-3 py-2">
-                  {c.city}, {c.stateCode}
-                </td>
-                <td className="px-3 py-2 tabular-nums">{c.orderCount}</td>
-                <td className="px-3 py-2 tabular-nums">{c.returnDisputeCount}</td>
-                <td className="px-3 py-2">
-                  {c.fraudFlag ? (
-                    <span className="text-sm font-medium text-destructive">
-                      {t("fraudFlagged")}
-                    </span>
-                  ) : (
-                    <span className="text-muted-foreground">—</span>
-                  )}
-                </td>
+                <td className="px-3 py-2 tabular-nums">{c.phone_masked ?? "—"}</td>
+                <td className="px-3 py-2">{place(c)}</td>
+                <td className="px-3 py-2 text-right tabular-nums">{c.orders}</td>
                 <td className="px-3 py-2">
                   <StatusChip
                     machine="customer_account"
-                    status={c.accountStatus}
-                    label={t(`accountStatus.${c.accountStatus}`)}
+                    status={c.status}
+                    label={statusLabel(c.status)}
                   />
                 </td>
+                <td className="px-3 py-2 tabular-nums">{date(c.created_at)}</td>
               </tr>
             ))}
           </tbody>
@@ -125,35 +116,26 @@ function Rows({ items }: { items: CustomerRow[] }) {
       </Card>
       <ul className="space-y-2 md:hidden">
         {items.map((c) => (
-          <li key={c.id}>
+          <li key={c.customer_id}>
             <Card className="space-y-1 p-3">
               <div className="flex items-start justify-between gap-2">
-                <div>
-                  <Link
-                    to="/customers/$customerId"
-                    params={{ customerId: c.id }}
-                    className="font-medium underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-                  >
-                    {c.name}
-                  </Link>
-                  <p className="text-sm text-muted-foreground tabular-nums">{c.maskedPhone}</p>
-                </div>
+                <Link
+                  to="/customers/$customerId"
+                  params={{ customerId: c.customer_id }}
+                  className={cn("inline-flex min-h-11 items-center font-medium", linkClass)}
+                >
+                  {name(c)}
+                </Link>
                 <StatusChip
                   machine="customer_account"
-                  status={c.accountStatus}
-                  label={t(`accountStatus.${c.accountStatus}`)}
+                  status={c.status}
+                  label={statusLabel(c.status)}
                 />
               </div>
               <p className="text-sm text-muted-foreground">
-                {c.city}, {c.stateCode}
+                {c.phone_masked ?? "—"} · {place(c)} · {t("ordersCount", { count: c.orders })} ·{" "}
+                {date(c.created_at)}
               </p>
-              <p className="text-sm tabular-nums">
-                {t("ordersCountLine", { count: c.orderCount })} ·{" "}
-                {t("returnsDisputesCountLine", { count: c.returnDisputeCount })}
-              </p>
-              {c.fraudFlag ? (
-                <p className="text-sm font-medium text-destructive">{t("fraudFlagged")}</p>
-              ) : null}
             </Card>
           </li>
         ))}
@@ -162,61 +144,182 @@ function Rows({ items }: { items: CustomerRow[] }) {
   );
 }
 
+function pillClass(active: boolean) {
+  return cn(
+    "min-h-11 content-center rounded-full border px-4 text-sm font-medium",
+    active ? "border-primary bg-primary text-primary-foreground" : "border-border bg-background",
+  );
+}
+
+function Controls({ search }: { search: CustomersSearch }) {
+  const t = useTranslations("adminCustomers");
+  const navigate = useNavigate();
+  const [problem, setProblem] = useState<string | null>(null);
+  return (
+    <div className="space-y-3">
+      <form
+        className="flex flex-wrap items-start gap-2"
+        noValidate
+        onSubmit={(e) => {
+          e.preventDefault();
+          const value = new FormData(e.currentTarget).get("q");
+          const q = typeof value === "string" ? value.trim() : "";
+          if (q) {
+            const c = classifySearch(q);
+            if ("problem" in c) {
+              // refused here first: no call, no audit row, no use of the hourly limit
+              setProblem(t(`searchProblem.${c.problem}`));
+              return;
+            }
+          }
+          setProblem(null);
+          void navigate({
+            to: "/customers",
+            search: directorySearch(search, { q: q || undefined }),
+          });
+        }}
+      >
+        <Field
+          label={t("searchLabel")}
+          hint={t("searchHint")}
+          {...(problem ? { error: problem } : {})}
+        >
+          {(c) => (
+            <Input
+              {...c}
+              type="search"
+              name="q"
+              autoComplete="off"
+              maxLength={CUSTOMERS_SEARCH_MAX}
+              defaultValue={search.q ?? ""}
+            />
+          )}
+        </Field>
+        <Button type="submit" variant="outline" className="mt-7">
+          {t("searchButton")}
+        </Button>
+      </form>
+      <div role="group" aria-label={t("statusFilterLabel")} className="flex flex-wrap gap-2">
+        <Link
+          to="/customers"
+          search={directorySearch(search, { status: undefined })}
+          aria-current={search.status === undefined ? "true" : undefined}
+          className={pillClass(search.status === undefined)}
+        >
+          {t("filterAll")}
+        </Link>
+        {CUSTOMER_STATUSES.map((s) => (
+          <Link
+            key={s}
+            to="/customers"
+            search={directorySearch(search, { status: s })}
+            aria-current={search.status === s ? "true" : undefined}
+            className={pillClass(search.status === s)}
+          >
+            {t(`accountStatus.${s}`)}
+          </Link>
+        ))}
+      </div>
+      <div role="group" aria-label={t("sortLabel")} className="flex flex-wrap gap-2">
+        {CUSTOMER_SORTS.map((sort) => {
+          const active = (search.sort ?? "newest") === sort;
+          return (
+            <Link
+              key={sort}
+              to="/customers"
+              search={directorySearch(search, { sort })}
+              aria-current={active ? "true" : undefined}
+              className={pillClass(active)}
+            >
+              {t(`sort.${sort}`)}
+            </Link>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+function errorText(t: ReturnType<typeof useTranslations>, err: Error) {
+  const code = err.message;
+  const detail = err instanceof CustomersApiError ? err.detail : undefined;
+  if (code === "forbidden") return { hint: t("errorForbidden"), retry: false };
+  if (code === "rate_limited") return { hint: t("errorRateLimited"), retry: false };
+  if (code === "invalid_input")
+    return {
+      hint:
+        detail && t.has(`searchProblem.${detail}` as never)
+          ? t(`searchProblem.${detail}` as never)
+          : t("errorInvalid"),
+      retry: false,
+    };
+  return { hint: t("errorHint"), retry: true };
+}
+
+/** /customers: the customer directory, read only. Error before empty: a failed or forbidden load never reads as "no customers". */
 export function CustomersView({ search }: { search: CustomersSearch }) {
   const t = useTranslations("adminCustomers");
-  const page = search.page ?? 1;
-  const offset = offsetForPage(page);
-  const { items, total } = searchCustomers(search.q ?? "", offset, PAGE_SIZE);
-  const hasPrev = page > 1;
-  const hasNext = offset + items.length < total;
-  const btn = (off: boolean) =>
-    cn(
-      buttonVariants({ variant: "outline", size: "sm" }),
-      "min-h-11 md:min-h-9",
-      off && "invisible",
-    );
+  const q = useCustomers(search);
+  const showSkeleton = useDelayed(q.isPending);
 
-  return (
-    <div className="space-y-4">
-      <SearchBox search={search} />
-      {items.length === 0 ? (
+  let body;
+  if (q.isError) {
+    const e = errorText(t, q.error);
+    body = (
+      <EmptyState
+        role="alert"
+        title={t("errorTitle")}
+        hint={e.hint}
+        action={
+          e.retry ? <Button onClick={() => void q.refetch()}>{t("retry")}</Button> : undefined
+        }
+      />
+    );
+  } else if (q.isPending) {
+    body = showSkeleton ? (
+      <div className="space-y-2" aria-busy="true">
+        {[0, 1, 2, 3].map((i) => (
+          <Skeleton key={i} className="h-10 w-full" />
+        ))}
+      </div>
+    ) : null;
+  } else {
+    const items = q.data.pages.flatMap((p) => p.items);
+    const first = q.data.pages[0];
+    body =
+      items.length === 0 ? (
         <EmptyState title={t("empty")} hint={t("emptyHint")} />
       ) : (
         <>
           <Rows items={items} />
-          <PaginationNav
-            label={t("pager.label")}
-            prev={{ href: "#", label: t("pager.previous") }}
-            next={{ href: "#", label: t("pager.next") }}
-            status={t("showing", { shown: offset + items.length, total })}
-            renderLink={({ side }) =>
-              side === "prev" ? (
-                <Link
-                  to="/customers"
-                  search={customersSearch(search, { page: page - 1 })}
-                  rel="prev"
-                  className={btn(!hasPrev)}
-                  aria-hidden={!hasPrev}
-                  tabIndex={hasPrev ? undefined : -1}
-                >
-                  {t("pager.previous")}
-                </Link>
-              ) : (
-                <Link
-                  to="/customers"
-                  search={customersSearch(search, { page: page + 1 })}
-                  rel="next"
-                  className={btn(!hasNext)}
-                  aria-hidden={!hasNext}
-                  tabIndex={hasNext ? undefined : -1}
-                >
-                  {t("pager.next")}
-                </Link>
-              )
-            }
-          />
+          <p className="text-sm text-muted-foreground" aria-live="polite">
+            {first?.total_capped
+              ? t("showingCapped", { shown: items.length, total: first.total })
+              : t("showing", { shown: items.length, total: first?.total ?? items.length })}
+          </p>
+          {q.hasNextPage ? (
+            <div className="flex justify-center">
+              <Button
+                variant="outline"
+                size="lg"
+                disabled={q.isFetchingNextPage}
+                onClick={() => void q.fetchNextPage()}
+              >
+                {q.isFetchingNextPage ? t("loadingMore") : t("loadMore")}
+              </Button>
+            </div>
+          ) : null}
         </>
-      )}
+      );
+  }
+
+  return (
+    <div className="space-y-4">
+      <p className="rounded-md border border-border bg-muted/40 p-3 text-sm text-muted-foreground">
+        {t("readOnlyNote")}
+      </p>
+      <Controls search={search} />
+      {body}
     </div>
   );
 }

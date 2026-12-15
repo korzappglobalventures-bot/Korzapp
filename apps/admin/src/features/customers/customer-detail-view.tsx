@@ -1,32 +1,11 @@
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-  Button,
-  Card,
-  Field,
-  Input,
-  Sheet,
-  SheetContent,
-  SheetDescription,
-  SheetFooter,
-  SheetHeader,
-  SheetTitle,
-  StatusChip,
-  Textarea,
-  buttonVariants,
-  formatDateTime,
-} from "@korza/ui";
-import { useState, type ReactNode } from "react";
-import { useTranslations } from "use-intl";
-import { getMockCustomer, type CustomerDetail } from "./mock";
-
-const LOCALE = "en" as const;
+import { Button, Card, EmptyState, Skeleton, StatusChip, useDelayed } from "@korza/ui";
+import { formatPaise } from "@korza/shared";
+import { Link } from "@tanstack/react-router";
+import type { ReactNode } from "react";
+import { useLocale, useTranslations } from "use-intl";
+import { useCustomerDetail } from "./hooks";
+import { isErased, type LiveCustomerDetail } from "./schema";
+import { useCustomerStatusLabel, useDateFormat } from "./customers-view";
 
 function Section({ heading, children }: { heading: ReactNode; children: ReactNode }) {
   return (
@@ -37,424 +16,316 @@ function Section({ heading, children }: { heading: ReactNode; children: ReactNod
   );
 }
 
-/** The mandatory-reason + maker-checker confirmation shared by every desk action (same pattern as
- * ../trust/trust-detail-view.tsx's ConfirmActionDialog). */
-function ConfirmActionDialog({
-  open,
-  title,
-  description,
-  onCancel,
-  onConfirm,
-}: {
-  open: boolean;
-  title: ReactNode;
-  description?: ReactNode;
-  onCancel: () => void;
-  onConfirm: (reason: string) => void;
-}) {
+function useLabel() {
   const t = useTranslations("adminCustomers");
-  const [reason, setReason] = useState("");
-  const [showError, setShowError] = useState(false);
+  return (prefix: string, key: string) =>
+    t.has(`detail.${prefix}.${key}` as never)
+      ? t(`detail.${prefix}.${key}` as never)
+      : key.replaceAll("_", " ");
+}
+
+const linkClass =
+  "rounded-sm underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
+
+function ErasurePanel({ d }: { d: { erasure: LiveCustomerDetail["erasure"] } }) {
+  const t = useTranslations("adminCustomers");
+  const date = useDateFormat();
+  const e = d.erasure;
   return (
-    <AlertDialog
-      open={open}
-      onOpenChange={(next) => {
-        if (!next) {
-          onCancel();
-          setReason("");
-          setShowError(false);
+    <Section heading={t("detail.headingErasure")}>
+      <Card className="space-y-1 p-3 text-sm">
+        {e.state === "none" ? <p>{t("detail.erasureNone")}</p> : null}
+        {e.state === "requested" ? (
+          <>
+            <p>{t("detail.erasureRequested")}</p>
+            {e.requested_at ? (
+              <p>{t("detail.erasureRequestedOn", { date: date(e.requested_at) })}</p>
+            ) : null}
+            {e.runs_at ? <p>{t("detail.erasureRunsOn", { date: date(e.runs_at) })}</p> : null}
+          </>
+        ) : null}
+        {e.state === "erased" ? (
+          <>
+            <p>{t("detail.erasureDone")}</p>
+            {e.requested_at ? (
+              <p>{t("detail.erasureRequestedOn", { date: date(e.requested_at) })}</p>
+            ) : null}
+            {e.completed_at ? (
+              <p>{t("detail.erasureCompletedOn", { date: date(e.completed_at) })}</p>
+            ) : null}
+          </>
+        ) : null}
+      </Card>
+    </Section>
+  );
+}
+
+function DetailBody({ d }: { d: LiveCustomerDetail }) {
+  const t = useTranslations("adminCustomers");
+  const statusLabel = useCustomerStatusLabel();
+  const label = useLabel();
+  const date = useDateFormat();
+  const locale = useLocale();
+  const money = (p: number) => formatPaise(p, locale === "hi" ? "hi" : "en");
+  const c = d.counts;
+  return (
+    <div className="space-y-6">
+      <Section
+        heading={
+          <StatusChip machine="customer_account" status={d.status} label={statusLabel(d.status)} />
         }
-      }}
-    >
-      <AlertDialogContent>
-        <AlertDialogHeader>
-          <AlertDialogTitle>{title}</AlertDialogTitle>
-          {description ? <AlertDialogDescription>{description}</AlertDialogDescription> : null}
-        </AlertDialogHeader>
-        <Field
-          label={t("detail.reasonLabel")}
-          hint={t("detail.reasonHint")}
-          error={showError ? t("detail.reasonRequired") : undefined}
-          required
-        >
-          {(c) => (
-            <Textarea
-              {...c}
-              value={reason}
-              onChange={(e) => {
-                setReason(e.target.value);
-                setShowError(false);
-              }}
-            />
-          )}
-        </Field>
-        <p className="text-sm text-muted-foreground">{t("detail.makerCheckerNote")}</p>
-        <AlertDialogFooter>
-          <AlertDialogCancel>{t("detail.cancel")}</AlertDialogCancel>
-          <AlertDialogAction
-            onClick={(e) => {
-              const trimmed = reason.trim();
-              if (trimmed === "") {
-                e.preventDefault();
-                setShowError(true);
-                return;
-              }
-              onConfirm(trimmed);
-              setReason("");
-              setShowError(false);
-            }}
-          >
-            {t("detail.confirm")}
-          </AlertDialogAction>
-        </AlertDialogFooter>
-      </AlertDialogContent>
-    </AlertDialog>
+      >
+        <Card className="space-y-1 p-3 text-sm">
+          <p>
+            {t("detail.phone")}: {d.phone_masked ?? t("detail.notProvided")}
+          </p>
+          <p>
+            {t("detail.location")}:{" "}
+            {d.default_address
+              ? `${d.default_address.city}, ${d.default_address.state_code}`
+              : t("detail.notProvided")}
+          </p>
+          <p>
+            {t("detail.created")}: {date(d.created_at)}
+          </p>
+        </Card>
+        <p className="text-sm text-muted-foreground">{t("detail.privacyNote")}</p>
+      </Section>
+
+      <Section heading={t("detail.headingActivity")}>
+        <Card className="p-3">
+          <dl className="grid grid-cols-2 gap-x-4 gap-y-1 text-sm sm:grid-cols-4">
+            {(
+              [
+                ["orders", c.orders],
+                ["delivered", c.delivered],
+                ["cancelled", c.cancelled],
+                ["ticketsOpen", c.tickets_open],
+                ["grievancesOpen", c.grievances_open],
+                ["reviews", c.reviews],
+                ["wishlist", c.wishlist],
+              ] as const
+            ).map(([k, n]) => (
+              <div key={k}>
+                <dt className="text-muted-foreground">{t(`detail.counts.${k}`)}</dt>
+                <dd className="font-medium tabular-nums">{n}</dd>
+              </div>
+            ))}
+          </dl>
+        </Card>
+      </Section>
+
+      <Section heading={t("detail.headingOrders")}>
+        {d.recent_orders.length === 0 ? (
+          <p className="text-sm text-muted-foreground">{t("detail.ordersEmpty")}</p>
+        ) : (
+          <Card className="overflow-x-auto">
+            <table className="w-full text-sm">
+              <caption className="sr-only">{t("detail.ordersTable")}</caption>
+              <thead>
+                <tr className="border-b border-border text-left text-muted-foreground">
+                  {(["order", "placed", "status", "total"] as const).map((k) => (
+                    <th
+                      key={k}
+                      scope="col"
+                      className={`px-3 py-2 font-medium ${k === "total" ? "text-right" : ""}`}
+                    >
+                      {t(`detail.orderColumns.${k}`)}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {d.recent_orders.map((o) => (
+                  <tr key={o.order_id} className="border-b border-border last:border-0">
+                    <th scope="row" className="px-3 py-2 text-left font-medium">
+                      <Link
+                        to="/orders/$orderId"
+                        params={{ orderId: o.order_id }}
+                        className={linkClass}
+                      >
+                        {o.order_no}
+                      </Link>
+                    </th>
+                    <td className="px-3 py-2 tabular-nums">{date(o.placed_at)}</td>
+                    <td className="px-3 py-2">{label("orderStatus", o.status)}</td>
+                    <td className="px-3 py-2 text-right tabular-nums">{money(o.total_paise)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </Card>
+        )}
+      </Section>
+
+      <Section heading={t("detail.headingTickets")}>
+        {d.recent_tickets.length === 0 ? (
+          <p className="text-sm text-muted-foreground">{t("detail.ticketsEmpty")}</p>
+        ) : (
+          <Card className="overflow-x-auto">
+            <table className="w-full text-sm">
+              <caption className="sr-only">{t("detail.ticketsTable")}</caption>
+              <thead>
+                <tr className="border-b border-border text-left text-muted-foreground">
+                  {(["ticket", "category", "status", "raised"] as const).map((k) => (
+                    <th key={k} scope="col" className="px-3 py-2 font-medium">
+                      {t(`detail.ticketColumns.${k}`)}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {d.recent_tickets.map((k) => (
+                  <tr key={k.ticket_id} className="border-b border-border last:border-0">
+                    <th scope="row" className="px-3 py-2 text-left font-medium">
+                      <Link
+                        to="/support/$ticketId"
+                        params={{ ticketId: k.ticket_id }}
+                        className={linkClass}
+                      >
+                        {k.ticket_no}
+                      </Link>
+                    </th>
+                    <td className="px-3 py-2">{label("ticketCategory", k.category)}</td>
+                    <td className="px-3 py-2">{label("ticketStatus", k.status)}</td>
+                    <td className="px-3 py-2 tabular-nums">{date(k.created_at)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </Card>
+        )}
+        <p className="text-sm text-muted-foreground">{t("detail.ticketsNote")}</p>
+      </Section>
+
+      <Section heading={t("detail.headingConsent")}>
+        <p className="text-sm">
+          {d.marketing_consent ? t("detail.marketingOn") : t("detail.marketingOff")}
+        </p>
+        {d.consents.length === 0 ? (
+          <p className="text-sm text-muted-foreground">{t("detail.consentEmpty")}</p>
+        ) : (
+          <Card className="overflow-x-auto">
+            <table className="w-full text-sm">
+              <caption className="sr-only">{t("detail.consentTable")}</caption>
+              <thead>
+                <tr className="border-b border-border text-left text-muted-foreground">
+                  {(["purpose", "decision", "date"] as const).map((k) => (
+                    <th key={k} scope="col" className="px-3 py-2 font-medium">
+                      {t(`detail.consentColumns.${k}`)}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {d.consents.map((l, i) => (
+                  <tr
+                    key={`${l.purpose}-${l.at}-${i}`}
+                    className="border-b border-border last:border-0"
+                  >
+                    <th scope="row" className="px-3 py-2 text-left font-medium">
+                      {label("consentPurpose", l.purpose)}
+                    </th>
+                    <td className="px-3 py-2">
+                      {l.granted ? t("detail.consentGranted") : t("detail.consentWithdrawn")}
+                    </td>
+                    <td className="px-3 py-2 tabular-nums">{date(l.at)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </Card>
+        )}
+      </Section>
+
+      <ErasurePanel d={d} />
+
+      <Section heading={t("detail.headingNotYet")}>
+        <ul className="list-disc space-y-1 pl-5 text-sm text-muted-foreground">
+          <li>{t("detail.notYet.actions")}</li>
+          <li>{t("detail.notYet.revealPhone")}</li>
+          <li>{t("detail.notYet.returns")}</li>
+          <li>{t("detail.notYet.fraud")}</li>
+        </ul>
+      </Section>
+    </div>
   );
 }
 
-/** DESIGN.md section 3.7: a typed confirmation for a dangerous action on top of the usual
- * mandatory reason, used here for Block/Suspend and for triggering DPDP erasure. */
-function TypedConfirmActionDialog({
-  open,
-  title,
-  description,
-  confirmPhrase,
-  onCancel,
-  onConfirm,
-}: {
-  open: boolean;
-  title: ReactNode;
-  description?: ReactNode;
-  confirmPhrase: string;
-  onCancel: () => void;
-  onConfirm: (reason: string) => void;
-}) {
+/** /customers/$customerId: one customer, read only. Opening it writes an audit row (api.admin_customer_detail, 0127). */
+export function CustomerDetailView({ customerId }: { customerId: string }) {
   const t = useTranslations("adminCustomers");
-  const [typed, setTyped] = useState("");
-  const [reason, setReason] = useState("");
-  const [showTypedError, setShowTypedError] = useState(false);
-  const [showReasonError, setShowReasonError] = useState(false);
+  const q = useCustomerDetail(customerId);
+  const showSkeleton = useDelayed(q.isPending);
+  const date = useDateFormat();
+  const statusLabel = useCustomerStatusLabel();
 
-  const reset = () => {
-    setTyped("");
-    setReason("");
-    setShowTypedError(false);
-    setShowReasonError(false);
-  };
-
-  return (
-    <AlertDialog
-      open={open}
-      onOpenChange={(next) => {
-        if (!next) {
-          onCancel();
-          reset();
+  let body;
+  let heading: string = t("detail.heading");
+  if (q.isError) {
+    const code = q.error.message;
+    body = (
+      <EmptyState
+        role="alert"
+        title={code === "not_found" ? t("detail.notFoundTitle") : t("errorTitle")}
+        hint={
+          code === "not_found"
+            ? t("detail.notFoundHint")
+            : code === "forbidden"
+              ? t("errorForbidden")
+              : code === "invalid_input"
+                ? t("detail.notFoundHint")
+                : t("errorHint")
         }
-      }}
-    >
-      <AlertDialogContent>
-        <AlertDialogHeader>
-          <AlertDialogTitle>{title}</AlertDialogTitle>
-          {description ? <AlertDialogDescription>{description}</AlertDialogDescription> : null}
-        </AlertDialogHeader>
-        <Field
-          label={t("detail.typedConfirmLabel", { phrase: confirmPhrase })}
-          error={
-            showTypedError ? t("detail.typedConfirmRequired", { phrase: confirmPhrase }) : undefined
-          }
-          required
-        >
-          {(c) => (
-            <Input
-              {...c}
-              value={typed}
-              onChange={(e) => {
-                setTyped(e.target.value);
-                setShowTypedError(false);
-              }}
-            />
-          )}
-        </Field>
-        <Field
-          label={t("detail.reasonLabel")}
-          hint={t("detail.reasonHint")}
-          error={showReasonError ? t("detail.reasonRequired") : undefined}
-          required
-        >
-          {(c) => (
-            <Textarea
-              {...c}
-              value={reason}
-              onChange={(e) => {
-                setReason(e.target.value);
-                setShowReasonError(false);
-              }}
-            />
-          )}
-        </Field>
-        <p className="text-sm text-muted-foreground">{t("detail.makerCheckerNote")}</p>
-        <AlertDialogFooter>
-          <AlertDialogCancel>{t("detail.cancel")}</AlertDialogCancel>
-          <AlertDialogAction
-            onClick={(e) => {
-              e.preventDefault();
-              const typedTrimmed = typed.trim();
-              const reasonTrimmed = reason.trim();
-              let blocked = false;
-              if (typedTrimmed !== confirmPhrase) {
-                setShowTypedError(true);
-                blocked = true;
-              }
-              if (reasonTrimmed === "") {
-                setShowReasonError(true);
-                blocked = true;
-              }
-              if (blocked) return;
-              onConfirm(reasonTrimmed);
-              reset();
-            }}
-          >
-            {t("detail.confirm")}
-          </AlertDialogAction>
-        </AlertDialogFooter>
-      </AlertDialogContent>
-    </AlertDialog>
-  );
-}
-
-const BLOCK_PHRASE = "BLOCK";
-const ERASE_PHRASE = "ERASE";
-
-function ActionsPanel({
-  d,
-  onBlock,
-  onClearFraudFlag,
-  onExport,
-  onErase,
-}: {
-  d: CustomerDetail;
-  onBlock: (reason: string) => void;
-  onClearFraudFlag: (reason: string) => void;
-  onExport: (reason: string) => void;
-  onErase: (reason: string) => void;
-}) {
-  const t = useTranslations("adminCustomers");
-  const [blockOpen, setBlockOpen] = useState(false);
-  const [clearOpen, setClearOpen] = useState(false);
-  const [exportOpen, setExportOpen] = useState(false);
-  const [eraseOpen, setEraseOpen] = useState(false);
-
-  return (
-    <>
-      <div className="flex flex-wrap gap-2">
-        {d.accountStatus !== "suspended" && d.accountStatus !== "erased" ? (
-          <Button variant="outline" onClick={() => setBlockOpen(true)}>
-            {t("detail.blockAction")}
-          </Button>
-        ) : null}
-        {d.fraudFlag ? (
-          <Button variant="outline" onClick={() => setClearOpen(true)}>
-            {t("detail.clearFraudFlagAction")}
-          </Button>
-        ) : null}
-        <Button variant="outline" onClick={() => setExportOpen(true)}>
-          {t("detail.exportAction")}
-        </Button>
-        {d.accountStatus !== "erased" ? (
-          <Button variant="outline" onClick={() => setEraseOpen(true)}>
-            {t("detail.eraseAction")}
-          </Button>
-        ) : null}
-      </div>
-
-      <TypedConfirmActionDialog
-        open={blockOpen}
-        title={t("detail.blockConfirmTitle")}
-        description={t("detail.blockConfirmBody")}
-        confirmPhrase={BLOCK_PHRASE}
-        onCancel={() => setBlockOpen(false)}
-        onConfirm={(reason) => {
-          onBlock(reason);
-          setBlockOpen(false);
-        }}
+        action={
+          ["forbidden", "not_found", "invalid_input"].includes(code) ? undefined : (
+            <Button onClick={() => void q.refetch()}>{t("retry")}</Button>
+          )
+        }
       />
-      <ConfirmActionDialog
-        open={clearOpen}
-        title={t("detail.clearFraudFlagConfirmTitle")}
-        description={t("detail.clearFraudFlagConfirmBody")}
-        onCancel={() => setClearOpen(false)}
-        onConfirm={(reason) => {
-          onClearFraudFlag(reason);
-          setClearOpen(false);
-        }}
-      />
-      <ConfirmActionDialog
-        open={exportOpen}
-        title={t("detail.exportConfirmTitle")}
-        description={t("detail.exportConfirmBody")}
-        onCancel={() => setExportOpen(false)}
-        onConfirm={(reason) => {
-          onExport(reason);
-          setExportOpen(false);
-        }}
-      />
-      <TypedConfirmActionDialog
-        open={eraseOpen}
-        title={t("detail.eraseConfirmTitle")}
-        description={t("detail.eraseConfirmBody")}
-        confirmPhrase={ERASE_PHRASE}
-        onCancel={() => setEraseOpen(false)}
-        onConfirm={(reason) => {
-          onErase(reason);
-          setEraseOpen(false);
-        }}
-      />
-    </>
-  );
-}
-
-export function CustomerDetailView({
-  customerId,
-  onClose,
-}: {
-  customerId: string;
-  onClose: () => void;
-}) {
-  const t = useTranslations("adminCustomers");
-  const [d, setD] = useState<CustomerDetail | null>(() => getMockCustomer(customerId));
-
-  const block = (_reason: string) =>
-    setD((prev) => (prev ? { ...prev, accountStatus: "suspended" } : prev));
-  const clearFraudFlag = (_reason: string) =>
-    setD((prev) => (prev ? { ...prev, fraudFlag: false } : prev));
-  const triggerExport = (_reason: string) => {
-    // UI-only: a real export is produced by the worker job (CLAUDE.md account/privacy centre).
-  };
-  const triggerErasure = (_reason: string) =>
-    setD((prev) => (prev ? { ...prev, accountStatus: "deletion_requested" } : prev));
-
-  if (!d) {
-    return (
-      <Sheet open onOpenChange={(next) => !next && onClose()}>
-        <SheetContent side="right" className="sm:max-w-xl">
-          <SheetHeader>
-            <SheetTitle>{t("detail.heading")}</SheetTitle>
-          </SheetHeader>
-          <p className="text-sm text-muted-foreground">{t("errorTitle")}</p>
-          <SheetFooter>
-            <button
-              type="button"
-              className={buttonVariants({ variant: "outline" })}
-              onClick={onClose}
-            >
-              {t("detail.backToList")}
-            </button>
-          </SheetFooter>
-        </SheetContent>
-      </Sheet>
     );
+  } else if (q.isPending) {
+    body = showSkeleton ? (
+      <div className="space-y-2" aria-busy="true">
+        {[0, 1, 2, 3].map((i) => (
+          <Skeleton key={i} className="h-10 w-full" />
+        ))}
+      </div>
+    ) : null;
+  } else if (isErased(q.data)) {
+    heading = t("detail.erasedHeading");
+    body = (
+      <div className="space-y-6">
+        <Section
+          heading={
+            <StatusChip machine="customer_account" status="erased" label={statusLabel("erased")} />
+          }
+        >
+          <Card className="space-y-1 p-3 text-sm">
+            <p>{t("detail.erasedNote")}</p>
+            <p>
+              {t("detail.created")}: {date(q.data.created_at)}
+            </p>
+          </Card>
+        </Section>
+        <ErasurePanel d={q.data} />
+      </div>
+    );
+  } else {
+    heading = q.data.display_name ?? t("noName");
+    body = <DetailBody d={q.data} />;
   }
 
   return (
-    <Sheet open onOpenChange={(next) => !next && onClose()}>
-      <SheetContent side="right" className="sm:max-w-xl">
-        <SheetHeader>
-          <SheetTitle>{d.name}</SheetTitle>
-          <SheetDescription>{t("mockNote")}</SheetDescription>
-        </SheetHeader>
-
-        <div className="space-y-6">
-          <Section
-            heading={
-              <StatusChip
-                machine="customer_account"
-                status={d.accountStatus}
-                label={t(`accountStatus.${d.accountStatus}`)}
-              />
-            }
-          >
-            <Card className="space-y-1 p-3 text-sm">
-              <p>
-                {t("detail.phoneLabel")}: {d.maskedPhone}
-              </p>
-              <p>
-                {t("detail.locationLabel")}: {d.city}, {d.stateCode}
-              </p>
-              <p>{t("ordersCountLine", { count: d.orderCount })}</p>
-              <p>{t("returnsDisputesCountLine", { count: d.returnDisputeCount })}</p>
-              {d.fraudFlag ? (
-                <p className="font-medium text-destructive">{t("fraudFlagged")}</p>
-              ) : null}
-            </Card>
-          </Section>
-
-          <Section heading={t("detail.headingOrders")}>
-            {d.recentOrders.length === 0 ? (
-              <p className="text-sm text-muted-foreground">{t("detail.ordersEmpty")}</p>
-            ) : (
-              <ul className="space-y-1">
-                {d.recentOrders.map((o) => (
-                  <li key={o.orderNo} className="rounded-md border border-border p-2 text-sm">
-                    <span className="font-medium">{o.orderNo}</span> — {o.statusLabel} ·{" "}
-                    <span className="tabular-nums">{formatDateTime(o.placedAt, LOCALE)}</span>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </Section>
-
-          <Section heading={t("detail.headingTickets")}>
-            {d.recentTickets.length === 0 ? (
-              <p className="text-sm text-muted-foreground">{t("detail.ticketsEmpty")}</p>
-            ) : (
-              <ul className="space-y-1">
-                {d.recentTickets.map((tk) => (
-                  <li key={tk.ticketNo} className="rounded-md border border-border p-2 text-sm">
-                    <span className="font-medium">{tk.ticketNo}</span> — {tk.subject} ·{" "}
-                    {tk.statusLabel}
-                  </li>
-                ))}
-              </ul>
-            )}
-          </Section>
-
-          <Section heading={t("detail.headingConsent")}>
-            <ul className="space-y-1">
-              {d.consents.map((c) => (
-                <li
-                  key={c.purpose}
-                  className="flex items-center justify-between gap-2 rounded-md border border-border p-2 text-sm"
-                >
-                  <span>{t(`detail.consentPurpose.${c.purpose}`)}</span>
-                  <span className={c.granted ? "text-success" : "text-muted-foreground"}>
-                    {c.granted ? t("detail.consentGranted") : t("detail.consentWithheld")}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          </Section>
-
-          <Section heading={t("detail.headingActions")}>
-            <ActionsPanel
-              d={d}
-              onBlock={block}
-              onClearFraudFlag={clearFraudFlag}
-              onExport={triggerExport}
-              onErase={triggerErasure}
-            />
-          </Section>
-        </div>
-
-        <SheetFooter>
-          <button
-            type="button"
-            className={buttonVariants({ variant: "outline" })}
-            onClick={onClose}
-          >
-            {t("detail.backToList")}
-          </button>
-        </SheetFooter>
-      </SheetContent>
-    </Sheet>
+    <div className="space-y-4">
+      <div className="space-y-1">
+        <Link to="/customers" className="text-sm underline underline-offset-2">
+          {t("detail.backToList")}
+        </Link>
+        <h1 className="text-xl font-semibold">{heading}</h1>
+        <p className="text-sm text-muted-foreground">{t("detail.readOnlyNote")}</p>
+      </div>
+      {body}
+    </div>
   );
 }
