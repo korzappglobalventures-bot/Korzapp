@@ -2,6 +2,7 @@ import { formatPaise } from "@korza/shared";
 import { Alert, Button, Card, EmptyState, Field, Input, Skeleton, useDelayed } from "@korza/ui";
 import { useState, type FormEvent } from "react";
 import { useLocale, useTranslations } from "use-intl";
+import { PickupAddressCard } from "../pickup-address/pickup-address-card";
 import { hashOf, paiseToRupees, rupeesToPaise } from "../products/errors";
 import { mapDeliveryError, type DeliveryErrorKey } from "./errors";
 import { useDeliverySettings, useSaveDeliverySettings } from "./hooks";
@@ -185,9 +186,6 @@ function Form({ settings }: { settings: DeliverySettings }) {
           <span className="font-medium">{t("pickup.toggle")}</span>
         </label>
         <p className="text-sm text-muted-foreground">{t("pickup.hint")}</p>
-        {!settings.has_pickup_address ? (
-          <Alert variant="info">{t("pickup.noAddress")}</Alert>
-        ) : null}
         {pickupOn ? (
           <fieldset className="space-y-2">
             <legend className="text-sm font-medium">{t("pickup.hours")}</legend>
@@ -372,5 +370,10 @@ export function DeliverySettingsPage() {
       </div>
     ) : null;
   }
-  return <Form settings={q.data} />;
+  return (
+    <div className="space-y-4">
+      <PickupAddressCard />
+      <Form settings={q.data} />
+    </div>
+  );
 }

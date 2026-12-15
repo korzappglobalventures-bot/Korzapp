@@ -35,6 +35,20 @@ type Handler = (args: Record<string, unknown>) => unknown;
 function serve(handlers: Record<string, Handler>) {
   supabaseMock.rpc.mockImplementation(async (name, args) => {
     if (name === "current_seller_ids") return { data: [SELLER], error: null };
+    if (name === "get_pickup_address" && !handlers[name])
+      return {
+        data: {
+          seller_id: SELLER,
+          label: "Main pickup",
+          address: { line1: "12 Market Rd", city: "Jaipur", state_code: "08", state: "Rajasthan" },
+          pincode: "302001",
+          version: 1,
+          has_address: true,
+          can_edit: true,
+          updated_at: null,
+        },
+        error: null,
+      };
     const h = handlers[name];
     if (!h) return { data: null, error: { message: "unexpected rpc " + name } };
     const out = h((args ?? {}) as Record<string, unknown>);
@@ -169,12 +183,11 @@ describe("delivery settings", () => {
     );
   });
 
-  it("warns when there is no pickup address", async () => {
-    serve({ get_delivery_settings: () => settings({ has_pickup_address: false }) });
+  it("shows the pickup address card, pre-filled, above the settings", async () => {
+    serve({ get_delivery_settings: () => settings() });
     renderApp("/settings/delivery");
-    expect(
-      await screen.findByText("Add a pickup address in your store settings first."),
-    ).toBeTruthy();
+    expect(await screen.findByDisplayValue("12 Market Rd")).toBeTruthy();
+    expect(screen.getByDisplayValue("302001")).toBeTruthy();
   });
 
   it("shows an error, with retry, when the load fails", async () => {

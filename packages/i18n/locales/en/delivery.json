@@ -21,7 +21,6 @@
   "pickup": {
     "toggle": "Customers can collect from my shop",
     "hint": "Customers pick the order up from your pickup address during your pickup hours.",
-    "noAddress": "Add a pickup address in your store settings first.",
     "hours": "Pickup hours",
     "from": "opens",
     "to": "closes",
@@ -91,5 +90,33 @@
     "confirmDelete": "Yes, delete this area",
     "inactive": "(paused)",
     "defaultFee": "Your delivery fee"
+  },
+  "pickupAddress": {
+    "title": "Pickup address",
+    "hint": "Where orders are collected from. Your public shop page shows only your city, never this street address.",
+    "none": "You have not added a pickup address yet. Add one below; you need it before sending products for review or offering pickup.",
+    "readOnly": "You can change your pickup address once your store is approved.",
+    "defaultLabel": "Main pickup",
+    "line1": "Address line 1",
+    "line1Invalid": "Enter the address (3 to 120 characters).",
+    "line2": "Address line 2 (optional)",
+    "line2Invalid": "Address line 2 can be up to 120 characters.",
+    "city": "City",
+    "cityInvalid": "Enter the city.",
+    "state": "State",
+    "statePlaceholder": "Choose a state",
+    "stateInvalid": "Choose the state.",
+    "pincode": "PIN code",
+    "pincodeInvalid": "Enter a valid 6-digit PIN code.",
+    "save": "Save pickup address",
+    "done": "Pickup address saved.",
+    "loadError": "Could not load your pickup address",
+    "errors": {
+      "network": "Could not reach the server. Try again.",
+      "stale": "This address changed. We reloaded it; check and try again.",
+      "invalid": "Please check the address and try again.",
+      "notActive": "Your store is not approved yet.",
+      "unknown": "Something went wrong. Try again."
+    }
   }
 }
