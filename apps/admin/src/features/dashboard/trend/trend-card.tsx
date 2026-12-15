@@ -77,6 +77,10 @@ export function TrendCard() {
                 salesChart: t("trend.salesChart"),
                 ordersChart: t("trend.ordersChart"),
                 statusChart: t("trend.statusChart"),
+                showData: t("trend.showData"),
+                day: t("trend.day"),
+                statusHead: t("trend.status"),
+                peak: (name, value) => t("trend.peak", { name, value }),
               }}
             />
           </Suspense>

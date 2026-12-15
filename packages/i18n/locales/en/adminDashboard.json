@@ -81,6 +81,10 @@
     "statusChart": "Orders by status",
     "topSellers": "Top sellers",
     "sellerRow": "{name}: {orders} orders",
-    "note": "Cancelled and unpaid orders are not counted. Sales are product totals before commission and fees."
+    "note": "Cancelled and unpaid orders are not counted. Sales are product totals before commission and fees.",
+    "showData": "Show the numbers",
+    "day": "Day",
+    "status": "Status",
+    "peak": "Highest: {name}, {value}"
   }
 }

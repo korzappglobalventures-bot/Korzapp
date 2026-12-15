@@ -1,4 +1,5 @@
 import { formatPaise } from "@korza/shared";
+import { ChartData } from "@korza/ui";
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { dayPoints, statusBars } from "./model";
 import type { Trend } from "./schema";
@@ -30,16 +31,42 @@ export default function TrendChart({
     salesChart: string;
     ordersChart: string;
     statusChart: string;
+    showData: string;
+    day: string;
+    statusHead: string;
+    peak: (name: string, value: string) => string;
   };
 }) {
   const points = dayPoints(trend, locale);
   const bars = statusBars(trend.status).map((b) => ({ ...b, name: labels.statusName(b.status) }));
+  const top = (rows: { name: string; n: number; text: string }[]) => {
+    const best = rows.reduce<(typeof rows)[number] | null>(
+      (b, r) => (!b || r.n > b.n ? r : b),
+      null,
+    );
+    return best ? labels.peak(best.name, best.text) : "";
+  };
+  const salesSummary = top(
+    points.map((p) => ({
+      name: p.label,
+      n: p.salesPaise,
+      text: formatPaise(p.salesPaise, locale),
+    })),
+  );
+  const ordersSummary = top(
+    points.map((p) => ({ name: p.label, n: p.orders, text: String(p.orders) })),
+  );
+  const statusSummary = top(bars.map((b) => ({ name: b.name, n: b.count, text: String(b.count) })));
   const tick = Math.max(0, Math.ceil(points.length / 7) - 1);
   return (
     <div className="space-y-4">
       <figure aria-label={labels.salesChart} className="space-y-1">
         <figcaption className="text-sm font-medium">{labels.salesChart}</figcaption>
-        <div className="h-48 w-full" role="img" aria-label={labels.salesChart}>
+        <div
+          className="h-48 w-full"
+          role="img"
+          aria-label={`${labels.salesChart}. ${salesSummary}`}
+        >
           <ResponsiveContainer width="100%" height="100%">
             <BarChart data={points} margin={{ top: 4, right: 4, bottom: 0, left: 0 }}>
               <CartesianGrid stroke="var(--border)" vertical={false} />
@@ -73,10 +100,21 @@ export default function TrendChart({
             </BarChart>
           </ResponsiveContainer>
         </div>
+        <ChartData
+          summary={salesSummary}
+          caption={labels.salesChart}
+          toggle={labels.showData}
+          columns={[labels.day, labels.sales]}
+          rows={points.map((p) => [p.label, formatPaise(p.salesPaise, locale)])}
+        />
       </figure>
       <figure aria-label={labels.ordersChart} className="space-y-1">
         <figcaption className="text-sm font-medium">{labels.ordersChart}</figcaption>
-        <div className="h-36 w-full" role="img" aria-label={labels.ordersChart}>
+        <div
+          className="h-36 w-full"
+          role="img"
+          aria-label={`${labels.ordersChart}. ${ordersSummary}`}
+        >
           <ResponsiveContainer width="100%" height="100%">
             <BarChart data={points} margin={{ top: 4, right: 4, bottom: 0, left: 0 }}>
               <CartesianGrid stroke="var(--border)" vertical={false} />
@@ -104,6 +142,13 @@ export default function TrendChart({
             </BarChart>
           </ResponsiveContainer>
         </div>
+        <ChartData
+          summary={ordersSummary}
+          caption={labels.ordersChart}
+          toggle={labels.showData}
+          columns={[labels.day, labels.orders]}
+          rows={points.map((p) => [p.label, String(p.orders)])}
+        />
       </figure>
       <figure aria-label={labels.statusChart} className="space-y-1">
         <figcaption className="text-sm font-medium">{labels.statusChart}</figcaption>
@@ -111,7 +156,7 @@ export default function TrendChart({
           className="w-full"
           style={{ height: Math.max(80, bars.length * 32) }}
           role="img"
-          aria-label={labels.statusChart}
+          aria-label={`${labels.statusChart}. ${statusSummary}`}
         >
           <ResponsiveContainer width="100%" height="100%">
             <BarChart
@@ -138,6 +183,13 @@ export default function TrendChart({
             </BarChart>
           </ResponsiveContainer>
         </div>
+        <ChartData
+          summary={statusSummary}
+          caption={labels.statusChart}
+          toggle={labels.showData}
+          columns={[labels.statusHead, labels.orders]}
+          rows={bars.map((b) => [b.name, String(b.count)])}
+        />
       </figure>
     </div>
   );

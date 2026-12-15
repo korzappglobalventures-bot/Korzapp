@@ -555,7 +555,7 @@ function RatesTab({
                   type="button"
                   onClick={() => setPage((p) => p - 1)}
                   disabled={!hasPrev}
-                  className={cn(className, "min-h-11 md:min-h-9", !hasPrev && "invisible")}
+                  className={cn(className, "min-h-11", !hasPrev && "invisible")}
                 >
                   {label}
                 </button>
@@ -564,7 +564,7 @@ function RatesTab({
                   type="button"
                   onClick={() => setPage((p) => p + 1)}
                   disabled={!hasNext}
-                  className={cn(className, "min-h-11 md:min-h-9", !hasNext && "invisible")}
+                  className={cn(className, "min-h-11", !hasNext && "invisible")}
                 >
                   {label}
                 </button>

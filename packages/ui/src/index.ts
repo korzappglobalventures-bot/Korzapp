@@ -28,6 +28,7 @@ export * from "./components/product/phone-otp-form";
 export * from "./components/ui/skeleton";
 
 export * from "./components/product/breadcrumb";
+export * from "./components/product/chart-data";
 export * from "./components/product/empty-state";
 export * from "./components/product/gallery";
 export * from "./components/product/pagination-nav";

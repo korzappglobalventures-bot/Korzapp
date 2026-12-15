@@ -23,8 +23,14 @@ export default defineConfig({
   workers: process.env["CI"] ? 2 : undefined,
   timeout: 90_000,
   expect: { timeout: 15_000 },
-  reporter: [["list"], ["html", { open: "never", outputFolder: "playwright-report/signed-in" }]],
-  outputDir: "test-results/signed-in",
+  reporter: [
+    ["list"],
+    [
+      "html",
+      { open: "never", outputFolder: `playwright-report/signed-in-${SELLER_PORT}-${ADMIN_PORT}` },
+    ],
+  ],
+  outputDir: `test-results/signed-in-${SELLER_PORT}-${ADMIN_PORT}`,
   use: { browserName: "chromium", trace: "retain-on-failure" },
   projects: [
     {
@@ -44,7 +50,7 @@ export default defineConfig({
       ? []
       : [
           {
-            command: `pnpm --filter @korza/seller exec vite --port ${SELLER_PORT} --strictPort`,
+            command: `pnpm --filter @korza/seller exec vite --port ${SELLER_PORT} --strictPort --bypass-lock`,
             url: `http://localhost:${SELLER_PORT}/login`,
             reuseExistingServer: false,
             env: FAKE_SUPABASE_ENV,
@@ -55,7 +61,7 @@ export default defineConfig({
       ? []
       : [
           {
-            command: `pnpm --filter @korza/admin exec vite --port ${ADMIN_PORT} --strictPort`,
+            command: `pnpm --filter @korza/admin exec vite --port ${ADMIN_PORT} --strictPort --bypass-lock`,
             url: `http://localhost:${ADMIN_PORT}/login`,
             reuseExistingServer: false,
             env: FAKE_SUPABASE_ENV,

@@ -3,6 +3,7 @@ import { AppHeader, AppShell, ShieldCheck, navIcons, type BottomNavItem } from "
 import { Link, useRouterState } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import { useTranslations } from "use-intl";
+import { RouteFocus } from "./route-focus";
 import { useSession } from "../auth/session";
 import { SignOutButton } from "../auth/sign-out-button";
 import { useKycQueue } from "../kyc/hooks";
@@ -146,6 +147,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
         </Link>
       )}
     >
+      <RouteFocus />
       {children}
     </AppShell>
   );

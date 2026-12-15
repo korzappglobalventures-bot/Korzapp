@@ -393,7 +393,7 @@ function FaqsSection() {
   const btn = (off: boolean) =>
     cn(
       buttonVariants({ variant: "outline", size: "sm" }),
-      "min-h-11 md:min-h-9",
+      "min-h-11",
       off && "invisible",
     );
 

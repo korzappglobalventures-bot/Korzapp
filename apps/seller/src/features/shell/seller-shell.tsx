@@ -2,6 +2,7 @@ import { AppHeader, AppShell, navIcons, type BottomNavItem } from "@korza/ui";
 import { Link, useRouterState } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import { useTranslations } from "use-intl";
+import { RouteFocus } from "./route-focus";
 import { useAgentOnly } from "../auth/seller-role";
 import { NotificationBell } from "../notifications/notification-bell";
 import { SignOutButton } from "../auth/sign-out-button";
@@ -98,6 +99,7 @@ export function SellerShell({ children }: { children: ReactNode }) {
         </Link>
       )}
     >
+      <RouteFocus />
       {children}
     </AppShell>
   );

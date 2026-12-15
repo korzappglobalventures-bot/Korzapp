@@ -88,7 +88,7 @@ function Rows({ items }: { items: AdminOrder[] }) {
                     to="/orders/$orderId"
                     params={{ orderId: o.order_id }}
                     aria-label={t("admin.detail.openLabel", { orderNo: o.order_no })}
-                    className="rounded-sm underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                    className="inline-flex min-h-11 items-center rounded-sm underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                   >
                     {o.order_no}
                   </Link>
@@ -116,7 +116,7 @@ function Rows({ items }: { items: AdminOrder[] }) {
                   to="/orders/$orderId"
                   params={{ orderId: o.order_id }}
                   aria-label={t("admin.detail.openLabel", { orderNo: o.order_no })}
-                  className="font-medium tabular-nums underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                  className="inline-flex min-h-11 items-center font-medium tabular-nums underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                 >
                   {o.order_no}
                 </Link>
@@ -180,7 +180,7 @@ export function OrdersView({ search }: { search: OrdersSearch }) {
     const btn = (off: boolean) =>
       cn(
         buttonVariants({ variant: "outline", size: "sm" }),
-        "min-h-11 md:min-h-9",
+        "min-h-11",
         off && "invisible",
       );
     body = (
