@@ -38,3 +38,15 @@ Rules:
 - English text never carries the danda (।). Hindi sentences end with ।
 - Abbreviations that stay Latin: MRP, HSN, GST, UPI, NEFT, IMPS, RTGS, UTR, COD, KYC, OTP, PAN, CSV.
 - A native Hindi speaker has not yet reviewed the wording of the seller, admin and finance screens (CLAUDE.md "Not built").
+
+Drafts added 2026-12-15 for the admin catalog governance screens (not reviewed by a native speaker):
+
+| English | Hindi (draft) |
+|---|---|
+| attribute (a field a category asks sellers for) | एट्रिब्यूट |
+| wave (category rollout wave) | वेव |
+| licence | लाइसेंस |
+| slug (the web-address part of a category) | स्लग |
+| proposal (a rate waiting for a second person) | प्रस्ताव |
+| cess | सेस |
+| restricted (category closed to new listings) | प्रतिबंधित |
