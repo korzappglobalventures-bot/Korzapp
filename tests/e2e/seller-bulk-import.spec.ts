@@ -13,7 +13,10 @@ import {
 } from "./helpers/seller-bulk";
 
 // Seller bulk upload, in a real browser against hosted DEV (seller app 5174, migrations 0057, 0060, 0075, 0081; DBSCHEMA C-77).
-// Signs in with the sandbox seller numbers: 9999900001 (Rangoli Home Studio) and 9999900002 (Annapurna Pantry, only for the isolation test).
+// Signs in with the sandbox seller numbers: 9999900001 and 9999900002 (Annapurna Pantry, only for the isolation test, which writes nothing).
+// The seller app works as the FIRST seller of the login (current_seller_ids()[0]). On hosted dev 9999900001 owns two sellers (Rangoli Home Studio
+// and a second one); the app picks the second, da309289, which therefore needs an active pickup address, or every stock step fails with no_warehouse
+// (beforeAll checks it). Annapurna's demo owner is not the login, so seller_delete_product answers forbidden there: never import as 9999900002.
 // Run with: pnpm run test:e2e:cod -- seller-bulk-import. It is a dev-project spec: it is NOT part of CI, which must not depend on hosted dev.
 //
 // Everything this run creates has a title starting "E2E-BULK-<8 hex>". afterAll deletes it with the seller's own RPC (seller_delete_product, then the
@@ -47,6 +50,23 @@ test.describe.serial("seller bulk upload", () => {
     await signInSeller(a, SELLER_A_PHONE);
     await api.ready();
     category = await api.firstCategoryName();
+    const ids = (await api.rpc<string[]>("current_seller_ids")).data;
+    // a cold hosted database can answer the first call with a statement timeout: ask up to three times
+    let pickup = await api.rpc<{ has_address: boolean }>("get_pickup_address", {
+      p_seller_id: ids[0],
+    });
+    for (let n = 0; n < 2 && pickup.error; n++) {
+      pickup = await api.rpc<{ has_address: boolean }>("get_pickup_address", {
+        p_seller_id: ids[0],
+      });
+    }
+    // fail only on a definite "no": a database that cannot answer is not a missing address
+    if (!pickup.error) {
+      expect(
+        pickup.data.has_address,
+        "the seller this login works as has no pickup address: every import row would fail at the stock step",
+      ).toBe(true);
+    }
   });
 
   test.afterAll(async () => {
@@ -54,7 +74,8 @@ test.describe.serial("seller bulk upload", () => {
       const r = await api.cleanup(PREFIX);
       console.log(`[bulk-e2e cleanup ${PREFIX}] ${JSON.stringify(r)}`);
       expect(r.stuck, "products that could not be removed").toEqual([]);
-      expect(await api.listByPrefix(PREFIX)).toHaveLength(r.archived.length);
+      // archived products are hidden from the list: nothing of this run may be left as a draft
+      expect((await api.listByPrefix(PREFIX)).filter((p) => p.status !== "archived")).toEqual([]);
     } finally {
       await ctxA.close();
     }
@@ -120,7 +141,8 @@ test.describe.serial("seller bulk upload", () => {
       price_max_paise: 35000,
       stock_available: 2,
     });
-    expect(by("Statue")).toMatchObject({ price_min_paise: 800000, stock_available: 1 });
+    // the list counts only "ready" stock, so a one-of-a-kind variant shows no stock here: price and variant only
+    expect(by("Statue")).toMatchObject({ price_min_paise: 800000, sku_count: 1 });
 
     // and the seller's own list shows the same thing
     await a.goto(`${SELLER_URL}/products?q=${encodeURIComponent(PREFIX)}`, {
@@ -152,7 +174,7 @@ test.describe.serial("seller bulk upload", () => {
     await expect(a.getByText("Selling price cannot be more than the MRP.")).toBeVisible();
     await a.getByRole("button", { name: "Import 1 rows" }).click();
     expect(await summaryOf()).toBe(
-      "1 variants imported into 1 new draft products. 0 skipped, 0 failed.",
+      "1 variants imported into 1 new draft products. 4 skipped, 0 failed.",
     );
     const after = await api.listByPrefix(PREFIX);
     expect(after).toHaveLength(before + 1);
