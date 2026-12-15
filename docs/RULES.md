@@ -168,6 +168,7 @@ The reference project shipped real bugs because the same list lived in two place
 - **After a plan, role or permission change, reload the session** rather than assuming a refetch updated the claims.
 - **Test layers (D18):** pgTAP for every RPC and RLS policy (cross-seller reads fail; direct writes to protected tables fail); property tests for money (entries net to zero, SQL = TS to the paisa, concurrent reserves never below 0); provider contract tests with recorded raw fixtures, duplicates and out-of-order replay; k6 spike tests; chaos drills (PA down, Porter down, WhatsApp down, worker killed mid-settlement).
 - **Radix primitives in tests:** focus the trigger before `click()` for tabs, and use the same testing-library queries as production accessibility names [U].
+- **Accessibility is tested on signed-in screens too (seller and admin).** New seller or admin screens get a case in `tests/e2e/a11y-*.spec.ts` (mocked backend, `pnpm run test:e2e:signed-in`): axe, one `h1`, 48 px (seller) or 44 px (admin) targets, a visible focus ring. Never change a brand colour to silence a contrast finding: record it in the case's `known` list with the measured ratio and tell the owner (docs/STOREFRONT-BACKLOG.md section 17).
 - **Do not assume a client cache exists.** If TanStack Query is mounted, use it consistently; stale data is otherwise a missing refetch.
 
 ---

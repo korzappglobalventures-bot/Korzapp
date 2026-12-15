@@ -51,8 +51,8 @@ describe("Dialog", () => {
       </Dialog>,
     );
     const closeBtn = screen.getByRole("button", { name: "Close" });
-    expect(closeBtn.className).toContain("min-h-11");
-    expect(closeBtn.className).toContain("min-w-11");
+    expect(closeBtn.className).toContain("min-h-[max(2.75rem,");
+    expect(closeBtn.className).toContain("min-w-[max(2.75rem,");
   });
 
   it("closes on Escape and when the close button is clicked", async () => {
@@ -119,8 +119,8 @@ describe("Sheet", () => {
       </Sheet>,
     );
     const closeBtn = screen.getByRole("button", { name: "Close" });
-    expect(closeBtn.className).toContain("min-h-11");
-    expect(closeBtn.className).toContain("min-w-11");
+    expect(closeBtn.className).toContain("min-h-[max(2.75rem,");
+    expect(closeBtn.className).toContain("min-w-[max(2.75rem,");
   });
 });
 

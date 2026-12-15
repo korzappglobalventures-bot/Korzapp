@@ -71,14 +71,14 @@ describe("PhoneOtpForm (first render)", () => {
 
   it("uses 44 px controls by default: input, +91 prefix and submit button", () => {
     const out = render();
-    expect(out.match(/\bh-11\b/g)?.length).toBe(3);
-    expect(out).not.toContain("h-12");
+    expect(out.match(/h-(\[max\(2\.75rem,|11\b)/g)?.length).toBe(3);
+    expect(out).not.toContain("h-[max(3rem,");
   });
 
   it("uses 48 px controls with size=lg: input, +91 prefix and submit button", () => {
     const out = render("en", "lg");
-    expect(out.match(/\bh-12\b/g)?.length).toBe(3);
-    expect(out).not.toContain("h-11");
+    expect(out.match(/h-(\[max\(3rem,|12\b)/g)?.length).toBe(3);
+    expect(out).not.toContain("h-[max(2.75rem,");
   });
 
   it("links the label and the hint to the phone input", () => {

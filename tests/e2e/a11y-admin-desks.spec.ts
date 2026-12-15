@@ -19,6 +19,10 @@ import {
   type MockBackend,
   type MockFixture,
 } from "./helpers/mock-backend";
+import { gateToCore } from "./helpers/core-set";
+
+// Core set only by default (helpers/core-set.ts); E2E_SIGNED_IN_FULL=1 runs every case.
+gateToCore(["grievances queue [laptop 1280px]", "grievance detail [laptop 1280px]"]);
 
 // Accessibility specs for the admin desks: admin users, support, grievances, reviews, CMS, maker verifications and
 // delivery exceptions. Every screen is drawn from the mocked backend (helpers/mock-backend.ts) in its main states

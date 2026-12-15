@@ -23,6 +23,14 @@ import {
   textField,
 } from "./helpers/fixtures-products";
 import { failWith, installMockBackend, never, type MockFixture } from "./helpers/mock-backend";
+import { gateToCore } from "./helpers/core-set";
+
+// Core set only by default (helpers/core-set.ts); E2E_SIGNED_IN_FULL=1 runs every case.
+gateToCore([
+  "seller products: list: all statuses, chips, low stock (en)",
+  "seller products: detail: draft with variants, photos, customisation, missing list (en)",
+  "seller products: detail: draft with variants, photos, customisation, missing list (hi)",
+]);
 
 // Accessibility of the seller PRODUCT screens, drawn from the MOCKED backend (helpers/mock-backend.ts): list,
 // create, detail with variants / price / stock / customisation / photos / publish actions, and bulk import. Each
@@ -150,7 +158,7 @@ add(() => ({
     // the status filter is a labelled nav, the current chip is marked, the cards are links with a name
     await expect(
       page.getByRole("navigation").filter({ has: page.locator("[aria-current=page]") }),
-    ).toHaveCount(1);
+    ).toHaveCount(2); // the bottom nav (Products tab) and the status filter nav
     expect(await page.locator("ul li a[href^='/products/0']").count()).toBeGreaterThan(5);
   },
 }));

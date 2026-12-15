@@ -33,6 +33,20 @@ import {
   statementPage,
 } from "./helpers/fixtures-seller-orders-money";
 import { failWith, never, type MockFixture } from "./helpers/mock-backend";
+import { gateToCore } from "./helpers/core-set";
+
+// Core set only by default (helpers/core-set.ts); E2E_SIGNED_IN_FULL=1 runs every case.
+gateToCore([
+  "seller orders list (en)",
+  "seller order confirmed (accept/reject) (en)",
+  "seller order accepted (pack and send, no photo) (en)",
+  "seller order out for delivery (code entry) (en)",
+  "seller notifications (unread and read, every kind) (en)",
+  "seller payments overview (en)",
+  "seller order accepted (pack and send, no photo) (hi)",
+  "seller order out for delivery (code entry) (hi)",
+  "seller payments overview (hi)",
+]);
 
 // Seller orders, fulfilment, invoice, notifications, payments and earnings screens against the MOCKED backend
 // (tests/e2e/helpers/mock-backend.ts). Table driven: every case runs in English and Hindi at 360 px.

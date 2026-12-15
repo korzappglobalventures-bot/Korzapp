@@ -99,28 +99,28 @@ describe("Button", () => {
   });
 
   it("keeps the 44 px touch target by default", () => {
-    expect(html(<Button>Go</Button>)).toContain("h-11");
+    expect(html(<Button>Go</Button>)).toContain("h-[max(2.75rem,");
   });
 
   it("keeps the link variant at the size's height (44 px default, 48 px seller lg)", () => {
     // tailwind-merge drops the variant's `h-auto` in favour of the size's explicit height;
     // `min-h-11` stays as a 44 px floor, which never exceeds either size.
     const def = cn(buttonVariants({ variant: "link" }));
-    expect(def).toContain("h-11");
+    expect(def).toContain("h-[max(2.75rem,");
     expect(def).not.toContain("h-auto");
     const lg = cn(buttonVariants({ variant: "link", size: "lg" }));
-    expect(lg).toContain("h-12");
+    expect(lg).toContain("h-[max(3rem,");
     expect(lg).not.toContain("h-auto");
   });
 });
 
 describe("Input size", () => {
   it("is 44 px by default and 48 px with size=lg", () => {
-    expect(html(<Input />)).toContain("h-11");
-    expect(html(<Input />)).not.toContain("h-12");
+    expect(html(<Input />)).toContain("h-[max(2.75rem,");
+    expect(html(<Input />)).not.toContain("h-[max(3rem,");
     const lg = html(<Input size="lg" />);
-    expect(lg).toContain("h-12");
-    expect(lg).not.toContain("h-11");
+    expect(lg).toContain("h-[max(3rem,");
+    expect(lg).not.toContain("h-[max(2.75rem,");
   });
 
   it("keeps 16 px text at both sizes and does not leak size to the DOM", () => {
@@ -132,10 +132,10 @@ describe("Input size", () => {
 
   it("lets DigitsInput pass the size down", () => {
     const base = <DigitsInput value="" onValueChange={() => {}} maxDigits={6} />;
-    expect(html(base)).toContain("h-11");
+    expect(html(base)).toContain("h-[max(2.75rem,");
     expect(
       html(<DigitsInput value="" onValueChange={() => {}} maxDigits={6} size="lg" />),
-    ).toContain("h-12");
+    ).toContain("h-[max(3rem,");
   });
 });
 

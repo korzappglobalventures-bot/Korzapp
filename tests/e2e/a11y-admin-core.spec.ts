@@ -33,6 +33,17 @@ import {
 } from "./helpers/fixtures-admin-core";
 import AxeBuilder from "@axe-core/playwright";
 import { failWith, installMockBackend, never, type MockFixture } from "./helpers/mock-backend";
+import { gateToCore } from "./helpers/core-set";
+
+// Core set only by default (helpers/core-set.ts); E2E_SIGNED_IN_FULL=1 runs every case.
+gateToCore([
+  "admin dashboard with data (laptop)",
+  "admin orders list with rows (laptop)",
+  "admin finance settlements pending (laptop)",
+  "admin kyc review pending (laptop)",
+  "admin moderation review in review (laptop)",
+  "admin dialog keyboard: kyc approve confirm (laptop)",
+]);
 
 // Accessibility pass for the admin core screens against the MOCKED backend (no database). Table-driven: every
 // case runs at laptop 1280x800 and tablet 768x1024 through checkScreen (axe, headings, 44 px targets, focus ring,

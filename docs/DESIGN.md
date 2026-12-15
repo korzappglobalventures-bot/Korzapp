@@ -310,6 +310,16 @@ These are UI **MUST / MUST NOT** rules. Research summaries came from law-firm an
 
 Target **WCAG 2.1 AA** (2.2 target-size and focus-not-obscured where cheap): contrast, labels, keyboard use, focus order, screen-reader names, 200% text scaling, Hindi screen-reader checks. The RPwD Act 2016 applies to private service providers but does not name WCAG; GIGW/IS 17802 binding force on private firms is unsettled `[VERIFY]`.
 
+**Rules added by the seller and admin accessibility pass (2026-12-15), checked by `tests/e2e/a11y-*.spec.ts`:**
+
+- **Touch target per app:** 48 px in the seller app, 44 px in admin and the storefront. Each app sets `--target-min` in its `index.css` (`3rem` seller, `2.75rem` admin); the shared `Button`, `Input` and dialog close read it, so a new control inherits the app's minimum. Links and native controls written by hand must use `min-h-12` (seller) or `min-h-11` (admin), never `md:h-9` style shrinking.
+- **Chart text alternative:** every chart is `role="img"` with a one-sentence summary in its label, followed by `ChartData` (`packages/ui`): a "Show the numbers" disclosure holding a real table with a caption, column headers and one row per bar. No chart may rely on colour alone, and a chart without data prints no table.
+- **Focus after navigation:** after a change of path (not of search params) focus moves to the main `h1` (`RouteFocus` in each app shell). The first page load is left alone, so the skip link stays the first Tab stop.
+- **Tabs pattern:** a tab strip is `role="tablist"` with `role="tab"`, `aria-selected`, `aria-controls`, a `role="tabpanel"`, a roving `tabindex` and Arrow, Home and End keys (payments, finance, reviews in both apps). Filter pills that only change a list are buttons with `aria-pressed`, not tabs.
+- **One `h1` per screen**, including loading, error and not-found states (use `sr-only` when the design shows no visible title), and no skipped heading levels.
+- **Dialog focus:** a dialog opened from a button returns focus to that button on close; a dialog with no trigger element (opened by code) must remember the opener and restore it.
+- **Form errors** use the shared `Field`: `aria-invalid`, `aria-describedby` to the message, and `role="alert"`.
+
 ### 6.5 Trust UX
 
 - Maker name, face, city and Verified Maker mark on the shop and listing; badge only when verified.

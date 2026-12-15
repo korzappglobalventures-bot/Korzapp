@@ -29,6 +29,14 @@ import {
   zone,
 } from "./helpers/fixtures-account";
 import { failWith, installMockBackend, never } from "./helpers/mock-backend";
+import { gateToCore } from "./helpers/core-set";
+
+// Core set only by default (helpers/core-set.ts); E2E_SIGNED_IN_FULL=1 runs every case.
+gateToCore([
+  "seller account screens (en) \u203a store edit form",
+  "seller account screens (en) \u203a delivery",
+  "seller account screens (en) \u203a more",
+]);
 
 // Accessibility of the seller "account" screens: More, store profile, delivery settings, maker badge, support,
 // reviews, onboarding (create store + the five-step status flow) and the NoAccess / agent-only variants.
