@@ -1,0 +1,151 @@
+{
+  "entry": {
+    "heading": "Return or exchange",
+    "intro": "Ask to send back something that has been delivered. The seller answers your request, and you can follow it under Your returns.",
+    "exchangeNote": "Exchange is not available yet. Ask for a return, then place a new order for the item you want.",
+    "shipmentDelivered": "From {seller}, delivered on {date}",
+    "shipmentFrom": "From {seller}",
+    "canReturn": "You can return up to {available} of {delivered}.",
+    "returnBy": "Return by {date}.",
+    "onlyFault": "{why} You can still return it if something is wrong with it.",
+    "onlyChange": "Not for a fault: {why}",
+    "taken": "You have already asked to return all of this item.",
+    "myReturns": "See your returns"
+  },
+  "block": {
+    "not_delivered": "This item has not been delivered yet.",
+    "non_returnable": "This item cannot be returned for a change of mind.",
+    "no_window": "A return period has not been set for this item, so it cannot be returned.",
+    "window_closed": "The time to return this item has ended."
+  },
+  "form": {
+    "open": "Ask for a return",
+    "close": "Close",
+    "heading": "Ask for a return",
+    "itemsLegend": "Choose the items to return",
+    "qty": "How many (up to {max})",
+    "reason": "Reason",
+    "reasonPlaceholder": "Choose a reason",
+    "kind": {
+      "fault": "Something is wrong with the item",
+      "change_of_mind": "I changed my mind"
+    },
+    "note": "Anything else we should know",
+    "noteHint": "Optional. Up to {max} characters.",
+    "photos": "Photos (optional)",
+    "photosRequired": "Photos (needed for this request)",
+    "photosHint": "Show the item and the problem. Up to {max} pictures. They are kept private and only you, the seller and our team can see them.",
+    "photoRemove": "Remove",
+    "choiceLegend": "How will the item come back",
+    "choice": {
+      "pickup": "Please collect it from me",
+      "dropoff": "I will drop it at the shop"
+    },
+    "submit": "Send request",
+    "uploading": "Uploading photos…",
+    "sending": "Sending your request…",
+    "errors": {
+      "invalid_input": "Please check what you entered and try again.",
+      "no_item_chosen": "Choose at least one item to return.",
+      "no_choice": "Choose whether we collect it or you drop it at the shop.",
+      "no_reason": "Choose a reason for each item.",
+      "not_found": "We could not find this delivery.",
+      "returns_not_available": "Returns are not available right now.",
+      "idempotency_conflict": "This request was already used for a different delivery. Reload the page and try again.",
+      "rate_limited": "You have sent many requests in the last hour. Please try again later.",
+      "reason_invalid": "That reason is not available. Choose another one.",
+      "item_invalid": "One of the items is not part of this delivery.",
+      "not_delivered": "This item has not been delivered yet.",
+      "non_returnable": "This item cannot be returned for a change of mind. It can only come back if something is wrong with it.",
+      "no_window": "A return period has not been set for this item, so it cannot be returned.",
+      "window_closed": "The time to return this item has ended.",
+      "quantity_exceeded": "You asked for more than is left to return.",
+      "photos_required": "Please add at least one photo.",
+      "photo_invalid": "A photo could not be used. Remove it and add it again.",
+      "photo_type": "Only picture files can be added.",
+      "photo_decode": "We could not read that picture. Try another one.",
+      "photo_too_large": "That picture is too large even after shrinking. Try another one.",
+      "photo_upload": "We could not upload a photo. Check your connection and try again.",
+      "network": "We could not reach the server. Check your connection and try again.",
+      "generic": "Something went wrong. Please try again."
+    }
+  },
+  "cancel": {
+    "button": "Cancel this return",
+    "heading": "Cancel this return?",
+    "body": "The seller will be told. You can ask again later if the time allows.",
+    "reasonLabel": "Why are you cancelling (optional)",
+    "reasonHint": "Up to {max} characters.",
+    "confirm": "Yes, cancel the return",
+    "keep": "Keep the return",
+    "cancelling": "Cancelling…",
+    "errors": {
+      "invalid_state": "This return can no longer be cancelled.",
+      "not_found": "We could not find this return.",
+      "invalid_input": "Please check what you entered and try again.",
+      "network": "We could not reach the server. Check your connection and try again.",
+      "generic": "Something went wrong. Please try again."
+    }
+  },
+  "list": {
+    "title": "Your returns",
+    "intro": "Everything you have asked to send back, newest first.",
+    "empty": "You have not asked for any returns.",
+    "rowLabel": "Return {code} for order {orderNo}",
+    "rowTitle": "Return {code}",
+    "rowMeta": "Order {orderNo} · {seller} · Items: {count} · Asked on {date}",
+    "older": "Older returns"
+  },
+  "detail": {
+    "title": "Your return",
+    "heading": "Return {code}",
+    "meta": "Order {orderNo} · {seller} · Asked on {date}",
+    "requested": "Your return {code} was sent to the seller.",
+    "nextLabel": "What happens next:",
+    "rejectedReason": "The seller's reason: {reason}",
+    "itemsHeading": "Items in this return",
+    "qty": "Quantity: {qty}",
+    "reason": "Reason: {reason}",
+    "choicePickup": "You asked us to collect it.",
+    "choiceDropoff": "You will drop it at the shop.",
+    "photos": "Photos: {count}",
+    "windowEnds": "Return period ends {date}",
+    "yourNote": "Your note:",
+    "timelineHeading": "Progress",
+    "by": {
+      "customer": "You",
+      "seller": "Seller",
+      "korza": "Korza team"
+    },
+    "back": "All returns",
+    "toOrder": "Back to the order"
+  },
+  "status": {
+    "return_requested": "Waiting for the seller",
+    "pickup_scheduled": "Accepted, collection to be arranged",
+    "dropoff_pending": "Accepted, you will drop it at the shop",
+    "return_picked_up": "Item collected",
+    "qc_passed": "Item checked",
+    "refunded": "Completed",
+    "pickup_rejected": "Not accepted by the seller",
+    "qc_failed_claim": "Item under review",
+    "return_cancelled": "Cancelled",
+    "not_returnable": "Cannot be returned",
+    "refund_denied": "Not approved",
+    "unknown": "In progress"
+  },
+  "next": {
+    "return_requested": "The seller will accept or decline your request. You can cancel until then.",
+    "pickup_scheduled": "The seller accepted your request and will arrange to collect the item from you. You can still cancel.",
+    "dropoff_pending": "The seller accepted your request. Take the item to the shop. You can still cancel.",
+    "return_picked_up": "The item has been collected and will be checked. This page shows each step.",
+    "qc_passed": "The item has been checked. This page shows the next step.",
+    "refunded": "This return is complete.",
+    "pickup_rejected": "The seller did not accept this request. If you disagree, raise a ticket from your order page.",
+    "qc_failed_claim": "The item is being reviewed. This page shows the next step.",
+    "return_cancelled": "This return was cancelled. Nothing more will happen.",
+    "not_returnable": "This item cannot be returned.",
+    "refund_denied": "This return was not approved. If you disagree, raise a ticket from your order page.",
+    "unknown": "This page shows each step as the return moves forward."
+  }
+}

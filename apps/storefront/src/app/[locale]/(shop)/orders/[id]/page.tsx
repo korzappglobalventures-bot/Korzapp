@@ -19,6 +19,10 @@ import { OrderTimelineView } from "../../../../../features/orders/order-timeline
 import { DeliveryCodesView } from "../../../../../features/orders/delivery-codes";
 import { getDeliveryCodes, getOrderTimeline } from "../../../../../features/orders/tracking-api";
 import { ordersT, statusLabel } from "../../../../../features/orders/orders-t";
+import { getReturnEligibility } from "../../../../../features/returns/api";
+import { hasDeliveredShipment } from "../../../../../features/returns/core";
+import { ReturnSection } from "../../../../../features/returns/return-section";
+import { returnsT } from "../../../../../features/returns/returns-t";
 import { supportT } from "../../../../../features/support/support-t";
 import { PayNow } from "../../../../../features/orders/pay-now";
 import { RefundAutoRefresh } from "../../../../../features/orders/refund-auto-refresh";
@@ -91,6 +95,10 @@ async function OrderBody({ params, searchParams }: { params: Params; searchParam
     Promise.all([getMyOrder(id), getOrderTimeline(id), getDeliveryCodes(id)]),
   );
   if (!order || !timeline) notFound();
+  // Return or exchange (migration 0121): asked only once a parcel is delivered; renders nothing when returns are off.
+  const returnEligibility = hasDeliveredShipment(order.shipments)
+    ? await withSignIn(locale, `/orders/${id}`, () => getReturnEligibility(id))
+    : ({ enabled: false } as const);
   // Same-state saved addresses other than the current one, offered only when the server says a change is allowed.
   const choices: AddressChoice[] = timeline.canChangeAddress
     ? (await getMyAddresses())
@@ -355,6 +363,8 @@ async function OrderBody({ params, searchParams }: { params: Params; searchParam
           </ul>
         </section>
       ) : null}
+
+      <ReturnSection locale={locale} eligibility={returnEligibility} t={returnsT(locale)} />
 
       {hasInvoice || invoicePending ? (
         <section aria-labelledby="inv-heading" className="flex flex-col gap-2">
