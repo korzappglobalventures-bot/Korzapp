@@ -157,11 +157,11 @@ function RequestForm({ status, renew }: { status: MakerStatus; renew: boolean })
           <legend className="text-base font-medium">{t("form.method")}</legend>
           <p className="text-sm text-muted-foreground">{t("form.methodHint")}</p>
           {MAKER_METHODS.map((m) => (
-            <label key={m} className="flex min-h-11 cursor-pointer items-center gap-3">
+            <label key={m} className="flex min-h-12 cursor-pointer items-center gap-3">
               <input
                 type="radio"
                 name="maker-method"
-                className="size-5"
+                className="size-5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                 checked={method === m}
                 onChange={() => setMethod(m)}
               />
@@ -216,7 +216,7 @@ function RequestForm({ status, renew }: { status: MakerStatus; renew: boolean })
               {t("errors.tooManyPhotos", { max: MAX_PHOTOS })}
             </p>
           ) : null}
-          <label className="inline-flex min-h-11 cursor-pointer items-center rounded-md border border-border px-4 font-medium hover:bg-muted">
+          <label className="inline-flex min-h-12 cursor-pointer items-center rounded-md border border-border px-4 font-medium hover:bg-muted focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-ring">
             {t("form.addPhotos")}
             <input
               type="file"

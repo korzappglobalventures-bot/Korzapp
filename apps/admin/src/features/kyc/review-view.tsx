@@ -18,7 +18,7 @@ import {
   useDelayed,
 } from "@korza/ui";
 import { Link } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useLocale, useTranslations } from "use-intl";
 import { fetchDocumentUrl } from "./api";
 import { useReview, useReviewDocument, useReviewSeller } from "./hooks";
@@ -387,7 +387,7 @@ function Documents({ review, reviewable }: { review: Review; reviewable: boolean
                   </label>
                   <textarea
                     id={`reason-${d.id}`}
-                    className="min-h-20 w-full rounded-md border border-border bg-background p-2 text-sm"
+                    className="min-h-20 w-full rounded-md border border-border bg-background p-2 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                     maxLength={2000}
                     value={reason}
                     onChange={(e) => setReason(e.target.value)}
@@ -405,25 +405,29 @@ function Documents({ review, reviewable }: { review: Review; reviewable: boolean
   );
 }
 
+/** Moves focus to the success message when it appears: the Decision card is gone by then (the application left kyc_pending), so focus would otherwise fall to the page. */
+const focusOnMount = (el: HTMLElement | null) => el?.focus();
+
 type FinalDecision = "approve" | "reject" | "request_info";
 
-function Decision({ review }: { review: Review }) {
+function Decision({ review, onDone }: { review: Review; onDone: () => void }) {
   const t = useTranslations("onboarding");
   const act = useReviewSeller(review.seller_id);
   const [reason, setReason] = useState("");
   const [error, setError] = useState<ErrorKey | null>(null);
-  const [done, setDone] = useState(false);
   const [confirming, setConfirming] = useState<FinalDecision | null>(null);
+  // The element that opened the confirmation dialog: focus goes back to it when the dialog closes (the dialog has no trigger element).
+  const opener = useRef<HTMLElement | null>(null);
   const unverified = review.documents.filter((d) => d.status !== "verified").length;
 
   // Asking is cheap; deciding is not: a reason is checked first, then the reviewer confirms in a dialog.
   const ask = (decision: FinalDecision) => {
     setError(null);
-    setDone(false);
     if (decision !== "approve" && !reason.trim()) {
       setError("reasonRequired");
       return;
     }
+    opener.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     setConfirming(decision);
   };
 
@@ -437,7 +441,7 @@ function Decision({ review }: { review: Review }) {
         expectedVersion: review.version,
         idempotencyKey: crypto.randomUUID(),
       });
-      setDone(true);
+      onDone();
       setReason("");
     } catch (e) {
       setError(mapError(e));
@@ -450,14 +454,13 @@ function Decision({ review }: { review: Review }) {
     <Card className="space-y-3 p-4">
       <h2 className="text-base font-semibold">{t("review.decisionTitle")}</h2>
       {error ? <Alert variant="error">{t(`review.errors.${error}` as never)}</Alert> : null}
-      {done ? <Alert variant="success">{t("review.done")}</Alert> : null}
       <div>
         <label className="block text-sm font-medium" htmlFor="decision-reason">
           {t("review.reason")}
         </label>
         <textarea
           id="decision-reason"
-          className="mt-1 min-h-24 w-full rounded-md border border-border bg-background p-2 text-sm"
+          className="mt-1 min-h-24 w-full rounded-md border border-border bg-background p-2 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
           maxLength={2000}
           value={reason}
           onChange={(e) => setReason(e.target.value)}
@@ -484,7 +487,12 @@ function Decision({ review }: { review: Review }) {
         open={confirming !== null}
         onOpenChange={(open) => (open || act.isPending ? undefined : setConfirming(null))}
       >
-        <AlertDialogContent>
+        <AlertDialogContent
+          onCloseAutoFocus={(e) => {
+            e.preventDefault();
+            opener.current?.focus();
+          }}
+        >
           <AlertDialogHeader>
             <AlertDialogTitle>
               {confirming ? t(`review.confirm.${confirming}.title` as never) : ""}
@@ -526,6 +534,7 @@ function Decision({ review }: { review: Review }) {
 export function ReviewView({ sellerId }: { sellerId: string }) {
   const t = useTranslations("onboarding");
   const q = useReview(sellerId);
+  const [done, setDone] = useState(false);
   const showSkeleton = useDelayed(q.isPending);
   const back = (
     <Link to="/kyc" className={buttonVariants({ variant: "outline" })}>
@@ -582,7 +591,12 @@ export function ReviewView({ sellerId }: { sellerId: string }) {
       <Details review={review} />
       <BankAndPickup review={review} />
       <Documents review={review} reviewable={reviewable} />
-      {reviewable ? <Decision review={review} /> : null}
+      {done ? (
+        <div ref={focusOnMount} tabIndex={-1} className="outline-none">
+          <Alert variant="success">{t("review.done")}</Alert>
+        </div>
+      ) : null}
+      {reviewable ? <Decision review={review} onDone={() => setDone(true)} /> : null}
     </div>
   );
 }

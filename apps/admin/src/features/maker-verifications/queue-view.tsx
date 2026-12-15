@@ -16,7 +16,7 @@ function Tabs({ active }: { active: string }) {
           search={s === "pending" ? {} : { status: s }}
           aria-current={s === active ? "page" : undefined}
           className={cn(
-            "inline-flex min-h-11 items-center rounded-md border px-3 text-sm font-medium md:min-h-9",
+            "inline-flex min-h-11 items-center rounded-md border px-3 text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
             s === active ? "border-primary bg-primary/10" : "border-border hover:bg-muted",
           )}
         >
@@ -74,7 +74,7 @@ function Rows({ items }: { items: MakerItem[] }) {
                   <Link
                     to="/maker-verifications/$id"
                     params={{ id: i.id }}
-                    className="underline-offset-2 hover:underline"
+                    className="inline-flex min-h-11 items-center underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                   >
                     {i.shop}
                   </Link>
@@ -101,7 +101,7 @@ function Rows({ items }: { items: MakerItem[] }) {
                 <Link
                   to="/maker-verifications/$id"
                   params={{ id: i.id }}
-                  className="inline-flex min-h-11 items-center font-medium"
+                  className="inline-flex min-h-11 items-center font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                 >
                   {i.shop}
                 </Link>

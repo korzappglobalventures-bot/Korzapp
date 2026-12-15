@@ -19,25 +19,35 @@ export function InvoiceView({ shipmentId }: { shipmentId: string }) {
   const q = useInvoice(shipmentId);
   const showSkeleton = useDelayed(q.isPending);
 
+  // the page keeps its one h1 while loading and when the invoice could not be shown
+  const heading = <h1 className="sr-only">{t("invoice.title")}</h1>;
   if (q.isError) {
     return (
-      <EmptyState
-        role="alert"
-        title={q.error.message === "not_found" ? t("invoice.notFound") : t("invoice.loadError")}
-        {...(q.error.message === "not_found"
-          ? {}
-          : {
-              action: (
-                <Button size="lg" onClick={() => void q.refetch()}>
-                  {t("retry")}
-                </Button>
-              ),
-            })}
-      />
+      <>
+        {heading}
+        <EmptyState
+          role="alert"
+          title={q.error.message === "not_found" ? t("invoice.notFound") : t("invoice.loadError")}
+          {...(q.error.message === "not_found"
+            ? {}
+            : {
+                action: (
+                  <Button size="lg" onClick={() => void q.refetch()}>
+                    {t("retry")}
+                  </Button>
+                ),
+              })}
+        />
+      </>
     );
   }
   if (q.isPending)
-    return showSkeleton ? <Skeleton className="h-64 w-full" aria-busy="true" /> : null;
+    return (
+      <>
+        {heading}
+        {showSkeleton ? <Skeleton className="h-64 w-full" aria-busy="true" /> : null}
+      </>
+    );
 
   const v = q.data;
   const money = (n: number) => formatPaise(n, locale);
@@ -46,7 +56,7 @@ export function InvoiceView({ shipmentId }: { shipmentId: string }) {
       <Card className="space-y-4 p-4 print:border-0 print:shadow-none">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <h2 className="text-lg font-semibold">{t("invoice.title")}</h2>
+            <h1 className="text-lg font-semibold">{t("invoice.title")}</h1>
             <p className="text-sm tabular-nums">{t("invoice.number", { number: v.number })}</p>
             <p className="text-sm text-muted-foreground">{formatDateTime(v.issued_at, locale)}</p>
           </div>

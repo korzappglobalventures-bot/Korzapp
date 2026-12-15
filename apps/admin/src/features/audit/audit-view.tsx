@@ -254,7 +254,7 @@ function Rows({ items, onOpen }: { items: AuditLogItem[]; onOpen: (row: AuditLog
                   <button
                     type="button"
                     onClick={() => onOpen(r)}
-                    className="rounded-sm font-medium text-primary underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                    className="inline-flex min-h-11 items-center rounded-sm font-medium text-primary underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                   >
                     {t("viewDetail")}
                   </button>
@@ -325,11 +325,7 @@ export function AuditView({ search }: { search: AuditSearch }) {
     const hasPrev = page > 1;
     const hasNext = offset + items.length < total;
     const btn = (off: boolean) =>
-      cn(
-        buttonVariants({ variant: "outline", size: "sm" }),
-        "min-h-11",
-        off && "invisible",
-      );
+      cn(buttonVariants({ variant: "outline", size: "sm" }), "min-h-11", off && "invisible");
     body = (
       <>
         <Rows items={items} onOpen={setOpenRow} />

@@ -3,6 +3,7 @@ import {
   Button,
   Card,
   EmptyState,
+  Field,
   Skeleton,
   Textarea,
   formatDateTime,
@@ -24,7 +25,8 @@ import {
   type TicketStatus,
 } from "./schema";
 
-const selectClass = "h-11 rounded-md border border-border bg-background px-3 text-sm md:h-9";
+const selectClass =
+  "h-11 rounded-md border border-border bg-background px-3 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
 
 function Controls({ ticket }: { ticket: Ticket }) {
   const t = useTranslations("adminSupport");
@@ -190,18 +192,19 @@ function ReplyBox({ ticketId, closed }: { ticketId: string; closed: boolean }) {
   return (
     <form onSubmit={(e) => void send(e)} noValidate className="space-y-2">
       {error ? <Alert variant="error">{t(`errors.${error}` as never)}</Alert> : null}
-      <label className="block space-y-1 text-sm">
-        <span className="font-medium">
-          {internal ? t("thread.noteLabel") : t("thread.replyLabel")}
-        </span>
-        <Textarea
-          value={body}
-          maxLength={8000}
-          aria-invalid={tooShort || undefined}
-          onChange={(e) => setBody(e.target.value)}
-        />
-        {tooShort ? <span className="text-destructive">{t("thread.empty")}</span> : null}
-      </label>
+      <Field
+        label={internal ? t("thread.noteLabel") : t("thread.replyLabel")}
+        error={tooShort ? t("thread.empty") : undefined}
+      >
+        {(c) => (
+          <Textarea
+            {...c}
+            value={body}
+            maxLength={8000}
+            onChange={(e) => setBody(e.target.value)}
+          />
+        )}
+      </Field>
       <label className="flex min-h-11 cursor-pointer items-center gap-2 text-sm">
         <input
           type="checkbox"
@@ -243,7 +246,7 @@ export function TicketView({ ticketId }: { ticketId: string }) {
 
   return (
     <div className="space-y-4">
-      <Link to="/support" className="inline-block text-sm underline">
+      <Link to="/support" className="inline-flex min-h-11 items-center text-sm underline">
         {t("thread.back")}
       </Link>
       <Card className="space-y-1 p-4">
@@ -257,7 +260,11 @@ export function TicketView({ ticketId }: { ticketId: string }) {
         </p>
         {ticket.order_id ? (
           <p className="text-sm">
-            <Link to="/orders/$orderId" params={{ orderId: ticket.order_id }} className="underline">
+            <Link
+              to="/orders/$orderId"
+              params={{ orderId: ticket.order_id }}
+              className="inline-flex min-h-11 items-center underline"
+            >
               {t("thread.orderLink", { orderNo: ticket.order_no ?? "" })}
             </Link>
           </p>

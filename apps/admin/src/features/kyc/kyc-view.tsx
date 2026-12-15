@@ -19,7 +19,7 @@ function Tabs({ active }: { active: string }) {
           search={s === "kyc_pending" ? {} : { status: s }}
           aria-current={s === active ? "page" : undefined}
           className={cn(
-            "inline-flex min-h-11 items-center rounded-md border px-3 text-sm font-medium md:min-h-9",
+            "inline-flex min-h-11 items-center rounded-md border px-3 text-sm font-medium",
             s === active ? "border-primary bg-primary/10" : "border-border hover:bg-muted",
           )}
         >
@@ -69,7 +69,7 @@ function Rows({ items }: { items: KycItem[] }) {
                   <Link
                     to="/kyc/$sellerId"
                     params={{ sellerId: i.seller_id }}
-                    className="underline-offset-2 hover:underline"
+                    className="inline-flex min-h-11 items-center underline-offset-2 hover:underline"
                   >
                     {i.display_name}
                   </Link>

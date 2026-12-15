@@ -66,7 +66,7 @@ export function NotificationsView() {
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <label className="flex min-h-11 cursor-pointer items-center gap-2 text-sm">
+        <label className="flex min-h-12 cursor-pointer items-center gap-2 text-sm">
           <input
             type="checkbox"
             className="size-5"

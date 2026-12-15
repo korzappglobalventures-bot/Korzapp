@@ -15,10 +15,11 @@ function ProductPage() {
     >
       <Link
         to="/products"
-        className="inline-flex min-h-11 items-center text-primary underline-offset-4 hover:underline"
+        className="inline-flex min-h-12 items-center text-primary underline-offset-4 hover:underline"
       >
         {t("back")}
       </Link>
+      <h1 className="sr-only">{t("form.title")}</h1>
       <ProductDetailView productId={productId} />
     </main>
   );

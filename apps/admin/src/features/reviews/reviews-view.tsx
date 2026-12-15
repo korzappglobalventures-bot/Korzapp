@@ -3,13 +3,14 @@ import {
   Button,
   Card,
   EmptyState,
+  Field,
   Skeleton,
   Textarea,
   formatDateTime,
   useDelayed,
 } from "@korza/ui";
 import { Link } from "@tanstack/react-router";
-import { useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useLocale, useTranslations } from "use-intl";
 import { mapReviewsError, type ReviewsErrorKey } from "./errors";
 import { useDismissReports, useModerate, useReviewQueue } from "./hooks";
@@ -30,6 +31,11 @@ function Item({ kind, mode, item }: { kind: ReviewKind; mode: ReviewMode; item: 
   const moderate = useModerate();
   const dismiss = useDismissReports();
   const [rejecting, setRejecting] = useState(false);
+  const reasonRef = useRef<HTMLTextAreaElement>(null);
+  // The form appears where the button was; move focus into it so a keyboard or screen-reader user lands on the field.
+  useEffect(() => {
+    if (rejecting) reasonRef.current?.focus();
+  }, [rejecting]);
   const [reason, setReason] = useState("");
   const [badReason, setBadReason] = useState(false);
   const [error, setError] = useState<ReviewsErrorKey | null>(null);
@@ -72,7 +78,7 @@ function Item({ kind, mode, item }: { kind: ReviewKind; mode: ReviewMode; item: 
           <Link
             to="/moderation/$productId"
             params={{ productId: item.product_id }}
-            className="underline"
+            className="underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
           >
             {item.product_title}
           </Link>
@@ -130,20 +136,24 @@ function Item({ kind, mode, item }: { kind: ReviewKind; mode: ReviewMode; item: 
         {error ? <Alert variant="error">{t(`errors.${error}` as never)}</Alert> : null}
         {rejecting ? (
           <form onSubmit={reject} noValidate className="space-y-2">
-            <label className="block space-y-1 text-sm">
-              <span className="font-medium">{t("item.reasonLabel")}</span>
-              <Textarea
-                value={reason}
-                maxLength={REASON_MAX}
-                aria-invalid={badReason || undefined}
-                onChange={(e) => setReason(e.target.value)}
-              />
-              {badReason ? (
-                <span className="text-destructive">
-                  {t("item.reasonInvalid", { min: REASON_MIN, max: REASON_MAX })}
-                </span>
-              ) : null}
-            </label>
+            <Field
+              label={t("item.reasonLabel")}
+              error={
+                badReason
+                  ? t("item.reasonInvalid", { min: REASON_MIN, max: REASON_MAX })
+                  : undefined
+              }
+            >
+              {(c) => (
+                <Textarea
+                  {...c}
+                  ref={reasonRef}
+                  value={reason}
+                  maxLength={REASON_MAX}
+                  onChange={(e) => setReason(e.target.value)}
+                />
+              )}
+            </Field>
             <div className="flex gap-2">
               <Button type="submit" variant="destructive" disabled={moderate.isPending}>
                 {published ? t("item.confirmRemove") : t("item.confirmReject")}
@@ -207,7 +217,7 @@ export function ReviewsView() {
             role="tab"
             aria-selected={m === mode}
             onClick={() => setMode(m)}
-            className={`inline-flex min-h-11 items-center rounded-md border px-3 text-sm font-medium md:min-h-9 ${
+            className={`inline-flex min-h-11 items-center rounded-md border px-3 text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring ${
               m === mode ? "border-primary bg-primary/10" : "border-border hover:bg-muted"
             }`}
           >
@@ -225,7 +235,7 @@ export function ReviewsView() {
               role="tab"
               aria-selected={k === kind}
               onClick={() => setKind(k)}
-              className={`inline-flex min-h-11 items-center rounded-md border px-3 text-sm font-medium md:min-h-9 ${
+              className={`inline-flex min-h-11 items-center rounded-md border px-3 text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring ${
                 k === kind ? "border-primary bg-primary/10" : "border-border hover:bg-muted"
               }`}
             >
@@ -259,16 +269,18 @@ export function ReviewsView() {
           )}
         />
       ) : (
-        <ul className="space-y-3" role="tabpanel">
-          {items.map((i) => (
-            <Item
-              key={`${mode}-${i.id}`}
-              kind={mode === "reported" ? "review" : kind}
-              mode={mode}
-              item={i}
-            />
-          ))}
-        </ul>
+        <div role="tabpanel">
+          <ul className="space-y-3">
+            {items.map((i) => (
+              <Item
+                key={`${mode}-${i.id}`}
+                kind={mode === "reported" ? "review" : kind}
+                mode={mode}
+                item={i}
+              />
+            ))}
+          </ul>
+        </div>
       )}
       {q.hasNextPage ? (
         <Button

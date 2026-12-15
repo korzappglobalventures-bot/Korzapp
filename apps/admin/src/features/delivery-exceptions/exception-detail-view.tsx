@@ -26,7 +26,7 @@ import {
   formatDateTime,
   useDelayed,
 } from "@korza/ui";
-import { useState, type ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import { useLocale, useTranslations } from "use-intl";
 import { mapExceptionError, type ExceptionErrorKey } from "./errors";
 import { useDeliveryExceptionDetail, useRetryDelivery, useUnlockDeliveryCode } from "./hooks";
@@ -47,12 +47,15 @@ function ConfirmActionDialog({
   action,
   busy,
   error,
+  returnFocusTo,
   onCancel,
   onConfirm,
 }: {
   action: ExceptionAction;
   busy: boolean;
   error: ExceptionErrorKey | null;
+  /** The button that opened this dialog. An alert dialog with no trigger would otherwise drop focus on the page. */
+  returnFocusTo: () => HTMLElement | null;
   onCancel: () => void;
   onConfirm: (reason: string) => void;
 }) {
@@ -61,7 +64,12 @@ function ConfirmActionDialog({
   const [showError, setShowError] = useState(false);
   return (
     <AlertDialog open onOpenChange={(next) => !next && onCancel()}>
-      <AlertDialogContent>
+      <AlertDialogContent
+        onCloseAutoFocus={(e) => {
+          e.preventDefault();
+          returnFocusTo()?.focus();
+        }}
+      >
         <AlertDialogHeader>
           <AlertDialogTitle>{t(`detail.confirmTitle.${action}`)}</AlertDialogTitle>
           <AlertDialogDescription>{t(`detail.confirmBody.${action}`)}</AlertDialogDescription>
@@ -114,6 +122,7 @@ function ActionsPanel({ ex }: { ex: Detail }) {
   const unlockMut = useUnlockDeliveryCode();
   const [chosen, setChosen] = useState<ExceptionAction | null>(null);
   const [error, setError] = useState<ExceptionErrorKey | null>(null);
+  const openers = useRef(new Map<ExceptionAction, HTMLButtonElement>());
 
   if (ex.next.length === 0) {
     return <Alert variant="info">{t("detail.noActions")}</Alert>;
@@ -140,6 +149,10 @@ function ActionsPanel({ ex }: { ex: Detail }) {
           <Button
             key={action}
             variant="outline"
+            ref={(el) => {
+              if (el) openers.current.set(action, el);
+              else openers.current.delete(action);
+            }}
             onClick={() => {
               setError(null);
               setChosen(action);
@@ -155,6 +168,7 @@ function ActionsPanel({ ex }: { ex: Detail }) {
           action={chosen}
           busy={busy}
           error={error}
+          returnFocusTo={() => openers.current.get(chosen) ?? null}
           onCancel={() => setChosen(null)}
           onConfirm={(reason) => void run(reason)}
         />

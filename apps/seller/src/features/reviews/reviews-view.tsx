@@ -3,19 +3,21 @@ import {
   Button,
   Card,
   EmptyState,
+  Field,
   Skeleton,
   Textarea,
   formatDateTime,
   useDelayed,
 } from "@korza/ui";
 import { Link } from "@tanstack/react-router";
-import { useState, type FormEvent } from "react";
+import { useState, type FormEvent, type KeyboardEvent } from "react";
 import { useLocale, useTranslations } from "use-intl";
 import { mapReviewsError, type ReviewsErrorKey } from "./errors";
 import { useAnswer, useReply, useSellerQuestions, useSellerReviews } from "./hooks";
 import { REVIEW_STATUSES, type Question, type Review, type ReviewStatus } from "./schema";
 
-const selectClass = "h-11 rounded-md border border-border bg-background px-3 text-sm";
+const selectClass =
+  "h-12 rounded-md border border-border bg-background px-3 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
 const MIN = 2;
 const MAX = 2000;
 
@@ -56,18 +58,16 @@ function TextForm({
   return (
     <form onSubmit={(e) => void go(e)} noValidate className="space-y-2">
       {error ? <Alert variant="error">{t(`errors.${error}` as never)}</Alert> : null}
-      <label className="block space-y-1 text-sm">
-        <span className="font-medium">{label}</span>
-        <Textarea
-          value={text}
-          maxLength={MAX}
-          aria-invalid={bad || undefined}
-          onChange={(e) => setText(e.target.value)}
-        />
-        {bad ? (
-          <span className="text-destructive">{t("invalidText", { min: MIN, max: MAX })}</span>
-        ) : null}
-      </label>
+      <Field label={label} error={bad ? t("invalidText", { min: MIN, max: MAX }) : undefined}>
+        {(control) => (
+          <Textarea
+            {...control}
+            value={text}
+            maxLength={MAX}
+            onChange={(e) => setText(e.target.value)}
+          />
+        )}
+      </Field>
       <Button type="submit" disabled={busy}>
         {busy ? t("working") : submit}
       </Button>
@@ -77,7 +77,11 @@ function TextForm({
 
 function ProductLink({ id, title }: { id: string; title: string }) {
   return (
-    <Link to="/products/$productId" params={{ productId: id }} className="underline">
+    <Link
+      to="/products/$productId"
+      params={{ productId: id }}
+      className="inline-flex min-h-12 items-center underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+    >
       {title}
     </Link>
   );
@@ -235,10 +239,10 @@ function QuestionsTab() {
   const q = useSellerQuestions(unanswered);
   return (
     <div className="space-y-4">
-      <label className="flex min-h-11 cursor-pointer items-center gap-2 text-sm">
+      <label className="flex min-h-12 cursor-pointer items-center gap-2 text-sm">
         <input
           type="checkbox"
-          className="size-5"
+          className="size-5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
           checked={unanswered}
           onChange={(e) => setUnanswered(e.target.checked)}
         />
@@ -257,17 +261,38 @@ function QuestionsTab() {
 export function ReviewsView() {
   const t = useTranslations("sellerReviews");
   const [tab, setTab] = useState<"reviews" | "questions">("reviews");
+  const keys = ["reviews", "questions"] as const;
+  const move = (e: KeyboardEvent<HTMLButtonElement>, i: number) => {
+    const next =
+      e.key === "ArrowRight" || e.key === "ArrowDown"
+        ? (i + 1) % keys.length
+        : e.key === "ArrowLeft" || e.key === "ArrowUp"
+          ? (i + keys.length - 1) % keys.length
+          : e.key === "Home"
+            ? 0
+            : e.key === "End"
+              ? keys.length - 1
+              : -1;
+    if (next < 0) return;
+    e.preventDefault();
+    setTab(keys[next]!);
+    document.getElementById(`reviews-tab-${keys[next]}`)?.focus();
+  };
   return (
     <div className="space-y-4">
       <div role="tablist" aria-label={t("tabsLabel")} className="flex gap-2">
-        {(["reviews", "questions"] as const).map((k) => (
+        {keys.map((k, i) => (
           <button
             key={k}
+            id={`reviews-tab-${k}`}
             type="button"
             role="tab"
             aria-selected={tab === k}
+            aria-controls="reviews-panel"
+            tabIndex={tab === k ? 0 : -1}
             onClick={() => setTab(k)}
-            className={`inline-flex min-h-11 items-center rounded-md border px-3 text-sm font-medium ${
+            onKeyDown={(e) => move(e, i)}
+            className={`inline-flex min-h-12 items-center rounded-md border px-3 text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring ${
               tab === k ? "border-primary bg-primary/10" : "border-border hover:bg-muted"
             }`}
           >
@@ -275,7 +300,9 @@ export function ReviewsView() {
           </button>
         ))}
       </div>
-      {tab === "reviews" ? <ReviewsTab /> : <QuestionsTab />}
+      <div role="tabpanel" id="reviews-panel" aria-labelledby={`reviews-tab-${tab}`}>
+        {tab === "reviews" ? <ReviewsTab /> : <QuestionsTab />}
+      </div>
     </div>
   );
 }

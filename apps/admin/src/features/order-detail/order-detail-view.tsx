@@ -47,7 +47,8 @@ import {
 import type { AdminOrderDetail, AdminOrderDetailItem, AdminOrderDetailShipment } from "./schema";
 
 const LOCALE = "en" as const;
-const selectClass = "h-11 w-full rounded-md border border-border bg-background px-3 text-sm md:h-9";
+const selectClass =
+  "h-11 w-full rounded-md border border-border bg-background px-3 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
 const stateName = (code: string) => GST_STATES.find((s) => s.code === code)?.name ?? code;
 
 type OverrideFlow =

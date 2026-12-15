@@ -105,7 +105,12 @@ export function CreateStoreForm() {
             key={s.value}
             className="flex min-h-12 cursor-pointer items-center gap-3 rounded-md border border-border px-3 has-[:checked]:border-primary"
           >
-            <input type="radio" value={s.value} className="size-5" {...register("tax_segment")} />
+            <input
+              type="radio"
+              value={s.value}
+              className="size-5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+              {...register("tax_segment")}
+            />
             <span>{t(`create.${s.label}` as never)}</span>
           </label>
         ))}

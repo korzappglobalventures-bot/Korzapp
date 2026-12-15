@@ -24,24 +24,31 @@ export function OrderDetail({ shipmentId }: { shipmentId: string }) {
 
   if (q.isError) {
     const notFound = q.error instanceof OrdersApiError && q.error.message === "not_found";
-    return notFound ? (
-      <EmptyState title={t("seller.notFoundTitle")} hint={t("seller.notFoundHint")} />
-    ) : (
-      <EmptyState
-        role="alert"
-        title={t("seller.detailError")}
-        hint={t("seller.errorHint")}
-        action={
-          <Button size="lg" onClick={() => void q.refetch()}>
-            {t("retry")}
-          </Button>
-        }
-      />
+    return (
+      <>
+        {/* the page keeps its one h1 when the order itself could not be shown */}
+        <h1 className="sr-only">{t("seller.title")}</h1>
+        {notFound ? (
+          <EmptyState title={t("seller.notFoundTitle")} hint={t("seller.notFoundHint")} />
+        ) : (
+          <EmptyState
+            role="alert"
+            title={t("seller.detailError")}
+            hint={t("seller.errorHint")}
+            action={
+              <Button size="lg" onClick={() => void q.refetch()}>
+                {t("retry")}
+              </Button>
+            }
+          />
+        )}
+      </>
     );
   }
   if (q.isPending) {
     return (
       <div aria-live="polite" aria-busy="true">
+        <h1 className="sr-only">{t("seller.title")}</h1>
         <p className="sr-only">{t("loading")}</p>
         {showSkeleton ? <Skeleton className="h-64 w-full rounded-xl" /> : null}
       </div>

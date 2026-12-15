@@ -116,7 +116,7 @@ function FieldForm({
           )}
         </Field>
       ) : null}
-      <label className="flex min-h-11 items-center gap-3">
+      <label className="flex min-h-12 items-center gap-3">
         <input
           type="checkbox"
           className="size-5"

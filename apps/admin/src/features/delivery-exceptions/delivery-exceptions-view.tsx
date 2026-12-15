@@ -9,6 +9,7 @@ import {
   useDelayed,
 } from "@korza/ui";
 import { Link } from "@tanstack/react-router";
+import { useEffect } from "react";
 import { useLocale, useTranslations } from "use-intl";
 import { type DeliveryExceptionsSearch } from "./filters";
 import { useDeliveryExceptionsQueue } from "./hooks";
@@ -46,8 +47,23 @@ function DetailCell({ item }: { item: QueueItem }) {
   );
 }
 
+/** The detail is a sheet on its own route, so closing it remounts this list. Focus goes back to the row that opened it. */
+let lastOpened: string | null = null;
+function restoreOpenedFocus() {
+  const id = lastOpened;
+  lastOpened = null;
+  if (!id) return;
+  for (const link of document.querySelectorAll<HTMLElement>(`a[data-shipment-id="${id}"]`)) {
+    if (link.offsetParent !== null) {
+      link.focus();
+      return;
+    }
+  }
+}
+
 function Rows({ items }: { items: QueueItem[] }) {
   const t = useTranslations("adminDeliveryExceptions");
+  useEffect(restoreOpenedFocus, []);
   const locale = useLocale() === "hi" ? "hi" : "en";
   return (
     <>
@@ -84,7 +100,9 @@ function Rows({ items }: { items: QueueItem[] }) {
                     to="/delivery-exceptions/$exceptionId"
                     params={{ exceptionId: ex.shipment_id }}
                     aria-label={t("openLabel", { orderNo: ex.order_no ?? ex.shipment_id })}
-                    className="rounded-sm underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                    data-shipment-id={ex.shipment_id}
+                    onClick={() => (lastOpened = ex.shipment_id)}
+                    className="inline-flex min-h-11 items-center rounded-sm underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                   >
                     {ex.order_no ?? ex.shipment_id}
                   </Link>
@@ -112,7 +130,9 @@ function Rows({ items }: { items: QueueItem[] }) {
                   to="/delivery-exceptions/$exceptionId"
                   params={{ exceptionId: ex.shipment_id }}
                   aria-label={t("openLabel", { orderNo: ex.order_no ?? ex.shipment_id })}
-                  className="font-medium tabular-nums underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                  data-shipment-id={ex.shipment_id}
+                  onClick={() => (lastOpened = ex.shipment_id)}
+                  className="inline-flex min-h-11 items-center font-medium tabular-nums underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                 >
                   {ex.order_no ?? ex.shipment_id}
                 </Link>

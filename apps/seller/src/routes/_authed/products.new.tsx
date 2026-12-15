@@ -14,7 +14,7 @@ function NewProductPage() {
     >
       <Link
         to="/products"
-        className="inline-flex min-h-11 items-center text-primary underline-offset-4 hover:underline"
+        className="inline-flex min-h-12 items-center text-primary underline-offset-4 hover:underline"
       >
         {t("back")}
       </Link>

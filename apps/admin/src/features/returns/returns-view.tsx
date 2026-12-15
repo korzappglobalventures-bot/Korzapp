@@ -99,7 +99,7 @@ function Rows({ items }: { items: ReturnRequest[] }) {
                     to="/returns/$returnId"
                     params={{ returnId: r.returnId }}
                     aria-label={t("openLabel", { orderNo: r.orderNo })}
-                    className="rounded-sm underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                    className="inline-flex min-h-11 items-center rounded-sm underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                   >
                     {r.orderNo}
                   </Link>
@@ -137,7 +137,7 @@ function Rows({ items }: { items: ReturnRequest[] }) {
                   to="/returns/$returnId"
                   params={{ returnId: r.returnId }}
                   aria-label={t("openLabel", { orderNo: r.orderNo })}
-                  className="font-medium tabular-nums underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                  className="inline-flex min-h-11 items-center font-medium tabular-nums underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                 >
                   {r.orderNo}
                 </Link>
@@ -210,11 +210,7 @@ export function ReturnsView({ search }: { search: ReturnsSearch }) {
   const hasPrev = page > 1;
   const hasNext = offset + items.length < total;
   const btn = (off: boolean) =>
-    cn(
-      buttonVariants({ variant: "outline", size: "sm" }),
-      "min-h-11",
-      off && "invisible",
-    );
+    cn(buttonVariants({ variant: "outline", size: "sm" }), "min-h-11", off && "invisible");
 
   return (
     <div className="space-y-4">

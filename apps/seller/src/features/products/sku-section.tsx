@@ -148,7 +148,7 @@ function SkuForm({
       <fieldset className="space-y-1">
         <legend className="text-sm font-medium">{t("sku.flags")}</legend>
         {FLAGS.map((f) => (
-          <label key={f} className="flex min-h-11 items-center gap-3">
+          <label key={f} className="flex min-h-12 items-center gap-3">
             <input
               type="checkbox"
               className="size-5"
@@ -161,7 +161,7 @@ function SkuForm({
           </label>
         ))}
       </fieldset>
-      <label className="flex min-h-11 items-center gap-3">
+      <label className="flex min-h-12 items-center gap-3">
         <input
           type="checkbox"
           className="size-5"

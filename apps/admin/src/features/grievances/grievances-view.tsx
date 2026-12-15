@@ -10,7 +10,7 @@ import {
   useDelayed,
 } from "@korza/ui";
 import { Link } from "@tanstack/react-router";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useLocale, useTranslations } from "use-intl";
 import {
   SCOPES,
@@ -156,8 +156,23 @@ function ResolveSlaCell({ g }: { g: QueueItem }) {
   );
 }
 
+/** The detail is a sheet on its own route, so closing it remounts this list. Focus goes back to the row that opened it. */
+let lastOpened: string | null = null;
+function restoreOpenedFocus() {
+  const id = lastOpened;
+  lastOpened = null;
+  if (!id) return;
+  for (const link of document.querySelectorAll<HTMLElement>(`a[data-grievance-id="${id}"]`)) {
+    if (link.offsetParent !== null) {
+      link.focus();
+      return;
+    }
+  }
+}
+
 function Rows({ items }: { items: QueueItem[] }) {
   const t = useTranslations("adminGrievances");
+  useEffect(restoreOpenedFocus, []);
   const locale = useLocale() === "hi" ? "hi" : "en";
   const me = useCurrentUserId().data;
   const staff = useGrievanceStaff().data ?? [];
@@ -201,7 +216,9 @@ function Rows({ items }: { items: QueueItem[] }) {
                   <Link
                     to="/grievances/$grievanceId"
                     params={{ grievanceId: g.id }}
-                    className="rounded-sm underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                    data-grievance-id={g.id}
+                    onClick={() => (lastOpened = g.id)}
+                    className="inline-flex min-h-11 items-center rounded-sm underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                   >
                     {g.grievance_no}
                   </Link>
@@ -242,7 +259,9 @@ function Rows({ items }: { items: QueueItem[] }) {
                 <Link
                   to="/grievances/$grievanceId"
                   params={{ grievanceId: g.id }}
-                  className="font-medium underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                  data-grievance-id={g.id}
+                  onClick={() => (lastOpened = g.id)}
+                  className="inline-flex min-h-11 items-center font-medium underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                 >
                   {g.grievance_no}
                 </Link>

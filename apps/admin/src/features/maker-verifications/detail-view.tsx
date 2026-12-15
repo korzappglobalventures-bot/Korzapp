@@ -1,6 +1,16 @@
-import { Alert, Button, Card, EmptyState, Skeleton, buttonVariants, useDelayed } from "@korza/ui";
+import {
+  Alert,
+  Button,
+  Card,
+  EmptyState,
+  Field,
+  Skeleton,
+  Textarea,
+  buttonVariants,
+  useDelayed,
+} from "@korza/ui";
 import { Link } from "@tanstack/react-router";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useLocale, useTranslations } from "use-intl";
 import { fetchEvidenceUrl } from "./api";
 import { useMakerDetail, useReviewMaker, useRevokeMaker } from "./hooks";
@@ -148,7 +158,7 @@ function Evidence({ d }: { d: MakerDetail }) {
               href={d.video_link.url}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex min-h-11 items-center text-primary underline underline-offset-4"
+              className="inline-flex min-h-11 items-center text-primary underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
             >
               {t("detail.videoOpen", { host: d.video_link.host ?? "" })}
             </a>
@@ -168,6 +178,11 @@ function Decision({ d }: { d: MakerDetail }) {
   const revoke = useRevokeMaker(d.id);
   const [mode, setMode] = useState<"reject" | "revoke" | null>(null);
   const [reason, setReason] = useState("");
+  const reasonRef = useRef<HTMLTextAreaElement>(null);
+  // The reason form appears where the button was; move focus into it.
+  useEffect(() => {
+    if (mode) reasonRef.current?.focus();
+  }, [mode]);
   const [error, setError] = useState<ErrorKey | null>(null);
   const [saved, setSaved] = useState<"decision" | "revoked" | null>(null);
 
@@ -238,7 +253,9 @@ function Decision({ d }: { d: MakerDetail }) {
           {saved === "revoked" ? t("revoke.saved") : t("decision.saved")}
         </Alert>
       ) : null}
-      {error ? <Alert variant="error">{t(`errors.${error}`)}</Alert> : null}
+      {error && !(mode && error === "reasonRequired") ? (
+        <Alert variant="error">{t(`errors.${error}`)}</Alert>
+      ) : null}
       {blocked ? (
         <Alert variant="info">
           {d.status === "pending" ? t("decision.cannot") : t("revoke.cannot")}
@@ -268,17 +285,22 @@ function Decision({ d }: { d: MakerDetail }) {
       {mode ? (
         <div className="space-y-2">
           {mode === "revoke" ? <p className="text-sm">{t("revoke.body")}</p> : null}
-          <label htmlFor="maker-reason" className="block text-sm font-medium">
-            {t("decision.reasonLabel")}
-          </label>
-          <textarea
-            id="maker-reason"
-            className="min-h-24 w-full rounded-md border border-border bg-background p-2"
-            value={reason}
-            maxLength={2000}
-            onChange={(e) => setReason(e.target.value)}
-          />
-          <p className="text-sm text-muted-foreground">{t("decision.reasonHint")}</p>
+          <Field
+            label={t("decision.reasonLabel")}
+            hint={t("decision.reasonHint")}
+            error={error === "reasonRequired" ? t("errors.reasonRequired") : undefined}
+          >
+            {(c) => (
+              <Textarea
+                {...c}
+                ref={reasonRef}
+                rows={4}
+                value={reason}
+                maxLength={2000}
+                onChange={(e) => setReason(e.target.value)}
+              />
+            )}
+          </Field>
           <div className="flex flex-wrap gap-2">
             <Button disabled={busy} onClick={() => void confirm()}>
               {mode === "reject" ? t("decision.confirmReject") : t("revoke.confirm")}
@@ -308,7 +330,7 @@ function History({ d }: { d: MakerDetail }) {
               <Link
                 to="/maker-verifications/$id"
                 params={{ id: h.id }}
-                className="underline-offset-2 hover:underline"
+                className="inline-flex min-h-11 items-center underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
               >
                 {t("detail.historyLine", {
                   status: t(`detail.status.${h.status}` as never),

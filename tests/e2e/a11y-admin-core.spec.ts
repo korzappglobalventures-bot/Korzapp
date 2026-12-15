@@ -1,0 +1,1025 @@
+import { expect, test, type Locator, type Page } from "@playwright/test";
+import {
+  ADMIN_VIEWPORTS,
+  checkScreen,
+  expectDialogBehaviour,
+  focusRingProblems,
+  settle,
+  smallTargets,
+  type ScreenCase,
+} from "./helpers/a11y-signed-in";
+import {
+  ORDER_A,
+  PRODUCT_A,
+  SELLER_A,
+  adminBase,
+  adminOrders,
+  codAccounts,
+  depositQueue,
+  emptyOpsTrend,
+  financeAudit,
+  funnel,
+  sellerDetail,
+  sellerFinance,
+  sellersPage,
+  settlement,
+  settlementQueue,
+  kycQueue,
+  kycReview,
+  modProduct,
+  modQueue,
+  opsTrend,
+  orderDetail,
+} from "./helpers/fixtures-admin-core";
+import AxeBuilder from "@axe-core/playwright";
+import { failWith, installMockBackend, never, type MockFixture } from "./helpers/mock-backend";
+
+// Accessibility pass for the admin core screens against the MOCKED backend (no database). Table-driven: every
+// case runs at laptop 1280x800 and tablet 768x1024 through checkScreen (axe, headings, 44 px targets, focus ring,
+// no script errors, no unmocked RPC). Dialog and form cases add keyboard behaviour on top.
+
+const base = adminBase;
+
+// a same-origin file (a data: frame makes axe wait for a frame it cannot reach)
+const SELLER_DOC_FN = { "fn:kyc-document-url": { url: "/@vite/env" } };
+
+const dashData = {
+  ...base,
+  kyc_queue: kycQueue(2),
+  moderation_queue: modQueue(2),
+  admin_orders: adminOrders(3),
+  admin_ops_trend: opsTrend,
+};
+
+const SHEET_SCREENS: ScreenCase[] = [
+  { name: "catalog wave detail", path: "/catalog-waves/cw-groceries", fixtures: base },
+  { name: "trust case detail", path: "/trust/tc-0001", fixtures: base },
+  { name: "return detail", path: "/returns/ret-0001", fixtures: base },
+  { name: "customer detail", path: "/customers/cus-0001", fixtures: base },
+  {
+    name: "order detail",
+    path: `/orders/${ORDER_A}`,
+    fixtures: { ...base, admin_order_detail: orderDetail() },
+  },
+  {
+    name: "order detail with slot and no shipments",
+    path: `/orders/${ORDER_A}`,
+    fixtures: {
+      ...base,
+      admin_order_detail: orderDetail({
+        shipments: [],
+        invoices: [],
+        items: [],
+        customer: { name: null, phone_e164: null },
+      }),
+    },
+  },
+  {
+    name: "order detail not found",
+    path: `/orders/${ORDER_A}`,
+    fixtures: { ...base, admin_order_detail: failWith(404, "not_found") },
+  },
+  {
+    name: "order detail error",
+    path: `/orders/${ORDER_A}`,
+    fixtures: { ...base, admin_order_detail: failWith(500, "boom") },
+  },
+];
+
+const SCREENS: ScreenCase[] = [
+  { name: "dashboard with data", path: "/", fixtures: dashData },
+  {
+    name: "dashboard empty",
+    path: "/",
+    fixtures: { ...base, admin_orders: adminOrders(0), admin_ops_trend: emptyOpsTrend },
+  },
+  {
+    name: "dashboard queues failing",
+    path: "/",
+    fixtures: {
+      ...base,
+      kyc_queue: failWith(500, "boom"),
+      moderation_queue: failWith(500, "boom"),
+      admin_orders: failWith(500, "boom"),
+      admin_ops_trend: failWith(500, "boom"),
+    },
+  },
+  {
+    name: "dashboard trend 90 days",
+    path: "/",
+    fixtures: dashData,
+    act: async (page) => {
+      await page.getByRole("button", { name: /90/ }).click();
+    },
+  },
+
+  // ---- KYC queue ----
+  { name: "kyc queue with rows", path: "/kyc", fixtures: { ...base, kyc_queue: kycQueue(3) } },
+  { name: "kyc queue empty", path: "/kyc", fixtures: { ...base, kyc_queue: kycQueue(0) } },
+  {
+    name: "kyc queue error",
+    path: "/kyc",
+    fixtures: { ...base, kyc_queue: failWith(500, "boom") },
+    allowUnmocked: [],
+  },
+
+  // ---- KYC review ----
+  {
+    name: "kyc review pending",
+    path: `/kyc/${SELLER_A}`,
+    fixtures: { ...base, kyc_application: kycReview() },
+  },
+  {
+    name: "kyc review missing items and agent",
+    path: `/kyc/${SELLER_A}`,
+    fixtures: {
+      ...base,
+      kyc_application: kycReview({
+        missing: ["document:pan_card", "bank", "warehouse"],
+        created_by_is_agent: true,
+        bank: null,
+        warehouse: null,
+        documents: [],
+      }),
+    },
+  },
+  {
+    name: "kyc review own application",
+    path: `/kyc/${SELLER_A}`,
+    fixtures: { ...base, kyc_application: kycReview({ own_application: true }) },
+  },
+  {
+    name: "kyc review not pending",
+    path: `/kyc/${SELLER_A}`,
+    fixtures: { ...base, kyc_application: kycReview({ status: "approved" }) },
+  },
+  {
+    name: "kyc review not found",
+    path: `/kyc/${SELLER_A}`,
+    fixtures: { ...base, kyc_application: failWith(404, "not_found") },
+  },
+  {
+    name: "kyc review load error",
+    path: `/kyc/${SELLER_A}`,
+    fixtures: { ...base, kyc_application: failWith(500, "boom") },
+  },
+  {
+    name: "kyc review document preview open",
+    path: `/kyc/${SELLER_A}`,
+    fixtures: { ...base, ...SELLER_DOC_FN, kyc_application: kycReview() },
+    act: async (page) => {
+      await page.getByRole("button", { name: /^View PAN/i }).click();
+      await expect(page.getByRole("region", { name: /^Preview:/ })).toBeVisible();
+      await expect(page.locator("iframe")).toBeVisible();
+      // the framed file is a signed document, not our markup: drop the frame so axe does not wait on it
+      await page.locator("iframe").evaluate((el) => el.remove());
+    },
+  },
+  {
+    name: "kyc review document preview failed",
+    path: `/kyc/${SELLER_A}`,
+    fixtures: { ...base, "fn:kyc-document-url": { nourl: true }, kyc_application: kycReview() },
+    act: async (page) => {
+      await page.getByRole("button", { name: /^View PAN/i }).click();
+      await expect(page.getByRole("alert").first()).toBeVisible();
+    },
+  },
+  {
+    name: "kyc review reject-document form with validation error",
+    path: `/kyc/${SELLER_A}`,
+    fixtures: { ...base, kyc_application: kycReview() },
+    act: async (page) => {
+      await page.getByRole("button", { name: /^Reject PAN/i }).click();
+      await page.getByRole("button", { name: "Confirm rejection" }).click();
+      await expect(page.getByRole("alert").first()).toBeVisible();
+    },
+  },
+  {
+    name: "kyc review decision without reason shows error",
+    path: `/kyc/${SELLER_A}`,
+    fixtures: { ...base, kyc_application: kycReview() },
+    act: async (page) => {
+      await page.getByRole("button", { name: "Reject application" }).click();
+      await expect(page.getByRole("alert").first()).toBeVisible();
+    },
+  },
+  {
+    name: "kyc review approve confirm dialog open",
+    path: `/kyc/${SELLER_A}`,
+    fixtures: { ...base, kyc_application: kycReview() },
+    act: async (page) => {
+      await page.getByRole("button", { name: "Approve", exact: true }).click();
+      await expect(page.getByRole("alertdialog")).toBeVisible();
+    },
+  },
+  {
+    name: "kyc review ask-for-info confirm dialog open",
+    path: `/kyc/${SELLER_A}`,
+    fixtures: { ...base, kyc_application: kycReview() },
+    act: async (page) => {
+      await page.getByLabel(/^Reason/).fill("Please send a clearer PAN card");
+      await page.getByRole("button", { name: "Ask for more information" }).click();
+      await expect(page.getByRole("alertdialog")).toBeVisible();
+    },
+  },
+  {
+    name: "kyc review reject confirm dialog open",
+    path: `/kyc/${SELLER_A}`,
+    fixtures: { ...base, kyc_application: kycReview() },
+    act: async (page) => {
+      await page.getByLabel(/^Reason/).fill("Documents do not match");
+      await page.getByRole("button", { name: "Reject application" }).click();
+      await expect(page.getByRole("alertdialog")).toBeVisible();
+    },
+  },
+  {
+    name: "kyc review decision server error",
+    path: `/kyc/${SELLER_A}`,
+    fixtures: {
+      ...base,
+      kyc_application: kycReview(),
+      review_seller: failWith(409, "stale_version"),
+    },
+    act: async (page) => {
+      await page.getByRole("button", { name: "Approve", exact: true }).click();
+      await page.getByRole("alertdialog").getByRole("button", { name: "Yes, confirm" }).click();
+      await expect(page.getByRole("alert").first()).toBeVisible();
+    },
+  },
+
+  // ---- moderation ----
+  {
+    name: "moderation queue with rows",
+    path: "/moderation",
+    fixtures: { ...base, moderation_queue: modQueue(3) },
+  },
+  {
+    name: "moderation queue empty",
+    path: "/moderation",
+    fixtures: { ...base, moderation_queue: modQueue(0) },
+  },
+  {
+    name: "moderation queue error",
+    path: "/moderation",
+    fixtures: { ...base, moderation_queue: failWith(500, "boom") },
+  },
+  {
+    name: "moderation review in review",
+    path: `/moderation/${PRODUCT_A}`,
+    fixtures: { ...base, moderation_product: modProduct() },
+  },
+  {
+    name: "moderation review own product and no photos",
+    path: `/moderation/${PRODUCT_A}`,
+    fixtures: { ...base, moderation_product: modProduct({ own_product: true }) },
+  },
+  {
+    name: "moderation review not in review",
+    path: `/moderation/${PRODUCT_A}`,
+    fixtures: { ...base, moderation_product: modProduct({ status: "published" }) },
+  },
+  {
+    name: "moderation review not found",
+    path: `/moderation/${PRODUCT_A}`,
+    fixtures: { ...base, moderation_product: failWith(404, "not_found") },
+  },
+  {
+    name: "moderation review error",
+    path: `/moderation/${PRODUCT_A}`,
+    fixtures: { ...base, moderation_product: failWith(500, "boom") },
+  },
+  {
+    name: "moderation reject without reason shows error",
+    path: `/moderation/${PRODUCT_A}`,
+    fixtures: { ...base, moderation_product: modProduct() },
+    act: async (page) => {
+      await page.getByRole("button", { name: "Reject", exact: true }).click();
+      await expect(page.getByRole("alert").first()).toBeVisible();
+    },
+  },
+  {
+    name: "moderation decision saved",
+    path: `/moderation/${PRODUCT_A}`,
+    fixtures: {
+      ...base,
+      moderation_product: modProduct(),
+      review_product: modProduct({ status: "published" }),
+    },
+    act: async (page) => {
+      await page.getByRole("button", { name: "Approve and publish" }).click();
+      await expect(page.getByText("Decision saved.")).toBeVisible();
+    },
+  },
+
+  // ---- orders ----
+  {
+    name: "orders list with rows",
+    path: "/orders",
+    fixtures: { ...base, admin_orders: adminOrders(4) },
+  },
+  {
+    name: "orders list empty",
+    path: "/orders",
+    fixtures: { ...base, admin_orders: adminOrders(0) },
+  },
+  {
+    name: "orders list error",
+    path: "/orders",
+    fixtures: { ...base, admin_orders: failWith(500, "boom") },
+  },
+  {
+    name: "orders list filtered empty",
+    path: "/orders?status=cancelled",
+    fixtures: { ...base, admin_orders: adminOrders(0) },
+  },
+];
+
+for (const vp of ADMIN_VIEWPORTS) {
+  for (const c of SCREENS) {
+    test(`admin ${c.name} (${vp.name})`, async ({ page }) => {
+      await checkScreen(page, { app: "admin", lang: "en", viewport: vp }, c);
+    });
+  }
+}
+
+// /orders/$orderId draws only a modal side sheet (no <main>, no h1 behind it), so it gets its own check:
+// the dialog is the landmark, axe + targets + focus ring + no errors still apply.
+async function checkSheet(page: Page, vp: { width: number; height: number }, c: ScreenCase) {
+  test.slow();
+  await page.setViewportSize(vp);
+  const mock = await installMockBackend(page, { fixtures: c.fixtures });
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.goto(c.path, { waitUntil: "domcontentloaded" });
+  const dlg = page.getByRole("dialog").first();
+  await expect(dlg).toBeVisible({ timeout: 45_000 });
+  await settle(page);
+  if (c.act) await c.act(page, mock);
+  const r = await new AxeBuilder({ page })
+    .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
+    .analyze();
+  const known = c.known ?? [];
+  expect(
+    r.violations
+      .filter((v) => ["serious", "critical"].includes(v.impact ?? "") && !known.includes(v.id))
+      .map((v) => `${v.id} ${v.nodes.map((n) => n.target.join(" ")).join(" | ")}`),
+    `axe on ${c.path}`,
+  ).toEqual([]);
+  expect(await smallTargets(page, 44, c.targetExempt ?? []), "touch targets under 44 px").toEqual(
+    [],
+  );
+  expect(await focusRingProblems(page), "focus ring").toEqual([]);
+  expect(errors).toEqual([]);
+  expect(mock.unmocked.filter((n) => !(c.allowUnmocked ?? []).includes(n))).toEqual([]);
+}
+for (const vp of ADMIN_VIEWPORTS) {
+  for (const c of SHEET_SCREENS) {
+    test(`admin ${c.name} (${vp.name})`, async ({ page }) => {
+      await checkSheet(page, vp, c);
+    });
+  }
+}
+
+// ---------- loading states: the screen is drawn while one RPC never answers (checkScreen would wait for network idle) ----------
+const LOADING: {
+  name: string;
+  path: string;
+  rpc: string;
+  fixtures: Record<string, MockFixture>;
+}[] = [
+  {
+    name: "dashboard",
+    path: "/",
+    rpc: "admin_orders",
+    fixtures: { ...base, admin_ops_trend: opsTrend },
+  },
+  { name: "kyc queue", path: "/kyc", rpc: "kyc_queue", fixtures: base },
+  { name: "kyc review", path: `/kyc/${SELLER_A}`, rpc: "kyc_application", fixtures: base },
+  { name: "moderation queue", path: "/moderation", rpc: "moderation_queue", fixtures: base },
+  {
+    name: "moderation review",
+    path: `/moderation/${PRODUCT_A}`,
+    rpc: "moderation_product",
+    fixtures: base,
+  },
+  { name: "orders list", path: "/orders", rpc: "admin_orders", fixtures: base },
+];
+for (const vp of ADMIN_VIEWPORTS) {
+  for (const l of LOADING) {
+    test(`admin ${l.name} loading (${vp.name})`, async ({ page }) => {
+      await checkLoading(page, vp, l);
+    });
+  }
+}
+async function checkLoading(
+  page: Page,
+  vp: { width: number; height: number },
+  l: { path: string; rpc: string; fixtures: Record<string, MockFixture> },
+) {
+  const gate = never();
+  await page.setViewportSize(vp);
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await installMockBackend(page, { fixtures: { ...l.fixtures, [l.rpc]: gate.fixture } });
+  await page.goto(l.path, { waitUntil: "domcontentloaded" });
+  await expect(page.locator("main").first()).toBeVisible({ timeout: 45_000 });
+  await page.waitForTimeout(1500); // longer than the skeleton delay
+  const r = await new AxeBuilder({ page })
+    .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
+    .analyze();
+  expect(
+    r.violations
+      .filter((v) => ["serious", "critical"].includes(v.impact ?? ""))
+      .map((v) => `${v.id} ${v.nodes.map((n) => n.target.join(" ")).join(" | ")}`),
+    `axe while loading ${l.path}`,
+  ).toEqual([]);
+  expect(errors).toEqual([]);
+  gate.release();
+}
+
+// ---------- keyboard behaviour of dialogs ----------
+// pages that draw only a modal sheet / dialog (no <main>, no h1 behind it)
+const SHEET_PATH = /^\/(orders|customers|returns|trust|catalog-waves)\/./;
+
+async function open(
+  page: Page,
+  vp: { width: number; height: number },
+  path: string,
+  fx: Record<string, MockFixture>,
+) {
+  await page.setViewportSize(vp);
+  const mock = await installMockBackend(page, { fixtures: fx });
+  await page.goto(path, { waitUntil: "domcontentloaded" });
+  const landmark = SHEET_PATH.test(path)
+    ? page.getByRole("dialog").first()
+    : page.getByRole("heading", { level: 1 }).first();
+  await expect(landmark).toBeVisible({ timeout: 45_000 });
+  await settle(page);
+  return mock;
+}
+
+interface DialogCase {
+  name: string;
+  path: string;
+  fixtures: Record<string, MockFixture>;
+  prepare?: (page: Page) => Promise<void>;
+  opener: (page: Page) => Locator;
+  dialog: (page: Page) => Locator;
+}
+const DIALOGS: DialogCase[] = [
+  {
+    name: "kyc approve confirm",
+    path: `/kyc/${SELLER_A}`,
+    fixtures: { ...base, kyc_application: kycReview() },
+    opener: (p) => p.getByRole("button", { name: "Approve", exact: true }),
+    dialog: (p) => p.getByRole("alertdialog"),
+  },
+  {
+    name: "kyc ask-for-info confirm",
+    path: `/kyc/${SELLER_A}`,
+    fixtures: { ...base, kyc_application: kycReview() },
+    prepare: async (p) => void (await p.getByLabel(/^Reason/).fill("Need a clearer PAN card")),
+    opener: (p) => p.getByRole("button", { name: "Ask for more information" }),
+    dialog: (p) => p.getByRole("alertdialog"),
+  },
+  {
+    name: "kyc reject confirm",
+    path: `/kyc/${SELLER_A}`,
+    fixtures: { ...base, kyc_application: kycReview() },
+    prepare: async (p) => void (await p.getByLabel(/^Reason/).fill("Documents do not match")),
+    opener: (p) => p.getByRole("button", { name: "Reject application" }),
+    dialog: (p) => p.getByRole("alertdialog"),
+  },
+  ...(
+    [
+      ["Force cancel", /Force cancel this order/],
+      ["Fix address", /Fix the shipping address/],
+      ["Override delivery mode", /Choose the new delivery mode/],
+      ["Override status", /Choose the new status/],
+    ] as const
+  ).map(([label, title]): DialogCase => ({
+    name: `order override: ${label}`,
+    path: `/orders/${ORDER_A}`,
+    fixtures: { ...base, admin_order_detail: orderDetail() },
+    opener: (p) => p.getByRole("button", { name: label, exact: true }),
+    // the override opens on top of the order sheet (itself a dialog), so it is found by its own title
+    dialog: (p) =>
+      p.getByRole(label === "Force cancel" ? "alertdialog" : "dialog", { name: title }),
+  })),
+];
+for (const vp of ADMIN_VIEWPORTS) {
+  for (const d of DIALOGS) {
+    test(`admin dialog keyboard: ${d.name} (${vp.name})`, async ({ page }) => {
+      test.slow();
+      await open(page, vp, d.path, d.fixtures);
+      if (d.prepare) await d.prepare(page);
+      await expectDialogBehaviour(page, d.opener(page), () => d.dialog(page));
+    });
+  }
+}
+
+// ---------- order override forms: validation error ties to the field ----------
+for (const vp of ADMIN_VIEWPORTS) {
+  test(`admin order override reason error is announced and tied to the field (${vp.name})`, async ({
+    page,
+  }) => {
+    test.slow();
+    await open(page, vp, `/orders/${ORDER_A}`, { ...base, admin_order_detail: orderDetail() });
+    await page.getByRole("button", { name: "Force cancel", exact: true }).click();
+    const dlg = page.getByRole("alertdialog");
+    await expect(dlg).toBeVisible();
+    await dlg.getByRole("button", { name: "Confirm" }).click();
+    const field = dlg.getByLabel(/Reason for this override/);
+    await expect(field).toHaveAttribute("aria-invalid", "true");
+    const describedBy = (await field.getAttribute("aria-describedby")) ?? "";
+    expect(describedBy.length).toBeGreaterThan(0);
+    const msgs = await page.evaluate(
+      (ids) => ids.split(/\s+/).map((i) => document.getElementById(i)?.textContent ?? ""),
+      describedBy,
+    );
+    expect(msgs.join(" ")).toMatch(/Write a reason/);
+    await expect(dlg.getByRole("alert")).toContainText("Write a reason");
+  });
+}
+
+// ---------- structure: names for tables and icon-only buttons ----------
+for (const vp of ADMIN_VIEWPORTS) {
+  test(`admin tables have captions and header cells; buttons have names (${vp.name})`, async ({
+    page,
+  }) => {
+    test.slow();
+    for (const [path, fx] of [
+      ["/kyc", { ...base, kyc_queue: kycQueue(2) }],
+      ["/orders", { ...base, admin_orders: adminOrders(2) }],
+    ] as const) {
+      await open(page, vp, path, fx);
+      const tables = page.locator("table:visible");
+      expect(await tables.count(), `${path} has a visible table`).toBeGreaterThan(0);
+      for (const t of await tables.all()) {
+        expect(await t.locator("caption").count(), `${path} caption`).toBeGreaterThan(0);
+        expect(await t.locator("th").count(), `${path} th`).toBeGreaterThan(0);
+      }
+      const unnamed = await page.evaluate(() =>
+        [...document.querySelectorAll<HTMLElement>("button, a[href]")]
+          .filter((e) => e.offsetParent !== null || getComputedStyle(e).position === "fixed")
+          .filter(
+            (e) =>
+              !(
+                e.getAttribute("aria-label") ||
+                e.getAttribute("aria-labelledby") ||
+                e.textContent?.trim() ||
+                e.querySelector("img[alt]:not([alt=''])")
+              ),
+          )
+          .map((e) => e.outerHTML.slice(0, 80)),
+      );
+      expect(unnamed, `unnamed controls on ${path}`).toEqual([]);
+    }
+  });
+}
+void SELLER_A;
+
+// =====================================================================================================
+// Finance (/finance): five tabs. The forms are inline, not dialogs, so the checks are field names, the
+// error text tied to the field, and the usual axe / target / focus checks with the form open.
+// =====================================================================================================
+
+const byStatus =
+  (rows: Record<string, ReturnType<typeof settlement>[]>) => (args: Record<string, unknown>) =>
+    settlementQueue(rows[String(args["p_status"])] ?? []);
+const FIN = {
+  ...base,
+  admin_settlement_queue: byStatus({
+    pending: [settlement(1, "pending"), settlement(2, "pending")],
+    approved: [settlement(3, "approved")],
+    processing: [settlement(4, "processing")],
+  }),
+  admin_cod_accounts: codAccounts,
+  admin_deposit_queue: depositQueue,
+  admin_seller_finance: sellerFinance,
+  admin_finance_audit: financeAudit,
+};
+const tab = (page: Page, name: string) => page.getByRole("tab", { name, exact: true }).click();
+const chooseStatus = (page: Page, label: string) => page.getByLabel("Show").selectOption({ label });
+
+const FINANCE: ScreenCase[] = [
+  { name: "finance settlements pending", path: "/finance", fixtures: FIN },
+  {
+    name: "finance settlements empty",
+    path: "/finance",
+    fixtures: { ...FIN, admin_settlement_queue: settlementQueue([]) },
+  },
+  {
+    name: "finance settlements error",
+    path: "/finance",
+    fixtures: { ...FIN, admin_settlement_queue: failWith(500, "boom") },
+  },
+  {
+    name: "finance settlements bank change warning",
+    path: "/finance",
+    fixtures: {
+      ...FIN,
+      admin_settlement_queue: settlementQueue([
+        { ...settlement(1, "pending"), bank_change_pending: true, decision_reason: "Test reason" },
+      ]),
+    },
+  },
+  {
+    name: "finance settlement reject form with validation error",
+    path: "/finance",
+    fixtures: FIN,
+    act: async (page) => {
+      await page.getByRole("button", { name: "Reject", exact: true }).first().click();
+      await page.locator("form").getByRole("button", { name: "Reject", exact: true }).click();
+      await expect(page.getByText("Check this value.").first()).toBeVisible();
+    },
+  },
+  {
+    name: "finance settlement approved: record payout form with validation error",
+    path: "/finance",
+    fixtures: FIN,
+    act: async (page) => {
+      await chooseStatus(page, "Approved");
+      await page.getByRole("button", { name: "Record payout" }).click();
+      await page.getByLabel(/^UTR/).fill("");
+      await page.getByRole("button", { name: "Record payout" }).last().click();
+      await expect(page.getByText("Check this value.").first()).toBeVisible();
+    },
+  },
+  {
+    name: "finance settlement approved: mark failed form",
+    path: "/finance",
+    fixtures: FIN,
+    act: async (page) => {
+      await chooseStatus(page, "Approved");
+      await page.getByRole("button", { name: "Mark failed" }).click();
+      await expect(page.getByLabel("Reason")).toBeVisible();
+    },
+  },
+  {
+    name: "finance settlement processing with payout and proof",
+    path: "/finance",
+    fixtures: {
+      ...FIN,
+      admin_settlement_queue: byStatus({
+        completed: [
+          {
+            ...settlement(5, "completed"),
+            payout: {
+              method: "neft",
+              utr: "UTR-TEST-1",
+              transfer_date: "2026-12-09",
+              has_proof: true,
+              proof_path: "payouts/a/b.pdf",
+            },
+          },
+        ],
+      }),
+    },
+    act: async (page) => {
+      await chooseStatus(page, "Completed");
+      await expect(page.getByRole("button", { name: "View proof" })).toBeVisible();
+    },
+  },
+  { name: "finance cod", path: "/finance", fixtures: FIN, act: (page) => tab(page, "COD") },
+  {
+    name: "finance cod empty",
+    path: "/finance",
+    fixtures: { ...FIN, admin_cod_accounts: { sellers: [], unreconciled: [] } },
+    act: (page) => tab(page, "COD"),
+  },
+  {
+    name: "finance cod error",
+    path: "/finance",
+    fixtures: { ...FIN, admin_cod_accounts: failWith(500, "boom") },
+    act: (page) => tab(page, "COD"),
+  },
+  {
+    name: "finance cod record payment form with validation error",
+    path: "/finance",
+    fixtures: FIN,
+    act: async (page) => {
+      await tab(page, "COD");
+      await page.getByRole("button", { name: "Record payment" }).click();
+      await page.getByRole("button", { name: "Record payment" }).last().click();
+      await expect(page.getByText("Check this value.").first()).toBeVisible();
+    },
+  },
+  {
+    name: "finance cod reconcile own record",
+    path: "/finance",
+    fixtures: {
+      ...FIN,
+      admin_cod_accounts: {
+        ...codAccounts,
+        unreconciled: [{ ...codAccounts.unreconciled[0]!, recorded_by_me: true }],
+      },
+    },
+    act: (page) => tab(page, "COD"),
+  },
+  {
+    name: "finance deposits",
+    path: "/finance",
+    fixtures: FIN,
+    act: (page) => tab(page, "Deposits"),
+  },
+  {
+    name: "finance deposits refund approve form",
+    path: "/finance",
+    fixtures: {
+      ...FIN,
+      admin_deposit_queue: {
+        ...depositQueue,
+        pending: [{ ...depositQueue.pending[0]!, kind: "refund" }],
+      },
+    },
+    act: async (page) => {
+      await tab(page, "Deposits");
+      await page.getByRole("button", { name: "Approve", exact: true }).click();
+      await page.getByRole("button", { name: "Approve and record transfer" }).click();
+      await expect(page.getByText("Check this value.").first()).toBeVisible();
+    },
+  },
+  {
+    name: "finance deposits empty",
+    path: "/finance",
+    fixtures: { ...FIN, admin_deposit_queue: { pending: [], sellers: [] } },
+    act: (page) => tab(page, "Deposits"),
+  },
+  {
+    name: "finance deposits error",
+    path: "/finance",
+    fixtures: { ...FIN, admin_deposit_queue: failWith(500, "boom") },
+    act: (page) => tab(page, "Deposits"),
+  },
+  {
+    name: "finance bank accounts blank",
+    path: "/finance",
+    fixtures: FIN,
+    act: (page) => tab(page, "Bank accounts"),
+  },
+  {
+    name: "finance bank accounts invalid id",
+    path: "/finance",
+    fixtures: FIN,
+    act: async (page) => {
+      await tab(page, "Bank accounts");
+      await page.getByLabel("Seller ID").fill("not-an-id");
+      await page.getByRole("button", { name: "Load" }).click();
+      await expect(page.getByText("Check this value.")).toBeVisible();
+    },
+  },
+  {
+    name: "finance bank accounts loaded with pending account and reject form",
+    path: "/finance",
+    fixtures: FIN,
+    act: async (page) => {
+      await tab(page, "Bank accounts");
+      await page.getByLabel("Seller ID").fill("00000000-0000-4000-8000-000000050001");
+      await page.getByRole("button", { name: "Load" }).click();
+      await page.getByRole("button", { name: "Reject account" }).click();
+      await page.getByRole("button", { name: "Reject account" }).last().click();
+      await expect(page.getByText("Check this value.").first()).toBeVisible();
+    },
+  },
+  {
+    name: "finance bank accounts load error",
+    path: "/finance",
+    fixtures: { ...FIN, admin_seller_finance: failWith(404, "not_found") },
+    act: async (page) => {
+      await tab(page, "Bank accounts");
+      await page.getByLabel("Seller ID").fill("00000000-0000-4000-8000-000000050001");
+      await page.getByRole("button", { name: "Load" }).click();
+      await expect(page.getByRole("alert").first()).toBeVisible();
+    },
+  },
+  { name: "finance audit", path: "/finance", fixtures: FIN, act: (page) => tab(page, "Audit") },
+  {
+    name: "finance audit empty",
+    path: "/finance",
+    fixtures: { ...FIN, admin_finance_audit: { ...financeAudit, items: [] } },
+    act: (page) => tab(page, "Audit"),
+  },
+  {
+    name: "finance audit error",
+    path: "/finance",
+    fixtures: { ...FIN, admin_finance_audit: failWith(500, "boom") },
+    act: (page) => tab(page, "Audit"),
+  },
+  {
+    name: "finance audit filter with validation errors",
+    path: "/finance",
+    fixtures: FIN,
+    act: async (page) => {
+      await tab(page, "Audit");
+      await page.getByLabel(/^Seller ID/).fill("nope");
+      await page.getByLabel("From date").fill("13/13/2026");
+      await page.getByRole("button", { name: "Apply filters" }).click();
+      await expect(page.getByText("Check this value.").first()).toBeVisible();
+    },
+  },
+];
+
+// =====================================================================================================
+// Sellers directory and detail (read-only for this pass: the sellers folder belongs to another chat).
+// =====================================================================================================
+const SELLERS: ScreenCase[] = [
+  {
+    name: "sellers directory with funnel",
+    path: "/sellers",
+    known: ["color-contrast"], // StatusChip success tone in packages/ui (token --success): 4.31:1 (#007e57 on #e3efea), see contrast report test
+    targetExempt: ['main a[href^="/sellers/"]'], // seller-name links are 19 px high: apps/admin/src/features/sellers (another chat owns it), see report
+    fixtures: { ...base, admin_sellers_list: sellersPage(4), admin_seller_funnel: funnel },
+  },
+  {
+    name: "sellers directory empty",
+    path: "/sellers",
+    fixtures: { ...base, admin_sellers_list: sellersPage(0), admin_seller_funnel: funnel },
+  },
+  {
+    name: "sellers directory error",
+    path: "/sellers",
+    fixtures: {
+      ...base,
+      admin_sellers_list: failWith(500, "boom"),
+      admin_seller_funnel: failWith(500, "boom"),
+    },
+  },
+  {
+    name: "sellers directory search",
+    path: "/sellers?q=test&status=approved&sort=name",
+    known: ["color-contrast"], // same StatusChip token (4.31:1)
+    targetExempt: ['main a[href^="/sellers/"]'], // same seller-name links (19 px), sellers folder not mine
+    fixtures: { ...base, admin_sellers_list: sellersPage(2), admin_seller_funnel: funnel },
+  },
+  {
+    name: "seller detail",
+    path: `/sellers/${SELLER_A}`,
+    known: ["color-contrast"], // same StatusChip token
+    fixtures: { ...base, admin_seller_detail: sellerDetail },
+  },
+  {
+    name: "seller detail not found",
+    path: `/sellers/${SELLER_A}`,
+    targetExempt: ['a[href="/sellers"]'], // "Back to sellers" is 19 px high: apps/admin/src/features/sellers (another chat owns it), see report
+    fixtures: { ...base, admin_seller_detail: failWith(404, "not_found") },
+  },
+];
+
+for (const vp of ADMIN_VIEWPORTS) {
+  for (const c of [...FINANCE, ...SELLERS]) {
+    test(`admin ${c.name} (${vp.name})`, async ({ page }) => {
+      await checkScreen(page, { app: "admin", lang: "en", viewport: vp }, c);
+    });
+  }
+}
+
+// ---------- finance forms: every field has a name, an error is tied to its field and announced ----------
+for (const vp of ADMIN_VIEWPORTS) {
+  test(`admin finance form errors are tied to their fields and announced (${vp.name})`, async ({
+    page,
+  }) => {
+    test.slow();
+    await open(page, vp, "/finance", FIN);
+    await page.getByRole("button", { name: "Reject", exact: true }).first().click();
+    await page.locator("form").getByRole("button", { name: "Reject", exact: true }).click();
+    const field = page.locator("form").getByLabel("Reason");
+    await expect(field).toHaveAttribute("aria-invalid", "true");
+    const describedBy = (await field.getAttribute("aria-describedby")) ?? "";
+    expect(describedBy, "input points at its error").not.toBe("");
+    await expect(page.getByRole("alert").filter({ hasText: "Check this value." })).toBeVisible();
+    const unlabeled = await page.evaluate(() =>
+      [...document.querySelectorAll<HTMLElement>("input:not([type=hidden]), select, textarea")]
+        .filter((e) => e.offsetParent !== null)
+        .filter(
+          (e) =>
+            !(
+              (e as HTMLInputElement).labels?.length ||
+              e.getAttribute("aria-label") ||
+              e.getAttribute("aria-labelledby")
+            ),
+        )
+        .map((e) => e.outerHTML.slice(0, 80)),
+    );
+    expect(unlabeled).toEqual([]);
+  });
+  test(`admin finance tabs: tablist with arrow-key navigation (${vp.name})`, async ({ page }) => {
+    test.slow();
+    await open(page, vp, "/finance", FIN);
+    const tabs = page.getByRole("tab");
+    await expect(tabs.first()).toHaveAttribute("aria-selected", "true");
+    await tabs.first().focus();
+    await page.keyboard.press("ArrowRight");
+    await expect(tabs.nth(1)).toBeFocused();
+    await page.keyboard.press("End");
+    await expect(tabs.last()).toBeFocused();
+    await page.keyboard.press("Home");
+    await expect(tabs.first()).toBeFocused();
+  });
+}
+
+// =====================================================================================================
+// Smaller routes. All but /audit draw built-in sample data (UI mocks), so one default-state check each;
+// /audit reads two RPCs, so it gets data, empty and error.
+// =====================================================================================================
+const auditRow = (n: number) => ({
+  id: n,
+  at: "2026-12-10T10:00:00Z",
+  actor_id: "00000000-0000-4000-8000-000000000001",
+  actor_role: "ops_admin",
+  action: "seller.approve",
+  target_type: "seller",
+  target_id: SELLER_A,
+  reason: n % 2 ? "Test reason" : null,
+  request_id: null,
+  before: { status: "kyc_pending" },
+  after: { status: "approved" },
+  row_hash: "abc123",
+});
+const auditPage = (n: number) => ({
+  total: n,
+  limit: 25,
+  offset: 0,
+  items: Array.from({ length: n }, (_, i) => auditRow(i + 1)),
+});
+const auditFilters = {
+  actor_roles: ["ops_admin"],
+  actions: ["seller.approve"],
+  target_types: ["seller"],
+};
+
+const SMALL: ScreenCase[] = [
+  {
+    name: "audit with rows",
+    path: "/audit",
+    fixtures: { ...base, get_audit_log: auditPage(3), audit_log_filters: auditFilters },
+  },
+  {
+    name: "audit empty",
+    path: "/audit",
+    fixtures: { ...base, get_audit_log: auditPage(0), audit_log_filters: auditFilters },
+  },
+  {
+    name: "audit error",
+    path: "/audit",
+    fixtures: {
+      ...base,
+      get_audit_log: failWith(500, "boom"),
+      audit_log_filters: failWith(500, "boom"),
+    },
+  },
+  { name: "compliance", path: "/compliance", fixtures: base },
+  { name: "customers list", path: "/customers", fixtures: base },
+  { name: "fees", path: "/fees", fixtures: base },
+  { name: "flags", path: "/flags", fixtures: base },
+  { name: "reports", path: "/reports", fixtures: base },
+  { name: "returns list", path: "/returns", fixtures: base },
+  { name: "trust list", path: "/trust", fixtures: base },
+  {
+    name: "catalog governance",
+    path: "/catalog-governance",
+    fixtures: base,
+    known: ["color-contrast"], // warning chip text on warning/10 (token --warning), see contrast report test
+  },
+  { name: "catalog waves", path: "/catalog-waves", fixtures: base },
+  { name: "content", path: "/content", fixtures: base },
+];
+for (const vp of ADMIN_VIEWPORTS) {
+  for (const c of SMALL) {
+    test(`admin ${c.name} (${vp.name})`, async ({ page }) => {
+      await checkScreen(page, { app: "admin", lang: "en", viewport: vp }, c);
+    });
+  }
+}
+
+// ---------- contrast findings that come from design tokens: measured here so the report carries real numbers ----------
+// (The tokens are not changed by this pass. The screens above list color-contrast under `known` with a pointer to this test.)
+for (const [path, fx] of [
+  ["/sellers", { ...base, admin_sellers_list: sellersPage(2), admin_seller_funnel: funnel }],
+  ["/catalog-governance", base],
+] as const) {
+  test(`admin contrast report (token findings): ${path}`, async ({ page }) => {
+    test.slow();
+    await open(page, ADMIN_VIEWPORTS[0], path, fx);
+    const r = await new AxeBuilder({ page }).withRules(["color-contrast"]).analyze();
+    for (const v of r.violations) {
+      for (const n of v.nodes.slice(0, 3)) {
+        const d = n.any[0]?.data as {
+          contrastRatio?: number;
+          fgColor?: string;
+          bgColor?: string;
+          expectedContrastRatio?: string;
+        };
+        test.info().annotations.push({
+          type: "token-contrast",
+          description: `${path} ${n.target.join(" ")} ratio ${d?.contrastRatio} (needs ${d?.expectedContrastRatio}) fg ${d?.fgColor} bg ${d?.bgColor}`,
+        });
+      }
+    }
+    console.log(
+      "TOKEN-CONTRAST",
+      path,
+      JSON.stringify(test.info().annotations.map((a) => a.description)),
+    );
+  });
+}

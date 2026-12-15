@@ -35,7 +35,7 @@ function StatusFilter({ value }: { value: OrderStatusFilter | undefined }) {
           const status = ORDER_STATUS_FILTERS.find((s) => s === e.target.value);
           void navigate({ to: "/orders", search: status ? { status } : {} });
         }}
-        className="h-11 rounded-md border border-border bg-background px-3 text-sm md:h-9"
+        className="h-11 rounded-md border border-border bg-background px-3 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
       >
         <option value="">{t("admin.filterAll")}</option>
         {ORDER_STATUS_FILTERS.map((s) => (
@@ -178,11 +178,7 @@ export function OrdersView({ search }: { search: OrdersSearch }) {
     const hasPrev = page > 1;
     const hasNext = offset + items.length < total;
     const btn = (off: boolean) =>
-      cn(
-        buttonVariants({ variant: "outline", size: "sm" }),
-        "min-h-11",
-        off && "invisible",
-      );
+      cn(buttonVariants({ variant: "outline", size: "sm" }), "min-h-11", off && "invisible");
     body = (
       <>
         <Rows items={items} />

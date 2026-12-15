@@ -100,7 +100,7 @@ function Rows({ items }: { items: TrustCase[] }) {
                   <Link
                     to="/trust/$caseId"
                     params={{ caseId: c.id }}
-                    className="rounded-sm underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                    className="inline-flex min-h-11 items-center rounded-sm underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                   >
                     {c.caseNo}
                   </Link>
@@ -136,7 +136,7 @@ function Rows({ items }: { items: TrustCase[] }) {
                 <Link
                   to="/trust/$caseId"
                   params={{ caseId: c.id }}
-                  className="font-medium underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                  className="inline-flex min-h-11 items-center font-medium underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                 >
                   {c.caseNo}
                 </Link>
@@ -172,11 +172,7 @@ export function TrustView({ search }: { search: TrustSearch }) {
   const hasPrev = page > 1;
   const hasNext = offset + items.length < total;
   const btn = (off: boolean) =>
-    cn(
-      buttonVariants({ variant: "outline", size: "sm" }),
-      "min-h-11",
-      off && "invisible",
-    );
+    cn(buttonVariants({ variant: "outline", size: "sm" }), "min-h-11", off && "invisible");
 
   return (
     <div className="space-y-4">

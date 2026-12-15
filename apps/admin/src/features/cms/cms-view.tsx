@@ -19,7 +19,7 @@ export function CmsView() {
             role="tab"
             aria-selected={k === tab}
             onClick={() => setTab(k)}
-            className={`inline-flex min-h-11 items-center rounded-md border px-3 text-sm font-medium md:min-h-9 ${
+            className={`inline-flex min-h-11 items-center rounded-md border px-3 text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring ${
               k === tab ? "border-primary bg-primary/10" : "border-border hover:bg-muted"
             }`}
           >

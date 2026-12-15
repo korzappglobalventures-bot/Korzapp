@@ -11,7 +11,8 @@ import {
   type TicketStatus,
 } from "./schema";
 
-const selectClass = "h-11 rounded-md border border-border bg-background px-3 text-sm md:h-9";
+const selectClass =
+  "h-11 rounded-md border border-border bg-background px-3 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
 
 export const asLocale = (l: string) => (l === "hi" ? "hi" : "en");
 
@@ -23,7 +24,6 @@ function Row({ ticket }: { ticket: Ticket }) {
       <Link
         to="/support/$ticketId"
         params={{ ticketId: ticket.id }}
-        aria-label={t("queue.rowLabel", { ticketNo: ticket.ticket_no, subject: ticket.subject })}
         className="block rounded-lg outline-offset-2 focus-visible:outline-2 focus-visible:outline-ring"
       >
         <Card className="space-y-1 p-4">

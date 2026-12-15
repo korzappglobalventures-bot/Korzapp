@@ -14,7 +14,7 @@ function MakerRoute() {
     >
       <Link
         to="/more"
-        className="inline-flex min-h-11 items-center text-primary underline-offset-4 hover:underline"
+        className="inline-flex min-h-12 items-center text-primary underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
       >
         {t("back")}
       </Link>

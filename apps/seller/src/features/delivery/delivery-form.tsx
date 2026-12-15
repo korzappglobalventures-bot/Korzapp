@@ -38,6 +38,7 @@ function Form({ settings }: { settings: DeliverySettings }) {
   const locale = useLocale() === "hi" ? "hi" : "en";
   const save = useSaveDeliverySettings();
   const [formId] = useState(() => crypto.randomUUID());
+  const formDomId = `delivery-settings-${formId}`;
   const [selfOn, setSelfOn] = useState(settings.self_enabled);
   const [fee, setFee] = useState(
     settings.self_fee_paise !== null ? paiseToRupees(settings.self_fee_paise) : "",
@@ -114,217 +115,227 @@ function Form({ settings }: { settings: DeliverySettings }) {
 
   const cap = settings.self_fee_cap_paise;
   return (
-    <form onSubmit={(e) => void submit(e)} noValidate className="space-y-4">
-      {readOnly ? <Alert variant="info">{t("readOnly")}</Alert> : null}
-      {error ? <Alert variant="error">{t(`errors.${error}` as never)}</Alert> : null}
-      {done ? <Alert variant="success">{t("saved")}</Alert> : null}
+    <div className="space-y-4">
+      <form id={formDomId} onSubmit={(e) => void submit(e)} noValidate className="space-y-4">
+        {readOnly ? <Alert variant="info">{t("readOnly")}</Alert> : null}
+        {error ? <Alert variant="error">{t(`errors.${error}` as never)}</Alert> : null}
+        {done ? <Alert variant="success">{t("saved")}</Alert> : null}
 
-      <Card className="space-y-3 p-4">
-        <label className="flex min-h-12 cursor-pointer items-center gap-3">
-          <input
-            type="checkbox"
-            className="size-5"
-            checked={selfOn}
-            disabled={readOnly}
-            onChange={(e) => setSelfOn(e.target.checked)}
-          />
-          <span className="font-medium">{t("self.toggle")}</span>
-        </label>
-        <p className="text-sm text-muted-foreground">{t("self.hint")}</p>
-        {selfOn ? (
-          <>
-            <Field
-              label={t("self.fee")}
-              hint={
-                cap !== null
-                  ? t("self.capHint", { cap: formatPaise(cap, locale) })
-                  : t("self.feeHint")
-              }
-              {...(fieldError.fee ? { error: t("errors.invalid") } : {})}
-            >
-              {(control) => (
-                <Input
-                  size="lg"
-                  inputMode="decimal"
-                  disabled={readOnly}
-                  {...control}
-                  value={fee}
-                  onChange={(e) => setFee(e.target.value)}
-                />
-              )}
-            </Field>
-            <Field
-              label={t("self.freeAbove")}
-              hint={t("self.freeAboveHint")}
-              {...(fieldError.free ? { error: t("errors.invalid") } : {})}
-            >
-              {(control) => (
-                <Input
-                  size="lg"
-                  inputMode="decimal"
-                  disabled={readOnly}
-                  {...control}
-                  value={freeAbove}
-                  onChange={(e) => setFreeAbove(e.target.value)}
-                />
-              )}
-            </Field>
-            {settings.zone_count === 0 ? <Alert variant="info">{t("self.noZone")}</Alert> : null}
-          </>
-        ) : null}
-      </Card>
-
-      <Card className="space-y-3 p-4">
-        <label className="flex min-h-12 cursor-pointer items-center gap-3">
-          <input
-            type="checkbox"
-            className="size-5"
-            checked={pickupOn}
-            disabled={readOnly}
-            onChange={(e) => setPickupOn(e.target.checked)}
-          />
-          <span className="font-medium">{t("pickup.toggle")}</span>
-        </label>
-        <p className="text-sm text-muted-foreground">{t("pickup.hint")}</p>
-        {pickupOn ? (
-          <fieldset className="space-y-2">
-            <legend className="text-sm font-medium">{t("pickup.hours")}</legend>
-            {fieldError.hours ? <Alert variant="error">{t("errors.hours")}</Alert> : null}
-            {DAYS.map((d) => (
-              <div key={d} className="flex min-h-12 flex-wrap items-center gap-2">
-                <label className="flex w-28 items-center gap-2">
-                  <input
-                    type="checkbox"
-                    className="size-5"
-                    checked={days[d].open}
+        <Card className="space-y-3 p-4">
+          <label className="flex min-h-12 cursor-pointer items-center gap-3">
+            <input
+              type="checkbox"
+              className="size-5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+              checked={selfOn}
+              disabled={readOnly}
+              onChange={(e) => setSelfOn(e.target.checked)}
+            />
+            <span className="font-medium">{t("self.toggle")}</span>
+          </label>
+          <p className="text-sm text-muted-foreground">{t("self.hint")}</p>
+          {selfOn ? (
+            <>
+              <Field
+                label={t("self.fee")}
+                hint={
+                  cap !== null
+                    ? t("self.capHint", { cap: formatPaise(cap, locale) })
+                    : t("self.feeHint")
+                }
+                {...(fieldError.fee ? { error: t("errors.invalid") } : {})}
+              >
+                {(control) => (
+                  <Input
+                    size="lg"
+                    inputMode="decimal"
                     disabled={readOnly}
-                    onChange={(e) =>
-                      setDays({ ...days, [d]: { ...days[d], open: e.target.checked } })
-                    }
+                    {...control}
+                    value={fee}
+                    onChange={(e) => setFee(e.target.value)}
                   />
-                  <span>{t(`days.${d}`)}</span>
-                </label>
-                {days[d].open ? (
-                  <>
-                    <input
-                      type="time"
-                      aria-label={`${t(`days.${d}`)} ${t("pickup.from")}`}
-                      className="h-11 rounded-md border border-border bg-background px-2"
-                      value={days[d].from}
-                      disabled={readOnly}
-                      onChange={(e) =>
-                        setDays({ ...days, [d]: { ...days[d], from: e.target.value } })
-                      }
-                    />
-                    <span aria-hidden="true">–</span>
-                    <input
-                      type="time"
-                      aria-label={`${t(`days.${d}`)} ${t("pickup.to")}`}
-                      className="h-11 rounded-md border border-border bg-background px-2"
-                      value={days[d].to}
-                      disabled={readOnly}
-                      onChange={(e) =>
-                        setDays({ ...days, [d]: { ...days[d], to: e.target.value } })
-                      }
-                    />
-                  </>
-                ) : (
-                  <span className="text-sm text-muted-foreground">{t("pickup.closed")}</span>
                 )}
+              </Field>
+              <Field
+                label={t("self.freeAbove")}
+                hint={t("self.freeAboveHint")}
+                {...(fieldError.free ? { error: t("errors.invalid") } : {})}
+              >
+                {(control) => (
+                  <Input
+                    size="lg"
+                    inputMode="decimal"
+                    disabled={readOnly}
+                    {...control}
+                    value={freeAbove}
+                    onChange={(e) => setFreeAbove(e.target.value)}
+                  />
+                )}
+              </Field>
+              {settings.zone_count === 0 ? <Alert variant="info">{t("self.noZone")}</Alert> : null}
+            </>
+          ) : null}
+        </Card>
+
+        <Card className="space-y-3 p-4">
+          <label className="flex min-h-12 cursor-pointer items-center gap-3">
+            <input
+              type="checkbox"
+              className="size-5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+              checked={pickupOn}
+              disabled={readOnly}
+              onChange={(e) => setPickupOn(e.target.checked)}
+            />
+            <span className="font-medium">{t("pickup.toggle")}</span>
+          </label>
+          <p className="text-sm text-muted-foreground">{t("pickup.hint")}</p>
+          {pickupOn ? (
+            <fieldset className="space-y-2">
+              <legend className="text-sm font-medium">{t("pickup.hours")}</legend>
+              {fieldError.hours ? <Alert variant="error">{t("errors.hours")}</Alert> : null}
+              {DAYS.map((d) => (
+                <div key={d} className="flex min-h-12 flex-wrap items-center gap-2">
+                  <label className="flex min-h-12 w-28 items-center gap-2">
+                    <input
+                      type="checkbox"
+                      className="size-5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                      checked={days[d].open}
+                      disabled={readOnly}
+                      onChange={(e) =>
+                        setDays({ ...days, [d]: { ...days[d], open: e.target.checked } })
+                      }
+                    />
+                    <span>{t(`days.${d}`)}</span>
+                  </label>
+                  {days[d].open ? (
+                    <>
+                      <input
+                        type="time"
+                        aria-label={`${t(`days.${d}`)} ${t("pickup.from")}`}
+                        className="h-12 rounded-md border border-border bg-background px-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                        value={days[d].from}
+                        disabled={readOnly}
+                        onChange={(e) =>
+                          setDays({ ...days, [d]: { ...days[d], from: e.target.value } })
+                        }
+                      />
+                      <span aria-hidden="true">–</span>
+                      <input
+                        type="time"
+                        aria-label={`${t(`days.${d}`)} ${t("pickup.to")}`}
+                        className="h-12 rounded-md border border-border bg-background px-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                        value={days[d].to}
+                        disabled={readOnly}
+                        onChange={(e) =>
+                          setDays({ ...days, [d]: { ...days[d], to: e.target.value } })
+                        }
+                      />
+                    </>
+                  ) : (
+                    <span className="text-sm text-muted-foreground">{t("pickup.closed")}</span>
+                  )}
+                </div>
+              ))}
+            </fieldset>
+          ) : null}
+        </Card>
+
+        <Card className="space-y-3 p-4">
+          <h2 className="font-medium">{t("timing.title")}</h2>
+          <p className="text-sm text-muted-foreground">{t("timing.hint")}</p>
+          <label className="flex flex-wrap items-center gap-2">
+            <span className="w-40">{t("timing.cutoff")}</span>
+            <input
+              type="time"
+              aria-label={t("timing.cutoff")}
+              className="h-12 rounded-md border border-border bg-background px-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+              value={cutoff}
+              disabled={readOnly}
+              onChange={(e) => setCutoff(e.target.value)}
+            />
+            {cutoff !== "" && !readOnly ? (
+              <Button type="button" size="sm" variant="ghost" onClick={() => setCutoff("")}>
+                {t("timing.clear")}
+              </Button>
+            ) : null}
+          </label>
+          <p className="text-sm text-muted-foreground">{t("timing.cutoffHint")}</p>
+          <fieldset className="space-y-2">
+            <legend className="text-sm font-medium">{t("timing.slots")}</legend>
+            {fieldError.slots ? <Alert variant="error">{t("timing.slotsInvalid")}</Alert> : null}
+            {slots.map((s, i) => (
+              <div key={i} className="flex flex-wrap items-center gap-2">
+                <input
+                  aria-label={t("timing.slotLabel", { n: i + 1 })}
+                  className="h-12 w-36 rounded-md border border-border bg-background px-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                  value={s.label}
+                  maxLength={40}
+                  disabled={readOnly}
+                  onChange={(e) =>
+                    setSlots(slots.map((x, j) => (j === i ? { ...x, label: e.target.value } : x)))
+                  }
+                />
+                <input
+                  type="time"
+                  aria-label={t("timing.slotFrom", { n: i + 1 })}
+                  className="h-12 rounded-md border border-border bg-background px-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                  value={s.from}
+                  disabled={readOnly}
+                  onChange={(e) =>
+                    setSlots(slots.map((x, j) => (j === i ? { ...x, from: e.target.value } : x)))
+                  }
+                />
+                <span aria-hidden="true">–</span>
+                <input
+                  type="time"
+                  aria-label={t("timing.slotTo", { n: i + 1 })}
+                  className="h-12 rounded-md border border-border bg-background px-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                  value={s.to}
+                  disabled={readOnly}
+                  onChange={(e) =>
+                    setSlots(slots.map((x, j) => (j === i ? { ...x, to: e.target.value } : x)))
+                  }
+                />
+                {!readOnly ? (
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="ghost"
+                    onClick={() => setSlots(slots.filter((_, j) => j !== i))}
+                  >
+                    {t("timing.removeSlot", { n: i + 1 })}
+                  </Button>
+                ) : null}
               </div>
             ))}
+            {!readOnly && slots.length < 6 ? (
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setSlots([...slots, { label: "", from: "09:00", to: "13:00" }])}
+              >
+                {t("timing.addSlot")}
+              </Button>
+            ) : null}
           </fieldset>
-        ) : null}
-      </Card>
+        </Card>
+      </form>
 
-      <Card className="space-y-3 p-4">
-        <h2 className="font-medium">{t("timing.title")}</h2>
-        <p className="text-sm text-muted-foreground">{t("timing.hint")}</p>
-        <label className="flex flex-wrap items-center gap-2">
-          <span className="w-40">{t("timing.cutoff")}</span>
-          <input
-            type="time"
-            aria-label={t("timing.cutoff")}
-            className="h-11 rounded-md border border-border bg-background px-2"
-            value={cutoff}
-            disabled={readOnly}
-            onChange={(e) => setCutoff(e.target.value)}
-          />
-          {cutoff !== "" && !readOnly ? (
-            <Button type="button" size="sm" variant="ghost" onClick={() => setCutoff("")}>
-              {t("timing.clear")}
-            </Button>
-          ) : null}
-        </label>
-        <p className="text-sm text-muted-foreground">{t("timing.cutoffHint")}</p>
-        <fieldset className="space-y-2">
-          <legend className="text-sm font-medium">{t("timing.slots")}</legend>
-          {fieldError.slots ? <Alert variant="error">{t("timing.slotsInvalid")}</Alert> : null}
-          {slots.map((s, i) => (
-            <div key={i} className="flex flex-wrap items-center gap-2">
-              <input
-                aria-label={t("timing.slotLabel", { n: i + 1 })}
-                className="h-11 w-36 rounded-md border border-border bg-background px-2"
-                value={s.label}
-                maxLength={40}
-                disabled={readOnly}
-                onChange={(e) =>
-                  setSlots(slots.map((x, j) => (j === i ? { ...x, label: e.target.value } : x)))
-                }
-              />
-              <input
-                type="time"
-                aria-label={t("timing.slotFrom", { n: i + 1 })}
-                className="h-11 rounded-md border border-border bg-background px-2"
-                value={s.from}
-                disabled={readOnly}
-                onChange={(e) =>
-                  setSlots(slots.map((x, j) => (j === i ? { ...x, from: e.target.value } : x)))
-                }
-              />
-              <span aria-hidden="true">–</span>
-              <input
-                type="time"
-                aria-label={t("timing.slotTo", { n: i + 1 })}
-                className="h-11 rounded-md border border-border bg-background px-2"
-                value={s.to}
-                disabled={readOnly}
-                onChange={(e) =>
-                  setSlots(slots.map((x, j) => (j === i ? { ...x, to: e.target.value } : x)))
-                }
-              />
-              {!readOnly ? (
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="ghost"
-                  onClick={() => setSlots(slots.filter((_, j) => j !== i))}
-                >
-                  {t("timing.removeSlot", { n: i + 1 })}
-                </Button>
-              ) : null}
-            </div>
-          ))}
-          {!readOnly && slots.length < 6 ? (
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => setSlots([...slots, { label: "", from: "09:00", to: "13:00" }])}
-            >
-              {t("timing.addSlot")}
-            </Button>
-          ) : null}
-        </fieldset>
-      </Card>
-
+      {/* The zone forms are forms of their own, so they sit outside the settings form (a form cannot contain a form);
+          the save button below belongs to the settings form through its id. */}
       <ZonesCard settings={settings} />
 
       {!readOnly ? (
-        <Button type="submit" size="lg" className="w-full" disabled={save.isPending}>
+        <Button
+          type="submit"
+          form={formDomId}
+          size="lg"
+          className="w-full"
+          disabled={save.isPending}
+        >
           {save.isPending ? t("saving") : t("save")}
         </Button>
       ) : null}
-    </form>
+    </div>
   );
 }
 

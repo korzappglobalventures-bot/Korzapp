@@ -1,6 +1,6 @@
 import { formatPaise } from "@korza/shared";
 import { Alert, Button, Card, EmptyState, Skeleton, formatDateTime, useDelayed } from "@korza/ui";
-import { useState, type FormEvent, type ReactNode } from "react";
+import { useId, useState, type FormEvent, type KeyboardEvent, type ReactNode } from "react";
 import { useTranslations } from "use-intl";
 import * as api from "./api";
 import { mapFinanceError, type FinanceErrorKey } from "./errors";
@@ -16,7 +16,17 @@ import { hashOf, isUuid, rupeesToPaise, todayIso } from "./money";
 import type { QueueItem } from "./schema";
 
 const money = (p: number) => formatPaise(p, "en");
-const inputClass = "h-11 w-full rounded-md border border-border bg-background px-3 text-sm";
+
+/** The text under a field that failed its check: announced when it appears and tied to the field by id (aria-describedby). */
+function FieldError({ id, children }: { id: string; children: ReactNode }) {
+  return (
+    <span id={id} role="alert" className="block text-destructive">
+      {children}
+    </span>
+  );
+}
+const inputClass =
+  "h-11 w-full rounded-md border border-border bg-background px-3 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
 
 // ---------------------------------------------------------------------------------------------------------
 // A small form: every field is a string, `check` returns the names of the invalid ones, `onSubmit` throws to show an error.
@@ -54,6 +64,8 @@ function MiniForm({
   const [bad, setBad] = useState<string[]>([]);
   const [error, setError] = useState<FinanceErrorKey | null>(null);
   const [busy, setBusy] = useState(false);
+  const formId = useId();
+  const errId = (name: string) => `${formId}-${name}-error`;
 
   const invalid = (f: FieldDef): boolean => {
     if (f.kind === "file") {
@@ -97,11 +109,15 @@ function MiniForm({
               className={inputClass}
               type="file"
               accept={f.accept}
+              aria-invalid={bad.includes(f.name) || undefined}
+              aria-describedby={bad.includes(f.name) ? errId(f.name) : undefined}
               onChange={(e) => setFiles((x) => ({ ...x, [f.name]: e.target.files?.[0] ?? null }))}
             />
           ) : f.kind === "select" ? (
             <select
               className={inputClass}
+              aria-invalid={bad.includes(f.name) || undefined}
+              aria-describedby={bad.includes(f.name) ? errId(f.name) : undefined}
               value={values[f.name]}
               onChange={(e) => setValues((v) => ({ ...v, [f.name]: e.target.value }))}
             >
@@ -117,12 +133,14 @@ function MiniForm({
               type="text"
               inputMode={f.kind === "money" ? "decimal" : undefined}
               placeholder={f.kind === "date" ? "YYYY-MM-DD" : undefined}
+              aria-invalid={bad.includes(f.name) || undefined}
+              aria-describedby={bad.includes(f.name) ? errId(f.name) : undefined}
               value={values[f.name]}
               onChange={(e) => setValues((v) => ({ ...v, [f.name]: e.target.value }))}
             />
           )}
           {bad.includes(f.name) ? (
-            <span className="text-destructive">{t("invalidField")}</span>
+            <FieldError id={errId(f.name)}>{t("invalidField")}</FieldError>
           ) : null}
         </label>
       ))}
@@ -332,7 +350,7 @@ function Settlements() {
       <label className="flex items-center gap-2 text-sm">
         <span className="font-medium">{t("settlements.filter")}</span>
         <select
-          className="h-11 rounded-md border border-border bg-background px-3"
+          className="h-11 rounded-md border border-border bg-background px-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
           value={status}
           onChange={(e) => setStatus(e.target.value)}
         >
@@ -796,8 +814,14 @@ function Banks() {
       >
         <label className="flex-1 space-y-1 text-sm">
           <span className="font-medium">{t("banks.sellerId")}</span>
-          <input className={inputClass} value={text} onChange={(e) => setText(e.target.value)} />
-          {invalid ? <span className="text-destructive">{t("invalidField")}</span> : null}
+          <input
+            className={inputClass}
+            value={text}
+            aria-invalid={invalid || undefined}
+            aria-describedby={invalid ? "bank-seller-error" : undefined}
+            onChange={(e) => setText(e.target.value)}
+          />
+          {invalid ? <FieldError id="bank-seller-error">{t("invalidField")}</FieldError> : null}
         </label>
         <Button type="submit">{t("banks.load")}</Button>
       </form>
@@ -923,10 +947,12 @@ function AuditPanel() {
           <input
             className={inputClass}
             value={draft.seller}
+            aria-invalid={bad.includes("seller") || undefined}
+            aria-describedby={bad.includes("seller") ? "audit-seller-error" : undefined}
             onChange={(e) => setDraft((d) => ({ ...d, seller: e.target.value }))}
           />
           {bad.includes("seller") ? (
-            <span className="text-destructive">{t("invalidField")}</span>
+            <FieldError id="audit-seller-error">{t("invalidField")}</FieldError>
           ) : null}
         </label>
         <label className="space-y-1 text-sm">
@@ -952,10 +978,12 @@ function AuditPanel() {
             className={inputClass}
             placeholder="YYYY-MM-DD"
             value={draft.from}
+            aria-invalid={bad.includes("from") || undefined}
+            aria-describedby={bad.includes("from") ? "audit-from-error" : undefined}
             onChange={(e) => setDraft((d) => ({ ...d, from: e.target.value }))}
           />
           {bad.includes("from") ? (
-            <span className="text-destructive">{t("invalidField")}</span>
+            <FieldError id="audit-from-error">{t("invalidField")}</FieldError>
           ) : null}
         </label>
         <label className="space-y-1 text-sm">
@@ -964,10 +992,12 @@ function AuditPanel() {
             className={inputClass}
             placeholder="YYYY-MM-DD"
             value={draft.to}
+            aria-invalid={bad.includes("to") || undefined}
+            aria-describedby={bad.includes("to") ? "audit-to-error" : undefined}
             onChange={(e) => setDraft((d) => ({ ...d, to: e.target.value }))}
           />
           {bad.includes("to") ? (
-            <span className="text-destructive">{t("invalidField")}</span>
+            <FieldError id="audit-to-error">{t("invalidField")}</FieldError>
           ) : null}
         </label>
         <div className="sm:col-span-2">
@@ -1031,17 +1061,45 @@ const TABS: Tab[] = ["settlements", "cod", "deposits", "banks", "audit"];
 export function FinanceView() {
   const t = useTranslations("adminFinance");
   const [tab, setTab] = useState<Tab>("settlements");
+  const id = useId();
+  // ARIA tabs pattern: one tab stop on the selected tab, arrow keys and Home / End move between tabs.
+  const onKeyDown = (e: KeyboardEvent<HTMLButtonElement>, index: number) => {
+    const last = TABS.length - 1;
+    const next =
+      e.key === "ArrowRight"
+        ? index === last
+          ? 0
+          : index + 1
+        : e.key === "ArrowLeft"
+          ? index === 0
+            ? last
+            : index - 1
+          : e.key === "Home"
+            ? 0
+            : e.key === "End"
+              ? last
+              : null;
+    if (next === null) return;
+    e.preventDefault();
+    const key = TABS[next]!;
+    setTab(key);
+    document.getElementById(`${id}-tab-${key}`)?.focus();
+  };
   return (
     <div className="space-y-4">
       <div role="tablist" aria-label={t("title")} className="flex flex-wrap gap-2">
-        {TABS.map((k) => (
+        {TABS.map((k, i) => (
           <button
             key={k}
+            id={`${id}-tab-${k}`}
             type="button"
             role="tab"
             aria-selected={tab === k}
+            aria-controls={`${id}-panel`}
+            tabIndex={tab === k ? 0 : -1}
             onClick={() => setTab(k)}
-            className={`min-h-11 rounded-full border px-4 text-sm font-medium ${
+            onKeyDown={(e) => onKeyDown(e, i)}
+            className={`min-h-11 rounded-full border px-4 text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring ${
               tab === k
                 ? "border-primary bg-primary text-primary-foreground"
                 : "border-border bg-background"
@@ -1051,11 +1109,13 @@ export function FinanceView() {
           </button>
         ))}
       </div>
-      {tab === "settlements" ? <Settlements /> : null}
-      {tab === "cod" ? <Cod /> : null}
-      {tab === "deposits" ? <Deposits /> : null}
-      {tab === "banks" ? <Banks /> : null}
-      {tab === "audit" ? <AuditPanel /> : null}
+      <div id={`${id}-panel`} role="tabpanel" aria-labelledby={`${id}-tab-${tab}`}>
+        {tab === "settlements" ? <Settlements /> : null}
+        {tab === "cod" ? <Cod /> : null}
+        {tab === "deposits" ? <Deposits /> : null}
+        {tab === "banks" ? <Banks /> : null}
+        {tab === "audit" ? <AuditPanel /> : null}
+      </div>
     </div>
   );
 }

@@ -62,7 +62,7 @@ describe("seller NoAccess: denied (no seller account)", () => {
     show("denied");
     const link = screen.getByRole("link", { name: "Contact Korza" });
     expect(link.getAttribute("href")).toBe("mailto:team@example.invalid");
-    expect(link.className).toContain("h-12");
+    expect(link.className).toMatch(/h-12|max\(3rem/);
   });
 });
 
@@ -93,7 +93,7 @@ describe.each(["denied", "error"] as const)("seller NoAccess (%s)", (reason) => 
   it("has a 48 px Sign out that signs out and returns to /login", async () => {
     show(reason);
     const button = screen.getByRole("button", { name: "Sign out" });
-    expect(button.className).toContain("h-12");
+    expect(button.className).toMatch(/h-12|max\(3rem/);
     await userEvent.setup().click(button);
     expect(supabaseMock.auth.signOut).toHaveBeenCalledTimes(1);
     expect(navigate).toHaveBeenCalledWith({ to: "/login", replace: true });
@@ -101,7 +101,8 @@ describe.each(["denied", "error"] as const)("seller NoAccess (%s)", (reason) => 
 
   it("has only 48 px buttons", () => {
     show(reason);
-    for (const button of screen.getAllByRole("button")) expect(button.className).toContain("h-12");
+    for (const button of screen.getAllByRole("button"))
+      expect(button.className).toMatch(/h-12|max\(3rem/);
   });
 
   it("renders in Hindi", () => {

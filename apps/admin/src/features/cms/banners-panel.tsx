@@ -77,7 +77,7 @@ function BannerForm({ banner, onDone }: { banner: Banner | null; onDone: () => v
         className="space-y-3"
         aria-label={banner ? t("banners.editTitle") : t("banners.newTitle")}
       >
-        <h3 className="font-medium">{banner ? t("banners.editTitle") : t("banners.newTitle")}</h3>
+        <h2 className="font-medium">{banner ? t("banners.editTitle") : t("banners.newTitle")}</h2>
         <Field
           label={t("banners.image")}
           hint={t("banners.imageHint")}

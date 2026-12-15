@@ -10,7 +10,7 @@ import {
   formatDateTime,
   useDelayed,
 } from "@korza/ui";
-import { useState, type FormEvent, type ReactNode } from "react";
+import { useId, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode } from "react";
 import { useLocale, useTranslations } from "use-intl";
 import { hashOf, rupeesToPaise } from "../products/errors";
 import { mapFinanceError, type FinanceErrorKey } from "./errors";
@@ -769,17 +769,44 @@ function Deposit() {
 export function PaymentsView() {
   const t = useTranslations("finance");
   const [tab, setTab] = useState<Tab>("overview");
+  const base = useId();
+  const tabId = (k: Tab) => `${base}-tab-${k}`;
+  const panelId = (k: Tab) => `${base}-panel-${k}`;
+  const refs = useRef<Partial<Record<Tab, HTMLButtonElement | null>>>({});
+
+  // Arrow keys, Home and End move between the tabs (WAI-ARIA tabs pattern); only the selected tab is a tab stop.
+  const onKeyDown = (e: KeyboardEvent<HTMLButtonElement>) => {
+    const i = TABS.indexOf(tab);
+    let next = -1;
+    if (e.key === "ArrowRight") next = (i + 1) % TABS.length;
+    else if (e.key === "ArrowLeft") next = (i - 1 + TABS.length) % TABS.length;
+    else if (e.key === "Home") next = 0;
+    else if (e.key === "End") next = TABS.length - 1;
+    if (next < 0) return;
+    e.preventDefault();
+    const k = TABS[next] as Tab;
+    setTab(k);
+    refs.current[k]?.focus();
+  };
+
   return (
     <div className="space-y-4">
       <div role="tablist" aria-label={t("title")} className="flex flex-wrap gap-2">
         {TABS.map((k) => (
           <button
             key={k}
+            ref={(el) => {
+              refs.current[k] = el;
+            }}
+            id={tabId(k)}
             type="button"
             role="tab"
             aria-selected={tab === k}
+            aria-controls={panelId(k)}
+            tabIndex={tab === k ? 0 : -1}
             onClick={() => setTab(k)}
-            className={`min-h-11 rounded-full border px-4 text-sm font-medium ${
+            onKeyDown={onKeyDown}
+            className={`min-h-12 rounded-full border px-4 text-sm font-medium ${
               tab === k
                 ? "border-primary bg-primary text-primary-foreground"
                 : "border-border bg-background"
@@ -789,12 +816,14 @@ export function PaymentsView() {
           </button>
         ))}
       </div>
-      {tab === "overview" ? <Overview /> : null}
-      {tab === "statement" ? <Statement /> : null}
-      {tab === "settlements" ? <Settlements /> : null}
-      {tab === "cod" ? <CodAccount /> : null}
-      {tab === "deposit" ? <Deposit /> : null}
-      {tab === "activity" ? <Activity /> : null}
+      <div role="tabpanel" id={panelId(tab)} aria-labelledby={tabId(tab)} className="space-y-4">
+        {tab === "overview" ? <Overview /> : null}
+        {tab === "statement" ? <Statement /> : null}
+        {tab === "settlements" ? <Settlements /> : null}
+        {tab === "cod" ? <CodAccount /> : null}
+        {tab === "deposit" ? <Deposit /> : null}
+        {tab === "activity" ? <Activity /> : null}
+      </div>
     </div>
   );
 }

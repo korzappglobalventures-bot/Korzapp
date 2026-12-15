@@ -111,7 +111,7 @@ function ZoneForm({
       <label className="flex min-h-12 cursor-pointer items-center gap-3">
         <input
           type="checkbox"
-          className="size-5"
+          className="size-5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
           checked={active}
           onChange={(e) => setActive(e.target.checked)}
         />

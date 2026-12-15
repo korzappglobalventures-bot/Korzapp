@@ -54,9 +54,9 @@ function TitleForm({ collection, onDone }: { collection: Collection | null; onDo
         className="space-y-3"
         aria-label={collection ? t("collections.editTitle") : t("collections.newTitle")}
       >
-        <h3 className="font-medium">
+        <h2 className="font-medium">
           {collection ? t("collections.editTitle") : t("collections.newTitle")}
-        </h3>
+        </h2>
         <Field
           label={t("collections.titleEn")}
           required
@@ -89,7 +89,7 @@ function TitleForm({ collection, onDone }: { collection: Collection | null; onDo
               onChange={(e) =>
                 setF((p) => ({ ...p, kind: e.target.value as (typeof KINDS)[number] }))
               }
-              className="h-11 w-full rounded-md border border-input bg-background px-3 text-base"
+              className="h-11 w-full rounded-md border border-input bg-background px-3 text-base focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
             >
               {KINDS.map((k) => (
                 <option key={k} value={k}>
@@ -154,7 +154,7 @@ function ItemsEditor({ collection, max }: { collection: Collection; max: number 
   };
   return (
     <div className="space-y-3 border-t border-border pt-3">
-      <h4 className="font-medium">{t("items.title", { count: list.length, max })}</h4>
+      <h2 className="font-medium">{t("items.title", { count: list.length, max })}</h2>
       {list.length === 0 ? (
         <p className="text-sm text-muted-foreground">{t("items.empty")}</p>
       ) : (
@@ -215,7 +215,9 @@ function ItemsEditor({ collection, max }: { collection: Collection; max: number 
                   onClick={() =>
                     edit([...list, { product_id: h.product_id, title: h.title, for_sale: true }])
                   }
-                  aria-label={t("items.add", { name: h.title })}
+                  aria-label={
+                    already ? `${t("items.added")}: ${h.title}` : t("items.add", { name: h.title })
+                  }
                 >
                   {already ? t("items.added") : t("items.addShort")}
                 </Button>

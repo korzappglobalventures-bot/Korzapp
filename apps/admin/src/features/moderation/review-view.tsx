@@ -36,6 +36,9 @@ function mapError(error: unknown): ErrorKey {
   return /fetch|network|load failed|timeout/i.test(message) ? "network" : "unknown";
 }
 
+/** Moves focus to the success message when it appears: the button that was pressed is gone by then (the item left the queue state), so focus would otherwise fall to the page. */
+const focusOnMount = (el: HTMLElement | null) => el?.focus();
+
 /** /moderation/$productId: the product as the shopper would see it, then approve or reject with a reason. */
 export function ModerationReview({ productId }: { productId: string }) {
   const t = useTranslations("moderation");
@@ -114,6 +117,11 @@ export function ModerationReview({ productId }: { productId: string }) {
         </div>
         {back}
       </div>
+      {done ? (
+        <div ref={focusOnMount} tabIndex={-1} className="outline-none">
+          <Alert variant="success">{t("done")}</Alert>
+        </div>
+      ) : null}
       {p.own_product ? <Alert variant="info">{t("own")}</Alert> : null}
       {!inReview ? <Alert variant="info">{t("notInReview", { status: p.status })}</Alert> : null}
       <Card className="space-y-2 p-4">
@@ -177,14 +185,13 @@ export function ModerationReview({ productId }: { productId: string }) {
         <Card className="space-y-3 p-4">
           <h3 className="text-base font-semibold">{t("decisionTitle")}</h3>
           {error ? <Alert variant="error">{t(`errors.${error}` as never)}</Alert> : null}
-          {done ? <Alert variant="success">{t("done")}</Alert> : null}
           <div>
             <label className="block text-sm font-medium" htmlFor="mod-reason">
               {t("reason")}
             </label>
             <textarea
               id="mod-reason"
-              className="mt-1 min-h-24 w-full rounded-md border border-border bg-background p-2 text-sm"
+              className="mt-1 min-h-24 w-full rounded-md border border-border bg-background p-2 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
               maxLength={2000}
               value={reason}
               onChange={(e) => setReason(e.target.value)}

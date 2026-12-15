@@ -43,7 +43,8 @@ import {
 } from "./mock";
 
 const LOCALE = "en" as const;
-const selectClass = "h-11 w-full rounded-md border border-border bg-background px-3 text-sm md:h-9";
+const selectClass =
+  "h-11 w-full rounded-md border border-border bg-background px-3 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
 
 type ActionFlow =
   | { kind: "record_qc"; step: "form" | "confirm"; outcome: QcOutcome }

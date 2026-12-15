@@ -32,7 +32,7 @@ import {
   formatDateTime,
   inputClassName,
 } from "@korza/ui";
-import { useState, type ReactNode } from "react";
+import { Fragment, useState, type ReactNode } from "react";
 import { useTranslations } from "use-intl";
 import {
   deriveHsnRateStatus,
@@ -493,7 +493,7 @@ function CategoryTree({
       {roots.map((root) => {
         const children = categories.filter((c) => c.parentId === root.id);
         return (
-          <div key={root.id} className="space-y-1">
+          <Fragment key={root.id}>
             <CategoryRow
               category={root}
               depth={0}
@@ -509,7 +509,7 @@ function CategoryTree({
                 onSelect={() => onSelect(child.id)}
               />
             ))}
-          </div>
+          </Fragment>
         );
       })}
     </ul>
@@ -1342,11 +1342,7 @@ function TakedownsTab({
   const hasPrev = page > 1;
   const hasNext = offset + items.length < filtered.length;
   const btn = (off: boolean) =>
-    cn(
-      buttonVariants({ variant: "outline", size: "sm" }),
-      "min-h-11",
-      off && "invisible",
-    );
+    cn(buttonVariants({ variant: "outline", size: "sm" }), "min-h-11", off && "invisible");
 
   return (
     <div className="space-y-6">

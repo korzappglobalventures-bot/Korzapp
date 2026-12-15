@@ -3,6 +3,7 @@ import {
   Button,
   Card,
   EmptyState,
+  Field,
   Skeleton,
   Textarea,
   formatDateTime,
@@ -16,7 +17,8 @@ import { mapSupportError, type SupportErrorKey } from "./errors";
 import { useSupportAction, useThread, useTickets } from "./hooks";
 import { TICKET_CATEGORIES } from "./schema";
 
-const inputClass = "h-11 w-full rounded-md border border-border bg-background px-3 text-base";
+const inputClass =
+  "h-12 w-full rounded-md border border-border bg-background px-3 text-base focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
 const asLocale = (l: string) => (l === "hi" ? "hi" : "en");
 
 /** Raise a ticket. The idempotency key lives as long as the form, so a double tap sends one ticket. */
@@ -51,48 +53,50 @@ function NewTicketForm({ onDone }: { onDone: (id: string) => void }) {
       setError(mapSupportError(err));
     }
   };
-  const err = (name: string) =>
-    bad.includes(name) ? <span className="text-destructive">{t("form.invalid")}</span> : null;
+  const err = (name: string) => (bad.includes(name) ? t("form.invalid") : undefined);
   return (
     <form onSubmit={(e) => void go(e)} noValidate className="space-y-3">
       <h2 className="text-lg font-semibold">{t("form.title")}</h2>
       {error ? <Alert variant="error">{t(`errors.${error}` as never)}</Alert> : null}
-      <label className="block space-y-1 text-sm">
-        <span className="font-medium">{t("form.category")}</span>
-        <select
-          className={inputClass}
-          value={category}
-          onChange={(e) => setCategory(e.target.value)}
-        >
-          <option value="">{t("form.categoryPlaceholder")}</option>
-          {TICKET_CATEGORIES.map((c) => (
-            <option key={c} value={c}>
-              {t(`categories.${c}` as never)}
-            </option>
-          ))}
-        </select>
-        {err("category")}
-      </label>
-      <label className="block space-y-1 text-sm">
-        <span className="font-medium">{t("form.subject")}</span>
-        <input
-          className={inputClass}
-          maxLength={200}
-          value={subject}
-          onChange={(e) => setSubject(e.target.value)}
-        />
-        {err("subject")}
-      </label>
-      <label className="block space-y-1 text-sm">
-        <span className="font-medium">{t("form.body")}</span>
-        <Textarea
-          rows={5}
-          maxLength={8000}
-          value={body}
-          onChange={(e) => setBody(e.target.value)}
-        />
-        {err("body")}
-      </label>
+      <Field label={t("form.category")} error={err("category")}>
+        {(control) => (
+          <select
+            className={inputClass}
+            {...control}
+            value={category}
+            onChange={(e) => setCategory(e.target.value)}
+          >
+            <option value="">{t("form.categoryPlaceholder")}</option>
+            {TICKET_CATEGORIES.map((c) => (
+              <option key={c} value={c}>
+                {t(`categories.${c}` as never)}
+              </option>
+            ))}
+          </select>
+        )}
+      </Field>
+      <Field label={t("form.subject")} error={err("subject")}>
+        {(control) => (
+          <input
+            className={inputClass}
+            maxLength={200}
+            {...control}
+            value={subject}
+            onChange={(e) => setSubject(e.target.value)}
+          />
+        )}
+      </Field>
+      <Field label={t("form.body")} error={err("body")}>
+        {(control) => (
+          <Textarea
+            rows={5}
+            maxLength={8000}
+            {...control}
+            value={body}
+            onChange={(e) => setBody(e.target.value)}
+          />
+        )}
+      </Field>
       <Button type="submit" disabled={submit.isPending}>
         {submit.isPending ? t("form.sending") : t("form.submit")}
       </Button>
@@ -143,7 +147,6 @@ export function SupportListView() {
               <Link
                 to="/support/$ticketId"
                 params={{ ticketId: i.id }}
-                aria-label={t("list.rowLabel", { ticketNo: i.ticket_no, subject: i.subject })}
                 className="block rounded-lg outline-offset-2 focus-visible:outline-2 focus-visible:outline-ring"
               >
                 <Card className="space-y-1 p-4">
@@ -227,7 +230,10 @@ export function SupportThreadView({ ticketId }: { ticketId: string }) {
 
   return (
     <div className="space-y-4">
-      <Link to="/support" className="inline-block text-sm underline">
+      <Link
+        to="/support"
+        className="inline-flex min-h-12 items-center text-sm underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+      >
         {t("thread.back")}
       </Link>
       <Card className="space-y-1 p-4">
@@ -272,11 +278,16 @@ export function SupportThreadView({ ticketId }: { ticketId: string }) {
       ) : (
         <form onSubmit={(e) => void send(e)} noValidate className="space-y-2">
           {error ? <Alert variant="error">{t(`errors.${error}` as never)}</Alert> : null}
-          <label className="block space-y-1 text-sm">
-            <span className="font-medium">{t("thread.replyLabel")}</span>
-            <Textarea value={body} maxLength={8000} onChange={(e) => setBody(e.target.value)} />
-            {empty ? <span className="text-destructive">{t("thread.empty")}</span> : null}
-          </label>
+          <Field label={t("thread.replyLabel")} error={empty ? t("thread.empty") : undefined}>
+            {(control) => (
+              <Textarea
+                {...control}
+                value={body}
+                maxLength={8000}
+                onChange={(e) => setBody(e.target.value)}
+              />
+            )}
+          </Field>
           <Button type="submit" disabled={post.isPending}>
             {post.isPending ? t("thread.sending") : t("thread.send")}
           </Button>

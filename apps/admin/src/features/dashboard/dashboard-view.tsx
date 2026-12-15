@@ -34,10 +34,7 @@ function CardHeading({ icon: Icon, children }: { icon: IconComponent; children: 
 
 function CtaLink({ to, children }: { to: "/kyc" | "/moderation" | "/orders"; children: string }) {
   return (
-    <Link
-      to={to}
-      className={cn(buttonVariants({ size: "sm", block: true }), "mt-auto min-h-11 md:min-h-9")}
-    >
+    <Link to={to} className={cn(buttonVariants({ size: "sm", block: true }), "mt-auto min-h-11")}>
       {children}
     </Link>
   );
@@ -327,10 +324,16 @@ function WaitingQueue() {
       <div className="flex items-center justify-between gap-3">
         <h2 className="text-base font-semibold">{t("queue.title")}</h2>
         <div className="flex items-center gap-4 text-sm">
-          <Link to="/kyc" className="text-primary underline-offset-2 hover:underline">
+          <Link
+            to="/kyc"
+            className="inline-flex min-h-11 items-center text-primary underline-offset-2 hover:underline"
+          >
             {t("queue.kycLink")}
           </Link>
-          <Link to="/moderation" className="text-primary underline-offset-2 hover:underline">
+          <Link
+            to="/moderation"
+            className="inline-flex min-h-11 items-center text-primary underline-offset-2 hover:underline"
+          >
             {t("queue.moderationLink")}
           </Link>
         </div>
@@ -379,7 +382,7 @@ function WaitingQueue() {
                     <td className="px-3 py-2">
                       <ReviewLink
                         row={r}
-                        className="font-medium text-primary underline-offset-2 hover:underline"
+                        className="inline-flex min-h-11 items-center font-medium text-primary underline-offset-2 hover:underline"
                       />
                     </td>
                   </tr>

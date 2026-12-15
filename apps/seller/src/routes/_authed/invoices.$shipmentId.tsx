@@ -16,7 +16,7 @@ function InvoicePage() {
       <Link
         to="/orders/$shipmentId"
         params={{ shipmentId }}
-        className="inline-flex min-h-11 items-center text-primary underline-offset-4 hover:underline print:hidden"
+        className="inline-flex min-h-12 items-center text-primary underline-offset-4 hover:underline print:hidden"
       >
         {t("invoice.back")}
       </Link>

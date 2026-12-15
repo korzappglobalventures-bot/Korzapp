@@ -328,7 +328,7 @@ function SubmitPanel({
         <label className="flex min-h-12 cursor-pointer items-start gap-3">
           <input
             type="checkbox"
-            className="mt-1 size-5"
+            className="mt-1 size-5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
             checked={ticked}
             disabled={app.consent.recorded}
             onChange={(e) => setTicked(e.target.checked)}
@@ -387,7 +387,7 @@ function StepIndicator({
               type="button"
               onClick={() => onGo(i)}
               aria-current={i === current ? "step" : undefined}
-              className={`flex min-h-12 w-full flex-col items-center justify-center rounded-md border px-1 py-1 text-center text-xs ${
+              className={`flex min-h-12 w-full flex-col items-center justify-center rounded-md border px-1 py-1 text-center text-xs focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring ${
                 i === current ? "border-primary bg-primary/10 font-medium" : "border-border"
               }`}
             >

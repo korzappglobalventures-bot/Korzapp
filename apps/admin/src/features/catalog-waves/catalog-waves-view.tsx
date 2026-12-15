@@ -156,7 +156,7 @@ function Rows({ items }: { items: CategoryWaveRow[] }) {
                   <Link
                     to="/catalog-waves/$categoryId"
                     params={{ categoryId: row.id }}
-                    className="rounded-sm underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                    className="inline-flex min-h-11 items-center rounded-sm underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                   >
                     {row.name}
                   </Link>
@@ -196,7 +196,7 @@ function Rows({ items }: { items: CategoryWaveRow[] }) {
                 <Link
                   to="/catalog-waves/$categoryId"
                   params={{ categoryId: row.id }}
-                  className="font-medium underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                  className="inline-flex min-h-11 items-center font-medium underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                 >
                   {row.name}
                 </Link>
@@ -235,11 +235,7 @@ export function CatalogWavesView({ search }: { search: CategoryWavesSearch }) {
   const hasPrev = page > 1;
   const hasNext = offset + items.length < total;
   const btn = (off: boolean) =>
-    cn(
-      buttonVariants({ variant: "outline", size: "sm" }),
-      "min-h-11",
-      off && "invisible",
-    );
+    cn(buttonVariants({ variant: "outline", size: "sm" }), "min-h-11", off && "invisible");
 
   return (
     <div className="space-y-4">
