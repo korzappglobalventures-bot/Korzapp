@@ -126,7 +126,7 @@ select is((select array_agg(k order by k) from jsonb_object_keys((select r -> 'i
           array['line_total_paise', 'qty', 'seller_id', 'seller_name', 'title', 'unit_price_paise', 'variant'],
           'E. item keys are exactly the contract keys');
 select is((select array_agg(k order by k) from jsonb_object_keys((select r -> 'shipments' -> 0 from res where tag = 'ad1')) k),
-          array['cod_amount_paise', 'created_at', 'delivered_at', 'delivery_mode', 'payment_method', 'promise_at', 'seller_id', 'seller_name', 'shipment_id', 'status'],
+          array['cod_amount_paise', 'created_at', 'delivered_at', 'delivery_mode', 'payment_method', 'promise_at', 'seller_id', 'seller_name', 'shipment_id', 'slot', 'status'],
           'E. shipment keys are exactly the contract keys');
 select is((select concat_ws('|', r ->> 'order_id', r ->> 'order_no', r ->> 'status', r ->> 'payment_method', r ->> 'tax_mode') from res where tag = 'ad1'),
           (select id::text from ord where tag = 'o1') || '|' || (select r ->> 'order_no' from res where tag = 'o1') || '|confirmed|cod|placeholder_no_gst',
@@ -144,6 +144,18 @@ select is((select jsonb_array_length(r -> 'shipments') from res where tag = 'ad1
 select is((select r -> 'shipments' -> 0 ->> 'seller_name' || '|' || (r -> 'shipments' -> 0 ->> 'status') || '|' || (r -> 'shipments' -> 0 ->> 'delivery_mode')
              from res where tag = 'ad1'), 'Order Detail Shop|confirmed|SELF', 'E. shipment: seller name, status, delivery mode');
 select is((select r -> 'invoices' from res where tag = 'ad1'), '[]'::jsonb, 'E. invoices is [] while none are issued');
+
+-- 0113: the chosen delivery slot shows to staff. No choice: both keys are null. With a choice: the stored day, label and range.
+select is((select r -> 'shipments' -> 0 -> 'slot' from res where tag = 'ad1'), 'null'::jsonb, 'E. no slot chosen: slot is null');
+update oms.shipment set slot = tstzrange('2027-01-05 09:00+05:30', '2027-01-05 12:00+05:30'),
+                        slot_label = 'Morning' where order_id = (select id from ord where tag = 'o1');
+set local role authenticated;
+select set_config('request.jwt.claims', '{"sub":"c1030000-0000-7000-8000-0000000000e3","role":"authenticated","aal":"aal2"}', true);
+insert into res select 'ad2', api.admin_order_detail((select id from ord where tag = 'o1'));
+reset role;
+select is((select r -> 'shipments' -> 0 -> 'slot' ->> 'day' from res where tag = 'ad2'), '2027-01-05', 'E. a chosen slot shows its day');
+select is((select r -> 'shipments' -> 0 -> 'slot' ->> 'label' || '|' || (r -> 'shipments' -> 0 -> 'slot' ->> 'from') || '-' || (r -> 'shipments' -> 0 -> 'slot' ->> 'to') from res where tag = 'ad2'), 'Morning|09:00-12:00', 'E. and its label and IST times');
+select is((select (r - 'shipments') from res where tag = 'ad2'), (select (r - 'shipments') from res where tag = 'ad1'), 'E. every other key of the detail is unchanged by the slot');
 
 select * from finish();
 rollback;

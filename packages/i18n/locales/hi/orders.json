@@ -268,6 +268,7 @@
       "unknownSeller": "अज्ञात विक्रेता",
       "itemQty": "मात्रा {qty}",
       "codAmount": "कैश ऑन डिलीवरी {amount}",
+      "slotLine": "डिलीवरी का समय: {label}, {day}, {from} से {to}",
       "customerName": "नाम",
       "customerPhone": "फ़ोन",
       "deliveryModeLabel": "डिलीवरी का तरीका",

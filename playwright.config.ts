@@ -34,6 +34,7 @@ const DEV_PROJECT_SPECS = [
   "**/hindi-checkout.spec.ts",
   "**/seller-bulk-import.spec.ts",
   "**/seller-bulk-import-speed.spec.ts",
+  "**/checkout-zones.spec.ts",
 ];
 const MOBILE_VIEWPORT = { width: 360, height: 800 };
 

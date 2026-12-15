@@ -719,6 +719,8 @@ Per PRD Appendix A.3, plus: `packages/shared/fee-engine`, `packages/shared/api` 
 
 Convention for Playwright specs that need hosted dev (`playwright.cod.config.ts`): they are listed in that config's `testMatch` and in `DEV_PROJECT_SPECS` of `playwright.config.ts` (so the fake-env project skips them), they are NOT run in CI (the `e2e-and-property-tests` job is still a placeholder, and CI must not depend on hosted dev), every row they create carries a random `E2E-<name>-<8 hex>` prefix, and `afterAll` removes it through the app's own RPCs, even when a test fails. Seller specs delete with `seller_delete_product` (0081), which refuses a variant that ever had stock; those are archived and reported. Speed or volume checks are off unless an env flag is set.
 
+**Playwright is not a CI gate today.** The CI job `e2e-and-property-tests` is a placeholder (`echo` only, `continue-on-error`), so no browser spec runs in CI, including `checkout-zones.spec.ts` (0109). Browser specs run by hand against hosted dev through `playwright.cod.config.ts`; only pgTAP, unit and component tests are CI-enforced. Do not write that CI covers a browser flow.
+
 CI gates: typecheck, lint, dependency-cruiser, pgTAP, unit, property tests, bundle budgets, Semgrep/Trivy/gitleaks; migrations applied to a fresh DB.
 
 ## 37. Runbooks required at launch

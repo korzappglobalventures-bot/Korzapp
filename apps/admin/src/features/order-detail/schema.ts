@@ -23,6 +23,11 @@ export const adminOrderDetailShipmentSchema = z.object({
   promise_at: z.string().nullable(),
   delivered_at: z.string().nullable(),
   created_at: z.string(),
+  // 0112: the delivery slot the customer chose (IST), or null. Optional so an older database still parses.
+  slot: z
+    .object({ day: z.string(), label: z.string().nullable(), from: z.string(), to: z.string() })
+    .nullable()
+    .optional(),
 });
 
 export const adminOrderDetailInvoiceSchema = z.object({
