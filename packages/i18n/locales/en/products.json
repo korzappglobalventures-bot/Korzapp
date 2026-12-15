@@ -249,6 +249,8 @@
       "selling": "Selling price must be an amount in rupees.",
       "sellingAboveMrp": "Selling price cannot be more than the MRP.",
       "stockQty": "Stock must be a whole number, 0 or more.",
+      "stockMadeToOrder": "Stock for a made-to-order variant must be 0: it is made after the order.",
+      "stockOneOfAKind": "Stock for a one-of-a-kind variant must be 0 or 1.",
       "productMismatch": "Name, category or HSN differs from row {value} of the same product_ref.",
       "attributeRequired": "The attribute {value} is required for this category.",
       "attributeInvalid": "The value of the attribute {value} is not valid.",

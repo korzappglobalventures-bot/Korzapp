@@ -73,6 +73,22 @@ describe("parseImport", () => {
     ].join("\n");
     expect(parseImport(many, cats).fileError?.code).toBe("tooManyRows");
   });
+  it("mirrors the server stock rules: no stock for made-to-order, at most 1 for one-of-a-kind", () => {
+    const sheet = [
+      HEAD,
+      "A,Good name,Pottery,,6912,IN,yes,S1,made_to_order,7,10,9,3",
+      "B,Good name2,Pottery,,6912,IN,yes,S2,one_of_a_kind,,10,9,2",
+      "C,Good name3,Pottery,,6912,IN,yes,S3,one_of_a_kind,,10,9,1",
+      "D,Good name4,Pottery,,6912,IN,yes,S4,made_to_order,7,10,9,0",
+    ].join("\n");
+    const rows = parseImport(sheet, cats).rows;
+    expect(rows.map((r) => r.errors.map((e) => e.code))).toEqual([
+      ["stockMadeToOrder"],
+      ["stockOneOfAKind"],
+      [],
+      [],
+    ]);
+  });
   it("reports each problem of a row in its own words", () => {
     const sheet = [HEAD, ",ab,Nowhere,,12,India,maybe,bad/code,fast,,abc,0,-1"].join("\n");
     const codes = parseImport(sheet, cats).rows[0]!.errors.map((e) => e.code);
@@ -258,6 +274,36 @@ describe("runImport", () => {
     expect(calls).toContain("price:k1:900");
     expect(calls).toContain("stock:k2:4");
     expect(progress).toEqual([1, 2, 3, 4]);
+  });
+  it("does not call setStock for a made-to-order row (the server refuses it)", async () => {
+    const calls: string[] = [];
+    vi.resetModules();
+    vi.doMock("../api", () => {
+      const skus: { sku_id: string; seller_sku: string }[] = [];
+      const prod = () => ({ product_id: "prod-1", skus });
+      return {
+        createProduct: vi.fn(async () => prod()),
+        saveSku: vi.fn(async (a: { sku: { seller_sku: string } }) => {
+          skus.push({ sku_id: "k" + (skus.length + 1), seller_sku: a.sku.seller_sku });
+          return prod();
+        }),
+        setPrice: vi.fn(async () => prod()),
+        setStock: vi.fn(async (a: { skuId: string }) => (calls.push("stock:" + a.skuId), prod())),
+      };
+    });
+    const { runImport } = await import("./run");
+    const sheet = [
+      HEAD,
+      "P2,Painted lamp,Pottery,,6913,IN,yes,LAMP-1,made_to_order,7,2500,2200,0",
+      "P3,Plain pot,Pottery,,6913,IN,yes,POT-1,ready,,2500,2200,2",
+    ].join("\n");
+    const out = await runImport({
+      rows: parseImport(sheet, cats).rows,
+      sellerId: "s1",
+      importId: "imp",
+    });
+    expect(out).toMatchObject({ imported: 2, failed: 0 });
+    expect(calls).toEqual(["stock:k2"]);
   });
   it("stops between rows when cancelled", async () => {
     vi.resetModules();
