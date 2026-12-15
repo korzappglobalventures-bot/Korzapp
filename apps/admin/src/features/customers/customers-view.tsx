@@ -93,7 +93,11 @@ function Rows({ items }: { items: CustomerItem[] }) {
                   <Link
                     to="/customers/$customerId"
                     params={{ customerId: c.customer_id }}
-                    className={cn(linkClass, !c.display_name && "text-muted-foreground")}
+                    className={cn(
+                      "inline-flex min-h-11 items-center",
+                      linkClass,
+                      !c.display_name && "text-muted-foreground",
+                    )}
                   >
                     {name(c)}
                   </Link>
