@@ -3,6 +3,7 @@ import { Alert, Button, Card, Field, Input, inputClassName } from "@korza/ui";
 import { useState, type FormEvent } from "react";
 import { useTranslations } from "use-intl";
 import { encryptBankAccount, type DetailsPatch } from "./api";
+import { clearDrafts, useDraft } from "./drafts";
 import { mapActionError, type ActionErrorKey } from "./create-error";
 import { useUpdateApplication } from "./hooks";
 import type { Application } from "./schema";
@@ -31,10 +32,14 @@ export function BankForm({ app, onSaved }: { app: Application; onSaved?: () => v
   const t = useTranslations("onboarding");
   const update = useUpdateApplication();
   const [formId] = useState(() => crypto.randomUUID());
-  const [holder, setHolder] = useState(app.bank?.holder ?? app.legal_name ?? "");
-  const [account, setAccount] = useState("");
-  const [again, setAgain] = useState("");
-  const [ifsc, setIfsc] = useState(app.bank?.ifsc ?? "");
+  const [holder, setHolder] = useDraft(
+    app.seller_id,
+    "b.holder",
+    app.bank?.holder ?? app.legal_name ?? "",
+  );
+  const [account, setAccount] = useDraft(app.seller_id, "b.account", "");
+  const [again, setAgain] = useDraft(app.seller_id, "b.again", "");
+  const [ifsc, setIfsc] = useDraft(app.seller_id, "b.ifsc", app.bank?.ifsc ?? "");
   const [errors, setErrors] = useState<{
     holder?: string;
     account?: string;
@@ -75,6 +80,7 @@ export function BankForm({ app, onSaved }: { app: Application; onSaved?: () => v
         patch,
         idempotencyKey: `${formId}-${app.version}-${hash({ h, code, l: c.last4 })}`,
       });
+      clearDrafts(app.seller_id, ["b.holder", "b.account", "b.again", "b.ifsc"]);
       setAccount("");
       setAgain("");
       setDone(true);
@@ -161,11 +167,15 @@ export function PickupForm({ app, onSaved }: { app: Application; onSaved?: () =>
   const update = useUpdateApplication();
   const [formId] = useState(() => crypto.randomUUID());
   const a = (app.warehouse?.address ?? {}) as Record<string, string | undefined>;
-  const [line1, setLine1] = useState(a["line1"] ?? "");
-  const [line2, setLine2] = useState(a["line2"] ?? "");
-  const [city, setCity] = useState(a["city"] ?? "");
-  const [stateCode, setStateCode] = useState(a["state_code"] ?? app.home_state_code);
-  const [pincode, setPincode] = useState(app.warehouse?.pincode ?? "");
+  const [line1, setLine1] = useDraft(app.seller_id, "p.line1", a["line1"] ?? "");
+  const [line2, setLine2] = useDraft(app.seller_id, "p.line2", a["line2"] ?? "");
+  const [city, setCity] = useDraft(app.seller_id, "p.city", a["city"] ?? "");
+  const [stateCode, setStateCode] = useDraft(
+    app.seller_id,
+    "p.state",
+    a["state_code"] ?? app.home_state_code,
+  );
+  const [pincode, setPincode] = useDraft(app.seller_id, "p.pin", app.warehouse?.pincode ?? "");
   const [errors, setErrors] = useState<{ line1?: string; city?: string; pincode?: string }>({});
   const [error, setError] = useState<ActionErrorKey | null>(null);
   const [done, setDone] = useState(false);
@@ -204,6 +214,7 @@ export function PickupForm({ app, onSaved }: { app: Application; onSaved?: () =>
         patch,
         idempotencyKey: `${formId}-${app.version}-${hash(patch)}`,
       });
+      clearDrafts(app.seller_id, ["p.line1", "p.line2", "p.city", "p.state", "p.pin"]);
       setDone(true);
       onSaved?.();
     } catch (err) {

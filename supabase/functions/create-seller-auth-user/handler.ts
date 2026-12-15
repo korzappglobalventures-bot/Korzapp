@@ -30,7 +30,7 @@ function corsHeaders(config: Config | null, origin: string | null): Record<strin
   if (!config || !origin || !config.allowedOrigins.includes(origin)) return {};
   return {
     "access-control-allow-origin": origin,
-    "access-control-allow-headers": "authorization, content-type",
+    "access-control-allow-headers": "authorization, content-type, apikey, x-client-info",
     "access-control-allow-methods": "POST, OPTIONS",
     "access-control-max-age": "600",
     vary: "Origin",
