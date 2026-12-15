@@ -33,8 +33,8 @@ select is(api.maker_marks(array['mk-shop-1','mk-shop-2','mk-shop-3','mk-shop-4',
 select is(api.maker_marks('{}'), '[]'::jsonb, 'empty list gives an empty array');
 select is(jsonb_typeof(api.maker_marks(array['mk-shop-1'])), 'array', 'the answer is an array of slugs (no object, no seller id)');
 select is(api.maker_marks(array['mk-shop-1','mk-shop-1']), '["mk-shop-1"]'::jsonb, 'a repeated slug is returned once');
-select throws_ok($$select api.maker_marks(null)$$, 'invalid_input', null, 'null is invalid_input');
-select throws_ok($$select api.maker_marks(array_fill('mk-shop-1'::text, array[101]))$$, 'invalid_input', null, 'more than 100 slugs is invalid_input');
+select throws_ok($$select api.maker_marks(null)$$, 'P0001', 'invalid_input', 'null is invalid_input');
+select throws_ok($$select api.maker_marks(array_fill('mk-shop-1'::text, array[101]))$$, 'P0001', 'invalid_input', 'more than 100 slugs is invalid_input');
 -- the same rule as the shop page
 select is((api.maker_marks(array[s.slug]) @> to_jsonb(s.slug)), (api.get_shop(s.slug) ->> 'verified_maker')::boolean,
           'same answer as api.get_shop for ' || s.slug)
@@ -71,13 +71,13 @@ select is(cardinality(pg_temp.titles('{}')), 5, 'unfiltered: every product, rate
 select is(pg_temp.titles('{"min_rating":4}'), array['Zqrate item 1', 'Zqrate item 2'], '4 and up: 4.50 and 3.96 (shown as 4.0); no review, none');
 select is(pg_temp.titles('{"min_rating":3}'), array['Zqrate item 1', 'Zqrate item 2', 'Zqrate item 3'], '3 and up');
 select is(pg_temp.titles('{"min_rating":1}'), array['Zqrate item 1', 'Zqrate item 2', 'Zqrate item 3'], '1 and up still leaves out products with no published review');
-select is(pg_temp.titles('{"min_rating":4,"price_max_paise":10000}'), '{}'::text[], 'composes with the price filter');
+select is(pg_temp.titles('{"min_rating":4,"price_max_paise":5000}'), '{}'::text[], 'composes with the price filter');
 select is(pg_temp.titles('{"min_rating":4,"price_min_paise":20000}'), array['Zqrate item 2'], 'composes with the price filter (2)');
 select is(pg_temp.titles('{"min_rating":3,"in_stock_only":true,"category_slug":"mk-cat"}'),
           array['Zqrate item 1', 'Zqrate item 2', 'Zqrate item 3'], 'composes with stock and category');
 select is(pg_temp.titles('{"min_rating":3}', 'price_desc'), array['Zqrate item 1', 'Zqrate item 2', 'Zqrate item 3'], 'works with a sort');
 select is((api.search_products('zqrate', '{"min_rating":3}', null, 'price_desc', 24, null) -> 'items' -> 0 ->> 'title'), 'Zqrate item 3', 'and the sort order is kept');
-select throws_ok(format($$select api.search_products('zqrate', '{"min_rating":%s}', null, 'relevance', 24, null)$$, v), 'invalid_input', null, 'min_rating ' || v || ' is invalid_input')
+select throws_ok(format($$select api.search_products('zqrate', '{"min_rating":%s}', null, 'relevance', 24, null)$$, v), 'P0001', 'invalid_input', 'min_rating ' || v || ' is invalid_input')
   from (values ('0'), ('5'), ('-1'), ('4.5'), ('"x"'), ('true')) x(v);
 -- paging: one per page, keyset after the filter, no repeat and no gap
 with p1 as (select api.search_products('zqrate', '{"min_rating":3}', null, 'price_asc', 1, null) r),

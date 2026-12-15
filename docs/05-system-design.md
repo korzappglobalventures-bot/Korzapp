@@ -226,6 +226,8 @@ RPC txn ─► outbox_event ─► relay (worker, SKIP LOCKED, lease) ─► pgm
 - **Move to Typesense/Meilisearch (self-hosted Mumbai)** when search p95 > 300 ms at peak, catalog > _0.5–1M SKUs, or facet load hurts the primary [U]. **OpenSearch** only for learning-to-rank at scale. Both are a new consumer; the write path does not change.
 - "How we rank" page and Sponsored labels read from `compliance.ranking_version`.
 
+**Rating filter and the Verified Maker mark (0123, 0124; DBSCHEMA C-127, C-128).** Search has a `min_rating` filter (1 to 4, on the average as the card shows it, published reviews only): it narrows the retrieved candidate ids before the live join, so ranking (RRF) and the normaliser are untouched, paging and facets follow it, and an unfiltered search pays nothing. The Verified Maker mark on cards is NOT a column on the search read model or on `search.live_rows`: it is one batched read per rendered list, `api.maker_marks(slugs)`, the same rule as the shop page's `verified_maker`, cached like the card ratings. Search, category, shop, recently viewed, home rails and the wishlist all use it; a card whose seller is not in the answer shows no mark.
+
 ## 8. Frontend architecture
 
 ### 8.1 Storefront (Next.js 16 App Router)
