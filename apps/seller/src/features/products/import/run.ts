@@ -99,19 +99,23 @@ export async function runImport(args: {
           (s) => s.seller_sku.toLowerCase() === r.skuCode.toLowerCase(),
         );
         if (!sku) throw new Error("not_found");
-        await setPrice({
+        const afterPrice = await setPrice({
           skuId: sku.sku_id,
           sellingPaise: r.sellingPaise!,
           mrpPaise: r.mrpPaise!,
           idempotencyKey: `${args.importId}-r-${sku.sku_id}`,
         });
-        const final = await setStock({
-          skuId: sku.sku_id,
-          onHand: r.stockQty!,
-          threshold: null,
-          idempotencyKey: `${args.importId}-k-${sku.sku_id}`,
-        });
-        product = final;
+        // The server refuses any stock for a made-to-order variant (seller_set_stock: no_stock_for_made_to_order), and the sheet check only lets 0 through,
+        // so there is nothing to record for it.
+        product =
+          r.stockType === "made_to_order"
+            ? afterPrice
+            : await setStock({
+                skuId: sku.sku_id,
+                onHand: r.stockQty!,
+                threshold: null,
+                idempotencyKey: `${args.importId}-k-${sku.sku_id}`,
+              });
         outcomes.push({ line: r.line, status: "imported", productId: product.product_id });
       } catch (e) {
         outcomes.push({ line: r.line, status: "failed", error: mapProductError(e) });

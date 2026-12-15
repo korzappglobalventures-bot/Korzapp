@@ -208,6 +208,10 @@ export function parseImport(text: string, categories: CategoryRef[]): Parsed {
     const stockQty = qtyRaw === "" ? null : Number(qtyRaw);
     if (stockQty === null || !Number.isInteger(stockQty) || stockQty < 0 || stockQty > 1_000_000)
       errors.push({ code: "stockQty" });
+    else if (stockType === "made_to_order" && stockQty > 0)
+      errors.push({ code: "stockMadeToOrder" });
+    else if (stockType === "one_of_a_kind" && stockQty > 1)
+      errors.push({ code: "stockOneOfAKind" });
     const attributes: Record<string, unknown> = {};
     for (const code of attributeCodes) {
       const v = (cells[idx(`attribute:${code}`)] ?? "").trim();
