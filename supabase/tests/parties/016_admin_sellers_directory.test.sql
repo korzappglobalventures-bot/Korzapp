@@ -123,12 +123,14 @@ select api.place_order('zz0111-k-o1', 'cod', 'b6111000-0000-7000-8000-0000000000
 reset role;
 
 -- grievances about Alpha (one open, one resolved) and tickets raised by Alpha's owner (one open, one closed)
+alter table support.grievance disable trigger grievance_rate_guard;
 insert into support.grievance (id, grievance_no, complainant_name, complainant_contact, against_type, seller_id, description,
                                status, received_at, acknowledge_due_at, resolve_due_at) values
   ('b6111000-0000-7000-8000-0000000000f3', 'ZZ0111-G1', 'Zz0111 Person', 'zz0111-g1@example.test', 'seller', 'b6111000-0000-7000-8000-0000000000a1', 'open one',
    'received', now(), now() + interval '2 days', now() + interval '29 days'),
   ('b6111000-0000-7000-8000-0000000000f4', 'ZZ0111-G2', 'Zz0111 Person', 'zz0111-g2@example.test', 'seller', 'b6111000-0000-7000-8000-0000000000a1', 'done one',
    'resolved', now() - interval '5 days', now() - interval '3 days', now() + interval '24 days');
+alter table support.grievance enable trigger grievance_rate_guard;
 insert into support.ticket (id, ticket_no, requester_id, requester_type, seller_id, category, channel, subject, status) values
   ('b6111000-0000-7000-8000-0000000000f5', 'ZZ0111-T1', 'b6111000-0000-7000-8000-000000000001', 'seller', 'b6111000-0000-7000-8000-0000000000a1', 'other', 'web', 'open ticket', 'open'),
   ('b6111000-0000-7000-8000-0000000000f6', 'ZZ0111-T2', 'b6111000-0000-7000-8000-000000000001', 'seller', 'b6111000-0000-7000-8000-0000000000a1', 'other', 'web', 'closed ticket', 'closed');
