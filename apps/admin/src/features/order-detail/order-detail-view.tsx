@@ -141,6 +141,16 @@ function Shipments({ shipments }: { shipments: AdminOrderDetailShipment[] }) {
               ? ` · ${t("admin.detail.codAmount", { amount: formatPaise(s.cod_amount_paise, LOCALE) })}`
               : ""}
           </p>
+          {s.slot ? (
+            <p className="text-muted-foreground">
+              {t("admin.detail.slotLine", {
+                label: s.slot.label ?? "",
+                day: s.slot.day,
+                from: s.slot.from,
+                to: s.slot.to,
+              })}
+            </p>
+          ) : null}
           <p className="tabular-nums text-muted-foreground">
             {formatDateTime(s.created_at, LOCALE)}
           </p>

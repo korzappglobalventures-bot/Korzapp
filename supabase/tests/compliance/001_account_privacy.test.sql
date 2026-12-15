@@ -211,6 +211,9 @@ insert into built select compliance.build_export((select (r ->> 'request_id')::u
 select is((select jsonb_array_length(j -> 'orders') from built), 1, 'F. the export has the customer''s order');
 select is((select j -> 'orders' -> 0 ->> 'status' from built), 'cancelled', 'F. with its status');
 select is((select jsonb_array_length(j -> 'orders' -> 0 -> 'invoices') from built), 1, 'F. and its invoice');
+select is((select jsonb_array_length(j -> 'orders' -> 0 -> 'shipments') from built), 1, 'F. 0113: the order lists its shipment');
+select is((select array_agg(k order by k) from jsonb_object_keys((select j -> 'orders' -> 0 -> 'shipments' -> 0 from built)) k),
+          array['delivery_mode', 'slot', 'status'], 'F. 0113: the shipment carries mode, status and slot and nothing else');
 select is((select jsonb_array_length(j -> 'addresses') from built), 1, 'F. the live address (the deleted one is not listed)');
 select is((select j ->> 'phone_e164' from built), '+919900440001', 'F. the phone');
 select is((select count(*)::int from built where j::text like '%2 Main Road%' or j::text like '%C2 Home%'), 0, 'F. nothing of another customer');

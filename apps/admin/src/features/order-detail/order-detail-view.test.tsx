@@ -65,6 +65,7 @@ const DETAIL = {
       promise_at: null,
       delivered_at: null,
       created_at: "2026-12-01T10:00:00.000Z",
+      slot: { day: "2027-01-05", label: "Morning", from: "09:00", to: "12:00" },
     },
   ],
   invoices: [],
@@ -113,6 +114,9 @@ describe("OrderDetailView", () => {
     await screen.findByText("Shipments");
     const row = screen.getByText("Shop One").closest("li")!;
     expect(within(row).getByText("Awaiting your confirmation")).toBeTruthy();
+    expect(
+      within(row).getByText("Delivery slot: Morning, 2027-01-05, 09:00 to 12:00"),
+    ).toBeTruthy();
   });
 
   it("shows a not-found state for an order id that does not exist", async () => {
