@@ -1,26 +1,20 @@
 {
   "title": "Admin users and roles",
-  "intro": "Staff accounts and sessions, the role and permission matrix, and the IP allow-list for platform admin sign-in.",
+  "intro": "Who holds which platform role. A new role needs a second person to approve it, and the person must finish two-step sign-in before it takes effect.",
   "sectionTabsLabel": "Admin users sections",
   "sectionTabs": {
-    "staff": "Staff and sessions",
-    "matrix": "Role and permission matrix",
-    "ip_allowlist": "IP allow-list rules"
+    "staff": "Staff",
+    "requests": "Pending approvals",
+    "matrix": "Role and permission matrix"
   },
   "reasonLabel": "Reason for this action",
+  "reasonLabelOptional": "Reason (optional)",
   "reasonHint": "Kept with the audit trail.",
   "reasonRequired": "Write a reason before continuing.",
-  "makerCheckerNote": "This action is logged against your admin account for a second reviewer.",
   "cancel": "Cancel",
-  "confirm": "Confirm",
-  "typedConfirmLabel": "Type {phrase} to confirm",
-  "typedConfirmRequired": "Type {phrase} exactly to continue.",
-  "pager": {
-    "label": "Pagination",
-    "previous": "Previous",
-    "next": "Next"
-  },
-  "showing": "Showing {shown} of {total}",
+  "close": "Close",
+  "loadMore": "Show more",
+  "nameNotSet": "Name not set",
   "role": {
     "super_admin": "Super admin",
     "ops_admin": "Ops admin",
@@ -34,80 +28,156 @@
   },
   "staffStatus": {
     "invited": "Invited",
+    "invite_expired": "Invitation expired",
     "active": "Active",
     "suspended": "Suspended",
     "removed": "Removed"
   },
+  "kind": {
+    "grant": "Grant a role",
+    "restore": "Restore access",
+    "suspend": "Suspend a super admin",
+    "remove": "Remove a super admin"
+  },
+  "requestStatus": {
+    "requested": "Waiting",
+    "approved": "Approved",
+    "rejected": "Rejected",
+    "cancelled": "Cancelled",
+    "expired": "Expired"
+  },
+  "errors": {
+    "generic": "Something went wrong. Nothing was changed. Try again.",
+    "forbidden": "You do not have permission to manage admin access.",
+    "forbidden_self": "You cannot change your own access.",
+    "invalid_input": "Some of the details are not valid. Check them and try again.",
+    "not_found": "That could not be found.",
+    "already_holds": "This person already holds that role, or is already invited to it.",
+    "request_open": "A request for this person and role is already waiting.",
+    "maker_checker": "A different person must decide this. It cannot be you, and it cannot be the person it is about.",
+    "not_reviewable": "This request was already decided or withdrawn.",
+    "stale_version": "This changed while you were looking. The screen was refreshed. Check it and try again.",
+    "expired": "This request has expired. Ask for it again.",
+    "reason_required": "Write a reason before continuing.",
+    "last_super_admin": "This is the last super admin who can sign in. Add another one first.",
+    "invalid_state": "This access is not in a state where that can be done.",
+    "rate_limited": "Too many lookups in the last hour. Try again later.",
+    "idempotency_conflict": "This request was already sent with different details. Reload and try again.",
+    "request_in_progress": "This request is still being processed. Wait a moment.",
+    "aal2_required": "Finish two-step sign-in first."
+  },
   "staff": {
-    "heading": "Staff and sessions",
-    "inviteAdmin": "Invite admin",
-    "empty": "No staff accounts yet",
-    "emptyHint": "Invite an admin to get started.",
-    "tableLabel": "Staff and sessions",
+    "heading": "Staff",
+    "intro": "Platform staff and what they hold. Phone numbers show the last four digits only.",
+    "requestAccess": "Request access",
+    "empty": "No staff yet",
+    "emptyHint": "Nobody holds a platform role.",
+    "tableLabel": "Staff",
     "columns": {
       "name": "Name",
-      "role": "Role",
-      "status": "Status",
-      "aal2": "AAL2 (TOTP)",
-      "lastSeen": "Last seen",
+      "roles": "Roles",
+      "mfa": "Two-step sign-in",
       "actions": "Actions"
     },
-    "aal2Yes": "Enrolled",
-    "aal2No": "Not enrolled",
-    "actions": {
-      "suspend": "Suspend",
-      "revokeSessions": "Revoke sessions",
-      "changeRole": "Change role"
-    },
-    "suspendConfirmTitle": "Suspend this admin account?",
-    "suspendConfirmBody": "{name} loses access to every admin screen until reinstated.",
-    "revokeConfirmTitle": "Revoke this admin's sessions?",
-    "revokeConfirmBody": "{name} is signed out everywhere and must sign in again.",
-    "changeRoleConfirmTitle": "Change this admin's role?",
-    "changeRoleConfirmBody": "{name}'s permissions change immediately to match the new role.",
-    "changeRoleLabel": "New role"
+    "mfaYes": "Set up",
+    "mfaNo": "Not set up",
+    "openRequest": "Request waiting",
+    "open": "Open",
+    "legacy": "set by hand"
   },
-  "invite": {
-    "dialogTitle": "Invite an admin",
-    "nameLabel": "Full name",
-    "nameRequired": "Enter a name.",
+  "detail": {
+    "title": "Staff member",
+    "executed": "Done.",
+    "needsSecond": "This needs a second person. It was sent to Pending approvals.",
+    "cannotEnrol": "This account has no email, so two-step sign-in cannot be set up yet.",
+    "roles": "Roles",
+    "grantedAt": "Granted {date}",
+    "grantedBy": "by {name}",
+    "inviteUntil": "invitation open until {date}",
+    "requests": "Requests",
+    "history": "Recent changes",
+    "removalNote": "Suspending or removing takes effect on the person's very next action. A screen they already have open stays open, but every action in it is refused."
+  },
+  "actions": {
+    "suspend": "Suspend",
+    "restore": "Request restore",
+    "remove": "Remove"
+  },
+  "confirm": {
+    "confirm": "Confirm",
+    "suspend": {
+      "title": "Suspend this role?",
+      "body": "The {role} role stops working at once. If this is a super admin, a second super admin has to approve it."
+    },
+    "restore": {
+      "title": "Request to restore this role?",
+      "body": "A second person has to approve before the {role} role works again."
+    },
+    "remove": {
+      "title": "Remove this role?",
+      "body": "The {role} role is removed. If this is an active super admin, a second super admin has to approve it."
+    }
+  },
+  "request": {
+    "title": "Request access",
+    "intro": "Give an existing account a platform role. The person must have signed in once with this phone number.",
+    "sent": "Request sent. A second admin must approve it.",
     "phoneLabel": "Phone number",
-    "phoneHint": "10 digits, no country code.",
+    "phoneHint": "10 digits, no country code. It must match exactly.",
     "phoneRequired": "Enter a 10-digit phone number.",
     "roleLabel": "Role",
-    "submit": "Send invite"
+    "roleRequired": "Choose a role.",
+    "rolePlaceholder": "Choose a role",
+    "outOfBand": "Before approving, confirm in person or on a call you already trust that this is the right person. The invitation lasts {days} days. Anyone who controls this phone number can use it.",
+    "process": "The request stays open for {days} days. When approved, the person signs in, sets up two-step sign-in, and the role then starts.",
+    "notFound": "No account that can receive this role was found for that number.",
+    "submit": "Send request"
+  },
+  "requests": {
+    "heading": "Pending approvals",
+    "intro": "Requests wait here for a second person. You cannot decide a request you made, or one about you.",
+    "viewLabel": "Request lists",
+    "view": {
+      "open": "Waiting",
+      "closed": "Decided"
+    },
+    "empty": "Nothing here.",
+    "by": "Asked by {name}",
+    "until": "open until {date}",
+    "approve": "Approve",
+    "reject": "Reject",
+    "cancel": "Withdraw",
+    "cannotDecide": "Another admin must decide this.",
+    "dialog": {
+      "approve": "Approve this request?",
+      "reject": "Reject this request?"
+    },
+    "outOfBand": "Confirm in person or on a trusted call that this is the right person. The invitation lasts {days} days."
   },
   "matrix": {
     "heading": "Role and permission matrix",
-    "intro": "A read-only view of which launch permission keys each platform role is seeded with (supabase/migrations/0005_seed_rbac.sql). super_admin holds every permission key and is not shown as a separate column of checks.",
+    "intro": "Which permission keys each platform role holds, read from the database. This screen only shows it.",
+    "draft": "This mapping is a draft and has not been confirmed by the client yet.",
     "tableLabel": "Role and permission matrix",
     "columns": {
       "permission": "Permission key"
     },
+    "holders": "{n} active",
     "granted": "Granted"
   },
-  "ip": {
-    "heading": "IP allow-list rules",
-    "addRule": "Add IP rule",
-    "empty": "No IP rules yet",
-    "emptyHint": "Add a CIDR range to restrict admin sign-in.",
-    "tableLabel": "IP allow-list rules",
-    "columns": {
-      "cidr": "CIDR range",
-      "label": "Label",
-      "addedBy": "Added by",
-      "addedAt": "Added",
-      "actions": "Actions"
-    },
-    "removeRule": "Remove rule",
-    "addDialogTitle": "Add an IP allow-list rule",
-    "cidrLabel": "CIDR range",
-    "cidrHint": "For example 103.21.244.0/24.",
-    "cidrRequired": "Enter a CIDR range.",
-    "labelLabel": "Label",
-    "labelRequired": "Enter a label.",
-    "addSubmit": "Add rule",
-    "removeConfirmTitle": "Remove this IP rule?",
-    "removeConfirmBody": "Admin sign-in from {cidr} is no longer allowed once this rule is removed."
+  "audit": {
+    "identity": {
+      "staff": {
+        "request": "Requested",
+        "grant": "Approved and invited",
+        "decide": "Decision",
+        "cancel": "Withdrawn",
+        "activate": "Started",
+        "suspend": "Suspended",
+        "restore": "Restored",
+        "remove": "Removed",
+        "lookup": "Looked up"
+      }
+    }
   }
 }
