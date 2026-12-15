@@ -7,6 +7,7 @@ export function paramsOf(n: SellerNotification): Record<string, string> {
   return {
     order_no: str(n.params.order_no),
     title: str(n.params.title),
+    short_code: str(n.params.short_code),
     reason: str(n.params.reason),
     status: str(n.params.status),
     rating: str(n.params.rating),

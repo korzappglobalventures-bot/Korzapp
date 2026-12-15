@@ -1,0 +1,126 @@
+{
+  "title": "Returns",
+  "more": {
+    "title": "Returns",
+    "hint": "Answer customer return requests"
+  },
+  "groupsLabel": "Show returns that are",
+  "groups": {
+    "needs_answer": "Needs your answer",
+    "in_progress": "In progress",
+    "rejected": "Rejected",
+    "closed": "Closed"
+  },
+  "empty": {
+    "needs_answer": "No return requests are waiting for your answer.",
+    "in_progress": "No returns in progress.",
+    "rejected": "You have not rejected any return.",
+    "closed": "No closed returns yet."
+  },
+  "errorTitle": "We could not load this. Try again.",
+  "notFound": "This return was not found.",
+  "retry": "Try again",
+  "loading": "Loading…",
+  "loadMore": "Show more",
+  "status": {
+    "return_requested": "Waiting for your answer",
+    "pickup_scheduled": "Pickup agreed",
+    "dropoff_pending": "Customer will bring it",
+    "return_picked_up": "Item received",
+    "qc_passed": "Check passed",
+    "qc_failed_claim": "Check failed",
+    "refunded": "Refunded",
+    "pickup_rejected": "Rejected",
+    "return_cancelled": "Cancelled by the customer",
+    "not_returnable": "Not returnable",
+    "refund_denied": "Refund denied"
+  },
+  "choice": {
+    "pickup": "Customer asked for a pickup",
+    "dropoff": "Customer will bring it to your store"
+  },
+  "kind": {
+    "fault": "A fault or wrong item",
+    "change_of_mind": "Changed their mind"
+  },
+  "list": {
+    "aboutOrder": "Order {orderNo}",
+    "items": "Items: {count}",
+    "fault": "Fault reported"
+  },
+  "detail": {
+    "title": "Return request",
+    "back": "Back to returns",
+    "requested": "Asked on {date}",
+    "customerChose": "{choice}.",
+    "windowEnds": "Return window ends {date}",
+    "decisionReason": "Reason given: {reason}",
+    "items": "Items to return",
+    "qty": "Qty {qty}",
+    "note": "Note from the customer",
+    "pickupAddress": "Pickup address",
+    "addressAfterAccept": "The pickup address is shown after you accept a pickup."
+  },
+  "photos": {
+    "title": "Photos from the customer",
+    "none": "The customer added no photos.",
+    "failed": "Could not load",
+    "reload": "Reload",
+    "open": "Open photo {n} in a new tab",
+    "alt": "Return photo {n}"
+  },
+  "timeline": {
+    "title": "What happened",
+    "by": {
+      "customer": "Customer",
+      "seller": "Your store",
+      "staff": "Korza team",
+      "system": "System"
+    }
+  },
+  "answer": {
+    "title": "Your answer",
+    "modeLabel": "How will the item come back?",
+    "customerChose": "{choice}.",
+    "accept": "Accept return",
+    "rejectStart": "Reject return",
+    "reject": "Reject return",
+    "back": "Go back",
+    "reasonLabel": "Why are you rejecting it?",
+    "reasonHint": "The customer can see this. Write {min} to {max} characters.",
+    "reasonInvalid": "Write between {min} and {max} characters."
+  },
+  "mode": {
+    "pickup": {
+      "title": "I will collect it from the customer",
+      "hint": "The customer's address is shown to you after you accept."
+    },
+    "dropoff": {
+      "title": "The customer brings it to my store",
+      "hint": "Use this when the customer can come to you."
+    }
+  },
+  "confirm": {
+    "acceptTitle": "Accept return {code}?",
+    "acceptBody": {
+      "pickup": "You agree to collect the item from the customer. The customer will be told.",
+      "dropoff": "You agree to take the item back at your store. The customer will be told."
+    },
+    "rejectTitle": "Reject return {code}?",
+    "rejectBody": "The customer will see this reason. You cannot change your answer afterwards.",
+    "cancel": "Go back",
+    "working": "Sending…",
+    "acceptYes": "Yes, accept",
+    "rejectYes": "Yes, reject"
+  },
+  "errors": {
+    "network": "Could not reach the server. Check your connection and try again.",
+    "forbidden": "You are not allowed to do this. Sign in again or ask the shop owner.",
+    "invalid": "Something in the request was not valid. Check it and try again.",
+    "reasonRequired": "Write a reason of {min} to {max} characters before rejecting.",
+    "notFound": "This return was not found.",
+    "invalidState": "This return was already answered or has changed. Reload to see where it stands.",
+    "busy": "Someone else is changing this return right now. Wait a moment and try again.",
+    "unknown": "Something went wrong. Try again."
+  }
+}
