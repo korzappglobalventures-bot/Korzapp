@@ -11,6 +11,7 @@ import {
   supabaseMock,
 } from "../../test/supabase-mock";
 
+import { pasteInto } from "../../test/paste-into";
 vi.mock("../../lib/supabase", async () => ({
   supabase: (await import("../../test/supabase-mock")).supabaseMock,
 }));
@@ -54,7 +55,8 @@ describe("TrustDetailView", () => {
     await user.click(screen.getByRole("button", { name: "Confirm" }));
     expect(screen.getByText("Write a reason before continuing.")).toBeTruthy();
 
-    await user.type(
+    await pasteInto(
+      user,
       screen.getByLabelText(/Reason for this action/),
       "Refusal pattern confirmed against the last 8 orders",
     );
@@ -69,7 +71,8 @@ describe("TrustDetailView", () => {
     await screen.findByRole("heading", { name: "TC-2026-0319" });
 
     await user.click(screen.getByRole("button", { name: "Dismiss" }));
-    await user.type(
+    await pasteInto(
+      user,
       screen.getByLabelText(/Reason for this action/),
       "Return rate is within the normal range for this category",
     );

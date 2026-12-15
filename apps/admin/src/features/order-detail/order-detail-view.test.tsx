@@ -11,6 +11,7 @@ import {
   supabaseMock,
 } from "../../test/supabase-mock";
 
+import { pasteInto } from "../../test/paste-into";
 vi.mock("../../lib/supabase", async () => ({
   supabase: (await import("../../test/supabase-mock")).supabaseMock,
 }));
@@ -146,7 +147,8 @@ describe("OrderDetailView", () => {
     await user.click(screen.getByRole("button", { name: "Confirm" }));
     expect(screen.getByText("Write a reason before continuing.")).toBeTruthy();
 
-    await user.type(
+    await pasteInto(
+      user,
       screen.getByLabelText(/Reason for this override/),
       "Customer requested by phone",
     );
@@ -166,7 +168,7 @@ describe("OrderDetailView", () => {
     const line1 = screen.getByLabelText(/Address line 1/);
     expect((line1 as HTMLInputElement).value).toBe("12, MG Road");
     await user.clear(line1);
-    await user.type(line1, "221B Baker Street");
+    await pasteInto(user, line1, "221B Baker Street");
     await user.clear(screen.getByLabelText(/City/));
     await user.type(screen.getByLabelText(/City/), "Lucknow");
     await user.clear(screen.getByLabelText(/State/));
@@ -176,7 +178,8 @@ describe("OrderDetailView", () => {
     await user.click(screen.getByRole("button", { name: "Continue" }));
 
     expect(screen.getByText("Save this address?")).toBeTruthy();
-    await user.type(
+    await pasteInto(
+      user,
       screen.getByLabelText(/Reason for this override/),
       "Customer gave a wrong flat number",
     );
@@ -196,7 +199,8 @@ describe("OrderDetailView", () => {
     await user.click(screen.getByRole("button", { name: "Continue" }));
 
     expect(screen.getByText("Change delivery mode to Courier?")).toBeTruthy();
-    await user.type(
+    await pasteInto(
+      user,
       screen.getByLabelText(/Reason for this override/),
       "Hyperlocal partner unavailable",
     );
@@ -218,7 +222,8 @@ describe("OrderDetailView", () => {
     await user.click(screen.getByRole("button", { name: "Continue" }));
 
     expect(screen.getByText("Set status to Closed?")).toBeTruthy();
-    await user.type(
+    await pasteInto(
+      user,
       screen.getByLabelText(/Reason for this override/),
       "Dispute resolved outside the app",
     );

@@ -11,6 +11,7 @@ import {
   supabaseMock,
 } from "../../test/supabase-mock";
 
+import { pasteInto } from "../../test/paste-into";
 vi.mock("../../lib/supabase", async () => ({
   supabase: (await import("../../test/supabase-mock")).supabaseMock,
 }));
@@ -89,7 +90,11 @@ describe("FeesView", () => {
     await user.click(screen.getByRole("button", { name: "Confirm" }));
     expect(screen.getByText("Write a reason before continuing.")).toBeTruthy();
 
-    await user.type(screen.getByLabelText(/Reason for this action/), "Quarterly category review");
+    await pasteInto(
+      user,
+      screen.getByLabelText(/Reason for this action/),
+      "Quarterly category review",
+    );
     await user.click(screen.getByRole("button", { name: "Confirm" }));
 
     await waitFor(() => expect(screen.getByText("Showing 5 of 11")).toBeTruthy());
@@ -121,7 +126,11 @@ describe("FeesView", () => {
     await user.click(screen.getByRole("button", { name: "Confirm" }));
     expect(screen.getByText("Write a reason before continuing.")).toBeTruthy();
 
-    await user.type(screen.getByLabelText(/Reason for this action/), "Matches the seller's volume");
+    await pasteInto(
+      user,
+      screen.getByLabelText(/Reason for this action/),
+      "Matches the seller's volume",
+    );
     await user.click(screen.getByRole("button", { name: "Confirm" }));
 
     await waitFor(() =>
@@ -141,7 +150,11 @@ describe("FeesView", () => {
     await user.click(within(row).getByRole("button", { name: "Decline" }));
     expect(screen.getByText("Decline the rate change for Wireless Earbuds?")).toBeTruthy();
 
-    await user.type(screen.getByLabelText(/Reason for this action/), "Above the category cap");
+    await pasteInto(
+      user,
+      screen.getByLabelText(/Reason for this action/),
+      "Above the category cap",
+    );
     await user.click(screen.getByRole("button", { name: "Confirm" }));
 
     await waitFor(() => expect(tableRowFor("Wireless Earbuds").textContent).toContain("Rejected"));

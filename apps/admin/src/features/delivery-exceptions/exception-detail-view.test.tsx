@@ -11,6 +11,7 @@ import {
 } from "../../test/supabase-mock";
 import { S1, calls, detail, serve } from "./fixtures.test-helper";
 
+import { pasteInto } from "../../test/paste-into";
 vi.mock("../../lib/supabase", async () => ({
   supabase: (await import("../../test/supabase-mock")).supabaseMock,
 }));
@@ -64,7 +65,11 @@ describe("ExceptionDetailView", () => {
       within(dialog).getByText("Write a reason (at least 3 characters) before continuing."),
     ).toBeTruthy();
     expect(calls("admin_retry_delivery")).toHaveLength(0);
-    await user.type(within(dialog).getByLabelText(/Reason for this action/), "Seller unreachable");
+    await pasteInto(
+      user,
+      within(dialog).getByLabelText(/Reason for this action/),
+      "Seller unreachable",
+    );
     await user.click(within(dialog).getByRole("button", { name: "Confirm" }));
     await waitFor(() => expect(calls("admin_retry_delivery")).toHaveLength(1));
     expect(calls("admin_retry_delivery")[0]![1]).toEqual({
@@ -95,7 +100,8 @@ describe("ExceptionDetailView", () => {
     expect(await screen.findByText(/^Locked until /)).toBeTruthy();
     await user.click(screen.getByRole("button", { name: "Unlock code" }));
     const dialog = await screen.findByRole("alertdialog");
-    await user.type(
+    await pasteInto(
+      user,
       within(dialog).getByLabelText(/Reason for this action/),
       "Customer asked again",
     );

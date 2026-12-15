@@ -11,6 +11,7 @@ import {
 } from "../../test/supabase-mock";
 import { calls, detail, G, serve } from "./fixtures.test-helper";
 
+import { pasteInto } from "../../test/paste-into";
 vi.mock("../../lib/supabase", async () => ({
   supabase: (await import("../../test/supabase-mock")).supabaseMock,
 }));
@@ -73,7 +74,8 @@ describe("GrievanceDetailView", () => {
     await user.click(within(dialog).getByRole("button", { name: "Confirm" }));
     expect(within(dialog).getByText("Write this before continuing.")).toBeTruthy();
     expect(calls("grievance_reject")).toHaveLength(0);
-    await user.type(
+    await pasteInto(
+      user,
       within(dialog).getByLabelText(/Why is it being rejected\?/),
       "Duplicate of G-1000",
     );
@@ -100,7 +102,8 @@ describe("GrievanceDetailView", () => {
     renderApp(`/grievances/${G}`);
     await user.click(await screen.findByRole("button", { name: "Start investigating" }));
     const dialog = await screen.findByRole("alertdialog");
-    await user.type(
+    await pasteInto(
+      user,
       within(dialog).getByLabelText(/Why is this coming back to investigation\?/),
       "Helpline replied",
     );

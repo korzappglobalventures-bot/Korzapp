@@ -11,6 +11,7 @@ import {
   supabaseMock,
 } from "../../test/supabase-mock";
 
+import { pasteInto } from "../../test/paste-into";
 vi.mock("../../lib/supabase", async () => ({
   supabase: (await import("../../test/supabase-mock")).supabaseMock,
 }));
@@ -68,7 +69,11 @@ describe("ReturnDetailView", () => {
     await user.click(screen.getByRole("button", { name: "Confirm" }));
     expect(screen.getByText("Write a reason before continuing.")).toBeTruthy();
 
-    await user.type(screen.getByLabelText(/Reason for this action/), "Customer withdrew request");
+    await pasteInto(
+      user,
+      screen.getByLabelText(/Reason for this action/),
+      "Customer withdrew request",
+    );
     await user.click(screen.getByRole("button", { name: "Confirm" }));
 
     await waitFor(() => expect(screen.queryByText("Cancel this return request?")).toBeNull());
@@ -85,7 +90,7 @@ describe("ReturnDetailView", () => {
     await user.click(screen.getByRole("button", { name: "Continue" }));
 
     expect(screen.getByText("Record QC outcome as Fail?")).toBeTruthy();
-    await user.type(screen.getByLabelText(/Reason for this action/), "Item arrived broken");
+    await pasteInto(user, screen.getByLabelText(/Reason for this action/), "Item arrived broken");
     await user.click(screen.getByRole("button", { name: "Confirm" }));
 
     await waitFor(() => expect(screen.getByText("QC failed — claim")).toBeTruthy());
@@ -96,7 +101,11 @@ describe("ReturnDetailView", () => {
     const user = userEvent.setup();
     renderApp(`/returns/${QC_PASSED_ID}`);
     await user.click(await screen.findByRole("button", { name: "Approve refund" }));
-    await user.type(screen.getByLabelText(/Reason for this action/), "QC passed, item resellable");
+    await pasteInto(
+      user,
+      screen.getByLabelText(/Reason for this action/),
+      "QC passed, item resellable",
+    );
     await user.click(screen.getByRole("button", { name: "Confirm" }));
 
     await waitFor(() => expect(screen.getAllByText("Refunded").length).toBeGreaterThan(0));
@@ -111,7 +120,8 @@ describe("ReturnDetailView", () => {
     await user.click(screen.getByRole("button", { name: "Continue" }));
 
     expect(screen.getByText("Allocate this claim's cost to Platform?")).toBeTruthy();
-    await user.type(
+    await pasteInto(
+      user,
       screen.getByLabelText(/Reason for this action/),
       "Partner at fault, not seller",
     );
@@ -126,7 +136,8 @@ describe("ReturnDetailView", () => {
     const user = userEvent.setup();
     renderApp(`/returns/${QC_PENDING_ID}`);
     await user.click(await screen.findByRole("button", { name: "Escalate to dispute" }));
-    await user.type(
+    await pasteInto(
+      user,
       screen.getByLabelText(/Reason for this action/),
       "Customer disputes the QC call",
     );

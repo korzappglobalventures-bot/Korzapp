@@ -5,6 +5,7 @@ import { clearAccessCache } from "../auth/access";
 import { renderApp } from "../../test/render-app";
 import { fakeSession, resetSupabaseMock, setSession, supabaseMock } from "../../test/supabase-mock";
 
+import { pasteInto } from "../../test/paste-into";
 vi.mock("../../lib/supabase", async () => ({
   supabase: (await import("../../test/supabase-mock")).supabaseMock,
 }));
@@ -180,7 +181,7 @@ describe("Verified Maker request screen", () => {
     await user.click(screen.getByRole("button", { name: "Reject the request" }));
     expect(await screen.findByText("Write a reason.")).toBeTruthy();
     expect(calls("review_maker_verification")).toHaveLength(0);
-    await user.type(screen.getByLabelText("Reason"), "Photos are too dark");
+    await pasteInto(user, screen.getByLabelText("Reason"), "Photos are too dark");
     await user.click(screen.getByRole("button", { name: "Reject the request" }));
     await waitFor(() => expect(calls("review_maker_verification")).toHaveLength(1));
     expect(calls("review_maker_verification")[0]).toMatchObject({
@@ -234,7 +235,7 @@ describe("Verified Maker request screen", () => {
     const user = userEvent.setup();
     renderApp(`/maker-verifications/${ID}`);
     await user.click(await screen.findByRole("button", { name: "Withdraw the badge" }));
-    await user.type(screen.getByLabelText("Reason"), "Complaint upheld");
+    await pasteInto(user, screen.getByLabelText("Reason"), "Complaint upheld");
     await user.click(screen.getByRole("button", { name: "Withdraw" }));
     await waitFor(() => expect(calls("revoke_maker_badge")).toHaveLength(1));
     expect(calls("revoke_maker_badge")[0]).toMatchObject({

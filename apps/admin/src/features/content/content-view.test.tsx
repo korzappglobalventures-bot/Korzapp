@@ -11,6 +11,7 @@ import {
   supabaseMock,
 } from "../../test/supabase-mock";
 
+import { pasteInto } from "../../test/paste-into";
 vi.mock("../../lib/supabase", async () => ({
   supabase: (await import("../../test/supabase-mock")).supabaseMock,
 }));
@@ -57,7 +58,7 @@ describe("ContentView", () => {
     await screen.findByRole("heading", { name: "Content, FAQs & templates" });
     const row = tableRowFor("Returns Policy")!;
     await user.click(within(row).getByRole("button", { name: "Publish version" }));
-    await user.type(screen.getByLabelText(/Reason/), "Legal review complete");
+    await pasteInto(user, screen.getByLabelText(/Reason/), "Legal review complete");
     await user.click(screen.getByRole("button", { name: "Confirm" }));
     const updatedRow = tableRowFor("Returns Policy")!;
     expect(within(updatedRow).getByText("Published")).toBeTruthy();
