@@ -2,6 +2,13 @@
 // on the database named by DATABASE_URL. Matches by version AND name. Never writes.
 //
 //   DATABASE_URL=postgres://... node scripts/db/migration-status.mjs [--json] [--files-only]
+//   node scripts/db/migration-status.mjs            (no DATABASE_URL: see "Connection" below)
+//
+// Connection: DATABASE_URL when it is set. Otherwise the same loader the gitignored scratch runners use
+// (apps/worker/_dbcommon.mjs, which reads apps/worker/.env), looked up in this checkout first and then in the main
+// checkout of the same repository (so it works from a worktree, which has no .env). If that file does not exist (CI), the
+// script stops with exit 2 and asks for DATABASE_URL or --files-only. The script never prints a connection string or
+// any environment value.
 //
 // Exit codes: 0 in sync, 1 differences found, 2 could not run.
 // --files-only skips the database and only checks the repo files (duplicate numbers, naming, gaps in the
@@ -9,9 +16,11 @@
 //
 // Needs the `pg` package: run it from apps/worker (`pnpm --filter worker exec node ../../scripts/db/migration-status.mjs`)
 // or with NODE_PATH pointing at apps/worker/node_modules.
-import { readdirSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import { existsSync, readdirSync } from "node:fs";
 import { createRequire } from "node:module";
-import { join } from "node:path";
+import { dirname, isAbsolute, join, resolve } from "node:path";
+import { pathToFileURL } from "node:url";
 
 const root = join(import.meta.dirname, "..", "..");
 const dir = join(root, "supabase", "migrations");
@@ -40,6 +49,33 @@ export function listRepo(migrationsDir = dir) {
     else seen.set(r.version, r.file);
   }
   return { rows, problems };
+}
+
+/** Where the gitignored loader may be: this checkout, then the main checkout (the parent of the shared .git directory). */
+export function loaderCandidates(repoRoot, gitCommonDir) {
+  const rel = join("apps", "worker", "_dbcommon.mjs");
+  const out = [join(repoRoot, rel)];
+  if (gitCommonDir) {
+    const common = isAbsolute(gitCommonDir) ? gitCommonDir : resolve(repoRoot, gitCommonDir);
+    out.push(join(dirname(common), rel));
+  }
+  return [...new Set(out)];
+}
+
+export function findLoader(repoRoot, gitCommonDir, exists = existsSync) {
+  return loaderCandidates(repoRoot, gitCommonDir).find((f) => exists(f)) ?? null;
+}
+
+function gitCommonDirOf(repoRoot) {
+  try {
+    return execFileSync("git", ["rev-parse", "--git-common-dir"], {
+      cwd: repoRoot,
+      encoding: "utf8",
+      stdio: ["ignore", "pipe", "ignore"],
+    }).trim();
+  } catch {
+    return null;
+  }
 }
 
 export function compare(repoRows, recorded) {
@@ -74,27 +110,41 @@ if (isMain) {
   let diffs = [];
   if (!filesOnly) {
     const url = process.env.DATABASE_URL;
-    if (!url) {
-      console.error("DATABASE_URL is not set (use --files-only to check the repo files alone).");
-      process.exit(2);
+    let client;
+    if (url) {
+      const require = createRequire(join(root, "apps", "worker", "package.json"));
+      const pg = require("pg");
+      client = new pg.Client({
+        connectionString: url,
+        ssl:
+          url.includes("localhost") || url.includes("127.0.0.1")
+            ? false
+            : { rejectUnauthorized: false },
+      });
+    } else {
+      const loader = findLoader(root, gitCommonDirOf(root));
+      if (!loader) {
+        console.error(
+          "DATABASE_URL is not set and apps/worker/_dbcommon.mjs was not found (use --files-only to check the repo files alone).",
+        );
+        process.exit(2);
+      }
+      try {
+        const { connect } = await import(pathToFileURL(loader).href);
+        client = await connect();
+      } catch (e) {
+        console.error(`could not connect through the scratch-runner loader: ${e.code ?? "error"}`);
+        process.exit(2);
+      }
     }
-    const require = createRequire(join(root, "apps", "worker", "package.json"));
-    const pg = require("pg");
-    const client = new pg.Client({
-      connectionString: url,
-      ssl:
-        url.includes("localhost") || url.includes("127.0.0.1")
-          ? false
-          : { rejectUnauthorized: false },
-    });
     try {
-      await client.connect();
+      if (url) await client.connect();
       const { rows: recorded } = await client.query(
         "select version, name from supabase_migrations.schema_migrations order by version",
       );
       diffs = compare(rows, recorded).filter((r) => r.state !== "ok");
     } catch (e) {
-      console.error(`could not read schema_migrations: ${e.message}`);
+      console.error(`could not read schema_migrations: ${e.code ?? "error"}`);
       process.exit(2);
     } finally {
       await client.end().catch(() => undefined);

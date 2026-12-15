@@ -1,4 +1,4 @@
-import { screen, waitFor } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { clearAccessCache } from "../auth/access";
@@ -34,10 +34,22 @@ const page = (items: unknown[], over: Record<string, unknown> = {}) => ({
   ...over,
 });
 
+const funnel = (over: Record<string, unknown> = {}) => ({
+  lead: null,
+  kyc_submitted: 20,
+  kyc_approved: 10,
+  first_listing: 8,
+  live_5_products: 4,
+  first_sale: 5,
+  as_of: "2026-12-15T10:00:00Z",
+  ...over,
+});
+
 type Reply = Promise<{ data: unknown; error: unknown }>;
 function serve(handlers: Record<string, (args: Record<string, unknown>) => Reply>) {
   supabaseMock.rpc.mockImplementation(async (name, args) => {
     if (name === "holds_permission") return { data: true, error: null };
+    if (name === "admin_seller_funnel" && !handlers[name]) return { data: funnel(), error: null };
     const h = handlers[name];
     return h
       ? h((args ?? {}) as Record<string, unknown>)
@@ -180,5 +192,51 @@ describe("Sellers directory", () => {
     renderApp("/sellers");
     const link = (await screen.findAllByRole("link", { name: "Shop 1" }))[0]!;
     expect(link.getAttribute("href")).toBe("/sellers/b6111000-0000-7000-8000-0000000000a1");
+  });
+
+  it("shows the funnel with counts, shares of the previous stage and lead as not available", async () => {
+    serve({ admin_sellers_list: ok(page([item(1)])) });
+    renderApp("/sellers");
+    const table = await screen.findByRole("table", { name: "Seller success funnel" });
+    const row = (name: string) => within(table).getByRole("row", { name: new RegExp(`^${name}`) });
+    expect(row("Lead").textContent).toContain("Not available yet");
+    expect(row("KYC submitted").textContent).toContain("20");
+    expect(row("KYC approved").textContent).toContain("50%");
+    expect(row("First listing").textContent).toContain("80%");
+    expect(row("Live with 5 products").textContent).toContain("50%");
+    expect(row("First sale").textContent).toContain("125%");
+    expect(screen.getByText(/The last two rows are not nested/)).toBeTruthy();
+    expect(supabaseMock.rpc.mock.calls.filter((c) => c[0] === "admin_seller_funnel")).toHaveLength(
+      1,
+    );
+  });
+
+  it("shows no share when the previous stage is empty, and an empty funnel without inventing numbers", async () => {
+    serve({
+      admin_sellers_list: ok(page([item(1)])),
+      admin_seller_funnel: ok(
+        funnel({
+          kyc_submitted: 0,
+          kyc_approved: 0,
+          first_listing: 0,
+          live_5_products: 0,
+          first_sale: 0,
+        }),
+      ),
+    });
+    renderApp("/sellers");
+    const table = await screen.findByRole("table", { name: "Seller success funnel" });
+    expect(within(table).queryByText(/%/)).toBeNull();
+    expect(within(table).getAllByText("Not available yet")).toHaveLength(1);
+  });
+
+  it("keeps the list when the funnel fails, and says so", async () => {
+    serve({
+      admin_sellers_list: ok(page([item(1)])),
+      admin_seller_funnel: async () => ({ data: null, error: { message: "forbidden" } }),
+    });
+    renderApp("/sellers");
+    expect((await screen.findAllByText("Shop 1")).length).toBeGreaterThan(0);
+    expect(screen.queryByRole("table", { name: "Seller success funnel" })).toBeNull();
   });
 });

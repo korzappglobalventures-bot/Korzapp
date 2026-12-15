@@ -1,9 +1,11 @@
 import { supabase } from "../../lib/supabase";
 import { SELLERS_PAGE_SIZE, type SellersSearch } from "./filters";
 import {
+  funnelSchema,
   sellerDetailSchema,
   sellersPageSchema,
   type SellerDetail,
+  type SellerFunnel,
   type SellersCursor,
   type SellersPage,
 } from "./schema";
@@ -34,4 +36,10 @@ export async function fetchSellerDetail(sellerId: string): Promise<SellerDetail>
     .rpc("admin_seller_detail", { p_seller_id: sellerId });
   if (error) throw new SellersApiError(error.message);
   return sellerDetailSchema.parse(data);
+}
+
+export async function fetchSellerFunnel(): Promise<SellerFunnel> {
+  const { data, error } = await supabase.schema("api").rpc("admin_seller_funnel");
+  if (error) throw new SellersApiError(error.message);
+  return funnelSchema.parse(data);
 }

@@ -21,6 +21,7 @@ import {
   type SellerSort,
   type SellerStatus,
 } from "./filters";
+import { FunnelPanel } from "./funnel-panel";
 import { useSellers } from "./hooks";
 import type { SellerItem } from "./schema";
 
@@ -312,6 +313,7 @@ export function SellersView({ search }: { search: SellersSearch }) {
 
   return (
     <div className="space-y-4">
+      <FunnelPanel />
       <Controls search={search} />
       {body}
     </div>

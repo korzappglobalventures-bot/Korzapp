@@ -129,5 +129,27 @@
       "fieldVisits": "Field-agent visit log: not available yet.",
       "actions": "Warn, put on hold, suspend, reinstate and close: not available yet. The rules have to be decided first."
     }
+  },
+  "funnel": {
+    "heading": "Seller success funnel",
+    "tableLabel": "Seller success funnel",
+    "columns": {
+      "stage": "Stage",
+      "count": "Sellers",
+      "share": "Of previous stage",
+      "bar": "Bar"
+    },
+    "stage": {
+      "lead": "Lead",
+      "kycSubmitted": "KYC submitted",
+      "kycApproved": "KYC approved",
+      "firstListing": "First listing",
+      "live5": "Live with 5 products",
+      "firstSale": "First sale"
+    },
+    "notAvailable": "Not available yet",
+    "sharePct": "{pct}%",
+    "note": "Counts of sellers, no names. KYC submitted, KYC approved, first listing and first sale count sellers that ever reached the stage. Live with 5 products counts sellers in it now: approved or live, with 5 or more published products. The last two rows are not nested: a seller can sell before reaching five products, so a share can be above 100%. Lead is not recorded anywhere yet.",
+    "error": "Could not load the funnel."
   }
 }

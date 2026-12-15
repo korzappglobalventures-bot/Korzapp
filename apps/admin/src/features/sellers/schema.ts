@@ -84,3 +84,15 @@ export const sellerDetailSchema = z.object({
   ),
 });
 export type SellerDetail = z.infer<typeof sellerDetailSchema>;
+
+/** api.admin_seller_funnel (migration 0113): counts only, no seller id. `lead` is null: no table records a lead. */
+export const funnelSchema = z.object({
+  lead: z.null(),
+  kyc_submitted: z.number(),
+  kyc_approved: z.number(),
+  first_listing: z.number(),
+  live_5_products: z.number(),
+  first_sale: z.number(),
+  as_of: z.string(),
+});
+export type SellerFunnel = z.infer<typeof funnelSchema>;

@@ -65,3 +65,6 @@ Not part of this list: the legal and policy pages hold structure only; their rea
 
 ## Draft wording to confirm (review follow-ups, 0106)
 The six report reasons (`reviews.json` `report.reasons.*` and `adminReviews.json` `reportReasons.*`) and the report and edit messages are DRAFT wording `[TBD wording]` in English and Hindi, not yet seen by a native speaker or the client.
+
+## Admin Sellers directory (separate sheet)
+`hindi-strings-admin-sellers.csv` lists every current `adminSellers` key (125 strings, the real-data directory, seller detail and the seller success funnel), with an extra `where` column that says which screen shows it. It **supersedes the 94 `adminSellers` rows in `hindi-strings.csv`**, which came from the deleted UI-only mock; review the new sheet and ignore those old rows. Same columns otherwise; fill `reviewer_verdict` and `reviewer_suggestion`. The Hindi text is unchanged by this sheet.

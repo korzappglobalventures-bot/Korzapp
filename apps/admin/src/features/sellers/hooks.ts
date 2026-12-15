@@ -1,5 +1,5 @@
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
-import { fetchSellerDetail, fetchSellers } from "./api";
+import { fetchSellerDetail, fetchSellerFunnel, fetchSellers } from "./api";
 import type { SellersSearch } from "./filters";
 import type { SellersCursor } from "./schema";
 
@@ -24,6 +24,15 @@ export function useSellerDetail(sellerId: string) {
     retry: noRetry,
     refetchOnWindowFocus: false,
     refetchOnReconnect: false,
+    staleTime: 60_000,
+  });
+}
+
+export function useSellerFunnel() {
+  return useQuery({
+    queryKey: ["admin-seller-funnel"],
+    queryFn: fetchSellerFunnel,
+    retry: noRetry,
     staleTime: 60_000,
   });
 }

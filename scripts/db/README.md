@@ -12,6 +12,12 @@ Run from a checkout that has `apps/worker/node_modules` (they load `pg` from the
 
 ```
 DATABASE_URL=<hosted dev> node scripts/db/migration-status.mjs
+# or, with no DATABASE_URL, through the same gitignored loader the scratch runners use
+# (apps/worker/_dbcommon.mjs: this checkout first, then the main checkout, so it works from a worktree):
+node scripts/db/migration-status.mjs
+# repo files only (what CI runs; needs no database):
+node scripts/db/migration-status.mjs --files-only
+node --test scripts/db/migration-status.test.mjs   # loader lookup test
 DATABASE_URL=<hosted dev> node scripts/db/drift.mjs dump dev.json
 node scripts/db/drift.mjs compare fresh-schema.json dev.json
 ```
