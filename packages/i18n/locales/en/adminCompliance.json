@@ -1,126 +1,246 @@
 {
   "title": "Compliance centre",
-  "intro": "The yearly dark-pattern self-audit and certificate, policy versions, DPDP erasure requests, and the prior-price and ranking audit log.",
-  "mockNote": "Preview data for this screen. Nothing here is saved yet.",
-  "reasonLabel": "Reason for this action",
-  "reasonHint": "Kept with the audit trail.",
-  "reasonRequired": "Write a reason before continuing.",
-  "makerCheckerNote": "This action is logged against your admin account for a second reviewer.",
-  "cancel": "Cancel",
-  "confirm": "Confirm",
-  "typedConfirmLabel": "Type {phrase} to confirm",
-  "typedConfirmRequired": "Type {phrase} exactly to continue.",
-  "sectionTabsLabel": "Compliance centre sections",
-  "sectionTabs": {
+  "intro": "Erasure and export requests, consent counts, recorded deadline breaches and the yearly dark-pattern audit register. This desk shows what the database holds. Nothing here changes a customer's data.",
+  "errorTitle": "This section could not be loaded.",
+  "errorHint": "Try again in a moment.",
+  "errorForbidden": "You do not have access to this section.",
+  "retry": "Try again",
+  "loadMore": "Show more",
+  "showing": "Showing {shown} of {total}",
+  "showingCapped": "Showing {shown} of more than {total}",
+  "filterAll": "All",
+  "status": {
+    "pending": "Pending",
+    "processing": "Processing",
+    "completed": "Completed",
+    "cancelled": "Cancelled",
+    "requested": "Requested",
+    "building": "Building",
+    "ready": "Ready",
+    "failed": "Failed",
+    "expired": "Expired"
+  },
+  "blockReason": {
+    "open_order": "An order is still open",
+    "staff_or_seller_account": "The account belongs to a seller or a staff member",
+    "pending_refund": "A refund is still pending",
+    "open_dispute": "A delivery dispute is still open"
+  },
+  "nav": {
+    "label": "Compliance sections",
+    "erasure": "Erasure requests",
+    "exports": "Export requests",
+    "consent": "Consent summary",
     "audit": "Dark-pattern audit",
-    "policies": "Policy versions and DPDP",
-    "log": "Prior-price and ranking log"
+    "open": "Not set yet"
+  },
+  "overview": {
+    "heading": "At a glance",
+    "pending": "Erasure requests pending",
+    "blocked": "Pending and blocked",
+    "processing": "Erasure requests processing",
+    "exportsOpen": "Exports in progress"
+  },
+  "deadlines": {
+    "heading": "Recorded deadline breaches",
+    "none": "No statutory deadline breach has been recorded.",
+    "row": "{subject}, {kind}: {count}",
+    "link": "Open the grievance desk",
+    "subject": {
+      "grievance": "Grievances",
+      "ticket": "Support tickets"
+    },
+    "kind": {
+      "acknowledge": "not acknowledged in time",
+      "resolve": "not resolved in time",
+      "first_response": "no first response in time"
+    }
+  },
+  "erasure": {
+    "heading": "Erasure requests",
+    "hint": "Requests to delete an account. The person is shown only as a phone number with the last two digits. Running, cancelling or overriding a block is not built.",
+    "filter": "Status",
+    "none": "No erasure requests.",
+    "caption": "Erasure requests, newest first",
+    "columns": {
+      "requested": "Requested",
+      "due": "Runs on",
+      "status": "Status",
+      "attempts": "Attempts",
+      "blocked": "Held back by",
+      "phone": "Phone",
+      "open": "Details"
+    },
+    "open": "Open",
+    "phoneErased": "Erased",
+    "detail": {
+      "title": "Erasure request",
+      "audited": "Opening this request is recorded in the audit log.",
+      "requested": "Requested",
+      "due": "Runs on",
+      "completed": "Completed",
+      "cancelled": "Cancelled",
+      "attempts": "Attempts",
+      "lastError": "Last error class",
+      "phone": "Phone",
+      "lastBlocks": "Held back at the last attempt",
+      "noBlocks": "Nothing is holding this request back.",
+      "blocksNow": "Holding it back right now",
+      "noActions": "No action can be taken from here. Whether to run, cancel or override a block is a legal decision and is not built."
+    }
+  },
+  "exports": {
+    "heading": "Data export requests",
+    "hint": "Status and dates only. The file and its link are never shown here.",
+    "filter": "Status",
+    "none": "No export requests.",
+    "caption": "Data export requests, newest first",
+    "columns": {
+      "requested": "Requested",
+      "status": "Status",
+      "ready": "Ready on",
+      "expires": "Expires on",
+      "attempts": "Attempts",
+      "error": "Error class"
+    }
+  },
+  "consent": {
+    "heading": "Consent summary",
+    "hint": "How many customers hold each choice today, and how many changes were recorded in the last 30 days.",
+    "caption": "Consent by purpose",
+    "columns": {
+      "purpose": "Purpose",
+      "granted": "Granted now",
+      "withdrawn": "Withdrawn now",
+      "changes": "Changes, last 30 days"
+    },
+    "purposes": {
+      "marketing_whatsapp": "Marketing on WhatsApp",
+      "marketing_sms": "Marketing by SMS",
+      "marketing_email": "Marketing by email",
+      "marketing_push": "Marketing notifications",
+      "personalisation": "Personalisation",
+      "analytics": "Analytics",
+      "location": "Location",
+      "contact_sync": "Contact sync",
+      "ai_processing": "AI processing"
+    },
+    "note": "These are counts only. One person's consent history is not shown on this desk."
+  },
+  "patterns": {
+    "false_urgency": "False urgency",
+    "basket_sneaking": "Basket sneaking",
+    "confirm_shaming": "Confirm shaming",
+    "forced_action": "Forced action",
+    "subscription_trap": "Subscription trap",
+    "interface_interference": "Interface interference",
+    "bait_and_switch": "Bait and switch",
+    "drip_pricing": "Drip pricing",
+    "disguised_advertisement": "Disguised advertisement",
+    "nagging": "Nagging",
+    "trick_question": "Trick question",
+    "saas_billing": "SaaS billing",
+    "rogue_malware": "Rogue malware"
   },
   "audit": {
-    "heading": "Dark-pattern self-audit and certificate",
-    "logNewAudit": "Log new audit",
-    "conductedBy": "{year} audit by {auditor}",
-    "certificateDisplayed": "Certificate displayed {from} to {until}",
-    "noCertificate": "No certificate on display.",
+    "heading": "Dark-pattern audit register",
+    "hint": "The yearly self-audit against the 13 dark patterns of the CCPA guidelines, 2023. Each audit is recorded once and never edited. A correction is a new row.",
+    "none": "No audit recorded.",
+    "listLabel": "Recorded audits",
+    "rowTitle": "{year}, {type} audit",
+    "type": {
+      "internal": "Internal",
+      "external": "External"
+    },
     "result": {
       "pass": "Pass",
-      "pass_with_actions": "Pass, with actions",
+      "pass_with_actions": "Pass with actions",
       "fail": "Fail"
     },
     "outcome": {
       "pass": "No instance found",
       "action_needed": "Action needed"
     },
-    "pattern": {
-      "false_urgency": "False urgency",
-      "basket_sneaking": "Basket sneaking",
-      "confirm_shaming": "Confirm shaming",
-      "forced_action": "Forced action",
-      "subscription_trap": "Subscription trap",
-      "interface_interference": "Interface interference",
-      "bait_and_switch": "Bait and switch",
-      "drip_pricing": "Drip pricing",
-      "disguised_ad": "Disguised advertisement",
-      "nagging": "Nagging",
-      "trick_wording": "Trick wording",
-      "saas_billing": "SaaS billing",
-      "rank_manipulation": "Rank manipulation"
-    },
-    "logDialogTitle": "Log a new dark-pattern audit",
+    "auditor": "Auditor",
+    "conductedOn": "Conducted on",
+    "scope": "Scope",
+    "report": "Report",
+    "reportStored": "Stored privately. Reading it back from here is not built yet.",
+    "recordedAt": "Recorded",
+    "byYou": "by you",
+    "actionsHeading": "Patterns that need action",
+    "notPublic": "Nothing from this register is shown to the public.",
+    "viewOnly": "You can view this register. Recording an audit needs another permission.",
     "form": {
-      "auditorName": "Auditor name",
-      "scope": "Scope",
-      "result": "Result",
-      "required": "This field is required.",
-      "continue": "Continue"
-    },
-    "logConfirmTitle": "Save this audit as the latest?",
-    "logConfirmBody": "It replaces the audit shown above and, if it passes, resets the displayed certificate dates."
+      "heading": "Record an audit",
+      "hint": "Upload the report as a PDF first. All 13 patterns must be answered.",
+      "year": "Audit year",
+      "type": "Auditor type",
+      "auditor": "Auditor name",
+      "conductedOn": "Date conducted",
+      "scope": "What was audited",
+      "patterns": "Findings for the 13 patterns",
+      "outcome": "Outcome",
+      "note": "Note",
+      "result": "Overall result",
+      "report": "Audit report (PDF)",
+      "reportHint": "At most 20 MiB. Stored privately.",
+      "certificate": "Certificate (PDF, optional)",
+      "certificateHint": "Kept with the record. It is not shown to the public.",
+      "displayedFrom": "Shown from (optional)",
+      "displayedUntil": "Shown until (optional)",
+      "appendOnly": "Once saved, this record cannot be edited or deleted.",
+      "submit": "Record audit",
+      "saving": "Saving",
+      "saved": "The audit was recorded.",
+      "errors": {
+        "year": "Enter a year between 2024 and 2100.",
+        "required": "Fill in the auditor, the date and what was audited.",
+        "reportRequired": "Attach the audit report as a PDF.",
+        "pdf": "Files must be PDF.",
+        "size": "A file is larger than 20 MiB.",
+        "noteRequired": "Write a note for every pattern that needs action.",
+        "resultMismatch": "The overall result does not match the findings. A pass has no pattern needing action; the other two results need at least one.",
+        "displayed": "The start date is after the end date.",
+        "already": "An audit for this year and auditor type is already recorded.",
+        "invalid": "The server did not accept these values. Check them and try again.",
+        "network": "The audit could not be saved. Try again."
+      }
+    }
   },
-  "policies": {
-    "heading": "Policy versions",
-    "tableLabel": "Policy versions",
-    "columns": {
-      "policy": "Policy",
-      "version": "Version",
-      "effectiveFrom": "Effective from",
-      "locales": "Locales",
-      "materialChange": "Material change"
+  "notSet": {
+    "heading": "Not set yet",
+    "hint": "Open facts that nobody has decided or approved. This desk does not guess them.",
+    "coolingOff": {
+      "title": "Erasure cooling-off period",
+      "approved": "{days} days, from an approved setting.",
+      "devDefault": "{days} days. This is the built-in development default, not an approved setting (PHASES section 15)."
     },
-    "key": {
-      "terms": "Terms",
-      "privacy": "Privacy",
-      "returns": "Returns",
-      "seller_agreement": "Seller agreement"
-    },
-    "materialChangeYes": "Yes — forces re-acceptance",
-    "materialChangeNo": "No",
-    "versionLine": "Version {version}"
-  },
-  "erasure": {
-    "heading": "DPDP erasure requests",
-    "tableLabel": "DPDP erasure requests",
-    "columns": {
-      "user": "User",
-      "requestedAt": "Requested",
-      "status": "Status",
-      "action": "Action"
-    },
-    "status": {
-      "pending": "Pending",
-      "blocked": "Blocked",
-      "completed": "Completed"
-    },
-    "blockedReason": {
-      "open_order": "Blocked: an order is still open",
-      "pending_refund": "Blocked: a refund is pending",
-      "open_dispute": "Blocked: a dispute is open",
-      "staff_or_seller_account": "Blocked: this is a staff or seller account"
-    },
-    "approveAction": "Approve erasure",
-    "approveConfirmTitle": "Approve this erasure request?",
-    "approveConfirmBody": "The account's personal data is erased by the next scheduled run; this cannot be undone."
-  },
-  "log": {
-    "heading": "Prior-price and ranking audit log",
-    "tableLabel": "Prior-price and ranking audit log",
-    "columns": {
-      "at": "When",
-      "kind": "Kind",
-      "summary": "Summary",
-      "action": "Action"
-    },
-    "kind": {
-      "prior_price_check": "Prior-price check",
-      "ranking_version_change": "Ranking version change"
-    },
-    "viewDetail": "View detail",
-    "close": "Close",
-    "mrpLine": "MRP: {value}",
-    "sellingPriceLine": "Selling price: {value}",
-    "lowestPriceLine": "Lowest price in the last 30 days: {value}",
-    "versionLine": "Ranking version {version}",
-    "paidLabelsLine": "{count} sponsored slots in this version",
-    "approvedByLine": "Approved by {by}"
+    "items": {
+      "retention": {
+        "title": "Retention periods",
+        "text": "How long orders, invoices and logs are kept. Not set. Waiting for the client and counsel (DBSCHEMA section 28)."
+      },
+      "policies": {
+        "title": "Policy versions and acceptance",
+        "text": "Not built. It needs the real legal text, an acceptance flow and a second approver (PHASES section 15)."
+      },
+      "ranking": {
+        "title": "Ranking disclosure",
+        "text": "Not built. The \"How we rank\" page is a placeholder, so a published version would mislead customers (PHASES section 15)."
+      },
+      "priorPrice": {
+        "title": "Prior-price check log",
+        "text": "Not built. There is nothing to review yet (PHASES section 15)."
+      },
+      "darkPattern": {
+        "title": "Public audit certificate",
+        "text": "Not built. Showing a certificate to the public is an owner decision for later (LAUNCH-READINESS)."
+      },
+      "actions": {
+        "title": "Staff actions on erasure and export",
+        "text": "Not built: run now, cancel, override a block. These are legal decisions (PHASES section 15)."
+      }
+    }
   }
 }
