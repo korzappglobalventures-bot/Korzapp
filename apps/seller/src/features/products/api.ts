@@ -1,5 +1,11 @@
 import { supabase } from "../../lib/supabase";
-import { productImagePath } from "./product-image";
+import {
+  PRODUCT_IMAGE_CACHE_SECONDS,
+  productImagePath,
+  productVariantPath,
+  variantPathsOf,
+  type ProductImageVariant,
+} from "./product-image";
 import { PRODUCTS_PAGE_SIZE, type ProductStatus } from "./filters";
 import {
   categoriesSchema,
@@ -28,19 +34,46 @@ export async function fetchSellerProducts(
   return productsPageSchema.parse(data);
 }
 
-/** Uploads a compressed photo to the public product-media bucket, then records it (migration 0060). */
+/**
+ * Uploads a compressed photo to the public product-media bucket, then records it (migrations 0060, 0117).
+ * Variants go first and the original last, because the original's name lists the variants that really exist. A variant that fails to upload is
+ * left out of the name and the seller sees nothing: the original is what counts. Every file carries a one-year cache time (unique names, never overwritten).
+ */
 export async function addProductImage(a: {
   productId: string;
   sellerId: string;
   blob: Blob;
+  /** The original's real width; only needed together with `variants`. */
+  width?: number;
+  variants?: ProductImageVariant[];
   alt: string | null;
   idempotencyKey: string;
 }): Promise<ProductDetail> {
-  const path = productImagePath(a.sellerId, crypto.randomUUID());
+  const uuid = crypto.randomUUID();
+  const options = {
+    contentType: "image/webp",
+    upsert: false,
+    cacheControl: PRODUCT_IMAGE_CACHE_SECONDS,
+  };
+  const stored: { width: number; path: string }[] = [];
+  for (const v of a.variants ?? []) {
+    const vPath = productVariantPath(a.sellerId, uuid, v.width);
+    const { error } = await supabase.storage.from("product-media").upload(vPath, v.blob, options);
+    if (!error) stored.push({ width: v.width, path: vPath });
+  }
+  const path = productImagePath(
+    a.sellerId,
+    uuid,
+    stored.map((s) => s.width),
+    a.width,
+  );
   const { error: upError } = await supabase.storage
     .from("product-media")
-    .upload(path, a.blob, { contentType: "image/webp", upsert: false });
-  if (upError) throw new ProductsApiError("network");
+    .upload(path, a.blob, options);
+  if (upError) {
+    await removeStoredFiles(stored.map((s) => s.path));
+    throw new ProductsApiError("network");
+  }
   try {
     return await callProduct("seller_add_product_image", {
       p_product_id: a.productId,
@@ -49,21 +82,27 @@ export async function addProductImage(a: {
       p_idempotency_key: a.idempotencyKey,
     });
   } catch (error) {
-    // the file is not recorded on any product: do not leave it behind
+    // the files are not recorded on any product: do not leave them behind
     await removeStoredImage(path);
     throw error;
   }
 }
 
-/** Best effort: deletes a file of the public product-media bucket (the seller may delete only objects under their own seller folder). */
-export async function removeStoredImage(objectPath: string): Promise<void> {
+async function removeStoredFiles(names: string[]): Promise<void> {
+  if (names.length === 0) return;
   try {
-    await supabase.storage
-      .from("product-media")
-      .remove([objectPath.replace(/^product-media\//, "")]);
+    await supabase.storage.from("product-media").remove(names);
   } catch {
     // a failed cleanup leaves a harmless unreferenced file; it must never fail the seller's action
   }
+}
+
+/** Best effort: deletes a photo's original and its variant files from the public product-media bucket (the seller may delete only objects under their own seller folder). */
+export async function removeStoredImage(objectPath: string): Promise<void> {
+  await removeStoredFiles([
+    objectPath.replace(/^product-media\//, ""),
+    ...variantPathsOf(objectPath),
+  ]);
 }
 
 /** Removes the photo from the product, then deletes its file. Each photo has its own file (the add RPC refuses a path that is already recorded), so nothing else can use it. */

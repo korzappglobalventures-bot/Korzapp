@@ -2,7 +2,7 @@ import type { Locale } from "@korza/i18n";
 import { formatPaise } from "@korza/shared";
 import { buttonVariants, EmptyState, ProductCard, ProductGrid, ProductGridItem } from "@korza/ui";
 import Link from "next/link";
-import { imageUrl } from "../catalog/image-url";
+import { imageSources } from "../catalog/image-url";
 import { toCardRatingProps } from "../reviews/card-rating";
 import { getCardRatings } from "../reviews/card-ratings";
 import { reviewsT } from "../reviews/reviews-t";
@@ -80,7 +80,7 @@ export async function WishlistView({ page, locale }: { page: WishlistPage; local
               </ProductGridItem>
             );
           }
-          const url = imageUrl(i.image?.path);
+          const img = imageSources(i.image?.path);
           const rating = toCardRatingProps(rt, ratings.get(i.productId));
           return (
             <ProductGridItem key={i.productId}>
@@ -89,7 +89,13 @@ export async function WishlistView({ page, locale }: { page: WishlistPage; local
                   href={productPath(locale, i.slug)}
                   title={i.title}
                   priceLabel={formatPaise(i.pricePaise, locale)}
-                  {...(url ? { imageUrl: url, imageAlt: i.image?.alt ?? i.title } : {})}
+                  {...(img
+                    ? {
+                        imageUrl: img.url,
+                        ...(img.srcSet ? { imageSrcSet: img.srcSet } : {}),
+                        imageAlt: i.image?.alt ?? i.title,
+                      }
+                    : {})}
                   sellerName={i.seller.displayName}
                   stockLabel={i.inStock ? t("page.inStock") : t("page.outOfStock")}
                   stockTone={i.inStock ? "ok" : "muted"}

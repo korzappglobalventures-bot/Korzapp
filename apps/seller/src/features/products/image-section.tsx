@@ -5,7 +5,7 @@ import { env } from "../../lib/env";
 import type { ProductDetail } from "./detail-schema";
 import { mapProductError, type ProductErrorKey } from "./errors";
 import { useAddProductImage, useRemoveProductImage, useReorderProductImages } from "./hooks";
-import { compressProductImage, ImageError, MAX_PRODUCT_IMAGES } from "./product-image";
+import { compressProductImageSet, ImageError, MAX_PRODUCT_IMAGES } from "./product-image";
 
 type ImageErrorKey = ProductErrorKey | "imageType" | "imageTooLarge" | "fileMissing";
 type FileState = {
@@ -66,11 +66,13 @@ export function ImageSection({ product }: { product: ProductDetail }) {
       const file = batch[i]!;
       patch(i, { status: "uploading" });
       try {
-        const blob = await compressProductImage(file);
+        const set = await compressProductImageSet(file);
         await add.mutateAsync({
           productId: product.product_id,
           sellerId: product.seller_id,
-          blob,
+          blob: set.original,
+          width: set.width,
+          variants: set.variants,
           alt: alt.trim() || null,
           idempotencyKey: `${formId}-${i}-${file.name}-${file.size}`,
         });
@@ -104,11 +106,13 @@ export function ImageSection({ product }: { product: ProductDetail }) {
     setError(null);
     setReplacing(old.id);
     try {
-      const blob = await compressProductImage(file);
+      const set = await compressProductImageSet(file);
       const grown = await add.mutateAsync({
         productId: product.product_id,
         sellerId: product.seller_id,
-        blob,
+        blob: set.original,
+        width: set.width,
+        variants: set.variants,
         alt: old.alt,
         idempotencyKey: `${formId}-rp-${old.id}-${file.name}-${file.size}`,
       });

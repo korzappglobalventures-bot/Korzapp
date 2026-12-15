@@ -6,6 +6,10 @@ export interface ProductCardProps {
   title: string;
   priceLabel: string;
   imageUrl?: string | null;
+  /** Smaller copies of the image (`url 640w, url 1280w`). The browser picks one with `imageSizes`; `imageUrl` stays the fallback. */
+  imageSrcSet?: string;
+  /** How wide the image is drawn at each breakpoint. Defaults to the product grid: 2 columns on a phone, about 240 px from 768 px. */
+  imageSizes?: string;
   imageAlt?: string;
   sellerName?: string;
   stockLabel?: string;
@@ -26,6 +30,9 @@ export interface ProductCardProps {
   action?: ReactNode;
 }
 
+/** Matches ProductGrid: 2 columns under 768 px (about half the screen), 3 to 5 columns of about 210 to 240 px above it. */
+export const CARD_IMAGE_SIZES = "(min-width: 768px) 240px, 50vw";
+
 const stockClass = {
   ok: "text-success",
   warn: "text-warning",
@@ -38,6 +45,8 @@ export function ProductCard({
   title,
   priceLabel,
   imageUrl,
+  imageSrcSet,
+  imageSizes = CARD_IMAGE_SIZES,
   imageAlt,
   sellerName,
   stockLabel,
@@ -60,6 +69,7 @@ export function ProductCard({
         {imageUrl ? (
           <img
             src={imageUrl}
+            {...(imageSrcSet ? { srcSet: imageSrcSet, sizes: imageSizes } : {})}
             alt={imageAlt ?? ""}
             width={400}
             height={300}

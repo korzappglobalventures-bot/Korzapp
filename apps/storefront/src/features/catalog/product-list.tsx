@@ -2,7 +2,7 @@ import type { Locale } from "@korza/i18n";
 import { formatPaise } from "@korza/shared";
 import { ProductCard, ProductGrid, ProductGridItem } from "@korza/ui";
 import type { CatalogT } from "./catalog-t";
-import { imageUrl } from "./image-url";
+import { imageSources } from "./image-url";
 import { productPath } from "./paths";
 import { toCardRatingProps, type CardRating } from "../reviews/card-rating";
 import { reviewsT } from "../reviews/reviews-t";
@@ -33,7 +33,7 @@ export function ProductList({
   return (
     <ProductGrid>
       {items.map((p, index) => {
-        const url = imageUrl(p.image?.path);
+        const img = imageSources(p.image?.path);
         const heart = heartLabels(locale, p.title);
         const rating = toCardRatingProps(rt, ratings?.get(p.productId));
         return (
@@ -42,7 +42,13 @@ export function ProductList({
               href={productPath(locale, p.slug)}
               title={p.title}
               priceLabel={formatPaise(p.pricePaise, locale)}
-              {...(url ? { imageUrl: url, imageAlt: p.image?.alt ?? p.title } : {})}
+              {...(img
+                ? {
+                    imageUrl: img.url,
+                    ...(img.srcSet ? { imageSrcSet: img.srcSet } : {}),
+                    imageAlt: p.image?.alt ?? p.title,
+                  }
+                : {})}
               priority={index < priorityCount}
               sellerName={p.seller.displayName}
               stockLabel={p.inStock ? t("stock.inStock") : t("stock.outOfStock")}

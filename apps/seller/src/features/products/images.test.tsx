@@ -9,14 +9,23 @@ vi.mock("../../lib/supabase", async () => ({
   supabase: (await import("../../test/supabase-mock")).supabaseMock,
 }));
 // jsdom has no createImageBitmap or canvas encoding: the compressor is replaced, the upload path is what is under test.
+// A 1000 px wide photo with one 640 px variant (the 1280 px size is skipped because it is wider than the original).
+const variantPlan = vi.hoisted(() => ({ variants: [640] as number[] }));
 vi.mock("./product-image", async (orig) => ({
   ...(await orig<typeof import("./product-image")>()),
-  compressProductImage: vi.fn(async (file: File) => {
+  compressProductImageSet: vi.fn(async (file: File) => {
     if (!file.type.startsWith("image/")) {
       const { ImageError } = await import("./product-image");
       throw new ImageError("type");
     }
-    return new Blob(["webp"], { type: "image/webp" });
+    return {
+      original: new Blob(["webp"], { type: "image/webp" }),
+      width: 1000,
+      variants: variantPlan.variants.map((width) => ({
+        width,
+        blob: new Blob(["v"], { type: "image/webp" }),
+      })),
+    };
   }),
 }));
 
@@ -67,6 +76,7 @@ beforeEach(() => {
   resetSupabaseMock();
   clearAccessCache();
   setSession(fakeSession());
+  variantPlan.variants = [640];
 });
 
 describe("product photos", () => {
@@ -108,9 +118,18 @@ describe("product photos", () => {
     await user.click(screen.getByRole("button", { name: "Add photo" }));
     await waitFor(() => expect(calls("seller_add_product_image")).toHaveLength(1));
     expect(supabaseMock.storage.from).toHaveBeenCalledWith("product-media");
-    const path = String(upload.mock.calls[0]![0]);
-    expect(path).toMatch(new RegExp(`^sellers/${SELLER}/products/[0-9a-f-]{36}\\.webp$`));
-    expect(upload.mock.calls[0]![2]).toMatchObject({ contentType: "image/webp", upsert: false });
+    // the variant first, the original last: the original's name lists the variants that exist
+    expect(upload).toHaveBeenCalledTimes(2);
+    const variant = String(upload.mock.calls[0]![0]);
+    const path = String(upload.mock.calls[1]![0]);
+    expect(variant).toMatch(new RegExp(`^sellers/${SELLER}/products/[0-9a-f-]{36}-640\\.webp$`));
+    expect(path).toMatch(new RegExp(`^sellers/${SELLER}/products/[0-9a-f-]{36}_640-1000\\.webp$`));
+    for (const call of upload.mock.calls)
+      expect(call[2]).toMatchObject({
+        contentType: "image/webp",
+        upsert: false,
+        cacheControl: "31536000",
+      });
     expect(calls("seller_add_product_image")[0]![1]).toMatchObject({
       p_product_id: PID,
       p_storage_path: path,
@@ -216,6 +235,31 @@ describe("product photos", () => {
       expect(remove.mock.calls[0]![0]).toEqual([`sellers/${SELLER}/products/img-1.webp`]);
     });
 
+    it("deletes the variant files of a photo that has them", async () => {
+      const uuid = "0a0a0a0a-0000-4000-8000-000000000001";
+      const flagged = {
+        id: "m-9",
+        path: `product-media/sellers/${SELLER}/products/${uuid}_640-1280-1450.webp`,
+        alt: null,
+        position: 1,
+      };
+      const remove = vi.fn(async (_paths: string[]) => ({ data: [], error: null }));
+      supabaseMock.storage.from.mockReturnValue({ remove } as never);
+      serve({
+        seller_get_product: () => product({ images: [image(0), flagged], missing: ["sku"] }),
+        seller_remove_product_image: () => product({ images: [image(0)], missing: ["sku"] }),
+      });
+      const user = userEvent.setup();
+      renderApp(`/products/${PID}`);
+      await user.click(await screen.findByRole("button", { name: "Remove 2" }));
+      await waitFor(() => expect(remove).toHaveBeenCalledTimes(1));
+      expect(remove.mock.calls[0]![0]).toEqual([
+        `sellers/${SELLER}/products/${uuid}_640-1280-1450.webp`,
+        `sellers/${SELLER}/products/${uuid}-640.webp`,
+        `sellers/${SELLER}/products/${uuid}-1280.webp`,
+      ]);
+    });
+
     it("keeps the file when the server refuses the removal", async () => {
       const remove = vi.fn();
       supabaseMock.storage.from.mockReturnValue({ remove } as never);
@@ -246,7 +290,60 @@ describe("product photos", () => {
       );
       await user.click(screen.getByRole("button", { name: "Add photo" }));
       await waitFor(() => expect(remove).toHaveBeenCalledTimes(1));
+      // the original and its variant are both deleted
+      expect(remove.mock.calls[0]![0]).toEqual([
+        upload.mock.calls[1]![0],
+        upload.mock.calls[0]![0],
+      ]);
+    });
+
+    it("still saves the photo when a variant fails to upload, without an error", async () => {
+      const upload = vi.fn(async (path: string) =>
+        /-640\.webp$/.test(path)
+          ? { data: null, error: { message: "boom" } }
+          : { data: { path }, error: null },
+      );
+      supabaseMock.storage.from.mockReturnValue({ upload } as never);
+      serve({
+        seller_get_product: () => product(),
+        seller_add_product_image: () => product({ images: [image(0)], missing: ["sku"] }),
+      });
+      const user = userEvent.setup();
+      renderApp(`/products/${PID}`);
+      await user.upload(
+        await screen.findByLabelText("Photo"),
+        new File(["x"], "pot.jpg", { type: "image/jpeg" }),
+      );
+      await user.click(screen.getByRole("button", { name: "Add photo" }));
+      await waitFor(() => expect(calls("seller_add_product_image")).toHaveLength(1));
+      // the name lists no variant: a plain original
+      expect(
+        String(
+          (calls("seller_add_product_image")[0]![1] as { p_storage_path: string }).p_storage_path,
+        ),
+      ).toMatch(new RegExp(`^sellers/${SELLER}/products/[0-9a-f-]{36}\\.webp$`));
+      expect(await screen.findByText("Main photo")).toBeTruthy();
+    });
+
+    it("removes the uploaded variants when the original fails to upload", async () => {
+      const upload = vi.fn(async (path: string) =>
+        /-640\.webp$/.test(path)
+          ? { data: { path }, error: null }
+          : { data: null, error: { message: "boom" } },
+      );
+      const remove = vi.fn(async (_paths: string[]) => ({ data: [], error: null }));
+      supabaseMock.storage.from.mockReturnValue({ upload, remove } as never);
+      serve({ seller_get_product: () => product() });
+      const user = userEvent.setup();
+      renderApp(`/products/${PID}`);
+      await user.upload(
+        await screen.findByLabelText("Photo"),
+        new File(["x"], "pot.jpg", { type: "image/jpeg" }),
+      );
+      await user.click(screen.getByRole("button", { name: "Add photo" }));
+      await waitFor(() => expect(remove).toHaveBeenCalledTimes(1));
       expect(remove.mock.calls[0]![0]).toEqual([upload.mock.calls[0]![0]]);
+      expect(calls("seller_add_product_image")).toHaveLength(0);
     });
 
     it("adds several photos one after the other and shows each state", async () => {

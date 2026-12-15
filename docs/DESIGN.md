@@ -114,9 +114,9 @@ Text on a chip is at least 12 px with 4.5:1 contrast.
 
 ### 1.8 Motion
 
-150–300 ms, exits ~60–70% of enters, ease-out entering and ease-in leaving; animate `transform` and `opacity` only. Skeletons (not spinners) for lists and cards after 300 ms with reserved space (explicit size or aspect-ratio) so CLS stays under 0.1; spinners only inside buttons.
+150–300 ms, exits _60–70% of enters, ease-out entering and ease-in leaving; animate `transform` and `opacity` only. Skeletons (not spinners) for lists and cards after 300 ms with reserved space (explicit size or aspect-ratio) so CLS stays under 0.1; spinners only inside buttons.
 
-**Avoid on 2 GB devices:** `backdrop-filter` blur, large shadows, full-screen gradients, autoplay video, heavy Lottie, carousels with many mounted slides, animating layout properties, more than ~2 animated elements per view, long lists without virtualisation (virtualise past ~50 rows). A **low-data mode** (cookie or `Save-Data`) lowers image quality and disables autoplay and carousels [U].
+**Avoid on 2 GB devices:** `backdrop-filter` blur, large shadows, full-screen gradients, autoplay video, heavy Lottie, carousels with many mounted slides, animating layout properties, more than _2 animated elements per view, long lists without virtualisation (virtualise past _50 rows). A **low-data mode** (cookie or `Save-Data`) lowers image quality and disables autoplay and carousels [U].
 
 ---
 
@@ -124,7 +124,7 @@ Text on a chip is at least 12 px with 4.5:1 contrast.
 
 ### 2.1 Storefront
 
-- **Product grid:** 2 columns at 360, 3 at 768, 4–5 at 1024+. Cards keep a fixed image aspect ratio.
+- **Product grid:** 2 columns at 360, 3 at 768, 4–5 at 1024+. Cards keep a fixed image aspect ratio. Product images carry `srcset` and `sizes` when the photo has smaller copies (640 and 1280 px, DBSCHEMA C-121): `sizes` is `(min-width: 768px) 240px, 50vw` for a card and `(min-width: 768px) 560px, 100vw` for the gallery, so a 360 px phone fetches the 640 px file. If the grid columns change, change `CARD_IMAGE_SIZES` in `packages/ui` with them.
 - **Product page:** gallery → price block → delivery promise → seller block → details. **Sticky bottom buy bar** on mobile (price + Add to cart + Buy now) with `safe-area-inset-bottom` padding and matching `scroll-padding-bottom`.
 - **Checkout:** one scrolling page with numbered sections (Address → Delivery per shop → Payment → Review). **Full price break-up visible from the first screen**, delivery fee per shop, COD fee, platform fee and taxes; **no pre-ticked add-ons** (PRD 4.1, dark-pattern rules in Section 6). A mixed cart shows one delivery card per shop.
 - Pincode is set early and persists; every listing shows deliverability and promise for it.
@@ -145,7 +145,7 @@ Mobile-first, bottom navigation of at most five items (Orders, Catalog, Delivery
 
 - **Every list page uses the table + card pattern:** a real `<table>` inside `<Card className="hidden md:block">` plus a parallel `<div className="md:hidden space-y-2">` of cards. **No exceptions** (Doctylia exempted Appointments, Billing, Blog and Support, then drifted).
 - Dense rows (40 px), sticky header, `tabular-nums`, filters stored in the URL.
-- **Keyset pagination UI:** Previous / Next with a page-size selector and an estimate ("Showing 50 of ~12,400"). No page-number jumper and no exact totals on large tables (matches `05-system-design.md` §8.4).
+- **Keyset pagination UI:** Previous / Next with a page-size selector and an estimate ("Showing 50 of _12,400"). No page-number jumper and no exact totals on large tables (matches `05-system-design.md` §8.4).
 - Record detail opens in a `Sheet`; short forms in a `Dialog`; destructive or money actions in an `AlertDialog` (Section 3.7).
 
 ### 2.5 Side-by-side vs stacking
@@ -219,7 +219,7 @@ All Radix-based with focus trap and Escape. Maker-checker actions show who prepa
 ### 3.8 Maps, uploads, offline
 
 - **Maps:** a static preview until the user taps, then lazy-load the interactive map; always a text address and "Open in Maps".
-- **Photo capture:** `capture="environment"`, on-device compression (WebP, ~1280 px), guided overlays for the four shots, a mandatory scale shot, retry queue with progress, **"Enhanced" label** on AI-cleaned photos.
+- **Photo capture:** `capture="environment"`, on-device compression (WebP, _1280 px), guided overlays for the four shots, a mandatory scale shot, retry queue with progress, **"Enhanced" label** on AI-cleaned photos.
 - **Offline/sync indicators:** Online / Offline / Syncing N shown as icon + text; each queued proof item shows its own state.
 
 ### 3.9 Metric cards and charts
@@ -299,7 +299,7 @@ These are UI **MUST / MUST NOT** rules. Research summaries came from law-firm an
 - **Grievance:** officer page, 48-hour acknowledgement, one-month resolution, a copy of the recorded complaint to the complainant.
 - **Custom and perishable items:** non-returnable terms shown **before** payment; "Ready by" date shown for made-to-order.
 
-### 6.3 Privacy (DPDP Act and Rules 2025; main duties ~13 May 2027)
+### 6.3 Privacy (DPDP Act and Rules 2025; main duties _13 May 2027)
 
 - Standalone notice at collection in plain language, itemised data with a purpose per item, **not buried in Terms**; available in English and Hindi (Eighth Schedule languages).
 - Consent specific, **unticked**, per purpose, separate from order terms; a direct withdrawal link, as easy as giving.

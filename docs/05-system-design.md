@@ -47,7 +47,7 @@
 | Product page / search server p95 | < 300 ms | PRD 8.2 |
 | Checkout API p95 (excl. gateway) | < 800 ms | PRD 8.2 |
 | Core Web Vitals (mid-range Android, 4G) | LCP < 2.5 s, INP < 200 ms, CLS < 0.1 | PRD 8.2 |
-| RPO / RTO | ≤ 5 min / ≤ 1 h (PITR gives ~2 min worst case [V]) | PRD 8.7 |
+| RPO / RTO | ≤ 5 min / ≤ 1 h (PITR gives _2 min worst case [V]) | PRD 8.7 |
 | Webhook → processed lag p99 | < 60 s | this doc |
 | Refund sent ≤ 24 h after verified pickup | ≥ 98% | PRD 2.2 |
 | Load headroom | 10× normal peak, spike profile | PRD 8.2 |
@@ -189,7 +189,7 @@ RPC txn ─► outbox_event ─► relay (worker, SKIP LOCKED, lease) ─► pgm
 - **Backpressure:** consumers read batches sized to free slots; alert on queue depth and oldest-message age; the AI lane pauses when its budget is spent.
 - **Graceful shutdown:** on SIGTERM stop reading, finish in-flight within ECS `stopTimeout` (≤ 120 s); long jobs checkpoint per seller and resume.
 - **pg_cron** only triggers (sweeper every minute, partition maintenance hourly, enqueue daily/weekly jobs, purge `cron.job_run_details` daily) [V].
-- **Escalation to other tools:** CDC/Debezium only if relay lag breaks its SLO; Temporal only if a saga needs > ~8 steps or week-long human waits.
+- **Escalation to other tools:** CDC/Debezium only if relay lag breaks its SLO; Temporal only if a saga needs > _8 steps or week-long human waits.
 
 ## 6. Caching strategy
 
@@ -220,10 +220,10 @@ RPC txn ─► outbox_event ─► relay (worker, SKIP LOCKED, lease) ─► pgm
 5. Optional rerank (bge-reranker-v2-m3) for the top 50 in Wave 1.
 
 - HNSW defaults `m=16`, `ef_construction=64`; filters can starve results, so use pgvector ≥ 0.8 with `set local hnsw.iterative_scan = relaxed_order` inside the RPC (session settings are lost through the transaction pooler) [V].
-- Zero-result queries fall back to an LLM/IndicTrans rewrite (Flipkart reports ~21% of queries are code-mixed [V]).
+- Zero-result queries fall back to an LLM/IndicTrans rewrite (Flipkart reports _21% of queries are code-mixed [V]).
 - `search.product_doc` is derived from the outbox and can be rebuilt from scratch at any time.
 - **Built at M1 (0048-0052 and 0055, DBSCHEMA C-44..C-52 and C-56):** one phonetic Latin key for Latin, Hinglish and Devanagari text (same function for documents and queries); `product_doc` holds stable text only and price, stock and purchasability are joined live for the candidate window; trigram runs only when fewer than 12 exact hits exist; RRF k = 60; keyset paging with `has_more` (no totals); facets from the window; the document is refreshed by pg_cron until the catalog outbox projector exists. Vector retrieval, rerank and pincode serviceability are Phase 2.
-- **Move to Typesense/Meilisearch (self-hosted Mumbai)** when search p95 > 300 ms at peak, catalog > ~0.5–1M SKUs, or facet load hurts the primary [U]. **OpenSearch** only for learning-to-rank at scale. Both are a new consumer; the write path does not change.
+- **Move to Typesense/Meilisearch (self-hosted Mumbai)** when search p95 > 300 ms at peak, catalog > _0.5–1M SKUs, or facet load hurts the primary [U]. **OpenSearch** only for learning-to-rank at scale. Both are a new consumer; the write path does not change.
 - "How we rank" page and Sponsored labels read from `compliance.ranking_version`.
 
 ## 8. Frontend architecture
@@ -275,8 +275,8 @@ RPC txn ─► outbox_event ─► relay (worker, SKIP LOCKED, lease) ─► pgm
 - `vite-plugin-pwa` with `injectManifest`; precache shell + delivery routes; images CacheFirst with expiry; "today's drops" NetworkFirst (3 s timeout); never cache mutation responses [V].
 - **IndexedDB outbox (Dexie):** each proof event (OTP check, GPS, photo hash, COD collected, failed attempt) gets a client UUIDv7 `idempotency_key`, device `captured_at` and a monotonic sequence, then is sent to `submit_delivery_proof`, which has a unique constraint on the key. The server rejects events that conflict with the state machine and returns the current state; the client never overwrites server state.
 - **Background Sync is not available on iOS Safari** [V]; the guaranteed path drains the queue on app open, `online`, `visibilitychange` and a foreground timer; UI shows pending count and "Sync now".
-- Geolocation `watchPosition(enableHighAccuracy)` only while a drop is open; store accuracy; re-ask if worse than ~100 m; the server measures the distance to the customer's optional drop-off pin with PostGIS `ST_Distance` and records a verdict against `delivery.proof_radius_m` (~200 m suggested `[TBD]`) as dispute evidence; it never blocks the handover (DBSCHEMA C-93). No background location in a PWA — that is the trigger for a native seller app.
-- Camera via `capture="environment"`; compress in a Web Worker (`OffscreenCanvas`, WebP, ~1280 px, ~0.7) → SHA-256 in the event → upload through a signed Storage URL.
+- Geolocation `watchPosition(enableHighAccuracy)` only while a drop is open; store accuracy; re-ask if worse than _100 m; the server measures the distance to the customer's optional drop-off pin with PostGIS `ST_Distance` and records a verdict against `delivery.proof_radius_m` (_200 m suggested `[TBD]`) as dispute evidence; it never blocks the handover (DBSCHEMA C-93). No background location in a PWA — that is the trigger for a native seller app.
+- Camera via `capture="environment"`; compress in a Web Worker (`OffscreenCanvas`, WebP, _1280 px, _0.7) → SHA-256 in the event → upload through a signed Storage URL.
 
 ### 8.6 Shared frontend packages
 
@@ -310,7 +310,7 @@ RPC txn ─► outbox_event ─► relay (worker, SKIP LOCKED, lease) ─► pgm
 ## 11. Security architecture
 
 - **Zero trust between components:** clients hold anon key + user JWT only; service role only in the worker and Edge Functions (Secrets Manager); per-module DB roles; reporting role read-only on the replica; dev/MCP roles never write to production.
-- **Admin:** Cloudflare Access or IP allow-list + mandatory 2FA + short sessions (access token ~10 min); fine-grained permissions re-checked in the database for money actions, not only from JWT claims.
+- **Admin:** Cloudflare Access or IP allow-list + mandatory 2FA + short sessions (access token _10 min); fine-grained permissions re-checked in the database for money actions, not only from JWT claims.
 - **Auth hook claims (small):** role keys, `seller_ids`, `admin_perm_version`. The hook keeps required claims (`iss, aud, exp, iat, sub, role, aal, session_id, email, phone, is_anonymous`); execute granted only to `supabase_auth_admin` [V].
 - **PII:** bank, PAN, KYC refs in a `pii` schema encrypted at application level with AWS KMS envelope keys (pgsodium TCE is pending deprecation — do not use [V]); other tables hold tokens or masked values; call masking between parties; PII redacted before LLM calls.
 - **Edge:** WAF managed rules, bot management, Turnstile on OTP/login/coupon/checkout, OTP rate limits per number/device/IP/ASN, +91 allowlist, sent-vs-verified ratio alert (SMS pumping).
@@ -326,7 +326,7 @@ RPC txn ─► outbox_event ─► relay (worker, SKIP LOCKED, lease) ─► pgm
 ## 13. Environments, backups and DR
 
 - `local` (Supabase CLI), `staging`, `production` — separate Supabase projects, **explicitly in ap-south-1** (choosing the general "South Asia" area may place it elsewhere [V]).
-- Production: Pro plan or higher, **PITR on** (~2 min worst-case RPO; turns off daily backups) [V]; quarterly restore drill into a scratch project with a timed RTO.
+- Production: Pro plan or higher, **PITR on** (_2 min worst-case RPO; turns off daily backups) [V]; quarterly restore drill into a scratch project with a timed RTO.
 - DR: nightly logical dump + Storage replication to S3 in Hyderabad (ap-south-2). Supabase does not publish failover time, so the 1-hour RTO is **proven by drill** [VERIFY]. Schema stays portable (D1, plain Postgres) so RDS Multi-AZ remains a `pg_dump` away.
 
 ## 14. Scaling roadmap (do these in order, only when the trigger fires)
@@ -337,7 +337,7 @@ RPC txn ─► outbox_event ─► relay (worker, SKIP LOCKED, lease) ─► pgm
 | 2 | CPU > 70% sustained after tuning | Bigger compute (launch on Medium/Large) |
 | 3 | Reports/BI load on primary | One read replica for admin/BI |
 | 4 | Catalog read load | More edge caching (tags), not replicas |
-| 5 | Search p95 > 300 ms or > ~1M SKUs | Typesense/Meilisearch consumer |
+| 5 | Search p95 > 300 ms or > _1M SKUs | Typesense/Meilisearch consumer |
 | 6 | Event tables too large | Archive cold partitions to S3/Parquet |
 | 7 | Relay lag SLO broken | CDC (logical replication) |
 | 8 | Write throughput beyond largest compute, or contractual HA | RDS/Aurora, then consider extracting search/AI/media services |
@@ -472,7 +472,7 @@ create table oms.transition (
 );
 ```
 
-One transition RPC per machine (order, shipment, return, seller, seller COD status, saga): `select … for update` → version check (`stale_version`) → transition exists (`illegal_transition`) → permission + **guards in SQL** → update status and `version` → event row → outbox row [V]. Guards examples: `delivered` (SELF) requires a `delivery_proof` with `otp_verified` and GPS within ~200 m; `refunded` requires `return_picked_up`; `packed` requires a pack-proof photo id. Column privileges prevent `UPDATE status` from anywhere else. States and transitions are those in PRD 5.1.
+One transition RPC per machine (order, shipment, return, seller, seller COD status, saga): `select … for update` → version check (`stale_version`) → transition exists (`illegal_transition`) → permission + **guards in SQL** → update status and `version` → event row → outbox row [V]. Guards examples: `delivered` (SELF) requires a `delivery_proof` with `otp_verified` and GPS within _200 m; `refunded` requires `return_picked_up`; `packed` requires a pack-proof photo id. Column privileges prevent `UPDATE status` from anywhere else. States and transitions are those in PRD 5.1.
 
 ## 20. Sagas
 
@@ -503,6 +503,7 @@ Every saga has `deadline_at`; past it → `manual` + ops ticket.
 **Account and privacy centre (built 0064, DBSCHEMA C-63).** Customer-facing DPDP rights live in the `compliance` module: a consent ledger (append-only), a data export (worker job, private bucket, 7 days, signed link per click) and erasure (cooling-off from config `compliance.erasure_cooling_off_days`, cancel during it, blocked while an order, refund or dispute is open, daily job anonymises the login and personal data and never touches invoices, ledger, audit or consent proof). Identity always comes from the token. See DBSCHEMA C-63 for the exact steps and what survives.
 
 **Admin Compliance desk (built 0116, DBSCHEMA C-120).** Read-only over what the `compliance` module really holds: erasure and export requests (status and dates, the phone as the last two digits, never a user id or a file path), consent counts per purpose, recorded `support.sla_breach` counts, and an insert-only register of the yearly dark-pattern self-audit (13 fixed patterns, a private `compliance-reports` bucket, no public certificate). Keys `compliance.view` and `compliance.audit_manage` (AAL2, `compliance_officer` and `super_admin`). Policy versions, ranking versions and the prior-price log are not built (PHASES §15 #51 to #53); no staff action on erasure or export exists (#54).
+**Product photo variants (built 0117, DBSCHEMA C-121).** The seller's browser makes up to three WebP files per photo: the original (longest side 1600 px) and a 640 px and a 1280 px wide copy, a size only when narrower than the original; each file under 1 MiB and uploaded with a one-year `cacheControl` (names are unique and never overwritten). Names: `{uuid}.webp` (old photo, no variants), `{uuid}_640-1280-1450.webp` (variant widths, then the original's width), `{uuid}-640.webp` (a variant file). `catalog.media.storage_path` holds the original's name, so the storefront reads the widths from the path it already gets and builds `srcset` and `sizes` on the plain `img` tag (`imageSources` in `apps/storefront/src/features/catalog/image-url.ts`; no `next/image`, no Vercel image quota); the original stays the fallback `src`. The add RPC checks that every listed variant exists. Storage policies, the live guard and the orphan sweep treat a variant as part of its original (`catalog.product_media_base`): a variant is referenced exactly when its original is.
 
 **Storage orphan sweep (built 0097, DBSCHEMA C-100).** A worker job in the `platform` module (`apps/worker/src/platform/jobs/storage-orphan-sweep.ts`) deletes Storage files that no row references and that are older than a grace period (default 7 days, floor 1). The database decides everything that protects data: an **allowlist of five buckets** (`product-media`, `store-logos`, `pack-proof`, `delivery-proof`, `data-exports`), each with its own reference rule; other buckets, `kyc-documents` and `payout-proof` included (retention `[VERIFY]`), are refused. It is a **dry run unless** the approved config row `storage.orphan_sweep.mode = delete`, the worker env `STORAGE_SWEEP_ALLOW_DELETE=true` and a completed, non-aborted dry run of that bucket that listed at least one file and finished within `storage.orphan_sweep.dry_run_max_age_days` (default 7, developer-chosen technical value; 0101, C-104) all hold. **Runbook before approving the delete row:** read the latest dry-run candidate list (`platform.storage_sweep_run.paths`) of every bucket; the flow is dry run, owner reads the full list, a second person approves the config row, the next run deletes. One advisory lock per pass, per-bucket cadence from the run table (default 24 h), batches of 100 re-checked right before deletion, a cap per run, and an abort (nothing deleted) when the reference query fails, nothing is referenced, or orphans exceed 20% of the bucket and 20 files. Every run is a row in `platform.storage_sweep_run`; a dry run keeps every candidate path. The safety values are technical values chosen by the developer, not business rules.
 
@@ -635,7 +636,7 @@ Placement codes: **RPC** Postgres function · **EF** Edge Function · **W** work
 3. **Payment order** — EF `create-payment-order`: PA create-order with `order_id = korza order id`, split details, idempotency key; store `pa_order_id`; client opens hosted checkout [V].
 4. **Webhook** — EF `pa-webhook`: verify raw-body HMAC → insert `webhook_event` → enqueue `payments` → 200.
 5. **Capture** — W → RPC `apply_payment_captured`: attempt captured; reservations committed; order `confirmed`; ledger D `pa_escrow_clearing` / C `customer_order_liability`; outbox `payment.captured`. Client success screen only reads this state.
-6. **Notify** — W: customer confirmation; seller WhatsApp Accept/Reject; timers (IVR at ~2 h, auto-cancel at cut-off).
+6. **Notify** — W: customer confirmation; seller WhatsApp Accept/Reject; timers (IVR at _2 h, auto-cancel at cut-off).
 7. **Seller acts** — RPC `transition_shipment` (also from EF `whatsapp-webhook` after number + PIN check): `seller_accepted` → (made-to-order) `in_production` → `ready` → `packed` (pack-proof photo required).
 8. **Fulfil** — on `shipment.packed` W: SELF → delivery mode; HYPERLOCAL → fresh quote, book via adapter; PICKUP → `ready_for_pickup`, pickup code sent.
 9. **Deliver** — SELF: RPC `api.seller_confirm_delivery` (code check, GPS point, insert-only proof with the distance and a `radius_check` evidence verdict; the radius never rejects, C-93); HYPERLOCAL: partner webhook → canonical `delivered`. Stock committed → deducted; ledger recognition entry (Section 16); invoice issued (Section 22); return-window timer starts.

@@ -24,7 +24,7 @@ import { ReviewsSection } from "../../../../../features/reviews/reviews-section"
 import { RecordProductView } from "../../../../../features/recently-viewed/record-view";
 import { RecentlyViewedRail } from "../../../../../features/recently-viewed/rail";
 import type { ReviewSummary } from "../../../../../features/reviews/types";
-import { imageUrl } from "../../../../../features/catalog/image-url";
+import { imageSources } from "../../../../../features/catalog/image-url";
 import { categoryPath, localePath } from "../../../../../features/catalog/paths";
 import { getShop } from "../../../../../features/shop/api";
 import { shopPath } from "../../../../../features/shop/params";
@@ -39,8 +39,10 @@ const isAbsolute = (u: string | null): u is string => !!u && /^https?:\/\//.test
 function firstImages(product: Product) {
   return product.media
     .filter((m) => m.kind === "image")
-    .map((m) => ({ url: imageUrl(m.path), alt: m.alt ?? product.title }))
-    .filter((i): i is { url: string; alt: string } => i.url !== null);
+    .flatMap((m) => {
+      const img = imageSources(m.path);
+      return img ? [{ ...img, alt: m.alt ?? product.title }] : [];
+    });
 }
 
 export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {

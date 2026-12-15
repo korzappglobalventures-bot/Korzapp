@@ -1,12 +1,16 @@
 import { cn } from "../../lib/cn";
 
+/** The product page puts the gallery in the left half from 768 px (about 560 px at most) and full width below. */
+export const GALLERY_IMAGE_SIZES = "(min-width: 768px) 560px, 100vw";
+
 /** No-JS gallery: first image large, thumbnails are plain links to the full image. */
 export function Gallery({
   images,
   emptyLabel,
   className,
 }: {
-  images: ReadonlyArray<{ url: string; alt: string }>;
+  /** `srcSet` lists smaller copies of the image when the photo has them; `url` stays the fallback and the target of the thumbnail link. */
+  images: ReadonlyArray<{ url: string; alt: string; srcSet?: string }>;
   emptyLabel: string;
   className?: string;
 }) {
@@ -28,6 +32,7 @@ export function Gallery({
       <div className="aspect-[4/3] w-full overflow-hidden rounded-xl bg-muted">
         <img
           src={first.url}
+          {...(first.srcSet ? { srcSet: first.srcSet, sizes: GALLERY_IMAGE_SIZES } : {})}
           alt={first.alt}
           width={800}
           height={600}
@@ -46,6 +51,7 @@ export function Gallery({
               >
                 <img
                   src={img.url}
+                  {...(img.srcSet ? { srcSet: img.srcSet, sizes: "64px" } : {})}
                   alt={img.alt}
                   width={64}
                   height={64}
