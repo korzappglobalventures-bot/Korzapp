@@ -17,6 +17,8 @@ import type { AddressItem } from "./address-types";
 import {
   blockedOffers,
   deliveryPayload,
+  shopFee,
+  totalFee,
   reconcileChoices,
   type Choices,
   type DeliveryView,
@@ -68,10 +70,6 @@ export function CheckoutClient({
 
   // The total the customer has seen and agreed to. After a price_changed failure the live total
   // becomes the new expectation, so the next press of the button is the re-confirmation.
-  const expected =
-    state.status === "error" && state.code === "price_changed" && state.newTotalPaise !== undefined
-      ? state.newTotalPaise
-      : cart.totalPaise;
   const priceChanged = state.status === "error" && state.code === "price_changed";
 
   // Payment method. COD is the default and the only option unless the mock provider is switched on.
@@ -127,6 +125,17 @@ export function CheckoutClient({
   }, [errorSeq]);
   const blocked = blockedOffers(current).length > 0;
   const cannotDeliver = addressId !== null && (current === null || blocked);
+  // The delivery fee the database will charge for these choices (migration 0118). The cart's own fee line is 0.
+  const chosenFee = totalFee(current, choices);
+  const orderTotal = cart.totalPaise + chosenFee;
+  const feeOf = (sellerId: string) => {
+    const offer = current?.sellers.find((o) => o.sellerId === sellerId);
+    return offer ? shopFee(offer, choices[sellerId]) : 0;
+  };
+  const expected =
+    state.status === "error" && state.code === "price_changed" && state.newTotalPaise !== undefined
+      ? state.newTotalPaise
+      : orderTotal;
   const payload = deliveryPayload(choices, current);
   const payloadJson = payload ? JSON.stringify(payload) : "";
   function choose(sellerId: string, choice: SellerChoice) {
@@ -189,7 +198,7 @@ export function CheckoutClient({
             <dt>{t("checkout.items")}</dt>
             <dd className="text-right tabular-nums">{money(cart.subtotalPaise)}</dd>
             <dt>{t("checkout.deliveryFee")}</dt>
-            <dd className="text-right tabular-nums">{money(cart.deliveryFeePaise)}</dd>
+            <dd className="text-right tabular-nums">{money(cart.deliveryFeePaise + chosenFee)}</dd>
             {online ? null : (
               <>
                 <dt>{t("checkout.codFee")}</dt>
@@ -204,7 +213,7 @@ export function CheckoutClient({
               {t("checkout.total")}
             </dt>
             <dd className="border-t border-border pt-2 text-right text-base font-semibold tabular-nums">
-              {money(cart.totalPaise)}
+              {money(orderTotal)}
             </dd>
           </dl>
           <p className="text-sm text-muted-foreground">
@@ -237,7 +246,9 @@ export function CheckoutClient({
               sellerId: g.sellerId,
               ordinal: i + 1,
               itemCount: g.lines.reduce((n, l) => n + l.qty, 0),
-              feeText: t("checkout.step2Fee", { fee: money(g.deliveryFeePaise) }),
+              feeText: t("checkout.step2Fee", {
+                fee: money(g.deliveryFeePaise + feeOf(g.sellerId)),
+              }),
             }))}
             delivery={current}
             checking={checking}

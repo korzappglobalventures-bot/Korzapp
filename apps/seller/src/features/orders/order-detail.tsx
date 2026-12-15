@@ -121,10 +121,18 @@ export function OrderDetail({ shipmentId }: { shipmentId: string }) {
               <dd className="tabular-nums">{formatPaise(d.cod_amount_paise, locale)}</dd>
             </div>
           ) : null}
+          {d.delivery_fee_paise ? (
+            <div className="flex justify-between gap-3">
+              <dt className="text-muted-foreground">{t("seller.deliveryCharge")}</dt>
+              <dd className="tabular-nums">{formatPaise(d.delivery_fee_paise, locale)}</dd>
+            </div>
+          ) : null}
           {detailTotalPaise(d) != null ? (
             <div className="flex justify-between gap-3 text-lg font-semibold">
               <dt>{t("seller.grandTotal")}</dt>
-              <dd className="tabular-nums">{formatPaise(detailTotalPaise(d) ?? 0, locale)}</dd>
+              <dd className="tabular-nums">
+                {formatPaise((detailTotalPaise(d) ?? 0) + (d.delivery_fee_paise ?? 0), locale)}
+              </dd>
             </div>
           ) : null}
         </dl>

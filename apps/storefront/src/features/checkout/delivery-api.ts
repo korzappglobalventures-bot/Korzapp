@@ -13,6 +13,20 @@ function parseMode(v: unknown): DeliveryMode {
   return s as DeliveryMode;
 }
 
+function parseFees(v: unknown): Partial<Record<DeliveryMode, number>> {
+  if (v == null) return {};
+  const o = rec(v, "fee_paise");
+  const out: Partial<Record<DeliveryMode, number>> = {};
+  for (const m of MODES) {
+    const x = o[m];
+    if (x == null) continue;
+    const n = Number(x);
+    if (!Number.isSafeInteger(n) || n < 0) throw new Error(`unexpected delivery fee for ${m}`);
+    out[m as DeliveryMode] = n;
+  }
+  return out;
+}
+
 export function parseDelivery(preview: unknown): DeliveryView | null {
   const d = rec(preview, "preview")["delivery"];
   if (d == null) return null;
@@ -40,6 +54,8 @@ export function parseDelivery(preview: unknown): DeliveryView | null {
       cutoffTime: optStr(s["cutoff_time"], "cutoff_time"),
       earliestDay: optStr(s["earliest_day"], "earliest_day"),
       lastDay: optStr(s["last_day"], "last_day"),
+      subtotalPaise: s["subtotal_paise"] == null ? null : Number(s["subtotal_paise"]),
+      fees: parseFees(s["fee_paise"]),
     };
   });
   return {

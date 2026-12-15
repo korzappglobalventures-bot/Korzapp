@@ -192,6 +192,7 @@
       "COURIER": "कूरियर"
     },
     "payment": "भुगतान",
+    "deliveryCharge": "डिलीवरी शुल्क",
     "codLabel": "नकद लेना है",
     "grandTotal": "कुल",
     "notFoundTitle": "ऑर्डर नहीं मिला",

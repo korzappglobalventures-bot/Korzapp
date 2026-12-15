@@ -5,7 +5,9 @@ import {
   deliveryPayload,
   effectiveMode,
   reconcileChoices,
+  shopFee,
   slotDays,
+  totalFee,
   type DeliveryOffer,
   type DeliveryView,
 } from "./delivery";
@@ -28,6 +30,8 @@ function offer(over: Partial<DeliveryOffer> = {}): DeliveryOffer {
     cutoffTime: "17:00",
     earliestDay: "2026-12-14",
     lastDay: "2026-12-17",
+    subtotalPaise: 10000,
+    fees: {},
     ...over,
   };
 }
@@ -158,5 +162,23 @@ describe("blockedOffers", () => {
     );
     expect(blockedOffers(v).map((o) => o.sellerId)).toEqual(["s2"]);
     expect(blockedOffers(null)).toEqual([]);
+  });
+});
+
+describe("delivery fee (migration 0118)", () => {
+  const fee = offer({ sellerId: "s1", fees: { SELF: 4000, PICKUP: 0 } });
+  const other = offer({ sellerId: "s2", offered: ["SELF"], fees: { SELF: 7000 } });
+  it("charges the fee of the mode that will be used", () => {
+    expect(shopFee(fee, undefined)).toBe(4000);
+    expect(shopFee(fee, { mode: "PICKUP" })).toBe(0);
+  });
+  it("is 0 when the answer carries no fee (older database) or nothing is offered", () => {
+    expect(shopFee(offer(), undefined)).toBe(0);
+    expect(shopFee(offer({ offered: [], recommended: null, fees: {} }), undefined)).toBe(0);
+  });
+  it("adds the shops up, and is 0 without an answer", () => {
+    expect(totalFee(view(fee, other), {})).toBe(11000);
+    expect(totalFee(view(fee, other), { s1: { mode: "PICKUP" } })).toBe(7000);
+    expect(totalFee(null, {})).toBe(0);
   });
 });

@@ -232,7 +232,7 @@ select is((select array_agg(k order by k) from jsonb_object_keys((select r -> 'i
 select is((select (r -> 'items' -> 0 ->> 'sku_id')::uuid from res where tag = 'go_a1'), 'a1360000-0000-7000-8000-000000000001'::uuid, 'F. the first line carries the sku it was bought as (0065)');
 select is((select (r -> 'items' -> 1 ->> 'sku_id')::uuid from res where tag = 'go_a1'), 'a1360000-0000-7000-8000-000000000002'::uuid, 'F. the second line carries its sku (0065)');
 select is((select array_agg(k order by k) from jsonb_object_keys((select r -> 'shipments' -> 0 from res where tag = 'go_a1')) k),
-          array['delivery_mode', 'seller_name', 'shipment_id', 'slot', 'status'], 'F. shipment keys are exactly the contract keys');
+          array['delivery_fee_paise', 'delivery_mode', 'seller_name', 'shipment_id', 'slot', 'status'], 'F. shipment keys are exactly the contract keys');
 select is((select concat_ws('|', r ->> 'order_id', r ->> 'order_no', r ->> 'status', r ->> 'payment_method', r ->> 'tax_mode') from res where tag = 'go_a1'),
           (select id::text from ord where tag = 'a1') || '|' || (select r ->> 'order_no' from res where tag = 'a1') || '|confirmed|cod|placeholder_no_gst',
           'F. header values and the GST placeholder tax_mode');
@@ -289,7 +289,7 @@ reset role;
 select is((select array_agg(k order by k) from jsonb_object_keys((select r from res where tag = 'so_s1')) k),
           array['items', 'limit', 'offset', 'total'], 'G. seller_orders top-level keys are exactly total, limit, offset, items');
 select is((select array_agg(k order by k) from jsonb_object_keys((select r -> 'items' -> 0 from res where tag = 'so_s1')) k),
-          array['cod_amount_paise', 'delivery_mode', 'item_count', 'order_no', 'payment_method', 'placed_at', 'shipment_id', 'status', 'total_paise'],
+          array['cod_amount_paise', 'delivery_fee_paise', 'delivery_mode', 'item_count', 'order_no', 'payment_method', 'placed_at', 'shipment_id', 'status', 'total_paise'],
           'G. seller_orders item keys are exactly the contract keys');
 select is((select concat_ws('|', r ->> 'total', r ->> 'limit', r ->> 'offset', jsonb_array_length(r -> 'items')) from res where tag = 'so_s1'),
           '2|20|0|2', 'G. S1 has 2 shipments (A1, A2)');

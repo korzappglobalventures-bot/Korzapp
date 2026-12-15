@@ -126,7 +126,7 @@ select is((select array_agg(k order by k) from jsonb_object_keys((select r -> 'i
           array['line_total_paise', 'qty', 'seller_id', 'seller_name', 'title', 'unit_price_paise', 'variant'],
           'E. item keys are exactly the contract keys');
 select is((select array_agg(k order by k) from jsonb_object_keys((select r -> 'shipments' -> 0 from res where tag = 'ad1')) k),
-          array['cod_amount_paise', 'created_at', 'delivered_at', 'delivery_mode', 'payment_method', 'promise_at', 'seller_id', 'seller_name', 'shipment_id', 'slot', 'status'],
+          array['cod_amount_paise', 'created_at', 'delivered_at', 'delivery_fee_paise', 'delivery_mode', 'payment_method', 'promise_at', 'seller_id', 'seller_name', 'shipment_id', 'slot', 'status'],
           'E. shipment keys are exactly the contract keys');
 select is((select concat_ws('|', r ->> 'order_id', r ->> 'order_no', r ->> 'status', r ->> 'payment_method', r ->> 'tax_mode') from res where tag = 'ad1'),
           (select id::text from ord where tag = 'o1') || '|' || (select r ->> 'order_no' from res where tag = 'o1') || '|confirmed|cod|placeholder_no_gst',

@@ -192,6 +192,7 @@
       "COURIER": "Courier"
     },
     "payment": "Payment",
+    "deliveryCharge": "Delivery charge",
     "codLabel": "Cash to collect",
     "grandTotal": "Total",
     "notFoundTitle": "Order not found",

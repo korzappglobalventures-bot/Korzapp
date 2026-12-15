@@ -23,6 +23,8 @@ function offer(over: Partial<DeliveryOffer> = {}): DeliveryOffer {
     cutoffTime: "17:00",
     earliestDay: "2026-12-14",
     lastDay: "2026-12-15",
+    subtotalPaise: 10000,
+    fees: {},
     ...over,
   };
 }

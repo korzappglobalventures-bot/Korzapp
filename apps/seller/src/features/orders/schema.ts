@@ -62,6 +62,8 @@ export const sellerOrderDetailSchema = z.object({
     .nullish(),
   payment_method: z.enum(["prepaid", "cod"]),
   cod_amount_paise: paise.default(0),
+  /** The delivery charge of this shipment (migration 0118); null for a delivery agent or an older database. */
+  delivery_fee_paise: paise.nullish(),
   total_paise: paise.nullish(),
   placed_at: z.string(),
   items: z.array(sellerOrderLineSchema),

@@ -2,7 +2,9 @@
 // (parties.delivery_offer) decides what is offered; this file only shapes it for the screen and builds the
 // p_delivery payload. place_order re-checks everything, so a wrong guess here can never place a wrong order.
 //
-// Not here on purpose: no fee, no promise date, no cancelling (Part B / PRD 5.10, [TBD]).
+// The delivery fee (migration 0118, C-122) is read from the same answer: `fees` holds the fee of each offered mode for
+// this shop, and the page adds the chosen mode's fee to the total it sends as the expected total. The database computes
+// it (parties.delivery_fee); this file never works a fee out. Not here on purpose: no promise date, no cancelling.
 
 export type DeliveryMode = "SELF" | "PICKUP";
 
@@ -25,6 +27,9 @@ export type DeliveryOffer = {
   /** First and last bookable day ("YYYY-MM-DD", IST). Null unless home delivery is offered. */
   earliestDay: string | null;
   lastDay: string | null;
+  /** The shop's items total, and the delivery fee per offered mode (paise). Empty before migration 0118: the fee is then 0. */
+  subtotalPaise: number | null;
+  fees: Partial<Record<DeliveryMode, number>>;
 };
 
 export type DeliveryView = {
@@ -49,6 +54,18 @@ export function effectiveMode(
 ): DeliveryMode | null {
   if (choice?.mode && offer.offered.includes(choice.mode)) return choice.mode;
   return offer.recommended;
+}
+
+/** The delivery fee of one shop for the mode that will be used (0 when nothing is offered or the answer carries no fee). */
+export function shopFee(offer: DeliveryOffer, choice: SellerChoice | undefined): number {
+  const mode = effectiveMode(offer, choice);
+  return mode ? (offer.fees[mode] ?? 0) : 0;
+}
+
+/** The delivery fee of the whole order for these choices (paise). */
+export function totalFee(view: DeliveryView | null, choices: Choices): number {
+  if (!view) return 0;
+  return view.sellers.reduce((n, o) => n + shopFee(o, choices[o.sellerId]), 0);
 }
 
 /** Days a slot can be booked, earliest first ("YYYY-MM-DD"). Empty when home delivery is not offered. */
