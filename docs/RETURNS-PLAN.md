@@ -183,7 +183,7 @@ Every row will be a `platform.config_value` row with **no default** (a developer
 | 23 | Evidence and UPI retention | none | years | Keep with the order record, strip free text on erasure | none | follows the order retention | [VERIFY, counsel] |
 | 24 | GST credit note, TCS and TDS reversal | "Tax on returns" | per CA | Zero-tax placeholder note now, real values after the CA | none | **zero tax on the note, no TCS reversal** | [VERIFY, CA] |
 
-### 4.1 Proposed text to add (not applied; this task edits neither file)
+### 4.1 Proposed text to add (APPLIED with R1, renumbered: PHASES §15 #61 to #69 and CLIENT-DECISIONS A 34 to 40, because #60 and A 32/33 were taken meanwhile; the tables below keep the old numbers)
 
 **`docs/PHASES.md` §15, next free numbers (#59 is the highest on origin/main on 2026-12-15; renumber at merge if another lane took them):**
 
