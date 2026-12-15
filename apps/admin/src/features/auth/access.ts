@@ -27,9 +27,34 @@ export function clearAccessCache(): void {
   cached = null;
 }
 
+/**
+ * A person whose role request was approved holds nothing yet: the grant is an invitation (migration 0112). While holds_permission
+ * says no, ask whether an invitation is waiting. At AAL1 the answer is "allowed" so the route guard sends them to the TOTP step
+ * (UI routing only: every data call is still authorised by the server, and an invited person holds no permission). At AAL2 the
+ * server activates the invitation, and the role gate is asked again. Anything unclear stays "denied".
+ */
+async function resolveInvitation(): Promise<AccessStatus> {
+  try {
+    const waiting = await api().rpc("my_staff_invitation");
+    if (waiting.error || (waiting.data as { pending?: boolean } | null)?.pending !== true) {
+      return "denied";
+    }
+    const activated = await api().rpc("activate_staff_membership");
+    if (!activated.error) return await checkAdminAccess(rpc);
+    return activated.error.message === "aal2_required" ? "allowed" : "denied";
+  } catch {
+    return "denied";
+  }
+}
+
 export async function getAccess(userId: string): Promise<AccessStatus> {
   if (cached && cached.userId === userId && Date.now() - cached.at < TTL_MS) return "allowed";
-  const status = await checkAdminAccess(rpc);
+  let status = await checkAdminAccess(rpc);
+  if (status === "denied") {
+    status = await resolveInvitation();
+    // Only a role the server confirmed is remembered, never the "go and do TOTP" answer.
+    if (status === "allowed") return status;
+  }
   cached = status === "allowed" ? { userId, at: Date.now() } : null;
   return status;
 }
