@@ -39,6 +39,7 @@ import enNotifications from "../locales/en/notifications.json";
 import enLegal from "../locales/en/legal.json";
 import enWishlist from "../locales/en/wishlist.json";
 import enSupport from "../locales/en/support.json";
+import enReturns from "../locales/en/returns.json";
 import enReviews from "../locales/en/reviews.json";
 import enAdminSupport from "../locales/en/adminSupport.json";
 import enAdminReviews from "../locales/en/adminReviews.json";
@@ -87,6 +88,7 @@ import hiNotifications from "../locales/hi/notifications.json";
 import hiLegal from "../locales/hi/legal.json";
 import hiWishlist from "../locales/hi/wishlist.json";
 import hiSupport from "../locales/hi/support.json";
+import hiReturns from "../locales/hi/returns.json";
 import hiReviews from "../locales/hi/reviews.json";
 import hiAdminSupport from "../locales/hi/adminSupport.json";
 import hiAdminReviews from "../locales/hi/adminReviews.json";
@@ -148,6 +150,7 @@ export const catalogues = {
     legal: enLegal,
     wishlist: enWishlist,
     support: enSupport,
+    returns: enReturns,
     reviews: enReviews,
     adminSupport: enAdminSupport,
     adminReviews: enAdminReviews,
@@ -198,6 +201,7 @@ export const catalogues = {
     legal: hiLegal,
     wishlist: hiWishlist,
     support: hiSupport,
+    returns: hiReturns,
     reviews: hiReviews,
     adminSupport: hiAdminSupport,
     adminReviews: hiAdminReviews,
