@@ -391,11 +391,7 @@ function FaqsSection() {
   const hasPrev = page > 1;
   const hasNext = offset + rows.length < total;
   const btn = (off: boolean) =>
-    cn(
-      buttonVariants({ variant: "outline", size: "sm" }),
-      "min-h-11",
-      off && "invisible",
-    );
+    cn(buttonVariants({ variant: "outline", size: "sm" }), "min-h-11", off && "invisible");
 
   const editingRow =
     dialogState?.mode === "edit" ? faqs.find((f) => f.id === dialogState.id) : undefined;
