@@ -16,6 +16,8 @@ import { AddressSection } from "./address-section";
 import type { AddressItem } from "./address-types";
 import {
   blockedOffers,
+  checkoutSwitchedOff,
+  codSwitchedOff,
   deliveryPayload,
   shopFee,
   totalFee,
@@ -76,8 +78,7 @@ export function CheckoutClient({
   const [payment, setPayment] = useState<"cod" | "prepaid">("cod");
   // A customised item is prepaid only (PRD 5.3): cash on delivery is switched off for the whole order.
   const hasCustomised = cart.groups.some((g) => g.lines.some((l) => l.customisation.length > 0));
-  const online = mockPayments && (payment === "prepaid" || hasCustomised);
-  const cannotPay = hasCustomised && !mockPayments;
+  // Staff switches (migration 0120): read from the delivery answer below; place_order enforces them whatever this page shows.
 
   // The chosen address: the customer's pick if it still exists, else the default, else the first.
   const [picked, setPicked] = useState<string | null>(null);
@@ -125,6 +126,10 @@ export function CheckoutClient({
   }, [errorSeq]);
   const blocked = blockedOffers(current).length > 0;
   const cannotDeliver = addressId !== null && (current === null || blocked);
+  const codOff = codSwitchedOff(current);
+  const closed = checkoutSwitchedOff(current);
+  const online = mockPayments && (payment === "prepaid" || hasCustomised || codOff);
+  const cannotPay = (hasCustomised || codOff) && !mockPayments;
   // The delivery fee the database will charge for these choices (migration 0118). The cart's own fee line is 0.
   const chosenFee = totalFee(current, choices);
   const orderTotal = cart.totalPaise + chosenFee;
@@ -273,14 +278,22 @@ export function CheckoutClient({
                 name="payment-choice"
                 value="cod"
                 checked={!online}
-                disabled={hasCustomised}
+                disabled={hasCustomised || codOff}
                 onChange={() => setPayment("cod")}
                 className="mt-1 size-5 accent-primary"
               />
               <label htmlFor="pay-cod">
                 <span className="block font-medium">{t("checkout.step3Cod")}</span>
                 <span className="block text-sm text-muted-foreground">
-                  {hasCustomised ? t("checkout.step3CodCustomised") : t("checkout.step3CodHint")}
+                  {hasCustomised
+                    ? t("checkout.step3CodCustomised")
+                    : codOff
+                      ? current?.switches?.codAvailable === false
+                        ? t("checkout.codOffAll")
+                        : t("checkout.codOffShops", {
+                            shops: (current?.switches?.codBlockedShops ?? []).join(", "),
+                          })
+                      : t("checkout.step3CodHint")}
                 </span>
               </label>
             </div>
@@ -306,7 +319,12 @@ export function CheckoutClient({
           </fieldset>
           {cannotPay ? (
             <p id="place-needs-online" className="text-sm font-medium">
-              {t("checkout.customisedNoOnline")}
+              {hasCustomised ? t("checkout.customisedNoOnline") : t("checkout.codOffNoOnline")}
+            </p>
+          ) : null}
+          {closed ? (
+            <p id="place-closed" className="text-sm font-medium">
+              {t("checkout.closed")}
             </p>
           ) : null}
           {mockPayments ? (
@@ -394,15 +412,17 @@ export function CheckoutClient({
             size="lg"
             block
             loading={pending}
-            disabled={!addressId || cannotPay || cannotDeliver}
+            disabled={!addressId || cannotPay || cannotDeliver || closed}
             aria-describedby={
               !addressId
                 ? "place-needs-address"
-                : cannotPay
-                  ? "place-needs-online"
-                  : blocked
-                    ? "place-needs-delivery"
-                    : undefined
+                : closed
+                  ? "place-closed"
+                  : cannotPay
+                    ? "place-needs-online"
+                    : blocked
+                      ? "place-needs-delivery"
+                      : undefined
             }
           >
             {pending

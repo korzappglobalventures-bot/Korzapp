@@ -1,6 +1,6 @@
 import "server-only";
 import { arr, bool, callRpc, optStr, rec, str } from "../../lib/rpc";
-import type { DeliveryMode, DeliveryOffer, DeliveryView } from "./delivery";
+import type { CheckoutSwitches, DeliveryMode, DeliveryOffer, DeliveryView } from "./delivery";
 
 // The per-shop delivery answer for one address (api.checkout_preview(p_address_id), migration 0109).
 // Never cached: it carries the customer's address. Throws RpcError (not_found for an address that is not theirs).
@@ -25,6 +25,19 @@ function parseFees(v: unknown): Partial<Record<DeliveryMode, number>> {
     out[m as DeliveryMode] = n;
   }
   return out;
+}
+
+function parseSwitches(preview: unknown): CheckoutSwitches | undefined {
+  const sw = rec(preview, "preview")["switches"];
+  if (sw == null) return undefined;
+  const o = rec(sw, "switches");
+  return {
+    checkoutOpen: bool(o["checkout_open"], "checkout_open"),
+    codAvailable: bool(o["cod_available"], "cod_available"),
+    codBlockedShops: arr(o["cod_blocked_sellers"] ?? [], "cod_blocked_sellers").map((x) =>
+      str(rec(x, "cod_blocked_seller")["seller_name"] ?? "", "seller_name"),
+    ),
+  };
 }
 
 export function parseDelivery(preview: unknown): DeliveryView | null {
@@ -58,7 +71,9 @@ export function parseDelivery(preview: unknown): DeliveryView | null {
       fees: parseFees(s["fee_paise"]),
     };
   });
+  const switches = parseSwitches(preview);
   return {
+    ...(switches ? { switches } : {}),
     addressId: str(o["address_id"], "address_id"),
     pincode: str(o["pincode"], "pincode"),
     ok: bool(o["ok"], "ok"),

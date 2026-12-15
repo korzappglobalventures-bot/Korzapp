@@ -8,6 +8,7 @@ import { LanguageSwitch } from "../../../features/catalog/language-switch";
 import { localePath } from "../../../features/catalog/paths";
 import { legalT } from "../../../features/legal/legal-t";
 import { SearchBox, SearchBoxPlain } from "../../../features/search/search-box";
+import { SiteNotice } from "../../../features/site-notice/site-notice";
 import { WishlistProvider } from "../../../features/wishlist/provider";
 import { sellerOnboardingUrl } from "../../../lib/env";
 
@@ -40,6 +41,9 @@ export default async function ShopLayout({
 
   return (
     <div className="flex min-h-dvh flex-col">
+      <Suspense fallback={null}>
+        <SiteNotice locale={locale} />
+      </Suspense>
       <header className="border-b border-border bg-background print:hidden">
         <nav
           aria-label={t("nav.primary")}

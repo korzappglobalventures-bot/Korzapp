@@ -114,19 +114,25 @@
         "outside_zone": "It does not deliver to PIN code {pincode} and does not offer pickup.",
         "all_zones_inactive": "It has paused its home delivery and does not offer pickup.",
         "hyperlocal_only": "It has no delivery option that we can offer yet.",
-        "no_delivery_set_up": "It has not set up delivery yet."
+        "no_delivery_set_up": "It has not set up delivery yet.",
+        "switched_off": "This shop has paused its home delivery for now and does not offer pickup."
       },
       "noneHint": "Choose another delivery address above, or go back to your cart and remove this shop's items.",
       "selfReason": {
         "outside_zone": "Home delivery from this shop does not reach PIN code {pincode}.",
-        "all_zones_inactive": "Home delivery from this shop is paused."
+        "all_zones_inactive": "Home delivery from this shop is paused.",
+        "switched_off": "Home delivery from this shop is paused for now."
       },
       "slotLabel": "Delivery slot (optional)",
       "slotNone": "No preferred slot",
       "slotOption": "{label}, {from} to {to}",
       "cutoffNote": "Orders placed from {time} (India time) onwards can book a slot from the next day.",
       "blocked": "Some shops cannot deliver to this address. Fix them above before you place the order."
-    }
+    },
+    "closed": "Ordering is paused for a short while. Your cart is saved. Please try again later.",
+    "codOffAll": "Cash on delivery is not available right now. Please choose another way to pay.",
+    "codOffShops": "Cash on delivery is not available right now for: {shops}. Pay online, or remove their items.",
+    "codOffNoOnline": "Cash on delivery is not available right now and online payment is not available yet, so an order cannot be placed right now. Please try again later."
   },
   "address": {
     "chooseLegend": "Choose where to deliver this order",

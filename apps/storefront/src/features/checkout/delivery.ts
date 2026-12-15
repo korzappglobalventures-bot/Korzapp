@@ -32,13 +32,34 @@ export type DeliveryOffer = {
   fees: Partial<Record<DeliveryMode, number>>;
 };
 
+/** What staff switched off (migration 0120). The server enforces it in place_order; this only lets the page say it first. */
+export type CheckoutSwitches = {
+  checkoutOpen: boolean;
+  codAvailable: boolean;
+  /** Names of shops in this cart that do not take cash on delivery right now. */
+  codBlockedShops: string[];
+};
+
 export type DeliveryView = {
+  /** Absent in an answer from before migration 0120: treated as "nothing is switched off". */
+  switches?: CheckoutSwitches;
   addressId: string;
   pincode: string;
   /** Every shop in the cart can be served. */
   ok: boolean;
   sellers: DeliveryOffer[];
 };
+
+/** True when cash on delivery cannot be used for this cart (every shop, or at least one shop in it). */
+export function codSwitchedOff(view: DeliveryView | null): boolean {
+  const s = view?.switches;
+  return s ? !s.codAvailable || s.codBlockedShops.length > 0 : false;
+}
+
+/** True when staff have stopped all new orders (maintenance mode). */
+export function checkoutSwitchedOff(view: DeliveryView | null): boolean {
+  return view?.switches ? !view.switches.checkoutOpen : false;
+}
 
 /** What the customer picked for one shop. A missing mode means "the recommended one". */
 export type SellerChoice = {
