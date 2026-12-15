@@ -54,6 +54,40 @@ const base = adminBase;
 // a same-origin file (a data: frame makes axe wait for a frame it cannot reach)
 const SELLER_DOC_FN = { "fn:kyc-document-url": { url: "/@vite/env" } };
 
+// catalog governance and category waves (migrations 0128, 0129): the tree and the HSN lists from the real RPC shapes
+const govCategory = {
+  id: "c0128000-0000-7000-8000-000000000001",
+  parent_id: null,
+  slug: "textiles",
+  name: "Textiles",
+  depth: 1,
+  sort_order: 1,
+  wave: 1,
+  active: true,
+  restricted: false,
+  required_licences: ["fssai"],
+  child_count: 0,
+  attribute_count: 0,
+  live_products: 3,
+  live_sellers: 2,
+};
+const catalogFx = {
+  ...base,
+  admin_categories_list: {
+    categories: [govCategory],
+    licence_codes: ["bis", "cosmetics", "drug_licence", "fssai", "legal_metrology", "toys"],
+    truncated: false,
+  },
+  admin_category_attributes: { own: [], inherited: [] },
+  admin_hsn_rates: { items: [], next: null },
+  admin_hsn_proposals: { items: [] },
+  admin_category_detail: {
+    category: govCategory,
+    usage: { busy_products: 4, live_products: 3, live_sellers: 2 },
+    history: [],
+  },
+};
+
 const dashData = {
   ...base,
   kyc_queue: kycQueue(2),
@@ -63,7 +97,6 @@ const dashData = {
 };
 
 const SHEET_SCREENS: ScreenCase[] = [
-  { name: "catalog wave detail", path: "/catalog-waves/cw-groceries", fixtures: base },
   { name: "trust case detail", path: "/trust/tc-0001", fixtures: base },
   { name: "return detail", path: "/returns/ret-0001", fixtures: base },
   { name: "customer detail", path: "/customers/cus-0001", fixtures: base },
@@ -450,7 +483,7 @@ async function checkLoading(
 
 // ---------- keyboard behaviour of dialogs ----------
 // pages that draw only a modal sheet / dialog (no <main>, no h1 behind it)
-const SHEET_PATH = /^\/(orders|customers|returns|trust|catalog-waves)\/./;
+const SHEET_PATH = /^\/(orders|customers|returns|trust)\/./;
 
 async function open(
   page: Page,
@@ -1015,13 +1048,9 @@ const SMALL: ScreenCase[] = [
   },
   { name: "returns list", path: "/returns", fixtures: base },
   { name: "trust list", path: "/trust", fixtures: base },
-  {
-    name: "catalog governance",
-    path: "/catalog-governance",
-    fixtures: base,
-    known: ["color-contrast"], // warning chip text on warning/10 (token --warning), see contrast report test
-  },
-  { name: "catalog waves", path: "/catalog-waves", fixtures: base },
+  { name: "catalog governance", path: "/catalog-governance", fixtures: catalogFx },
+  { name: "catalog waves", path: "/catalog-waves", fixtures: catalogFx },
+  { name: "catalog wave detail", path: `/catalog-waves/${govCategory.id}`, fixtures: catalogFx },
   { name: "content", path: "/content", fixtures: base },
 ];
 for (const vp of ADMIN_VIEWPORTS) {
@@ -1036,7 +1065,7 @@ for (const vp of ADMIN_VIEWPORTS) {
 // (The tokens are not changed by this pass. The screens above list color-contrast under `known` with a pointer to this test.)
 for (const [path, fx] of [
   ["/sellers", { ...base, admin_sellers_list: sellersPage(2), admin_seller_funnel: funnel }],
-  ["/catalog-governance", base],
+  ["/catalog-governance", catalogFx],
 ] as const) {
   test(`admin contrast report (token findings): ${path}`, async ({ page }) => {
     test.slow();
