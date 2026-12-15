@@ -1,4 +1,5 @@
 import {
+  Alert,
   AlertDialog,
   AlertDialogAction,
   AlertDialogCancel,
@@ -11,116 +12,127 @@ import {
   Card,
   Field,
   Input,
+  Skeleton,
   StatusChip,
   Textarea,
   formatDateTime,
 } from "@korza/ui";
-import { useState, type ReactNode } from "react";
+import { useState } from "react";
 import { useTranslations } from "use-intl";
-import { listFlags, type FeatureFlag } from "./mock";
+import {
+  useFlagHistory,
+  useFlags,
+  useSellerSearch,
+  useSellerSwitches,
+  useSetFlag,
+  useSetSellerSwitch,
+} from "./hooks";
+import { BANNER_MAX, FLAG_IDS, checkBanner, knownFlags, mapFlagsError } from "./model";
+import { SELLER_SWITCHES, type Flag, type SellerSwitch } from "./schema";
 
 const LOCALE = "en" as const;
+const REASON_MAX = 500;
 
-/** DESIGN.md section 3.7: a typed confirmation for a dangerous action (here, flipping a platform
- * kill switch), on top of the usual mandatory reason. The user must type the flag's own key
- * exactly before Confirm is accepted (same shape as ../compliance/compliance-view.tsx's
- * TypedConfirmActionDialog). */
-function TypedConfirmActionDialog({
+function ErrorLine({ error }: { error: unknown }) {
+  const t = useTranslations("adminFlags");
+  if (!error) return null;
+  return <Alert variant="error">{t(`errors.${mapFlagsError(error)}`)}</Alert>;
+}
+
+/** One dialog for every change: a reason is always required (it is kept in the audit trail); the banner also asks for its text. */
+function ChangeDialog({
   open,
   title,
-  description,
-  confirmPhrase,
+  body,
+  withText,
+  initialText,
+  busy,
   onCancel,
   onConfirm,
 }: {
   open: boolean;
-  title: ReactNode;
-  description?: ReactNode;
-  confirmPhrase: string;
+  title: string;
+  body: string;
+  withText?: boolean;
+  initialText?: { en: string; hi: string };
+  busy: boolean;
   onCancel: () => void;
-  onConfirm: (reason: string) => void;
+  onConfirm: (reason: string, text: { en: string; hi: string }) => void;
 }) {
   const t = useTranslations("adminFlags");
-  const [typed, setTyped] = useState("");
   const [reason, setReason] = useState("");
-  const [showTypedError, setShowTypedError] = useState(false);
-  const [showReasonError, setShowReasonError] = useState(false);
-
-  const reset = () => {
-    setTyped("");
-    setReason("");
-    setShowTypedError(false);
-    setShowReasonError(false);
-  };
+  const [en, setEn] = useState(initialText?.en ?? "");
+  const [hi, setHi] = useState(initialText?.hi ?? "");
+  const [showErrors, setShowErrors] = useState(false);
+  const bannerCheck = withText ? checkBanner(en, hi) : "ok";
+  const reasonBad = reason.trim() === "";
 
   return (
-    <AlertDialog
-      open={open}
-      onOpenChange={(next) => {
-        if (!next) {
-          onCancel();
-          reset();
-        }
-      }}
-    >
+    <AlertDialog open={open} onOpenChange={(next) => (!next ? onCancel() : undefined)}>
       <AlertDialogContent>
         <AlertDialogHeader>
           <AlertDialogTitle>{title}</AlertDialogTitle>
-          {description ? <AlertDialogDescription>{description}</AlertDialogDescription> : null}
+          <AlertDialogDescription>{body}</AlertDialogDescription>
         </AlertDialogHeader>
-        <Field
-          label={t("typedConfirmLabel", { phrase: confirmPhrase })}
-          error={showTypedError ? t("typedConfirmRequired", { phrase: confirmPhrase }) : undefined}
-          required
-        >
-          {(c) => (
-            <Input
-              {...c}
-              value={typed}
-              onChange={(e) => {
-                setTyped(e.target.value);
-                setShowTypedError(false);
-              }}
-            />
-          )}
-        </Field>
+        {withText ? (
+          <>
+            <Field
+              label={t("banner.enLabel")}
+              hint={t("banner.hint", { max: BANNER_MAX })}
+              error={
+                showErrors && bannerCheck !== "ok"
+                  ? t(`banner.${bannerCheck}`, { max: BANNER_MAX })
+                  : undefined
+              }
+              required
+            >
+              {(c) => (
+                <Textarea
+                  {...c}
+                  value={en}
+                  maxLength={BANNER_MAX + 20}
+                  onChange={(e) => setEn(e.target.value)}
+                />
+              )}
+            </Field>
+            <Field label={t("banner.hiLabel")} hint={t("banner.hiHint")}>
+              {(c) => (
+                <Textarea
+                  {...c}
+                  value={hi}
+                  maxLength={BANNER_MAX + 20}
+                  onChange={(e) => setHi(e.target.value)}
+                />
+              )}
+            </Field>
+          </>
+        ) : null}
         <Field
           label={t("reasonLabel")}
           hint={t("reasonHint")}
-          error={showReasonError ? t("reasonRequired") : undefined}
+          error={showErrors && reasonBad ? t("reasonRequired") : undefined}
           required
         >
           {(c) => (
             <Textarea
               {...c}
               value={reason}
-              onChange={(e) => {
-                setReason(e.target.value);
-                setShowReasonError(false);
-              }}
+              maxLength={REASON_MAX}
+              onChange={(e) => setReason(e.target.value)}
             />
           )}
         </Field>
-        <p className="text-sm text-muted-foreground">{t("makerCheckerNote")}</p>
         <AlertDialogFooter>
           <AlertDialogCancel>{t("cancel")}</AlertDialogCancel>
           <AlertDialogAction
+            disabled={busy}
             onClick={(e) => {
               e.preventDefault();
-              const typedTrimmed = typed.trim();
-              const reasonTrimmed = reason.trim();
-              let blocked = false;
-              if (typedTrimmed !== confirmPhrase) {
-                setShowTypedError(true);
-                blocked = true;
+              if (reasonBad || bannerCheck !== "ok") {
+                setShowErrors(true);
+                return;
               }
-              if (reasonTrimmed === "") {
-                setShowReasonError(true);
-                blocked = true;
-              }
-              if (blocked) return;
-              onConfirm(reasonTrimmed);
-              reset();
+              onConfirm(reason.trim(), { en: en.trim(), hi: hi.trim() });
             }}
           >
             {t("confirm")}
@@ -131,101 +143,292 @@ function TypedConfirmActionDialog({
   );
 }
 
-function FlagRow({ flag, onToggle }: { flag: FeatureFlag; onToggle: (reason: string) => void }) {
+function History({ historyKey }: { historyKey: string }) {
   const t = useTranslations("adminFlags");
-  const [confirmOpen, setConfirmOpen] = useState(false);
+  const q = useFlagHistory(historyKey, true);
+  if (q.isLoading) return <Skeleton className="h-10 w-full" />;
+  if (q.isError) return <ErrorLine error={q.error} />;
+  const items = q.data?.items ?? [];
+  if (items.length === 0)
+    return <p className="text-sm text-muted-foreground">{t("history.empty")}</p>;
+  return (
+    <ul className="space-y-1 text-sm">
+      {items.map((h) => {
+        const on = h.after?.enabled ?? h.after?.applied;
+        return (
+          <li key={h.id} className="rounded-md border border-border p-2">
+            <span className="tabular-nums text-muted-foreground">
+              {formatDateTime(h.at, LOCALE)}
+            </span>
+            {" · "}
+            <span className="font-medium">{on ? t("history.applied") : t("history.lifted")}</span>
+            {" · "}
+            <span>{h.by_me ? t("history.you") : t("history.colleague")}</span>
+            {h.reason ? <p className="text-muted-foreground">{h.reason}</p> : null}
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+function FlagRow({ flag }: { flag: Flag }) {
+  const t = useTranslations("adminFlags");
+  const id = FLAG_IDS[flag.key]!;
+  const isBanner = id === "banner";
+  const setFlag = useSetFlag();
+  const [dialog, setDialog] = useState<null | "toggle" | "edit">(null);
+  const [showHistory, setShowHistory] = useState(false);
+  const nextEnabled = dialog === "edit" ? true : !flag.enabled;
+  const run = (reason: string, text: { en: string; hi: string }) =>
+    setFlag.mutate(
+      {
+        key: flag.key,
+        enabled: nextEnabled,
+        expectedVersion: flag.version,
+        reason,
+        payload:
+          isBanner && nextEnabled ? { en: text.en, ...(text.hi ? { hi: text.hi } : {}) } : null,
+      },
+      { onSettled: () => setDialog(null) },
+    );
 
   return (
-    <>
-      <div
-        role="group"
-        aria-label={flag.key}
-        className="flex flex-wrap items-start justify-between gap-2"
-      >
+    <div role="group" aria-label={flag.key} className="space-y-2">
+      <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="min-w-0 space-y-1">
-          <p className="font-mono text-sm font-medium">{flag.key}</p>
-          <p className="text-sm text-muted-foreground">{flag.description}</p>
-          <p className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-            <span className="rounded-md border border-border bg-background px-2 py-0.5 font-medium">
-              {t(`kind.${flag.kind}`)}
-            </span>
-            {flag.kind !== "kill_switch" ? (
-              <span className="tabular-nums">{t("rolloutLine", { pct: flag.rolloutPct })}</span>
-            ) : null}
-            <span className="tabular-nums">
-              {t("lastUpdatedLine", {
-                by: flag.updatedBy,
-                when: formatDateTime(flag.updatedAt, LOCALE),
-                version: flag.version,
-              })}
-            </span>
+          <h3 className="text-base font-medium">{t(`flags.${id}.name`)}</h3>
+          <p className="text-sm text-muted-foreground">{t(`flags.${id}.body`)}</p>
+          <p className="text-xs text-muted-foreground tabular-nums">
+            {flag.updated_at
+              ? t("lastChange", {
+                  when: formatDateTime(flag.updated_at, LOCALE),
+                  who: flag.changed_by_me ? t("history.you") : t("history.colleague"),
+                })
+              : t("neverChanged")}
           </p>
         </div>
         <div className="flex flex-col items-end gap-2">
           <StatusChip
             machine="feature_flag"
             status={flag.enabled ? "enabled" : "disabled"}
-            label={t(flag.enabled ? "status.enabled" : "status.disabled")}
+            label={t(`flags.${id}.${flag.enabled ? "stateOn" : "stateOff"}`)}
           />
-          <Button variant="outline" size="sm" onClick={() => setConfirmOpen(true)}>
-            {t(flag.enabled ? "turnOffAction" : "turnOnAction")}
-          </Button>
+          <div className="flex flex-wrap justify-end gap-2">
+            {isBanner && flag.enabled ? (
+              <Button variant="outline" onClick={() => setDialog("edit")}>
+                {t("banner.edit")}
+              </Button>
+            ) : null}
+            <Button
+              variant={flag.enabled ? "outline" : "default"}
+              onClick={() => setDialog("toggle")}
+            >
+              {t(`flags.${id}.${flag.enabled ? "actionOff" : "actionOn"}`)}
+            </Button>
+          </div>
         </div>
       </div>
-      <TypedConfirmActionDialog
-        open={confirmOpen}
-        title={t(flag.enabled ? "turnOffConfirmTitle" : "turnOnConfirmTitle", { key: flag.key })}
-        description={t(flag.enabled ? "turnOffConfirmBody" : "turnOnConfirmBody")}
-        confirmPhrase={flag.key}
-        onCancel={() => setConfirmOpen(false)}
-        onConfirm={(reason) => {
-          onToggle(reason);
-          setConfirmOpen(false);
-        }}
-      />
-    </>
+      {isBanner && flag.enabled && flag.payload?.en ? (
+        <p className="rounded-md border border-border bg-muted p-2 text-sm">{flag.payload.en}</p>
+      ) : null}
+      <ErrorLine error={setFlag.error} />
+      <Button variant="ghost" aria-expanded={showHistory} onClick={() => setShowHistory((v) => !v)}>
+        {t(showHistory ? "history.hide" : "history.show")}
+      </Button>
+      {showHistory ? <History historyKey={flag.key} /> : null}
+      {dialog ? (
+        <ChangeDialog
+          open
+          title={
+            dialog === "edit"
+              ? t("banner.edit")
+              : t(`flags.${id}.${flag.enabled ? "confirmOffTitle" : "confirmOnTitle"}`)
+          }
+          body={
+            dialog === "edit"
+              ? t("banner.editBody")
+              : t(`flags.${id}.${flag.enabled ? "confirmOffBody" : "confirmOnBody"}`)
+          }
+          withText={isBanner && nextEnabled}
+          initialText={{ en: flag.payload?.en ?? "", hi: flag.payload?.hi ?? "" }}
+          busy={setFlag.isPending}
+          onCancel={() => setDialog(null)}
+          onConfirm={run}
+        />
+      ) : null}
+    </div>
+  );
+}
+
+function SellerSwitchPanel({ sw }: { sw: SellerSwitch }) {
+  const t = useTranslations("adminFlags");
+  const list = useSellerSwitches(sw);
+  const set = useSetSellerSwitch();
+  const [q, setQ] = useState("");
+  const [picked, setPicked] = useState<{ id: string; name: string } | null>(null);
+  const [reason, setReason] = useState("");
+  const [lifting, setLifting] = useState<{ id: string; name: string } | null>(null);
+  const [showHistory, setShowHistory] = useState(false);
+  const [showErrors, setShowErrors] = useState(false);
+  const search = useSellerSearch(picked ? "" : q);
+
+  const apply = () => {
+    if (!picked || reason.trim() === "") {
+      setShowErrors(true);
+      return;
+    }
+    set.mutate(
+      { switch: sw, sellerId: picked.id, on: true, reason: reason.trim() },
+      {
+        onSuccess: () => {
+          setPicked(null);
+          setQ("");
+          setReason("");
+          setShowErrors(false);
+        },
+      },
+    );
+  };
+
+  return (
+    <div role="group" aria-label={`seller-switch-${sw}`} className="space-y-3">
+      <div>
+        <h3 className="text-base font-medium">{t(`sellerSwitch.${sw}.name`)}</h3>
+        <p className="text-sm text-muted-foreground">{t(`sellerSwitch.${sw}.body`)}</p>
+      </div>
+      {list.isLoading ? <Skeleton className="h-10 w-full" /> : null}
+      {list.isError ? <ErrorLine error={list.error} /> : null}
+      {list.data && list.data.items.length === 0 ? (
+        <p className="text-sm text-muted-foreground">{t("sellerSwitch.none")}</p>
+      ) : null}
+      <ul className="space-y-2">
+        {(list.data?.items ?? []).map((s) => (
+          <li
+            key={s.seller_id}
+            className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-border p-2"
+          >
+            <div className="min-w-0">
+              <p className="font-medium">{s.seller_name}</p>
+              <p className="text-sm text-muted-foreground">
+                {s.reason} · <span className="tabular-nums">{formatDateTime(s.since, LOCALE)}</span>
+              </p>
+            </div>
+            <Button
+              variant="outline"
+              onClick={() => setLifting({ id: s.seller_id, name: s.seller_name })}
+            >
+              {t("sellerSwitch.lift")}
+            </Button>
+          </li>
+        ))}
+      </ul>
+      <div className="space-y-2 rounded-md border border-border p-3">
+        <Field label={t("sellerSwitch.shopLabel")} hint={t("sellerSwitch.shopHint")}>
+          {(c) => (
+            <Input
+              {...c}
+              value={picked ? picked.name : q}
+              readOnly={Boolean(picked)}
+              onChange={(e) => setQ(e.target.value)}
+            />
+          )}
+        </Field>
+        {picked ? (
+          <Button variant="ghost" onClick={() => setPicked(null)}>
+            {t("sellerSwitch.change")}
+          </Button>
+        ) : (
+          <ul className="space-y-1">
+            {(search.data?.items ?? []).map((s) => (
+              <li key={s.seller_id}>
+                <Button
+                  variant="outline"
+                  onClick={() => setPicked({ id: s.seller_id, name: s.display_name })}
+                >
+                  {s.display_name}
+                  {s.city ? ` · ${s.city}` : ""}
+                </Button>
+              </li>
+            ))}
+          </ul>
+        )}
+        <Field
+          label={t("reasonLabel")}
+          hint={t("reasonHint")}
+          error={
+            showErrors && reason.trim() === ""
+              ? t("reasonRequired")
+              : showErrors && !picked
+                ? t("sellerSwitch.pickShop")
+                : undefined
+          }
+          required
+        >
+          {(c) => (
+            <Textarea
+              {...c}
+              value={reason}
+              maxLength={REASON_MAX}
+              onChange={(e) => setReason(e.target.value)}
+            />
+          )}
+        </Field>
+        <Button disabled={set.isPending} onClick={apply}>
+          {t("sellerSwitch.apply")}
+        </Button>
+        <ErrorLine error={set.error} />
+      </div>
+      <Button variant="ghost" aria-expanded={showHistory} onClick={() => setShowHistory((v) => !v)}>
+        {t(showHistory ? "history.hide" : "history.show")}
+      </Button>
+      {showHistory ? <History historyKey={`seller_switch:${sw}`} /> : null}
+      {lifting ? (
+        <ChangeDialog
+          open
+          title={t("sellerSwitch.liftTitle", { shop: lifting.name })}
+          body={t(`sellerSwitch.${sw}.liftBody`)}
+          busy={set.isPending}
+          onCancel={() => setLifting(null)}
+          onConfirm={(r) =>
+            set.mutate(
+              { switch: sw, sellerId: lifting.id, on: false, reason: r },
+              { onSettled: () => setLifting(null) },
+            )
+          }
+        />
+      ) : null}
+    </div>
   );
 }
 
 export function FlagsView() {
   const t = useTranslations("adminFlags");
-  const [flags, setFlags] = useState<FeatureFlag[]>(() => listFlags());
-
-  const toggle = (key: string) => (_reason: string) => {
-    setFlags((prev) =>
-      prev.map((f) =>
-        f.key === key
-          ? {
-              ...f,
-              enabled: !f.enabled,
-              version: f.version + 1,
-              updatedBy: "You (Admin)",
-              updatedAt: new Date().toISOString(),
-            }
-          : f,
-      ),
-    );
-  };
-
+  const flags = useFlags();
+  if (flags.isLoading) return <Skeleton className="h-40 w-full" />;
+  if (flags.isError) return <ErrorLine error={flags.error} />;
   return (
-    <div className="space-y-4">
-      <Card className="hidden divide-y divide-border md:block">
-        <p className="sr-only">{t("tableLabel")}</p>
-        {flags.map((flag) => (
-          <div key={flag.key} className="p-4">
-            <FlagRow flag={flag} onToggle={toggle(flag.key)} />
-          </div>
+    <div className="space-y-6">
+      <section aria-labelledby="flags-switches" className="space-y-3">
+        <h2 id="flags-switches" className="text-lg font-semibold">
+          {t("sectionSwitches")}
+        </h2>
+        {knownFlags(flags.data?.flags ?? []).map((f) => (
+          <Card key={f.key} className="p-4">
+            <FlagRow flag={f} />
+          </Card>
         ))}
-      </Card>
-      <ul className="space-y-2 md:hidden">
-        {flags.map((flag) => (
-          <li key={flag.key}>
-            <Card className="p-3">
-              <FlagRow flag={flag} onToggle={toggle(flag.key)} />
-            </Card>
-          </li>
+      </section>
+      <section aria-labelledby="flags-shops" className="space-y-3">
+        <h2 id="flags-shops" className="text-lg font-semibold">
+          {t("sectionShops")}
+        </h2>
+        {SELLER_SWITCHES.map((sw) => (
+          <Card key={sw} className="p-4">
+            <SellerSwitchPanel sw={sw} />
+          </Card>
         ))}
-      </ul>
+      </section>
     </div>
   );
 }

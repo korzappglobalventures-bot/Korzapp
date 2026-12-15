@@ -1,30 +1,98 @@
 {
-  "title": "Kill switches and feature flags",
-  "intro": "Platform-wide kill switches and release flags. Every toggle needs a typed confirmation and a reason.",
-  "tableLabel": "Kill switches and feature flags",
-  "reasonLabel": "Reason for this action",
-  "reasonHint": "Kept with the audit trail.",
+  "title": "Kill switches and notices",
+  "intro": "Stop something quickly and bring it back. A change takes effect on the next order or page load (the site notice within about a minute). Orders already placed are never changed. Every change needs a reason and is kept in the history.",
+  "sectionSwitches": "Platform switches",
+  "sectionShops": "Switches for one shop",
+  "reasonLabel": "Reason for this change",
+  "reasonHint": "Kept in the history with who and when.",
   "reasonRequired": "Write a reason before continuing.",
-  "makerCheckerNote": "This action is logged against your admin account for a second reviewer.",
   "cancel": "Cancel",
   "confirm": "Confirm",
-  "typedConfirmLabel": "Type {phrase} to confirm",
-  "typedConfirmRequired": "Type {phrase} exactly to continue.",
-  "kind": {
-    "release": "Release flag",
-    "kill_switch": "Kill switch",
-    "experiment": "Experiment"
+  "lastChange": "Last changed {when} by {who}",
+  "neverChanged": "Never changed",
+  "flags": {
+    "checkout": {
+      "name": "Checkout (maintenance mode)",
+      "body": "Stops every new order, prepaid and cash on delivery. Customers can still browse and fill their cart.",
+      "stateOn": "Checkout stopped",
+      "stateOff": "Checkout open",
+      "actionOn": "Stop checkout",
+      "actionOff": "Resume checkout",
+      "confirmOnTitle": "Stop all new orders?",
+      "confirmOnBody": "No customer can place an order until you resume. Orders already placed are not changed.",
+      "confirmOffTitle": "Resume checkout?",
+      "confirmOffBody": "Customers can place orders again straight away."
+    },
+    "cod": {
+      "name": "Cash on delivery",
+      "body": "Stops new cash on delivery orders for every shop. Prepaid orders are not affected.",
+      "stateOn": "Cash on delivery stopped",
+      "stateOff": "Cash on delivery available",
+      "actionOn": "Stop cash on delivery",
+      "actionOff": "Resume cash on delivery",
+      "confirmOnTitle": "Stop cash on delivery for every shop?",
+      "confirmOnBody": "Customers will be asked to pay online. Orders already placed are not changed.",
+      "confirmOffTitle": "Resume cash on delivery?",
+      "confirmOffBody": "Cash on delivery is offered again straight away."
+    },
+    "banner": {
+      "name": "Site notice",
+      "body": "Shows a short notice at the top of every storefront page. Nothing is blocked.",
+      "stateOn": "Notice showing",
+      "stateOff": "No notice",
+      "actionOn": "Show notice",
+      "actionOff": "Hide notice",
+      "confirmOnTitle": "Show a notice on every page?",
+      "confirmOnBody": "Write the notice below. It appears within about a minute.",
+      "confirmOffTitle": "Hide the notice?",
+      "confirmOffBody": "The notice disappears within about a minute. The text is kept for next time."
+    }
   },
-  "status": {
-    "enabled": "Enabled",
-    "disabled": "Disabled"
+  "banner": {
+    "enLabel": "Notice text (English)",
+    "hiLabel": "Notice text (Hindi, optional)",
+    "hint": "Plain text, at most {max} characters.",
+    "hiHint": "If left empty, Hindi readers see the English text.",
+    "en_required": "Write the English text.",
+    "too_long": "Keep each text to {max} characters or fewer.",
+    "edit": "Edit notice text",
+    "editBody": "The new text appears within about a minute."
   },
-  "rolloutLine": "{pct}% rollout",
-  "lastUpdatedLine": "v{version} · {by} · {when}",
-  "turnOnAction": "Turn on",
-  "turnOffAction": "Turn off",
-  "turnOnConfirmTitle": "Turn on {key}?",
-  "turnOnConfirmBody": "This takes effect for every matching order or page view immediately.",
-  "turnOffConfirmTitle": "Turn off {key}?",
-  "turnOffConfirmBody": "This takes effect for every matching order or page view immediately."
+  "sellerSwitch": {
+    "cod": {
+      "name": "Cash on delivery, one shop",
+      "body": "Stops cash on delivery for the shops listed. Their customers pay online instead.",
+      "liftBody": "Cash on delivery is offered for this shop again."
+    },
+    "self_delivery": {
+      "name": "Delivery by the shop itself, one shop",
+      "body": "Stops the shop's own delivery for the shops listed. They can still offer pickup if they have it set up.",
+      "liftBody": "The shop's own delivery is offered again."
+    },
+    "none": "No shop is switched off.",
+    "lift": "Switch back on",
+    "liftTitle": "Switch back on for {shop}?",
+    "apply": "Switch off for this shop",
+    "shopLabel": "Shop",
+    "shopHint": "Type at least two letters of the shop name, then choose it.",
+    "change": "Choose another shop",
+    "pickShop": "Choose a shop first."
+  },
+  "history": {
+    "show": "Show history",
+    "hide": "Hide history",
+    "empty": "No changes yet.",
+    "applied": "Switched off / on",
+    "lifted": "Back to normal",
+    "you": "you",
+    "colleague": "a colleague"
+  },
+  "errors": {
+    "network": "Could not reach the server. Check your connection and try again.",
+    "forbidden": "You do not have permission to change switches.",
+    "conflict": "Someone else changed this just now. Reload the page to see the latest state, then try again.",
+    "invalid": "Check the text and the reason, then try again.",
+    "notFound": "That item no longer exists. Reload the page.",
+    "unknown": "Something went wrong. Try again."
+  }
 }
