@@ -1,4 +1,4 @@
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { createFileRoute } from "@tanstack/react-router";
 import { CategoryWaveDetailView } from "../../features/catalog-waves/category-wave-detail-view";
 
 export const Route = createFileRoute("/_authed/catalog-waves/$categoryId")({
@@ -7,11 +7,5 @@ export const Route = createFileRoute("/_authed/catalog-waves/$categoryId")({
 
 function CategoryWaveDetailPage() {
   const { categoryId } = Route.useParams();
-  const navigate = useNavigate();
-  return (
-    <CategoryWaveDetailView
-      categoryId={categoryId}
-      onClose={() => void navigate({ to: "/catalog-waves" })}
-    />
-  );
+  return <CategoryWaveDetailView categoryId={categoryId} />;
 }

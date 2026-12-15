@@ -15,166 +15,215 @@ vi.mock("../../lib/supabase", async () => ({
   supabase: (await import("../../test/supabase-mock")).supabaseMock,
 }));
 
+const category = (over: Record<string, unknown> = {}) => ({
+  id: "c0128000-0000-7000-8000-000000000001",
+  parent_id: null,
+  slug: "textiles",
+  name: "Textiles",
+  depth: 1,
+  sort_order: 1,
+  wave: 1,
+  active: true,
+  restricted: false,
+  required_licences: [],
+  child_count: 0,
+  attribute_count: 0,
+  live_products: 4,
+  live_sellers: 2,
+  ...over,
+});
+const LICENCES = ["bis", "cosmetics", "drug_licence", "fssai", "legal_metrology", "toys"];
+
+type Reply = { data: unknown; error: unknown };
+function serve(handlers: Record<string, (args: Record<string, unknown>) => Reply>) {
+  supabaseMock.rpc.mockImplementation(async (name, args) => {
+    if (name === "holds_permission") return { data: true, error: null };
+    const h = handlers[name];
+    return h
+      ? h((args ?? {}) as Record<string, unknown>)
+      : { data: null, error: { message: "unexpected rpc " + name } };
+  });
+}
+const calls = (name: string) =>
+  supabaseMock.rpc.mock.calls
+    .filter((c) => c[0] === name)
+    .map((c) => c[1] as Record<string, unknown>);
+const ok = (data: unknown) => () => ({ data, error: null });
+
 beforeEach(() => {
   resetSupabaseMock();
   clearAccessCache();
   setSession(fakeSession());
   setPermissions(["orders.view"]);
-  supabaseMock.rpc.mockImplementation(async (name) =>
-    name === "holds_permission" ? { data: true, error: null } : { data: null, error: null },
-  );
 });
 
-/** Finds the desktop table `<tr>` containing the given text (the same text also appears in the
- * mobile card). */
-function tableRowFor(text: string): HTMLElement {
-  const row = screen
-    .getAllByText(text)
-    .map((el) => el.closest("tr"))
-    .find((tr): tr is HTMLTableRowElement => tr !== null);
-  if (!row) throw new Error(`No table row found for text: ${text}`);
-  return row;
-}
-
-describe("CatalogGovernanceView", () => {
-  it("shows the Categories and attributes tab by default, with the category tree", async () => {
-    renderApp("/catalog-governance");
-    await screen.findByRole("heading", { name: "Catalog governance" });
-    expect(
-      screen.getByRole("tab", { name: "Categories and attributes" }).getAttribute("aria-selected"),
-    ).toBe("true");
-    expect(screen.getByRole("button", { name: /Groceries/ })).toBeTruthy();
-    expect(screen.getByRole("button", { name: /Packaged foods/ })).toBeTruthy();
-    expect(
-      screen.getByText("Pick a category from the tree to see and edit its attribute template."),
-    ).toBeTruthy();
-  });
-
-  it("shows a category's attribute template when selected from the tree", async () => {
+describe("Categories and attributes tab", () => {
+  it("says in words when no category or attribute exists, then creates the first category", async () => {
     const user = userEvent.setup();
+    serve({
+      admin_categories_list: ok({ categories: [], licence_codes: LICENCES, truncated: false }),
+      admin_category_create: ok({ category: category() }),
+    });
     renderApp("/catalog-governance");
-    await screen.findByRole("heading", { name: "Catalog governance" });
-    await user.click(screen.getByRole("button", { name: /Packaged foods/ }));
-    expect(await screen.findByText("Net weight (g)")).toBeTruthy();
-    expect(screen.getByText("FSSAI licence number")).toBeTruthy();
-  });
-
-  it("adds a new category and shows it in the tree", async () => {
-    const user = userEvent.setup();
-    renderApp("/catalog-governance");
-    await screen.findByRole("heading", { name: "Catalog governance" });
-    await user.click(screen.getByRole("button", { name: "Add category" }));
-    await user.type(screen.getByLabelText("Name"), "Toys and games");
-    await user.type(screen.getByLabelText("Slug"), "toys-and-games");
+    expect(await screen.findByText("No categories yet")).toBeTruthy();
+    await user.click(screen.getByRole("button", { name: "New category" }));
+    await user.type(screen.getByLabelText(/^Name/), "Textiles");
+    await user.type(screen.getByLabelText(/^Slug/), "textiles");
+    await user.click(screen.getByRole("checkbox", { name: "FSSAI licence" }));
     await user.click(screen.getByRole("button", { name: "Save" }));
-    expect(await screen.findByRole("button", { name: /Toys and games/ })).toBeTruthy();
+    await waitFor(() => expect(calls("admin_category_create")).toHaveLength(1));
+    expect(calls("admin_category_create")[0]).toMatchObject({
+      p_parent_id: null,
+      p_slug: "textiles",
+      p_name: "Textiles",
+      p_wave: 1,
+      p_restricted: false,
+      p_required_licences: ["fssai"],
+    });
   });
 
-  it("adds a new attribute template to the selected category", async () => {
+  it("shows the attribute list, the empty attribute message and the seller form preview", async () => {
     const user = userEvent.setup();
+    serve({
+      admin_categories_list: ok({
+        categories: [category()],
+        licence_codes: LICENCES,
+        truncated: false,
+      }),
+      admin_category_attributes: ok({
+        own: [],
+        inherited: [],
+      }),
+    });
     renderApp("/catalog-governance");
-    await screen.findByRole("heading", { name: "Catalog governance" });
-    await user.click(screen.getByRole("button", { name: /Packaged foods/ }));
-    await screen.findByText("Net weight (g)");
-    await user.click(screen.getByRole("button", { name: "Add attribute" }));
-    await user.type(screen.getByLabelText("Code"), "shelf_life_days");
-    await user.type(screen.getByLabelText("Label"), "Shelf life (days)");
+    await user.click(await screen.findByRole("button", { name: /Textiles/ }));
+    expect(await screen.findByText("No attributes defined yet")).toBeTruthy();
+    expect(screen.getByText("No extra fields.")).toBeTruthy();
+    expect(screen.getByText("4 products from 2 sellers (this category only)")).toBeTruthy();
+  });
+
+  it("previews an enum attribute and refuses an unsafe deactivation with the server's reason in words", async () => {
+    const user = userEvent.setup();
+    serve({
+      admin_categories_list: ok({
+        categories: [category()],
+        licence_codes: LICENCES,
+        truncated: false,
+      }),
+      admin_category_attributes: ok({
+        own: [
+          {
+            id: "a1",
+            code: "colour",
+            label: "Colour",
+            type: "enum",
+            enum_values: ["red", "blue"],
+            required: true,
+            filterable: false,
+            products_with_value: 3,
+          },
+        ],
+        inherited: [],
+      }),
+      admin_category_update: () => ({
+        data: null,
+        error: { message: "category_has_live_products" },
+      }),
+    });
+    renderApp("/catalog-governance");
+    await user.click(await screen.findByRole("button", { name: /Textiles/ }));
+    expect(await screen.findByText(/3 products hold a value/)).toBeTruthy();
+    const preview = screen.getByLabelText("Seller form preview");
+    expect(within(preview).getByText("red")).toBeTruthy();
+    await user.click(screen.getAllByRole("button", { name: "Edit" })[0] as HTMLElement);
+    await user.click(screen.getByRole("checkbox", { name: "Active" }));
+    await user.type(screen.getByLabelText(/^Reason/), "close it");
     await user.click(screen.getByRole("button", { name: "Save" }));
-    expect(await screen.findByText("Shelf life (days)")).toBeTruthy();
+    expect(await screen.findByText(/still has products that are published/)).toBeTruthy();
+    expect(calls("admin_category_update")[0]).toMatchObject({
+      p_patch: { active: false },
+      p_reason: "close it",
+    });
+  });
+});
+
+describe("HSN and GST master tab", () => {
+  const proposal = (over: Record<string, unknown> = {}) => ({
+    id: 7,
+    hsn_code: "99970001",
+    rate_bps: 1250,
+    cess_bps: 0,
+    valid_from: "2027-04-01T00:00:00+05:30",
+    source_ref: "Notification 1",
+    status: "pending",
+    created_at: "2026-12-15T10:00:00Z",
+    decided_at: null,
+    decision_reason: null,
+    mine: false,
+    ...over,
   });
 
-  it("switches to the HSN and GST master tab and shows effective-dated rates", async () => {
+  it("shows the [VERIFY - CA] banner and empty states, and lets another person approve", async () => {
     const user = userEvent.setup();
+    serve({
+      admin_hsn_rates: ok({ items: [], next: null }),
+      admin_hsn_proposals: ok({ items: [proposal()] }),
+      admin_hsn_decide: ok({ id: 7, status: "approved" }),
+    });
     renderApp("/catalog-governance");
-    await screen.findByRole("heading", { name: "Catalog governance" });
-    await user.click(screen.getByRole("tab", { name: "HSN and GST master" }));
-    await waitFor(() => expect(screen.getAllByText("Rice").length).toBeGreaterThan(0));
-    expect(tableRowFor("Rice")).toBeTruthy();
-    const pendingRow = tableRowFor("Apparel, knitted outerwear");
-    expect(within(pendingRow).getByText("Awaiting second approval")).toBeTruthy();
+    await user.click(await screen.findByRole("tab", { name: "HSN and GST master" }));
+    expect(await screen.findByText(/No rate is preloaded/)).toBeTruthy();
+    expect(await screen.findByText("No approved rates yet")).toBeTruthy();
+    expect(await screen.findByText(/99970001 · 12.5%/)).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Withdraw" })).toBeNull();
+    await user.click(screen.getByRole("button", { name: "Approve" }));
+    await waitFor(() => expect(calls("admin_hsn_decide")).toHaveLength(1));
+    expect(calls("admin_hsn_decide")[0]).toEqual({
+      p_proposal_id: 7,
+      p_decision: "approve",
+      p_reason: null,
+    });
   });
 
-  it("adds and schedules a new HSN rate, which starts awaiting a second approval", async () => {
+  it("offers Withdraw, not Approve, on the person's own proposal, and sends a new proposal in basis points", async () => {
     const user = userEvent.setup();
+    serve({
+      admin_hsn_rates: ok({ items: [], next: null }),
+      admin_hsn_proposals: ok({ items: [proposal({ mine: true })] }),
+      admin_hsn_propose: ok({ id: 8, status: "pending" }),
+    });
     renderApp("/catalog-governance");
-    await screen.findByRole("heading", { name: "Catalog governance" });
-    await user.click(screen.getByRole("tab", { name: "HSN and GST master" }));
-    await user.click(screen.getByRole("button", { name: "Add / schedule HSN rate" }));
-
-    await user.type(screen.getByLabelText("HSN code"), "9999");
-    await user.type(screen.getByLabelText("Label"), "Test category item");
-    await user.type(screen.getByLabelText(/GST rate \(basis points\)/), "1200");
-    await user.type(screen.getByLabelText("Effective from"), "2027-01-01");
-    await user.click(screen.getByRole("button", { name: "Continue" }));
-
-    expect(screen.getByText("Add HSN rate 9999?")).toBeTruthy();
-    await user.click(screen.getByRole("button", { name: "Confirm" }));
-    expect(screen.getByText("Write a reason before continuing.")).toBeTruthy();
-
-    await user.type(screen.getByLabelText(/Reason for this action/), "New CA master update");
-    await user.click(screen.getByRole("button", { name: "Confirm" }));
-
-    const newRow = await waitFor(() => tableRowFor("9999"));
-    expect(within(newRow).getByText("Awaiting second approval")).toBeTruthy();
+    await user.click(await screen.findByRole("tab", { name: "HSN and GST master" }));
+    expect(await screen.findByRole("button", { name: "Withdraw" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Approve" })).toBeNull();
+    await user.click(screen.getByRole("button", { name: "Propose a rate" }));
+    await user.click(screen.getByRole("button", { name: "Send for approval" }));
+    expect(await screen.findByText("The HSN code must be 4 to 8 digits.")).toBeTruthy();
+    const dialog = within(screen.getByRole("dialog"));
+    await user.type(dialog.getByLabelText(/^HSN code/), "99970002");
+    await user.type(dialog.getByLabelText(/^GST rate/), "12.5");
+    await user.type(dialog.getByLabelText(/^Starts on/), "2027-04-01");
+    await user.type(dialog.getByLabelText(/^Source/), "Notification 2");
+    await user.click(screen.getByRole("button", { name: "Send for approval" }));
+    await waitFor(() => expect(calls("admin_hsn_propose")).toHaveLength(1));
+    expect(calls("admin_hsn_propose")[0]).toEqual({
+      p_hsn_code: "99970002",
+      p_rate_bps: 1250,
+      p_cess_bps: 0,
+      p_valid_from: "2027-04-01T00:00:00+05:30",
+      p_source_ref: "Notification 2",
+    });
   });
 
-  it("switches to the Takedowns and keywords tab and shows the banned keyword list", async () => {
-    const user = userEvent.setup();
+  it("lists the tabs that were removed as not built, in words", async () => {
+    serve({
+      admin_categories_list: ok({ categories: [], licence_codes: LICENCES, truncated: false }),
+    });
     renderApp("/catalog-governance");
-    await screen.findByRole("heading", { name: "Catalog governance" });
-    await user.click(screen.getByRole("tab", { name: "Takedowns and keywords" }));
-    await waitFor(() => expect(screen.getAllByText(/GI tag/).length).toBeGreaterThan(0));
-    expect(screen.getByText("Showing 5 of 8")).toBeTruthy();
-  });
-
-  it("adds a banned keyword and can remove it with a mandatory reason", async () => {
-    const user = userEvent.setup();
-    renderApp("/catalog-governance");
-    await screen.findByRole("heading", { name: "Catalog governance" });
-    await user.click(screen.getByRole("tab", { name: "Takedowns and keywords" }));
-    await user.click(screen.getByRole("button", { name: "Add banned keyword" }));
-    await user.type(screen.getByLabelText("Term or claim"), "ayurvedic cure");
-    await user.click(screen.getByRole("button", { name: "Add" }));
-    expect(await screen.findByText(/ayurvedic cure/)).toBeTruthy();
-
-    const removeButtons = screen.getAllByRole("button", { name: "Remove" });
-    await user.click(removeButtons[removeButtons.length - 1]!);
-    await user.click(screen.getByRole("button", { name: "Confirm" }));
-    expect(screen.getByText("Write a reason before continuing.")).toBeTruthy();
-    await user.type(screen.getByLabelText(/Reason for this action/), "No longer restricted");
-    await user.click(screen.getByRole("button", { name: "Confirm" }));
-    await waitFor(() => expect(screen.queryByText(/ayurvedic cure/)).toBeNull());
-  });
-
-  it("filters the takedown queue by status and paginates", async () => {
-    const user = userEvent.setup();
-    renderApp("/catalog-governance");
-    await screen.findByRole("heading", { name: "Catalog governance" });
-    await user.click(screen.getByRole("tab", { name: "Takedowns and keywords" }));
-    await screen.findByText("Showing 5 of 8");
-    await user.click(screen.getByRole("button", { name: "Dismissed" }));
-    await waitFor(() => expect(screen.getByText("Showing 2 of 2")).toBeTruthy());
-  });
-
-  it("opens a takedown case detail sheet and takes a merge action", async () => {
-    const user = userEvent.setup();
-    renderApp("/catalog-governance");
-    await screen.findByRole("heading", { name: "Catalog governance" });
-    await user.click(screen.getByRole("tab", { name: "Takedowns and keywords" }));
-    await screen.findByText("Showing 5 of 8");
-
-    await user.click(screen.getAllByRole("button", { name: "Hand-painted Clay Diya Set" })[0]!);
+    expect(await screen.findByText("Not built yet")).toBeTruthy();
     expect(
-      await screen.findByText(/Merge into: Hand-painted Clay Diya Set \(Set of 6\)/),
+      screen.getByText("Banned keywords, and the IP and counterfeit takedown desk."),
     ).toBeTruthy();
-
-    await user.click(screen.getByRole("button", { name: "Merge listings" }));
-    await user.type(
-      screen.getByLabelText(/Reason for this action/),
-      "Confirmed duplicate, merging stock",
-    );
-    await user.click(screen.getByRole("button", { name: "Confirm" }));
-
-    await waitFor(() => expect(screen.getAllByText("Action taken").length).toBeGreaterThan(0));
+    expect(screen.queryByRole("tab", { name: /Takedowns/ })).toBeNull();
   });
 });

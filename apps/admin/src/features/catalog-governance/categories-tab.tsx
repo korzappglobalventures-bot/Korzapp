@@ -1,0 +1,715 @@
+import {
+  Alert,
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  Button,
+  Card,
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  EmptyState,
+  Field,
+  Input,
+  Skeleton,
+  Textarea,
+  cn,
+  inputClassName,
+} from "@korza/ui";
+import { useState } from "react";
+import { useTranslations } from "use-intl";
+import {
+  useAttributes,
+  useCategories,
+  useCreateCategory,
+  useDeleteAttribute,
+  useSaveAttribute,
+  useUpdateCategory,
+} from "./hooks";
+import { errorKey, orderTree, parseEnumText, previewFields } from "./helpers";
+import { attributeTypes, type AttributeType, type Category, type OwnAttribute } from "./schema";
+
+export function useErrorText() {
+  const t = useTranslations("adminCatalogGovernance");
+  return (message: string) => t(`error.${errorKey(message)}` as never);
+}
+
+export function useLicenceName() {
+  const t = useTranslations("adminCatalogGovernance");
+  return (code: string) =>
+    t.has(`licence.${code}` as never) ? t(`licence.${code}` as never) : code;
+}
+
+function CheckRow({
+  label,
+  checked,
+  onChange,
+  disabled,
+}: {
+  label: string;
+  checked: boolean;
+  onChange: (v: boolean) => void;
+  disabled?: boolean;
+}) {
+  return (
+    <label className="flex min-h-11 items-center gap-2 text-sm">
+      <input
+        type="checkbox"
+        className="size-4"
+        checked={checked}
+        disabled={disabled}
+        onChange={(e) => onChange(e.target.checked)}
+      />
+      {label}
+    </label>
+  );
+}
+
+/* ---------------------------------------------------------------------- */
+/* Category form (create and edit)                                          */
+/* ---------------------------------------------------------------------- */
+
+function descendantIds(categories: Category[], id: string): Set<string> {
+  const out = new Set<string>([id]);
+  for (let i = 0; i < 8; i++)
+    for (const c of categories) if (c.parent_id && out.has(c.parent_id)) out.add(c.id);
+  return out;
+}
+
+function CategoryDialog({
+  categories,
+  licenceCodes,
+  category,
+  onClose,
+}: {
+  categories: Category[];
+  licenceCodes: string[];
+  category: Category | null;
+  onClose: () => void;
+}) {
+  const t = useTranslations("adminCatalogGovernance");
+  const errorText = useErrorText();
+  const licenceName = useLicenceName();
+  const create = useCreateCategory();
+  const update = useUpdateCategory();
+  const editing = category !== null;
+  const [name, setName] = useState(category?.name ?? "");
+  const [slug, setSlug] = useState("");
+  const [parentId, setParentId] = useState(category?.parent_id ?? "");
+  const [wave, setWave] = useState(String(category?.wave ?? 1));
+  const [restricted, setRestricted] = useState(category?.restricted ?? false);
+  const [active, setActive] = useState(category?.active ?? true);
+  const [licences, setLicences] = useState<string[]>(category?.required_licences ?? []);
+  const [reason, setReason] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const blocked = category ? descendantIds(categories, category.id) : new Set<string>();
+  const parents = orderTree(categories).filter((c) => c.active && !blocked.has(c.id));
+  // the licences already stored stay selectable even if they are not in the vocabulary
+  const licenceOptions = [...new Set([...licenceCodes, ...(category?.required_licences ?? [])])];
+
+  const sensitive =
+    editing &&
+    (active !== category.active ||
+      restricted !== category.restricted ||
+      Number(wave) !== category.wave ||
+      (parentId || null) !== category.parent_id ||
+      [...licences].sort().join() !== [...category.required_licences].sort().join());
+  const addsGate =
+    editing &&
+    category.live_products > 0 &&
+    ((restricted && !category.restricted) ||
+      licences.some((l) => !category.required_licences.includes(l)));
+  const pending = create.isPending || update.isPending;
+
+  const submit = () => {
+    setError(null);
+    if (name.trim().length < 2) return setError("nameRequired");
+    if (!editing && !/^[a-z0-9]+(-[a-z0-9]+)*$/.test(slug.trim())) return setError("slugInvalid");
+    if (sensitive && reason.trim().length < 3) return setError("reasonRequired");
+    const done = { onSuccess: onClose, onError: (e: Error) => setError(e.message) };
+    if (!editing) {
+      create.mutate(
+        {
+          parentId: parentId || null,
+          slug: slug.trim(),
+          name: name.trim(),
+          wave: Number(wave),
+          restricted,
+          requiredLicences: licences,
+        },
+        done,
+      );
+      return;
+    }
+    const patch: Record<string, unknown> = {};
+    if (name.trim() !== category.name) patch.name = name.trim();
+    if ((parentId || null) !== category.parent_id) patch.parent_id = parentId || null;
+    if (Number(wave) !== category.wave) patch.wave = Number(wave);
+    if (active !== category.active) patch.active = active;
+    if (restricted !== category.restricted) patch.restricted = restricted;
+    if ([...licences].sort().join() !== [...category.required_licences].sort().join())
+      patch.required_licences = licences;
+    if (Object.keys(patch).length === 0) return onClose();
+    update.mutate({ categoryId: category.id, patch, reason: reason.trim() || null }, done);
+  };
+
+  return (
+    <Dialog open onOpenChange={(o) => !o && onClose()}>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>
+            {editing ? t("categories.editTitle") : t("categories.newTitle")}
+          </DialogTitle>
+        </DialogHeader>
+        <form
+          className="space-y-3"
+          onSubmit={(e) => {
+            e.preventDefault();
+            submit();
+          }}
+        >
+          <Field label={t("categories.nameLabel")} required>
+            {(c) => <Input {...c} value={name} onChange={(e) => setName(e.target.value)} />}
+          </Field>
+          {editing ? (
+            <p className="text-sm text-muted-foreground">
+              {t("categories.slugFixed", { slug: category.slug })}
+            </p>
+          ) : (
+            <Field label={t("categories.slugLabel")} hint={t("categories.slugHint")} required>
+              {(c) => <Input {...c} value={slug} onChange={(e) => setSlug(e.target.value)} />}
+            </Field>
+          )}
+          <Field label={t("categories.parentLabel")}>
+            {(c) => (
+              <select
+                {...c}
+                className={inputClassName}
+                value={parentId}
+                onChange={(e) => setParentId(e.target.value)}
+              >
+                <option value="">{t("categories.parentNone")}</option>
+                {parents.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {"- ".repeat(p.depth - 1)}
+                    {p.name}
+                  </option>
+                ))}
+              </select>
+            )}
+          </Field>
+          <Field label={t("categories.waveLabel")} hint={t("categories.waveHint")}>
+            {(c) => (
+              <select
+                {...c}
+                className={inputClassName}
+                value={wave}
+                onChange={(e) => setWave(e.target.value)}
+              >
+                {[1, 2, 3].map((w) => (
+                  <option key={w} value={w}>
+                    {t("wave", { n: w })}
+                  </option>
+                ))}
+              </select>
+            )}
+          </Field>
+          <fieldset className="space-y-1">
+            <legend className="text-sm font-medium">{t("categories.licencesLabel")}</legend>
+            <p className="text-sm text-muted-foreground">{t("categories.licencesHint")}</p>
+            <div className="flex flex-wrap gap-x-4">
+              {licenceOptions.map((code) => (
+                <CheckRow
+                  key={code}
+                  label={licenceName(code)}
+                  checked={licences.includes(code)}
+                  onChange={(on) =>
+                    setLicences(on ? [...licences, code] : licences.filter((l) => l !== code))
+                  }
+                />
+              ))}
+            </div>
+          </fieldset>
+          <CheckRow
+            label={t("categories.restrictedLabel")}
+            checked={restricted}
+            onChange={setRestricted}
+          />
+          {editing ? (
+            <CheckRow label={t("categories.activeLabel")} checked={active} onChange={setActive} />
+          ) : null}
+          {addsGate ? (
+            <Alert variant="info">
+              {t("categories.gateImpact", { count: category.live_products })}
+            </Alert>
+          ) : null}
+          {editing && !active && category.active && category.live_products > 0 ? (
+            <Alert variant="info">{t("categories.deactivateImpact")}</Alert>
+          ) : null}
+          {sensitive ? (
+            <Field label={t("reasonLabel")} hint={t("reasonHint")} required>
+              {(c) => (
+                <Textarea {...c} value={reason} onChange={(e) => setReason(e.target.value)} />
+              )}
+            </Field>
+          ) : null}
+          {error ? (
+            <Alert variant="error">
+              {error === "nameRequired" || error === "slugInvalid" || error === "reasonRequired"
+                ? t(`categories.${error}`)
+                : errorText(error)}
+            </Alert>
+          ) : null}
+          <div className="flex justify-end gap-2">
+            <Button type="button" variant="outline" onClick={onClose}>
+              {t("cancel")}
+            </Button>
+            <Button type="submit" disabled={pending}>
+              {t("save")}
+            </Button>
+          </div>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+/* ---------------------------------------------------------------------- */
+/* Attributes                                                               */
+/* ---------------------------------------------------------------------- */
+
+function AttributeDialog({
+  categoryId,
+  attribute,
+  onClose,
+}: {
+  categoryId: string;
+  attribute: OwnAttribute | null;
+  onClose: () => void;
+}) {
+  const t = useTranslations("adminCatalogGovernance");
+  const errorText = useErrorText();
+  const save = useSaveAttribute();
+  const [code, setCode] = useState(attribute?.code ?? "");
+  const [label, setLabel] = useState(attribute?.label ?? "");
+  const [type, setType] = useState<AttributeType>(attribute?.type ?? "text");
+  const [optionsText, setOptionsText] = useState((attribute?.enum_values ?? []).join("\n"));
+  const [required, setRequired] = useState(attribute?.required ?? false);
+  const [filterable, setFilterable] = useState(attribute?.filterable ?? false);
+  const [error, setError] = useState<string | null>(null);
+
+  const submit = () => {
+    setError(null);
+    if (!/^[a-z][a-z0-9_]{1,39}$/.test(code.trim())) return setError("codeInvalid");
+    if (label.trim() === "") return setError("labelRequired");
+    const options = parseEnumText(optionsText);
+    if (type === "enum" && options.length === 0) return setError("optionsRequired");
+    save.mutate(
+      {
+        categoryId,
+        attributeId: attribute?.id ?? null,
+        code: code.trim(),
+        label: label.trim(),
+        type,
+        enumValues: type === "enum" ? options : null,
+        required,
+        filterable,
+      },
+      { onSuccess: onClose, onError: (e) => setError(e.message) },
+    );
+  };
+
+  return (
+    <Dialog open onOpenChange={(o) => !o && onClose()}>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>
+            {attribute ? t("attributes.editTitle") : t("attributes.newTitle")}
+          </DialogTitle>
+        </DialogHeader>
+        <form
+          className="space-y-3"
+          onSubmit={(e) => {
+            e.preventDefault();
+            submit();
+          }}
+        >
+          <Field label={t("attributes.codeLabel")} hint={t("attributes.codeHint")} required>
+            {(c) => (
+              <Input
+                {...c}
+                value={code}
+                disabled={attribute !== null}
+                onChange={(e) => setCode(e.target.value)}
+              />
+            )}
+          </Field>
+          <Field label={t("attributes.labelLabel")} hint={t("attributes.labelHint")} required>
+            {(c) => <Input {...c} value={label} onChange={(e) => setLabel(e.target.value)} />}
+          </Field>
+          <Field label={t("attributes.typeLabel")}>
+            {(c) => (
+              <select
+                {...c}
+                className={inputClassName}
+                value={type}
+                onChange={(e) => setType(e.target.value as AttributeType)}
+              >
+                {attributeTypes.map((x) => (
+                  <option key={x} value={x}>
+                    {t(`attributes.type.${x}`)}
+                  </option>
+                ))}
+              </select>
+            )}
+          </Field>
+          {type === "enum" ? (
+            <Field label={t("attributes.optionsLabel")} hint={t("attributes.optionsHint")} required>
+              {(c) => (
+                <Textarea
+                  {...c}
+                  value={optionsText}
+                  onChange={(e) => setOptionsText(e.target.value)}
+                />
+              )}
+            </Field>
+          ) : null}
+          <CheckRow
+            label={t("attributes.requiredLabel")}
+            checked={required}
+            onChange={setRequired}
+          />
+          <p className="text-sm text-muted-foreground">{t("attributes.requiredHint")}</p>
+          <CheckRow
+            label={t("attributes.filterableLabel")}
+            checked={filterable}
+            onChange={setFilterable}
+          />
+          <p className="text-sm text-muted-foreground">{t("attributes.filterableHint")}</p>
+          {error ? (
+            <Alert variant="error">
+              {["codeInvalid", "labelRequired", "optionsRequired"].includes(error)
+                ? t(`attributes.${error}`)
+                : errorText(error)}
+            </Alert>
+          ) : null}
+          <div className="flex justify-end gap-2">
+            <Button type="button" variant="outline" onClick={onClose}>
+              {t("cancel")}
+            </Button>
+            <Button type="submit" disabled={save.isPending}>
+              {t("save")}
+            </Button>
+          </div>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function RemoveAttributeDialog({
+  attribute,
+  onClose,
+}: {
+  attribute: OwnAttribute;
+  onClose: () => void;
+}) {
+  const t = useTranslations("adminCatalogGovernance");
+  const errorText = useErrorText();
+  const remove = useDeleteAttribute();
+  const [reason, setReason] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  return (
+    <AlertDialog open onOpenChange={(o) => !o && onClose()}>
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogTitle>
+            {t("attributes.removeTitle", { label: attribute.label })}
+          </AlertDialogTitle>
+          <AlertDialogDescription>
+            {t("attributes.removeBody", { count: attribute.products_with_value })}
+          </AlertDialogDescription>
+        </AlertDialogHeader>
+        <Field label={t("reasonLabel")} hint={t("reasonHint")} required>
+          {(c) => <Textarea {...c} value={reason} onChange={(e) => setReason(e.target.value)} />}
+        </Field>
+        {error ? <Alert variant="error">{errorText(error)}</Alert> : null}
+        <AlertDialogFooter>
+          <AlertDialogCancel>{t("cancel")}</AlertDialogCancel>
+          <AlertDialogAction
+            disabled={remove.isPending}
+            onClick={(e) => {
+              e.preventDefault();
+              if (reason.trim().length < 3) return setError("reason_required");
+              remove.mutate(
+                { attributeId: attribute.id, reason: reason.trim() },
+                { onSuccess: onClose, onError: (err) => setError(err.message) },
+              );
+            }}
+          >
+            {t("attributes.remove")}
+          </AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
+  );
+}
+
+function SellerFormPreview({
+  own,
+  inherited,
+}: {
+  own: OwnAttribute[];
+  inherited: {
+    code: string;
+    label: string;
+    type: AttributeType;
+    required: boolean;
+    enum_values: string[] | null;
+  }[];
+}) {
+  const t = useTranslations("adminCatalogGovernance");
+  const fields = previewFields([...inherited, ...own]);
+  return (
+    <Card className="space-y-2 p-3" aria-label={t("attributes.previewTitle")}>
+      <h4 className="text-sm font-semibold">{t("attributes.previewTitle")}</h4>
+      <p className="text-sm text-muted-foreground">{t("attributes.previewHint")}</p>
+      {fields.length === 0 ? (
+        <p className="text-sm">{t("attributes.previewEmpty")}</p>
+      ) : (
+        <ul className="space-y-2">
+          {fields.map((f) => (
+            <li key={f.code} className="space-y-1">
+              <span className="block text-sm font-medium">
+                {f.label}
+                {f.required ? <span aria-hidden="true"> *</span> : null}
+                {f.required ? (
+                  <span className="sr-only"> {t("attributes.requiredWord")}</span>
+                ) : null}
+              </span>
+              {f.kind === "enum" ? (
+                <select disabled className={inputClassName} aria-label={f.label}>
+                  <option>{t("attributes.previewChoose")}</option>
+                  {f.options.map((o) => (
+                    <option key={o}>{o}</option>
+                  ))}
+                </select>
+              ) : f.kind === "bool" ? (
+                <select disabled className={inputClassName} aria-label={f.label}>
+                  <option>{t("attributes.previewChoose")}</option>
+                </select>
+              ) : (
+                <input
+                  disabled
+                  aria-label={f.label}
+                  className={inputClassName}
+                  inputMode={f.kind === "number" ? "decimal" : undefined}
+                />
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+    </Card>
+  );
+}
+
+function AttributesPanel({ category }: { category: Category }) {
+  const t = useTranslations("adminCatalogGovernance");
+  const q = useAttributes(category.id);
+  const [editing, setEditing] = useState<OwnAttribute | "new" | null>(null);
+  const [removing, setRemoving] = useState<OwnAttribute | null>(null);
+  return (
+    <section aria-labelledby="attr-heading" className="space-y-3">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h3 id="attr-heading" className="text-base font-semibold">
+          {t("attributes.heading")}
+        </h3>
+        <Button onClick={() => setEditing("new")}>{t("attributes.add")}</Button>
+      </div>
+      {q.isPending ? <Skeleton className="h-16 w-full" /> : null}
+      {q.isError ? <Alert variant="error">{t("error.unknown")}</Alert> : null}
+      {q.data ? (
+        <>
+          {q.data.own.length === 0 ? (
+            <EmptyState title={t("attributes.empty")} hint={t("attributes.emptyHint")} />
+          ) : (
+            <ul className="space-y-2">
+              {q.data.own.map((a) => (
+                <li key={a.id}>
+                  <Card className="flex flex-wrap items-center justify-between gap-2 p-3">
+                    <div className="space-y-0.5 text-sm">
+                      <p className="font-medium">
+                        {a.label} <span className="text-muted-foreground">({a.code})</span>
+                      </p>
+                      <p className="text-muted-foreground">
+                        {t(`attributes.type.${a.type}`)}
+                        {a.required ? ` · ${t("attributes.requiredWord")}` : ""}
+                        {a.filterable ? ` · ${t("attributes.filterableWord")}` : ""}
+                        {` · ${t("attributes.inUse", { count: a.products_with_value })}`}
+                      </p>
+                      {a.enum_values ? <p>{a.enum_values.join(", ")}</p> : null}
+                    </div>
+                    <div className="flex gap-2">
+                      <Button variant="outline" onClick={() => setEditing(a)}>
+                        {t("edit")}
+                      </Button>
+                      <Button variant="outline" onClick={() => setRemoving(a)}>
+                        {t("attributes.remove")}
+                      </Button>
+                    </div>
+                  </Card>
+                </li>
+              ))}
+            </ul>
+          )}
+          {q.data.inherited.length > 0 ? (
+            <div className="space-y-1">
+              <h4 className="text-sm font-semibold">{t("attributes.inheritedHeading")}</h4>
+              <ul className="space-y-1 text-sm text-muted-foreground">
+                {q.data.inherited.map((a) => (
+                  <li key={a.id}>
+                    {a.label} ({a.code}) · {t(`attributes.type.${a.type}`)}
+                    {a.required ? ` · ${t("attributes.requiredWord")}` : ""} ·{" "}
+                    {t("attributes.from", { name: a.from_category })}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ) : null}
+          <SellerFormPreview own={q.data.own} inherited={q.data.inherited} />
+        </>
+      ) : null}
+      {editing ? (
+        <AttributeDialog
+          categoryId={category.id}
+          attribute={editing === "new" ? null : editing}
+          onClose={() => setEditing(null)}
+        />
+      ) : null}
+      {removing ? (
+        <RemoveAttributeDialog attribute={removing} onClose={() => setRemoving(null)} />
+      ) : null}
+    </section>
+  );
+}
+
+/* ---------------------------------------------------------------------- */
+/* The tab                                                                  */
+/* ---------------------------------------------------------------------- */
+
+export function CategoriesTab() {
+  const t = useTranslations("adminCatalogGovernance");
+  const licenceName = useLicenceName();
+  const q = useCategories();
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [dialog, setDialog] = useState<"new" | "edit" | null>(null);
+
+  if (q.isPending) return <Skeleton className="h-40 w-full" />;
+  if (q.isError)
+    return (
+      <Alert variant="error">
+        {q.error.message === "forbidden" ? t("error.forbidden") : t("error.unknown")}
+      </Alert>
+    );
+  const { categories, licence_codes: licenceCodes, truncated } = q.data;
+  const tree = orderTree(categories);
+  const selected = categories.find((c) => c.id === selectedId) ?? null;
+
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="text-sm text-muted-foreground">{t("categories.intro")}</p>
+        <Button onClick={() => setDialog("new")}>{t("categories.new")}</Button>
+      </div>
+      {truncated ? <Alert variant="info">{t("categories.truncated")}</Alert> : null}
+      {categories.length === 0 ? (
+        <EmptyState title={t("categories.empty")} hint={t("categories.emptyHint")} />
+      ) : (
+        <div className="grid gap-4 md:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
+          <nav aria-label={t("categories.treeLabel")}>
+            <ul className="space-y-1">
+              {tree.map((c) => (
+                <li key={c.id}>
+                  <button
+                    type="button"
+                    aria-pressed={c.id === selectedId}
+                    onClick={() => setSelectedId(c.id)}
+                    style={{ paddingLeft: `${0.75 + (c.depth - 1) * 1.25}rem` }}
+                    className={cn(
+                      "flex min-h-11 w-full flex-wrap items-center gap-x-2 rounded-md border px-3 text-left text-sm",
+                      c.id === selectedId ? "border-primary bg-primary/10" : "border-border",
+                      !c.active && "text-muted-foreground",
+                    )}
+                  >
+                    <span className="font-medium">{c.name}</span>
+                    <span className="text-xs text-muted-foreground">
+                      {t("wave", { n: c.wave })}
+                      {c.active ? "" : ` · ${t("categories.inactive")}`}
+                      {c.restricted ? ` · ${t("categories.restricted")}` : ""}
+                    </span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </nav>
+          <div className="space-y-4">
+            {selected ? (
+              <>
+                <Card className="space-y-2 p-4">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <h3 className="text-lg font-semibold">{selected.name}</h3>
+                    <Button variant="outline" onClick={() => setDialog("edit")}>
+                      {t("edit")}
+                    </Button>
+                  </div>
+                  <dl className="grid grid-cols-2 gap-x-4 gap-y-1 text-sm">
+                    <dt className="text-muted-foreground">{t("categories.slugLabel")}</dt>
+                    <dd>{selected.slug}</dd>
+                    <dt className="text-muted-foreground">{t("categories.waveLabel")}</dt>
+                    <dd>{t("wave", { n: selected.wave })}</dd>
+                    <dt className="text-muted-foreground">{t("categories.statusLabel")}</dt>
+                    <dd>
+                      {selected.active ? t("categories.active") : t("categories.inactive")}
+                      {selected.restricted ? ` · ${t("categories.restricted")}` : ""}
+                    </dd>
+                    <dt className="text-muted-foreground">{t("categories.licencesLabel")}</dt>
+                    <dd>
+                      {selected.required_licences.length === 0
+                        ? t("categories.noLicences")
+                        : selected.required_licences.map(licenceName).join(", ")}
+                    </dd>
+                    <dt className="text-muted-foreground">{t("categories.liveLabel")}</dt>
+                    <dd>
+                      {t("categories.liveCounts", {
+                        products: selected.live_products,
+                        sellers: selected.live_sellers,
+                      })}
+                    </dd>
+                  </dl>
+                </Card>
+                <AttributesPanel category={selected} />
+              </>
+            ) : (
+              <EmptyState title={t("categories.selectHint")} />
+            )}
+          </div>
+        </div>
+      )}
+      {dialog ? (
+        <CategoryDialog
+          categories={categories}
+          licenceCodes={licenceCodes}
+          category={dialog === "edit" ? selected : null}
+          onClose={() => setDialog(null)}
+        />
+      ) : null}
+    </div>
+  );
+}

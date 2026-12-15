@@ -1,0 +1,78 @@
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  createCategory,
+  decideHsn,
+  deleteAttribute,
+  fetchAttributes,
+  fetchCategories,
+  fetchCategoryDetail,
+  fetchHsnProposals,
+  fetchHsnRates,
+  proposeHsn,
+  saveAttribute,
+  updateCategory,
+  withdrawHsn,
+} from "./api";
+import type { HsnCursor } from "./schema";
+
+const noRetry = (count: number, err: Error) =>
+  !["forbidden", "not_found", "invalid_input", "not_authenticated"].includes(err.message) &&
+  count < 1;
+
+export const useCategories = () =>
+  useQuery({ queryKey: ["gov-categories"], queryFn: fetchCategories, retry: noRetry });
+
+export const useCategoryDetail = (id: string) =>
+  useQuery({
+    queryKey: ["gov-category", id],
+    queryFn: () => fetchCategoryDetail(id),
+    retry: noRetry,
+  });
+
+export const useAttributes = (id: string | null) =>
+  useQuery({
+    queryKey: ["gov-attributes", id],
+    queryFn: () => fetchAttributes(id as string),
+    enabled: id !== null,
+    retry: noRetry,
+  });
+
+/** A write refreshes the tree, the open category and its attributes from the server. */
+function useWrite<A>(fn: (args: A) => Promise<unknown>, keys: string[]) {
+  const qc = useQueryClient();
+  return useMutation<unknown, Error, A>({
+    mutationFn: fn,
+    onSuccess: () => {
+      for (const k of keys) void qc.invalidateQueries({ queryKey: [k] });
+    },
+  });
+}
+
+export const useCreateCategory = () => useWrite(createCategory, ["gov-categories"]);
+export const useUpdateCategory = () =>
+  useWrite(updateCategory, ["gov-categories", "gov-category", "gov-attributes"]);
+export const useSaveAttribute = () =>
+  useWrite(saveAttribute, ["gov-attributes", "gov-categories", "gov-category"]);
+export const useDeleteAttribute = () =>
+  useWrite(deleteAttribute, ["gov-attributes", "gov-categories", "gov-category"]);
+
+export const useHsnRates = (q: string | null, status: string | null) =>
+  useInfiniteQuery({
+    queryKey: ["gov-hsn-rates", q, status],
+    queryFn: ({ pageParam }) => fetchHsnRates(q, status, pageParam),
+    initialPageParam: null as HsnCursor | null,
+    getNextPageParam: (last) => last.next,
+    retry: noRetry,
+  });
+
+export const useHsnProposals = (status: string | null) =>
+  useQuery({
+    queryKey: ["gov-hsn-proposals", status],
+    queryFn: () => fetchHsnProposals(status),
+    retry: noRetry,
+  });
+
+const HSN_KEYS = ["gov-hsn-rates", "gov-hsn-proposals"];
+export const useProposeHsn = () => useWrite(proposeHsn, HSN_KEYS);
+export const useDecideHsn = () => useWrite(decideHsn, HSN_KEYS);
+export const useWithdrawHsn = () => useWrite(withdrawHsn, HSN_KEYS);

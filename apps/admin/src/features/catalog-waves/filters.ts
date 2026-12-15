@@ -1,23 +1,18 @@
-// Filter state lives in the URL (docs/DESIGN.md section 2.4), same convention as
-// ../sellers/filters and ../returns/filters.
+// Filter state lives in the URL (docs/DESIGN.md section 2.4). The whole category list is small (capped at 500 by the server), so it is
+// filtered here and not paged.
 
-export const PAGE_SIZE = 5;
-
-const WAVE_VALUES = ["1", "2", "3", "all_india"] as const;
+const WAVE_VALUES = ["1", "2", "3"] as const;
 export type WaveFilter = (typeof WAVE_VALUES)[number];
+const ACTIVE_VALUES = ["active", "inactive"] as const;
+export type ActiveFilter = (typeof ACTIVE_VALUES)[number];
 
 export type CategoryWavesSearch = {
   wave?: WaveFilter;
-  page?: number;
+  state?: ActiveFilter;
 };
 
 export function parseCategoryWavesSearch(search: Record<string, unknown>): CategoryWavesSearch {
-  const wave = WAVE_VALUES.find((w) => w === search.wave);
-  const page = Number(search.page);
-  return {
-    ...(wave ? { wave } : {}),
-    ...(Number.isInteger(page) && page > 1 ? { page } : {}),
-  };
+  const wave = WAVE_VALUES.find((w) => w === String(search.wave));
+  const state = ACTIVE_VALUES.find((s) => s === search.state);
+  return { ...(wave ? { wave } : {}), ...(state ? { state } : {}) };
 }
-
-export const offsetForPage = (page: number | undefined) => ((page ?? 1) - 1) * PAGE_SIZE;
