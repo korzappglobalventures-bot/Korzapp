@@ -102,6 +102,15 @@ export function OrderDetail({ shipmentId }: { shipmentId: string }) {
               </dd>
             </div>
           ) : null}
+          {d.slot ? (
+            <div className="flex justify-between gap-3">
+              <dt className="text-muted-foreground">{t("seller.slot")}</dt>
+              <dd className="text-right">
+                {d.slot.label ? `${d.slot.label}, ` : ""}
+                {d.slot.day}, {d.slot.from}–{d.slot.to}
+              </dd>
+            </div>
+          ) : null}
           <div className="flex justify-between gap-3">
             <dt className="text-muted-foreground">{t("seller.payment")}</dt>
             <dd>{t(`paymentMethod.${d.payment_method}`)}</dd>

@@ -32,7 +32,7 @@ insert into parties.seller_delivery_settings (seller_id, modes) values
   ('51000000-0000-7000-8000-000000000001', '{SELF}'),
   ('51000000-0000-7000-8000-000000000002', '{SELF}'),
   ('51000000-0000-7000-8000-000000000003', '{SELF}'),
-  ('51000000-0000-7000-8000-00000000000b', '{HYPERLOCAL,PICKUP}');
+  ('51000000-0000-7000-8000-00000000000b', '{HYPERLOCAL,PICKUP}');   -- 0109: HYPERLOCAL is never offered, SB gets PICKUP
 
 insert into catalog.category (id, slug, name, path) values ('71000000-0000-7000-8000-000000000001', 'pgt-cat', 'PGT Category', 'pgt-cat');
 insert into catalog.product (id, seller_id, category_id, title, hsn_code, status) values
@@ -125,15 +125,15 @@ insert into cart.cart_item (id, cart_id, sku_id, seller_id, qty, customisation, 
 -- ============================================================================
 -- B. Structure and privileges
 -- ============================================================================
-select has_function('api', 'place_order', array['text', 'text', 'uuid', 'bigint']::name[], 'api.place_order(text, text, uuid, bigint) exists');
-select ok((select prosecdef from pg_proc where oid = 'api.place_order(text,text,uuid,bigint)'::regprocedure), 'place_order is SECURITY DEFINER');
+select has_function('api', 'place_order', array['text', 'text', 'uuid', 'bigint', 'jsonb']::name[], 'api.place_order(text, text, uuid, bigint, jsonb) exists');
+select ok((select prosecdef from pg_proc where oid = 'api.place_order(text,text,uuid,bigint,jsonb)'::regprocedure), 'place_order is SECURITY DEFINER');
 select ok(exists (select 1 from pg_proc p, unnest(p.proconfig) cfg
-                   where p.oid = 'api.place_order(text,text,uuid,bigint)'::regprocedure and cfg = 'search_path=""'), 'place_order pins search_path to empty');
-select is(has_function_privilege('authenticated', 'api.place_order(text,text,uuid,bigint)', 'EXECUTE'), true, 'authenticated can execute place_order');
-select is(has_function_privilege(r, 'api.place_order(text,text,uuid,bigint)', 'EXECUTE'), false, r || ' cannot execute place_order')
+                   where p.oid = 'api.place_order(text,text,uuid,bigint,jsonb)'::regprocedure and cfg = 'search_path=""'), 'place_order pins search_path to empty');
+select is(has_function_privilege('authenticated', 'api.place_order(text,text,uuid,bigint,jsonb)', 'EXECUTE'), true, 'authenticated can execute place_order');
+select is(has_function_privilege(r, 'api.place_order(text,text,uuid,bigint,jsonb)', 'EXECUTE'), false, r || ' cannot execute place_order')
   from unnest(array['anon', 'service_role']) as r;
 select ok(not exists (select 1 from pg_proc p, aclexplode(p.proacl) a
-                       where p.oid = 'api.place_order(text,text,uuid,bigint)'::regprocedure and a.grantee = 0), 'place_order is not executable by PUBLIC');
+                       where p.oid = 'api.place_order(text,text,uuid,bigint,jsonb)'::regprocedure and a.grantee = 0), 'place_order is not executable by PUBLIC');
 select is((select count(*)::int from pg_proc where proname = 'place_order' and pronamespace = 'api'::regnamespace), 1, 'exactly one place_order overload');
 
 -- ============================================================================
@@ -362,8 +362,8 @@ insert into res select 'b_intra', api.place_order('k-b-intra', 'cod', 'ad000000-
 reset role;
 select is((select i.tax_segment || '|' || i.igst_paise || '|' || i.place_of_supply_state from oms.order_item i
             where i.order_id = (select (r ->> 'order_id')::uuid from res where tag = 'b_intra')), 'B|0|08', 'H. a segment B intra-state order is accepted (no IGST)');
-select is((select s.delivery_mode from oms.shipment s where s.order_id = (select (r ->> 'order_id')::uuid from res where tag = 'b_intra')), 'HYPERLOCAL',
-          'H. delivery mode follows the seller settings (HYPERLOCAL before PICKUP when SELF is off)');
+select is((select s.delivery_mode from oms.shipment s where s.order_id = (select (r ->> 'order_id')::uuid from res where tag = 'b_intra')), 'PICKUP',
+          'H. delivery mode follows the seller settings (0109: HYPERLOCAL is never offered, so PICKUP when SELF is off)');
 
 -- ============================================================================
 -- I. Live revalidation errors and the COD gate

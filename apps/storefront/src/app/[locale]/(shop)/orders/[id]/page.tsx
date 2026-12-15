@@ -6,6 +6,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { localePath } from "../../../../../features/catalog/paths";
+import { formatSlotDay } from "../../../../../features/checkout/slot-format";
 import { getMyOrder } from "../../../../../features/orders/api";
 import { mockPaymentsEnabled } from "../../../../../features/checkout/mock-payments";
 import { getMyAddresses } from "../../../../../features/checkout/addresses";
@@ -332,6 +333,16 @@ async function OrderBody({ params, searchParams }: { params: Params; searchParam
                     <p className="text-sm text-muted-foreground">
                       {statusLabel(t, "deliveryMode", s.deliveryMode ?? "unknown")}
                     </p>
+                    {s.slot ? (
+                      <p className="text-sm text-muted-foreground">
+                        {t("detail.slot", {
+                          label: s.slot.label ?? "",
+                          day: formatSlotDay(s.slot.day, locale),
+                          from: s.slot.from,
+                          to: s.slot.to,
+                        })}
+                      </p>
+                    ) : null}
                   </div>
                   <StatusChip
                     machine="shipment"

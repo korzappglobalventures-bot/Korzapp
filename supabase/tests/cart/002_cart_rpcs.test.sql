@@ -13,7 +13,7 @@ select no_plan();
 select has_function('api'::name, f.n::name, f.a::name[], 'api.' || f.n || ' exists')
   from (values ('add_item', array['uuid','integer','jsonb']), ('update_item_qty', array['uuid','integer']),
                ('remove_item', array['uuid']), ('clear_cart', array[]::text[]), ('get_cart', array[]::text[]),
-               ('checkout_preview', array[]::text[])) f(n, a);
+               ('checkout_preview', array['uuid'])) f(n, a);
 
 select is(pg_get_userbyid(p.proowner)::text, 'postgres', 'api.' || p.proname || ' is owned by the migrating role')
   from pg_proc p where p.pronamespace = 'api'::regnamespace
@@ -25,7 +25,7 @@ select ok(p.prosecdef and coalesce(p.proconfig @> array['search_path=""'], false
 select is(has_function_privilege(r.rname, f.fn, 'EXECUTE'), r.expected, r.rname || ' EXECUTE on ' || f.fn)
   from (values ('anon', false), ('service_role', false), ('authenticated', true)) r(rname, expected)
  cross join (values ('api.add_item(uuid, int, jsonb)'), ('api.update_item_qty(uuid, int)'), ('api.remove_item(uuid)'),
-                    ('api.clear_cart()'), ('api.get_cart()'), ('api.checkout_preview()')) f(fn);
+                    ('api.clear_cart()'), ('api.get_cart()'), ('api.checkout_preview(uuid)')) f(fn);
 select is((select count(*)::int from pg_proc p, aclexplode(p.proacl) a
             where p.pronamespace = 'api'::regnamespace and a.grantee = 0
               and p.proname in ('add_item','update_item_qty','remove_item','clear_cart','get_cart','checkout_preview')),

@@ -80,7 +80,7 @@ select is(has_function_privilege('r_worker', 'api.expire_unpaid_prepaid_orders(i
 select ok(not exists (select 1 from pg_proc p, aclexplode(p.proacl) a
                        where p.oid in ('api.dev_simulate_payment(uuid,text)'::regprocedure, 'api.expire_unpaid_prepaid_orders(int)'::regprocedure)
                          and a.grantee = 0), 'B. neither is executable by PUBLIC');
-select is(has_function_privilege('authenticated', 'api.place_order(text,text,uuid,bigint)', 'EXECUTE'), true, 'B. place_order is still executable by authenticated');
+select is(has_function_privilege('authenticated', 'api.place_order(text,text,uuid,bigint,jsonb)', 'EXECUTE'), true, 'B. place_order is still executable by authenticated');
 
 -- ============================================================================
 -- C. Prepaid place_order (U1: A + B, two sellers; U2, U3, U5 one line)

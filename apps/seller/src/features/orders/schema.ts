@@ -56,6 +56,10 @@ export const sellerOrderDetailSchema = z.object({
   order_no: z.string(),
   status: z.string(),
   delivery_mode: z.string().nullish(),
+  /** The delivery slot the customer booked (migration 0109): IST day and times; null when none. */
+  slot: z
+    .object({ day: z.string(), label: z.string().nullish(), from: z.string(), to: z.string() })
+    .nullish(),
   payment_method: z.enum(["prepaid", "cod"]),
   cod_amount_paise: paise.default(0),
   total_paise: paise.nullish(),

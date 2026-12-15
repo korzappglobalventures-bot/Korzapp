@@ -41,7 +41,8 @@
     "notFoundTitle": "We could not find this order",
     "notFoundHint": "The link may be wrong, or the order belongs to another account.",
     "notFoundAction": "See your orders",
-    "confirmedHint": "The seller will start preparing your order."
+    "confirmedHint": "The seller will start preparing your order.",
+    "slot": "Delivery slot: {label}, {day}, {from} to {to}"
   },
   "status": {
     "pending_payment": "Awaiting confirmation",
@@ -222,7 +223,8 @@
       "errorInvalidInput": "Please write a reason of up to 200 characters.",
       "errorSignedOut": "You are signed out. Sign in again and try once more.",
       "errorGeneric": "Something went wrong and nothing was changed. Please try again."
-    }
+    },
+    "slot": "Delivery slot"
   },
   "admin": {
     "title": "Orders",

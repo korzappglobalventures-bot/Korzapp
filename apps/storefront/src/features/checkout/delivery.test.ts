@@ -1,0 +1,162 @@
+import { describe, expect, it } from "vitest";
+import {
+  blockedOffers,
+  bookableSlots,
+  deliveryPayload,
+  effectiveMode,
+  reconcileChoices,
+  slotDays,
+  type DeliveryOffer,
+  type DeliveryView,
+} from "./delivery";
+
+const slots = [
+  { index: 1, label: "Morning", from: "10:00", to: "12:00" },
+  { index: 2, label: "Evening", from: "17:30", to: "19:30" },
+];
+
+function offer(over: Partial<DeliveryOffer> = {}): DeliveryOffer {
+  return {
+    sellerId: "s1",
+    sellerName: "Shop One",
+    offered: ["SELF", "PICKUP"],
+    recommended: "SELF",
+    reason: null,
+    selfReason: null,
+    zonesNotSet: false,
+    slots,
+    cutoffTime: "17:00",
+    earliestDay: "2026-12-14",
+    lastDay: "2026-12-17",
+    ...over,
+  };
+}
+const view = (...sellers: DeliveryOffer[]): DeliveryView => ({
+  addressId: "a1",
+  pincode: "302001",
+  ok: sellers.every((s) => s.recommended !== null),
+  sellers,
+});
+
+// 2026-12-14 06:00 UTC = 11:30 IST
+const NOW = new Date("2026-12-14T06:00:00Z");
+
+describe("effectiveMode", () => {
+  it("uses the recommended mode when nothing was chosen", () => {
+    expect(effectiveMode(offer(), undefined)).toBe("SELF");
+    expect(effectiveMode(offer({ offered: ["PICKUP"], recommended: "PICKUP" }), {})).toBe("PICKUP");
+  });
+  it("uses the choice when it is offered", () => {
+    expect(effectiveMode(offer(), { mode: "PICKUP" })).toBe("PICKUP");
+  });
+  it("falls back to the recommended mode when the choice is not offered", () => {
+    expect(
+      effectiveMode(offer({ offered: ["PICKUP"], recommended: "PICKUP" }), { mode: "SELF" }),
+    ).toBe("PICKUP");
+  });
+  it("is null when the shop cannot deliver", () => {
+    expect(effectiveMode(offer({ offered: [], recommended: null }), undefined)).toBeNull();
+  });
+});
+
+describe("slotDays and bookableSlots", () => {
+  it("lists the days from the earliest to the last", () => {
+    expect(slotDays(offer())).toEqual(["2026-12-14", "2026-12-15", "2026-12-16", "2026-12-17"]);
+  });
+  it("is empty without home delivery", () => {
+    expect(slotDays(offer({ earliestDay: null, lastDay: null }))).toEqual([]);
+  });
+  it("crosses a month end", () => {
+    expect(slotDays(offer({ earliestDay: "2026-12-30", lastDay: "2027-01-02" }))).toEqual([
+      "2026-12-30",
+      "2026-12-31",
+      "2027-01-01",
+      "2027-01-02",
+    ]);
+  });
+  it("hides a slot that already started today (IST) and keeps later ones", () => {
+    expect(bookableSlots(offer(), "2026-12-14", NOW).map((s) => s.index)).toEqual([2]);
+    expect(bookableSlots(offer(), "2026-12-15", NOW).map((s) => s.index)).toEqual([1, 2]);
+  });
+  it("treats a slot that starts exactly now as started", () => {
+    const at = new Date("2026-12-14T04:30:00Z"); // 10:00 IST
+    expect(bookableSlots(offer(), "2026-12-14", at).map((s) => s.index)).toEqual([2]);
+  });
+});
+
+describe("reconcileChoices (the address changed)", () => {
+  const picked = { s1: { mode: "SELF" as const, slot: { day: "2026-12-15", index: 1 } } };
+  it("keeps a choice that is still valid, and returns the same object", () => {
+    expect(reconcileChoices(picked, view(offer()), NOW)).toBe(picked);
+  });
+  it("drops a mode that is no longer offered, and the slot with it", () => {
+    const v = view(
+      offer({
+        offered: ["PICKUP"],
+        recommended: "PICKUP",
+        slots: [],
+        earliestDay: null,
+        lastDay: null,
+      }),
+    );
+    expect(reconcileChoices(picked, v, NOW)).toEqual({});
+  });
+  it("drops a slot that is outside the new window but keeps the mode", () => {
+    const v = view(offer({ earliestDay: "2026-12-16", lastDay: "2026-12-19" }));
+    expect(reconcileChoices(picked, v, NOW)).toEqual({ s1: { mode: "SELF" } });
+  });
+  it("drops a slot that no longer exists", () => {
+    const v = view(offer({ slots: [slots[1]!] }));
+    expect(reconcileChoices(picked, v, NOW)).toEqual({ s1: { mode: "SELF" } });
+  });
+  it("drops the choice of a shop that is not in the answer", () => {
+    expect(reconcileChoices(picked, view(offer({ sellerId: "other" })), NOW)).toEqual({});
+  });
+  it("drops everything while there is no answer", () => {
+    expect(reconcileChoices(picked, null, NOW)).toEqual({});
+  });
+  it("drops a slot when the mode switched to pickup", () => {
+    const c = { s1: { mode: "PICKUP" as const, slot: { day: "2026-12-15", index: 1 } } };
+    expect(reconcileChoices(c, view(offer()), NOW)).toEqual({ s1: { mode: "PICKUP" } });
+  });
+});
+
+describe("deliveryPayload", () => {
+  it("is null when the customer chose nothing", () => {
+    expect(deliveryPayload({}, view(offer()))).toBeNull();
+    expect(deliveryPayload({ s1: {} }, view(offer()))).toBeNull();
+  });
+  it("is null without an answer", () => {
+    expect(deliveryPayload({ s1: { mode: "SELF" } }, null)).toBeNull();
+  });
+  it("sends the chosen mode and slot", () => {
+    expect(
+      deliveryPayload(
+        { s1: { mode: "SELF", slot: { day: "2026-12-15", index: 2 } } },
+        view(offer()),
+      ),
+    ).toEqual({ s1: { mode: "SELF", slot: { day: "2026-12-15", index: 2 } } });
+  });
+  it("never sends a slot for pickup, a mode that is not offered, or a shop that is not in the cart", () => {
+    const v = view(offer());
+    expect(
+      deliveryPayload({ s1: { mode: "PICKUP", slot: { day: "2026-12-15", index: 1 } } }, v),
+    ).toEqual({
+      s1: { mode: "PICKUP" },
+    });
+    expect(deliveryPayload({ gone: { mode: "SELF" } }, v)).toBeNull();
+    const pickupOnly = view(offer({ offered: ["PICKUP"], recommended: "PICKUP" }));
+    expect(deliveryPayload({ s1: { mode: "SELF" } }, pickupOnly)).toBeNull();
+  });
+});
+
+describe("blockedOffers", () => {
+  it("names the shops that cannot deliver", () => {
+    const v = view(
+      offer(),
+      offer({ sellerId: "s2", offered: [], recommended: null, reason: "outside_zone" }),
+    );
+    expect(blockedOffers(v).map((o) => o.sellerId)).toEqual(["s2"]);
+    expect(blockedOffers(null)).toEqual([]);
+  });
+});

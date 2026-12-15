@@ -65,7 +65,7 @@
     "step2Shop": "Shop {n}",
     "step2Items": "{count, plural, one {# item} other {# items}}",
     "step2Fee": "Delivery fee: {fee}",
-    "step2Note": "Delivery fees are not charged yet. The final delivery fee, if any, is shown here before you place the order.",
+    "step2Note": "Choose how each shop gets your order to you. Delivery fees are not charged yet. The final delivery fee, if any, is shown here before you place the order.",
     "step3": "Payment",
     "step3Cod": "Cash on delivery",
     "step3CodHint": "Pay in cash when your order arrives. Please keep the exact amount ready.",
@@ -94,7 +94,39 @@
     "placeAndPay": "Place order and pay",
     "placingAndPay": "Placing order and opening payment…",
     "step3CodCustomised": "Customised items are paid online, so cash on delivery is off for this order.",
-    "customisedNoOnline": "Online payment is not available yet, so an order with a customised item cannot be placed right now."
+    "customisedNoOnline": "Online payment is not available yet, so an order with a customised item cannot be placed right now.",
+    "delivery": {
+      "checking": "Checking delivery options for this address…",
+      "loadFailed": "We could not check delivery for this address. Try again, or pick another address.",
+      "retry": "Try again",
+      "optionsFor": "Delivery options for {shop}",
+      "recommended": "Recommended",
+      "mode": {
+        "SELF": "Delivered to you by the seller",
+        "PICKUP": "Pick up from the seller"
+      },
+      "modeHint": {
+        "SELF": "The seller brings your order to your address.",
+        "PICKUP": "You collect your order from the shop yourself. There is no delivery."
+      },
+      "none": "{shop} cannot deliver to this address",
+      "reason": {
+        "outside_zone": "It does not deliver to PIN code {pincode} and does not offer pickup.",
+        "all_zones_inactive": "It has paused its home delivery and does not offer pickup.",
+        "hyperlocal_only": "It has no delivery option that we can offer yet.",
+        "no_delivery_set_up": "It has not set up delivery yet."
+      },
+      "noneHint": "Choose another delivery address above, or go back to your cart and remove this shop's items.",
+      "selfReason": {
+        "outside_zone": "Home delivery from this shop does not reach PIN code {pincode}.",
+        "all_zones_inactive": "Home delivery from this shop is paused."
+      },
+      "slotLabel": "Delivery slot (optional)",
+      "slotNone": "No preferred slot",
+      "slotOption": "{label}, {from} to {to}",
+      "cutoffNote": "Orders placed from {time} (India time) onwards can book a slot from the next day.",
+      "blocked": "Some shops cannot deliver to this address. Fix them above before you place the order."
+    }
   },
   "address": {
     "chooseLegend": "Choose where to deliver this order",
@@ -193,7 +225,7 @@
     "interstate_not_allowed": "One of the sellers cannot deliver to your state. Go back to your cart and remove their items.",
     "commission_rate_missing": "We cannot take this order right now because of a setup problem on our side. Please try again later.",
     "seller_tax_id_missing": "We cannot take an order for one of the items right now because of a setup problem on the seller's side. Please try again later or remove that item.",
-    "delivery_mode_unavailable": "One of the sellers has no delivery option set up yet. Go back to your cart and remove their items.",
+    "delivery_mode_unavailable": "One of the shops cannot deliver to this address. Choose another delivery address, or go back to your cart and remove that shop's items.",
     "idempotency_conflict": "This order request does not match the one we already received. Refresh the page and place your order again.",
     "request_in_progress": "Your order is still being placed. Wait a few seconds and try again; you will not be charged twice.",
     "checkout_disabled": "Ordering is paused for a short while. Please try again later.",
@@ -217,7 +249,9 @@
     "customisation_invalid_choice": "That choice is no longer offered. Choose again on the product page.",
     "customisation_unknown_field": "The options for this item changed. Open the product page and choose again.",
     "customisation_invalid_value": "One of your entries is not valid. Check it and try again.",
-    "customisation_type_unsupported": "This option is not available yet."
+    "customisation_type_unsupported": "This option is not available yet.",
+    "delivery_choice_invalid": "The delivery option you picked is no longer available for this address. Check the options above and place your order again.",
+    "delivery_slot_invalid": "The delivery slot you picked can no longer be booked. Choose another slot, or none, and place your order again."
   },
   "error": {
     "title": "We could not load this page",

@@ -4,6 +4,20 @@ import { arr, callRpc, num, optStr, rec, RpcError, str } from "../../lib/rpc";
 
 // Signed-in order reads (contract: migration 0036). Never cached.
 
+/** The booked slot of a shipment (migration 0109), or null when the customer chose none. */
+function parseSlot(
+  v: unknown,
+): { day: string; label: string | null; from: string; to: string } | null {
+  if (v == null) return null;
+  const o = rec(v, "slot");
+  return {
+    day: str(o["day"], "slot.day"),
+    label: optStr(o["label"], "slot.label"),
+    from: str(o["from"], "slot.from"),
+    to: str(o["to"], "slot.to"),
+  };
+}
+
 export type OrderSummary = {
   orderId: string;
   orderNo: string;
@@ -45,6 +59,8 @@ export type OrderDetail = {
     sellerName: string;
     status: string;
     deliveryMode: string | null;
+    /** The delivery slot the customer booked (migration 0109): IST day and times; null when none. */
+    slot: { day: string; label: string | null; from: string; to: string } | null;
   }[];
   invoices: { number: string; status: string }[];
   /** Server says the customer may cancel now (migration 0042); false when the key is absent. */
@@ -167,6 +183,7 @@ export async function getMyOrder(orderId: string): Promise<OrderDetail | null> {
         sellerName: str(s["seller_name"], "seller_name"),
         status: str(s["status"], "status"),
         deliveryMode: optStr(s["delivery_mode"], "delivery_mode"),
+        slot: parseSlot(s["slot"]),
       };
     }),
     invoices: arr(o["invoices"] ?? [], "invoices").map((r) => {

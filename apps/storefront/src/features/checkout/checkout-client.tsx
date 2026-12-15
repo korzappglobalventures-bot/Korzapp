@@ -5,7 +5,7 @@ import { formatPaise } from "@korza/shared";
 import { Button, Card } from "@korza/ui";
 import { useTranslations } from "next-intl";
 import Link from "next/link";
-import { useActionState, useRef, useState } from "react";
+import { useActionState, useEffect, useRef, useState } from "react";
 import { ActionMessage } from "../cart/action-message";
 import type { PlaceOrderState } from "../cart/action-types";
 import { errorMessageKey } from "../cart/errors";
@@ -14,6 +14,23 @@ import { localePath } from "../catalog/paths";
 import { placeOrder } from "./actions";
 import { AddressSection } from "./address-section";
 import type { AddressItem } from "./address-types";
+import {
+  blockedOffers,
+  deliveryPayload,
+  reconcileChoices,
+  type Choices,
+  type DeliveryView,
+  type SellerChoice,
+} from "./delivery";
+import { previewDelivery } from "./delivery-actions";
+import { DeliveryPanel } from "./delivery-panel";
+
+/** Failures that mean the delivery answer on screen is out of date: fetch it again. */
+const DELIVERY_ERRORS = new Set([
+  "delivery_mode_unavailable",
+  "delivery_choice_invalid",
+  "delivery_slot_invalid",
+]);
 
 function StepHeading({ n, id, children }: { n: number; id: string; children: string }) {
   return (
@@ -34,12 +51,15 @@ export function CheckoutClient({
   cart,
   addresses,
   mockPayments = false,
+  initialDelivery = null,
 }: {
   locale: Locale;
   cart: CartView;
   addresses: AddressItem[];
   /** Server env PAYMENTS_MOCK_ENABLED=1: also offer "Pay online (test mode)". Cash on delivery stays the default. */
   mockPayments?: boolean;
+  /** The delivery answer for the address the page picked first (migration 0109); null when it could not be read. */
+  initialDelivery?: DeliveryView | null;
 }) {
   const t = useTranslations("checkout");
   const [state, formAction, pending] = useActionState<PlaceOrderState, FormData>(placeOrder, {
@@ -69,12 +89,62 @@ export function CheckoutClient({
     addresses[0]?.addressId ??
     null;
 
-  // ONE idempotency key per checkout attempt, per expected total and per address. Double clicks and retries
+  // Delivery options per shop for the picked address (migration 0109). Re-fetched whenever the address (or its PIN
+  // code) changes; a mode or slot that is no longer offered is dropped. place_order re-checks all of it anyway.
+  const pickedPincode = addresses.find((a) => a.addressId === addressId)?.pincode ?? null;
+  const [delivery, setDelivery] = useState<DeliveryView | null>(initialDelivery);
+  const [failedFor, setFailedFor] = useState<string | null>(null);
+  const [choices, setChoices] = useState<Choices>({});
+  const current =
+    delivery && delivery.addressId === addressId && delivery.pincode === pickedPincode
+      ? delivery
+      : null;
+  const checking = addressId !== null && current === null && failedFor !== addressId;
+  useEffect(() => {
+    if (!addressId || current || failedFor === addressId) return;
+    let live = true;
+    void previewDelivery(addressId).then((r) => {
+      if (!live) return;
+      if (r.status === "ok" && r.delivery) {
+        setDelivery(r.delivery);
+        setChoices((c) => reconcileChoices(c, r.delivery));
+      } else {
+        setFailedFor(addressId);
+      }
+    });
+    return () => {
+      live = false;
+    };
+  }, [addressId, current, failedFor]);
+  // After a delivery refusal from place_order, read the options again.
+  const errorSeq = state.status === "error" && DELIVERY_ERRORS.has(state.code) ? state.seq : 0;
+  const seenErrorSeq = useRef(0);
+  useEffect(() => {
+    if (errorSeq !== 0 && errorSeq !== seenErrorSeq.current) {
+      seenErrorSeq.current = errorSeq;
+      setDelivery(null);
+    }
+  }, [errorSeq]);
+  const blocked = blockedOffers(current).length > 0;
+  const cannotDeliver = addressId !== null && (current === null || blocked);
+  const payload = deliveryPayload(choices, current);
+  const payloadJson = payload ? JSON.stringify(payload) : "";
+  function choose(sellerId: string, choice: SellerChoice) {
+    setChoices((c) => {
+      const next = { ...c };
+      if (choice.mode || choice.slot) next[sellerId] = choice;
+      else delete next[sellerId];
+      return next;
+    });
+  }
+
+  // ONE idempotency key per checkout attempt, per expected total, per address and per delivery choice. Double clicks and retries
   // after a lost response re-send the SAME key; a new total (price_changed) is a new attempt.
   const attempt = useRef<{
     total: number;
     addressId: string;
     payment: string;
+    delivery: string;
     key: string;
   } | null>(null);
   function submit(fd: FormData) {
@@ -83,12 +153,14 @@ export function CheckoutClient({
       !attempt.current ||
       attempt.current.total !== expected ||
       attempt.current.addressId !== addressId ||
-      attempt.current.payment !== (online ? "prepaid" : "cod")
+      attempt.current.payment !== (online ? "prepaid" : "cod") ||
+      attempt.current.delivery !== payloadJson
     ) {
       attempt.current = {
         total: expected,
         addressId,
         payment: online ? "prepaid" : "cod",
+        delivery: payloadJson,
         key: crypto.randomUUID(),
       };
     }
@@ -96,6 +168,7 @@ export function CheckoutClient({
     fd.set("payment", online ? "prepaid" : "cod");
     fd.set("expectedTotal", String(expected));
     fd.set("addressId", addressId);
+    if (payloadJson) fd.set("delivery", payloadJson);
     formAction(fd);
   }
 
@@ -158,22 +231,21 @@ export function CheckoutClient({
           <StepHeading n={2} id="step-delivery">
             {t("checkout.step2")}
           </StepHeading>
-          <ul className="flex flex-col gap-2">
-            {cart.groups.map((g, i) => (
-              <li key={g.sellerId} className="rounded-md border border-border p-3">
-                <p className="font-medium">
-                  {t("checkout.step2Shop", { n: i + 1 })}
-                  <span className="font-normal text-muted-foreground">
-                    {" · "}
-                    {t("checkout.step2Items", { count: g.lines.reduce((n, l) => n + l.qty, 0) })}
-                  </span>
-                </p>
-                <p className="text-sm">
-                  {t("checkout.step2Fee", { fee: money(g.deliveryFeePaise) })}
-                </p>
-              </li>
-            ))}
-          </ul>
+          <DeliveryPanel
+            locale={locale}
+            shops={cart.groups.map((g, i) => ({
+              sellerId: g.sellerId,
+              ordinal: i + 1,
+              itemCount: g.lines.reduce((n, l) => n + l.qty, 0),
+              feeText: t("checkout.step2Fee", { fee: money(g.deliveryFeePaise) }),
+            }))}
+            delivery={current}
+            checking={checking}
+            failed={addressId !== null && failedFor === addressId && current === null}
+            choices={choices}
+            onChoose={choose}
+            onRetry={() => setFailedFor(null)}
+          />
           <p className="text-sm text-muted-foreground">{t("checkout.step2Note")}</p>
         </section>
 
@@ -301,14 +373,25 @@ export function CheckoutClient({
               {t("checkout.needAddress")}
             </p>
           )}
+          {blocked ? (
+            <p id="place-needs-delivery" className="text-sm font-medium">
+              {t("checkout.delivery.blocked")}
+            </p>
+          ) : null}
           <Button
             type="submit"
             size="lg"
             block
             loading={pending}
-            disabled={!addressId || cannotPay}
+            disabled={!addressId || cannotPay || cannotDeliver}
             aria-describedby={
-              !addressId ? "place-needs-address" : cannotPay ? "place-needs-online" : undefined
+              !addressId
+                ? "place-needs-address"
+                : cannotPay
+                  ? "place-needs-online"
+                  : blocked
+                    ? "place-needs-delivery"
+                    : undefined
             }
           >
             {pending

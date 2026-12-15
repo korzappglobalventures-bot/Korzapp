@@ -19,6 +19,8 @@ export const KNOWN_ERROR_CODES = [
   "commission_rate_missing",
   "seller_tax_id_missing",
   "delivery_mode_unavailable",
+  "delivery_choice_invalid",
+  "delivery_slot_invalid",
   "idempotency_conflict",
   "request_in_progress",
   "checkout_disabled",

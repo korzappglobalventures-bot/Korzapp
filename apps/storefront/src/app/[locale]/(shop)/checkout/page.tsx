@@ -10,6 +10,7 @@ import { checkoutT } from "../../../../features/cart/t";
 import { localePath } from "../../../../features/catalog/paths";
 import { getMyAddresses } from "../../../../features/checkout/addresses";
 import { CheckoutClient } from "../../../../features/checkout/checkout-client";
+import { getDeliveryFor } from "../../../../features/checkout/delivery-api";
 import { mockPaymentsEnabled } from "../../../../features/checkout/mock-payments";
 import { IntlProvider } from "../../../../i18n/intl-provider";
 import { withSignIn } from "../../../../lib/auth-guard";
@@ -49,6 +50,9 @@ async function CheckoutBody({ locale }: { locale: Locale }) {
     );
   }
   const addresses = await withSignIn(locale, "/checkout", getMyAddresses);
+  // The same first pick the client makes (default, else first); the client fetches again if the customer changes it.
+  const firstId = (addresses.find((a) => a.isDefault) ?? addresses[0])?.addressId;
+  const initialDelivery = firstId ? await getDeliveryFor(firstId).catch(() => null) : null;
   return (
     <IntlProvider locale={locale} messages={getMessages(locale, ["checkout"])}>
       <MergeNotice locale={locale} />
@@ -57,6 +61,7 @@ async function CheckoutBody({ locale }: { locale: Locale }) {
         cart={cart}
         addresses={addresses}
         mockPayments={mockPaymentsEnabled()}
+        initialDelivery={initialDelivery}
       />
     </IntlProvider>
   );

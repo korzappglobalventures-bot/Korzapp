@@ -72,3 +72,7 @@ run unless the dev marker row `env.name = "dev"` exists. **In production** appro
 `config_missing` until two different real staff members create and approve `maker.badge_validity_months` (12 is the
 client's decision of 2026-12-14); a migration cannot create an approved row. Run it with a one-file scratch runner
 like `_run-seed.mjs`.
+
+## Checkout zones seed (DEV ONLY)
+
+`dev_demo_zones.sql` (needs `dev_demo.sql` first) adds one separate shop, **Zone Test Studio** (`dede0001-0000-7000-8000-000000000021`): SELF with one active zone [302001], PICKUP, cut-off 17:00, two slots, and the product `demo-zone-test-lamp`. It exists for `tests/e2e/checkout-zones.spec.ts` (migration 0109) and leaves demo sellers 1 and 2 untouched. Run it like the others (a copy of `_run-seed.mjs` pointing at the file). Idempotent; refuses to run without the dev marker row.

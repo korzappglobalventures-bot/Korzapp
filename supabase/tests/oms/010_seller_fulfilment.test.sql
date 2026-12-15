@@ -29,7 +29,7 @@ insert into parties.seller_warehouse (id, seller_id, label, address, pincode)
 select ('66200000-0000-7000-8000-00000000000' || n)::uuid, ('56200000-0000-7000-8000-00000000000' || n)::uuid, 'W' || n, '{"line1":"1 Road"}'::jsonb, '302001'
   from generate_series(1, 3) n;
 insert into parties.seller_delivery_settings (seller_id, modes) values
-  ('56200000-0000-7000-8000-000000000001', '{SELF}'), ('56200000-0000-7000-8000-000000000002', '{PICKUP}'), ('56200000-0000-7000-8000-000000000003', '{HYPERLOCAL}');
+  ('56200000-0000-7000-8000-000000000001', '{SELF}'), ('56200000-0000-7000-8000-000000000002', '{PICKUP}'), ('56200000-0000-7000-8000-000000000003', '{PICKUP}');   -- 0109: checkout never offers HYPERLOCAL; S3's shipment is flipped to HYPERLOCAL below
 insert into catalog.category (id, slug, name, path) values ('76200000-0000-7000-8000-000000000001', 'ful-cat', 'Ful Category', 'ful-cat');
 insert into catalog.product (id, seller_id, category_id, title, hsn_code, status)
 select ('d6200000-0000-7000-8000-00000000000' || n)::uuid, ('56200000-0000-7000-8000-00000000000' || least(n, 3))::uuid, '76200000-0000-7000-8000-000000000001', 'Ful product ' || n, '6913', 'published'
@@ -74,6 +74,12 @@ insert into res select 'p3', api.place_order('k-ful-3', 'cod', 'ad620000-0000-70
 select set_config('request.jwt.claims', '{"sub":"c6200000-0000-7000-8000-000000000004","role":"authenticated"}', true);
 insert into res select 'p4', api.place_order('k-ful-4', 'cod', 'ad620000-0000-7000-8000-000000000004');
 reset role;
+-- 0109: HYPERLOCAL is never offered at checkout (not built), so the fourth order is placed as PICKUP and then flipped here: this test is about the
+-- HYPERLOCAL stage rules, not about how the mode was chosen.
+alter table oms.order_item disable trigger order_item_immutable;
+update oms.order_item set delivery_mode = 'HYPERLOCAL' where order_id = (select (r ->> 'order_id')::uuid from res where tag = 'p4');
+alter table oms.order_item enable trigger order_item_immutable;
+update oms.shipment set delivery_mode = 'HYPERLOCAL' where order_id = (select (r ->> 'order_id')::uuid from res where tag = 'p4');
 -- the second order's item is a made-to-order item (a COD order cannot be placed with one, so the snapshot is flipped here)
 alter table oms.order_item disable trigger order_item_immutable;
 update oms.order_item set stock_type = 'made_to_order', lead_time_days = 5 where order_id = (select (r ->> 'order_id')::uuid from res where tag = 'p2');

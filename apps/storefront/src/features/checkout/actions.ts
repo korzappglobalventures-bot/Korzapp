@@ -61,6 +61,22 @@ export async function placeOrder(
   const addressId = formData.get("addressId");
   if (typeof addressId !== "string" || !UUID.test(addressId)) return err("address_required");
 
+  // The customer's delivery choice per shop (migration 0109): an object keyed by seller id. The database validates
+  // it strictly; here only "is it JSON, an object, and not huge" so a broken form field never reaches the RPC.
+  let delivery: Record<string, unknown> | undefined;
+  const deliveryRaw = formData.get("delivery");
+  if (typeof deliveryRaw === "string" && deliveryRaw !== "") {
+    if (deliveryRaw.length > 2048) return err("invalid_input");
+    try {
+      const parsed: unknown = JSON.parse(deliveryRaw);
+      if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed))
+        return err("invalid_input");
+      delivery = parsed as Record<string, unknown>;
+    } catch {
+      return err("invalid_input");
+    }
+  }
+
   const prepaid = formData.get("payment") === "prepaid";
   if (prepaid && !mockPaymentsEnabled()) return err("payment_method_not_supported");
 
@@ -79,6 +95,7 @@ export async function placeOrder(
         p_payment_method: prepaid ? "prepaid" : "cod",
         p_address_id: addressId, // the address chosen in checkout section 1 (the database checks it is the caller's)
         p_expected_total_paise: expectedTotal,
+        ...(delivery ? { p_delivery: delivery } : {}), // omitted = every shop on its recommended option
       }),
       "place_order response",
     );

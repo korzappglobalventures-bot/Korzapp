@@ -628,6 +628,7 @@ Placement codes: **RPC** Postgres function · **EF** Edge Function · **W** work
 ## 28. Checkout to settlement (happy path)
 
 1. **Revalidate** — RPC `checkout_preview`: price, stock/capacity, serviceability, COD gate (PRD 5.3), delivery mode per shop (PRD 5.9); EF `delivery-quote` if the hyperlocal quote is > 10 min old.
+   **Built at M1 (0109, DBSCHEMA C-114):** `checkout_preview(p_address_id)` returns per shop the modes offered for that address (`parties.delivery_offer`: SELF inside the seller's active zones, or everywhere when the seller has no zone row; PICKUP when on; HYPERLOCAL and COURIER never, not built), the recommended mode and the slots; `place_order(.., p_delivery)` takes the customer's per-shop choice, re-runs the same rule and refuses with `delivery_mode_unavailable`, `delivery_choice_invalid` or `delivery_slot_invalid`; the slot is stored on the shipment. The cut-off decides only the earliest bookable day. No fee, promise date or auto-cancel yet.
 2. **Place order** — RPC `place_order(idem)`, one txn: order + shipments `pending_payment`; reserve (sorted SKUs); reservations `expires_at = now()+15 min`; snapshot items; outbox `order.placed`.
 3. **Payment order** — EF `create-payment-order`: PA create-order with `order_id = korza order id`, split details, idempotency key; store `pa_order_id`; client opens hosted checkout [V].
 4. **Webhook** — EF `pa-webhook`: verify raw-body HMAC → insert `webhook_event` → enqueue `payments` → 200.
