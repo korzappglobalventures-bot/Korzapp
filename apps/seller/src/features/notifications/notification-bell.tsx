@@ -10,7 +10,7 @@ export function NotificationBell() {
   return (
     <Link
       to="/notifications"
-      className="relative inline-flex size-11 items-center justify-center rounded-md outline-offset-2 hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring"
+      className="relative inline-flex size-[max(2.75rem,var(--target-min,0px))] items-center justify-center rounded-md outline-offset-2 hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring"
       aria-label={count > 0 ? t("bell.withCount", { count }) : t("bell.none")}
     >
       <svg

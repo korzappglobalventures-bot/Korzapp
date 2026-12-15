@@ -2,6 +2,11 @@
 @source "../src";
 
 /* Sticky header (h-14) must not hide focused elements (WCAG 2.2 Focus Not Obscured). */
+/* The smallest touch target in this app: 44 px (docs/DESIGN.md 1.5). */
+:root {
+  --target-min: 2.75rem;
+}
+
 html {
   scroll-padding-top: 4rem;
 }

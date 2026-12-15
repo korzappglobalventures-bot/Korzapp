@@ -1,0 +1,90 @@
+import type { MockFixture } from "./mock-backend";
+
+// Fake, low-entropy answers for the seller app (see mock-backend.ts: never a real database). Shapes follow the
+// app's own zod parsers in apps/seller/src/features/*/schema.ts.
+
+export const SELLER_ID = "00000000-0000-4000-8000-000000000051";
+const ISO = "2026-12-10T10:00:00Z";
+
+export const orderItem = (n: number, status = "confirmed") => ({
+  shipment_id: `00000000-0000-4000-8000-00000000010${n}`,
+  order_no: `KZ-TEST-000${n}`,
+  status,
+  delivery_mode: "SELF",
+  payment_method: n % 2 ? "cod" : "prepaid",
+  cod_amount_paise: n % 2 ? 49900 : 0,
+  total_paise: 49900,
+  item_count: 2,
+  placed_at: ISO,
+});
+
+export const ordersPage = (items: ReturnType<typeof orderItem>[], total = items.length) => ({
+  total,
+  limit: 20,
+  offset: 0,
+  items,
+});
+
+/** What every signed-in seller screen needs: the gate, the language-neutral header, the notification bell. */
+export const sellerBase: Record<string, MockFixture> = {
+  current_seller_ids: [SELLER_ID],
+  has_permission: true,
+  my_seller_access: { seller_count: 1, agent_only: false },
+  my_notifications: { items: [], next: null, unread_count: 0 },
+};
+
+export const emptyTrend = {
+  seller_id: SELLER_ID,
+  from: "2026-11-15",
+  to: "2026-12-14",
+  days: [],
+  status: {},
+  top_products: [],
+  total_orders: 0,
+  total_sales_paise: 0,
+};
+
+export const trend = {
+  seller_id: SELLER_ID,
+  from: "2026-12-08",
+  to: "2026-12-14",
+  days: [0, 1, 2, 3, 4, 5, 6].map((i) => ({
+    day: `2026-12-${String(8 + i).padStart(2, "0")}`,
+    orders: i % 3,
+    sales_paise: (i % 3) * 49900,
+  })),
+  status: { delivered: 4, packed: 2, confirmed: 1 },
+  top_products: [{ title: "Test lamp", units: 3, sales_paise: 149700 }],
+  total_orders: 7,
+  total_sales_paise: 349300,
+};
+
+export const productsEmpty = { items: [], next: null, counts: {} };
+
+export const product = (n: number, status = "published") => ({
+  product_id: `00000000-0000-4000-8000-00000000020${n}`,
+  title: `Test lamp ${n}`,
+  status,
+  listing_status: status === "published" ? "published" : null,
+  category: { id: "00000000-0000-4000-8000-000000000301", name: "Home decor" },
+  image: null,
+  sku_count: 1,
+  price_min_paise: 79900,
+  price_max_paise: 79900,
+  stock_available: 5,
+  has_made_to_order: false,
+  low_stock: false,
+  updated_at: ISO,
+});
+
+export const earnings = {
+  seller_id: SELLER_ID,
+  balances: { seller_payable: { posted_paise: 100000, pending_paise: 20000 } },
+  totals: {
+    in_progress: { shipments: 1, sales_paise: 49900, commission_paise: 499, net_paise: 49401 },
+    delivered: { shipments: 3, sales_paise: 149700, commission_paise: 1497, net_paise: 148203 },
+    not_counted: 0,
+  },
+  items: [],
+  next: null,
+};

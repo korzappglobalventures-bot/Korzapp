@@ -51,7 +51,7 @@ export function DialogContent({
         <DialogClose
           aria-label={closeLabel}
           className={cn(
-            "absolute right-3 top-3 flex min-h-11 min-w-11 items-center justify-center rounded-md",
+            "absolute right-3 top-3 flex min-h-[max(2.75rem,var(--target-min,0px))] min-w-[max(2.75rem,var(--target-min,0px))] items-center justify-center rounded-md",
             "text-muted-foreground hover:bg-secondary hover:text-secondary-foreground",
             "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
           )}

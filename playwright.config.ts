@@ -12,6 +12,9 @@ const FAKE_SUPABASE_ENV = {
 const PWA_SPEC = "**/pwa.spec.ts";
 const STOREFRONT_PWA_SPEC = "**/storefront-pwa.spec.ts";
 const A11Y_STATIC_SPEC = "**/a11y-static.spec.ts";
+// Signed-in seller and admin screens (mocked backend, own config: playwright.signed-in.config.ts) and the live
+// seller smoke (playwright.cod.config.ts). Neither belongs to the signed-out projects below.
+const SIGNED_IN_SPECS = ["**/a11y-seller-*.spec.ts", "**/a11y-admin-*.spec.ts"];
 // These specs need real dev servers and the dev Supabase project: playwright.cod.config.ts.
 const DEV_PROJECT_SPECS = [
   "**/cod-checkout.spec.ts",
@@ -49,12 +52,24 @@ export default defineConfig({
   projects: [
     {
       name: "seller",
-      testIgnore: [PWA_SPEC, STOREFRONT_PWA_SPEC, A11Y_STATIC_SPEC, ...DEV_PROJECT_SPECS],
+      testIgnore: [
+        PWA_SPEC,
+        STOREFRONT_PWA_SPEC,
+        A11Y_STATIC_SPEC,
+        ...SIGNED_IN_SPECS,
+        ...DEV_PROJECT_SPECS,
+      ],
       use: { baseURL: "http://localhost:5174" },
     },
     {
       name: "admin",
-      testIgnore: [PWA_SPEC, STOREFRONT_PWA_SPEC, A11Y_STATIC_SPEC, ...DEV_PROJECT_SPECS],
+      testIgnore: [
+        PWA_SPEC,
+        STOREFRONT_PWA_SPEC,
+        A11Y_STATIC_SPEC,
+        ...SIGNED_IN_SPECS,
+        ...DEV_PROJECT_SPECS,
+      ],
       use: { baseURL: "http://localhost:5175" },
     },
     // The seller PWA only exists in a production build, so it runs against `vite preview`.

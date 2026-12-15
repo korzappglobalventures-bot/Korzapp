@@ -16,7 +16,12 @@ export const inputVariants = cva(
     "disabled:cursor-not-allowed disabled:opacity-60",
   ],
   {
-    variants: { size: { default: "h-11", lg: "h-12" } },
+    variants: {
+      size: {
+        default: "h-[max(2.75rem,var(--target-min,0px))]",
+        lg: "h-[max(3rem,var(--target-min,0px))]",
+      },
+    },
     defaultVariants: { size: "default" },
   },
 );
