@@ -18,7 +18,7 @@ Several Claude chats work at the same time, each in its own git worktree, and pu
 | Admin customers directory | 0127 | C-131 | renumbered from 0116 / C-120 (the compliance desk took them); done in the repo, from the spare range |
 | Product image variants | 0117 | C-121 | applied to hosted dev |
 | Delivery fee (Part B) | 0118 | C-122 | in flight, renumbers from 0116 / C-120 |
-| Admin compliance desk | 0119 to 0120 | C-123 to C-124 | next |
+| Kill switches and flags (took the range the compliance desk did not need; it used 0116) | 0119 to 0120 | C-123 to C-124 | built, in the repo |
 | Storefront cleanup | 0121 to 0122 | C-125 to C-126 | next |
 | Search read model (seller mark, rating filter) | 0123 to 0124 | C-127 to C-128 | after image variants has merged |
 | Admin reports, catalog governance | 0125 to 0126 | C-129 to C-130 | admin reports uses 0125 / C-129 (built, in the repo); 0126 / C-130 left for catalog governance |

@@ -403,6 +403,56 @@ reset role;
 update platform.feature_flag set enabled = false where key = 'cod.disabled';
 
 -- ============================================================================
+-- I2. Staff switches at checkout (migration 0120, C-124): server-side refusals; a placed order is never touched
+-- ============================================================================
+insert into snap values ('orders_before', (select count(*) from oms."order"));
+insert into res select 'orders_fp_before', to_jsonb((select md5(string_agg(o.id::text || o.status || o.grand_total_paise::text, ',' order by o.id)) from oms."order" o));
+update platform.feature_flag set enabled = true where key = 'checkout.disabled';
+set local role authenticated;
+select set_config('request.jwt.claims', '{"sub":"c1000000-0000-7000-8000-00000000000a","role":"authenticated"}', true);
+select throws_ok($$select api.place_order('k-sw-checkout', 'cod', 'ad000000-0000-7000-8000-00000000000b')$$, 'P0001', 'checkout_disabled',
+                 'I2. checkout.disabled blocks place_order (maintenance mode)');
+insert into res select 'prev_closed', api.checkout_preview('ad000000-0000-7000-8000-00000000000b');
+reset role;
+select is((select r -> 'switches' ->> 'checkout_open' from res where tag = 'prev_closed'), 'false', 'I2. checkout_preview says checkout is closed');
+update platform.feature_flag set enabled = false where key = 'checkout.disabled';
+
+insert into platform.seller_switch (switch, seller_id, reason, created_by) values
+  ('cod', '51000000-0000-7000-8000-000000000001', 'pgtap', '0a000000-0000-7000-8000-0000000000a2');
+set local role authenticated;
+select set_config('request.jwt.claims', '{"sub":"c1000000-0000-7000-8000-00000000000a","role":"authenticated"}', true);
+select throws_ok($$select api.place_order('k-sw-cod', 'cod', 'ad000000-0000-7000-8000-00000000000b')$$, 'P0001', 'cod_not_available',
+                 'I2. the per-seller cod switch blocks a COD order for that shop');
+insert into res select 'prev_cod', api.checkout_preview('ad000000-0000-7000-8000-00000000000b');
+insert into res select 'prev_cod_noaddr', api.checkout_preview();
+reset role;
+select is((select jsonb_array_length(r -> 'switches' -> 'cod_blocked_sellers') from res where tag = 'prev_cod'), 1, 'I2. the preview names the shop where COD is off');
+select is((select r -> 'switches' ->> 'cod_available' from res where tag = 'prev_cod'), 'true', 'I2. global COD is still available');
+select is((select r -> 'switches' -> 'cod_blocked_sellers' -> 0 ->> 'seller_name' from res where tag = 'prev_cod'), 'Seller One', 'I2. with the shop name');
+select ok((select r ? 'switches' from res where tag = 'prev_cod_noaddr'), 'I2. the switches key is also present without an address');
+select ok((select r ? 'delivery' from res where tag = 'prev_cod'), 'I2. the existing delivery key is untouched');
+delete from platform.seller_switch;
+
+update catalog.category set active = false where id = '71000000-0000-7000-8000-000000000001';
+set local role authenticated;
+select set_config('request.jwt.claims', '{"sub":"c1000000-0000-7000-8000-00000000000a","role":"authenticated"}', true);
+select throws_ok($$select api.place_order('k-sw-cat', 'cod', 'ad000000-0000-7000-8000-00000000000b')$$, 'P0001', 'unavailable',
+                 'I2. a category that is switched off cannot be ordered, even from an old cart');
+reset role;
+update catalog.category set active = true where id = '71000000-0000-7000-8000-000000000001';
+
+update platform.feature_flag set enabled = true where key = 'cod.disabled';
+set local role authenticated;
+select set_config('request.jwt.claims', '{"sub":"c1000000-0000-7000-8000-00000000000a","role":"authenticated"}', true);
+insert into res select 'prev_cod_off', api.checkout_preview();
+reset role;
+select is((select r -> 'switches' ->> 'cod_available' from res where tag = 'prev_cod_off'), 'false', 'I2. global COD off shows in the preview');
+update platform.feature_flag set enabled = false where key = 'cod.disabled';
+select is((select count(*) from oms."order"), (select v from snap where k = 'orders_before'), 'I2. no switch created or removed an order');
+select is(to_jsonb((select md5(string_agg(o.id::text || o.status || o.grand_total_paise::text, ',' order by o.id)) from oms."order" o)),
+          (select r from res where tag = 'orders_fp_before'), 'I2. no existing order changed status or total');
+
+-- ============================================================================
 -- J. Commission lookup: no platform row => stable error, never a default (last: deletes the seeded row)
 -- ============================================================================
 select is((select count(*)::int from pricing.commission_rate where scope = 'platform' and approved_by is not null and valid @> now()), 1,
