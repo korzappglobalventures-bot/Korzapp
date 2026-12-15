@@ -207,3 +207,14 @@ Left (no data or no decision yet):
 
 Built: `api.checkout_preview(p_address_id)` and `api.place_order(.., p_delivery)` share one rule (`parties.delivery_offer`); checkout step 2 shows, per shop, the offered options (recommended one selected, switch allowed), a slot picker for SELF (hides slots that already started, says what the cut-off does), a plain-words block for a shop that cannot deliver (with what to do) and a disabled Place order until every shop can be served; changing the address re-runs the preview and drops a mode or slot that is no longer offered; the customer's order page and the seller's order page show the slot. en and hi.
 Not built (owner decisions, PHASES §15 #38): the delivery fee and "free above" (Part B), a promise date, auto-cancel at the cut-off, zones on a map, HYPERLOCAL and COURIER, the pincode on listings and the product page. **A seller whose only mode is HYPERLOCAL cannot receive orders until HYPERLOCAL is built.** The cart page still shows no delivery information (the preview without an address is unchanged). E2E: `tests/e2e/checkout-zones.spec.ts` with `supabase/seed/dev_demo_zones.sql` (a separate shop, so the other specs are unaffected).
+
+## 15. Admin Sellers directory (0111, C-115): what is left
+
+Built: the read-only directory and detail on real data (DBSCHEMA C-115). Left:
+
+- **Seller Success console (onboarding funnel).** The mock tab was deleted. A real funnel can be counted from live tables for four of five stages (KYC submitted, first listing, five or more published products, first sale); there is no lead table, so the first stage has no source. The field-agent visit log has no table at all. Build the funnel as its own screen, with an honest stage list, when the owner asks.
+- **Seller actions** (warn, hold, suspend, reinstate, close): PHASES §15 #40 and #41. Do not add edges before those are answered.
+- **GST-threshold alert and seller commission override:** PHASES §15 #42.
+- **Indexes for a large directory.** None added; the list is a bounded scan with keyset paging. If the seller count grows into the tens of thousands, add a trigram index on `display_name` and `slug`, a `(status, created_at, id)` index and a functional index on the pickup city, after measuring.
+- **A seller's phone or email in the detail:** not shown (the KYC screen shows none either). Adding them would need its own owner decision and the audit row already written on every open.
+- **Customer tickets about a seller** cannot be counted (`support.ticket.seller_id` is set only for seller-raised tickets).

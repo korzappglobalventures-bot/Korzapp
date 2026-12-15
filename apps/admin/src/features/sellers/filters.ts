@@ -1,43 +1,43 @@
-// Filter state lives in the URL (docs/DESIGN.md section 2.4), same convention as
-// ../returns/filters and ../delivery-exceptions/filters.
-import type { SellerSegment, SellerStatus } from "./mock";
-
-export const PAGE_SIZE = 5;
-
-const TABS = ["directory", "success"] as const;
-export type SellersTab = (typeof TABS)[number];
-
-const STATUS_VALUES: SellerStatus[] = [
+// Filter state lives in the URL (docs/DESIGN.md section 2.4). The directory shows the post-KYC statuses only (api.admin_sellers_list, 0111);
+// applications still in KYC are in the KYC queue (../kyc).
+export const SELLER_STATUSES = [
   "approved",
   "live",
   "warned",
   "on_hold",
   "suspended",
   "closed",
-];
-const SEGMENT_VALUES: SellerSegment[] = ["A", "B", "C"];
+] as const;
+export type SellerStatus = (typeof SELLER_STATUSES)[number];
+
+export const SELLER_SEGMENTS = ["A", "B", "C"] as const;
+export type SellerSegment = (typeof SELLER_SEGMENTS)[number];
+
+export const SELLER_SORTS = ["newest", "name"] as const;
+export type SellerSort = (typeof SELLER_SORTS)[number];
+
+export const SELLERS_PAGE_SIZE = 25;
+export const SELLERS_SEARCH_MAX = 80;
 
 export type SellersSearch = {
-  tab?: SellersTab;
+  q?: string;
   status?: SellerStatus;
   segment?: SellerSegment;
-  q?: string;
-  page?: number;
+  sort?: SellerSort;
 };
 
 export function parseSellersSearch(search: Record<string, unknown>): SellersSearch {
-  const tab = TABS.find((t) => t === search.tab);
-  const status = STATUS_VALUES.find((s) => s === search.status);
-  const segment = SEGMENT_VALUES.find((s) => s === search.segment);
-  const q = typeof search.q === "string" && search.q.trim() !== "" ? search.q : undefined;
-  const page = Number(search.page);
+  const status = SELLER_STATUSES.find((s) => s === search.status);
+  const segment = SELLER_SEGMENTS.find((s) => s === search.segment);
+  const sort = SELLER_SORTS.find((s) => s === search.sort);
+  const q =
+    typeof search.q === "string" && search.q.trim() !== ""
+      ? search.q.trim().slice(0, SELLERS_SEARCH_MAX)
+      : undefined;
   return {
-    ...(tab ? { tab } : {}),
+    ...(q ? { q } : {}),
     ...(status ? { status } : {}),
     ...(segment ? { segment } : {}),
-    ...(q ? { q } : {}),
-    ...(Number.isInteger(page) && page > 1 ? { page } : {}),
+    ...(sort && sort !== "newest" ? { sort } : {}),
   };
 }
-
-export const offsetForPage = (page: number | undefined) => ((page ?? 1) - 1) * PAGE_SIZE;

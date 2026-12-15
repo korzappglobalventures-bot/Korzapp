@@ -1,35 +1,18 @@
 import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
   Button,
   Card,
-  Field,
-  Sheet,
-  SheetContent,
-  SheetDescription,
-  SheetFooter,
-  SheetHeader,
-  SheetTitle,
+  EmptyState,
+  Skeleton,
   StatusChip,
-  Textarea,
   buttonVariants,
-  formatDateTime,
+  useDelayed,
 } from "@korza/ui";
 import { Link } from "@tanstack/react-router";
-import { useState, type ReactNode } from "react";
-import { useTranslations } from "use-intl";
-import { GstThresholdBadge, VerifiedMakerBadge } from "./sellers-view";
-import { getMockSeller, isGstThresholdAlert, type Seller, type SellerHistoryEntry } from "./mock";
-
-const LOCALE = "en" as const;
-
-type ActionFlow = "issue_warning" | "put_on_hold" | "suspend";
+import type { ReactNode } from "react";
+import { useLocale, useTranslations } from "use-intl";
+import { useSellerDetail } from "./hooks";
+import type { SellerDetail } from "./schema";
+import { useSellerStatusLabel, VerifiedMakerBadge } from "./sellers-view";
 
 function Section({ heading, children }: { heading: ReactNode; children: ReactNode }) {
   return (
@@ -40,331 +23,256 @@ function Section({ heading, children }: { heading: ReactNode; children: ReactNod
   );
 }
 
-/** The mandatory-reason + maker-checker confirmation shared by every desk action (same pattern as
- * ../returns/return-detail-view.tsx's ConfirmActionDialog). */
-function ConfirmActionDialog({
-  open,
-  title,
-  description,
-  onCancel,
-  onConfirm,
-}: {
-  open: boolean;
-  title: ReactNode;
-  description?: ReactNode;
-  onCancel: () => void;
-  onConfirm: (reason: string) => void;
-}) {
+function useFormat() {
   const t = useTranslations("adminSellers");
-  const [reason, setReason] = useState("");
-  const [showError, setShowError] = useState(false);
-  return (
-    <AlertDialog
-      open={open}
-      onOpenChange={(next) => {
-        if (!next) {
-          onCancel();
-          setReason("");
-          setShowError(false);
-        }
-      }}
-    >
-      <AlertDialogContent>
-        <AlertDialogHeader>
-          <AlertDialogTitle>{title}</AlertDialogTitle>
-          {description ? <AlertDialogDescription>{description}</AlertDialogDescription> : null}
-        </AlertDialogHeader>
-        <Field
-          label={t("detail.reasonLabel")}
-          hint={t("detail.reasonHint")}
-          error={showError ? t("detail.reasonRequired") : undefined}
-          required
-        >
-          {(c) => (
-            <Textarea
-              {...c}
-              value={reason}
-              onChange={(e) => {
-                setReason(e.target.value);
-                setShowError(false);
-              }}
-            />
-          )}
-        </Field>
-        <p className="text-sm text-muted-foreground">{t("detail.makerCheckerNote")}</p>
-        <AlertDialogFooter>
-          <AlertDialogCancel>{t("detail.cancel")}</AlertDialogCancel>
-          <AlertDialogAction
-            onClick={(e) => {
-              const trimmed = reason.trim();
-              if (trimmed === "") {
-                e.preventDefault();
-                setShowError(true);
-                return;
-              }
-              onConfirm(trimmed);
-              setReason("");
-              setShowError(false);
-            }}
-          >
-            {t("detail.confirm")}
-          </AlertDialogAction>
-        </AlertDialogFooter>
-      </AlertDialogContent>
-    </AlertDialog>
-  );
-}
-
-function HistoryList({ history }: { history: SellerHistoryEntry[] }) {
-  const t = useTranslations("adminSellers");
-  if (history.length === 0) {
-    return <p className="text-sm text-muted-foreground">{t("detail.historyEmpty")}</p>;
-  }
-  return (
-    <ul className="space-y-2">
-      {history.map((h) => (
-        <li key={h.id} className="rounded-md border border-border p-2 text-sm">
-          <p className="font-medium">{t(`detail.historyKind.${h.kind}`)}</p>
-          <p>{h.reason}</p>
-          <p className="text-muted-foreground tabular-nums">
-            {h.by} · {formatDateTime(h.at, LOCALE)}
-          </p>
-        </li>
-      ))}
-    </ul>
-  );
-}
-
-function ActionsPanel({
-  s,
-  onApply,
-}: {
-  s: Seller;
-  onApply: (flow: ActionFlow, reason: string) => void;
-}) {
-  const t = useTranslations("adminSellers");
-  const tm = useTranslations("adminMaker");
-  const [flow, setFlow] = useState<ActionFlow | null>(null);
-  const closeFlow = () => setFlow(null);
-
-  const canIssueWarning = s.status !== "suspended" && s.status !== "closed";
-  const canPutOnHold = s.status !== "on_hold" && s.status !== "suspended" && s.status !== "closed";
-  const canSuspend = s.status !== "suspended" && s.status !== "closed";
-
-  return (
-    <>
-      <div className="flex flex-wrap gap-2">
-        {canIssueWarning ? (
-          <Button variant="outline" onClick={() => setFlow("issue_warning")}>
-            {t("detail.issueWarning")}
-          </Button>
-        ) : null}
-        {canPutOnHold ? (
-          <Button variant="outline" onClick={() => setFlow("put_on_hold")}>
-            {t("detail.putOnHold")}
-          </Button>
-        ) : null}
-        {canSuspend ? (
-          <Button variant="outline" onClick={() => setFlow("suspend")}>
-            {t("detail.suspendSeller")}
-          </Button>
-        ) : null}
-        {/* The badge is decided on the real request queue (migration 0103); this screen still runs on sample data. */}
-        <Link to="/maker-verifications" className={buttonVariants({ variant: "outline" })}>
-          {tm("sellers.makerLink")}
-        </Link>
-      </div>
-
-      <ConfirmActionDialog
-        open={flow === "issue_warning"}
-        title={t("detail.issueWarningTitle")}
-        description={t("detail.issueWarningBody")}
-        onCancel={closeFlow}
-        onConfirm={(reason) => {
-          onApply("issue_warning", reason);
-          closeFlow();
-        }}
-      />
-      <ConfirmActionDialog
-        open={flow === "put_on_hold"}
-        title={t("detail.putOnHoldTitle")}
-        description={t("detail.putOnHoldBody")}
-        onCancel={closeFlow}
-        onConfirm={(reason) => {
-          onApply("put_on_hold", reason);
-          closeFlow();
-        }}
-      />
-      <ConfirmActionDialog
-        open={flow === "suspend"}
-        title={t("detail.suspendSellerTitle")}
-        description={t("detail.suspendSellerBody")}
-        onCancel={closeFlow}
-        onConfirm={(reason) => {
-          onApply("suspend", reason);
-          closeFlow();
-        }}
-      />
-    </>
-  );
-}
-
-function useSellerStatusLabel() {
-  const ordersT = useTranslations("orders");
-  return (status: string) => {
-    const key = `status.seller.${status}`;
-    return ordersT.has(key as never) ? ordersT(key as never) : status;
+  const locale = useLocale();
+  const tag = locale === "hi" ? "hi-IN" : "en-IN";
+  return {
+    date: (iso: string) =>
+      new Date(iso.length === 10 ? `${iso}T00:00:00` : iso).toLocaleDateString(tag, {
+        dateStyle: "medium",
+      }),
+    last4: (v: string | null) =>
+      v === null ? t("detail.notProvided") : t("detail.masked", { last4: v }),
+    label: (prefix: string, key: string) =>
+      t.has(`${prefix}.${key}` as never) ? t(`${prefix}.${key}` as never) : key,
   };
 }
 
-export function SellerDetailView({ sellerId, onClose }: { sellerId: string; onClose: () => void }) {
+type HistoryRow = { at: string; text: string; reason: string | null };
+
+function history(
+  d: SellerDetail,
+  f: ReturnType<typeof useFormat>,
+  t: ReturnType<typeof useTranslations>,
+) {
+  const rows: HistoryRow[] = [
+    ...d.application_events.map((e) => ({
+      at: e.at,
+      text: f.label("detail.eventKind", e.kind),
+      reason: e.reason,
+    })),
+    ...d.maker_history.map((h) => ({
+      at: h.decided_at ?? h.requested_at ?? "",
+      text: t("detail.makerEvent", { status: f.label("detail.makerStatus", h.status) }),
+      reason: h.reason,
+    })),
+  ].filter((r) => r.at !== "");
+  return rows.sort((a, b) => (a.at < b.at ? 1 : a.at > b.at ? -1 : 0));
+}
+
+function DetailBody({ d }: { d: SellerDetail }) {
   const t = useTranslations("adminSellers");
+  const f = useFormat();
   const statusLabel = useSellerStatusLabel();
-  const [s, setS] = useState<Seller | null>(() => getMockSeller(sellerId));
+  const rows = history(d, f, t);
+  const shipments = Object.values(d.counts.shipments_30d).reduce((a, b) => a + b, 0);
+  return (
+    <div className="space-y-6">
+      <Section
+        heading={
+          <span className="flex flex-wrap items-center gap-2">
+            <StatusChip machine="seller" status={d.status} label={statusLabel(d.status)} />
+            {d.maker.verified ? <VerifiedMakerBadge /> : null}
+          </span>
+        }
+      >
+        <Card className="space-y-1 p-3 text-sm">
+          {d.legal_name ? (
+            <p>
+              {t("detail.legalName")}: {d.legal_name}
+            </p>
+          ) : null}
+          <p>
+            {t("detail.slug")}: {d.slug}
+          </p>
+          <p>
+            {t("detail.city")}: {d.city ?? t("detail.notProvided")}
+          </p>
+          <p>
+            {t("detail.state")}: {d.home_state_code}
+          </p>
+          <p>
+            {t("detail.segment")}: {f.label("segment", d.tax_segment)}
+          </p>
+          <p>
+            {t("detail.created")}: {f.date(d.created_at)}
+          </p>
+          {d.approved_at ? (
+            <p>
+              {t("detail.approved")}: {f.date(d.approved_at)}
+            </p>
+          ) : null}
+        </Card>
+        <div className="flex flex-wrap gap-2">
+          <Link
+            to="/kyc/$sellerId"
+            params={{ sellerId: d.seller_id }}
+            className={buttonVariants({ variant: "outline" })}
+          >
+            {t("detail.kycLink")}
+          </Link>
+        </div>
+      </Section>
 
-  const applyAction = (flow: ActionFlow, reason: string) => {
-    setS((prev) => {
-      if (!prev) return prev;
-      const entry = (kind: SellerHistoryEntry["kind"]): SellerHistoryEntry => ({
-        id: crypto.randomUUID(),
-        kind,
-        reason,
-        by: "You (Admin)",
-        at: new Date().toISOString(),
-      });
-      switch (flow) {
-        case "issue_warning":
-          return { ...prev, status: "warned", history: [entry("warning"), ...prev.history] };
-        case "put_on_hold":
-          return { ...prev, status: "on_hold", history: [entry("on_hold"), ...prev.history] };
-        case "suspend":
-          return { ...prev, status: "suspended", history: [entry("suspended"), ...prev.history] };
-      }
-    });
-  };
+      <Section heading={t("detail.headingIdentifiers")}>
+        <Card className="space-y-1 p-3 text-sm">
+          <p>
+            {t("detail.gstin")}: {f.last4(d.tax_ids.gstin_last4)}
+          </p>
+          <p>
+            {t("detail.udyam")}: {f.last4(d.tax_ids.udyam_last4)}
+          </p>
+          <p>
+            {t("detail.enrolment")}: {f.last4(d.tax_ids.enrolment_last4)}
+          </p>
+          <p>
+            {t("detail.pan")}: {f.last4(d.tax_ids.pan_last4)}
+          </p>
+        </Card>
+        <p className="text-sm text-muted-foreground">{t("detail.identifiersNote")}</p>
+      </Section>
 
-  if (!s) {
-    return (
-      <Sheet open onOpenChange={(next) => !next && onClose()}>
-        <SheetContent side="right" className="sm:max-w-xl">
-          <SheetHeader>
-            <SheetTitle>{t("detail.heading")}</SheetTitle>
-          </SheetHeader>
-          <p className="text-sm text-muted-foreground">{t("errorTitle")}</p>
-          <SheetFooter>
-            <button
-              type="button"
-              className={buttonVariants({ variant: "outline" })}
-              onClick={onClose}
-            >
-              {t("detail.backToList")}
-            </button>
-          </SheetFooter>
-        </SheetContent>
-      </Sheet>
+      <Section heading={t("detail.headingBank")}>
+        {d.bank ? (
+          <p className="text-sm">
+            {t("detail.bankLine", {
+              status: f.label("detail.bankStatus", d.bank.status),
+              last4: d.bank.last4,
+            })}
+          </p>
+        ) : (
+          <p className="text-sm text-muted-foreground">{t("detail.bankNone")}</p>
+        )}
+      </Section>
+
+      <Section heading={t("detail.headingMaker")}>
+        {d.maker.verified && d.maker.badge_valid_to ? (
+          <p className="text-sm">
+            {t("detail.badgeValidTo", { date: f.date(d.maker.badge_valid_to) })}
+          </p>
+        ) : (
+          <p className="text-sm text-muted-foreground">{t("detail.notVerified")}</p>
+        )}
+        {d.maker.open_request ? (
+          <p className="text-sm">
+            {t("detail.makerOpenRequest")}{" "}
+            <Link to="/maker-verifications" className="underline underline-offset-2">
+              {t("detail.makerLink")}
+            </Link>
+          </p>
+        ) : null}
+      </Section>
+
+      <Section heading={t("detail.headingStore")}>
+        {d.store.saved ? (
+          <Card className="space-y-1 p-3 text-sm">
+            <p>{d.store.logo_path ? t("detail.logoSet") : t("detail.logoNotSet")}</p>
+            {d.store.description ? <p>{d.store.description}</p> : null}
+            {d.store.maker_story ? (
+              <p className="whitespace-pre-line text-muted-foreground">{d.store.maker_story}</p>
+            ) : null}
+          </Card>
+        ) : (
+          <p className="text-sm text-muted-foreground">{t("detail.storeNotSaved")}</p>
+        )}
+      </Section>
+
+      <Section heading={t("detail.headingActivity")}>
+        <Card className="space-y-1 p-3 text-sm">
+          <p>
+            {t("detail.products")}:{" "}
+            {Object.entries(d.counts.products)
+              .map(([k, n]) => `${f.label("detail.productStatus", k)} ${n}`)
+              .join(" · ")}
+          </p>
+          <p>{t("detail.orders30", { count: d.counts.orders_30d })}</p>
+          <p>{t("detail.shipments30", { count: shipments })}</p>
+          <p>{t("detail.grievancesOpen", { count: d.counts.grievances_open })}</p>
+          <p>{t("detail.ticketsOpen", { count: d.counts.tickets_open_raised_by_seller })}</p>
+        </Card>
+      </Section>
+
+      <Section heading={t("detail.headingHistory")}>
+        {rows.length === 0 ? (
+          <p className="text-sm text-muted-foreground">{t("detail.historyEmpty")}</p>
+        ) : (
+          <ul className="space-y-2">
+            {rows.map((r, i) => (
+              <li key={`${r.at}-${i}`}>
+                <Card className="space-y-0.5 p-3 text-sm">
+                  <p className="font-medium">{r.text}</p>
+                  <p className="tabular-nums text-muted-foreground">{f.date(r.at)}</p>
+                  {r.reason ? <p>{r.reason}</p> : null}
+                </Card>
+              </li>
+            ))}
+          </ul>
+        )}
+        <p className="text-sm text-muted-foreground">{t("detail.historyNote")}</p>
+      </Section>
+
+      <Section heading={t("detail.headingNotYet")}>
+        <ul className="list-disc space-y-1 pl-5 text-sm text-muted-foreground">
+          <li>{t("detail.notYet.gstThreshold")}</li>
+          <li>{t("detail.notYet.commission")}</li>
+          <li>{t("detail.notYet.fieldVisits")}</li>
+          <li>{t("detail.notYet.actions")}</li>
+        </ul>
+      </Section>
+    </div>
+  );
+}
+
+/** /sellers/$sellerId: one seller, read only. Opening it writes an audit row (api.admin_seller_detail, 0111). */
+export function SellerDetailView({ sellerId }: { sellerId: string }) {
+  const t = useTranslations("adminSellers");
+  const q = useSellerDetail(sellerId);
+  const showSkeleton = useDelayed(q.isPending);
+
+  let body;
+  if (q.isError) {
+    const code = q.error.message;
+    body = (
+      <EmptyState
+        role="alert"
+        title={code === "not_found" ? t("detail.notFoundTitle") : t("errorTitle")}
+        hint={
+          code === "not_found"
+            ? t("detail.notFoundHint")
+            : code === "forbidden"
+              ? t("errorForbidden")
+              : t("errorHint")
+        }
+        action={
+          code === "forbidden" || code === "not_found" ? undefined : (
+            <Button onClick={() => void q.refetch()}>{t("retry")}</Button>
+          )
+        }
+      />
     );
+  } else if (q.isPending) {
+    body = showSkeleton ? (
+      <div className="space-y-2" aria-busy="true">
+        {[0, 1, 2, 3].map((i) => (
+          <Skeleton key={i} className="h-10 w-full" />
+        ))}
+      </div>
+    ) : null;
+  } else {
+    body = <DetailBody d={q.data} />;
   }
 
-  const masked = (last4: string | null) =>
-    last4 === null ? t("detail.notApplicable") : t("detail.masked", { last4 });
-
   return (
-    <Sheet open onOpenChange={(next) => !next && onClose()}>
-      <SheetContent side="right" className="sm:max-w-xl">
-        <SheetHeader>
-          <div className="flex items-center gap-2">
-            <SheetTitle>{s.displayName}</SheetTitle>
-          </div>
-          <SheetDescription>{t("mockNote")}</SheetDescription>
-        </SheetHeader>
-
-        <div className="space-y-6">
-          <Section
-            heading={
-              <span className="flex flex-wrap items-center gap-2">
-                <StatusChip machine="seller" status={s.status} label={statusLabel(s.status)} />
-                {s.verifiedMaker ? <VerifiedMakerBadge /> : null}
-                {isGstThresholdAlert(s) ? <GstThresholdBadge pct={s.gstThresholdPct ?? 0} /> : null}
-              </span>
-            }
-          >
-            <p className="text-sm text-muted-foreground">{s.legalName}</p>
-            <p className="text-sm text-muted-foreground">
-              {s.homeCity} · {t(`segment.${s.segment}`)}
-            </p>
-          </Section>
-
-          <Section heading={t("detail.headingIdentifiers")}>
-            <Card className="space-y-1 p-3 text-sm">
-              <p>
-                {t("detail.gstin")}: {masked(s.gstinLast4)}
-              </p>
-              <p>
-                {t("detail.udyam")}: {masked(s.udyamLast4)}
-              </p>
-              <p>
-                {t("detail.pan")}: {masked(s.panLast4)}
-              </p>
-              <p>
-                {t("detail.bank")}: {masked(s.bankLast4)}
-              </p>
-            </Card>
-          </Section>
-
-          <Section heading={t("detail.headingMaker")}>
-            {s.verifiedMaker ? (
-              <Card className="space-y-1 p-3 text-sm">
-                <VerifiedMakerBadge />
-                {s.makerBadgeValidTo ? (
-                  <p className="text-muted-foreground tabular-nums">
-                    {t("detail.badgeValidTo", {
-                      date: formatDateTime(s.makerBadgeValidTo, LOCALE),
-                    })}
-                  </p>
-                ) : null}
-              </Card>
-            ) : (
-              <p className="text-sm text-muted-foreground">{t("detail.notVerified")}</p>
-            )}
-          </Section>
-
-          <Section heading={t("detail.headingCommission")}>
-            {s.commissionOverride === null ? (
-              <p className="text-sm text-muted-foreground">{t("detail.noOverride")}</p>
-            ) : (
-              <Card className="space-y-1 p-3 text-sm">
-                <p className="font-medium">{s.commissionOverride.label}</p>
-                <p className="tabular-nums">
-                  {t("detail.overrideRate", {
-                    pct: (s.commissionOverride.rateBps / 100).toFixed(2),
-                  })}
-                </p>
-                <p className="text-muted-foreground">
-                  {t("detail.overrideApprovedBy", { name: s.commissionOverride.approvedBy })}
-                </p>
-              </Card>
-            )}
-          </Section>
-
-          <Section heading={t("detail.headingActions")}>
-            <ActionsPanel s={s} onApply={applyAction} />
-          </Section>
-
-          <Section heading={t("detail.headingHistory")}>
-            <HistoryList history={s.history} />
-          </Section>
-        </div>
-
-        <SheetFooter>
-          <button
-            type="button"
-            className={buttonVariants({ variant: "outline" })}
-            onClick={onClose}
-          >
-            {t("detail.backToList")}
-          </button>
-        </SheetFooter>
-      </SheetContent>
-    </Sheet>
+    <div className="space-y-4">
+      <div className="space-y-1">
+        <Link to="/sellers" className="text-sm underline underline-offset-2">
+          {t("detail.backToList")}
+        </Link>
+        <h1 className="text-xl font-semibold">{q.data?.display_name ?? t("detail.heading")}</h1>
+        <p className="text-sm text-muted-foreground">{t("detail.readOnlyNote")}</p>
+      </div>
+      {body}
+    </div>
   );
 }
