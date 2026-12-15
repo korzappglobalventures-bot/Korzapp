@@ -2,6 +2,7 @@
 
 import type { Locale } from "@korza/i18n";
 import { Button } from "@korza/ui";
+import { useSyncExternalStore } from "react";
 import { useTranslations } from "next-intl";
 import {
   bookableSlots,
@@ -31,9 +32,13 @@ export type DeliveryPanelProps = {
   choices: Choices;
   onChoose: (sellerId: string, choice: SellerChoice) => void;
   onRetry: () => void;
-  /** The "now" used to hide slots that already started; injectable for tests. */
+  /** The "now" used to hide slots that already started; injectable for tests. Read after mount when absent. */
   now?: Date;
 };
+
+const noopSubscribe = () => () => {};
+const minuteStamp = () => Math.floor(Date.now() / 60_000) * 60_000;
+const serverStamp = () => 0;
 
 function ShopOptions({
   locale,
@@ -50,7 +55,8 @@ function ShopOptions({
   choice: SellerChoice | undefined;
   onChoose: (c: SellerChoice) => void;
   pincode: string;
-  now: Date;
+  /** null until the clock is read in the browser (no Date at render, so the server render is stable). */
+  now: Date | null;
 }) {
   const t = useTranslations("checkout");
   const mode = effectiveMode(offer, choice);
@@ -65,9 +71,9 @@ function ShopOptions({
     );
   }
 
-  const days = mode === "SELF" ? slotDays(offer) : [];
+  const days = mode === "SELF" && now ? slotDays(offer) : [];
   const dayOptions = days
-    .map((day) => ({ day, slots: bookableSlots(offer, day, now) }))
+    .map((day) => ({ day, slots: now ? bookableSlots(offer, day, now) : [] }))
     .filter((d) => d.slots.length > 0);
   const slotValue = choice?.slot ? `${choice.slot.day}|${choice.slot.index}` : "";
 
@@ -155,9 +161,12 @@ export function DeliveryPanel({
   choices,
   onChoose,
   onRetry,
-  now = new Date(),
+  now: nowProp,
 }: DeliveryPanelProps) {
   const t = useTranslations("checkout");
+  // The minute, read in the browser only (0 on the server), so the server render never touches the clock.
+  const stamp = useSyncExternalStore(noopSubscribe, minuteStamp, serverStamp);
+  const now = nowProp ?? (stamp ? new Date(stamp) : null);
   const ready = delivery !== null && !checking;
   return (
     <div className="flex flex-col gap-2">

@@ -76,3 +76,5 @@ like `_run-seed.mjs`.
 ## Checkout zones seed (DEV ONLY)
 
 `dev_demo_zones.sql` (needs `dev_demo.sql` first) adds one separate shop, **Zone Test Studio** (`dede0001-0000-7000-8000-000000000021`): SELF with one active zone [302001], PICKUP, cut-off 17:00, two slots, and the product `demo-zone-test-lamp`. It exists for `tests/e2e/checkout-zones.spec.ts` (migration 0109) and leaves demo sellers 1 and 2 untouched. Run it like the others (a copy of `_run-seed.mjs` pointing at the file). Idempotent; refuses to run without the dev marker row.
+
+`dev_demo_zones_cleanup.sql` undoes the e2e run: it archives the Zone Test Studio product and soft-deletes the two addresses the spec adds to the demo customer. The shop, its zone and the COD order the spec placed stay (orders are never deleted). Same dev guard.
