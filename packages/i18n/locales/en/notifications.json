@@ -28,6 +28,14 @@
       "title": "Update",
       "body": "Open to see what changed."
     },
+    "return_new": {
+      "title": "New return request {short_code}",
+      "body": "Open it to accept or reject."
+    },
+    "return_update": {
+      "title": "Return {short_code} updated",
+      "body": "Open it to see what changed."
+    },
     "order_new": {
       "title": "New order {order_no}",
       "body": "Accept or reject it to get started."

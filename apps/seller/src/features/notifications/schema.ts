@@ -15,12 +15,14 @@ export const NOTIFICATION_KINDS = [
   "maker_verified",
   "maker_rejected",
   "maker_revoked",
+  "return_new",
+  "return_update",
 ] as const;
 
 export const notificationSchema = z.object({
   id: z.string(),
   kind: z.string(),
-  entity_type: z.enum(["shipment", "product", "seller"]),
+  entity_type: z.enum(["shipment", "product", "seller", "return"]),
   entity_id: z.string(),
   params: z.record(z.string(), z.unknown()).default({}),
   created_at: z.string(),

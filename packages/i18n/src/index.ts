@@ -46,6 +46,7 @@ import enAdminReviews from "../locales/en/adminReviews.json";
 import enAdminCms from "../locales/en/adminCms.json";
 import enAdminMaker from "../locales/en/adminMaker.json";
 import enSellerReviews from "../locales/en/sellerReviews.json";
+import enSellerReturns from "../locales/en/sellerReturns.json";
 import enSellerSupport from "../locales/en/sellerSupport.json";
 import enSellerMaker from "../locales/en/sellerMaker.json";
 import enAuth from "../locales/en/auth.json";
@@ -95,6 +96,7 @@ import hiAdminReviews from "../locales/hi/adminReviews.json";
 import hiAdminCms from "../locales/hi/adminCms.json";
 import hiAdminMaker from "../locales/hi/adminMaker.json";
 import hiSellerReviews from "../locales/hi/sellerReviews.json";
+import hiSellerReturns from "../locales/hi/sellerReturns.json";
 import hiSellerSupport from "../locales/hi/sellerSupport.json";
 import hiSellerMaker from "../locales/hi/sellerMaker.json";
 import hiAuth from "../locales/hi/auth.json";
@@ -157,6 +159,7 @@ export const catalogues = {
     adminCms: enAdminCms,
     adminMaker: enAdminMaker,
     sellerReviews: enSellerReviews,
+    sellerReturns: enSellerReturns,
     sellerSupport: enSellerSupport,
     sellerMaker: enSellerMaker,
   },
@@ -208,6 +211,7 @@ export const catalogues = {
     adminCms: hiAdminCms,
     adminMaker: hiAdminMaker,
     sellerReviews: hiSellerReviews,
+    sellerReturns: hiSellerReturns,
     sellerSupport: hiSellerSupport,
     sellerMaker: hiSellerMaker,
   },
