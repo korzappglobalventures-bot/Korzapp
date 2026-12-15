@@ -1,6 +1,6 @@
--- 0113_admin_seller_funnel
+-- 0114_admin_seller_funnel
 -- Source: docs/03-PRD.md section 4.3 "Seller Success console" (funnel: lead -> KYC -> first listing -> live with 5 products -> first sale),
--- docs/DBSCHEMA.md section 29.1 C-117 (this entry).
+-- docs/DBSCHEMA.md section 29.1 C-118 (this entry).
 -- Depends on 0111 (permission sellers.view), 0004 (api.has_permission, AAL2 rule), 0006 / 0046 (parties.seller, seller_application_event),
 -- 0007 (catalog.product, catalog.listing), 0011 (oms.shipment).
 --

@@ -212,7 +212,7 @@ Not built (owner decisions, PHASES §15 #38): the delivery fee and "free above" 
 
 Built: the read-only directory and detail on real data (DBSCHEMA C-115). Left:
 
-- **Seller Success console (onboarding funnel).** The mock tab was deleted. A real funnel can be counted from live tables for four of five stages (KYC submitted, first listing, five or more published products, first sale); there is no lead table, so the first stage has no source. The field-agent visit log has no table at all. Build the funnel as its own screen, with an honest stage list, when the owner asks.
+- **Seller Success console (onboarding funnel).** The mock tab was deleted. A real funnel can be counted from live tables for four of five stages (KYC submitted, first listing, five or more published products, first sale); there is no lead table, so the first stage has no source. The field-agent visit log has no table at all. **Built (0114, DBSCHEMA C-118):** a read-only panel at the top of the admin Sellers screen; lead stays "not available yet" until a lead table exists, and the last two stages are not nested (share can exceed 100%). The field visit log is still not built.
 - **Seller actions** (warn, hold, suspend, reinstate, close): PHASES §15 #40 and #41. Do not add edges before those are answered.
 - **GST-threshold alert and seller commission override:** PHASES §15 #42.
 - **Indexes for a large directory.** None added; the list is a bounded scan with keyset paging. If the seller count grows into the tens of thousands, add a trigram index on `display_name` and `slug`, a `(status, created_at, id)` index and a functional index on the pickup city, after measuring.

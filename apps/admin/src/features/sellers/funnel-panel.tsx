@@ -89,7 +89,7 @@ function Panel({ f }: { f: SellerFunnel }) {
   );
 }
 
-/** The Seller Success funnel (api.admin_seller_funnel, 0113): counts only. A forbidden load shows nothing (the list below says so). */
+/** The Seller Success funnel (api.admin_seller_funnel, 0114): counts only. A forbidden load shows nothing (the list below says so). */
 export function FunnelPanel() {
   const t = useTranslations("adminSellers");
   const q = useSellerFunnel();
