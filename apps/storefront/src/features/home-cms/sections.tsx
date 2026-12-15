@@ -46,11 +46,14 @@ export function HomeCollections({
   locale,
   collections,
   ratings,
+  makers,
 }: {
   locale: Locale;
   collections: HomeContent["collections"];
   /** Ratings for every product in every rail, read once by the page. */
   ratings?: ReadonlyMap<string, CardRating>;
+  /** Verified Maker sellers for every product in every rail, read once by the page. */
+  makers?: ReadonlySet<string>;
 }) {
   const t = catalogT(locale);
   return (
@@ -73,6 +76,7 @@ export function HomeCollections({
               t={t}
               priorityCount={index === 0 ? 2 : 0}
               {...(ratings ? { ratings } : {})}
+              {...(makers ? { makers } : {})}
             />
           </section>
         );

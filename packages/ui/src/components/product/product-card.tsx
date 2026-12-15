@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { cn } from "../../lib/cn";
+import { VerifiedMakerBadge } from "./verified-maker-badge";
 
 export interface ProductCardProps {
   href: string;
@@ -20,6 +21,11 @@ export interface ProductCardProps {
    * hidden from assistive technology so the name is read once, and the number is shown as text so it is not colour alone.
    */
   rating?: { average: string; count: string; label: string };
+  /**
+   * The Verified Maker mark (DESIGN 6.5), as its translated text. Pass it ONLY for a seller the database reports as verified now;
+   * there is no "unverified" state. The mark is a shield shape plus this text, so it never rests on colour alone.
+   */
+  verifiedMakerLabel?: string;
   className?: string;
   /** True for a card that is above the fold: its image loads eagerly with high priority (a candidate for the LCP image). */
   priority?: boolean;
@@ -52,6 +58,7 @@ export function ProductCard({
   stockLabel,
   stockTone = "muted",
   rating,
+  verifiedMakerLabel,
   className,
   priority = false,
   action,
@@ -85,6 +92,9 @@ export function ProductCard({
         <span className="line-clamp-2 text-base font-medium">{title}</span>
         {sellerName ? (
           <span className="truncate text-sm text-muted-foreground">{sellerName}</span>
+        ) : null}
+        {verifiedMakerLabel ? (
+          <VerifiedMakerBadge label={verifiedMakerLabel} className="self-start" />
         ) : null}
         {rating ? (
           <span role="img" aria-label={rating.label} className="flex items-center gap-1 text-sm">

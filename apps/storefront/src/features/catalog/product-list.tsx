@@ -4,6 +4,7 @@ import { ProductCard, ProductGrid, ProductGridItem } from "@korza/ui";
 import type { CatalogT } from "./catalog-t";
 import { imageSources } from "./image-url";
 import { productPath } from "./paths";
+import { markLabelFor } from "./card-mark";
 import { toCardRatingProps, type CardRating } from "../reviews/card-rating";
 import { reviewsT } from "../reviews/reviews-t";
 import { WishlistHeart } from "../wishlist/heart";
@@ -20,12 +21,15 @@ export function ProductList({
   locale,
   t,
   ratings,
+  makers,
   priorityCount = 0,
 }: {
   items: ProductSummary[];
   locale: Locale;
   t: CatalogT;
   ratings?: ReadonlyMap<string, CardRating>;
+  /** Slugs of the sellers whose Verified Maker badge is valid now (getCardMarks). A card whose seller is not in it shows no mark. */
+  makers?: ReadonlySet<string>;
   /** How many leading cards are above the fold: their images load eagerly (LCP). Only the first list on a page sets this. */
   priorityCount?: number;
 }) {
@@ -36,6 +40,7 @@ export function ProductList({
         const img = imageSources(p.image?.path);
         const heart = heartLabels(locale, p.title);
         const rating = toCardRatingProps(rt, ratings?.get(p.productId));
+        const makerLabel = markLabelFor(makers, p.seller.slug, t("shop.verifiedMaker"));
         return (
           <ProductGridItem key={p.listingId}>
             <ProductCard
@@ -54,6 +59,7 @@ export function ProductList({
               stockLabel={p.inStock ? t("stock.inStock") : t("stock.outOfStock")}
               stockTone={p.inStock ? "ok" : "muted"}
               {...(rating ? { rating } : {})}
+              {...(makerLabel ? { verifiedMakerLabel: makerLabel } : {})}
               action={
                 <WishlistHeart
                   productId={p.productId}

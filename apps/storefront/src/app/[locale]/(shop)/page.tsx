@@ -11,6 +11,7 @@ import { EmptyState } from "@korza/ui";
 import { Suspense } from "react";
 import { getHomeContent } from "../../../features/home-cms/api";
 import { HomeBanners, HomeCollections } from "../../../features/home-cms/sections";
+import { getCardMarks } from "../../../features/catalog/card-marks";
 import { getCardRatings } from "../../../features/reviews/card-ratings";
 import { RecentlyViewedRail } from "../../../features/recently-viewed/rail";
 
@@ -47,9 +48,11 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
   ]);
   const topLevel = categories.filter((c) => c.depth === 1);
   // one read for every rail of the home page (the main list below reads its own)
-  const homeRatings = await getCardRatings(
-    home.collections.flatMap((c) => c.items.map((i) => i.productId)),
-  );
+  const homeItems = home.collections.flatMap((c) => c.items);
+  const [homeRatings, homeMakers] = await Promise.all([
+    getCardRatings(homeItems.map((i) => i.productId)),
+    getCardMarks(homeItems.map((i) => i.seller.slug)),
+  ]);
 
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-10 px-4 py-8">
@@ -80,7 +83,12 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
         </section>
       ) : null}
 
-      <HomeCollections locale={locale} collections={home.collections} ratings={homeRatings} />
+      <HomeCollections
+        locale={locale}
+        collections={home.collections}
+        ratings={homeRatings}
+        makers={homeMakers}
+      />
 
       {/* Private part of an otherwise static page: only a signed-in customer with history sees it (docs/05 section 9). */}
       <Suspense fallback={null}>

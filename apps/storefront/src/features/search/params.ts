@@ -9,6 +9,10 @@ import { localePath } from "../catalog/paths";
 export const SORTS = ["relevance", "price_asc", "price_desc", "newest"] as const;
 export type SortKey = (typeof SORTS)[number];
 
+/** "N stars and up" thresholds, best first. A product with no published review never matches one (migration 0124). */
+export const RATING_STEPS = [4, 3, 2, 1] as const;
+export type RatingStep = (typeof RATING_STEPS)[number];
+
 export const SEARCH_PAGE_SIZE = 24;
 export const MAX_QUERY_LENGTH = 100;
 /** Minimum characters before the autocomplete asks for suggestions. */
@@ -24,6 +28,8 @@ export type SearchState = {
   maxPaise: number | null;
   origin: string | null;
   inStockOnly: boolean;
+  /** Only products whose published-review average, as shown on the card, is at least this. Null = no rating filter. */
+  minRating: RatingStep | null;
   sort: SortKey;
   /** Cursor that fetches the page being shown; null on the first page. */
   after: string | null;
@@ -92,6 +98,13 @@ export function decodeTrail(value: string | undefined): string[] {
   return out;
 }
 
+function parseRating(value: string | undefined): RatingStep | null {
+  const n = Number(value);
+  return (RATING_STEPS as readonly number[]).includes(n) && /^\d$/.test(value ?? "")
+    ? (n as RatingStep)
+    : null;
+}
+
 /** Reads the URL's search params into a safe state. Unknown or malformed values fall back to defaults. */
 export function parseSearchParams(sp: RawParams): SearchState {
   const category = first(sp["category"]);
@@ -110,6 +123,7 @@ export function parseSearchParams(sp: RawParams): SearchState {
     maxPaise,
     origin: origin && /^[A-Za-z]{2}$/.test(origin) ? origin.toUpperCase() : null,
     inStockOnly: first(sp["stock"]) === "1",
+    minRating: parseRating(first(sp["rating"])),
     sort: (SORTS as readonly string[]).includes(sort ?? "") ? (sort as SortKey) : "relevance",
     after,
     // A trail without a current cursor makes no sense (nothing to go "back" from).
@@ -122,7 +136,8 @@ export function activeFilterCount(s: SearchState): number {
     (s.category ? 1 : 0) +
     (s.minPaise !== null || s.maxPaise !== null ? 1 : 0) +
     (s.origin ? 1 : 0) +
-    (s.inStockOnly ? 1 : 0)
+    (s.inStockOnly ? 1 : 0) +
+    (s.minRating !== null ? 1 : 0)
   );
 }
 
@@ -135,6 +150,7 @@ export function toSearchParams(s: SearchState): URLSearchParams {
   if (s.maxPaise !== null) p.set("max", paiseToRupees(s.maxPaise));
   if (s.origin) p.set("origin", s.origin);
   if (s.inStockOnly) p.set("stock", "1");
+  if (s.minRating !== null) p.set("rating", String(s.minRating));
   if (s.sort !== "relevance") p.set("sort", s.sort);
   if (s.after) p.set("after", s.after);
   if (s.after && s.trail.length > 0) p.set("trail", encodeTrail(s.trail));
@@ -149,6 +165,7 @@ export function emptyState(q = ""): SearchState {
     maxPaise: null,
     origin: null,
     inStockOnly: false,
+    minRating: null,
     sort: "relevance",
     after: null,
     trail: [],
@@ -192,6 +209,7 @@ export function toRpcArgs(s: SearchState) {
   if (s.maxPaise !== null) filters["price_max_paise"] = s.maxPaise;
   if (s.origin) filters["origin_country"] = s.origin;
   if (s.inStockOnly) filters["in_stock_only"] = true;
+  if (s.minRating !== null) filters["min_rating"] = s.minRating;
   return {
     p_query: s.q,
     p_filters: filters,

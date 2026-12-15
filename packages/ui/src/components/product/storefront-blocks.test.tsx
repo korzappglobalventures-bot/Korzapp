@@ -40,6 +40,25 @@ describe("ProductCard rating", () => {
   });
 });
 
+describe("ProductCard Verified Maker mark", () => {
+  it("shows the mark as text (not colour alone) only when a label is given", () => {
+    const withMark = renderToStaticMarkup(
+      <ProductCard
+        href="/p/1"
+        title="Clay pot"
+        priceLabel="₹199"
+        verifiedMakerLabel="Verified Maker"
+      />,
+    );
+    expect(withMark).toContain("Verified Maker");
+    const without = renderToStaticMarkup(
+      <ProductCard href="/p/1" title="Clay pot" priceLabel="₹199" />,
+    );
+    expect(without).not.toContain("Verified Maker");
+    expect(without).not.toContain("<svg");
+  });
+});
+
 describe("ProductCard", () => {
   it("is one link with lazy image, title and price", () => {
     const out = renderToStaticMarkup(

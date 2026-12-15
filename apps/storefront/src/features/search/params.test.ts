@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
+  activeFilterCount,
+  clearedFilters,
   decodeTrail,
   emptyState,
   encodeTrail,
@@ -88,6 +90,7 @@ describe("parseSearchParams", () => {
       maxPaise: 90050,
       origin: "IN",
       inStockOnly: true,
+      minRating: null,
       sort: "price_asc",
       after: "C2",
       trail: ["C1"],
@@ -206,6 +209,18 @@ describe("URL and RPC building", () => {
       p_limit: 24,
       p_after: "C1",
     });
+  });
+
+  it("reads, writes and sends the rating filter", () => {
+    expect(parseSearchParams({ q: "x", rating: "4" }).minRating).toBe(4);
+    for (const bad of ["0", "5", "4.5", "x", "", "44", "-1"]) {
+      expect(parseSearchParams({ q: "x", rating: bad }).minRating).toBeNull();
+    }
+    const s = { ...emptyState("diya"), minRating: 3 as const };
+    expect(toSearchParams(s).toString()).toBe("q=diya&rating=3");
+    expect(toRpcArgs(s).p_filters).toEqual({ min_rating: 3 });
+    expect(activeFilterCount(s)).toBe(1);
+    expect(clearedFilters(s).minRating).toBeNull();
   });
 
   it("sends an empty filters object when none are set", () => {

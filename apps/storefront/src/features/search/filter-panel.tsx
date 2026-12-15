@@ -2,7 +2,14 @@ import type { Locale } from "@korza/i18n";
 import { formatPaise } from "@korza/shared";
 import { buttonVariants, cn, inputClassName, Label } from "@korza/ui";
 import { localePath } from "../catalog/paths";
-import { activeFilterCount, clearedFilters, paiseToRupees, searchHref, SORTS } from "./params";
+import {
+  activeFilterCount,
+  clearedFilters,
+  paiseToRupees,
+  RATING_STEPS,
+  searchHref,
+  SORTS,
+} from "./params";
 import type { SearchState } from "./params";
 import type { SearchT } from "./search-t";
 import type { SearchFacets } from "./types";
@@ -148,6 +155,24 @@ export function FilterPanel({
             </option>
           ))}
         </select>
+      </div>
+
+      <div>
+        <Label htmlFor="f-rating">{t("filters.rating")}</Label>
+        <select
+          id="f-rating"
+          name="rating"
+          defaultValue={state.minRating !== null ? String(state.minRating) : ""}
+          className={fieldClass}
+        >
+          <option value="">{t("filters.ratingAny")}</option>
+          {RATING_STEPS.map((n) => (
+            <option key={n} value={String(n)}>
+              {t("filters.ratingOption", { n })}
+            </option>
+          ))}
+        </select>
+        <p className="mt-1 text-sm text-muted-foreground">{t("filters.ratingHint")}</p>
       </div>
 
       <div className="flex min-h-11 items-center gap-3">

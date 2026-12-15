@@ -2,8 +2,11 @@ import type { Locale } from "@korza/i18n";
 import { formatPaise } from "@korza/shared";
 import { buttonVariants, EmptyState, ProductCard, ProductGrid, ProductGridItem } from "@korza/ui";
 import Link from "next/link";
+import { catalogT } from "../catalog/catalog-t";
 import { imageSources } from "../catalog/image-url";
 import { toCardRatingProps } from "../reviews/card-rating";
+import { getCardMarks } from "../catalog/card-marks";
+import { markLabelFor } from "../catalog/card-mark";
 import { getCardRatings } from "../reviews/card-ratings";
 import { reviewsT } from "../reviews/reviews-t";
 import { localePath, productPath } from "../catalog/paths";
@@ -21,7 +24,10 @@ const canMove = (i: SavedAvailable): i is SavedAvailable & { skuId: string } =>
 /** The saved list: live price and stock from the database, never from what the customer saw when they saved it. */
 export async function WishlistView({ page, locale }: { page: WishlistPage; locale: Locale }) {
   const t = wishlistT(locale);
-  const ratings = await getCardRatings(page.items.map((i) => i.productId));
+  const [ratings, makers] = await Promise.all([
+    getCardRatings(page.items.map((i) => i.productId)),
+    getCardMarks(page.items.flatMap((i) => (i.unavailable ? [] : [i.seller.slug]))),
+  ]);
   const rt = reviewsT(locale);
   if (page.items.length === 0) {
     return (
@@ -82,6 +88,11 @@ export async function WishlistView({ page, locale }: { page: WishlistPage; local
           }
           const img = imageSources(i.image?.path);
           const rating = toCardRatingProps(rt, ratings.get(i.productId));
+          const makerLabel = markLabelFor(
+            makers,
+            i.seller.slug,
+            catalogT(locale)("shop.verifiedMaker"),
+          );
           return (
             <ProductGridItem key={i.productId}>
               <div className="flex h-full flex-col gap-2">
@@ -100,6 +111,7 @@ export async function WishlistView({ page, locale }: { page: WishlistPage; local
                   stockLabel={i.inStock ? t("page.inStock") : t("page.outOfStock")}
                   stockTone={i.inStock ? "ok" : "muted"}
                   {...(rating ? { rating } : {})}
+                  {...(makerLabel ? { verifiedMakerLabel: makerLabel } : {})}
                 />
                 <div className="flex flex-wrap gap-2">
                   {canMove(i) ? (
