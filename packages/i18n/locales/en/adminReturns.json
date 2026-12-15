@@ -1,134 +1,138 @@
 {
-  "title": "Returns, disputes and claims",
-  "intro": "Returns awaiting pickup or QC, refund SLA countdowns, and who bears the cost when a claim is opened.",
-  "mockNote": "Preview data for this screen. Nothing here is saved yet.",
-  "disputed": "Disputed",
-  "filterAll": "All",
-  "filterLabel": "Filter by state",
-  "filters": {
-    "awaiting_pickup": "Awaiting pickup",
-    "qc_pending": "QC pending",
-    "claim_open": "Claim open",
-    "refunded": "Refunded",
-    "closed": "Closed"
+  "title": "Returns",
+  "intro": "Return requests from customers and how each seller answered. Staff can step in when a seller has not answered or has refused.",
+  "notBuilt": "Refunds are not built yet. Pickup checks, quality checks, claims and disputes are not built either. Nothing on this screen moves money.",
+  "searchLabel": "Search returns",
+  "searchHint": "An order number or a return code.",
+  "searchButton": "Search",
+  "groupLabel": "Filter by group",
+  "groups": {
+    "needs_answer": "Needs an answer",
+    "in_progress": "In progress",
+    "rejected": "Rejected by seller",
+    "closed": "Closed",
+    "all": "All"
   },
+  "groupWithCount": "{label} ({count})",
   "returnStatus": {
     "return_requested": "Return requested",
-    "pickup_scheduled": "Pickup scheduled",
-    "dropoff_pending": "Drop-off pending",
+    "pickup_scheduled": "Pickup agreed",
+    "dropoff_pending": "Waiting for drop-off",
     "return_picked_up": "Picked up",
-    "qc_passed": "QC passed",
-    "qc_failed_claim": "QC failed — claim",
+    "qc_passed": "Check passed",
+    "qc_failed_claim": "Check failed",
     "refunded": "Refunded",
-    "pickup_rejected": "Pickup rejected",
+    "refund_denied": "Refund denied",
+    "pickup_rejected": "Rejected by seller",
     "return_cancelled": "Cancelled",
     "not_returnable": "Not returnable"
   },
-  "qcOutcome": {
-    "pass": "Pass",
-    "fail": "Fail",
-    "partial": "Partial"
+  "choice": {
+    "pickup": "Seller collects from the customer",
+    "dropoff": "Customer brings it to the shop"
   },
-  "claimStatus": {
-    "open": "Open",
-    "approved": "Approved",
-    "rejected": "Rejected",
-    "recovered": "Recovered",
-    "written_off": "Written off"
+  "kind": {
+    "fault": "A fault was reported",
+    "change_of_mind": "Changed their mind"
   },
-  "costAgainst": {
+  "payment": {
+    "cod": "Cash on delivery",
+    "prepaid": "Paid online"
+  },
+  "by": {
+    "customer": "Customer",
     "seller": "Seller",
-    "provider": "Delivery partner",
-    "platform": "Platform"
+    "staff": "Staff",
+    "system": "System"
   },
-  "pickupBy": {
-    "seller": "Seller",
-    "partner": "Delivery partner",
-    "shop": "Customer drop-off"
-  },
-  "checkedBy": {
-    "seller": "Checked by seller",
-    "partner": "Checked by delivery partner",
-    "staff": "Checked by staff"
+  "flags": {
+    "fault": "Fault reported",
+    "rejectedFault": "Seller refused a fault"
   },
   "tableLabel": "Returns",
   "columns": {
+    "return": "Return",
+    "order": "Order",
+    "seller": "Seller",
+    "status": "Status",
+    "items": "Items",
+    "flags": "Flags",
+    "opened": "Opened"
+  },
+  "itemsCount": "{count} items",
+  "openLabel": "Open return {code}",
+  "empty": "No returns here.",
+  "emptyHint": "New returns appear as customers ask for them.",
+  "emptySearch": "No returns match this search.",
+  "emptySearchHint": "Check the order number or the return code.",
+  "errorTitle": "We could not load this.",
+  "errorHint": "Check your connection and try again.",
+  "errorForbidden": "You do not have access to returns.",
+  "retry": "Try again",
+  "loadMore": "Load more",
+  "loadingMore": "Loading…",
+  "showing": "Showing {shown}",
+  "detail": {
+    "headingSummary": "Return",
+    "description": "What the customer asked for, the photos they sent, and what has happened so far.",
+    "backToList": "Back to returns",
+    "notFound": "This return was not found.",
+    "none": "Not given",
     "order": "Order",
     "seller": "Seller",
     "customer": "Customer",
-    "status": "Status",
-    "refundSla": "Refund SLA",
-    "flags": "Flags"
-  },
-  "empty": "No returns right now.",
-  "emptyFiltered": "No returns in this state right now.",
-  "emptyHint": "New returns appear here as customers open them.",
-  "errorTitle": "We could not load this. Try again.",
-  "openLabel": "Open return for order {orderNo}",
-  "sla": {
-    "notStarted": "Refund SLA not started",
-    "breached": "Refund SLA breached {hours}h ago",
-    "due": "Refund due in {hours}h"
-  },
-  "pager": {
-    "label": "Pagination",
-    "previous": "Previous",
-    "next": "Next"
-  },
-  "showing": "Showing {shown} of {total}",
-  "detail": {
-    "backToList": "Back to returns",
-    "headingSummary": "Return",
-    "headingReason": "Customer reason",
-    "headingPickup": "Pickup proof",
-    "headingQc": "QC outcome",
-    "headingClaim": "Claim",
-    "headingActions": "Actions",
-    "headingHistory": "History",
-    "historyEmpty": "No actions taken yet.",
+    "phone": "Phone",
+    "opened": "Opened",
+    "delivered": "Delivered",
+    "windowEnds": "Return window ends",
+    "customerChoice": "How it comes back",
+    "payment": "Paid by",
+    "headingItems": "Items and reasons",
     "qty": "Quantity: {count}",
-    "changeOfMind": "Opened as a change of mind",
-    "pickupPending": "Not picked up yet.",
-    "pickedUpAt": "Picked up {when}",
-    "otpVerified": "Pickup OTP verified",
-    "gpsCaptured": "GPS captured at pickup",
-    "photoProof": "Photo proof attached",
-    "qcPending": "QC has not been recorded yet.",
-    "restockable": "Restockable",
-    "notRestockable": "Not restockable",
-    "noClaim": "No claim has been opened for this return.",
-    "costAgainst": "Cost allocated to: {against}",
-    "claimAmount": "Claim amount: ₹{amount}",
-    "recordQc": "Record QC",
-    "recordQcTitle": "Record the QC outcome",
-    "qcOutcomeLabel": "Outcome",
-    "recordQcContinue": "Continue",
-    "recordQcConfirmTitle": "Record QC outcome as {outcome}?",
-    "allocateCost": "Allocate cost",
-    "allocateCostTitle": "Who bears the cost of this claim?",
-    "costAgainstLabel": "Allocate to",
-    "allocateCostContinue": "Continue",
-    "allocateCostConfirmTitle": "Allocate this claim's cost to {against}?",
-    "approveRefund": "Approve refund",
-    "approveRefundTitle": "Approve the refund for this return?",
-    "approveRefundBody": "The customer will be notified that their refund has been approved.",
-    "escalateDispute": "Escalate to dispute",
-    "escalateDisputeTitle": "Escalate this return to a dispute?",
-    "escalateDisputeBody": "Flags this return for closer review by the grievance desk.",
-    "cancelReturn": "Cancel return",
-    "cancelReturnTitle": "Cancel this return request?",
-    "cancelReturnBody": "The customer keeps the item; no pickup will be scheduled.",
-    "reasonLabel": "Reason for this action",
-    "reasonHint": "Kept with the order's audit trail.",
-    "reasonRequired": "Write a reason before continuing.",
-    "makerCheckerNote": "This action is logged against your admin account for a second reviewer.",
+    "headingNote": "Customer's note",
+    "noNote": "The customer wrote no note.",
+    "rejectionReason": "Seller's reason for refusing:",
+    "headingPhotos": "Photos from the customer",
+    "headingActions": "What you can do",
+    "headingHistory": "History",
+    "historyEmpty": "Nothing has happened yet."
+  },
+  "photos": {
+    "none": "The customer sent no photos.",
+    "show": "Show photo {n}",
+    "reload": "Reload photo {n}",
+    "alt": "Photo {n} sent by the customer",
+    "failed": "We could not open this photo. Try again."
+  },
+  "actions": {
+    "accept": "Accept for the seller",
+    "reject": "Reject for the seller",
+    "overrule": "Overrule and accept",
+    "overruleNote": "The seller refused this return. Staff can overrule a refusal and send it on to pickup or drop-off.",
+    "none": "No answer is needed from you in this state.",
+    "cannot": "You can read returns but you cannot answer them.",
+    "acceptTitle": "Accept this return?",
+    "acceptBody": "The return goes ahead, and the seller is told that staff accepted it.",
+    "overruleTitle": "Overrule the seller's refusal?",
+    "overruleBody": "The return goes ahead even though the seller refused it, and the seller is told.",
+    "rejectTitle": "Reject this return?",
+    "rejectBody": "The return is refused, and the seller is told that staff rejected it.",
+    "modeLabel": "How the item comes back",
+    "reasonLabel": "Reason",
+    "reasonHint": "Required, {min} to {max} characters. Kept in the return's history.",
+    "reasonRequired": "Write a reason of at least {min} characters.",
     "cancel": "Cancel",
     "confirm": "Confirm",
-    "appliedRecordQc": "QC recorded as {outcome}",
-    "appliedAllocateCost": "Cost allocated to {against}",
-    "appliedApproveRefund": "Refund approved",
-    "appliedEscalateDispute": "Escalated to dispute",
-    "appliedCancelReturn": "Return cancelled",
-    "historyEntry": "{summary} — {reason}"
+    "saved": {
+      "accepted": "Saved. The return was accepted.",
+      "rejected": "Saved. The return was rejected."
+    }
+  },
+  "errors": {
+    "forbidden": "You are not allowed to do this.",
+    "notFound": "This return was not found.",
+    "invalidState": "This return has already moved on. The page was refreshed.",
+    "invalidInput": "That could not be saved. Check the reason and try again.",
+    "network": "We could not save this. Check your connection and try again."
   }
 }

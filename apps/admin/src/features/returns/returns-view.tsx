@@ -1,69 +1,72 @@
 import {
+  Button,
   Card,
   EmptyState,
-  PaginationNav,
+  Field,
+  Input,
+  Skeleton,
   StatusChip,
-  buttonVariants,
   cn,
   formatDateTime,
+  useDelayed,
 } from "@korza/ui";
-import { Link } from "@tanstack/react-router";
-import { useState } from "react";
-import { useTranslations } from "use-intl";
-import { offsetForPage, type ReturnsSearch } from "./filters";
-import { useReturns } from "./hooks";
+import { Link, useNavigate } from "@tanstack/react-router";
+import { useLocale, useTranslations } from "use-intl";
 import {
-  isRefundSlaAlerting,
-  isRefundSlaBreached,
-  type ReturnFilter,
-  type ReturnRequest,
-} from "./mock";
+  DEFAULT_GROUP,
+  RETURN_GROUPS,
+  RETURNS_SEARCH_MAX,
+  type ReturnGroup,
+  type ReturnsSearch,
+} from "./filters";
+import { useReturns } from "./hooks";
+import type { ReturnItem } from "./schema";
 
-const LOCALE = "en" as const;
-const FILTERS: ReturnFilter[] = [
-  "awaiting_pickup",
-  "qc_pending",
-  "claim_open",
-  "refunded",
-  "closed",
-];
+/** Builds a `/returns` search object and omits undefined keys (exactOptionalPropertyTypes forbids `key: undefined`). */
+function queueSearch(group: ReturnGroup | undefined, q: string | undefined): ReturnsSearch {
+  const result: ReturnsSearch = {};
+  if (group && group !== DEFAULT_GROUP) result.group = group;
+  if (q) result.q = q;
+  return result;
+}
 
-export function DisputedBadge() {
+export function useReturnStatusLabel() {
   const t = useTranslations("adminReturns");
+  return (status: string) =>
+    t.has(`returnStatus.${status}` as never) ? t(`returnStatus.${status}` as never) : status;
+}
+
+export function useWhen() {
+  const locale = useLocale() === "hi" ? "hi" : "en";
+  return (iso: string) => formatDateTime(iso, locale);
+}
+
+function Flags({ r }: { r: ReturnItem }) {
+  const t = useTranslations("adminReturns");
+  if (!r.has_fault && !r.rejected_fault) return <span className="text-muted-foreground">—</span>;
   return (
-    <span className="inline-flex items-center rounded-md border border-destructive/50 bg-destructive/10 px-2 py-0.5 text-sm font-medium text-destructive">
-      {t("disputed")}
+    <span className="flex flex-wrap gap-1">
+      {r.has_fault ? (
+        <span className="inline-flex items-center rounded-md border border-warning/50 bg-warning/10 px-2 py-0.5 text-sm font-medium">
+          {t("flags.fault")}
+        </span>
+      ) : null}
+      {r.rejected_fault ? (
+        <span className="inline-flex items-center rounded-md border border-destructive/50 bg-destructive/10 px-2 py-0.5 text-sm font-medium text-destructive">
+          {t("flags.rejectedFault")}
+        </span>
+      ) : null}
     </span>
   );
 }
 
-function RefundSlaCell({ r }: { r: ReturnRequest }) {
-  const t = useTranslations("adminReturns");
-  const [now] = useState(() => Date.now());
-  if (r.refundDueAt === null) {
-    return <span className="text-muted-foreground">{t("sla.notStarted")}</span>;
-  }
-  const breached = isRefundSlaBreached(r, now);
-  const alerting = isRefundSlaAlerting(r, now);
-  const hours = Math.round(Math.abs(Date.parse(r.refundDueAt) - now) / 3_600_000);
-  return (
-    <span
-      className={cn(
-        "tabular-nums",
-        breached
-          ? "font-medium text-destructive"
-          : alerting
-            ? "font-medium text-warning"
-            : undefined,
-      )}
-    >
-      {breached ? t("sla.breached", { hours }) : t("sla.due", { hours })}
-    </span>
-  );
-}
+const linkClass =
+  "inline-flex min-h-11 items-center rounded-sm underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
 
-function Rows({ items }: { items: ReturnRequest[] }) {
+function Rows({ items }: { items: ReturnItem[] }) {
   const t = useTranslations("adminReturns");
+  const statusLabel = useReturnStatusLabel();
+  const when = useWhen();
   return (
     <>
       <Card className="hidden overflow-x-auto md:block">
@@ -71,58 +74,42 @@ function Rows({ items }: { items: ReturnRequest[] }) {
           <caption className="sr-only">{t("tableLabel")}</caption>
           <thead>
             <tr className="border-b border-border text-left text-muted-foreground">
-              <th scope="col" className="px-3 py-2 font-medium">
-                {t("columns.order")}
-              </th>
-              <th scope="col" className="px-3 py-2 font-medium">
-                {t("columns.seller")}
-              </th>
-              <th scope="col" className="px-3 py-2 font-medium">
-                {t("columns.customer")}
-              </th>
-              <th scope="col" className="px-3 py-2 font-medium">
-                {t("columns.status")}
-              </th>
-              <th scope="col" className="px-3 py-2 font-medium">
-                {t("columns.refundSla")}
-              </th>
-              <th scope="col" className="px-3 py-2 font-medium">
-                {t("columns.flags")}
-              </th>
+              {(["return", "order", "seller", "status", "items", "flags", "opened"] as const).map(
+                (c) => (
+                  <th
+                    key={c}
+                    scope="col"
+                    className={cn("px-3 py-2 font-medium", c === "items" && "text-right")}
+                  >
+                    {t(`columns.${c}`)}
+                  </th>
+                ),
+              )}
             </tr>
           </thead>
           <tbody>
             {items.map((r) => (
-              <tr key={r.returnId} className="border-b border-border last:border-0">
+              <tr key={r.return_id} className="border-b border-border last:border-0">
                 <th scope="row" className="px-3 py-2 text-left font-medium tabular-nums">
                   <Link
                     to="/returns/$returnId"
-                    params={{ returnId: r.returnId }}
-                    aria-label={t("openLabel", { orderNo: r.orderNo })}
-                    className="inline-flex min-h-11 items-center rounded-sm underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                    params={{ returnId: r.return_id }}
+                    aria-label={t("openLabel", { code: r.short_code })}
+                    className={linkClass}
                   >
-                    {r.orderNo}
+                    {r.short_code}
                   </Link>
                 </th>
-                <td className="px-3 py-2">{r.sellerName}</td>
-                <td className="px-3 py-2">{r.customerName}</td>
+                <td className="px-3 py-2 tabular-nums">{r.order_no}</td>
+                <td className="px-3 py-2">{r.seller_name ?? "—"}</td>
                 <td className="px-3 py-2">
-                  <StatusChip
-                    machine="return"
-                    status={r.status}
-                    label={t(`returnStatus.${r.status}`)}
-                  />
+                  <StatusChip machine="return" status={r.status} label={statusLabel(r.status)} />
                 </td>
+                <td className="px-3 py-2 text-right tabular-nums">{r.item_count}</td>
                 <td className="px-3 py-2">
-                  <RefundSlaCell r={r} />
+                  <Flags r={r} />
                 </td>
-                <td className="px-3 py-2">
-                  {r.disputed ? (
-                    <DisputedBadge />
-                  ) : (
-                    <span className="text-muted-foreground">—</span>
-                  )}
-                </td>
+                <td className="px-3 py-2 tabular-nums">{when(r.created_at)}</td>
               </tr>
             ))}
           </tbody>
@@ -130,33 +117,24 @@ function Rows({ items }: { items: ReturnRequest[] }) {
       </Card>
       <ul className="space-y-2 md:hidden">
         {items.map((r) => (
-          <li key={r.returnId}>
+          <li key={r.return_id}>
             <Card className="space-y-1 p-3">
               <div className="flex items-start justify-between gap-2">
                 <Link
                   to="/returns/$returnId"
-                  params={{ returnId: r.returnId }}
-                  aria-label={t("openLabel", { orderNo: r.orderNo })}
-                  className="inline-flex min-h-11 items-center font-medium tabular-nums underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                  params={{ returnId: r.return_id }}
+                  aria-label={t("openLabel", { code: r.short_code })}
+                  className={cn(linkClass, "font-medium tabular-nums")}
                 >
-                  {r.orderNo}
+                  {r.short_code}
                 </Link>
-                {r.disputed ? <DisputedBadge /> : null}
+                <StatusChip machine="return" status={r.status} label={statusLabel(r.status)} />
               </div>
-              <StatusChip
-                machine="return"
-                status={r.status}
-                label={t(`returnStatus.${r.status}`)}
-              />
               <p className="text-sm text-muted-foreground">
-                {r.sellerName} · {r.customerName}
+                {r.order_no} · {r.seller_name ?? "—"} · {t("itemsCount", { count: r.item_count })}
               </p>
-              <p className="text-sm">
-                <RefundSlaCell r={r} />
-              </p>
-              <p className="text-sm text-muted-foreground tabular-nums">
-                {formatDateTime(r.openedAt, LOCALE)}
-              </p>
+              <Flags r={r} />
+              <p className="text-sm text-muted-foreground tabular-nums">{when(r.created_at)}</p>
             </Card>
           </li>
         ))}
@@ -165,102 +143,145 @@ function Rows({ items }: { items: ReturnRequest[] }) {
   );
 }
 
-function FilterTabs({ value }: { value: ReturnFilter | undefined }) {
+function pillClass(active: boolean) {
+  return cn(
+    "min-h-11 content-center rounded-full border px-4 text-sm font-medium",
+    active ? "border-primary bg-primary text-primary-foreground" : "border-border bg-background",
+  );
+}
+
+function Controls({
+  search,
+  counts,
+}: {
+  search: ReturnsSearch;
+  counts: Record<string, number> | undefined;
+}) {
   const t = useTranslations("adminReturns");
+  const navigate = useNavigate();
+  const active = search.group ?? DEFAULT_GROUP;
   return (
-    <div role="group" aria-label={t("filterLabel")} className="flex flex-wrap gap-2">
-      <Link
-        to="/returns"
-        search={{}}
-        aria-current={value === undefined ? "true" : undefined}
-        className={cn(
-          "min-h-11 content-center rounded-full border px-4 text-sm font-medium",
-          value === undefined
-            ? "border-primary bg-primary text-primary-foreground"
-            : "border-border bg-background",
-        )}
+    <div className="space-y-3">
+      <form
+        className="flex flex-wrap items-start gap-2"
+        noValidate
+        onSubmit={(e) => {
+          e.preventDefault();
+          const value = new FormData(e.currentTarget).get("q");
+          const q = typeof value === "string" ? value.trim() : "";
+          void navigate({ to: "/returns", search: queueSearch(search.group, q || undefined) });
+        }}
       >
-        {t("filterAll")}
-      </Link>
-      {FILTERS.map((f) => (
-        <Link
-          key={f}
-          to="/returns"
-          search={{ filter: f }}
-          aria-current={value === f ? "true" : undefined}
-          className={cn(
-            "min-h-11 content-center rounded-full border px-4 text-sm font-medium",
-            value === f
-              ? "border-primary bg-primary text-primary-foreground"
-              : "border-border bg-background",
+        <Field label={t("searchLabel")} hint={t("searchHint")}>
+          {(c) => (
+            <Input
+              {...c}
+              type="search"
+              name="q"
+              autoComplete="off"
+              maxLength={RETURNS_SEARCH_MAX}
+              defaultValue={search.q ?? ""}
+            />
           )}
-        >
-          {t(`filters.${f}`)}
-        </Link>
-      ))}
+        </Field>
+        <Button type="submit" variant="outline" className="mt-7">
+          {t("searchButton")}
+        </Button>
+      </form>
+      <div role="group" aria-label={t("groupLabel")} className="flex flex-wrap gap-2">
+        {RETURN_GROUPS.map((g) => {
+          const n =
+            g === "all"
+              ? counts
+                ? Object.values(counts).reduce((a, b) => a + b, 0)
+                : undefined
+              : counts
+                ? (counts[g] ?? 0)
+                : undefined;
+          return (
+            <Link
+              key={g}
+              to="/returns"
+              search={queueSearch(g, search.q)}
+              aria-current={active === g ? "true" : undefined}
+              className={pillClass(active === g)}
+            >
+              {n === undefined
+                ? t(`groups.${g}`)
+                : t("groupWithCount", { label: t(`groups.${g}`), count: n })}
+            </Link>
+          );
+        })}
+      </div>
     </div>
   );
 }
 
+/** /returns: the return requests of every shop, read from the database. Error before empty: a failed load never reads as "no returns". */
 export function ReturnsView({ search }: { search: ReturnsSearch }) {
   const t = useTranslations("adminReturns");
-  const { filter, page = 1 } = search;
-  const { items, total } = useReturns(filter, page);
-  const offset = offsetForPage(page);
-  const hasPrev = page > 1;
-  const hasNext = offset + items.length < total;
-  const btn = (off: boolean) =>
-    cn(buttonVariants({ variant: "outline", size: "sm" }), "min-h-11", off && "invisible");
+  const q = useReturns(search);
+  const showSkeleton = useDelayed(q.isPending);
 
+  let body;
+  if (q.isError) {
+    const forbidden = q.error.message === "forbidden";
+    body = (
+      <EmptyState
+        role="alert"
+        title={t("errorTitle")}
+        hint={forbidden ? t("errorForbidden") : t("errorHint")}
+        action={
+          forbidden ? undefined : <Button onClick={() => void q.refetch()}>{t("retry")}</Button>
+        }
+      />
+    );
+  } else if (q.isPending) {
+    body = showSkeleton ? (
+      <div className="space-y-2" aria-busy="true">
+        {[0, 1, 2, 3].map((i) => (
+          <Skeleton key={i} className="h-10 w-full" />
+        ))}
+      </div>
+    ) : null;
+  } else {
+    const items = q.data.pages.flatMap((p) => p.items);
+    body =
+      items.length === 0 ? (
+        <EmptyState
+          title={search.q ? t("emptySearch") : t("empty")}
+          hint={search.q ? t("emptySearchHint") : t("emptyHint")}
+        />
+      ) : (
+        <>
+          <Rows items={items} />
+          <p className="text-sm text-muted-foreground" aria-live="polite">
+            {t("showing", { shown: items.length })}
+          </p>
+          {q.hasNextPage ? (
+            <div className="flex justify-center">
+              <Button
+                variant="outline"
+                size="lg"
+                disabled={q.isFetchingNextPage}
+                onClick={() => void q.fetchNextPage()}
+              >
+                {q.isFetchingNextPage ? t("loadingMore") : t("loadMore")}
+              </Button>
+            </div>
+          ) : null}
+        </>
+      );
+  }
+
+  const counts = q.data?.pages[0]?.counts;
   return (
     <div className="space-y-4">
-      <FilterTabs value={filter} />
-      <div className="space-y-4">
-        {items.length === 0 ? (
-          <EmptyState
-            title={filter === undefined ? t("empty") : t("emptyFiltered")}
-            hint={t("emptyHint")}
-          />
-        ) : (
-          <>
-            <Rows items={items} />
-            <PaginationNav
-              label={t("pager.label")}
-              prev={{ href: "#", label: t("pager.previous") }}
-              next={{ href: "#", label: t("pager.next") }}
-              status={t("showing", { shown: offset + items.length, total })}
-              renderLink={({ side }) =>
-                side === "prev" ? (
-                  <Link
-                    to="/returns"
-                    search={{
-                      ...(filter ? { filter } : {}),
-                      ...(page > 2 ? { page: page - 1 } : {}),
-                    }}
-                    rel="prev"
-                    className={btn(!hasPrev)}
-                    aria-hidden={!hasPrev}
-                    tabIndex={hasPrev ? undefined : -1}
-                  >
-                    {t("pager.previous")}
-                  </Link>
-                ) : (
-                  <Link
-                    to="/returns"
-                    search={{ ...(filter ? { filter } : {}), page: page + 1 }}
-                    rel="next"
-                    className={btn(!hasNext)}
-                    aria-hidden={!hasNext}
-                    tabIndex={hasNext ? undefined : -1}
-                  >
-                    {t("pager.next")}
-                  </Link>
-                )
-              }
-            />
-          </>
-        )}
-      </div>
+      <p className="rounded-md border border-border bg-muted/40 p-3 text-sm text-muted-foreground">
+        {t("notBuilt")}
+      </p>
+      <Controls search={search} counts={counts} />
+      {body}
     </div>
   );
 }

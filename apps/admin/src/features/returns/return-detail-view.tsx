@@ -1,4 +1,5 @@
 import {
+  Alert,
   AlertDialog,
   AlertDialogAction,
   AlertDialogCancel,
@@ -9,13 +10,6 @@ import {
   AlertDialogTitle,
   Button,
   Card,
-  CheckCircle2,
-  Circle,
-  Dialog,
-  DialogContent,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
   Field,
   Sheet,
   SheetContent,
@@ -23,35 +17,40 @@ import {
   SheetFooter,
   SheetHeader,
   SheetTitle,
+  Skeleton,
   StatusChip,
   Textarea,
   buttonVariants,
-  cn,
-  formatDateTime,
+  useDelayed,
 } from "@korza/ui";
 import { useState, type ReactNode } from "react";
-import { useTranslations } from "use-intl";
-import { DisputedBadge } from "./returns-view";
-import {
-  getMockReturn,
-  isRefundSlaAlerting,
-  isRefundSlaBreached,
-  type ClaimAgainst,
-  type QcOutcome,
-  type ReturnHistoryEntry,
-  type ReturnRequest,
-} from "./mock";
+import { useLocale, useTranslations } from "use-intl";
+import { evidenceUrl } from "./api";
+import { REASON_MAX, REASON_MIN } from "./filters";
+import { useDecideReturn, useReturnDetail } from "./hooks";
+import { useReturnStatusLabel, useWhen } from "./returns-view";
+import type { ReturnDetail } from "./schema";
 
-const LOCALE = "en" as const;
 const selectClass =
   "h-11 w-full rounded-md border border-border bg-background px-3 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
 
-type ActionFlow =
-  | { kind: "record_qc"; step: "form" | "confirm"; outcome: QcOutcome }
-  | { kind: "allocate_cost"; step: "form" | "confirm"; against: ClaimAgainst }
-  | { kind: "approve_refund" }
-  | { kind: "escalate_dispute" }
-  | { kind: "cancel_return" };
+type ErrorKey = "forbidden" | "notFound" | "invalidState" | "invalidInput" | "network";
+
+function mapError(error: unknown): ErrorKey {
+  const message = error instanceof Error ? error.message : "";
+  switch (message) {
+    case "forbidden":
+    case "not_authenticated":
+      return "forbidden";
+    case "not_found":
+      return "notFound";
+    case "invalid_state":
+      return "invalidState";
+    case "invalid_input":
+      return "invalidInput";
+  }
+  return "network";
+}
 
 function Section({ heading, children }: { heading: ReactNode; children: ReactNode }) {
   return (
@@ -62,92 +61,83 @@ function Section({ heading, children }: { heading: ReactNode; children: ReactNod
   );
 }
 
-function RefundSlaLine({ r }: { r: ReturnRequest }) {
-  const t = useTranslations("adminReturns");
-  const [now] = useState(() => Date.now());
-  if (r.refundDueAt === null) {
-    return <span className="text-muted-foreground">{t("sla.notStarted")}</span>;
-  }
-  const breached = isRefundSlaBreached(r, now);
-  const alerting = isRefundSlaAlerting(r, now);
-  const hours = Math.round(Math.abs(Date.parse(r.refundDueAt) - now) / 3_600_000);
+function Row({ label, value }: { label: string; value: string }) {
   return (
-    <span
-      className={cn(
-        "tabular-nums",
-        breached
-          ? "font-medium text-destructive"
-          : alerting
-            ? "font-medium text-warning"
-            : undefined,
-      )}
-    >
-      {breached ? t("sla.breached", { hours }) : t("sla.due", { hours })}
-    </span>
+    <div className="flex justify-between gap-4 py-1.5 text-sm">
+      <dt className="text-muted-foreground">{label}</dt>
+      <dd className="text-right font-medium">{value}</dd>
+    </div>
   );
 }
 
-function HistoryList({ history }: { history: ReturnHistoryEntry[] }) {
-  const t = useTranslations("adminReturns");
-  if (history.length === 0) {
-    return <p className="text-sm text-muted-foreground">{t("detail.historyEmpty")}</p>;
-  }
-  return (
-    <ul className="space-y-2">
-      {history.map((h) => (
-        <li key={h.id} className="rounded-md border border-border p-2 text-sm">
-          <p>{t("detail.historyEntry", { summary: h.action, reason: h.reason })}</p>
-          <p className="text-muted-foreground tabular-nums">{formatDateTime(h.at, LOCALE)}</p>
-        </li>
-      ))}
-    </ul>
-  );
-}
-
-/** The mandatory-reason + maker-checker confirmation shared by every desk action (same pattern as
- * ../delivery-exceptions/exception-detail-view.tsx's ConfirmActionDialog). */
+/** The reason is always required (3 to 300 characters, the database's own limit). */
 function ConfirmActionDialog({
   open,
   title,
   description,
+  mode,
+  defaultMode,
   onCancel,
   onConfirm,
 }: {
   open: boolean;
   title: ReactNode;
-  description?: ReactNode;
+  description: ReactNode;
+  /** Accept only: how the item comes back. */
+  mode: boolean;
+  defaultMode: "pickup" | "dropoff";
   onCancel: () => void;
-  onConfirm: (reason: string) => void;
+  onConfirm: (reason: string, mode: "pickup" | "dropoff") => void;
 }) {
   const t = useTranslations("adminReturns");
   const [reason, setReason] = useState("");
+  const [chosen, setChosen] = useState<"pickup" | "dropoff">(defaultMode);
   const [showError, setShowError] = useState(false);
+  const reset = () => {
+    setReason("");
+    setShowError(false);
+  };
   return (
     <AlertDialog
       open={open}
       onOpenChange={(next) => {
         if (!next) {
           onCancel();
-          setReason("");
-          setShowError(false);
+          reset();
         }
       }}
     >
       <AlertDialogContent>
         <AlertDialogHeader>
           <AlertDialogTitle>{title}</AlertDialogTitle>
-          {description ? <AlertDialogDescription>{description}</AlertDialogDescription> : null}
+          <AlertDialogDescription>{description}</AlertDialogDescription>
         </AlertDialogHeader>
+        {mode ? (
+          <Field label={t("actions.modeLabel")}>
+            {(c) => (
+              <select
+                {...c}
+                className={selectClass}
+                value={chosen}
+                onChange={(e) => setChosen(e.target.value === "dropoff" ? "dropoff" : "pickup")}
+              >
+                <option value="pickup">{t("choice.pickup")}</option>
+                <option value="dropoff">{t("choice.dropoff")}</option>
+              </select>
+            )}
+          </Field>
+        ) : null}
         <Field
-          label={t("detail.reasonLabel")}
-          hint={t("detail.reasonHint")}
-          error={showError ? t("detail.reasonRequired") : undefined}
+          label={t("actions.reasonLabel")}
+          hint={t("actions.reasonHint", { min: REASON_MIN, max: REASON_MAX })}
+          error={showError ? t("actions.reasonRequired", { min: REASON_MIN }) : undefined}
           required
         >
           {(c) => (
             <Textarea
               {...c}
               value={reason}
+              maxLength={REASON_MAX}
               onChange={(e) => {
                 setReason(e.target.value);
                 setShowError(false);
@@ -155,23 +145,21 @@ function ConfirmActionDialog({
             />
           )}
         </Field>
-        <p className="text-sm text-muted-foreground">{t("detail.makerCheckerNote")}</p>
         <AlertDialogFooter>
-          <AlertDialogCancel>{t("detail.cancel")}</AlertDialogCancel>
+          <AlertDialogCancel>{t("actions.cancel")}</AlertDialogCancel>
           <AlertDialogAction
             onClick={(e) => {
               const trimmed = reason.trim();
-              if (trimmed === "") {
+              if (trimmed.length < REASON_MIN) {
                 e.preventDefault();
                 setShowError(true);
                 return;
               }
-              onConfirm(trimmed);
-              setReason("");
-              setShowError(false);
+              onConfirm(trimmed, chosen);
+              reset();
             }}
           >
-            {t("detail.confirm")}
+            {t("actions.confirm")}
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>
@@ -179,436 +167,275 @@ function ConfirmActionDialog({
   );
 }
 
-function ActionsPanel({
-  r,
-  onApply,
-}: {
-  r: ReturnRequest;
-  onApply: (action: string, reason: string, detail: string, patch: Partial<ReturnRequest>) => void;
-}) {
+type Flow = "accept" | "overrule" | "reject";
+
+/** The only things staff can do in this slice (api.admin_return_decide): answer for the seller, or overrule a rejection. */
+function ActionsPanel({ d }: { d: ReturnDetail }) {
   const t = useTranslations("adminReturns");
-  const [flow, setFlow] = useState<ActionFlow | null>(null);
-  const closeFlow = () => setFlow(null);
+  const decide = useDecideReturn(d.return_id);
+  const [flow, setFlow] = useState<Flow | null>(null);
+  const [saved, setSaved] = useState<string | null>(null);
+  const [error, setError] = useState<ErrorKey | null>(null);
+  const defaultMode = d.customer_choice === "dropoff" ? "dropoff" : "pickup";
 
-  const canRecordQc = r.status === "return_picked_up";
-  const canAllocateCost = r.status === "qc_failed_claim" && r.claim?.status === "open";
-  const canApproveRefund =
-    r.status === "qc_passed" || (r.claim !== null && r.claim.status === "approved");
-  const canEscalateDispute =
-    !r.disputed && r.status !== "refunded" && r.status !== "return_cancelled";
-  const canCancelReturn =
-    r.status === "return_requested" ||
-    r.status === "pickup_scheduled" ||
-    r.status === "dropoff_pending";
+  const run = async (decision: "accept" | "reject", reason: string, mode: "pickup" | "dropoff") => {
+    setError(null);
+    setSaved(null);
+    try {
+      await decide.mutateAsync({
+        id: d.return_id,
+        decision,
+        mode: decision === "accept" ? mode : null,
+        reason,
+      });
+      setSaved(decision === "reject" ? "rejected" : "accepted");
+    } catch (e) {
+      setError(mapError(e));
+    }
+  };
 
+  const canAnswer = d.can_decide && d.status === "return_requested";
+  const canOverrule = d.can_decide && d.status === "pickup_rejected";
+  const close = () => setFlow(null);
   return (
-    <>
-      <div className="flex flex-wrap gap-2">
-        {canRecordQc ? (
-          <Button
-            variant="outline"
-            onClick={() => setFlow({ kind: "record_qc", step: "form", outcome: "pass" })}
-          >
-            {t("detail.recordQc")}
+    <div className="space-y-3">
+      {saved ? <Alert variant="success">{t(`actions.saved.${saved}` as never)}</Alert> : null}
+      {error ? <Alert variant="error">{t(`errors.${error}`)}</Alert> : null}
+      {canAnswer ? (
+        <div className="flex flex-wrap gap-2">
+          <Button disabled={decide.isPending} onClick={() => setFlow("accept")}>
+            {t("actions.accept")}
           </Button>
-        ) : null}
-        {canAllocateCost ? (
-          <Button
-            variant="outline"
-            onClick={() => setFlow({ kind: "allocate_cost", step: "form", against: "seller" })}
-          >
-            {t("detail.allocateCost")}
+          <Button variant="outline" disabled={decide.isPending} onClick={() => setFlow("reject")}>
+            {t("actions.reject")}
           </Button>
-        ) : null}
-        {canApproveRefund ? (
-          <Button variant="outline" onClick={() => setFlow({ kind: "approve_refund" })}>
-            {t("detail.approveRefund")}
+        </div>
+      ) : canOverrule ? (
+        <div className="space-y-2">
+          <p className="text-sm text-muted-foreground">{t("actions.overruleNote")}</p>
+          <Button disabled={decide.isPending} onClick={() => setFlow("overrule")}>
+            {t("actions.overrule")}
           </Button>
-        ) : null}
-        {canEscalateDispute ? (
-          <Button variant="outline" onClick={() => setFlow({ kind: "escalate_dispute" })}>
-            {t("detail.escalateDispute")}
-          </Button>
-        ) : null}
-        {canCancelReturn ? (
-          <Button variant="outline" onClick={() => setFlow({ kind: "cancel_return" })}>
-            {t("detail.cancelReturn")}
-          </Button>
-        ) : null}
-      </div>
-
-      {/* Record QC: pick the outcome, then confirm with a reason. */}
-      <Dialog
-        open={flow?.kind === "record_qc" && flow.step === "form"}
-        onOpenChange={(next) => !next && closeFlow()}
-      >
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>{t("detail.recordQcTitle")}</DialogTitle>
-          </DialogHeader>
-          {flow?.kind === "record_qc" ? (
-            <form
-              className="space-y-3"
-              onSubmit={(e) => {
-                e.preventDefault();
-                setFlow({ ...flow, step: "confirm" });
-              }}
-            >
-              <Field label={t("detail.qcOutcomeLabel")}>
-                {(c) => (
-                  <select
-                    {...c}
-                    className={selectClass}
-                    value={flow.outcome}
-                    onChange={(e) => setFlow({ ...flow, outcome: e.target.value as QcOutcome })}
-                  >
-                    {(["pass", "fail", "partial"] as const).map((o) => (
-                      <option key={o} value={o}>
-                        {t(`qcOutcome.${o}`)}
-                      </option>
-                    ))}
-                  </select>
-                )}
-              </Field>
-              <DialogFooter>
-                <Button type="submit">{t("detail.recordQcContinue")}</Button>
-              </DialogFooter>
-            </form>
-          ) : null}
-        </DialogContent>
-      </Dialog>
-      {flow?.kind === "record_qc" ? (
-        <ConfirmActionDialog
-          open={flow.step === "confirm"}
-          title={t("detail.recordQcConfirmTitle", { outcome: t(`qcOutcome.${flow.outcome}`) })}
-          onCancel={closeFlow}
-          onConfirm={(reason) => {
-            const nextStatus = flow.outcome === "pass" ? "qc_passed" : "qc_failed_claim";
-            onApply(
-              "record_qc",
-              reason,
-              t("detail.appliedRecordQc", { outcome: t(`qcOutcome.${flow.outcome}`) }),
-              {
-                status: nextStatus,
-                qc: {
-                  checkedBy: "staff",
-                  outcome: flow.outcome,
-                  restockable: flow.outcome !== "fail",
-                  otpVerified: r.pickupBy !== "shop",
-                  photoProof: true,
-                  gpsCaptured: r.pickupBy === "partner",
-                },
-                ...(nextStatus === "qc_failed_claim"
-                  ? {
-                      claim: {
-                        claimType: "qc_fail",
-                        against: "seller",
-                        status: "open",
-                        amountPaise: 0,
-                      },
-                    }
-                  : {}),
-              },
-            );
-            closeFlow();
-          }}
-        />
-      ) : null}
-
-      {/* Allocate cost: pick who bears it, then confirm with a reason. */}
-      <Dialog
-        open={flow?.kind === "allocate_cost" && flow.step === "form"}
-        onOpenChange={(next) => !next && closeFlow()}
-      >
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>{t("detail.allocateCostTitle")}</DialogTitle>
-          </DialogHeader>
-          {flow?.kind === "allocate_cost" ? (
-            <form
-              className="space-y-3"
-              onSubmit={(e) => {
-                e.preventDefault();
-                setFlow({ ...flow, step: "confirm" });
-              }}
-            >
-              <Field label={t("detail.costAgainstLabel")}>
-                {(c) => (
-                  <select
-                    {...c}
-                    className={selectClass}
-                    value={flow.against}
-                    onChange={(e) => setFlow({ ...flow, against: e.target.value as ClaimAgainst })}
-                  >
-                    {(["seller", "platform"] as const).map((a) => (
-                      <option key={a} value={a}>
-                        {t(`costAgainst.${a}`)}
-                      </option>
-                    ))}
-                  </select>
-                )}
-              </Field>
-              <DialogFooter>
-                <Button type="submit">{t("detail.allocateCostContinue")}</Button>
-              </DialogFooter>
-            </form>
-          ) : null}
-        </DialogContent>
-      </Dialog>
-      {flow?.kind === "allocate_cost" ? (
-        <ConfirmActionDialog
-          open={flow.step === "confirm"}
-          title={t("detail.allocateCostConfirmTitle", {
-            against: t(`costAgainst.${flow.against}`),
-          })}
-          onCancel={closeFlow}
-          onConfirm={(reason) => {
-            const against = flow.against;
-            onApply(
-              "allocate_cost",
-              reason,
-              t("detail.appliedAllocateCost", { against: t(`costAgainst.${against}`) }),
-              r.claim ? { claim: { ...r.claim, against, status: "approved" } } : {},
-            );
-            closeFlow();
-          }}
-        />
-      ) : null}
-
-      {/* The remaining actions need no extra data, straight to the reason confirmation. */}
+        </div>
+      ) : (
+        <p className="text-sm text-muted-foreground">
+          {d.can_decide ? t("actions.none") : t("actions.cannot")}
+        </p>
+      )}
       <ConfirmActionDialog
-        open={flow?.kind === "approve_refund"}
-        title={t("detail.approveRefundTitle")}
-        description={t("detail.approveRefundBody")}
-        onCancel={closeFlow}
-        onConfirm={(reason) => {
-          onApply("approve_refund", reason, t("detail.appliedApproveRefund"), {
-            status: "refunded",
-          });
-          closeFlow();
+        open={flow === "accept" || flow === "overrule"}
+        title={flow === "overrule" ? t("actions.overruleTitle") : t("actions.acceptTitle")}
+        description={flow === "overrule" ? t("actions.overruleBody") : t("actions.acceptBody")}
+        mode
+        defaultMode={defaultMode}
+        onCancel={close}
+        onConfirm={(reason, mode) => {
+          close();
+          void run("accept", reason, mode);
         }}
       />
       <ConfirmActionDialog
-        open={flow?.kind === "escalate_dispute"}
-        title={t("detail.escalateDisputeTitle")}
-        description={t("detail.escalateDisputeBody")}
-        onCancel={closeFlow}
-        onConfirm={(reason) => {
-          onApply("escalate_dispute", reason, t("detail.appliedEscalateDispute"), {
-            disputed: true,
-          });
-          closeFlow();
+        open={flow === "reject"}
+        title={t("actions.rejectTitle")}
+        description={t("actions.rejectBody")}
+        mode={false}
+        defaultMode={defaultMode}
+        onCancel={close}
+        onConfirm={(reason, mode) => {
+          close();
+          void run("reject", reason, mode);
         }}
       />
-      <ConfirmActionDialog
-        open={flow?.kind === "cancel_return"}
-        title={t("detail.cancelReturnTitle")}
-        description={t("detail.cancelReturnBody")}
-        onCancel={closeFlow}
-        onConfirm={(reason) => {
-          onApply("cancel_return", reason, t("detail.appliedCancelReturn"), {
-            status: "return_cancelled",
-          });
-          closeFlow();
-        }}
-      />
-    </>
+    </div>
   );
 }
 
+/** One customer photo: a link that lives one minute is asked for when the person clicks, and shown here. */
+function Photo({ path, n }: { path: string; n: number }) {
+  const t = useTranslations("adminReturns");
+  const [url, setUrl] = useState<string | null>(null);
+  const [state, setState] = useState<"idle" | "loading" | "failed">("idle");
+  const show = async () => {
+    setState("loading");
+    try {
+      setUrl(await evidenceUrl(path));
+      setState("idle");
+    } catch {
+      setState("failed");
+    }
+  };
+  return (
+    <li className="space-y-1">
+      <Button variant="outline" disabled={state === "loading"} onClick={() => void show()}>
+        {url ? t("photos.reload", { n }) : t("photos.show", { n })}
+      </Button>
+      {state === "failed" ? <Alert variant="error">{t("photos.failed")}</Alert> : null}
+      {url ? (
+        <img
+          src={url}
+          alt={t("photos.alt", { n })}
+          className="max-h-80 w-auto max-w-full rounded-md border border-border"
+        />
+      ) : null}
+    </li>
+  );
+}
+
+function Body({ d }: { d: ReturnDetail }) {
+  const t = useTranslations("adminReturns");
+  const locale = useLocale() === "hi" ? "hi" : "en";
+  const statusLabel = useReturnStatusLabel();
+  const when = useWhen();
+  const none = t("detail.none");
+  const reasonText = (l: ReturnDetail["lines"][number]) =>
+    l.reason?.[locale] ?? l.reason?.en ?? l.reason_code;
+  return (
+    <div className="space-y-6">
+      <Section
+        heading={
+          <span className="flex flex-wrap items-center gap-2">
+            <StatusChip machine="return" status={d.status} label={statusLabel(d.status)} />
+            <span className="tabular-nums">{d.short_code}</span>
+          </span>
+        }
+      >
+        <Card className="p-3">
+          <dl className="divide-y divide-border">
+            <Row label={t("detail.order")} value={d.order_no} />
+            <Row label={t("detail.seller")} value={d.seller_name ?? none} />
+            <Row label={t("detail.customer")} value={d.customer_name ?? none} />
+            <Row label={t("detail.phone")} value={d.customer_phone_masked ?? none} />
+            <Row label={t("detail.opened")} value={when(d.created_at)} />
+            <Row
+              label={t("detail.delivered")}
+              value={d.delivered_at ? when(d.delivered_at) : none}
+            />
+            <Row
+              label={t("detail.windowEnds")}
+              value={d.window_ends_at ? when(d.window_ends_at) : none}
+            />
+            <Row
+              label={t("detail.customerChoice")}
+              value={
+                d.customer_choice === "pickup" || d.customer_choice === "dropoff"
+                  ? t(`choice.${d.customer_choice}`)
+                  : none
+              }
+            />
+            <Row
+              label={t("detail.payment")}
+              value={
+                d.payment_method && t.has(`payment.${d.payment_method}` as never)
+                  ? t(`payment.${d.payment_method}` as never)
+                  : (d.payment_method ?? none)
+              }
+            />
+          </dl>
+        </Card>
+      </Section>
+
+      <Section heading={t("detail.headingItems")}>
+        <ul className="space-y-2">
+          {d.lines.map((l) => (
+            <li key={l.order_item_id}>
+              <Card className="space-y-1 p-3 text-sm">
+                <p className="font-medium">{l.title}</p>
+                <p className="text-muted-foreground">{t("detail.qty", { count: l.qty })}</p>
+                <p>{reasonText(l)}</p>
+                <p className="text-muted-foreground">
+                  {l.reason_kind === "fault" ? t("kind.fault") : t("kind.change_of_mind")}
+                </p>
+              </Card>
+            </li>
+          ))}
+        </ul>
+      </Section>
+
+      <Section heading={t("detail.headingNote")}>
+        <p className="whitespace-pre-line text-sm">{d.customer_note ?? t("detail.noNote")}</p>
+        {d.status === "pickup_rejected" && d.decision_reason ? (
+          <p className="text-sm">
+            <span className="text-muted-foreground">{t("detail.rejectionReason")} </span>
+            {d.decision_reason}
+          </p>
+        ) : null}
+      </Section>
+
+      <Section heading={t("detail.headingPhotos")}>
+        {d.photos.length === 0 ? (
+          <p className="text-sm text-muted-foreground">{t("photos.none")}</p>
+        ) : (
+          <ul className="space-y-2">
+            {d.photos.map((p, i) => (
+              <Photo key={p} path={p} n={i + 1} />
+            ))}
+          </ul>
+        )}
+      </Section>
+
+      <Section heading={t("detail.headingActions")}>
+        <ActionsPanel d={d} />
+        <Alert variant="info">{t("notBuilt")}</Alert>
+      </Section>
+
+      <Section heading={t("detail.headingHistory")}>
+        {d.events.length === 0 ? (
+          <p className="text-sm text-muted-foreground">{t("detail.historyEmpty")}</p>
+        ) : (
+          <ol className="space-y-2">
+            {d.events.map((e, i) => (
+              <li key={`${e.at}-${i}`} className="rounded-md border border-border p-2 text-sm">
+                <p className="font-medium">
+                  {statusLabel(e.status)} · {t(`by.${e.by}` as never)}
+                </p>
+                {e.reason ? <p>{e.reason}</p> : null}
+                <p className="text-muted-foreground tabular-nums">{when(e.at)}</p>
+              </li>
+            ))}
+          </ol>
+        )}
+      </Section>
+    </div>
+  );
+}
+
+/** /returns/$returnId: one return request in a side sheet, read from the database. */
 export function ReturnDetailView({ returnId, onClose }: { returnId: string; onClose: () => void }) {
   const t = useTranslations("adminReturns");
-  const [r, setR] = useState<ReturnRequest | null>(() => getMockReturn(returnId));
+  const q = useReturnDetail(returnId);
+  const showSkeleton = useDelayed(q.isPending);
 
-  const applyAction = (
-    action: string,
-    reason: string,
-    detail: string,
-    patch: Partial<ReturnRequest>,
-  ) => {
-    setR((prev) =>
-      prev
-        ? {
-            ...prev,
-            ...patch,
-            history: [
-              {
-                id: crypto.randomUUID(),
-                action: detail,
-                reason,
-                at: new Date().toISOString(),
-                actor: "staff",
-              },
-              ...prev.history,
-            ],
-          }
-        : prev,
+  let content: ReactNode;
+  if (q.isError) {
+    const key = mapError(q.error);
+    content = (
+      <div className="space-y-3" role="alert">
+        <p className="font-medium">{key === "notFound" ? t("detail.notFound") : t("errorTitle")}</p>
+        <p className="text-sm text-muted-foreground">
+          {key === "forbidden" ? t("errorForbidden") : key === "notFound" ? "" : t("errorHint")}
+        </p>
+        {key === "network" ? <Button onClick={() => void q.refetch()}>{t("retry")}</Button> : null}
+      </div>
     );
-  };
-
-  if (!r) {
-    return (
-      <Sheet open onOpenChange={(next) => !next && onClose()}>
-        <SheetContent side="right" className="sm:max-w-xl">
-          <SheetHeader>
-            <SheetTitle>{t("detail.headingSummary")}</SheetTitle>
-          </SheetHeader>
-          <p className="text-sm text-muted-foreground">{t("errorTitle")}</p>
-          <SheetFooter>
-            <button
-              type="button"
-              className={buttonVariants({ variant: "outline" })}
-              onClick={onClose}
-            >
-              {t("detail.backToList")}
-            </button>
-          </SheetFooter>
-        </SheetContent>
-      </Sheet>
-    );
+  } else if (q.isPending) {
+    content = showSkeleton ? (
+      <div className="space-y-3" aria-busy="true">
+        <Skeleton className="h-32 w-full" />
+        <Skeleton className="h-48 w-full" />
+      </div>
+    ) : null;
+  } else {
+    content = <Body d={q.data} />;
   }
 
   return (
     <Sheet open onOpenChange={(next) => !next && onClose()}>
-      <SheetContent side="right" className="sm:max-w-xl">
+      <SheetContent side="right" className="overflow-y-auto sm:max-w-xl">
         <SheetHeader>
-          <div className="flex items-center gap-2">
-            <SheetTitle>{t("detail.headingSummary")}</SheetTitle>
-            <span className="tabular-nums">{r.orderNo}</span>
-          </div>
-          <SheetDescription>{t("mockNote")}</SheetDescription>
+          <SheetTitle>{t("detail.headingSummary")}</SheetTitle>
+          <SheetDescription>{t("detail.description")}</SheetDescription>
         </SheetHeader>
-
-        <div className="space-y-6">
-          <Section
-            heading={
-              <span className="flex flex-wrap items-center gap-2">
-                <StatusChip
-                  machine="return"
-                  status={r.status}
-                  label={t(`returnStatus.${r.status}`)}
-                />
-                {r.disputed ? <DisputedBadge /> : null}
-              </span>
-            }
-          >
-            <p className="text-sm text-muted-foreground">
-              {r.sellerName} · {r.customerName}
-            </p>
-            <p className="text-sm">
-              <RefundSlaLine r={r} />
-            </p>
-            <p className="text-sm text-muted-foreground tabular-nums">
-              {formatDateTime(r.openedAt, LOCALE)}
-            </p>
-          </Section>
-
-          <Section heading={t("detail.headingReason")}>
-            <Card className="space-y-1 p-3 text-sm">
-              <p className="font-medium">{r.itemName}</p>
-              <p className="text-muted-foreground">{t("detail.qty", { count: r.qty })}</p>
-              <p>{r.reasonText}</p>
-              {r.isChangeOfMind ? (
-                <p className="text-muted-foreground">{t("detail.changeOfMind")}</p>
-              ) : null}
-            </Card>
-          </Section>
-
-          <Section heading={t("detail.headingPickup")}>
-            <Card className="space-y-2 p-3 text-sm">
-              {r.pickedUpAt === null ? (
-                <p className="text-muted-foreground">{t("detail.pickupPending")}</p>
-              ) : (
-                <>
-                  <p>
-                    {t("detail.pickedUpAt", { when: formatDateTime(r.pickedUpAt, LOCALE) })}
-                    {r.pickupBy ? ` · ${t(`pickupBy.${r.pickupBy}`)}` : ""}
-                  </p>
-                  <div className="flex items-center gap-2">
-                    {r.qc?.otpVerified ? (
-                      <CheckCircle2 aria-hidden="true" className="size-4 shrink-0 text-success" />
-                    ) : (
-                      <Circle
-                        aria-hidden="true"
-                        className="size-4 shrink-0 text-muted-foreground"
-                      />
-                    )}
-                    <span>{t("detail.otpVerified")}</span>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    {r.qc?.gpsCaptured ? (
-                      <CheckCircle2 aria-hidden="true" className="size-4 shrink-0 text-success" />
-                    ) : (
-                      <Circle
-                        aria-hidden="true"
-                        className="size-4 shrink-0 text-muted-foreground"
-                      />
-                    )}
-                    <span>{t("detail.gpsCaptured")}</span>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    {r.qc?.photoProof ? (
-                      <CheckCircle2 aria-hidden="true" className="size-4 shrink-0 text-success" />
-                    ) : (
-                      <Circle
-                        aria-hidden="true"
-                        className="size-4 shrink-0 text-muted-foreground"
-                      />
-                    )}
-                    <span>{t("detail.photoProof")}</span>
-                  </div>
-                </>
-              )}
-            </Card>
-          </Section>
-
-          <Section heading={t("detail.headingQc")}>
-            {r.qc === null ? (
-              <p className="text-sm text-muted-foreground">{t("detail.qcPending")}</p>
-            ) : (
-              <Card className="space-y-1 p-3 text-sm">
-                <StatusChip
-                  machine="qc_result"
-                  status={r.qc.outcome}
-                  label={t(`qcOutcome.${r.qc.outcome}`)}
-                />
-                <p className="text-muted-foreground">{t(`checkedBy.${r.qc.checkedBy}`)}</p>
-                <p className="text-muted-foreground">
-                  {r.qc.restockable ? t("detail.restockable") : t("detail.notRestockable")}
-                </p>
-              </Card>
-            )}
-          </Section>
-
-          <Section heading={t("detail.headingClaim")}>
-            {r.claim === null ? (
-              <p className="text-sm text-muted-foreground">{t("detail.noClaim")}</p>
-            ) : (
-              <Card className="space-y-1 p-3 text-sm">
-                <StatusChip
-                  machine="claim"
-                  status={r.claim.status}
-                  label={t(`claimStatus.${r.claim.status}`)}
-                />
-                <p className="text-muted-foreground">
-                  {t("detail.costAgainst", { against: t(`costAgainst.${r.claim.against}`) })}
-                </p>
-                <p className="tabular-nums">
-                  {t("detail.claimAmount", { amount: (r.claim.amountPaise / 100).toFixed(2) })}
-                </p>
-              </Card>
-            )}
-          </Section>
-
-          <Section heading={t("detail.headingActions")}>
-            <ActionsPanel r={r} onApply={applyAction} />
-          </Section>
-
-          <Section heading={t("detail.headingHistory")}>
-            <HistoryList history={r.history} />
-          </Section>
-        </div>
-
+        {content}
         <SheetFooter>
           <button
             type="button"

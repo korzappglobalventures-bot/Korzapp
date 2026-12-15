@@ -1,26 +1,24 @@
-// Filter state lives in the URL (docs/DESIGN.md section 2.4), same convention as
-// ../delivery-exceptions/filters.
-import type { ReturnFilter } from "./mock";
+// Filter state lives in the URL (docs/DESIGN.md section 2.4). The queue reads api.admin_returns_queue (0121, C-125).
+export const RETURN_GROUPS = ["needs_answer", "in_progress", "rejected", "closed", "all"] as const;
+export type ReturnGroup = (typeof RETURN_GROUPS)[number];
 
-export const PAGE_SIZE = 10;
+export const DEFAULT_GROUP: ReturnGroup = "needs_answer";
+export const RETURNS_PAGE_SIZE = 25;
+export const RETURNS_SEARCH_MAX = 40;
+export const REASON_MIN = 3;
+export const REASON_MAX = 300;
 
-const FILTER_VALUES: ReturnFilter[] = [
-  "awaiting_pickup",
-  "qc_pending",
-  "claim_open",
-  "refunded",
-  "closed",
-];
-
-export type ReturnsSearch = { filter?: ReturnFilter; page?: number };
+/** `group` is left out of the URL when it is the default tab. */
+export type ReturnsSearch = { group?: ReturnGroup; q?: string };
 
 export function parseReturnsSearch(search: Record<string, unknown>): ReturnsSearch {
-  const filter = FILTER_VALUES.find((f) => f === search.filter);
-  const page = Number(search.page);
+  const group = RETURN_GROUPS.find((g) => g === search.group);
+  const q =
+    typeof search.q === "string" && search.q.trim() !== ""
+      ? search.q.trim().slice(0, RETURNS_SEARCH_MAX)
+      : undefined;
   return {
-    ...(filter ? { filter } : {}),
-    ...(Number.isInteger(page) && page > 1 ? { page } : {}),
+    ...(group && group !== DEFAULT_GROUP ? { group } : {}),
+    ...(q ? { q } : {}),
   };
 }
-
-export const offsetForPage = (page: number | undefined) => ((page ?? 1) - 1) * PAGE_SIZE;

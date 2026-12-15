@@ -1,134 +1,138 @@
 {
-  "title": "रिटर्न, विवाद और दावे",
-  "intro": "पिकअप या QC के इंतज़ार में रिटर्न, रिफ़ंड SLA की उलटी गिनती, और दावा खुलने पर लागत किस पर पड़ेगी।",
-  "mockNote": "इस स्क्रीन का नमूना डेटा है। यहाँ कुछ भी सेव नहीं हुआ है।",
-  "disputed": "विवादित",
-  "filterAll": "सभी",
-  "filterLabel": "स्थिति के अनुसार फ़िल्टर करें",
-  "filters": {
-    "awaiting_pickup": "पिकअप का इंतज़ार",
-    "qc_pending": "QC बाकी",
-    "claim_open": "दावा खुला",
-    "refunded": "रिफ़ंड हुआ",
-    "closed": "बंद"
+  "title": "रिटर्न",
+  "intro": "ग्राहकों के रिटर्न अनुरोध और हर विक्रेता का जवाब। विक्रेता ने जवाब न दिया हो या मना किया हो, तो स्टाफ़ बीच में आ सकता है।",
+  "notBuilt": "रिफ़ंड अभी बना नहीं है। पिकअप जाँच, गुणवत्ता जाँच, दावे और विवाद भी अभी नहीं बने हैं। इस स्क्रीन से कोई पैसा नहीं जाता।",
+  "searchLabel": "रिटर्न खोजें",
+  "searchHint": "ऑर्डर नंबर या रिटर्न कोड।",
+  "searchButton": "खोजें",
+  "groupLabel": "समूह के अनुसार फ़िल्टर करें",
+  "groups": {
+    "needs_answer": "जवाब बाकी",
+    "in_progress": "जारी",
+    "rejected": "विक्रेता ने अस्वीकार किए",
+    "closed": "बंद",
+    "all": "सभी"
   },
+  "groupWithCount": "{label}: {count}",
   "returnStatus": {
     "return_requested": "रिटर्न माँगा गया",
     "pickup_scheduled": "पिकअप तय हुआ",
-    "dropoff_pending": "ड्रॉप-ऑफ बाकी",
+    "dropoff_pending": "ड्रॉप-ऑफ का इंतज़ार",
     "return_picked_up": "उठाया गया",
-    "qc_passed": "QC पास हुआ",
-    "qc_failed_claim": "QC फेल — दावा",
+    "qc_passed": "जाँच पास हुई",
+    "qc_failed_claim": "जाँच फेल हुई",
     "refunded": "रिफ़ंड हुआ",
-    "pickup_rejected": "पिकअप अस्वीकृत",
+    "refund_denied": "रिफ़ंड मना किया गया",
+    "pickup_rejected": "विक्रेता ने अस्वीकार किया",
     "return_cancelled": "रद्द हुआ",
     "not_returnable": "रिटर्न योग्य नहीं"
   },
-  "qcOutcome": {
-    "pass": "पास",
-    "fail": "फेल",
-    "partial": "आंशिक"
+  "choice": {
+    "pickup": "विक्रेता ग्राहक से सामान लेगा",
+    "dropoff": "ग्राहक सामान दुकान पर लाएगा"
   },
-  "claimStatus": {
-    "open": "खुला",
-    "approved": "स्वीकृत",
-    "rejected": "अस्वीकृत",
-    "recovered": "वसूला गया",
-    "written_off": "बट्टे खाते में डाला गया"
+  "kind": {
+    "fault": "खराबी बताई गई",
+    "change_of_mind": "मन बदल गया"
   },
-  "costAgainst": {
+  "payment": {
+    "cod": "डिलीवरी पर नकद (COD)",
+    "prepaid": "ऑनलाइन भुगतान"
+  },
+  "by": {
+    "customer": "ग्राहक",
     "seller": "विक्रेता",
-    "provider": "डिलीवरी पार्टनर",
-    "platform": "प्लेटफ़ॉर्म"
+    "staff": "स्टाफ़",
+    "system": "सिस्टम"
   },
-  "pickupBy": {
-    "seller": "विक्रेता",
-    "partner": "डिलीवरी पार्टनर",
-    "shop": "ग्राहक द्वारा ड्रॉप-ऑफ"
-  },
-  "checkedBy": {
-    "seller": "विक्रेता ने जाँचा",
-    "partner": "डिलीवरी पार्टनर ने जाँचा",
-    "staff": "स्टाफ़ ने जाँचा"
+  "flags": {
+    "fault": "खराबी बताई गई",
+    "rejectedFault": "विक्रेता ने खराबी मानने से मना किया"
   },
   "tableLabel": "रिटर्न",
   "columns": {
+    "return": "रिटर्न",
+    "order": "ऑर्डर",
+    "seller": "विक्रेता",
+    "status": "स्थिति",
+    "items": "सामान",
+    "flags": "निशान",
+    "opened": "खुला"
+  },
+  "itemsCount": "{count} सामान",
+  "openLabel": "रिटर्न {code} खोलें",
+  "empty": "यहाँ कोई रिटर्न नहीं है।",
+  "emptyHint": "ग्राहक जब रिटर्न माँगेंगे, वे यहाँ दिखेंगे।",
+  "emptySearch": "इस खोज से कोई रिटर्न नहीं मिला।",
+  "emptySearchHint": "ऑर्डर नंबर या रिटर्न कोड जाँच लें।",
+  "errorTitle": "यह लोड नहीं हो सका।",
+  "errorHint": "अपना कनेक्शन जाँचें और फिर कोशिश करें।",
+  "errorForbidden": "आपको रिटर्न देखने की अनुमति नहीं है।",
+  "retry": "फिर कोशिश करें",
+  "loadMore": "और दिखाएँ",
+  "loadingMore": "लोड हो रहा है…",
+  "showing": "{shown} दिख रहे हैं",
+  "detail": {
+    "headingSummary": "रिटर्न",
+    "description": "ग्राहक ने क्या माँगा, उन्होंने कौन-सी फ़ोटो भेजीं, और अब तक क्या हुआ।",
+    "backToList": "रिटर्न की सूची पर वापस",
+    "notFound": "यह रिटर्न नहीं मिला।",
+    "none": "दिया नहीं गया",
     "order": "ऑर्डर",
     "seller": "विक्रेता",
     "customer": "ग्राहक",
-    "status": "स्थिति",
-    "refundSla": "रिफ़ंड SLA",
-    "flags": "फ़्लैग"
-  },
-  "empty": "अभी कोई रिटर्न नहीं है।",
-  "emptyFiltered": "इस स्थिति में अभी कोई रिटर्न नहीं है।",
-  "emptyHint": "ग्राहकों द्वारा रिटर्न खोलने पर नए रिटर्न यहाँ दिखेंगे।",
-  "errorTitle": "यह लोड नहीं हो सका। फिर से कोशिश करें।",
-  "openLabel": "ऑर्डर {orderNo} का रिटर्न खोलें",
-  "sla": {
-    "notStarted": "रिफ़ंड SLA अभी शुरू नहीं हुआ",
-    "breached": "रिफ़ंड SLA {hours} घं पहले टूटा",
-    "due": "रिफ़ंड {hours} घं में देय"
-  },
-  "pager": {
-    "label": "पेजिनेशन",
-    "previous": "पिछला",
-    "next": "आगे"
-  },
-  "showing": "{total} में से {shown} दिखाए गए",
-  "detail": {
-    "backToList": "रिटर्न पर वापस जाएँ",
-    "headingSummary": "रिटर्न",
-    "headingReason": "ग्राहक का कारण",
-    "headingPickup": "पिकअप प्रमाण",
-    "headingQc": "QC परिणाम",
-    "headingClaim": "दावा",
-    "headingActions": "कार्रवाई",
-    "headingHistory": "इतिहास",
-    "historyEmpty": "अभी कोई कार्रवाई नहीं हुई है।",
+    "phone": "फ़ोन",
+    "opened": "खुला",
+    "delivered": "डिलीवर हुआ",
+    "windowEnds": "रिटर्न की अवधि खत्म",
+    "customerChoice": "सामान कैसे लौटेगा",
+    "payment": "भुगतान का तरीका",
+    "headingItems": "सामान और कारण",
     "qty": "मात्रा: {count}",
-    "changeOfMind": "मन बदलने के कारण खोला गया",
-    "pickupPending": "अभी तक पिकअप नहीं हुआ।",
-    "pickedUpAt": "{when} को उठाया गया",
-    "otpVerified": "पिकअप OTP सत्यापित",
-    "gpsCaptured": "पिकअप पर GPS दर्ज किया गया",
-    "photoProof": "फ़ोटो प्रमाण जोड़ा गया",
-    "qcPending": "QC अभी दर्ज नहीं हुआ है।",
-    "restockable": "दोबारा स्टॉक करने योग्य",
-    "notRestockable": "दोबारा स्टॉक करने योग्य नहीं",
-    "noClaim": "इस रिटर्न के लिए कोई दावा नहीं खोला गया है।",
-    "costAgainst": "लागत इन पर डाली गई: {against}",
-    "claimAmount": "दावे की राशि: ₹{amount}",
-    "recordQc": "QC दर्ज करें",
-    "recordQcTitle": "QC परिणाम दर्ज करें",
-    "qcOutcomeLabel": "परिणाम",
-    "recordQcContinue": "आगे बढ़ें",
-    "recordQcConfirmTitle": "QC परिणाम {outcome} के रूप में दर्ज करें?",
-    "allocateCost": "लागत तय करें",
-    "allocateCostTitle": "इस दावे की लागत किस पर पड़ेगी?",
-    "costAgainstLabel": "यहाँ लगाएँ",
-    "allocateCostContinue": "आगे बढ़ें",
-    "allocateCostConfirmTitle": "इस दावे की लागत {against} पर डालें?",
-    "approveRefund": "रिफ़ंड मंज़ूर करें",
-    "approveRefundTitle": "इस रिटर्न का रिफ़ंड मंज़ूर करें?",
-    "approveRefundBody": "ग्राहक को सूचित किया जाएगा कि उनका रिफ़ंड मंज़ूर हो गया है।",
-    "escalateDispute": "विवाद में आगे भेजें",
-    "escalateDisputeTitle": "इस रिटर्न को विवाद के रूप में आगे भेजें?",
-    "escalateDisputeBody": "इससे यह रिटर्न शिकायत डेस्क की करीबी समीक्षा के लिए फ़्लैग हो जाता है।",
-    "cancelReturn": "रिटर्न रद्द करें",
-    "cancelReturnTitle": "इस रिटर्न अनुरोध को रद्द करें?",
-    "cancelReturnBody": "ग्राहक सामान अपने पास रखेगा; कोई पिकअप तय नहीं होगा।",
-    "reasonLabel": "इस कार्रवाई का कारण",
-    "reasonHint": "ऑर्डर के ऑडिट ट्रेल के साथ रखा जाता है।",
-    "reasonRequired": "आगे बढ़ने से पहले एक कारण लिखें।",
-    "makerCheckerNote": "यह कार्रवाई दूसरे समीक्षक के लिए आपके एडमिन खाते के विरुद्ध दर्ज की जाती है।",
+    "headingNote": "ग्राहक का नोट",
+    "noNote": "ग्राहक ने कोई नोट नहीं लिखा।",
+    "rejectionReason": "विक्रेता के मना करने का कारण:",
+    "headingPhotos": "ग्राहक की भेजी फ़ोटो",
+    "headingActions": "आप क्या कर सकते हैं",
+    "headingHistory": "इतिहास",
+    "historyEmpty": "अभी तक कुछ नहीं हुआ।"
+  },
+  "photos": {
+    "none": "ग्राहक ने कोई फ़ोटो नहीं भेजी।",
+    "show": "फ़ोटो {n} दिखाएँ",
+    "reload": "फ़ोटो {n} फिर लोड करें",
+    "alt": "ग्राहक की भेजी फ़ोटो {n}",
+    "failed": "यह फ़ोटो नहीं खुल सकी। फिर कोशिश करें।"
+  },
+  "actions": {
+    "accept": "विक्रेता की ओर से मंज़ूर करें",
+    "reject": "विक्रेता की ओर से अस्वीकार करें",
+    "overrule": "मना को पलटें और मंज़ूर करें",
+    "overruleNote": "विक्रेता ने यह रिटर्न मना किया था। स्टाफ़ इस इनकार को पलटकर इसे पिकअप या ड्रॉप-ऑफ़ के लिए आगे बढ़ा सकता है।",
+    "none": "इस स्थिति में आपको जवाब देने की ज़रूरत नहीं है।",
+    "cannot": "आप रिटर्न देख सकते हैं, पर उनका जवाब नहीं दे सकते।",
+    "acceptTitle": "यह रिटर्न मंज़ूर करें?",
+    "acceptBody": "रिटर्न आगे बढ़ेगा, और विक्रेता को बताया जाएगा कि स्टाफ़ ने इसे मंज़ूर किया।",
+    "overruleTitle": "विक्रेता का इनकार पलटें?",
+    "overruleBody": "विक्रेता के मना करने पर भी रिटर्न आगे बढ़ेगा, और विक्रेता को बताया जाएगा।",
+    "rejectTitle": "यह रिटर्न अस्वीकार करें?",
+    "rejectBody": "रिटर्न अस्वीकार हो जाएगा, और विक्रेता को बताया जाएगा कि स्टाफ़ ने इसे अस्वीकार किया।",
+    "modeLabel": "सामान कैसे लौटेगा",
+    "reasonLabel": "कारण",
+    "reasonHint": "ज़रूरी है, {min} से {max} अक्षर। रिटर्न के इतिहास में रखा जाएगा।",
+    "reasonRequired": "कम से कम {min} अक्षर का कारण लिखें।",
     "cancel": "रद्द करें",
-    "confirm": "पुष्टि करें",
-    "appliedRecordQc": "QC {outcome} के रूप में दर्ज हुआ",
-    "appliedAllocateCost": "लागत {against} पर डाली गई",
-    "appliedApproveRefund": "रिफ़ंड मंज़ूर हुआ",
-    "appliedEscalateDispute": "विवाद में आगे भेजा गया",
-    "appliedCancelReturn": "रिटर्न रद्द हुआ",
-    "historyEntry": "{summary} — कारण: {reason}"
+    "confirm": "पक्का करें",
+    "saved": {
+      "accepted": "सेव हो गया। रिटर्न मंज़ूर हुआ।",
+      "rejected": "सेव हो गया। रिटर्न अस्वीकार हुआ।"
+    }
+  },
+  "errors": {
+    "forbidden": "आपको यह करने की अनुमति नहीं है।",
+    "notFound": "यह रिटर्न नहीं मिला।",
+    "invalidState": "यह रिटर्न आगे बढ़ चुका है। पेज नया कर दिया गया है।",
+    "invalidInput": "यह सेव नहीं हो सका। कारण जाँचकर फिर कोशिश करें।",
+    "network": "यह सेव नहीं हो सका। अपना कनेक्शन जाँचकर फिर कोशिश करें।"
   }
 }

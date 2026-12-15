@@ -1,4 +1,4 @@
-import { screen } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { clearAccessCache } from "../auth/access";
@@ -10,57 +10,144 @@ import {
   setSession,
   supabaseMock,
 } from "../../test/supabase-mock";
+import { queueItem, queuePage } from "./fixtures";
 
 vi.mock("../../lib/supabase", async () => ({
   supabase: (await import("../../test/supabase-mock")).supabaseMock,
 }));
+
+type Reply = Promise<{ data: unknown; error: unknown }>;
+function serve(handlers: Record<string, (args: Record<string, unknown>) => Reply>) {
+  supabaseMock.rpc.mockImplementation(async (name, args) => {
+    if (name === "holds_permission") return { data: true, error: null };
+    const h = handlers[name];
+    return h
+      ? h((args ?? {}) as Record<string, unknown>)
+      : { data: null, error: { message: "unexpected rpc " + name } };
+  });
+}
+const calls = (name: string) =>
+  supabaseMock.rpc.mock.calls
+    .filter((c) => c[0] === name)
+    .map((c) => c[1] as Record<string, unknown>);
+const ok = (data: unknown) => async () => ({ data, error: null });
 
 beforeEach(() => {
   resetSupabaseMock();
   clearAccessCache();
   setSession(fakeSession());
   setPermissions(["orders.view"]);
-  supabaseMock.rpc.mockImplementation(async (name) =>
-    name === "holds_permission" ? { data: true, error: null } : { data: null, error: null },
-  );
 });
 
-describe("ReturnsView", () => {
-  it("lists the mock returns as a table with order, seller, customer and status", async () => {
+describe("Returns queue", () => {
+  it("lists real rows with code, order, shop, status and flags, and asks for the default group", async () => {
+    serve({
+      admin_returns_queue: ok(
+        queuePage([
+          queueItem(1, { has_fault: true }),
+          queueItem(2, { status: "pickup_rejected", group: "rejected", rejected_fault: true }),
+        ]),
+      ),
+    });
     renderApp("/returns");
-    await screen.findByRole("heading", { name: "Returns, disputes and claims" });
-    expect(screen.getAllByText(/ORD-/).length).toBeGreaterThan(0);
+    expect((await screen.findAllByText("RT-000001")).length).toBeGreaterThan(0);
+    expect(screen.getAllByText("KZ-AAAAAAAAA2").length).toBeGreaterThan(0);
     expect(screen.getAllByText("Return requested").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Fault reported").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Seller refused a fault").length).toBeGreaterThan(0);
+    expect(calls("admin_returns_queue")[0]).toMatchObject({
+      p_group: "needs_answer",
+      p_search: null,
+      p_limit: 25,
+      p_after_at: null,
+      p_after_id: null,
+    });
   });
 
-  it("filters by state via the filter links, showing only that bucket's rows", async () => {
+  it("says in plain words that refunds are not built, and offers no money action", async () => {
+    serve({ admin_returns_queue: ok(queuePage([queueItem(1)])) });
+    renderApp("/returns");
+    await screen.findAllByText("RT-000001");
+    expect(screen.getByText(/Refunds are not built yet\./)).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /refund|payout|claim|QC|partner/i })).toBeNull();
+  });
+
+  it("links each row to its detail and uses a real table", async () => {
+    serve({ admin_returns_queue: ok(queuePage([queueItem(1)])) });
+    renderApp("/returns");
+    await screen.findAllByText("RT-000001");
+    const table = screen.getByRole("table", { name: "Returns" });
+    expect(within(table).getAllByRole("columnheader").length).toBe(7);
+    const link = within(table).getByRole("link", { name: "Open return RT-000001" });
+    expect(link.getAttribute("href")).toBe("/returns/c0121000-0000-7000-8000-000000000001");
+  });
+
+  it("shows the group counts and switches group through the URL", async () => {
+    serve({ admin_returns_queue: ok(queuePage([queueItem(1)])) });
     const user = userEvent.setup();
     const { router } = renderApp("/returns");
-    await screen.findByRole("heading", { name: "Returns, disputes and claims" });
-    await user.click(screen.getByRole("link", { name: "Claim open" }));
-    expect(router.state.location.search).toEqual({ filter: "claim_open" });
-    const rows = screen.getAllByRole("row").slice(1); // skip the header row
-    expect(rows).toHaveLength(2);
+    await screen.findAllByText("RT-000001");
+    expect(screen.getByRole("link", { name: "Needs an answer (1)" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: "In progress (2)" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Closed (0)" })).toBeTruthy();
+    await user.click(screen.getByRole("link", { name: "In progress (2)" }));
+    await waitFor(() => expect(router.state.location.search).toEqual({ group: "in_progress" }));
+    await waitFor(() =>
+      expect(calls("admin_returns_queue").at(-1)).toMatchObject({ p_group: "in_progress" }),
+    );
   });
 
-  it("paginates with Previous/Next and shows the current count", async () => {
+  it("searches and keeps the query in the URL", async () => {
+    serve({ admin_returns_queue: ok(queuePage([queueItem(1)])) });
+    const user = userEvent.setup();
+    const { router } = renderApp("/returns");
+    await screen.findAllByText("RT-000001");
+    await user.type(screen.getByRole("searchbox", { name: "Search returns" }), "kz-aaa");
+    await user.click(screen.getByRole("button", { name: "Search" }));
+    await waitFor(() => expect(router.state.location.search).toMatchObject({ q: "kz-aaa" }));
+    await waitFor(() =>
+      expect(calls("admin_returns_queue").at(-1)).toMatchObject({ p_search: "kz-aaa" }),
+    );
+  });
+
+  it("pages with the keyset cursor the server sent", async () => {
+    const next = { at: "2026-12-11T10:00:00Z", id: "c0121000-0000-7000-8000-000000000001" };
+    serve({
+      admin_returns_queue: async (args) =>
+        args.p_after_id
+          ? { data: queuePage([queueItem(2)]), error: null }
+          : { data: queuePage([queueItem(1)], { next }), error: null },
+    });
     const user = userEvent.setup();
     renderApp("/returns");
-    await screen.findByRole("heading", { name: "Returns, disputes and claims" });
-    expect(screen.getByText("Showing 10 of 24")).toBeTruthy();
-    await user.click(screen.getByRole("link", { name: "Next" }));
-    await screen.findByText("Showing 20 of 24");
+    await screen.findAllByText("RT-000001");
+    await user.click(screen.getByRole("button", { name: "Load more" }));
+    await screen.findAllByText("RT-000002");
+    expect(calls("admin_returns_queue")[1]).toMatchObject({
+      p_after_at: next.at,
+      p_after_id: next.id,
+    });
+    expect(screen.queryByRole("button", { name: "Load more" })).toBeNull();
   });
 
-  it("opening a return's order number links to its detail route", async () => {
+  it("says so when there is nothing, and when a search finds nothing", async () => {
+    serve({ admin_returns_queue: ok(queuePage([], { counts: {} })) });
     renderApp("/returns");
-    await screen.findByRole("heading", { name: "Returns, disputes and claims" });
-    const link = screen.getAllByRole("link", { name: /^Open return for order/ })[0]!;
-    expect(link.getAttribute("href")).toMatch(/^\/returns\/ret-\d{4}$/);
+    expect(await screen.findByText("No returns here.")).toBeTruthy();
   });
 
-  it("says so when a filtered state has no matches on a page past the end", async () => {
-    renderApp("/returns?filter=refunded&page=2");
-    expect(await screen.findByText("No returns in this state right now.")).toBeTruthy();
+  it("shows a failed load as an error with a retry, never as an empty list", async () => {
+    serve({ admin_returns_queue: async () => ({ data: null, error: { message: "boom" } }) });
+    renderApp("/returns");
+    expect(await screen.findByText("We could not load this.", {}, { timeout: 4000 })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Try again" })).toBeTruthy();
+    expect(screen.queryByText("No returns here.")).toBeNull();
+  });
+
+  it("shows a refused load as no access, without a retry", async () => {
+    serve({ admin_returns_queue: async () => ({ data: null, error: { message: "forbidden" } }) });
+    renderApp("/returns");
+    expect(await screen.findByText("You do not have access to returns.")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
   });
 });
