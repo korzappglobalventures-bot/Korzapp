@@ -3,6 +3,7 @@ import { useState, type FormEvent } from "react";
 import { useTranslations } from "use-intl";
 import { encryptPan, type DetailsPatch } from "./api";
 import { BankForm, PickupForm } from "./bank-pickup-forms";
+import { clearDrafts, useDraft } from "./drafts";
 import { mapActionError, type ActionErrorKey } from "./create-error";
 import {
   useRecordConsent,
@@ -42,11 +43,11 @@ function DetailsForm({ app, onSaved }: { app: Application; onSaved?: () => void 
   const t = useTranslations("onboarding");
   const update = useUpdateApplication();
   const [formId] = useState(() => crypto.randomUUID());
-  const [legalName, setLegalName] = useState(app.legal_name ?? "");
-  const [gstin, setGstin] = useState(app.gstin ?? "");
-  const [enrolment, setEnrolment] = useState(app.enrolment_number ?? "");
-  const [udyam, setUdyam] = useState(app.udyam_number ?? "");
-  const [pan, setPan] = useState("");
+  const [legalName, setLegalName] = useDraft(app.seller_id, "d.legal", app.legal_name ?? "");
+  const [gstin, setGstin] = useDraft(app.seller_id, "d.gstin", app.gstin ?? "");
+  const [enrolment, setEnrolment] = useDraft(app.seller_id, "d.enrol", app.enrolment_number ?? "");
+  const [udyam, setUdyam] = useDraft(app.seller_id, "d.udyam", app.udyam_number ?? "");
+  const [pan, setPan] = useDraft(app.seller_id, "d.pan", "");
   const [error, setError] = useState<ActionErrorKey | null>(null);
   const [fieldError, setFieldError] = useState<{ gstin?: string; pan?: string }>({});
   const [done, setDone] = useState(false);
@@ -82,6 +83,7 @@ function DetailsForm({ app, onSaved }: { app: Application; onSaved?: () => void 
         patch,
         idempotencyKey: `${formId}-${app.version}-${hash(patch)}`,
       });
+      clearDrafts(app.seller_id, ["d.legal", "d.gstin", "d.enrol", "d.udyam", "d.pan"]);
       setPan("");
       setDone(true);
       onSaved?.();

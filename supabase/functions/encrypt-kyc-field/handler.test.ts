@@ -162,6 +162,15 @@ describe("encrypt-kyc-field", () => {
       ).toBe(500);
     }
   });
+  it("allows the headers supabase-js sends from a browser (apikey, x-client-info)", async () => {
+    const { call } = setup();
+    const allowed =
+      (await call(undefined, { origin: "https://seller.example.com" }, "OPTIONS")).headers.get(
+        "access-control-allow-headers",
+      ) ?? "";
+    for (const h of ["authorization", "content-type", "apikey", "x-client-info"])
+      expect(allowed).toContain(h);
+  });
   it("answers preflight only for allowed origins", async () => {
     const { call } = setup();
     expect(

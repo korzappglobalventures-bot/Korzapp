@@ -1,0 +1,52 @@
+# Korza: decisions needed from the client
+
+_Compiled 2026-12-15 from `docs/PHASES.md` §15 and the recent build chats. Written for the client (the business owner), who needs to make business decisions without reading technical documents. Nothing here is decided. The longer source lists are [CLIENT-QUESTIONS.md](CLIENT-QUESTIONS.md) and [CLIENT-DECISIONS-RECOMMENDED.md](CLIENT-DECISIONS-RECOMMENDED.md); this file is the short list of what the build is waiting on now._
+
+
+## A. Needed now: the build is waiting on these
+
+| # | Decision | Why it matters | Our suggestion |
+|---|---|---|---|
+| 1 | **Delivery fee at checkout.** Is the fee refunded if an order is cancelled before dispatch? Does cash-on-delivery collect it at the door? | Money moves, so we won't build it without your answer. | Refund on cancel before dispatch; collect at the door. |
+| 2 | **Delivery fee cap.** The maximum a seller may charge. | The seller screen says "to be decided". | You set the number; no default is built in. |
+| 3 | **Seller with no delivery zones.** Does the seller serve every pincode, or none? Today: every pincode. A seller whose zones are all switched off serves none. | An order can be blocked for a pincode. | Keep as built. |
+| 4 | **Seller lifecycle.** Which statuses exist (warned, on hold, suspended, closed), who can set them, and does a second person approve? Does a seller's shop and products disappear when set to those? | Today these screens are "not available yet". Adding a status would hide the seller's listings. | A suspension needs a reason and a second approver, and hides listings. |
+| 5 | **Who can see the seller directory.** Today only the two top admin roles. | Support or finance may need it. | Add support and compliance as read-only if needed. |
+| 6 | **Admin role matrix.** Who holds which admin permission. The current list is a draft we wrote so the system could be tested. | No real staff should be given roles until you confirm it. | Review the draft. Keep "Verified Maker" approval to a small group. |
+| 7 | **First two real top admins.** Names and email addresses. | Two are needed so that every sensitive change has a second approver. Each needs an email for the login code. | Two people you trust, from different teams. |
+| 8 | **Review rules.** How many days after delivery can a customer edit a review? Wording of the six "report this review" reasons (English and Hindi). | Today there is no time limit. | A fixed number of days after delivery (you choose). |
+| 9 | **Support.** Ticket categories and response hours. | No promise of a response time can be shown or measured without them. | You set the hours. |
+| 10 | **Grievance officer.** Name and contact. The legal 48-hour and one-month clocks. | It must appear on the site and in the footer. A lawyer should confirm the clocks. | Name a person; ask counsel to confirm the clocks. |
+
+## B. Needed before launch: privacy and law
+
+| # | Decision | Why it matters |
+|---|---|---|
+| 11 | **How long we keep** customer browsing history, the delivery location pin (and the distance for a dispute, about 200 m is only a suggestion), and a seller's workshop location. | The privacy notice must state it. |
+| 12 | **Account deletion for a seller owner.** Today they are refused. | A seller who asks to be erased is blocked. |
+| 13 | **Cooling-off days** before an account is deleted (dev default 7). | Affects the privacy notice. |
+| 14 | **Move the database to India (Mumbai).** | It is in Seoul today. It must move before any real customer data exists (DPDP). |
+| 15 | **Registered business name, brand and domain.** | Blocks real emails, SMS registration and the legal pages. |
+| 16 | **Real text for Terms, Privacy, Returns, Shipping.** | These pages are placeholders. |
+
+## C. Needed before real money flows
+
+| # | Decision | Why it matters |
+|---|---|---|
+| 17 | **Payment partner** (after written answers from them). | Without it, only a test payment provider exists. Real prepaid orders, refunds and customised items cannot go live. |
+| 18 | **Commission rates, COD limits, security deposits, return windows, who pays return delivery.** | All built as placeholders. |
+| 19 | **GST rules** (rounding, tax on delivery fee, tax on commission, TCS/TDS). | Your accountant must confirm; all stay at zero until then. |
+| 20 | **Verified Maker badge validity** (12 months is proposed). | Two staff must create and approve the setting in production, or approvals fail. |
+
+## D. Operations and look
+
+| # | Decision | Why it matters |
+|---|---|---|
+| 21 | **Real SMS** (DLT registration and the SMS provider keys). | Real logins, order messages and seller alerts cannot start without it. |
+| 22 | **Seller site address** (seller.korza.in) and the real website address. | The storefront link to the seller app breaks without it. |
+| 23 | **Launch city and first 3–4 categories.** | Drives zones, delivery partners and listings. |
+| 24 | **Seller badge colour.** The "In stock" label fails the accessibility minimum by a small margin. | A slightly darker green fixes it. Your call. |
+| 25 | **Hindi text review** by a native speaker. | Every Hindi string is a draft. |
+| 26 | **Delivery partners** (Porter, Shadowfax, Shiprocket accounts). | A seller who only uses a delivery partner cannot receive orders yet. |
+
+**What we need from you:** answers to **A** within the next week, because the build is paused on them. **B** before any real user signs up, and **C** and **D** before launch.

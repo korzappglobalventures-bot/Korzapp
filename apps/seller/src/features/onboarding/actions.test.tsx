@@ -2,6 +2,7 @@ import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { clearAccessCache } from "../auth/access";
+import { resetDrafts } from "./drafts";
 import { renderApp } from "../../test/render-app";
 import { fakeSession, resetSupabaseMock, setSession, supabaseMock } from "../../test/supabase-mock";
 
@@ -57,6 +58,7 @@ async function go(user: ReturnType<typeof userEvent.setup>, step: RegExp) {
 const calls = (name: string) => supabaseMock.rpc.mock.calls.filter((c) => c[0] === name);
 
 beforeEach(() => {
+  resetDrafts();
   resetSupabaseMock();
   clearAccessCache();
   setSession(fakeSession());
@@ -398,5 +400,30 @@ describe("application actions", () => {
     renderApp("/onboarding/status");
     await go(user, /Submit/);
     expect(await screen.findByText(/not added a bank account or a pickup address/)).toBeTruthy();
+  });
+});
+
+describe("typed values survive moving between steps", () => {
+  it("keeps the business details when the seller visits the bank step and comes back", async () => {
+    const user = userEvent.setup();
+    serve({}, draft({ missing: ["legal_name", "pan", "consent"] }));
+    renderApp("/onboarding/status");
+    await screen.findByText("Step 1 of 5");
+    await user.type(
+      screen.getByLabelText("Legal name (as on your documents)"),
+      "Store Two Traders",
+    );
+    await user.type(screen.getByLabelText(/^PAN/), "ABCDE1234F");
+    await go(user, /Bank/);
+    await user.type(await screen.findByLabelText("Account holder name"), "Store Two");
+    await go(user, /Business/);
+    expect(
+      (screen.getByLabelText("Legal name (as on your documents)") as HTMLInputElement).value,
+    ).toBe("Store Two Traders");
+    expect((screen.getByLabelText(/^PAN/) as HTMLInputElement).value).toBe("ABCDE1234F");
+    await go(user, /Bank/);
+    expect((screen.getByLabelText("Account holder name") as HTMLInputElement).value).toBe(
+      "Store Two",
+    );
   });
 });

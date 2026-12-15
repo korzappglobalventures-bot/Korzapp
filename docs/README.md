@@ -21,6 +21,7 @@ Korza is a local multi-vendor marketplace for India (Jaipur assumed). These file
 | [CLIENT-QUESTIONS.md](CLIENT-QUESTIONS.md) | Source list of everything only the client can decide or obtain | client decisions |
 | [VENDOR-DEPENDENCIES.md](VENDOR-DEPENDENCIES.md) | Every external account/vendor/approval needed (payments, SMS, WhatsApp, logistics, KYC, pen test), grouped and prioritised | client/ops checklist |
 | [CLIENT-DECISIONS-RECOMMENDED.md](CLIENT-DECISIONS-RECOMMENDED.md) | Every client decision question with a recommended answer and reason, for quick confirm-or-override | client decisions |
+| [CLIENT-DECISIONS.md](CLIENT-DECISIONS.md) | Short list of the decisions the build is waiting on now (A needed now, B before launch, C before real money, D operations), in plain words | client decisions |
 | [LAUNCH-READINESS.md](LAUNCH-READINESS.md) | `PHASES.md` §11 go/no-go checklist checked item by item against what is actually built today | status snapshot |
 
 ## Reading order for a new task
