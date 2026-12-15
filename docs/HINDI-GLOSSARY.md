@@ -22,6 +22,7 @@ One word per idea. The catalogue test (`packages/i18n/src/catalogues.test.ts`, "
 | refund | रिफ़ंड (the money), वापसी (giving back) | रिफंड |
 | return | रिटर्न | |
 | delivery | डिलीवरी | |
+| delivery charge (the fee a shop adds for its own delivery) | डिलीवरी शुल्क (draft, not reviewed by a native speaker) | |
 | pickup | पिकअप | |
 | cancel, cancelled | रद्द | कैंसिल |
 | approve, approved | मंज़ूर | |
