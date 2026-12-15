@@ -1,41 +1,109 @@
 {
   "title": "Reports & analytics",
-  "intro": "Operational metrics across delivery, orders and seller supply. Mock data for now; no backend wiring yet.",
-  "placeholderNotice": "Mock / Placeholder preview — metrics wait on real analytics views.",
+  "intro": "Real, read-only numbers from orders, sellers, support and search. Every figure has one definition; times are India time (IST).",
   "window": {
     "label": "Date range",
     "last7d": "Last 7 days",
     "last30d": "Last 30 days",
-    "currentFy": "Current FY"
+    "currentFy": "Current financial year"
   },
-  "delivery": {
-    "title": "Delivery performance by mode",
-    "orders": "Orders",
-    "onTimePct": "On-time %",
-    "avgHours": "Avg. delivery time",
-    "mode": {
+  "tabs": {
+    "label": "Report sections",
+    "orders": "Orders and delivery",
+    "supply": "Sellers and catalog",
+    "service": "Support and search"
+  },
+  "common": {
+    "noData": "No data yet for this period.",
+    "loading": "Loading the report",
+    "error": "The report could not be loaded.",
+    "forbidden": "You do not have permission to see reports.",
+    "retry": "Try again",
+    "asOf": "Figures as of {time} (IST)",
+    "period": "Period: {from} to {to}",
+    "financialYear": "Financial year {fy}, from 1 April",
+    "export": "Download CSV",
+    "showNumbers": "Show the numbers",
+    "periodColumn": "Period",
+    "snapshot": "Now (not for the period)",
+    "perDay": "per day",
+    "perMonth": "per month",
+    "notAvailable": "not available"
+  },
+  "orders": {
+    "placedTitle": "Orders",
+    "placed": "Orders placed",
+    "cod": "Cash on delivery (COD)",
+    "prepaid": "Paid online",
+    "itemValue": "Item value placed",
+    "itemValueHint": "Items minus discount, before delivery fee, COD fee and tax. This is not GMV.",
+    "seriesChart": "Orders placed {unit}",
+    "seriesValue": "Orders",
+    "deliveryTitle": "Delivered, by delivery mode",
+    "mode": "Mode",
+    "delivered": "Delivered",
+    "medianHours": "Median hours, order to delivery",
+    "modeNames": {
       "SELF": "Self delivery",
-      "HYPERLOCAL": "Hyperlocal",
       "PICKUP": "Pickup",
-      "COURIER": "Courier (All-India)"
+      "HYPERLOCAL": "Hyperlocal",
+      "COURIER": "Courier"
+    },
+    "failuresTitle": "Delivery problems",
+    "failed": "Failed delivery attempts",
+    "failedNone": "No failed attempts in this period.",
+    "codesLocked": "Delivery codes locked now",
+    "codesLockedHint": "A snapshot of right now. The system keeps no history of locks.",
+    "cancelTitle": "Cancellations",
+    "confirmed": "Orders confirmed (by shop)",
+    "cancelled": "Cancelled",
+    "cancelRate": "Cancellation rate",
+    "cancelledBy": "Cancelled by",
+    "by": {
+      "customer": "Customer",
+      "seller": "Seller",
+      "system": "System",
+      "admin": "Admin"
     }
   },
-  "funnel": {
-    "title": "Order, return & RTO funnel",
-    "placed": "Orders placed",
-    "confirmed": "Orders confirmed",
-    "delivered": "Orders delivered",
-    "cancellationPct": "Cancellation rate",
-    "returnPct": "Return rate",
-    "rtoPct": "RTO rate",
-    "gmv": "Gross merchandise value"
-  },
   "supply": {
-    "title": "Seller supply summary",
-    "activeSellers": "Active sellers",
-    "listingsLive": "Listings live",
-    "segmentA": "Segment A sellers",
-    "segmentB": "Segment B sellers",
-    "segmentC": "Segment C sellers"
+    "sellersTitle": "Sellers",
+    "segmentTitle": "Approved sellers by tax segment",
+    "segmentA": "Segment A (regular GST)",
+    "segmentB": "Segment B (composition)",
+    "segmentC": "Segment C (unregistered)",
+    "active": "Active sellers in this period",
+    "activeHint": "Sellers with at least one confirmed order in the period.",
+    "liveProducts": "Live products",
+    "queueTitle": "Product review queue (now)",
+    "inReview": "Waiting for review",
+    "rejected": "Rejected",
+    "customersTitle": "New customers",
+    "customers": "New customers",
+    "customersChart": "New customers {unit}",
+    "customersValue": "Customers"
+  },
+  "service": {
+    "supportTitle": "Support",
+    "ticketsOpened": "Tickets opened",
+    "ticketsOpen": "Tickets open now",
+    "grievancesReceived": "Grievances received",
+    "grievancesOpen": "Grievances open now",
+    "breachesTitle": "Recorded grievance deadline breaches",
+    "ackOverdue": "Not acknowledged in time",
+    "resolveOverdue": "Not resolved in time",
+    "searchTitle": "Search",
+    "searches": "Searches",
+    "zero": "Searches with no result",
+    "zeroRate": "Share with no result",
+    "logFrom": "The search log starts on {date}; earlier searches are not kept."
+  },
+  "notMeasured": {
+    "title": "What is not measured yet",
+    "intro": "These are left out on purpose, because the data behind them does not exist yet:",
+    "onTime": "On-time delivery (there is no promised delivery date yet).",
+    "modes": "Hyperlocal and courier delivery (not built yet).",
+    "returns": "Returns and RTO rates (the returns module is not built yet).",
+    "gmv": "GMV (it needs the GST and fee rules, which are not final)."
   }
 }

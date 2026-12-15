@@ -21,7 +21,7 @@ Several Claude chats work at the same time, each in its own git worktree, and pu
 | Admin compliance desk | 0119 to 0120 | C-123 to C-124 | next |
 | Storefront cleanup | 0121 to 0122 | C-125 to C-126 | next |
 | Search read model (seller mark, rating filter) | 0123 to 0124 | C-127 to C-128 | after image variants has merged |
-| Admin reports, catalog governance | 0125 to 0126 | C-129 to C-130 | later, plan first |
+| Admin reports, catalog governance | 0125 to 0126 | C-129 to C-130 | admin reports uses 0125 / C-129 (built, in the repo); 0126 / C-130 left for catalog governance |
 | Spare | 0127 to 0129 | C-131 to C-133 | for fixes and follow-ups |
 
 After 0129 / C-133, or for a lane not in the table, use the highest-plus-one rule.
