@@ -289,7 +289,7 @@ reset role;
 select is((select array_agg(k order by k) from jsonb_object_keys((select r from res where tag = 'so_s1')) k),
           array['items', 'limit', 'offset', 'total'], 'G. seller_orders top-level keys are exactly total, limit, offset, items');
 select is((select array_agg(k order by k) from jsonb_object_keys((select r -> 'items' -> 0 from res where tag = 'so_s1')) k),
-          array['cod_amount_paise', 'delivery_fee_paise', 'delivery_mode', 'item_count', 'order_no', 'payment_method', 'placed_at', 'shipment_id', 'status', 'total_paise'],
+          array['cod_amount_paise', 'delivery_mode', 'item_count', 'order_no', 'payment_method', 'placed_at', 'shipment_id', 'status', 'total_paise'],
           'G. seller_orders item keys are exactly the contract keys');
 select is((select concat_ws('|', r ->> 'total', r ->> 'limit', r ->> 'offset', jsonb_array_length(r -> 'items')) from res where tag = 'so_s1'),
           '2|20|0|2', 'G. S1 has 2 shipments (A1, A2)');
@@ -343,7 +343,7 @@ select throws_ok(format($$select api.get_seller_order(%L)$$, (select id from shi
 reset role;
 
 select is((select array_agg(k order by k) from jsonb_object_keys((select r from res where tag = 'gs_a2_s1')) k),
-          array['cod_amount_paise', 'delivery_mode', 'item_count', 'items', 'order_no', 'payment_method', 'placed_at', 'promise_at', 'shipment_id', 'slot', 'status', 'total_paise'],
+          array['cod_amount_paise', 'delivery_fee_paise', 'delivery_mode', 'item_count', 'items', 'order_no', 'payment_method', 'placed_at', 'promise_at', 'shipment_id', 'slot', 'status', 'total_paise'],
           'H. get_seller_order keys: the seller_orders item keys plus promise_at and items');
 select is((select array_agg(k order by k) from jsonb_object_keys((select r -> 'items' -> 0 from res where tag = 'gs_a2_s1')) k),
           array['customisation', 'line_total_paise', 'qty', 'title', 'unit_price_paise', 'variant'], 'H. seller order item keys are exactly the contract keys');
