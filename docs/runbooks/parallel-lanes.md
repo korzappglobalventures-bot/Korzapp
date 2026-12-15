@@ -1,0 +1,45 @@
+# Parallel lanes: who may touch what, and which numbers are reserved
+
+Several Claude chats work at the same time, each in its own git worktree, and push straight to main (there is no pull-request workflow). This page keeps them from colliding. Set up 2026-12-15 with the owner's approval.
+
+## Rules
+
+1. **At most four chats at once.** More chats cost more in rebases and number collisions than they save.
+2. **Each chat has one lane** (table below). A chat edits only the files its lane owns. If it needs a file outside its lane, it stops and says so in its report; a small separate commit after the owning chat has pushed is the usual fix.
+3. **Reserved numbers.** While a lane is listed here, its chat uses the migration numbers and `C-n` rows reserved for it, instead of "highest on origin/main plus one". Numbers in a range that a chat does not need stay unused (a gap is fine; never reuse a number someone else holds). When a range is used up, or a lane is not listed, the old rule applies: `git fetch`, take the highest migration file on origin/main and the highest version recorded on hosted dev (read-only), plus one, and check again right before the push. CI still fails on duplicate migration numbers and duplicate `| C-nn |` rows.
+4. **Applying out of order.** `apps/worker/_run-migrations.mjs` refuses an unapplied version that is lower than the highest applied one. With reserved ranges this will sometimes happen (a lower lane applies after a higher one). Then, and only then, use `--allow-out-of-order`, after checking that the effects are really missing on hosted dev and that the file does not replace a function that a higher, already applied migration also replaces. Record the version AND the name by hand. Never `supabase db push`.
+5. **One push at a time for anything with a migration.** Push, wait for the 6 CI checks and the 3 Vercel checks, then tell the next chat to push. A push to main no longer cancels an earlier commit's CI run (see `.github/workflows/ci.yml`), so every commit on main ends with a real result.
+6. **A replaced function starts from its LATEST text on origin/main**, not from the file that created it.
+
+## Reserved numbers (migration file, `C-n` row)
+
+| Lane | Migration | C-n | Status |
+|---|---|---|---|
+| Admin customers directory | 0116 | C-120 | in flight, keeps 0116 |
+| Product image variants | 0117 | C-121 | applied to hosted dev |
+| Delivery fee (Part B) | 0118 | C-122 | in flight, renumbers from 0116 / C-120 |
+| Admin compliance desk | 0119 to 0120 | C-123 to C-124 | next |
+| Storefront cleanup | 0121 to 0122 | C-125 to C-126 | next |
+| Search read model (seller mark, rating filter) | 0123 to 0124 | C-127 to C-128 | after image variants has merged |
+| Admin reports, catalog governance | 0125 to 0126 | C-129 to C-130 | later, plan first |
+| Spare | 0127 to 0129 | C-131 to C-133 | for fixes and follow-ups |
+
+After 0129 / C-133, or for a lane not in the table, use the highest-plus-one rule.
+
+## Lanes (files a chat may edit)
+
+| Lane | Owns | Must not touch |
+|---|---|---|
+| Storefront | `apps/storefront/**`, `packages/ui` product components | `search.*` functions, `apps/seller`, `apps/admin` |
+| Search | `search.*` migrations and functions, `tests/search/**`, search code in the storefront (`features/search`) | other storefront features, other apps |
+| Admin desk (one chat per desk) | `apps/admin/src/features/<desk>/**`, its route files, its migration | other desks, `features/auth`, `features/shell` |
+| Seller app | `apps/seller/**` | storefront, admin |
+| Delivery and checkout | `oms.*`, `parties.delivery_*`, checkout code in the storefront (`features/checkout`) | search, admin desks |
+| Docs | `docs/**` only | code |
+| Cross-cutting (shared packages, CI, tests/e2e helpers) | one chat at a time, announced in the owner's chat | everything else while it runs |
+
+Shared files that several chats edit (`docs/DBSCHEMA.md`, `docs/PHASES.md`, `CLAUDE.md`): add rows and lines, never rewrite another chat's lines; expect a merge conflict at push time and keep both sides.
+
+## Using subagents inside a chat
+
+Work that shares no state can run in parallel in isolated worktrees: the UI, the pgTAP tests, the unit tests and the docs of one feature. Work that shares state must be serial: writing and applying the migration to hosted dev, and the push. A subagent must never write to hosted dev.
