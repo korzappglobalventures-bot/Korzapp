@@ -11,6 +11,7 @@
 -- the equivalent keys; the query then also accepts every word of that row. A row works in both directions. A Devanagari
 -- spelling is listed only where its phonetic key differs from the Roman spelling (gud -> gur, jhadu -> jaru).
 -- Merge rule: a (term, locale) pair that already exists keeps its words and gains the new ones (at most 20 in all).
+-- The last statement re-keys every row (see the comment there).
 -- Limits (written in C-154): a phrase is not a synonym (a query is split into words first, so "rolling pin" does not
 -- find a belan; belan finds "rolling pin" titles), and a word of 3 letters is still matched as a prefix (0050).
 set lock_timeout = '5s';
@@ -141,3 +142,9 @@ insert into search.synonym (term, equivalents, locale) values
 on conflict (term, locale) do update
   set equivalents = (select array_agg(e order by e)
                        from (select distinct e from unnest(search.synonym.equivalents || excluded.equivalents) e) m);
+
+-- Re-key every row with the current phonetic rules. A key is stored when a row is written (trigger, 0049), so a row
+-- written before a rule changed keeps the old key: on hosted dev 9 of the 42 first rows (tamba -> copper, mitti -> clay,
+-- kapda -> cloth, and so on) held keys from before the hard-c rule and never matched a query. A fresh database is not
+-- affected (it computes the keys with the final rules), so this is a no-op there. Setting a column to itself fires the trigger.
+update search.synonym set equivalents = equivalents;

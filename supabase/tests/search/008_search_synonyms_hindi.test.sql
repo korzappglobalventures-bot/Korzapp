@@ -20,6 +20,12 @@ select is((select count(*)::int
           'no row uses a filler word, which the query drops before it looks for synonyms');
 select ok((select count(*) from search.synonym) >= 150, 'the starter set plus the second batch hold at least 150 rows');
 
+-- ---------- every stored key follows the current phonetic rules (0154 re-keys the old rows) ----------
+select is((select count(*)::int from search.synonym s
+            where s.term_key <> search.phonetic(s.term)
+               or s.equivalent_keys <> coalesce((select array_agg(distinct k order by k) from (select search.phonetic(e) k from unnest(s.equivalents) e) z where k <> ''), '{}')),
+          0, 'no row holds a key from older rules');
+
 -- ---------- the second batch is in, and the old words survived the merge ----------
 select ok((select equivalents @> array['almond'] from search.synonym where term = 'badam' and locale = 'hi'), 'badam -> almond');
 select ok((select equivalents @> array['cashew'] from search.synonym where term = 'kaju' and locale = 'hi'), 'kaju -> cashew');
@@ -39,7 +45,7 @@ select ok(search.build_query(search.phonetic('झाड़ू')) ->> 'tsq' like 
 select ok(search.build_query(search.phonetic('diye')) ->> 'tsq' like '%lamp%', 'diye (plural of diya) reaches lamp');
 select ok(search.build_query(search.phonetic('पेड़ा')) ->> 'tsq' like '%(peda)%', 'पेड़ा (key pera) reaches peda');
 select ok(search.build_query(search.phonetic('almond')) ->> 'tsq' like '%badam%', 'the English word reaches the Hindi one (a row works both ways)');
-select ok(search.build_query(search.phonetic('mitti ke diye')) ->> 'tsq' like '%(clay)%', 'the filler ke is dropped, mitti keeps clay');
+select ok(search.build_query(search.phonetic('mitti ke diye')) ->> 'tsq' like '%(' || search.phonetic('clay') || ')%', 'the filler ke is dropped, mitti keeps clay');
 
 -- ---------- fixtures: the search finds them by the Hindi word ----------
 update catalog.listing  set status = 'paused' where status = 'live';

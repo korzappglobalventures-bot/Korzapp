@@ -36,8 +36,9 @@ household words (parda, belan, kooda dan, pochha, tokri, karahi, ghanta, chunni,
 
 ## After the Hindi synonym batch (0154, C-154)
 
-overall NDCG@10 0.898, MRR 0.956, P@10 87.7%, zero-result 0.3% (74 queries better, none worse).
-By language: hinglish 0.877, Devanagari 0.937, typo 0.971. By kind: noun 0.903, phrase 0.835, mixed 0.824.
+overall NDCG@10 0.896, MRR 0.949, P@10 87.5%, zero-result 0.3% (76 queries better, none worse than the same set with correct keys).
+The first baseline above (0.744) ran on hosted dev, where 9 old synonym rows held keys from before a phonetic rule changed; with the keys fixed the old set scores 0.737.
+By language: hinglish 0.877, Devanagari 0.945, typo 0.924. By kind: noun 0.893, phrase 0.853, mixed 0.824.
 Run it with the migration applied inside the same rolled-back transaction:
 `node apps/worker/_eval_run.mjs <out.json> 30000 --apply supabase/migrations/0154_search_synonyms_hindi.sql`.
 
