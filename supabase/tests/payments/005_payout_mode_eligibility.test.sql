@@ -238,7 +238,7 @@ select is((select version from payments.seller_payout_mode where seller_id = 'f1
 
 -- every state except settled and reversed counts as held (fail closed)
 insert into payments.shipment_hold (shipment_id, seller_id, amount_paise, state)
-select pg_temp.u(3072, 10 + s.i), 'f1750000-0000-7000-8000-000000000012', 100, s.st
+select pg_temp.u(3072, 10 + s.i::int), 'f1750000-0000-7000-8000-000000000012', 100, s.st
   from (select row_number() over () as i, st from unnest(array['held', 'release_intended', 'released', 'reversing', 'partially_reversed', 'unknown', 'failed', 'settled', 'reversed']) st) s;
 select is(parties.payout_held_paise('f1750000-0000-7000-8000-000000000012'), 700::bigint, 'E. seven of nine states count as held (not settled, not reversed)');
 delete from payments.shipment_hold where shipment_id in (select pg_temp.u(3072, 10 + i) from generate_series(1, 9) i);
