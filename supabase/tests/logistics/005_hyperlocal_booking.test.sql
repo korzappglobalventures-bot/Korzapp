@@ -102,7 +102,7 @@ select is((select count(*)::int from oms.shipment_event where shipment_id = pg_t
           'the missing steps were walked in order, each with its own event');
 select ok((select delivered_at is not null from oms.shipment where id = pg_temp.sid(2)), 'delivered_at set');
 select is(logistics.apply_provider_event('mock', 'ev-3', 'ext-2', 'picked_up', now()) ->> 'result', 'stale', 'a late picked_up after delivered moves nothing');
-select is((select count(*)::int from logistics.provider_event_raw where booking_external_id = 'ext-2'), 2, 'one raw payload per distinct event (ev-1, ev-0, ev-2, ev-3)');
+select is((select count(*)::int from logistics.provider_event_raw where booking_external_id = 'ext-2'), 4, 'one raw payload per distinct event (ev-1, ev-0, ev-2, ev-3)');
 select throws_ok($$select logistics.apply_provider_event('mock', 'ev-bad', 'ext-2', 'flying', now())$$, 'P0001', 'invalid_input', 'an unknown status is refused');
 
 -- ---------- partner cancels after assignment; reassignment; delivery failed ----------
