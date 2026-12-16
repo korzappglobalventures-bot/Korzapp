@@ -51,7 +51,7 @@ describe("applyWebhookBody", () => {
     const body = "not json";
     const headers = {
       "x-mock-signature": (await import("../adapters/mock-provider.js")).signMockBody(
-        "0123456789abcdef-secret",
+        "a".repeat(24),
         body,
       ),
     };
