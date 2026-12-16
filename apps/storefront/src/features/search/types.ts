@@ -4,10 +4,13 @@ import type { ProductSummary } from "../catalog/types";
 
 export type FacetCategory = { id: string; slug: string; name: string; count: number };
 export type FacetOrigin = { code: string; count: number };
+/** A brand with the number of matching products (migration 0156). The list is empty while no product has a brand. */
+export type FacetBrand = { name: string; count: number };
 
 export type SearchFacets = {
   categories: FacetCategory[];
   origin: FacetOrigin[];
+  brands: FacetBrand[];
   /** Paise. Null when nothing matched. */
   price: { min: number; max: number } | null;
   inStock: { in: number; out: number };

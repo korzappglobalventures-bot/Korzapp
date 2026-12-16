@@ -44,10 +44,13 @@ export function FilterPanel({
 }) {
   const categories = facets?.categories ?? [];
   const origins = facets?.origin ?? [];
+  const brands = facets?.brands ?? [];
   const activeCount = activeFilterCount(state);
   const selectedCategoryKnown =
     !state.category || categories.some((c) => c.slug === state.category);
   const selectedOriginKnown = !state.origin || origins.some((o) => o.code === state.origin);
+  const selectedBrandKnown =
+    !state.brand || brands.some((b) => b.name.toLowerCase() === state.brand?.toLowerCase());
   const fieldClass = cn(inputClassName, "mt-1");
 
   return (
@@ -159,6 +162,23 @@ export function FilterPanel({
           ))}
         </select>
       </div>
+
+      {brands.length > 0 || state.brand ? (
+        <div>
+          <Label htmlFor="f-brand">{t("filters.brand")}</Label>
+          <select id="f-brand" name="brand" defaultValue={state.brand ?? ""} className={fieldClass}>
+            <option value="">{t("filters.brandAny")}</option>
+            {!selectedBrandKnown && state.brand ? (
+              <option value={state.brand}>{state.brand}</option>
+            ) : null}
+            {brands.map((b) => (
+              <option key={b.name} value={b.name}>
+                {t("filters.brandOption", { name: b.name, count: b.count })}
+              </option>
+            ))}
+          </select>
+        </div>
+      ) : null}
 
       <div>
         <Label htmlFor="f-rating">{t("filters.rating")}</Label>
