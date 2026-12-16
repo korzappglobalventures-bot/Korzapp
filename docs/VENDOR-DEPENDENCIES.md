@@ -62,7 +62,7 @@ Also needs: migration 0015 (logistics tables) applied, and the webhook integrati
 
 | # | What to obtain | Lead time | Start by | Unblocks | Status |
 |---|---|---|---|---|---|
-| 19 | **KMS** (key management service) for production encryption keys | 1–2 wk | before any real PAN/bank data | Real KYC PAN/bank numbers — dev currently runs on a dev-only KEK, no real values allowed | not started |
+| 19 | **KMS** (key management service) for production encryption keys | 1–2 wk | before any real PAN/bank data | Real KYC PAN/bank numbers — dev currently runs on a dev-only KEK, no real values allowed | **code built, not live (2026-12-16):** the KMS client, envelope v2, decrypt library, audit and cap (S4a, DBSCHEMA C-180) exist and are tested against a fake KMS; **waiting for the owner** to do the AWS and Supabase steps in `docs/runbooks/kms-setup.md` and approve the threat note |
 | 20 | **NCH Convergence Programme** application (National Consumer Helpline) | unknown — ask Dept. of Consumer Affairs | W4 | Regulatory requirement before launch | not started |
 | 21 | **CERT-In**: named contact, 180-day log retention plan, 6-hour breach runbook | before launch | W4 | Security/compliance launch gate | not started |
 | 22 | **Pen test booking** (CERT-In empanelled firm) | book 4–6 wk ahead | book by W14 | Must pass before launch; needs a fix window before the deadline | not started |

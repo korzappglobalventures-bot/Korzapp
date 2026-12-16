@@ -9,7 +9,8 @@
 // Deployed with verify_jwt = true.
 
 import { encodeBase64, loadConfig, type Config } from "./config.ts";
-import { encryptField } from "./crypto.ts";
+import { encryptKycValue, KycCryptoError } from "../_shared/kyc-envelope.ts";
+import { KmsError } from "../_shared/kms.ts";
 
 const MAX_BODY_BYTES = 512;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -48,7 +49,7 @@ export function createHandler(deps: Deps) {
 
   return async function handle(req: Request): Promise<Response> {
     const requestId = newRequestId();
-    const loaded = loadConfig(deps.getEnv());
+    const loaded = loadConfig(deps.getEnv(), doFetch ? { fetch: doFetch } : {});
     const config = "error" in loaded ? null : loaded;
     const cors = corsHeaders(config, req.headers.get("origin"));
 
@@ -148,9 +149,20 @@ export function createHandler(deps: Deps) {
 
     let blob: Uint8Array;
     try {
-      blob = await encryptField(config.kek, body.field, value);
-    } catch {
-      log({ level: "error", request_id: requestId, event: "encrypt_failed" });
+      blob = await encryptKycValue(
+        config.wrapper,
+        { field: body.field, sellerId: body.seller_id },
+        value,
+      );
+    } catch (e) {
+      // KmsError and KycCryptoError carry only a fixed code (and AWS's public error type): safe to log, never a value or a key.
+      log({
+        level: "error",
+        request_id: requestId,
+        event: "encrypt_failed",
+        code: e instanceof KmsError || e instanceof KycCryptoError ? e.code : "unknown",
+        aws_type: e instanceof KmsError ? e.awsType : null,
+      });
       return json(500, { error: "encrypt_failed" }, cors);
     }
     log({
@@ -162,7 +174,7 @@ export function createHandler(deps: Deps) {
     });
     return json(
       200,
-      { enc: encodeBase64(blob), last4: value.slice(-4), key_id: config.kekId },
+      { enc: encodeBase64(blob), last4: value.slice(-4), key_id: config.wrapper.keyId },
       cors,
     );
   };

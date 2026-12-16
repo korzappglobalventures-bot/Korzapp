@@ -1,6 +1,8 @@
 import { describe, expect, it, vi } from "vitest";
 import { decodeBase64, encodeBase64 } from "./config.ts";
 import { decryptField, encryptField } from "./crypto.ts";
+import { decryptKycValue } from "../_shared/kyc-envelope.ts";
+import { LocalKekWrapper } from "../_shared/kms.ts";
 import { createHandler } from "./handler.ts";
 
 const KEK = encodeBase64(new Uint8Array(32).fill(7));
@@ -79,9 +81,14 @@ describe("encrypt-kyc-field", () => {
     expect(out.key_id).toBe("dev-1");
     expect(out.enc).toMatch(/^[A-Za-z0-9+/]+=*$/);
     expect(out.enc).not.toContain("ABCDE");
-    expect(await decryptField(decodeBase64(KEK)!, "pan", decodeBase64(out.enc)!)).toBe(
-      "ABCDE1234F",
-    );
+    expect(decodeBase64(out.enc)![0]).toBe(2); // new values are v2 envelopes
+    expect(
+      await decryptKycValue(
+        new LocalKekWrapper(decodeBase64(KEK)!, "dev-1", "dev"),
+        { field: "pan", sellerId: SELLER, keyId: "dev-1" },
+        decodeBase64(out.enc)!,
+      ),
+    ).toBe("ABCDE1234F");
     expect((calls[0]!.init!.headers as Record<string, string>).authorization).toBe("Bearer jwt");
     expect(JSON.stringify(logs)).not.toContain("ABCDE1234F");
   });
@@ -91,9 +98,13 @@ describe("encrypt-kyc-field", () => {
     expect(res.status).toBe(200);
     const out = (await res.json()) as { enc: string; last4: string };
     expect(out.last4).toBe("9012");
-    expect(await decryptField(decodeBase64(KEK)!, "bank_account", decodeBase64(out.enc)!)).toBe(
-      "123456789012",
-    );
+    expect(
+      await decryptKycValue(
+        new LocalKekWrapper(decodeBase64(KEK)!, "dev-1", "dev"),
+        { field: "bank_account", sellerId: SELLER, keyId: "dev-1" },
+        decodeBase64(out.enc)!,
+      ),
+    ).toBe("123456789012");
   });
   it("rejects malformed values without echoing them", async () => {
     const { call } = setup();
@@ -232,5 +243,63 @@ describe("encrypt-kyc-field", () => {
       expect((await t.call(bank)).status).toBe(200);
       expect(t.calls.some((c) => c.url.includes("can_change_bank_account"))).toBe(false);
     });
+  });
+});
+
+describe("encrypt-kyc-field in production mode (AWS KMS, fake)", () => {
+  const PROD = {
+    APP_ENV: "prod",
+    SUPABASE_URL: "https://proj.supabase.co",
+    SUPABASE_ANON_KEY: "anon-key",
+    ALLOWED_ORIGINS: "https://seller.example.com",
+    KYC_KMS_KEY_ID: "arn:aws:kms:ap-south-1:111122223333:key/1234abcd-12ab-34cd-56ef-1234567890ab",
+    KYC_KMS_KEY_LABEL: "kms-prod-1",
+    KYC_KMS_REGION: "ap-south-1",
+    KYC_KMS_ENCRYPT_ACCESS_KEY_ID: "AKIAEXAMPLE0000000",
+    KYC_KMS_ENCRYPT_SECRET_ACCESS_KEY: "secret-secret-secret-secret-1234",
+  };
+  const callWith = async (env: Record<string, string>) => {
+    const kmsCalls: string[] = [];
+    const fetchMock = vi.fn(async (input: string | URL | Request, init?: RequestInit) => {
+      const url = String(input);
+      if (url.startsWith("https://kms.")) {
+        kmsCalls.push(String((init!.headers as Record<string, string>)["x-amz-target"]));
+        return jsonRes(200, {
+          CiphertextBlob: btoa("opaque-wrapped-dek"),
+          KeyId: "arn",
+          EncryptionAlgorithm: "SYMMETRIC_DEFAULT",
+        });
+      }
+      return jsonRes(200, { can_edit: true });
+    });
+    const handle = createHandler({
+      getEnv: () => env,
+      fetch: fetchMock as unknown as typeof fetch,
+      log: () => undefined,
+      newRequestId: () => "r",
+    });
+    const res = await handle(
+      new Request("https://fn.example.com/", {
+        method: "POST",
+        headers: { authorization: "Bearer jwt" },
+        body: JSON.stringify({ seller_id: SELLER, field: "pan", value: "ABCDE1234F" }),
+      }),
+    );
+    return { res, kmsCalls };
+  };
+  it("wraps the data key with KMS Encrypt and stores the KMS key label", async () => {
+    const { res, kmsCalls } = await callWith(PROD);
+    expect(res.status).toBe(200);
+    const out = (await res.json()) as { key_id: string; enc: string };
+    expect(out.key_id).toBe("kms-prod-1");
+    expect(decodeBase64(out.enc)![0]).toBe(2);
+    expect(kmsCalls).toEqual(["TrentService.Encrypt"]);
+  });
+  it("refuses to start in production without KMS, or with a KEK in the environment", async () => {
+    expect((await callWith({ ...PROD, KYC_KMS_KEY_ID: "" })).res.status).toBe(500);
+    expect((await callWith({ ...PROD, KYC_KEK_BASE64: KEK })).res.status).toBe(500);
+    expect((await callWith({ ...PROD, KYC_KMS_ENCRYPT_SECRET_ACCESS_KEY: "" })).res.status).toBe(
+      500,
+    );
   });
 });
