@@ -29,7 +29,7 @@ select ok(not has_function_privilege('anon', 'api.kyc_decrypt_grant(uuid,text,te
 select ok(has_function_privilege('service_role', 'api.kyc_decrypt_grant(uuid,text,text,text,text,uuid,uuid)', 'execute')
       and has_function_privilege('postgres', 'api.kyc_decrypt_grant(uuid,text,text,text,text,uuid,uuid)', 'execute'), 'service role and postgres may');
 select ok((select prosecdef from pg_proc where oid = 'api.kyc_decrypt_grant(uuid,text,text,text,text,uuid,uuid)'::regprocedure), 'security definer');
-select ok((select proconfig::text like '%search_path=""%' from pg_proc where oid = 'api.kyc_decrypt_grant(uuid,text,text,text,text,uuid,uuid)'::regprocedure), 'search_path is empty');
+select ok((select coalesce(proconfig @> array['search_path=""'], false) from pg_proc where oid = 'api.kyc_decrypt_grant(uuid,text,text,text,text,uuid,uuid)'::regprocedure), 'search_path is empty');
 set local role authenticated;
 select throws_ok($$select api.kyc_decrypt_grant('f1800000-0000-7000-8000-000000000011', 'pan', 'linked_account_create', 'worker:link', 'req-00000001')$$,
                  '42501', null, 'a signed-in browser user is refused');

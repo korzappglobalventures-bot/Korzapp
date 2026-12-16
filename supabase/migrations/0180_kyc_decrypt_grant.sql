@@ -116,6 +116,7 @@ end $$;
 -- Owned by the migrating role like api.enqueue_payment_webhook (0170) and api.access_kyc_document (0047): it inserts into audit.audit_log and calls
 -- platform.emit_outbox_event. Only the Edge Function's service-role key (and postgres, for tests and the owner) may run it. No browser or module role.
 revoke all on function api.kyc_decrypt_grant(uuid, text, text, text, text, uuid, uuid) from public, anon, authenticated;
+grant usage on schema api to service_role;   -- 0001 granted api usage to anon/authenticated only; Edge Functions call this RPC as service_role over REST (idempotent; hosted projects already have it)
 grant execute on function api.kyc_decrypt_grant(uuid, text, text, text, text, uuid, uuid) to service_role, postgres;
 
 comment on function api.kyc_decrypt_grant(uuid, text, text, text, text, uuid, uuid) is
