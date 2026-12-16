@@ -85,9 +85,12 @@ async function fetchSearch(args: RpcArgs): Promise<SearchResult | "invalid"> {
 }
 
 /** Never throws: callers must look at `status` before deciding what to show. */
-export async function searchProducts(state: SearchState): Promise<SearchOutcome> {
+export async function searchProducts(
+  state: SearchState,
+  pincode: string | null = null,
+): Promise<SearchOutcome> {
   try {
-    const out = await fetchSearch(toRpcArgs(state));
+    const out = await fetchSearch(toRpcArgs(state, pincode));
     return out === "invalid" ? { status: "invalid" } : { status: "ok", result: out };
   } catch (e) {
     console.error("search failed", e instanceof Error ? e.message : e);
@@ -157,9 +160,12 @@ async function fetchSearchHelp(q: string, filters: Record<string, unknown>): Pro
  * answer: a failure returns null and the page keeps its plain "no products found" state (it is not shown as an
  * error, because the search itself succeeded).
  */
-export async function searchHelp(state: SearchState): Promise<SearchHelp | null> {
+export async function searchHelp(
+  state: SearchState,
+  pincode: string | null = null,
+): Promise<SearchHelp | null> {
   try {
-    return await fetchSearchHelp(state.q, toRpcArgs(state).p_filters);
+    return await fetchSearchHelp(state.q, toRpcArgs(state, pincode).p_filters);
   } catch (e) {
     console.error("search help failed", e instanceof Error ? e.message : e);
     return null;

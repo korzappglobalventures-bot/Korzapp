@@ -11,6 +11,9 @@ import { WishlistHeart } from "../wishlist/heart";
 import { heartLabels } from "../wishlist/heart-labels";
 import type { ProductSummary } from "./types";
 
+/** The delivery words and tone for one seller (already translated). */
+export type ProductDelivery = { label: string; tone: "ok" | "warn" | "muted" };
+
 /**
  * Grid of product cards. Card price is the lowest SKU price; display only, never used to charge. `ratings` (product id to
  * average and count) comes from getCardRatings and holds only products with published reviews; a card without an entry
@@ -23,6 +26,7 @@ export function ProductList({
   ratings,
   makers,
   priorityCount = 0,
+  delivery,
 }: {
   items: ProductSummary[];
   locale: Locale;
@@ -32,6 +36,8 @@ export function ProductList({
   makers?: ReadonlySet<string>;
   /** How many leading cards are above the fold: their images load eagerly (LCP). Only the first list on a page sets this. */
   priorityCount?: number;
+  /** Seller id to delivery words (search with a pincode). A card whose seller is not in it says nothing about delivery. */
+  delivery?: ReadonlyMap<string, ProductDelivery>;
 }) {
   const rt = reviewsT(locale);
   return (
@@ -40,6 +46,7 @@ export function ProductList({
         const img = imageSources(p.image?.path);
         const heart = heartLabels(locale, p.title);
         const rating = toCardRatingProps(rt, ratings?.get(p.productId));
+        const deliv = delivery?.get(p.seller.id);
         const makerLabel = markLabelFor(makers, p.seller.slug, t("shop.verifiedMaker"));
         return (
           <ProductGridItem key={p.listingId}>
@@ -60,6 +67,7 @@ export function ProductList({
               stockTone={p.inStock ? "ok" : "muted"}
               {...(rating ? { rating } : {})}
               {...(makerLabel ? { verifiedMakerLabel: makerLabel } : {})}
+              {...(deliv ? { deliveryLabel: deliv.label, deliveryTone: deliv.tone } : {})}
               action={
                 <WishlistHeart
                   productId={p.productId}

@@ -32,7 +32,13 @@ async function SearchBody({
 }) {
   const [{ locale }, sp] = await Promise.all([params, searchParams]);
   if (!isLocale(locale)) notFound();
-  return <ResultsView state={parseSearchParams(sp)} locale={locale} />;
+  return (
+    <ResultsView
+      state={parseSearchParams(sp)}
+      locale={locale}
+      pincodeInvalid={sp["pinerr"] === "1"}
+    />
+  );
 }
 
 async function LoadingFallback({ params }: { params: Params }) {

@@ -62,7 +62,8 @@
     },
     "apply": "Apply",
     "clear": "Clear filters",
-    "active": "{count, plural, one {# filter applied} other {# filters applied}}"
+    "active": "{count, plural, one {# filter applied} other {# filters applied}}",
+    "deliverable": "Only products that can be delivered to {pincode}"
   },
   "pagination": {
     "label": "Search results pages",
@@ -83,5 +84,21 @@
     "withoutFilters": "{atLeast, select, true {{count}+ products match} other {{count, plural, one {# product matches} other {# products match}}}} “{query}” without your filters.",
     "didYouMean": "Did you mean:",
     "browse": "Or browse a category:"
+  },
+  "pincode": {
+    "label": "Deliver to pincode",
+    "placeholder": "e.g. 560001",
+    "submit": "Check",
+    "remove": "Remove",
+    "hint": "Enter your pincode to see which shops can deliver to you.",
+    "current": "Showing delivery for {pincode}.",
+    "fromAddress": "Showing delivery for {pincode}, from your default address.",
+    "invalid": "Enter a 6-digit pincode, for example 560001."
+  },
+  "delivery": {
+    "delivers": "Delivers to {pincode}",
+    "areaUnlisted": "Seller has not set delivery areas",
+    "pickupOnly": "Pickup only, no delivery to {pincode}",
+    "notAvailable": "Not available at {pincode}"
   }
 }

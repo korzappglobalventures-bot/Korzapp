@@ -5,6 +5,8 @@ import { catalogT } from "../catalog/catalog-t";
 import { localePath } from "../catalog/paths";
 import { RatedProductList } from "../catalog/rated-product-list";
 import { searchHelp, searchProducts } from "./api";
+import { getCardDelivery } from "./card-delivery";
+import { deliveryFor, type CardDelivery } from "./delivery-state";
 import { FilterPanel } from "./filter-panel";
 import {
   activeFilterCount,
@@ -15,6 +17,8 @@ import {
   searchHref,
   type SearchState,
 } from "./params";
+import { PincodeBox } from "./pincode-box";
+import { readPincode } from "./pincode-server";
 import { SearchHelpBlock } from "./search-help";
 import { searchT } from "./search-t";
 
@@ -22,7 +26,15 @@ import { searchT } from "./search-t";
  * The results page body. It checks the outcome of the RPC FIRST: an error or an invalid query is
  * shown as such and can never fall through to the "no results" state (docs/DESIGN.md 3.3).
  */
-export async function ResultsView({ state, locale }: { state: SearchState; locale: Locale }) {
+export async function ResultsView({
+  state,
+  locale,
+  pincodeInvalid = false,
+}: {
+  state: SearchState;
+  locale: Locale;
+  pincodeInvalid?: boolean;
+}) {
   const t = searchT(locale);
   const ct = catalogT(locale);
 
@@ -43,7 +55,9 @@ export async function ResultsView({ state, locale }: { state: SearchState; local
     );
   }
 
-  const outcome = await searchProducts(state);
+  const known = await readPincode();
+  const pin = known?.pincode ?? null;
+  const outcome = await searchProducts(state, pin);
   const heading = (
     <h1 className="text-3xl font-bold">{t("page.headingWithQuery", { query: state.q })}</h1>
   );
@@ -89,8 +103,17 @@ export async function ResultsView({ state, locale }: { state: SearchState; local
   const nextState =
     result.hasMore && result.nextCursor ? nextPageState(state, result.nextCursor) : null;
   const page = pageNumber(state);
+  // Delivery words on the cards: ONE read for the whole page, only when the visitor has a pincode.
+  const delivery = new Map<string, CardDelivery>();
+  if (pin && result.items.length > 0) {
+    const states = await getCardDelivery(pin, result.items.map((p) => p.seller.id));
+    for (const [sellerId, st] of states) {
+      const d = deliveryFor(t, st, pin);
+      if (d) delivery.set(sellerId, d);
+    }
+  }
   // Only a first page with no items: spelling, "without your filters" and categories (an extra; null when it fails).
-  const help = result.items.length === 0 && !state.after ? await searchHelp(state) : null;
+  const help = result.items.length === 0 && !state.after ? await searchHelp(state, pin) : null;
 
   return (
     <>
@@ -107,7 +130,10 @@ export async function ResultsView({ state, locale }: { state: SearchState; local
       </header>
       <div className="flex flex-col gap-6 lg:flex-row lg:items-start">
         <aside className="lg:w-72 lg:shrink-0">
-          <FilterPanel state={state} facets={result.facets} locale={locale} t={t} />
+          <PincodeBox state={state} locale={locale} pincode={known} invalid={pincodeInvalid} t={t} />
+          <div className="mt-4">
+            <FilterPanel state={state} facets={result.facets} locale={locale} t={t} pincode={pin} />
+          </div>
         </aside>
         <div className="flex min-w-0 flex-1 flex-col gap-6">
           {result.items.length === 0 ? (
@@ -130,7 +156,13 @@ export async function ResultsView({ state, locale }: { state: SearchState; local
             {help ? <SearchHelpBlock help={help} state={state} locale={locale} t={t} /> : null}
             </>
           ) : (
-            <RatedProductList items={result.items} locale={locale} t={ct} priorityCount={2} />
+            <RatedProductList
+              items={result.items}
+              locale={locale}
+              t={ct}
+              priorityCount={2}
+              delivery={delivery}
+            />
           )}
           <PaginationNav
             label={t("pagination.label")}

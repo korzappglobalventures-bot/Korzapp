@@ -26,6 +26,9 @@ export interface ProductCardProps {
    * there is no "unverified" state. The mark is a shield shape plus this text, so it never rests on colour alone.
    */
   verifiedMakerLabel?: string;
+  /** What the card says about delivery to the visitor's pincode (already translated), for example "Delivers to 560001". Leave it out when unknown. */
+  deliveryLabel?: string;
+  deliveryTone?: "ok" | "warn" | "muted";
   className?: string;
   /** True for a card that is above the fold: its image loads eagerly with high priority (a candidate for the LCP image). */
   priority?: boolean;
@@ -59,6 +62,8 @@ export function ProductCard({
   stockTone = "muted",
   rating,
   verifiedMakerLabel,
+  deliveryLabel,
+  deliveryTone = "muted",
   className,
   priority = false,
   action,
@@ -112,6 +117,9 @@ export function ProductCard({
         <span className="text-lg font-bold tabular-nums">{priceLabel}</span>
         {stockLabel ? (
           <span className={cn("text-sm font-medium", stockClass[stockTone])}>{stockLabel}</span>
+        ) : null}
+        {deliveryLabel ? (
+          <span className={cn("text-sm", stockClass[deliveryTone])}>{deliveryLabel}</span>
         ) : null}
       </div>
     </a>
