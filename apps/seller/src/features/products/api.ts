@@ -13,6 +13,12 @@ import {
   productDetailSchema,
   type ProductDetail,
 } from "./detail-schema";
+import {
+  commissionQuoteSchema,
+  commissionRatesSchema,
+  type CommissionQuote,
+  type CommissionRates,
+} from "./commission";
 import { productsPageSchema, type ProductsCursor, type ProductsPage } from "./schema";
 
 /** PostgREST errors carry the machine code in `message`. */
@@ -312,4 +318,28 @@ export async function deleteProduct(a: {
     : [];
   for (const p of paths) await removeStoredImage(p);
   return { productId: out?.product_id ?? a.productId };
+}
+
+// ---------- commission advice (migration 0130): advisory reads, never part of saving ----------
+export async function fetchCommissionQuote(a: {
+  productId: string | null;
+  categoryId: string | null;
+  pricePaise: number;
+}): Promise<CommissionQuote> {
+  const { data, error } = await supabase.schema("api").rpc("commission_quote", {
+    p_product_id: a.productId,
+    p_category_id: a.productId ? null : a.categoryId,
+    p_price_paise: a.pricePaise,
+    p_qty: 1,
+  });
+  if (error) throw new ProductsApiError(error.message);
+  return commissionQuoteSchema.parse(data);
+}
+
+export async function fetchCommissionRates(productIds: string[]): Promise<CommissionRates> {
+  const { data, error } = await supabase
+    .schema("api")
+    .rpc("seller_commission_rates", { p_product_ids: productIds });
+  if (error) throw new ProductsApiError(error.message);
+  return commissionRatesSchema.parse(data);
 }
