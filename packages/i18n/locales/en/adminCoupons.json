@@ -1,0 +1,186 @@
+{
+  "title": "Coupons",
+  "intro": "Create and approve discount codes paid for by Korza. Nothing here changes a price yet: a coupon cannot be used by customers until the pricing step ships.",
+  "cancel": "Cancel",
+  "confirm": "Confirm",
+  "loading": "Loading",
+  "new": "New coupon",
+  "empty": "No coupons here.",
+  "tabs": {
+    "label": "Coupon state",
+    "all": "All",
+    "draft": "Drafts",
+    "pending_approval": "Waiting for approval",
+    "active": "Active",
+    "paused": "Paused",
+    "expired": "Ended"
+  },
+  "search": {
+    "label": "Search by code or name"
+  },
+  "state": {
+    "draft": "Draft",
+    "pending_approval": "Waiting for approval",
+    "active": "Active",
+    "scheduled": "Scheduled",
+    "paused": "Paused",
+    "expired": "Ended"
+  },
+  "row": {
+    "budget": "Used {used} of {total}",
+    "until": "until {date}",
+    "missing": "Still needed before it can start: {list}.",
+    "waitingOther": "Waiting for a second person to approve.",
+    "waitingYou": "You can approve or reject this coupon."
+  },
+  "actions": {
+    "details": "Details",
+    "edit": "Edit",
+    "activate": "Start",
+    "approve": "Approve",
+    "reject": "Reject",
+    "pause": "Pause",
+    "resume": "Resume",
+    "end": "End",
+    "duplicate": "Copy to a new draft",
+    "delete": "Delete draft"
+  },
+  "reason": {
+    "label": "Reason",
+    "hint": "Kept in the audit trail.",
+    "required": "Write a reason before continuing."
+  },
+  "reasonTitle": {
+    "reject": "Reject {code}?",
+    "pause": "Pause {code}?",
+    "resume": "Resume {code}?",
+    "end": "End {code} for good?"
+  },
+  "reasonBody": {
+    "reject": "The coupon goes back to a draft. The person who asked will see your reason.",
+    "pause": "Customers cannot use it while it is paused. Orders already placed are not changed.",
+    "resume": "Customers can use it again.",
+    "end": "It cannot be started again. To run a similar offer, copy it to a new draft."
+  },
+  "confirmTitle": {
+    "activate": "Start {code}?",
+    "approve": "Approve {code}?"
+  },
+  "confirmBody": {
+    "activate": "It will be live from its start time until its end time, up to its budget.",
+    "activateNeedsApproval": "A second person must approve it before it can go live.",
+    "approve": "It will be live from its start time until its end time, up to its budget."
+  },
+  "duplicate": {
+    "title": "Copy {code}",
+    "body": "A copy is a new draft with the same rules and no usage. To raise a budget or extend the dates, change the copy and start it: it is approved like any new coupon.",
+    "code": "Code for the copy"
+  },
+  "delete": {
+    "title": "Delete draft {code}?",
+    "body": "Only a draft that was never started can be deleted."
+  },
+  "form": {
+    "newTitle": "New coupon",
+    "editTitle": "Edit draft",
+    "intro": "Money is in rupees. Times are India time (IST).",
+    "code": "Code",
+    "codeHint": "4 to 20 letters and digits. Customers type it in capital letters or small.",
+    "title": "Internal name",
+    "titleHint": "Only staff see this.",
+    "kind": "Type",
+    "kindPercent": "Percent off",
+    "kindFlat": "Fixed amount off",
+    "valuePercent": "Percent off (for example 10 or 12.5)",
+    "valueFlat": "Rupees off",
+    "maxDiscount": "Most it can take off one order (rupees)",
+    "maxDiscountHint": "Required before a percent coupon can start.",
+    "minOrder": "Smallest order (rupees)",
+    "minOrderHint": "Leave empty for no minimum.",
+    "budget": "Total budget (rupees)",
+    "budgetHint": "The most Korza will pay across all orders. Required before it can start.",
+    "perUser": "Times one customer can use it",
+    "perUserHint": "Required before it can start.",
+    "from": "Starts",
+    "to": "Ends",
+    "toHint": "Required before it can start.",
+    "istHint": "India time (IST).",
+    "firstOrderOnly": "Only for a customer's first order",
+    "autoApply": "Apply automatically when it fits (no code needed)",
+    "scope": "Limit to a shop, categories or products",
+    "scopeHint": "Leave empty for every product. Everything you fill in must match. Separate ids with commas.",
+    "sellerId": "Shop id",
+    "categories": "Category ids",
+    "products": "Product ids",
+    "funding": "Korza pays for every coupon made here. A shop pays only for discounts it creates itself.",
+    "save": "Save draft",
+    "bad": {
+      "code": "Use 4 to 20 letters and digits.",
+      "value": "Enter a valid value.",
+      "maxDiscount": "Enter an amount in rupees above zero.",
+      "minOrder": "Enter an amount in rupees.",
+      "budget": "Enter an amount in rupees above zero.",
+      "perUser": "Enter a whole number from 1 to 1000.",
+      "from": "Choose a start time.",
+      "to": "Choose an end time after the start.",
+      "sellerId": "This is not a valid shop id.",
+      "categories": "Use up to 50 valid ids.",
+      "products": "Use up to 50 valid ids."
+    }
+  },
+  "detail": {
+    "budget": "Budget used",
+    "perUser": "Uses per customer",
+    "minOrder": "Smallest order",
+    "window": "Valid",
+    "redemptions": "Orders",
+    "redemptionCounts": "{held} reserved, {applied} used, {released} released",
+    "missing": "Still needed:",
+    "redemptionList": "Orders that used it",
+    "noRedemptions": "No orders yet.",
+    "history": "History"
+  },
+  "redemption": {
+    "held": "reserved",
+    "applied": "used",
+    "released": "released"
+  },
+  "action": {
+    "create": "Created",
+    "update": "Edited",
+    "request_approval": "Sent for approval",
+    "activate": "Started",
+    "approve": "Approved",
+    "reject": "Rejected",
+    "pause": "Paused",
+    "resume": "Resumed",
+    "end": "Ended",
+    "duplicate": "Copied",
+    "delete_draft": "Draft deleted"
+  },
+  "missing": {
+    "budget": "a budget",
+    "per_user_limit": "uses per customer",
+    "funding": "who pays",
+    "max_discount": "the most it can take off",
+    "valid_to": "an end time",
+    "valid_to_past": "an end time in the future",
+    "budget_below_value": "a budget at least as large as the discount",
+    "seller_invalid": "an approved shop",
+    "category_invalid": "valid categories",
+    "product_invalid": "valid products"
+  },
+  "errors": {
+    "forbidden": "You do not have access to this.",
+    "not_authenticated": "Sign in again to continue.",
+    "invalid_input": "One of the values is not allowed. Check the form.",
+    "invalid_code": "A code is 4 to 20 letters and digits.",
+    "code_taken": "This code is already used. Choose another.",
+    "not_found": "This coupon no longer exists.",
+    "version_conflict": "Someone else changed this coupon. The list was refreshed: look again and retry.",
+    "invalid_state": "This is not possible for the coupon's current state.",
+    "not_complete": "It cannot start yet. Still needed:",
+    "same_person": "A different person must decide: you made or requested this coupon.",
+    "unknown": "Something went wrong. Try again."
+  }
+}

@@ -16,11 +16,12 @@ import { Route as AuthedAdminUsersRouteImport } from './routes/_authed/admin-use
 import { Route as AuthedAuditRouteImport } from './routes/_authed/audit'
 import { Route as AuthedCatalogGovernanceRouteImport } from './routes/_authed/catalog-governance'
 import { Route as AuthedComplianceRouteImport } from './routes/_authed/compliance'
-import { Route as AuthedNotificationsRouteImport } from './routes/_authed/notifications'
 import { Route as AuthedContentRouteImport } from './routes/_authed/content'
+import { Route as AuthedCouponsRouteImport } from './routes/_authed/coupons'
 import { Route as AuthedFeesRouteImport } from './routes/_authed/fees'
 import { Route as AuthedFinanceRouteImport } from './routes/_authed/finance'
 import { Route as AuthedFlagsRouteImport } from './routes/_authed/flags'
+import { Route as AuthedNotificationsRouteImport } from './routes/_authed/notifications'
 import { Route as AuthedReportsRouteImport } from './routes/_authed/reports'
 import { Route as MfaEnrollRouteImport } from './routes/mfa.enroll'
 import { Route as MfaVerifyRouteImport } from './routes/mfa.verify'
@@ -85,14 +86,14 @@ const AuthedComplianceRoute = AuthedComplianceRouteImport.update({
   path: '/compliance',
   getParentRoute: () => AuthedRoute,
 } as any)
-const AuthedNotificationsRoute = AuthedNotificationsRouteImport.update({
-  id: '/notifications',
-  path: '/notifications',
-  getParentRoute: () => AuthedRoute,
-} as any)
 const AuthedContentRoute = AuthedContentRouteImport.update({
   id: '/content',
   path: '/content',
+  getParentRoute: () => AuthedRoute,
+} as any)
+const AuthedCouponsRoute = AuthedCouponsRouteImport.update({
+  id: '/coupons',
+  path: '/coupons',
   getParentRoute: () => AuthedRoute,
 } as any)
 const AuthedFeesRoute = AuthedFeesRouteImport.update({
@@ -108,6 +109,11 @@ const AuthedFinanceRoute = AuthedFinanceRouteImport.update({
 const AuthedFlagsRoute = AuthedFlagsRouteImport.update({
   id: '/flags',
   path: '/flags',
+  getParentRoute: () => AuthedRoute,
+} as any)
+const AuthedNotificationsRoute = AuthedNotificationsRouteImport.update({
+  id: '/notifications',
+  path: '/notifications',
   getParentRoute: () => AuthedRoute,
 } as any)
 const AuthedReportsRoute = AuthedReportsRouteImport.update({
@@ -271,11 +277,12 @@ export interface FileRoutesByFullPath {
   '/audit': typeof AuthedAuditRoute
   '/catalog-governance': typeof AuthedCatalogGovernanceRoute
   '/compliance': typeof AuthedComplianceRoute
-  '/notifications': typeof AuthedNotificationsRoute
   '/content': typeof AuthedContentRoute
+  '/coupons': typeof AuthedCouponsRoute
   '/fees': typeof AuthedFeesRoute
   '/finance': typeof AuthedFinanceRoute
   '/flags': typeof AuthedFlagsRoute
+  '/notifications': typeof AuthedNotificationsRoute
   '/reports': typeof AuthedReportsRoute
   '/mfa/enroll': typeof MfaEnrollRoute
   '/mfa/verify': typeof MfaVerifyRoute
@@ -312,11 +319,12 @@ export interface FileRoutesByTo {
   '/audit': typeof AuthedAuditRoute
   '/catalog-governance': typeof AuthedCatalogGovernanceRoute
   '/compliance': typeof AuthedComplianceRoute
-  '/notifications': typeof AuthedNotificationsRoute
   '/content': typeof AuthedContentRoute
+  '/coupons': typeof AuthedCouponsRoute
   '/fees': typeof AuthedFeesRoute
   '/finance': typeof AuthedFinanceRoute
   '/flags': typeof AuthedFlagsRoute
+  '/notifications': typeof AuthedNotificationsRoute
   '/reports': typeof AuthedReportsRoute
   '/mfa/enroll': typeof MfaEnrollRoute
   '/mfa/verify': typeof MfaVerifyRoute
@@ -356,11 +364,12 @@ export interface FileRoutesById {
   '/_authed/audit': typeof AuthedAuditRoute
   '/_authed/catalog-governance': typeof AuthedCatalogGovernanceRoute
   '/_authed/compliance': typeof AuthedComplianceRoute
-  '/_authed/notifications': typeof AuthedNotificationsRoute
   '/_authed/content': typeof AuthedContentRoute
+  '/_authed/coupons': typeof AuthedCouponsRoute
   '/_authed/fees': typeof AuthedFeesRoute
   '/_authed/finance': typeof AuthedFinanceRoute
   '/_authed/flags': typeof AuthedFlagsRoute
+  '/_authed/notifications': typeof AuthedNotificationsRoute
   '/_authed/reports': typeof AuthedReportsRoute
   '/mfa/enroll': typeof MfaEnrollRoute
   '/mfa/verify': typeof MfaVerifyRoute
@@ -401,11 +410,12 @@ export interface FileRouteTypes {
     | '/audit'
     | '/catalog-governance'
     | '/compliance'
-    | '/notifications'
     | '/content'
+    | '/coupons'
     | '/fees'
     | '/finance'
     | '/flags'
+    | '/notifications'
     | '/reports'
     | '/mfa/enroll'
     | '/mfa/verify'
@@ -442,11 +452,12 @@ export interface FileRouteTypes {
     | '/audit'
     | '/catalog-governance'
     | '/compliance'
-    | '/notifications'
     | '/content'
+    | '/coupons'
     | '/fees'
     | '/finance'
     | '/flags'
+    | '/notifications'
     | '/reports'
     | '/mfa/enroll'
     | '/mfa/verify'
@@ -485,11 +496,12 @@ export interface FileRouteTypes {
     | '/_authed/audit'
     | '/_authed/catalog-governance'
     | '/_authed/compliance'
-    | '/_authed/notifications'
     | '/_authed/content'
+    | '/_authed/coupons'
     | '/_authed/fees'
     | '/_authed/finance'
     | '/_authed/flags'
+    | '/_authed/notifications'
     | '/_authed/reports'
     | '/mfa/enroll'
     | '/mfa/verify'
@@ -580,18 +592,18 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthedComplianceRouteImport
       parentRoute: typeof AuthedRoute
     }
-    '/_authed/notifications': {
-      id: '/_authed/notifications'
-      path: '/notifications'
-      fullPath: '/notifications'
-      preLoaderRoute: typeof AuthedNotificationsRouteImport
-      parentRoute: typeof AuthedRoute
-    }
     '/_authed/content': {
       id: '/_authed/content'
       path: '/content'
       fullPath: '/content'
       preLoaderRoute: typeof AuthedContentRouteImport
+      parentRoute: typeof AuthedRoute
+    }
+    '/_authed/coupons': {
+      id: '/_authed/coupons'
+      path: '/coupons'
+      fullPath: '/coupons'
+      preLoaderRoute: typeof AuthedCouponsRouteImport
       parentRoute: typeof AuthedRoute
     }
     '/_authed/fees': {
@@ -613,6 +625,13 @@ declare module '@tanstack/react-router' {
       path: '/flags'
       fullPath: '/flags'
       preLoaderRoute: typeof AuthedFlagsRouteImport
+      parentRoute: typeof AuthedRoute
+    }
+    '/_authed/notifications': {
+      id: '/_authed/notifications'
+      path: '/notifications'
+      fullPath: '/notifications'
+      preLoaderRoute: typeof AuthedNotificationsRouteImport
       parentRoute: typeof AuthedRoute
     }
     '/_authed/reports': {
@@ -826,11 +845,12 @@ interface AuthedRouteChildren {
   AuthedAuditRoute: typeof AuthedAuditRoute
   AuthedCatalogGovernanceRoute: typeof AuthedCatalogGovernanceRoute
   AuthedComplianceRoute: typeof AuthedComplianceRoute
-  AuthedNotificationsRoute: typeof AuthedNotificationsRoute
   AuthedContentRoute: typeof AuthedContentRoute
+  AuthedCouponsRoute: typeof AuthedCouponsRoute
   AuthedFeesRoute: typeof AuthedFeesRoute
   AuthedFinanceRoute: typeof AuthedFinanceRoute
   AuthedFlagsRoute: typeof AuthedFlagsRoute
+  AuthedNotificationsRoute: typeof AuthedNotificationsRoute
   AuthedReportsRoute: typeof AuthedReportsRoute
   AuthedIndexRoute: typeof AuthedIndexRoute
   AuthedCatalogWavesCategoryIdRoute: typeof AuthedCatalogWavesCategoryIdRoute
@@ -866,11 +886,12 @@ const AuthedRouteChildren: AuthedRouteChildren = {
   AuthedAuditRoute: AuthedAuditRoute,
   AuthedCatalogGovernanceRoute: AuthedCatalogGovernanceRoute,
   AuthedComplianceRoute: AuthedComplianceRoute,
-  AuthedNotificationsRoute: AuthedNotificationsRoute,
   AuthedContentRoute: AuthedContentRoute,
+  AuthedCouponsRoute: AuthedCouponsRoute,
   AuthedFeesRoute: AuthedFeesRoute,
   AuthedFinanceRoute: AuthedFinanceRoute,
   AuthedFlagsRoute: AuthedFlagsRoute,
+  AuthedNotificationsRoute: AuthedNotificationsRoute,
   AuthedReportsRoute: AuthedReportsRoute,
   AuthedIndexRoute: AuthedIndexRoute,
   AuthedCatalogWavesCategoryIdRoute: AuthedCatalogWavesCategoryIdRoute,
