@@ -33,11 +33,14 @@ export function FilterPanel({
   facets,
   locale,
   t,
+  pincode = null,
 }: {
   state: SearchState;
   facets: SearchFacets | null;
   locale: Locale;
   t: SearchT;
+  /** The visitor's pincode; the "deliverable" choice is offered only with one. */
+  pincode?: string | null;
 }) {
   const categories = facets?.categories ?? [];
   const origins = facets?.origin ?? [];
@@ -188,6 +191,22 @@ export function FilterPanel({
           {t("filters.inStockOnly")}
         </Label>
       </div>
+
+      {pincode ? (
+        <div className="flex min-h-11 items-center gap-3">
+          <input
+            id="f-deliver"
+            name="deliver"
+            type="checkbox"
+            value="1"
+            defaultChecked={state.deliverable}
+            className="size-5 accent-primary"
+          />
+          <Label htmlFor="f-deliver" className="text-base font-normal leading-normal">
+            {t("filters.deliverable", { pincode })}
+          </Label>
+        </div>
+      ) : null}
 
       <div className="flex flex-wrap items-center gap-3">
         <button type="submit" className={buttonVariants()}>

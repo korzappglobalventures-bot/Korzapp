@@ -13,6 +13,7 @@ import {
   previousPageState,
   rupeesToPaise,
   searchHref,
+  suggestionState,
   toRpcArgs,
   toSearchParams,
 } from "./params";
@@ -91,6 +92,7 @@ describe("parseSearchParams", () => {
       origin: "IN",
       inStockOnly: true,
       minRating: null,
+      deliverable: false,
       sort: "price_asc",
       after: "C2",
       trail: ["C1"],
@@ -207,6 +209,7 @@ describe("URL and RPC building", () => {
       },
       p_sort: "price_desc",
       p_limit: 24,
+      p_pincode: null,
       p_after: "C1",
     });
   });
@@ -225,5 +228,47 @@ describe("URL and RPC building", () => {
 
   it("sends an empty filters object when none are set", () => {
     expect(toRpcArgs(emptyState("diya")).p_filters).toEqual({});
+  });
+});
+
+describe("suggestionState (a did-you-mean link)", () => {
+  it("searches the suggested text with no filters, no cursor, the same sort", () => {
+    const s = {
+      ...emptyState("kolhapri chapal"),
+      sort: "price_asc" as const,
+      maxPaise: 100,
+      inStockOnly: true,
+      minRating: 4 as const,
+      after: "C2",
+      trail: ["C1"],
+    };
+    const n = suggestionState(s, "kolhapuri chappal");
+    expect(n.q).toBe("kolhapuri chappal");
+    expect(n.sort).toBe("price_asc");
+    expect(activeFilterCount(n)).toBe(0);
+    expect(n.after).toBeNull();
+    expect(n.trail).toEqual([]);
+  });
+});
+
+describe("the deliverable filter", () => {
+  it("is read from ?deliver=1, written back, and counted as a filter", () => {
+    expect(parseSearchParams({ q: "x", deliver: "1" }).deliverable).toBe(true);
+    for (const bad of ["0", "true", "", "yes"])
+      expect(parseSearchParams({ q: "x", deliver: bad }).deliverable).toBe(false);
+    const s = { ...emptyState("diya"), deliverable: true };
+    expect(toSearchParams(s).toString()).toBe("q=diya&deliver=1");
+    expect(activeFilterCount(s)).toBe(1);
+    expect(clearedFilters(s).deliverable).toBe(false);
+  });
+
+  it("is sent to the database only together with a pincode, and the pincode only then", () => {
+    const s = { ...emptyState("diya"), deliverable: true };
+    expect(toRpcArgs(s, "560001").p_filters).toEqual({ deliverable_only: true });
+    expect(toRpcArgs(s, "560001").p_pincode).toBe("560001");
+    expect(toRpcArgs(s).p_filters).toEqual({});
+    expect(toRpcArgs(s).p_pincode).toBeNull();
+    expect(toRpcArgs(emptyState("diya"), "560001").p_pincode).toBeNull();
+    expect(toRpcArgs(emptyState("diya"), "560001").p_filters).toEqual({});
   });
 });

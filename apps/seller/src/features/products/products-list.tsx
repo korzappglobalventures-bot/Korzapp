@@ -14,7 +14,9 @@ import { useState, type FormEvent } from "react";
 import { useLocale, useTranslations } from "use-intl";
 import { env } from "../../lib/env";
 import { PRODUCT_STATUSES, type ProductsSearch } from "./filters";
-import { useSellerProducts } from "./hooks";
+import { CommissionRate } from "./commission-line";
+import { useCommissionRates, useSellerProducts } from "./hooks";
+import { useAgentOnly } from "../auth/seller-role";
 import type { ProductItem } from "./schema";
 
 /** Stored paths are bucket-relative ("bucket/object"); a leading slash means a demo file that this app does not serve. */
@@ -67,7 +69,7 @@ function Chips({
   );
 }
 
-function ProductCard({ item }: { item: ProductItem }) {
+function ProductCard({ item, rateBps }: { item: ProductItem; rateBps?: number | null }) {
   const t = useTranslations("products");
   const locale = useLocale() === "hi" ? "hi" : "en";
   const src = imageSrc(item.image?.path);
@@ -102,6 +104,7 @@ function ProductCard({ item }: { item: ProductItem }) {
         </div>
         <p className="text-sm text-muted-foreground">{item.category.name}</p>
         <p className="text-sm tabular-nums">{price}</p>
+        <CommissionRate bps={rateBps} />
         <p className="text-sm text-muted-foreground">
           {stock}
           {item.low_stock ? (
@@ -149,6 +152,11 @@ export function ProductsList({ search }: { search: ProductsSearch }) {
   const q = useSellerProducts(search.status, search.q);
   const showSkeleton = useDelayed(q.isPending);
   const counts = q.data?.pages[0]?.counts;
+  const { agentOnly, ready } = useAgentOnly();
+  // one batched read for the last page only would miss earlier rows: ask for every loaded id (the hook caps at 100)
+  const loadedIds = (q.data?.pages ?? []).flatMap((p) => p.items.map((i) => i.product_id));
+  const rates = useCommissionRates(loadedIds, ready && !agentOnly && !q.isError);
+  const rateOf = new Map((rates.data?.items ?? []).map((r) => [r.product_id, r.rate_bps]));
 
   let body;
   if (q.isError) {
@@ -190,7 +198,7 @@ export function ProductsList({ search }: { search: ProductsSearch }) {
                   params={{ productId: i.product_id }}
                   className="block rounded-lg outline-offset-2 focus-visible:outline-2 focus-visible:outline-ring"
                 >
-                  <ProductCard item={i} />
+                  <ProductCard item={i} rateBps={rateOf.get(i.product_id) ?? null} />
                 </Link>
               </li>
             ))}

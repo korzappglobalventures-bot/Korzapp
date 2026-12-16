@@ -8,6 +8,8 @@ import {
   createProduct,
   deleteCustomisationField,
   fetchCategories,
+  fetchCommissionQuote,
+  fetchCommissionRates,
   fetchCategoryAttributes,
   fetchProduct,
   fetchSellerId,
@@ -112,5 +114,35 @@ export function useDeleteProduct() {
       void qc.invalidateQueries({ queryKey: ["seller-products"] });
       void qc.invalidateQueries({ queryKey: ["seller-products-summary"] });
     },
+  });
+}
+
+/** Advisory commission quote: any failure is just "no line". Disabled until the caller says the inputs are complete. */
+export function useCommissionQuote(
+  a: {
+    productId: string | null;
+    categoryId: string | null;
+    pricePaise: number;
+  },
+  enabled: boolean,
+) {
+  return useQuery({
+    queryKey: ["commission-quote", a.productId, a.categoryId, a.pricePaise],
+    queryFn: () => fetchCommissionQuote(a),
+    enabled,
+    retry: false,
+    staleTime: 60_000,
+  });
+}
+
+/** One batched read for a page of products (max 100 ids). */
+export function useCommissionRates(productIds: string[], enabled: boolean) {
+  const ids = productIds.slice(0, 100);
+  return useQuery({
+    queryKey: ["commission-rates", ids],
+    queryFn: () => fetchCommissionRates(ids),
+    enabled: enabled && ids.length > 0,
+    retry: false,
+    staleTime: 60_000,
   });
 }

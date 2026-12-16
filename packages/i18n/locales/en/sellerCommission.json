@@ -1,0 +1,8 @@
+{
+  "line": "Commission {rate}% = {commission}; you receive about {takeHome}.",
+  "upcoming": "From {date}: {rate}%. You would receive about {after} instead of {before}.",
+  "notIncluded": "GST, TCS, TDS and delivery charges are not included yet. The final amount can differ.",
+  "rowRate": "Commission {rate}%",
+  "panelTitle": "Commission on this listing",
+  "panelHint": "Based on the lowest selling price of this listing."
+}

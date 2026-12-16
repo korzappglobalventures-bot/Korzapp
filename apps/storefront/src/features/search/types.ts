@@ -24,6 +24,16 @@ export type SearchResult = {
 export type SuggestionKind = "query" | "category" | "product";
 export type Suggestion = { text: string; kind: SuggestionKind };
 
+/** api.search_help: what to offer when a first page found nothing (0140, C-140). */
+export type SearchHelp = {
+  /** Corrected queries that each find at least one live product (at most 3). */
+  suggestions: string[];
+  /** Set when the query finds products without the filters: `atLeast` = the count is a lower bound. */
+  withoutFilters: { count: number; atLeast: boolean } | null;
+  /** Top-level categories that hold products, for a "browse instead" row. */
+  categories: { slug: string; name: string }[];
+};
+
 /** What the results page renders. `invalid` and `error` are never shown as "no results". */
 export type SearchOutcome =
   { status: "ok"; result: SearchResult } | { status: "invalid" } | { status: "error" };

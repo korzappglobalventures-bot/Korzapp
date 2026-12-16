@@ -23,9 +23,9 @@ select is((select count(*)::int from auth.users where email like '%@korza.intern
 
 -- ---------- seed: roles and permissions ----------
 select is((select count(*)::int from identity.role where is_system), 13, '13 system roles are seeded');
-select is((select count(distinct code)::int from identity.permission), 37, '37 distinct permission keys are seeded (24 from PRD 3.5, plus tickets.manage C-76, sellers.view C-115, compliance.view and compliance.audit_manage C-120, customers.view C-131, reports.view C-129, catalog.govern C-132, hsn.edit and hsn.approve C-133, flags.manage C-123, returns.view and returns.manage C-125, claims.decide C-138)');
+select is((select count(distinct code)::int from identity.permission), 38, '38 distinct permission keys are seeded (24 from PRD 3.5, plus tickets.manage C-76, sellers.view C-115, compliance.view and compliance.audit_manage C-120, customers.view C-131, reports.view C-129, catalog.govern C-132, hsn.edit and hsn.approve C-133, flags.manage C-123, returns.view and returns.manage C-125, fees.approve C-134, claims.decide C-138)');
 select is((select count(*)::int from identity.permission p join identity.role r on r.id = p.role_id where r.code = 'super_admin'),
-          37, 'super_admin holds every key');
+          38, 'super_admin holds every key');
 select ok(exists (select 1 from identity.permission where code = 'sellers.kyc.review'), 'three-segment keys such as sellers.kyc.review are accepted');
 select ok(exists (select 1 from identity.permission where code = 'refunds.approve.l1'), 'keys with digits such as refunds.approve.l1 are accepted');
 

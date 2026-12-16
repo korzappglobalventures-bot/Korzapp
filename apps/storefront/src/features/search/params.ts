@@ -30,6 +30,8 @@ export type SearchState = {
   inStockOnly: boolean;
   /** Only products whose published-review average, as shown on the card, is at least this. Null = no rating filter. */
   minRating: RatingStep | null;
+  /** Only products whose shop can deliver to the visitor's pincode (needs a pincode; ignored without one). */
+  deliverable: boolean;
   sort: SortKey;
   /** Cursor that fetches the page being shown; null on the first page. */
   after: string | null;
@@ -124,6 +126,7 @@ export function parseSearchParams(sp: RawParams): SearchState {
     origin: origin && /^[A-Za-z]{2}$/.test(origin) ? origin.toUpperCase() : null,
     inStockOnly: first(sp["stock"]) === "1",
     minRating: parseRating(first(sp["rating"])),
+    deliverable: first(sp["deliver"]) === "1",
     sort: (SORTS as readonly string[]).includes(sort ?? "") ? (sort as SortKey) : "relevance",
     after,
     // A trail without a current cursor makes no sense (nothing to go "back" from).
@@ -137,7 +140,8 @@ export function activeFilterCount(s: SearchState): number {
     (s.minPaise !== null || s.maxPaise !== null ? 1 : 0) +
     (s.origin ? 1 : 0) +
     (s.inStockOnly ? 1 : 0) +
-    (s.minRating !== null ? 1 : 0)
+    (s.minRating !== null ? 1 : 0) +
+    (s.deliverable ? 1 : 0)
   );
 }
 
@@ -151,6 +155,7 @@ export function toSearchParams(s: SearchState): URLSearchParams {
   if (s.origin) p.set("origin", s.origin);
   if (s.inStockOnly) p.set("stock", "1");
   if (s.minRating !== null) p.set("rating", String(s.minRating));
+  if (s.deliverable) p.set("deliver", "1");
   if (s.sort !== "relevance") p.set("sort", s.sort);
   if (s.after) p.set("after", s.after);
   if (s.after && s.trail.length > 0) p.set("trail", encodeTrail(s.trail));
@@ -166,6 +171,7 @@ export function emptyState(q = ""): SearchState {
     origin: null,
     inStockOnly: false,
     minRating: null,
+    deliverable: false,
     sort: "relevance",
     after: null,
     trail: [],
@@ -180,6 +186,11 @@ export function searchHref(locale: Locale, s: Partial<SearchState> & { q: string
 /** The same search with every filter removed (query and sort kept, back on the first page). */
 export function clearedFilters(s: SearchState): SearchState {
   return { ...emptyState(s.q), sort: s.sort };
+}
+
+/** The search a "did you mean" link opens: the suggested text, the same sort, no filters, first page. */
+export function suggestionState(s: SearchState, text: string): SearchState {
+  return { ...clearedFilters(s), q: text };
 }
 
 /** 1-based page number of the page the state points at. */
@@ -201,8 +212,11 @@ export function previousPageState(s: SearchState): SearchState | null {
   return { ...s, after, trail: s.trail.slice(0, -1) };
 }
 
-/** Arguments for api.search_products (never the pincode: the storefront has no location yet). */
-export function toRpcArgs(s: SearchState) {
+/**
+ * Arguments for api.search_products. The pincode is sent ONLY with the "deliverable" filter on (it is not a search
+ * term and is never logged); without a pincode the filter is not sent at all.
+ */
+export function toRpcArgs(s: SearchState, pincode: string | null = null) {
   const filters: Record<string, unknown> = {};
   if (s.category) filters["category_slug"] = s.category;
   if (s.minPaise !== null) filters["price_min_paise"] = s.minPaise;
@@ -210,11 +224,14 @@ export function toRpcArgs(s: SearchState) {
   if (s.origin) filters["origin_country"] = s.origin;
   if (s.inStockOnly) filters["in_stock_only"] = true;
   if (s.minRating !== null) filters["min_rating"] = s.minRating;
+  const deliverable = s.deliverable && pincode !== null;
+  if (deliverable) filters["deliverable_only"] = true;
   return {
     p_query: s.q,
     p_filters: filters,
     p_sort: s.sort,
     p_limit: SEARCH_PAGE_SIZE,
+    p_pincode: deliverable ? pincode : null,
     p_after: s.after,
   };
 }

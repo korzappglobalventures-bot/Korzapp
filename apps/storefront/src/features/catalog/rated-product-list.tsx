@@ -4,6 +4,7 @@ import { getCardRatings } from "../reviews/card-ratings";
 import type { CatalogT } from "./catalog-t";
 import { ProductList } from "./product-list";
 import type { ProductSummary } from "./types";
+import type { ProductDelivery } from "./product-list";
 
 /** ProductList with the ratings and Verified Maker marks of this page of cards: ONE extra read each for the whole list (never one per card). */
 export async function RatedProductList(props: {
@@ -11,6 +12,8 @@ export async function RatedProductList(props: {
   locale: Locale;
   t: CatalogT;
   priorityCount?: number;
+  /** Seller id to the delivery words for the visitor's pincode (search). A card whose seller is not in it says nothing. */
+  delivery?: ReadonlyMap<string, ProductDelivery>;
 }) {
   const [ratings, makers] = await Promise.all([
     getCardRatings(props.items.map((p) => p.productId)),

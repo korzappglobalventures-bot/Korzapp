@@ -62,7 +62,8 @@
     },
     "apply": "Apply",
     "clear": "Clear filters",
-    "active": "{count, plural, one {# filter applied} other {# filters applied}}"
+    "active": "{count, plural, one {# filter applied} other {# filters applied}}",
+    "deliverable": "Only products that can be delivered to {pincode}"
   },
   "pagination": {
     "label": "Search results pages",
@@ -74,8 +75,46 @@
     "title": "How we rank search results",
     "description": "How Korza orders the products you see in search.",
     "heading": "How we rank search results",
-    "intro": "This page will explain, in plain words, how Korza decides which products appear first when you search.",
-    "placeholder": "The full explanation is being prepared and will be published on this page.",
+    "intro": "This page explains, in plain words, how Korza orders the products you see when you search.",
+    "matchHeading": "1. How well a product matches your words",
+    "matchBody": "Products are ordered first by how well they match what you typed: the title, brand, category and description. English, Hindi and Hinglish spellings of a word are treated alike, and small typing mistakes are forgiven.",
+    "boostHeading": "2. What can move a product up",
+    "noBoost": "Nothing else moves a product up or down in search today.",
+    "boostIntro": "These raise a product's match score. Each can add at most the percentage shown:",
+    "signal": {
+      "stock": "In stock: up to {weight}% more for a product that can be bought now.",
+      "rating": "Customer rating: up to {weight}% more, from published customer reviews only. The boost grows with the average rating and counts in full once a product has {reviews, plural, one {# review} other {# reviews}}. A product with no reviews gets no boost and is not pushed down.",
+      "recency": "Newly listed: up to {weight}% more, fading to nothing after {days, plural, one {# day} other {# days}}.",
+      "delivery": "Delivers to you: up to {weight}% more when the shop delivers to the pincode you entered."
+    },
+    "unavailable": "We could not load this part of the page just now. Please try again in a moment.",
+    "loading": "Loading",
+    "sortHeading": "3. Other ways to sort",
+    "sortBody": "You can sort by price or by newest first instead. Then only that sort decides the order.",
+    "payHeading": "4. What does not decide the order",
+    "payBody": "Korza does not sell positions in search results, so no shop can pay to rank higher. If paid positions are ever introduced, they will be clearly labelled “Sponsored”.",
     "back": "Back to search"
+  },
+  "help": {
+    "label": "Other ways to find it",
+    "withoutFilters": "{atLeast, select, true {{count}+ products match} other {{count, plural, one {# product matches} other {# products match}}}} “{query}” without your filters.",
+    "didYouMean": "Did you mean:",
+    "browse": "Or browse a category:"
+  },
+  "pincode": {
+    "label": "Deliver to pincode",
+    "placeholder": "e.g. 560001",
+    "submit": "Check",
+    "remove": "Remove",
+    "hint": "Enter your pincode to see which shops can deliver to you.",
+    "current": "Showing delivery for {pincode}.",
+    "fromAddress": "Showing delivery for {pincode}, from your default address.",
+    "invalid": "Enter a 6-digit pincode, for example 560001."
+  },
+  "delivery": {
+    "delivers": "Delivers to {pincode}",
+    "areaUnlisted": "Seller has not set delivery areas",
+    "pickupOnly": "Pickup only, no delivery to {pincode}",
+    "notAvailable": "Not available at {pincode}"
   }
 }
