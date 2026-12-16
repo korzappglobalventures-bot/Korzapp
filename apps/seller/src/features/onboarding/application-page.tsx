@@ -75,6 +75,13 @@ function Banner({ app }: { app: Application }) {
           ) : null}
         </Alert>
       );
+    case "closed":
+      return (
+        <Alert variant="error">
+          <p className="font-medium">{t("status.closedTitle")}</p>
+          <p>{t("status.closedHint")}</p>
+        </Alert>
+      );
     case "approved":
     case "live":
     case "warned":

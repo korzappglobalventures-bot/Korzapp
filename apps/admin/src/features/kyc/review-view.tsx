@@ -17,9 +17,10 @@ import {
   formatDateTime,
   useDelayed,
 } from "@korza/ui";
-import { Link } from "@tanstack/react-router";
+import { Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { useLocale, useTranslations } from "use-intl";
+import { SellerRemoval } from "../sellers/seller-removal";
 import { fetchDocumentUrl } from "./api";
 import { useReview, useReviewDocument, useReviewSeller } from "./hooks";
 import type { Review } from "./review-schema";
@@ -534,6 +535,7 @@ function Decision({ review, onDone }: { review: Review; onDone: () => void }) {
 export function ReviewView({ sellerId }: { sellerId: string }) {
   const t = useTranslations("onboarding");
   const q = useReview(sellerId);
+  const navigate = useNavigate();
   const [done, setDone] = useState(false);
   const showSkeleton = useDelayed(q.isPending);
   const back = (
@@ -597,6 +599,14 @@ export function ReviewView({ sellerId }: { sellerId: string }) {
         </div>
       ) : null}
       {reviewable ? <Decision review={review} onDone={() => setDone(true)} /> : null}
+      {!review.own_application ? (
+        <SellerRemoval
+          sellerId={review.seller_id}
+          name={review.display_name}
+          status={review.status}
+          onDone={(kind) => void (kind === "delete" ? navigate({ to: "/kyc" }) : q.refetch())}
+        />
+      ) : null}
     </div>
   );
 }

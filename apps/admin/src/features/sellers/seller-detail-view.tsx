@@ -7,10 +7,11 @@ import {
   buttonVariants,
   useDelayed,
 } from "@korza/ui";
-import { Link } from "@tanstack/react-router";
+import { Link, useNavigate } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import { useLocale, useTranslations } from "use-intl";
 import { useSellerDetail } from "./hooks";
+import { SellerRemoval } from "./seller-removal";
 import type { SellerDetail } from "./schema";
 import { useSellerStatusLabel, VerifiedMakerBadge } from "./sellers-view";
 
@@ -224,10 +225,11 @@ function DetailBody({ d }: { d: SellerDetail }) {
   );
 }
 
-/** /sellers/$sellerId: one seller, read only. Opening it writes an audit row (api.admin_seller_detail, 0111). */
+/** /sellers/$sellerId: one seller. Details are read only; close and delete are below them (0176). Opening it writes an audit row (api.admin_seller_detail, 0111). */
 export function SellerDetailView({ sellerId }: { sellerId: string }) {
   const t = useTranslations("adminSellers");
   const q = useSellerDetail(sellerId);
+  const navigate = useNavigate();
   const showSkeleton = useDelayed(q.isPending);
 
   let body;
@@ -273,6 +275,14 @@ export function SellerDetailView({ sellerId }: { sellerId: string }) {
         <p className="text-sm text-muted-foreground">{t("detail.readOnlyNote")}</p>
       </div>
       {body}
+      {q.data ? (
+        <SellerRemoval
+          sellerId={sellerId}
+          name={q.data.display_name}
+          status={q.data.status}
+          onDone={(kind) => void (kind === "delete" ? navigate({ to: "/sellers" }) : q.refetch())}
+        />
+      ) : null}
     </div>
   );
 }

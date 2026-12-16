@@ -104,7 +104,9 @@
         "rejected": "Not accepted",
         "expired": "Expired"
       }
-    }
+    },
+    "closedTitle": "This store is closed",
+    "closedHint": "You can no longer sell. Orders already placed can still be finished. Contact Korza if you think this is a mistake."
   },
   "kyc": {
     "title": "Seller applications",

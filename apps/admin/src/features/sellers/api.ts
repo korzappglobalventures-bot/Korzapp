@@ -43,3 +43,22 @@ export async function fetchSellerFunnel(): Promise<SellerFunnel> {
   if (error) throw new SellersApiError(error.message);
   return funnelSchema.parse(data);
 }
+
+export type RemovalKind = "close" | "delete";
+
+/** Migration 0176. The database decides who may, and whether a seller has history; the key makes a retry safe. */
+export async function removeSeller(args: {
+  kind: RemovalKind;
+  sellerId: string;
+  reason: string;
+  key: string;
+}): Promise<void> {
+  const { error } = await supabase
+    .schema("api")
+    .rpc(args.kind === "close" ? "admin_close_seller" : "admin_delete_seller", {
+      p_seller_id: args.sellerId,
+      p_reason: args.reason,
+      p_idempotency_key: args.key,
+    });
+  if (error) throw new SellersApiError(error.message);
+}

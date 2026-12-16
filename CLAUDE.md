@@ -93,6 +93,8 @@ Korza is a local multi-vendor marketplace for India. All planning documents live
 
 **Razorpay slice S5a (`0175`, DBSCHEMA C-170, PHASES §15 #104; in the repo, apply to hosted dev after merge with the hand runner; no Razorpay call, pgTAP `payments/005` written but not run):** hourly eligibility sweep that sets `oms.shipment.settlement_eligible_at` and fails closed (needs approved rows `payments.release.enabled` = true and `returns.window_days.default`; none is seeded, so nothing is ever eligible today), `payments.seller_payout_mode` (no row = manual; `api.admin_set_payout_mode`, key `payments.payout_mode.manage`), held-money marker `payments.shipment_hold` (nothing writes it until S5) subtracted from `finance_json.available_paise`, error `route_managed` on the manual settlement RPCs, netting refused for a route seller, daily payout invariant check. UI strings for `route_managed` are not added.
 
+**Admin close and delete of a seller (`0176`, DBSCHEMA C-171; in the repo, NOT applied to hosted dev):** admin `/sellers/$sellerId` and `/kyc/$sellerId` have Close seller and Delete seller (reason plus confirm; `sellers.suspend`, so ops_admin and super_admin). Delete works only for a seller with no product, order, money, review, ticket or grievance row; otherwise use Close. Warn, hold, suspend, reinstate and admin edit are not built; close does not block payout requests or refund a deposit.
+
 ## Source of truth (highest wins)
 
 1. `docs/03-PRD.md` — what to build (scope, business rules).

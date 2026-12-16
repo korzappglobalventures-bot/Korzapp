@@ -50,7 +50,7 @@
   "detail": {
     "heading": "Seller",
     "backToList": "Back to sellers",
-    "readOnlyNote": "Read only. Opening this page is recorded in the audit log.",
+    "readOnlyNote": "Seller details are read only. You can close or delete a seller below. Opening this page is recorded.",
     "notFoundTitle": "Seller not found.",
     "notFoundHint": "If the application is still in KYC, find it in the KYC queue.",
     "kycLink": "Open KYC review",
@@ -127,7 +127,7 @@
       "gstThreshold": "GST threshold alert: turnover is not tracked yet.",
       "commission": "Commission override for this seller: not available yet.",
       "fieldVisits": "Field-agent visit log: not available yet.",
-      "actions": "Warn, put on hold, suspend, reinstate and close: not available yet. The rules have to be decided first."
+      "actions": "Warn, put on hold, suspend and reinstate: not available yet. The rules have to be decided first."
     }
   },
   "funnel": {
@@ -151,5 +151,28 @@
     "sharePct": "{pct}%",
     "note": "Counts of sellers, no names. KYC submitted, KYC approved, first listing and first sale count sellers that ever reached the stage. Live with 5 products counts sellers in it now: approved or live, with 5 or more published products. The last two rows are not nested: a seller can sell before reaching five products, so a share can be above 100%. Lead is not recorded anywhere yet.",
     "error": "Could not load the funnel."
+  },
+  "removal": {
+    "heading": "Close or delete",
+    "hint": "Close keeps every record and hides the shop. Delete removes a seller that never had a product, an order or money.",
+    "close": "Close seller",
+    "delete": "Delete seller",
+    "closeTitle": "Close this seller?",
+    "closeBody": "{name} will disappear from the shop and can no longer sell. Orders already placed can still be finished. This cannot be undone.",
+    "deleteTitle": "Delete this seller?",
+    "deleteBody": "{name} and their application details will be removed for good. This cannot be undone.",
+    "reason": "Reason",
+    "cancel": "Cancel",
+    "confirm": "Yes, confirm",
+    "working": "Working…",
+    "errors": {
+      "reason_required": "Write a reason (at least 3 characters).",
+      "forbidden": "You are not allowed to do this.",
+      "has_history": "This seller has a product, an order or a money record, so it cannot be deleted. Use Close instead.",
+      "invalid_state": "This seller cannot be closed in its current status.",
+      "maker_checker": "This is your own shop. Another admin must do this.",
+      "not_found": "This seller no longer exists.",
+      "unknown": "Something went wrong. Please try again."
+    }
   }
 }
