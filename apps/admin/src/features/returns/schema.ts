@@ -43,6 +43,29 @@ const eventSchema = z.object({
   reason: z.string().nullable(),
 });
 
+/** Migration 0132 (C-126): when and how the item was handed over. `gps` only says whether a position was recorded. */
+const pickupSchema = z.object({
+  at: z.string(),
+  kind: z.enum(["code", "staff_override"]),
+  gps: z.boolean(),
+});
+
+const qcSchema = z.object({
+  outcome: z.string(),
+  notes: z.string().nullish(),
+  at: z.string(),
+  restocked: z.number(),
+});
+
+/** `state` is none (no refund row yet) or the payments.refund status. */
+const refundSchema = z.object({
+  state: z.string(),
+  amount_paise: z.number().nullish(),
+  due_at: z.string().nullish(),
+  trigger: z.string().nullish(),
+  processed_at: z.string().nullish(),
+});
+
 /** api.admin_return_detail: the customer phone arrives masked; photos are storage paths, opened through a short-lived signed link. */
 export const returnDetailSchema = z.object({
   return_id: z.string(),
@@ -64,8 +87,29 @@ export const returnDetailSchema = z.object({
   window_ends_at: z.string().nullable(),
   decision_reason: z.string().nullable(),
   can_decide: z.boolean(),
+  can_mark_picked_up: z.boolean().default(false),
+  can_retry_refund: z.boolean().default(false),
+  pickup: pickupSchema.nullish(),
+  qc: qcSchema.nullish(),
+  refund: refundSchema.nullish(),
   lines: z.array(lineSchema),
   events: z.array(eventSchema),
   photos: z.array(z.string()),
 });
 export type ReturnDetail = z.infer<typeof returnDetailSchema>;
+
+/** api.admin_return_retry_refund: a refund row, or `manual_required` for a cash order (nothing is invented for cash). */
+export const retryRefundSchema = z.union([
+  z.object({ manual_required: z.literal(true) }),
+  z.object({
+    refund_id: z.string().nullish(),
+    amount_paise: z.number().nullish(),
+    duplicate: z.boolean().nullish(),
+  }),
+]);
+export type RetryRefundResult = { manualRequired: boolean };
+
+export function parseRetryRefund(data: unknown): RetryRefundResult {
+  const parsed = retryRefundSchema.parse(data);
+  return { manualRequired: "manual_required" in parsed && parsed.manual_required === true };
+}

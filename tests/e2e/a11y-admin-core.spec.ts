@@ -96,9 +96,45 @@ const dashData = {
   admin_ops_trend: opsTrend,
 };
 
+// api.admin_return_detail (migrations 0121 and 0132): a picked-up return with a refund asked for
+const RETURN_ID = "c0121000-0000-7000-8000-000000000001";
+const returnDetailFx = {
+  return_id: RETURN_ID,
+  short_code: "RT-000001",
+  status: "return_picked_up",
+  group: "in_progress",
+  created_at: "2026-12-11T10:00:00Z",
+  order_no: "KZ-AAAAAAAAA1",
+  payment_method: "prepaid",
+  shipment_status: "delivered",
+  delivery_mode: "SELF",
+  delivered_at: "2026-12-09T10:00:00Z",
+  seller_name: "Shop 1",
+  customer_name: "Asha Rao",
+  customer_phone_masked: "********01",
+  customer_choice: "pickup",
+  pickup_by: null,
+  customer_note: null,
+  window_ends_at: "2026-12-16T10:00:00Z",
+  decision_reason: null,
+  can_decide: false,
+  can_mark_picked_up: false,
+  can_retry_refund: true,
+  pickup: { at: "2026-12-12T09:00:00Z", kind: "code", gps: true },
+  qc: null,
+  refund: { state: "none" },
+  lines: [],
+  events: [],
+  photos: [],
+};
+
 const SHEET_SCREENS: ScreenCase[] = [
   { name: "trust case detail", path: "/trust/tc-0001", fixtures: base },
-  { name: "return detail", path: "/returns/ret-0001", fixtures: base },
+  {
+    name: "return detail",
+    path: `/returns/${RETURN_ID}`,
+    fixtures: { ...base, admin_return_detail: returnDetailFx },
+  },
   { name: "customer detail", path: "/customers/cus-0001", fixtures: base },
   {
     name: "order detail",
