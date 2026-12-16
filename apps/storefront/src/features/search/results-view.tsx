@@ -4,7 +4,7 @@ import Link from "next/link";
 import { catalogT } from "../catalog/catalog-t";
 import { localePath } from "../catalog/paths";
 import { RatedProductList } from "../catalog/rated-product-list";
-import { searchProducts } from "./api";
+import { searchHelp, searchProducts } from "./api";
 import { FilterPanel } from "./filter-panel";
 import {
   activeFilterCount,
@@ -15,6 +15,7 @@ import {
   searchHref,
   type SearchState,
 } from "./params";
+import { SearchHelpBlock } from "./search-help";
 import { searchT } from "./search-t";
 
 /**
@@ -88,6 +89,8 @@ export async function ResultsView({ state, locale }: { state: SearchState; local
   const nextState =
     result.hasMore && result.nextCursor ? nextPageState(state, result.nextCursor) : null;
   const page = pageNumber(state);
+  // Only a first page with no items: spelling, "without your filters" and categories (an extra; null when it fails).
+  const help = result.items.length === 0 && !state.after ? await searchHelp(state) : null;
 
   return (
     <>
@@ -108,6 +111,7 @@ export async function ResultsView({ state, locale }: { state: SearchState; local
         </aside>
         <div className="flex min-w-0 flex-1 flex-col gap-6">
           {result.items.length === 0 ? (
+            <>
             <EmptyState
               title={t("page.emptyTitle", { query: state.q })}
               hint={filtered ? t("page.emptyFilteredHint") : t("page.emptyHint")}
@@ -123,6 +127,8 @@ export async function ResultsView({ state, locale }: { state: SearchState; local
                 )
               }
             />
+            {help ? <SearchHelpBlock help={help} state={state} locale={locale} t={t} /> : null}
+            </>
           ) : (
             <RatedProductList items={result.items} locale={locale} t={ct} priorityCount={2} />
           )}

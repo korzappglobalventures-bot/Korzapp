@@ -182,6 +182,11 @@ export function clearedFilters(s: SearchState): SearchState {
   return { ...emptyState(s.q), sort: s.sort };
 }
 
+/** The search a "did you mean" link opens: the suggested text, the same sort, no filters, first page. */
+export function suggestionState(s: SearchState, text: string): SearchState {
+  return { ...clearedFilters(s), q: text };
+}
+
 /** 1-based page number of the page the state points at. */
 export function pageNumber(s: SearchState): number {
   return s.after ? s.trail.length + 2 : 1;

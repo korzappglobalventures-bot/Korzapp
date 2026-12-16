@@ -1,0 +1,5 @@
+﻿priority,app,namespace,key,english,hindi,verdict,suggestion
+1,storefront,search,help.label,Other ways to find it,इसे खोजने के और तरीके,,
+1,storefront,search,help.withoutFilters,{count} products match “{query}” without your filters.,आपके फ़िल्टर के बिना “{query}” से {count} उत्पाद मेल खाते हैं।,,
+1,storefront,search,help.didYouMean,Did you mean:,क्या आपका मतलब यह था:,,
+1,storefront,search,help.browse,Or browse a category:,या कोई श्रेणी देखें:,,

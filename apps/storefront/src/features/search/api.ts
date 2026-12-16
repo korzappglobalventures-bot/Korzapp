@@ -5,6 +5,7 @@ import { arr, bool, CatalogError, num, optStr, parseProductItem, rec, str } from
 import { toRpcArgs, type SearchState } from "./params";
 import type {
   FacetCategory,
+  SearchHelp,
   SearchFacets,
   SearchOutcome,
   SearchResult,
@@ -114,4 +115,53 @@ export async function suggest(prefix: string): Promise<Suggestion[]> {
       kind: (KINDS as readonly string[]).includes(kind) ? (kind as SuggestionKind) : "query",
     };
   });
+}
+
+function parseSearchHelp(data: unknown): SearchHelp {
+  const o = rec(data, "search_help response");
+  const wf = o["without_filters"];
+  let withoutFilters: SearchHelp["withoutFilters"] = null;
+  if (wf != null) {
+    const w = rec(wf, "without_filters");
+    withoutFilters = { count: num(w["count"], "without_filters.count"), atLeast: bool(w["at_least"], "without_filters.at_least") };
+  }
+  return {
+    suggestions: arr(o["suggestions"], "suggestions").map((raw) =>
+      str(rec(raw, "suggestion")["text"], "suggestion.text"),
+    ),
+    withoutFilters,
+    categories: arr(o["categories"], "categories").map((raw) => {
+      const c = rec(raw, "category");
+      return { slug: str(c["slug"], "category.slug"), name: str(c["name"], "category.name") };
+    }),
+  };
+}
+
+async function fetchSearchHelp(q: string, filters: Record<string, unknown>): Promise<SearchHelp | null> {
+  "use cache";
+  cacheLife("minutes");
+  cacheTag("catalog", "search");
+
+  const { data, error } = await createAnonClient()
+    .schema("api")
+    .rpc("search_help", { p_query: q, p_filters: filters });
+  if (error) {
+    if (error.message === "invalid_input") return null;
+    throw new CatalogError(`search_help failed: ${error.message}`);
+  }
+  return parseSearchHelp(data);
+}
+
+/**
+ * Help for a search that found nothing (spelling, "without your filters", categories). It is an extra, never the
+ * answer: a failure returns null and the page keeps its plain "no products found" state (it is not shown as an
+ * error, because the search itself succeeded).
+ */
+export async function searchHelp(state: SearchState): Promise<SearchHelp | null> {
+  try {
+    return await fetchSearchHelp(state.q, toRpcArgs(state).p_filters);
+  } catch (e) {
+    console.error("search help failed", e instanceof Error ? e.message : e);
+    return null;
+  }
 }

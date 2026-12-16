@@ -77,5 +77,11 @@
     "intro": "This page will explain, in plain words, how Korza decides which products appear first when you search.",
     "placeholder": "The full explanation is being prepared and will be published on this page.",
     "back": "Back to search"
+  },
+  "help": {
+    "label": "Other ways to find it",
+    "withoutFilters": "{atLeast, select, true {{count}+ products match} other {{count, plural, one {# product matches} other {# products match}}}} “{query}” without your filters.",
+    "didYouMean": "Did you mean:",
+    "browse": "Or browse a category:"
   }
 }

@@ -13,6 +13,7 @@ import {
   previousPageState,
   rupeesToPaise,
   searchHref,
+  suggestionState,
   toRpcArgs,
   toSearchParams,
 } from "./params";
@@ -225,5 +226,25 @@ describe("URL and RPC building", () => {
 
   it("sends an empty filters object when none are set", () => {
     expect(toRpcArgs(emptyState("diya")).p_filters).toEqual({});
+  });
+});
+
+describe("suggestionState (a did-you-mean link)", () => {
+  it("searches the suggested text with no filters, no cursor, the same sort", () => {
+    const s = {
+      ...emptyState("kolhapri chapal"),
+      sort: "price_asc" as const,
+      maxPaise: 100,
+      inStockOnly: true,
+      minRating: 4 as const,
+      after: "C2",
+      trail: ["C1"],
+    };
+    const n = suggestionState(s, "kolhapuri chappal");
+    expect(n.q).toBe("kolhapuri chappal");
+    expect(n.sort).toBe("price_asc");
+    expect(activeFilterCount(n)).toBe(0);
+    expect(n.after).toBeNull();
+    expect(n.trail).toEqual([]);
   });
 });
