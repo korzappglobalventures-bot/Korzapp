@@ -29,12 +29,12 @@ insert into catalog.category (id, slug, name, restricted) values
 
 -- ---------- structure and privileges ----------
 select has_function('api', f.n::name, f.a::name[], 'api.' || f.n || ' exists')
-  from (values ('seller_get_product', array['uuid']), ('seller_create_product', array['uuid','text','uuid','text','text','boolean','text','jsonb','text']),
+  from (values ('seller_get_product', array['uuid']), ('seller_create_product', array['uuid','text','uuid','text','text','boolean','text','jsonb','text','uuid']),
                ('seller_update_product', array['uuid','integer','jsonb','text']), ('seller_save_sku', array['uuid','uuid','integer','jsonb','text']),
                ('seller_set_price', array['uuid','bigint','bigint','text']), ('seller_set_stock', array['uuid','integer','integer','text']),
                ('seller_submit_product', array['uuid','integer','text']), ('seller_change_product_status', array['uuid','text','integer','text']),
                ('review_product', array['uuid','text','text','integer','text'])) as f(n, a);
-select is(has_function_privilege(r, 'api.seller_create_product(uuid,text,uuid,text,text,boolean,text,jsonb,text)', 'EXECUTE'), e, r || ' EXECUTE create = ' || e)
+select is(has_function_privilege(r, 'api.seller_create_product(uuid,text,uuid,text,text,boolean,text,jsonb,text,uuid)', 'EXECUTE'), e, r || ' EXECUTE create = ' || e)
   from (values ('anon', false), ('service_role', false), ('authenticated', true)) as v(r, e);
 select is(has_function_privilege('authenticated', 'catalog.lock_product(uuid)', 'EXECUTE'), false, 'helpers are not callable by clients');
 

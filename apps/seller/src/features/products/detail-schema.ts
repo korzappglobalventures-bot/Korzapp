@@ -46,6 +46,10 @@ export const productDetailSchema = z.object({
   hsn_code: z.string(),
   origin_country: z.string(),
   is_maker_made: z.boolean(),
+  brand: z
+    .object({ id: z.string(), name: z.string(), verified: z.boolean() })
+    .nullable()
+    .default(null),
   attributes: z.record(z.string(), z.unknown()).default({}),
   status: z.string(),
   version: z.number(),
@@ -67,6 +71,16 @@ export const productDetailSchema = z.object({
   can_submit: z.boolean(),
   missing: z.array(z.string()),
 });
+
+/** api.seller_brands and api.seller_create_brand (migration 0177): the brands this seller may pick. */
+export const brandSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  verified: z.boolean(),
+  own: z.boolean(),
+});
+export const brandsSchema = z.array(brandSchema);
+export type Brand = z.infer<typeof brandSchema>;
 
 export const categoriesSchema = z.object({
   categories: z.array(

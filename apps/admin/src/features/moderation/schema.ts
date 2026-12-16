@@ -30,6 +30,10 @@ export const reviewProductSchema = z.object({
   hsn_code: z.string(),
   origin_country: z.string(),
   is_maker_made: z.boolean(),
+  brand: z
+    .object({ id: z.string(), name: z.string(), verified: z.boolean() })
+    .nullable()
+    .default(null),
   status: z.string(),
   version: z.number(),
   review_reason: z.string().nullable(),

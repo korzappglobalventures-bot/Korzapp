@@ -638,6 +638,7 @@ Decision meeting at W24. All items must be Yes. Any No needs a dated fix or a de
 | 110 | **Hyperlocal: COD.** Recommended: offered only if the partner's written answer says it collects cash; until then HYPERLOCAL is prepaid only. `[TBD, client; U vendor]` | PRD 5.3 | before H3 | client |
 | 111 | **Hyperlocal: tax and books.** GST on the delivery fee and on the buffer, TDS and TCS on the partner invoice. `[VERIFY, CA]`; postings are built with 0 placeholders. | PRD 6 | before H4 | CA |
 | 112 | **Hyperlocal: raw event retention and rider data.** Recommended 90 days for raw payloads, no rider phone stored. `[TBD, client]` (config `hyperlocal.raw_event_retention_days`); gig-worker rules `[VERIFY, lawyer]` (row 27). | PRD 8 | before launch | client, lawyer |
+| 113 | **Seller brands: who may add one.** Built (0177, C-173): any approved seller adds up to 10 own brands (developer default, config `catalog.brand_max_per_seller`), unverified, usable only by that seller; platform and verified brands are usable by all. Open: (a) should a new brand need staff approval before it shows on the storefront and in the filter, (b) brand authorisation for gated brands (PRD 4.3) and a staff screen to set `verified`, (c) the per-seller limit, (d) rename and delete rules, (e) the Hindi wording (draft, joins #75). | Open |
 
 ---
 

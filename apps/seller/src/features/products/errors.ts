@@ -16,6 +16,8 @@ export type ProductErrorKey =
   | "noWarehouse"
   | "notActive"
   | "forbidden"
+  | "brandTaken"
+  | "brandLimit"
   | "deleteWasPublished"
   | "deleteHasOrders"
   | "deleteInCart"
@@ -51,6 +53,10 @@ export function mapProductError(error: unknown): ProductErrorKey {
       return "noWarehouse";
     case "forbidden":
       return "forbidden";
+    case "brand_name_taken":
+      return "brandTaken";
+    case "brand_limit":
+      return "brandLimit";
     case "was_published":
       return "deleteWasPublished";
     case "has_orders":

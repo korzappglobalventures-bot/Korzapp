@@ -50,7 +50,18 @@
     "creating": "Creating…",
     "save": "Save changes",
     "saving": "Saving…",
-    "saved": "Saved."
+    "saved": "Saved.",
+    "brand": "Brand (optional)",
+    "brandHint": "Leave empty if it is your own make with no brand name.",
+    "brandNone": "No brand",
+    "brandYours": "(yours)",
+    "brandLoadFailed": "Could not load the brand list. You can still save without a brand.",
+    "brandNew": "My brand is not in the list",
+    "brandNewLabel": "Your brand name",
+    "brandNewHint": "2 to 60 characters. Use a name you have the right to use. We may ask for proof.",
+    "brandAdd": "Add brand",
+    "brandAdding": "Adding…",
+    "brandCancel": "Cancel"
   },
   "sku": {
     "title": "Variants and stock",
@@ -143,7 +154,9 @@
     "deleteHasOrders": "Customers have ordered this product, so it cannot be deleted. Archive it instead.",
     "deleteInCart": "This product is in a customer's cart, so it cannot be deleted now. Archive it instead.",
     "deleteHasStock": "Stock was entered for this product, and stock history is kept, so it cannot be deleted. Archive it instead.",
-    "deleteHasReferences": "Something else still refers to this product, so it cannot be deleted. Archive it instead."
+    "deleteHasReferences": "Something else still refers to this product, so it cannot be deleted. Archive it instead.",
+    "brandTaken": "This brand name is already used by someone else. Pick it from the list if it is listed, or contact support.",
+    "brandLimit": "You have reached the limit of brands you can add."
   },
   "images": {
     "title": "Photos",

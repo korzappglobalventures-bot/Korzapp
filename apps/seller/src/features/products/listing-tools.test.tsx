@@ -75,6 +75,7 @@ function serve(handlers: Record<string, Handler>) {
         error: null,
       };
     if (name === "list_category_attributes") return { data: { attributes: ATTRS }, error: null };
+    if (name === "seller_brands") return { data: [], error: null };
     const h = handlers[name];
     if (!h) return { data: null, error: { message: "unexpected rpc " + name } };
     const out = h((args ?? {}) as Record<string, unknown>);

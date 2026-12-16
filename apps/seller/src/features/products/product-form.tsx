@@ -13,6 +13,7 @@ import {
   useUpdateProduct,
 } from "./hooks";
 import { AttributeFields } from "./attribute-fields";
+import { BrandPicker } from "./brand-picker";
 import {
   buildAttributes,
   rawFromStored,
@@ -36,6 +37,7 @@ export function ProductForm({ product }: { product?: ProductDetail }) {
   const [description, setDescription] = useState(product?.description ?? "");
   const [categoryId, setCategoryId] = useState(product?.category.id ?? "");
   const [hsn, setHsn] = useState(product?.hsn_code ?? "");
+  const [brandId, setBrandId] = useState(product?.brand?.id ?? "");
   const [maker, setMaker] = useState(product?.is_maker_made ?? false);
   const [origin, setOrigin] = useState(product?.origin_country ?? "IN");
   const [rawAttrs, setRawAttrs] = useState<RawAttributes>(() =>
@@ -77,6 +79,7 @@ export function ProductForm({ product }: { product?: ProductDetail }) {
       is_maker_made: maker,
       origin_country: origin.trim().toUpperCase(),
       attributes: buildAttributes(stored, attrDefs, rawAttrs),
+      ...(brandId ? { brand_id: brandId } : {}),
     };
     try {
       if (!product) {
@@ -97,6 +100,7 @@ export function ProductForm({ product }: { product?: ProductDetail }) {
           patch.is_maker_made = fields.is_maker_made;
         if (fields.origin_country !== product.origin_country)
           patch.origin_country = fields.origin_country;
+        if (brandId !== (product.brand?.id ?? "")) patch.brand_id = brandId || null;
         if (!sameAttributes(fields.attributes ?? {}, stored))
           patch.attributes = fields.attributes ?? {};
         if (Object.keys(patch).length === 0) {
@@ -161,6 +165,12 @@ export function ProductForm({ product }: { product?: ProductDetail }) {
         errors={attrErrors}
         onChange={(code, value) => setRawAttrs((r) => ({ ...r, [code]: value }))}
         keptCount={attrQuery.isSuccess ? unusedStoredCodes(stored, attrDefs).length : 0}
+      />
+      <BrandPicker
+        sellerId={product ? product.seller_id : sellerId.data}
+        value={brandId}
+        current={product?.brand ? { id: product.brand.id, name: product.brand.name } : null}
+        onChange={setBrandId}
       />
       <Field label={t("form.description")}>
         {(control) => (

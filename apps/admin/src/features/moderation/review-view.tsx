@@ -155,6 +155,14 @@ export function ModerationReview({ productId }: { productId: string }) {
             <dd className="font-medium">{p.origin_country}</dd>
           </div>
           <div className="flex justify-between py-1.5">
+            <dt className="text-muted-foreground">{t("brand")}</dt>
+            <dd className="font-medium">
+              {p.brand
+                ? `${p.brand.name} (${p.brand.verified ? t("brandVerified") : t("brandUnverified")})`
+                : t("brandNone")}
+            </dd>
+          </div>
+          <div className="flex justify-between py-1.5">
             <dt className="text-muted-foreground">{t("maker")}</dt>
             <dd className="font-medium">{p.is_maker_made ? t("yes") : t("no")}</dd>
           </div>

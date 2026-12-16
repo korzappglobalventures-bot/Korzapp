@@ -50,5 +50,9 @@
     "incomplete": "The product is missing a price, a variant or a photo.",
     "reasonRequired": "Write a reason first.",
     "unknown": "Something went wrong. Try again."
-  }
+  },
+  "brand": "Brand",
+  "brandVerified": "verified",
+  "brandUnverified": "added by the seller, not verified",
+  "brandNone": "None"
 }

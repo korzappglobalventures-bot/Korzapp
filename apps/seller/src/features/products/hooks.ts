@@ -1,6 +1,7 @@
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   addProductImage,
+  createBrand,
   deleteProduct,
   removeProductImage,
   reorderProductImages,
@@ -12,6 +13,7 @@ import {
   fetchCommissionRates,
   fetchCategoryAttributes,
   fetchProduct,
+  fetchSellerBrands,
   fetchSellerId,
   fetchSellerProducts,
   saveCustomisationField,
@@ -21,7 +23,7 @@ import {
   submitProduct,
   updateProduct,
 } from "./api";
-import type { ProductDetail } from "./detail-schema";
+import type { Brand, ProductDetail } from "./detail-schema";
 import type { ProductStatus } from "./filters";
 import type { ProductsCursor } from "./schema";
 
@@ -68,6 +70,29 @@ export const useCategoryAttributes = (categoryId: string) =>
 
 export const useSellerId = () =>
   useQuery({ queryKey: ["seller-id"], queryFn: fetchSellerId, staleTime: Infinity });
+
+/** The brands this seller may pick (their own first). */
+export const useSellerBrands = (sellerId: string | undefined) =>
+  useQuery({
+    queryKey: ["seller-brands", sellerId],
+    queryFn: () => fetchSellerBrands(sellerId as string),
+    enabled: Boolean(sellerId),
+    staleTime: 5 * 60_000,
+    retry: 1,
+  });
+
+/** A new brand joins the cached list at once, so the picker can select it. */
+export function useCreateBrand() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: createBrand,
+    onSuccess: (brand, vars) => {
+      qc.setQueryData<Brand[]>(["seller-brands", vars.sellerId], (old) =>
+        old && !old.some((b) => b.id === brand.id) ? [brand, ...old] : (old ?? [brand]),
+      );
+    },
+  });
+}
 
 /** A write answers with the whole product: the cache is replaced from the server's answer and the list is refreshed. */
 function useProductWrite<A>(fn: (args: A) => Promise<ProductDetail>) {

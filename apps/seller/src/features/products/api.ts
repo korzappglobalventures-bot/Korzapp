@@ -8,6 +8,8 @@ import {
 } from "./product-image";
 import { PRODUCTS_PAGE_SIZE, type ProductStatus } from "./filters";
 import {
+  brandSchema,
+  brandsSchema,
   categoriesSchema,
   categoryAttributesSchema,
   productDetailSchema,
@@ -177,6 +179,27 @@ export interface ProductFields {
   is_maker_made: boolean;
   origin_country: string;
   attributes?: Record<string, unknown>;
+  /** A brand the seller may use (api.seller_brands); null on an update clears it. */
+  brand_id?: string | null;
+}
+
+export async function fetchSellerBrands(sellerId: string) {
+  const { data, error } = await supabase
+    .schema("api")
+    .rpc("seller_brands", { p_seller_id: sellerId });
+  if (error) throw new ProductsApiError(error.message);
+  return brandsSchema.parse(data);
+}
+
+/** Adds one of the seller's own brands (unverified), or answers the one they already hold under that name. */
+export async function createBrand(a: { sellerId: string; name: string; idempotencyKey: string }) {
+  const { data, error } = await supabase.schema("api").rpc("seller_create_brand", {
+    p_seller_id: a.sellerId,
+    p_name: a.name,
+    p_idempotency_key: a.idempotencyKey,
+  });
+  if (error) throw new ProductsApiError(error.message);
+  return brandSchema.parse(data);
 }
 
 export const createProduct = (a: {
@@ -194,6 +217,7 @@ export const createProduct = (a: {
     p_origin_country: a.fields.origin_country,
     p_attributes: a.fields.attributes ?? {},
     p_idempotency_key: a.idempotencyKey,
+    ...(a.fields.brand_id ? { p_brand_id: a.fields.brand_id } : {}),
   });
 
 export const updateProduct = (a: {
