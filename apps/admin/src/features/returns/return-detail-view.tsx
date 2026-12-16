@@ -28,7 +28,13 @@ import { useState, type ReactNode } from "react";
 import { useLocale, useTranslations } from "use-intl";
 import { evidenceUrl } from "./api";
 import { REASON_MAX, REASON_MIN } from "./filters";
-import { useDecideReturn, useMarkPickedUp, useRetryRefund, useReturnDetail } from "./hooks";
+import {
+  useDecideClaim,
+  useDecideReturn,
+  useMarkPickedUp,
+  useRetryRefund,
+  useReturnDetail,
+} from "./hooks";
 import { useReturnStatusLabel, useWhen } from "./returns-view";
 import type { ReturnDetail } from "./schema";
 
@@ -37,6 +43,7 @@ const selectClass =
 
 type ErrorKey =
   "forbidden" | "notFound" | "invalidState" | "invalidInput" | "reasonRequired" | "network";
+type ClaimErrorKey = ErrorKey | "claimCashOrder" | "claimAlreadyDecided";
 
 export function mapError(error: unknown): ErrorKey {
   const message = error instanceof Error ? error.message : "";
@@ -430,6 +437,174 @@ function RefundBlock({ d }: { d: ReturnDetail }) {
   );
 }
 
+const BEARERS = ["seller", "platform"] as const;
+
+/** Staff decision on a claim (api.admin_return_decide_claim). Refund needs a cost bearer; a denial sends none. Who may decide beyond the permission is [TBD, client]. */
+function ClaimPanel({ d }: { d: ReturnDetail }) {
+  const t = useTranslations("adminReturns");
+  const decideClaim = useDecideClaim(d.return_id);
+  const [decision, setDecision] = useState<"refund" | "deny">("refund");
+  const [bearer, setBearer] = useState<"seller" | "platform" | "">("");
+  const [reason, setReason] = useState("");
+  const [showError, setShowError] = useState(false);
+  const [confirming, setConfirming] = useState(false);
+  const [error, setError] = useState<ClaimErrorKey | null>(null);
+  const [saved, setSaved] = useState<"refund" | "deny" | null>(null);
+  const trimmed = reason.trim();
+  const valid =
+    trimmed.length >= REASON_MIN &&
+    (decision === "deny" || bearer === "seller" || bearer === "platform");
+
+  const send = async () => {
+    setError(null);
+    setSaved(null);
+    try {
+      await decideClaim.mutateAsync({
+        id: d.return_id,
+        decision,
+        costBearer: decision === "refund" && bearer !== "" ? bearer : null,
+        reason: trimmed,
+      });
+      setSaved(decision);
+    } catch (e) {
+      const key = mapError(e);
+      const cash = d.payment_method === "cod";
+      setError(key === "invalidState" ? (cash ? "claimCashOrder" : "claimAlreadyDecided") : key);
+    }
+  };
+
+  return (
+    <div className="space-y-3">
+      {saved ? <Alert variant="success">{t(`claim.saved.${saved}`)}</Alert> : null}
+      {error ? <Alert variant="error">{t(`errors.${error}`)}</Alert> : null}
+      <p className="text-sm text-muted-foreground">{t("claim.panelNote")}</p>
+      <Field label={t("claim.decisionLabel")}>
+        {(c) => (
+          <select
+            {...c}
+            className={selectClass}
+            value={decision}
+            onChange={(e) => {
+              setDecision(e.target.value === "deny" ? "deny" : "refund");
+              setShowError(false);
+            }}
+          >
+            <option value="refund">{t("claim.decision.refund")}</option>
+            <option value="deny">{t("claim.decision.deny")}</option>
+          </select>
+        )}
+      </Field>
+      {decision === "refund" ? (
+        <Field
+          label={t("claim.bearerLabel")}
+          hint={t("claim.bearerHint")}
+          error={showError && bearer === "" ? t("claim.bearerRequired") : undefined}
+          required
+        >
+          {(c) => (
+            <select
+              {...c}
+              className={selectClass}
+              value={bearer}
+              onChange={(e) => {
+                setBearer(
+                  e.target.value === "seller" || e.target.value === "platform"
+                    ? e.target.value
+                    : "",
+                );
+                setShowError(false);
+              }}
+            >
+              <option value="">{t("claim.bearerChoose")}</option>
+              {BEARERS.map((b) => (
+                <option key={b} value={b}>
+                  {t(`claim.bearer.${b}`)}
+                </option>
+              ))}
+            </select>
+          )}
+        </Field>
+      ) : null}
+      <Field
+        label={t("actions.reasonLabel")}
+        hint={t("actions.reasonHint", { min: REASON_MIN, max: REASON_MAX })}
+        error={
+          showError && trimmed.length < REASON_MIN
+            ? t("actions.reasonRequired", { min: REASON_MIN })
+            : undefined
+        }
+        required
+      >
+        {(c) => (
+          <Textarea
+            {...c}
+            value={reason}
+            maxLength={REASON_MAX}
+            onChange={(e) => {
+              setReason(e.target.value);
+              setShowError(false);
+            }}
+          />
+        )}
+      </Field>
+      <Button
+        disabled={decideClaim.isPending}
+        onClick={() => {
+          if (!valid) setShowError(true);
+          else setConfirming(true);
+        }}
+      >
+        {t("claim.decide")}
+      </Button>
+      <AlertDialog open={confirming} onOpenChange={(next) => !next && setConfirming(false)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>{t(`claim.confirmTitle.${decision}`)}</AlertDialogTitle>
+            <AlertDialogDescription>
+              {decision === "refund" && bearer !== ""
+                ? t(`claim.confirmBody.refund.${bearer}`)
+                : t("claim.confirmBody.deny")}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>{t("actions.cancel")}</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={() => {
+                setConfirming(false);
+                void send();
+              }}
+            >
+              {t("actions.confirm")}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </div>
+  );
+}
+
+function ClaimBlock({ d }: { d: ReturnDetail }) {
+  const t = useTranslations("adminReturns");
+  const when = useWhen();
+  const c = d.claim;
+  if (!c) return <p className="text-sm text-muted-foreground">{t("claim.none")}</p>;
+  return (
+    <Card className="space-y-2 p-3">
+      <dl className="divide-y divide-border">
+        <Row label={t("claim.decisionLabel")} value={t(`claim.decision.${c.decision}`)} />
+        {c.cost_bearer ? (
+          <Row label={t("claim.bearerLabel")} value={t(`claim.bearer.${c.cost_bearer}`)} />
+        ) : null}
+        <Row label={t("claim.at")} value={when(c.at)} />
+      </dl>
+      <p className="whitespace-pre-line text-sm">
+        <span className="text-muted-foreground">{t("claim.reason")} </span>
+        {c.reason}
+      </p>
+    </Card>
+  );
+}
+
 function Body({ d }: { d: ReturnDetail }) {
   const t = useTranslations("adminReturns");
   const locale = useLocale() === "hi" ? "hi" : "en";
@@ -533,6 +708,13 @@ function Body({ d }: { d: ReturnDetail }) {
       <Section heading={t("detail.headingRefund")}>
         <RefundBlock d={d} />
       </Section>
+
+      {d.claim || d.can_decide_claim ? (
+        <Section heading={t("claim.heading")}>
+          <ClaimBlock d={d} />
+          {d.can_decide_claim && !d.claim ? <ClaimPanel d={d} /> : null}
+        </Section>
+      ) : null}
 
       <Section heading={t("detail.headingActions")}>
         <ActionsPanel d={d} />

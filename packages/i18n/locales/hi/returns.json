@@ -118,7 +118,8 @@
       "korza": "Korza टीम"
     },
     "back": "सभी रिटर्न",
-    "toOrder": "ऑर्डर पर वापस जाएँ"
+    "toOrder": "ऑर्डर पर वापस जाएँ",
+    "deniedReason": "हमारी टीम का कारण: {reason}"
   },
   "status": {
     "return_requested": "विक्रेता के जवाब की प्रतीक्षा",

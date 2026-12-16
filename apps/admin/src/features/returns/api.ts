@@ -63,6 +63,23 @@ export async function markPickedUp(args: { id: string; reason: string }): Promis
   return data;
 }
 
+/** Staff decision on a return whose item failed the check. A refund needs a cost bearer; a denial must not send one. Reason 3 to 300 characters. */
+export async function decideClaim(args: {
+  id: string;
+  decision: "refund" | "deny";
+  costBearer: "seller" | "platform" | null;
+  reason: string;
+}): Promise<unknown> {
+  const { data, error } = await supabase.schema("api").rpc("admin_return_decide_claim", {
+    p_id: args.id,
+    p_decision: args.decision,
+    p_cost_bearer: args.decision === "refund" ? args.costBearer : null,
+    p_reason: args.reason,
+  });
+  if (error) throw fail(error);
+  return data;
+}
+
 /** Asks for the refund again; safe to repeat (a duplicate answer is not an error). */
 export async function retryRefund(id: string): Promise<RetryRefundResult> {
   const { data, error } = await supabase.schema("api").rpc("admin_return_retry_refund", {

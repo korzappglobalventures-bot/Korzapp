@@ -384,6 +384,29 @@ export function ReturnDetailView({ returnId }: { returnId: string }) {
         ) : null}
       </Card>
 
+      {r.claim ? (
+        <Card className="space-y-1 p-4" data-testid="return-claim">
+          <h2 className="text-lg font-semibold">{t("claim.heading")}</h2>
+          <p className="text-sm">
+            {r.claim.decision === "refund"
+              ? t(
+                  r.claim.cost_bearer === "platform"
+                    ? "claim.refundPlatform"
+                    : "claim.refundSeller",
+                )
+              : t("claim.deny")}
+          </p>
+          {r.claim.reason ? (
+            <p className="text-sm">{t("claim.reason", { reason: r.claim.reason })}</p>
+          ) : null}
+          {r.claim.at ? (
+            <p className="text-sm text-muted-foreground">
+              {t("claim.at", { date: formatDateTime(r.claim.at, locale) })}
+            </p>
+          ) : null}
+        </Card>
+      ) : null}
+
       <section aria-labelledby="return-items" className="space-y-2">
         <h2 id="return-items" className="text-lg font-semibold">
           {t("detail.items")}

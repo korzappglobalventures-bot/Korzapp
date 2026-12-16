@@ -197,5 +197,13 @@
       "manual": "Korza staff are sending it by hand.",
       "unknown": "Status not known."
     }
+  },
+  "claim": {
+    "heading": "Staff decision on the check",
+    "refundSeller": "Staff decided to refund the customer. The cost is charged to you.",
+    "refundPlatform": "Staff decided to refund the customer. Korza bears the cost, so you are not charged.",
+    "deny": "Staff decided not to refund the customer.",
+    "reason": "Reason given: {reason}",
+    "at": "Decided {date}"
   }
 }

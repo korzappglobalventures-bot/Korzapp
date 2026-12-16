@@ -118,7 +118,8 @@
       "korza": "Korza team"
     },
     "back": "All returns",
-    "toOrder": "Back to the order"
+    "toOrder": "Back to the order",
+    "deniedReason": "Our team's reason: {reason}"
   },
   "status": {
     "return_requested": "Waiting for the seller",

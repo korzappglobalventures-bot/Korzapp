@@ -73,6 +73,9 @@ async function Body({ params, searchParams }: { params: Params; searchParams: Se
         {r.status === "pickup_rejected" && r.decisionReason ? (
           <Alert variant="info">{t("detail.rejectedReason", { reason: r.decisionReason })}</Alert>
         ) : null}
+        {r.status === "refund_denied" && r.decisionReason ? (
+          <Alert variant="info">{t("detail.deniedReason", { reason: r.decisionReason })}</Alert>
+        ) : null}
       </div>
 
       <PickupCodePanel r={r} t={t} locale={locale} />

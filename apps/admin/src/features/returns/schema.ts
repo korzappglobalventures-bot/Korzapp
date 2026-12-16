@@ -66,6 +66,15 @@ const refundSchema = z.object({
   processed_at: z.string().nullish(),
 });
 
+/** Migration 0134 (C-138): the one staff decision on a return whose item failed the check. `cost_bearer` is null for a denial. */
+export const claimSchema = z.object({
+  decision: z.enum(["refund", "deny"]),
+  cost_bearer: z.enum(["seller", "platform"]).nullish(),
+  reason: z.string(),
+  at: z.string(),
+});
+export type Claim = z.infer<typeof claimSchema>;
+
 /** api.admin_return_detail: the customer phone arrives masked; photos are storage paths, opened through a short-lived signed link. */
 export const returnDetailSchema = z.object({
   return_id: z.string(),
@@ -89,6 +98,8 @@ export const returnDetailSchema = z.object({
   can_decide: z.boolean(),
   can_mark_picked_up: z.boolean().default(false),
   can_retry_refund: z.boolean().default(false),
+  can_decide_claim: z.boolean().default(false),
+  claim: claimSchema.nullish(),
   pickup: pickupSchema.nullish(),
   qc: qcSchema.nullish(),
   refund: refundSchema.nullish(),

@@ -217,6 +217,29 @@ describe("seller return detail", () => {
     expect(screen.queryByRole("button", { name: "Accept return" })).toBeNull();
   });
 
+  it("shows the staff claim decision as read-only text", async () => {
+    serve({
+      seller_return_detail: () =>
+        detail({
+          status: "refunded",
+          can_answer: false,
+          claim: {
+            decision: "refund",
+            cost_bearer: "platform",
+            reason: "Photo shows damage",
+            at: "2026-12-16T10:00:00Z",
+          },
+        }),
+    });
+    renderApp(`/returns/${RET}`);
+    expect(
+      await screen.findByText(
+        "Staff decided to refund the customer. Korza bears the cost, so you are not charged.",
+      ),
+    ).toBeTruthy();
+    expect(screen.getByText("Reason given: Photo shows damage")).toBeTruthy();
+  });
+
   it("says when a photo cannot be opened, and lets the seller reload it", async () => {
     createSignedUrl.mockImplementationOnce(async () => ({ data: null, error: { message: "x" } }));
     serve({ seller_return_detail: () => detail() });

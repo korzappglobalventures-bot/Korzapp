@@ -79,6 +79,15 @@ export const returnDetailSchema = z.object({
     .nullish(),
   /** The state only. The server sends no amount to the seller, and this schema would drop one. */
   refund: z.object({ state: z.string() }).nullish(),
+  /** Migration 0134: the staff decision on a failed check, read only for the seller. `cost_bearer` is null for a denial. */
+  claim: z
+    .object({
+      decision: z.string(),
+      cost_bearer: z.string().nullish(),
+      reason: z.string().nullish(),
+      at: z.string().nullish(),
+    })
+    .nullish(),
   pickup_address: pickupAddressSchema.nullish(),
   lines: z.array(returnLineSchema),
   events: z.array(returnEventSchema),

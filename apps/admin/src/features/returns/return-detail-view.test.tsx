@@ -89,9 +89,7 @@ describe("Return detail", () => {
   it("states what is not built and shows no refund, QC, claim, partner or payout action by default", async () => {
     serve({ admin_return_detail: ok(detail()) });
     await open();
-    expect(
-      screen.getByText("Refunds on cash orders, claims and disputes are not built yet."),
-    ).toBeTruthy();
+    expect(screen.getByText("Refunds on cash orders and disputes are not built yet.")).toBeTruthy();
     expect(screen.queryByText(/Refunds are not built yet/)).toBeNull();
     expect(screen.getByText("Not picked up yet.")).toBeTruthy();
     expect(screen.getByText("No quality check has been recorded yet.")).toBeTruthy();
@@ -303,6 +301,100 @@ describe("Return detail", () => {
     const dialog = await screen.findByRole("alertdialog");
     await user.click(within(dialog).getByRole("button", { name: "Retry refund" }));
     expect(await screen.findByText("You are not allowed to do this.")).toBeTruthy();
+  });
+});
+
+describe("Claim decision", () => {
+  const claimDetail = (over: Record<string, unknown> = {}) =>
+    detail({ status: "qc_failed_claim", can_decide: false, can_decide_claim: true, ...over });
+
+  it("shows the decided claim and no panel", async () => {
+    serve({
+      admin_return_detail: ok(
+        claimDetail({
+          can_decide_claim: false,
+          status: "refunded",
+          claim: {
+            decision: "refund",
+            cost_bearer: "seller",
+            reason: "Damage is clear",
+            at: "2026-12-16T10:00:00Z",
+          },
+        }),
+      ),
+    });
+    await open();
+    expect(screen.getByText("Refund the customer")).toBeTruthy();
+    expect(screen.getByText("The seller")).toBeTruthy();
+    expect(screen.getByText("Damage is clear")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Decide this claim" })).toBeNull();
+  });
+
+  it("needs a cost bearer for a refund and a reason, then confirms and sends", async () => {
+    serve({
+      admin_return_detail: ok(claimDetail()),
+      admin_return_decide_claim: ok({ return_id: RID, status: "refunded", duplicate: false }),
+    });
+    const user = userEvent.setup();
+    await open();
+    await user.click(screen.getByRole("button", { name: "Decide this claim" }));
+    expect(screen.getByText("Choose who pays for the refund.")).toBeTruthy();
+    expect(calls("admin_return_decide_claim")).toHaveLength(0);
+    await user.selectOptions(screen.getByLabelText(/Who pays for the refund/), "platform");
+    await user.type(screen.getAllByLabelText(/Reason/)[0]!, "Damage is clear");
+    await user.click(screen.getByRole("button", { name: "Decide this claim" }));
+    const dialog = await screen.findByRole("alertdialog", { name: "Refund the customer?" });
+    expect(calls("admin_return_decide_claim")).toHaveLength(0);
+    await user.click(within(dialog).getByRole("button", { name: "Confirm" }));
+    await waitFor(() =>
+      expect(calls("admin_return_decide_claim")[0]).toEqual({
+        p_id: RID,
+        p_decision: "refund",
+        p_cost_bearer: "platform",
+        p_reason: "Damage is clear",
+      }),
+    );
+  });
+
+  it("denies without a cost bearer", async () => {
+    serve({
+      admin_return_detail: ok(claimDetail()),
+      admin_return_decide_claim: ok({ return_id: RID, status: "refund_denied", duplicate: false }),
+    });
+    const user = userEvent.setup();
+    await open();
+    await user.selectOptions(screen.getByLabelText("Decision"), "deny");
+    expect(screen.queryByLabelText(/Who pays for the refund/)).toBeNull();
+    await user.type(screen.getAllByLabelText(/Reason/)[0]!, "Used item");
+    await user.click(screen.getByRole("button", { name: "Decide this claim" }));
+    const dialog = await screen.findByRole("alertdialog", { name: "Deny the refund?" });
+    await user.click(within(dialog).getByRole("button", { name: "Confirm" }));
+    await waitFor(() =>
+      expect(calls("admin_return_decide_claim")[0]).toEqual({
+        p_id: RID,
+        p_decision: "deny",
+        p_cost_bearer: null,
+        p_reason: "Used item",
+      }),
+    );
+  });
+
+  it("says a cash order cannot be refunded here yet", async () => {
+    serve({
+      admin_return_detail: ok(claimDetail({ payment_method: "cod" })),
+      admin_return_decide_claim: async () => ({
+        data: null,
+        error: { message: "invalid_state" },
+      }),
+    });
+    const user = userEvent.setup();
+    await open();
+    await user.selectOptions(screen.getByLabelText(/Who pays for the refund/), "seller");
+    await user.type(screen.getAllByLabelText(/Reason/)[0]!, "Damage is clear");
+    await user.click(screen.getByRole("button", { name: "Decide this claim" }));
+    const dialog = await screen.findByRole("alertdialog");
+    await user.click(within(dialog).getByRole("button", { name: "Confirm" }));
+    expect(await screen.findByText("Cash orders cannot be refunded here yet.")).toBeTruthy();
   });
 });
 

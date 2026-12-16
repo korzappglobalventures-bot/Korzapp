@@ -1,5 +1,12 @@
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { decideReturn, fetchReturnDetail, fetchReturns, markPickedUp, retryRefund } from "./api";
+import {
+  decideClaim,
+  decideReturn,
+  fetchReturnDetail,
+  fetchReturns,
+  markPickedUp,
+  retryRefund,
+} from "./api";
 import type { ReturnsSearch } from "./filters";
 import type { RetryRefundResult, ReturnsCursor } from "./schema";
 
@@ -59,6 +66,14 @@ export function useRetryRefund(id: string) {
   const refresh = useRefreshAfter(id);
   return useMutation<RetryRefundResult, Error, string>({
     mutationFn: retryRefund,
+    onSettled: refresh,
+  });
+}
+
+export function useDecideClaim(id: string) {
+  const refresh = useRefreshAfter(id);
+  return useMutation<unknown, Error, Parameters<typeof decideClaim>[0]>({
+    mutationFn: decideClaim,
     onSettled: refresh,
   });
 }

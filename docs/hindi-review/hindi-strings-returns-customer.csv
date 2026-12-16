@@ -138,3 +138,4 @@
 1,storefront,returns,refund.looking,We are looking into your refund.,हम आपके रिफ़ंड की जाँच कर रहे हैं।,,
 1,storefront,returns,next.qc_failed_claim,The shop found a problem with the item. Our team is reviewing it.,दुकान को सामान में कोई समस्या मिली है। हमारी टीम इसकी समीक्षा कर रही है।,,
 1,storefront,returns,refund.doneNoAmount,Your refund has been processed.,आपका रिफ़ंड हो चुका है।,,
+1,storefront,returns,detail.deniedReason,Our team's reason: {reason},हमारी टीम का कारण: {reason},,

@@ -69,7 +69,7 @@ describe("Returns queue", () => {
     renderApp("/returns");
     await screen.findAllByText("RT-000001");
     expect(
-      screen.getByText(/Refunds on cash orders, claims and disputes are not built yet\./),
+      screen.getByText(/Refunds on cash orders and disputes are not built yet\./),
     ).toBeTruthy();
     expect(screen.queryByRole("button", { name: /refund|payout|claim|QC|partner/i })).toBeNull();
   });
