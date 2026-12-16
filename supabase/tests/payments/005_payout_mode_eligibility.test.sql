@@ -47,10 +47,11 @@ insert into oms."order" (id, order_no, customer_id, status, payment_method, plac
 select pg_temp.u(768, n), 'S5ATEST-O' || n, 'f1750000-0000-7000-8000-000000000001'::uuid, 'confirmed', 'cod', '08',
        '{"name":"Test Customer","line1":"1 Main Road","city":"Jaipur","pincode":"302001","phone_e164":"+919917500001"}'::jsonb, 10000, 10000, '{}', 's5atest:o' || n, now() + interval '15 minutes'
   from generate_series(1, 14) n;
-insert into oms.shipment (id, order_id, seller_id, delivery_mode, status, payment_method, delivered_at)
+insert into oms.shipment (id, order_id, seller_id, delivery_mode, status, payment_method, cod_amount_paise, delivered_at)
 select pg_temp.u(1024, n), pg_temp.u(768, n), 'f1750000-0000-7000-8000-000000000011'::uuid, 'SELF',
        case n when 8 then 'out_for_delivery' when 9 then 'picked_up_by_customer' else 'delivered' end,
        case n when 7 then 'cod' else 'prepaid' end,
+       case n when 7 then 10000 else 0 end,
        case n when 8 then null when 2 then now() - interval '2 days' else now() - interval '20 days' end
   from generate_series(1, 14) n;
 insert into oms.order_item (id, order_id, line_no, seller_id, product_id, sku_id, qty, title_snapshot, customisation_values, seller_legal_name, seller_tax_id,
