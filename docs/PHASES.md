@@ -628,6 +628,7 @@ Decision meeting at W24. All items must be Yes. Any No needs a dated fix or a de
 | 101 | **CA `[VERIFY, CA]`:** who deducts GST TCS and income-tax TDS when Razorpay moves the money, the current notified rates, when TDS falls due (credit or payment), GST on commission and on Razorpay's fee, ITC. List in `RAZORPAY-PLAN.md` H. All placeholders stay 0 until answered. | H | before S5 | Client / CA |
 | 102 | **KMS and decrypt service** for PAN and bank numbers (needed to create linked accounts); no real PAN or bank number is entered before it exists. | F2 | before S4 | Tech lead / Client |
 | 103 | **Float and alert thresholds** for the Razorpay balance, hold age and webhook silence (developer defaults first). | I | before S8 | Tech lead |
+| 104 | **Release eligibility and payout mode (S5a, migration 0175, C-170).** (a) Does a return the seller rejected (`pickup_rejected`) hold the seller's money until staff or the customer closes it (built as NOT blocking, so money is not held for ever)? (b) Who may switch a seller between manual and Route payout (built: `payments.payout_mode.manage`, `super_admin` only, one person plus a reason, no second approver)? (c) Open grievances on the order block release (built; confirm the scope, any open grievance on the order blocks). The release flag `payments.release.enabled` and the window row `returns.window_days.default` (#61) must both be approved before anything is ever marked eligible. | C1, B6 item 9, G1 | before S5 | Client / Tech lead |
 
 ---
 

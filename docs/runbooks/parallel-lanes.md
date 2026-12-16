@@ -24,7 +24,7 @@ Several Claude chats work at the same time, each in its own git worktree, and pu
 | Admin reports, catalog governance | 0125 to 0126 | C-129 to C-130 | admin reports uses 0125 / C-129 (built, in the repo); 0126 / C-130 left for catalog governance |
 | Fee engine (commission lookup, rates, requests, bulk) | 0130 to 0131 (0132 spare) | C-134 to C-135 (C-136 spare) | in flight, slice 1 then slice 2 |
 | Coupons and promotions (model + admin desk, pricing rule, books and refunds, seller discounts, abuse) | 0160 to 0165 | C-160 to C-165 | slice 1 (0160) built; 0161 to 0164 planned |
-| Payments (Razorpay: provider, checkout, refunds, linked accounts, transfers, reconciliation) | 0170 to 0189 | C-166 to C-175 | plan only (`docs/RAZORPAY-PLAN.md`); C-166 to C-168 used by the plan; S1 = 0170 / C-169 (in the repo, not applied); S5a = 0175 / C-170 |
+| Payments (Razorpay: provider, checkout, refunds, linked accounts, transfers, reconciliation) | 0170 to 0189 | C-166 to C-175 | plan only (`docs/RAZORPAY-PLAN.md`); C-166 to C-168 used by the plan; S1 = 0170 / C-169 (in the repo, not applied); S5a = 0175 / C-170 (in the repo) |
 | Spare | 0127 to 0129 | C-131 to C-133 | for fixes and follow-ups |
 
 After 0129 / C-133, or for a lane not in the table, use the highest-plus-one rule.
