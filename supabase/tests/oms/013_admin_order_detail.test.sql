@@ -118,12 +118,12 @@ select is((select array_agg(k order by k) from jsonb_object_keys((select r from 
           array['customer', 'invoices', 'items', 'order_id', 'order_no', 'payment_method', 'placed_at', 'ship_to', 'shipments', 'status', 'tax_mode', 'totals'],
           'E. admin_order_detail top-level keys are exactly the contract keys');
 select is((select array_agg(k order by k) from jsonb_object_keys((select r -> 'totals' from res where tag = 'ad1')) k),
-          array['cod_fee_paise', 'delivery_fee_paise', 'grand_total_paise', 'items_paise', 'round_off_paise'],
-          'E. totals keys are exactly the contract keys (no discount, no gst)');
+          array['cod_fee_paise', 'coupon_code', 'delivery_fee_paise', 'discount_paise', 'grand_total_paise', 'items_paise', 'round_off_paise'],
+          'E. totals keys are exactly the contract keys (the coupon discount since 0162, no gst)');
 select is((select array_agg(k order by k) from jsonb_object_keys((select r -> 'customer' from res where tag = 'ad1')) k),
           array['name', 'phone_e164'], 'E. customer keys are exactly name and phone_e164');
 select is((select array_agg(k order by k) from jsonb_object_keys((select r -> 'items' -> 0 from res where tag = 'ad1')) k),
-          array['line_total_paise', 'qty', 'seller_id', 'seller_name', 'title', 'unit_price_paise', 'variant'],
+          array['discount_paise', 'discount_platform_paise', 'discount_seller_paise', 'line_total_paise', 'qty', 'seller_id', 'seller_name', 'title', 'unit_price_paise', 'variant'],
           'E. item keys are exactly the contract keys');
 select is((select array_agg(k order by k) from jsonb_object_keys((select r -> 'shipments' -> 0 from res where tag = 'ad1')) k),
           array['cod_amount_paise', 'created_at', 'delivered_at', 'delivery_fee_paise', 'delivery_mode', 'payment_method', 'promise_at', 'seller_id', 'seller_name', 'shipment_id', 'slot', 'status'],

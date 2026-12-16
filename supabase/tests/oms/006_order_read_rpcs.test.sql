@@ -226,9 +226,9 @@ select is((select array_agg(k order by k) from jsonb_object_keys((select r from 
           array['can_cancel', 'invoices', 'items', 'order_id', 'order_no', 'payment_method', 'placed_at', 'refunds', 'shipments', 'status', 'tax_mode', 'totals'],
           'F. get_my_order top-level keys are exactly the contract keys');
 select is((select array_agg(k order by k) from jsonb_object_keys((select r -> 'totals' from res where tag = 'go_a1')) k),
-          array['cod_fee_paise', 'delivery_fee_paise', 'grand_total_paise', 'items_paise', 'round_off_paise'], 'F. totals keys are exactly the contract keys');
+          array['cod_fee_paise', 'coupon_code', 'delivery_fee_paise', 'discount_paise', 'grand_total_paise', 'items_paise', 'round_off_paise'], 'F. totals keys are exactly the contract keys');
 select is((select array_agg(k order by k) from jsonb_object_keys((select r -> 'items' -> 0 from res where tag = 'go_a1')) k),
-          array['customisation', 'line_total_paise', 'qty', 'sku_id', 'title', 'unit_price_paise', 'variant'], 'F. item keys are exactly the contract keys (0065 adds sku_id)');
+          array['customisation', 'discount_paise', 'line_total_paise', 'qty', 'sku_id', 'title', 'unit_price_paise', 'variant'], 'F. item keys are exactly the contract keys (0065 adds sku_id)');
 select is((select (r -> 'items' -> 0 ->> 'sku_id')::uuid from res where tag = 'go_a1'), 'a1360000-0000-7000-8000-000000000001'::uuid, 'F. the first line carries the sku it was bought as (0065)');
 select is((select (r -> 'items' -> 1 ->> 'sku_id')::uuid from res where tag = 'go_a1'), 'a1360000-0000-7000-8000-000000000002'::uuid, 'F. the second line carries its sku (0065)');
 select is((select array_agg(k order by k) from jsonb_object_keys((select r -> 'shipments' -> 0 from res where tag = 'go_a1')) k),
@@ -346,7 +346,7 @@ select is((select array_agg(k order by k) from jsonb_object_keys((select r from 
           array['cod_amount_paise', 'delivery_fee_paise', 'delivery_mode', 'item_count', 'items', 'order_no', 'payment_method', 'placed_at', 'promise_at', 'shipment_id', 'slot', 'status', 'total_paise'],
           'H. get_seller_order keys: the seller_orders item keys plus promise_at and items');
 select is((select array_agg(k order by k) from jsonb_object_keys((select r -> 'items' -> 0 from res where tag = 'gs_a2_s1')) k),
-          array['customisation', 'line_total_paise', 'qty', 'title', 'unit_price_paise', 'variant'], 'H. seller order item keys are exactly the contract keys');
+          array['customisation', 'discount_paise', 'discount_seller_paise', 'line_total_paise', 'qty', 'title', 'unit_price_paise', 'variant'], 'H. seller order item keys are exactly the contract keys');
 select is((select jsonb_array_length(r -> 'items') from res where tag = 'gs_a2_s1'), 1, 'H. S1''s part of A2 has exactly one item (the other seller''s line is excluded)');
 select is((select r -> 'items' -> 0 ->> 'title' || '|' || (r -> 'items' -> 0 ->> 'qty') || '|' || (r -> 'items' -> 0 ->> 'unit_price_paise') || '|' || (r -> 'items' -> 0 ->> 'line_total_paise')
              from res where tag = 'gs_a2_s1'), 'Blue vase|1|50000|50000', 'H. S1 item values');
