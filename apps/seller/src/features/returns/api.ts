@@ -1,9 +1,15 @@
 import { supabase } from "../../lib/supabase";
+import { compressProductImage } from "../products/product-image";
 import {
+  pickupAnswerSchema,
+  qcAnswerSchema,
   returnAnswerSchema,
   returnDetailSchema,
   returnsPageSchema,
   type AcceptMode,
+  type GpsFix,
+  type PickupAnswer,
+  type QcAnswer,
   type ReturnAnswer,
   type ReturnCursor,
   type ReturnDetail,
@@ -64,4 +70,56 @@ export async function fetchEvidenceUrl(path: string): Promise<string> {
     .createSignedUrl(path, EVIDENCE_URL_SECONDS);
   if (error || !data?.signedUrl) throw new ReturnsApiError(error?.message ?? "no_url");
   return data.signedUrl;
+}
+
+/** The only path shape the server accepts for a seller's return photo (migration 0132). */
+export function evidencePath(sellerId: string, uuid: string): string {
+  return `sellers/${sellerId}/returns/${uuid}.webp`;
+}
+
+/** Shrinks the photo to WebP and uploads it to the private return-evidence bucket under this seller. Returns the path the RPC records. */
+export async function uploadReturnPhoto(args: { sellerId: string; file: File }): Promise<string> {
+  const blob = await compressProductImage(args.file);
+  const path = evidencePath(args.sellerId, crypto.randomUUID());
+  const { error } = await supabase.storage
+    .from(EVIDENCE_BUCKET)
+    .upload(path, blob, { contentType: "image/webp", upsert: false });
+  if (error) throw new ReturnsApiError("network");
+  return path;
+}
+
+export async function confirmReturnPickup(a: {
+  returnId: string;
+  code: string;
+  gps: GpsFix | null;
+  handedBy: string | null;
+  photos: string[];
+}): Promise<PickupAnswer> {
+  return pickupAnswerSchema.parse(
+    await call("seller_confirm_return_pickup", {
+      p_id: a.returnId,
+      p_code: a.code,
+      p_gps: a.gps,
+      p_handed_by: a.handedBy,
+      p_photos: a.photos,
+    }),
+  );
+}
+
+export async function recordReturnQc(a: {
+  returnId: string;
+  outcome: "pass" | "fail";
+  notes: string | null;
+  restock: { order_item_id: string; qty: number }[];
+  photos: string[];
+}): Promise<QcAnswer> {
+  return qcAnswerSchema.parse(
+    await call("seller_record_return_qc", {
+      p_id: a.returnId,
+      p_outcome: a.outcome,
+      p_notes: a.notes,
+      p_restock: a.restock,
+      p_photos: a.photos,
+    }),
+  );
 }
