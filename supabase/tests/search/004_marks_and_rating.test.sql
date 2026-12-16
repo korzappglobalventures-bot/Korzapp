@@ -95,7 +95,7 @@ select is((select array_agg(k order by k) from jsonb_object_keys(api.search_prod
 select is((select array_agg(k order by k) from jsonb_object_keys(api.search_products('zqrate', '{"min_rating":4}', null, 'relevance', 24, null) -> 'items' -> 0) k),
           array['category','image','in_stock','listing_id','mrp_paise','price_paise','product_id','seller','slug','title'], 'item keys unchanged');
 select is((select array_agg(k order by k) from jsonb_object_keys(api.search_products('zqrate', '{}', null, 'relevance', 24, null) -> 'facets') k),
-          array['categories','in_stock','origin','price'], 'facet keys unchanged');
+          array['brands','categories','in_stock','origin','price'], 'facet keys: the four of 0050 and brands (0156)');
 
 select * from finish();
 rollback;

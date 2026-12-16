@@ -6,7 +6,7 @@ import { localePath } from "../catalog/paths";
 //   /search?q=diya&category=pooja&min=100&max=900&origin=IN&stock=1&sort=price_asc&after=C2&trail=C1
 // Prices live in the URL as rupees (what the shopper typed); the RPC gets integer paise.
 
-export const SORTS = ["relevance", "price_asc", "price_desc", "newest"] as const;
+export const SORTS = ["relevance", "price_asc", "price_desc", "newest", "rating"] as const;
 export type SortKey = (typeof SORTS)[number];
 
 /** "N stars and up" thresholds, best first. A product with no published review never matches one (migration 0124). */
@@ -15,6 +15,8 @@ export type RatingStep = (typeof RATING_STEPS)[number];
 
 export const SEARCH_PAGE_SIZE = 24;
 export const MAX_QUERY_LENGTH = 100;
+/** Longest brand name the RPC accepts (migration 0156). */
+export const MAX_BRAND_LENGTH = 100;
 /** Minimum characters before the autocomplete asks for suggestions. */
 export const MIN_SUGGEST_LENGTH = 2;
 const MAX_CURSOR_LENGTH = 512;
@@ -27,6 +29,8 @@ export type SearchState = {
   minPaise: number | null;
   maxPaise: number | null;
   origin: string | null;
+  /** A brand name taken from the brand facet (compared without case by the RPC). Null = any brand. */
+  brand: string | null;
   inStockOnly: boolean;
   /** Only products whose published-review average, as shown on the card, is at least this. Null = no rating filter. */
   minRating: RatingStep | null;
@@ -68,6 +72,18 @@ export function paiseToRupees(paise: number): string {
   const whole = Math.floor(paise / 100);
   const frac = paise % 100;
   return frac === 0 ? String(whole) : `${whole}.${String(frac).padStart(2, "0")}`;
+}
+
+/** A brand name from the URL: control characters dropped, whitespace collapsed, cut to the RPC limit (by code point). */
+export function parseBrand(value: string | undefined): string | null {
+  if (value === undefined) return null;
+  const cleaned = value
+    // eslint-disable-next-line no-control-regex -- stripping control characters is the point
+    .replace(/[\u0000-\u001f\u007f]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+  if (cleaned === "") return null;
+  return Array.from(cleaned).slice(0, MAX_BRAND_LENGTH).join("").trim() || null;
 }
 
 function parseCursor(value: string | undefined): string | null {
@@ -124,6 +140,7 @@ export function parseSearchParams(sp: RawParams): SearchState {
     minPaise,
     maxPaise,
     origin: origin && /^[A-Za-z]{2}$/.test(origin) ? origin.toUpperCase() : null,
+    brand: parseBrand(first(sp["brand"])),
     inStockOnly: first(sp["stock"]) === "1",
     minRating: parseRating(first(sp["rating"])),
     deliverable: first(sp["deliver"]) === "1",
@@ -139,6 +156,7 @@ export function activeFilterCount(s: SearchState): number {
     (s.category ? 1 : 0) +
     (s.minPaise !== null || s.maxPaise !== null ? 1 : 0) +
     (s.origin ? 1 : 0) +
+    (s.brand ? 1 : 0) +
     (s.inStockOnly ? 1 : 0) +
     (s.minRating !== null ? 1 : 0) +
     (s.deliverable ? 1 : 0)
@@ -153,6 +171,7 @@ export function toSearchParams(s: SearchState): URLSearchParams {
   if (s.minPaise !== null) p.set("min", paiseToRupees(s.minPaise));
   if (s.maxPaise !== null) p.set("max", paiseToRupees(s.maxPaise));
   if (s.origin) p.set("origin", s.origin);
+  if (s.brand) p.set("brand", s.brand);
   if (s.inStockOnly) p.set("stock", "1");
   if (s.minRating !== null) p.set("rating", String(s.minRating));
   if (s.deliverable) p.set("deliver", "1");
@@ -169,6 +188,7 @@ export function emptyState(q = ""): SearchState {
     minPaise: null,
     maxPaise: null,
     origin: null,
+    brand: null,
     inStockOnly: false,
     minRating: null,
     deliverable: false,
@@ -222,6 +242,7 @@ export function toRpcArgs(s: SearchState, pincode: string | null = null) {
   if (s.minPaise !== null) filters["price_min_paise"] = s.minPaise;
   if (s.maxPaise !== null) filters["price_max_paise"] = s.maxPaise;
   if (s.origin) filters["origin_country"] = s.origin;
+  if (s.brand) filters["brand"] = s.brand;
   if (s.inStockOnly) filters["in_stock_only"] = true;
   if (s.minRating !== null) filters["min_rating"] = s.minRating;
   const deliverable = s.deliverable && pincode !== null;

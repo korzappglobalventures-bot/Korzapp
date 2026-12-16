@@ -52,13 +52,17 @@
     "ratingAny": "Any rating",
     "ratingOption": "{n} stars and up",
     "ratingHint": "Uses published customer reviews only. Products with no reviews yet are left out when you pick a rating.",
+    "brand": "Brand",
+    "brandAny": "All brands",
+    "brandOption": "{name} ({count})",
     "inStockOnly": "Show only products in stock",
     "sort": "Sort by",
     "sortOptions": {
       "relevance": "Most relevant",
       "price_asc": "Price: low to high",
       "price_desc": "Price: high to low",
-      "newest": "Newest first"
+      "newest": "Newest first",
+      "rating": "Customer rating"
     },
     "apply": "Apply",
     "clear": "Clear filters",

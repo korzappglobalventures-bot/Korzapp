@@ -90,6 +90,7 @@ describe("parseSearchParams", () => {
       minPaise: 10000,
       maxPaise: 90050,
       origin: "IN",
+      brand: null,
       inStockOnly: true,
       minRating: null,
       deliverable: false,
@@ -224,6 +225,34 @@ describe("URL and RPC building", () => {
     expect(toRpcArgs(s).p_filters).toEqual({ min_rating: 3 });
     expect(activeFilterCount(s)).toBe(1);
     expect(clearedFilters(s).minRating).toBeNull();
+  });
+
+  it("reads, writes and sends the brand filter", () => {
+    expect(parseSearchParams({ q: "x", brand: "Alpha Weaves" }).brand).toBe("Alpha Weaves");
+    expect(parseSearchParams({ q: "x", brand: "  Alpha \n  Weaves  " }).brand).toBe("Alpha Weaves");
+    expect(parseSearchParams({ q: "x", brand: ["Alpha", "Beta"] }).brand).toBe("Alpha");
+    for (const bad of ["", "   ", "\u0000\u0007"]) {
+      expect(parseSearchParams({ q: "x", brand: bad }).brand).toBeNull();
+    }
+    expect(parseSearchParams({ q: "x" }).brand).toBeNull();
+    // cut at the RPC limit by code point, so Devanagari never splits
+    const long = parseSearchParams({ q: "x", brand: "ब".repeat(150) }).brand;
+    expect(Array.from(long ?? "").length).toBe(100);
+    const s = { ...emptyState("diya"), brand: "Alpha & Co" };
+    expect(toSearchParams(s).toString()).toBe("q=diya&brand=Alpha+%26+Co");
+    expect(parseSearchParams(Object.fromEntries(toSearchParams(s))).brand).toBe("Alpha & Co");
+    expect(toRpcArgs(s).p_filters).toEqual({ brand: "Alpha & Co" });
+    expect(activeFilterCount(s)).toBe(1);
+    expect(clearedFilters(s).brand).toBeNull();
+  });
+
+  it("reads and sends the rating sort", () => {
+    expect(parseSearchParams({ q: "x", sort: "rating" }).sort).toBe("rating");
+    expect(toSearchParams({ ...emptyState("x"), sort: "rating" }).toString()).toBe(
+      "q=x&sort=rating",
+    );
+    expect(toRpcArgs({ ...emptyState("x"), sort: "rating" }).p_sort).toBe("rating");
+    expect(clearedFilters({ ...emptyState("x"), sort: "rating" }).sort).toBe("rating");
   });
 
   it("sends an empty filters object when none are set", () => {

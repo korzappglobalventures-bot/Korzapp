@@ -33,6 +33,11 @@ function parseFacets(v: unknown): SearchFacets {
     const c = rec(raw, "facet origin");
     return { code: str(c["code"], "origin.code"), count: num(c["count"], "origin.count") };
   });
+  // `brands` arrived with migration 0156; a response without it is read as no brands.
+  const brands = (o["brands"] == null ? [] : arr(o["brands"], "facets.brands")).map((raw) => {
+    const c = rec(raw, "facet brand");
+    return { name: str(c["name"], "brand.name"), count: num(c["count"], "brand.count") };
+  });
   let price: SearchFacets["price"] = null;
   if (o["price"] != null) {
     const p = rec(o["price"], "facets.price");
@@ -45,6 +50,7 @@ function parseFacets(v: unknown): SearchFacets {
   return {
     categories,
     origin,
+    brands,
     price,
     inStock: { in: num(stock["in"], "in_stock.in"), out: num(stock["out"], "in_stock.out") },
   };
