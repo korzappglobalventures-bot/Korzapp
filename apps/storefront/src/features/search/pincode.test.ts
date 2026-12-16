@@ -30,6 +30,13 @@ describe("safeReturnTo", () => {
     );
     expect(safeReturnTo("/search")).toBe("/search");
   });
+  it("keeps a product page of this site, English or Hindi, with the error flag", () => {
+    expect(safeReturnTo("/p/brass-diya")).toBe("/p/brass-diya");
+    expect(safeReturnTo("/hi/p/brass-diya?pinerr=1")).toBe("/hi/p/brass-diya?pinerr=1");
+    expect(safeReturnTo("/p/%E0%A4%A6%E0%A4%BF%E0%A4%AF%E0%A4%BE")).toBe(
+      "/p/%E0%A4%A6%E0%A4%BF%E0%A4%AF%E0%A4%BE",
+    );
+  });
   it.each([
     "https://evil.example/search",
     "//evil.example",
@@ -38,6 +45,12 @@ describe("safeReturnTo", () => {
     "/search/../cart",
     "javascript:alert(1)",
     "/search?q=a b",
+    "/p/..",
+    "/p/../cart",
+    "/p//evil.example",
+    "/p/a/b",
+    "/p/",
+    "/p/x#y",
     "/search#x",
     "",
     null,
@@ -51,5 +64,7 @@ describe("withPincodeError", () => {
     expect(withPincodeError("/search?q=diya&pinerr=1", false)).toBe("/search?q=diya");
     expect(withPincodeError("/search", true)).toBe("/search?pinerr=1");
     expect(withPincodeError("/search?pinerr=1", false)).toBe("/search");
+    expect(withPincodeError("/p/brass-diya", true)).toBe("/p/brass-diya?pinerr=1");
+    expect(withPincodeError("/p/brass-diya?pinerr=1", false)).toBe("/p/brass-diya");
   });
 });
