@@ -72,6 +72,7 @@ insert into payments.payment_intent (id, order_id, method, amount_paise, status,
 values (pg_temp.u(2048, 5), pg_temp.u(768, 5), 'prepaid', 1000, 'captured', 'mock', now() + interval '1 day', 's5a-pi-5');
 insert into payments.refund (id, intent_id, shipment_id, reason, amount_paise, status, idempotency_key)
 values (pg_temp.u(1792, 5), pg_temp.u(2048, 5), pg_temp.u(1024, 5), 'cancel', 500, 'pending', 's5a-refund-5');
+alter table support.grievance disable trigger grievance_rate_guard;   -- two rows with one contact would trip the dedupe guard (as support/003 and 004 do)
 insert into support.grievance (id, grievance_no, complainant_name, complainant_contact, against_type, description, status, order_id, acknowledge_due_at, resolve_due_at)
 values (pg_temp.u(2304, 6), 'S5A-G6', 'Asha Test', '+919917500001', 'seller', 'open', 'received', pg_temp.u(768, 6), now() + interval '2 days', now() + interval '30 days'),
        (pg_temp.u(2304, 13), 'S5A-G13', 'Asha Test', '+919917500001', 'seller', 'closed', 'resolved', pg_temp.u(768, 13), now() + interval '2 days', now() + interval '30 days');
