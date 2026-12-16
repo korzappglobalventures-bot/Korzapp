@@ -2,6 +2,7 @@ import { formatPaise } from "@korza/shared";
 import { Alert, Button, Card, Field, Input, inputClassName } from "@korza/ui";
 import { useState, type FormEvent } from "react";
 import { useLocale, useTranslations } from "use-intl";
+import { CommissionLine } from "./commission-line";
 import type { ProductDetail, Sku } from "./detail-schema";
 import {
   hashOf,
@@ -135,6 +136,9 @@ function SkuForm({
           )}
         </Field>
       ) : null}
+      {!sku ? (
+        <CommissionLine productId={product.product_id} pricePaise={rupeesToPaise(mrp)} />
+      ) : null}
       <Field label={t("sku.weight")}>
         {(control) => (
           <Input
@@ -183,7 +187,15 @@ function SkuForm({
 }
 
 /** Price and stock for one variant. Allowed in every status except archived. */
-function PriceStock({ sku, archived }: { sku: Sku; archived: boolean }) {
+function PriceStock({
+  sku,
+  productId,
+  archived,
+}: {
+  sku: Sku;
+  productId: string;
+  archived: boolean;
+}) {
   const t = useTranslations("products");
   const setPrice = useSetPrice();
   const setStock = useSetStock();
@@ -272,6 +284,9 @@ function PriceStock({ sku, archived }: { sku: Sku; archived: boolean }) {
         >
           {t("money.savePrice")}
         </Button>
+        <div className="col-span-2">
+          <CommissionLine productId={productId} pricePaise={rupeesToPaise(selling)} />
+        </div>
       </form>
       {sku.stock_type === "made_to_order" ? (
         <p className="text-sm text-muted-foreground">{t("stockForm.madeToOrder")}</p>
@@ -358,7 +373,7 @@ export function SkuSection({ product }: { product: ProductDetail }) {
             {editing === s.sku_id ? (
               <SkuForm product={product} sku={s} onDone={() => setEditing(null)} />
             ) : null}
-            <PriceStock sku={s} archived={archived} />
+            <PriceStock sku={s} productId={product.product_id} archived={archived} />
           </li>
         ))}
       </ul>

@@ -50,3 +50,13 @@ Drafts added 2026-12-15 for the admin catalog governance screens (not reviewed b
 | proposal (a rate waiting for a second person) | प्रस्ताव |
 | cess | सेस |
 | restricted (category closed to new listings) | प्रतिबंधित |
+
+Drafts added 2026-12-16 for the admin fees desk (not reviewed by a native speaker):
+
+| English | Hindi (draft) |
+|---|---|
+| commission rate | कमीशन दर |
+| price band | कीमत की सीमा |
+| platform default | प्लैटफ़ॉर्म की डिफ़ॉल्ट दर |
+| notice period | नोटिस की अवधि |
+| scheduled | आगे के लिए तय |

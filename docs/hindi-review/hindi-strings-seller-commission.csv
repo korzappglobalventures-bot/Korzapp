@@ -1,0 +1,7 @@
+﻿priority,app,namespace,key,english,hindi,verdict,suggestion
+1,seller,sellerCommission,line,Commission {rate}% = {commission}; you receive about {takeHome}.,कमीशन {rate}% = {commission}; आपको लगभग {takeHome} मिलेंगे।,,
+1,seller,sellerCommission,upcoming,From {date}: {rate}%. You would receive about {after} instead of {before}.,{date} से: {rate}%। तब आपको {before} की जगह लगभग {after} मिलेंगे।,,
+1,seller,sellerCommission,notIncluded,"GST, TCS, TDS and delivery charges are not included yet. The final amount can differ.","GST, TCS, TDS और डिलीवरी शुल्क अभी इसमें शामिल नहीं हैं। अंतिम राशि अलग हो सकती है।",,
+1,seller,sellerCommission,rowRate,Commission {rate}%,कमीशन {rate}%,,
+1,seller,sellerCommission,panelTitle,Commission on this listing,इस लिस्टिंग पर कमीशन,,
+1,seller,sellerCommission,panelHint,Based on the lowest selling price of this listing.,इस लिस्टिंग की सबसे कम बिक्री कीमत के आधार पर।,,

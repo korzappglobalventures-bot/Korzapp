@@ -22,6 +22,7 @@ Several Claude chats work at the same time, each in its own git worktree, and pu
 | Returns (R1 built; R2 takes the next free number) | 0121 | C-125 | R1 in the repo; the storefront cleanup lane gets 0122 / C-126 if it needs them |
 | Search read model (seller mark, rating filter) | 0123 to 0124 | C-127 to C-128 | after image variants has merged |
 | Admin reports, catalog governance | 0125 to 0126 | C-129 to C-130 | admin reports uses 0125 / C-129 (built, in the repo); 0126 / C-130 left for catalog governance |
+| Fee engine (commission lookup, rates, requests, bulk) | 0130 to 0131 (0132 spare) | C-134 to C-135 (C-136 spare) | in flight, slice 1 then slice 2 |
 | Spare | 0127 to 0129 | C-131 to C-133 | for fixes and follow-ups |
 
 After 0129 / C-133, or for a lane not in the table, use the highest-plus-one rule.

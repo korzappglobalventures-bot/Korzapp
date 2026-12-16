@@ -15,6 +15,7 @@ import { ProductForm } from "./product-form";
 import { ImageSection } from "./image-section";
 import { CustomisationSection } from "./customisation-section";
 import { SkuSection } from "./sku-section";
+import { CommissionPanel } from "./commission-panel";
 
 function missingLabel(key: string, t: ReturnType<typeof useTranslations>): string {
   if (key === "image") return t("actions.missing.image");
@@ -245,6 +246,7 @@ export function ProductDetailView({ productId }: { productId: string }) {
         <AttributesSummary product={product} />
       )}
       <ImageSection product={product} />
+      <CommissionPanel product={product} />
       <SkuSection product={product} />
       <CustomisationSection product={product} />
     </div>

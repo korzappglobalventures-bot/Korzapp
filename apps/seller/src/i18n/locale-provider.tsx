@@ -40,6 +40,7 @@ export function LocaleProvider({ children }: { children: ReactNode }) {
         "sellerSupport",
         "sellerReturns",
         "sellerMaker",
+        "sellerCommission",
       ]),
     [locale],
   );

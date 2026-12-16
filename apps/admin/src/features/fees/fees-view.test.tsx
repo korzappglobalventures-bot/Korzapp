@@ -3,184 +3,206 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { clearAccessCache } from "../auth/access";
 import { renderApp } from "../../test/render-app";
-import {
-  fakeSession,
-  resetSupabaseMock,
-  setPermissions,
-  setSession,
-  supabaseMock,
-} from "../../test/supabase-mock";
-
 import { pasteInto } from "../../test/paste-into";
+import { fakeSession, resetSupabaseMock, setSession, supabaseMock } from "../../test/supabase-mock";
+
 vi.mock("../../lib/supabase", async () => ({
   supabase: (await import("../../test/supabase-mock")).supabaseMock,
 }));
+
+type Reply = { data: unknown; error: unknown };
+let held: string[] = [];
+function serve(handlers: Record<string, (args: Record<string, unknown>) => Reply>) {
+  supabaseMock.rpc.mockImplementation(async (name, args) => {
+    const a = (args ?? {}) as Record<string, unknown>;
+    if (name === "holds_permission") return { data: held.includes(a.p_key as string), error: null };
+    const h = handlers[name];
+    return h ? h(a) : { data: null, error: { message: "unexpected rpc " + name } };
+  });
+}
+const calls = (name: string) =>
+  supabaseMock.rpc.mock.calls
+    .filter((c) => c[0] === name)
+    .map((c) => c[1] as Record<string, unknown>);
+const ok = (data: unknown) => () => ({ data, error: null });
+
+const rate = (over: Record<string, unknown> = {}) => ({
+  id: 1,
+  scope: "platform",
+  scope_id: "platform",
+  scope_label: null,
+  category_id: null,
+  band_min_paise: null,
+  band_max_paise: null,
+  rate_bps: 150,
+  valid_from: "2026-01-01T00:00:00Z",
+  valid_to: null,
+  status: "active",
+  reason: "Launch rate",
+  made_by: "system",
+  approved_by_you: false,
+  ...over,
+});
+const proposal = (over: Record<string, unknown> = {}) => ({
+  id: 7,
+  scope: "category",
+  scope_id: "c1",
+  scope_label: "Textiles",
+  category_id: "c1",
+  band_min_paise: null,
+  band_max_paise: null,
+  proposed_bps: 250,
+  current_bps: 150,
+  valid_from: null,
+  reason: "Cover costs",
+  increase: true,
+  rising_listings: 3,
+  affected_listings: 9,
+  status: "pending",
+  created_at: "2026-12-01T00:00:00Z",
+  decided_at: null,
+  decision_reason: null,
+  mine: false,
+  ...over,
+});
 
 beforeEach(() => {
   resetSupabaseMock();
   clearAccessCache();
   setSession(fakeSession());
-  setPermissions(["orders.view"]);
-  supabaseMock.rpc.mockImplementation(async (name) =>
-    name === "holds_permission" ? { data: true, error: null } : { data: null, error: null },
-  );
+  held = ["fees.edit", "fees.approve"];
 });
 
-/** Finds the `<dd>` paired with a calculator breakdown `<dt>` of the given text. */
-function ddFor(dtText: string) {
-  const dt = screen.getByText(dtText);
-  return dt.nextElementSibling;
-}
-
-/** Finds the desktop table `<tr>` containing the given text (the same text also appears in the mobile card). */
-function tableRowFor(text: string): HTMLElement {
-  const row = screen
-    .getAllByText(text)
-    .map((el) => el.closest("tr"))
-    .find((tr): tr is HTMLTableRowElement => tr !== null);
-  if (!row) throw new Error(`No table row found for text: ${text}`);
-  return row;
-}
-
-describe("FeesView", () => {
-  it("shows the Commission rates tab by default, with the platform default rate active", async () => {
-    renderApp("/fees");
-    await screen.findByRole("heading", { name: "Fees and commission" });
-    expect(
-      screen.getByRole("tab", { name: "Commission rates" }).getAttribute("aria-selected"),
-    ).toBe("true");
-    expect(screen.getAllByText("Platform default").length).toBeGreaterThan(0);
-    expect(screen.getAllByText("Active").length).toBeGreaterThan(0);
-  });
-
-  it("New / bulk rate requires at least one target before continuing", async () => {
+describe("Fees desk, Rates tab", () => {
+  it("lists rates as percentages, shows the not-built note, and proposes a platform rate after a preview", async () => {
     const user = userEvent.setup();
+    serve({
+      fees_list_rates: ok({
+        items: [
+          rate(),
+          rate({
+            id: 2,
+            scope: "category_band",
+            scope_label: "Textiles",
+            band_min_paise: 50000,
+            band_max_paise: null,
+            rate_bps: 5,
+            made_by: "you",
+          }),
+        ],
+        next: null,
+      }),
+      fees_categories: ok({ items: [] }),
+      fees_preview_change: ok({
+        affected: 4,
+        rising: 0,
+        falling: 1,
+        unknown: 0,
+        max_rise_bps: 0,
+        capped: false,
+        increase: false,
+        notice_days: null,
+      }),
+      fees_propose: ok({ id: 9, status: "pending" }),
+    });
     renderApp("/fees");
-    await screen.findByRole("heading", { name: "Fees and commission" });
-    await user.click(screen.getByRole("button", { name: "New / bulk rate" }));
-    await user.type(screen.getByLabelText(/Rate \(basis points\)/), "250");
-    await user.click(screen.getByRole("button", { name: "Continue" }));
-    expect(screen.getByText("Pick at least one target.")).toBeTruthy();
+    expect((await screen.findAllByText("Platform default")).length).toBeGreaterThan(0);
+    expect((await screen.findAllByText("1.5%")).length).toBeGreaterThan(0);
+    expect(screen.getByText("0.05%")).toBeTruthy();
+    expect(screen.getByText(/Textiles · ₹500 and above/)).toBeTruthy();
+    expect(screen.getByText("Not built yet")).toBeTruthy();
+    expect(calls("fees_list_rates")[0]).toMatchObject({ p_status: "current", p_scope: null });
+
+    await user.click(await screen.findByRole("button", { name: "New rate" }));
+    const dialog = within(await screen.findByRole("dialog"));
+    await user.type(dialog.getByLabelText(/^Commission rate/), "50.01");
+    await user.click(dialog.getByRole("button", { name: "Check the effect" }));
+    expect(await dialog.findByText(/Enter a rate from 0 to 50/)).toBeTruthy();
+    await user.clear(dialog.getByLabelText(/^Commission rate/));
+    await user.type(dialog.getByLabelText(/^Commission rate/), "1.5");
+    await user.click(dialog.getByRole("button", { name: "Check the effect" }));
+    expect(await dialog.findByText("Live listings affected: 4.")).toBeTruthy();
+    expect(calls("fees_preview_change")[0]).toEqual({
+      p_scope: "platform",
+      p_product_id: null,
+      p_category_id: null,
+      p_band_min: null,
+      p_band_max: null,
+      p_bps: 150,
+      p_valid_from: null,
+    });
+    await pasteInto(user, dialog.getByLabelText(/^Reason for this change/), "Align with plan");
+    await user.click(dialog.getByRole("button", { name: "Send for approval" }));
+    await waitFor(() => expect(calls("fees_propose")).toHaveLength(1));
+    expect(calls("fees_propose")[0]).toMatchObject({ p_bps: 150, p_reason: "Align with plan" });
   });
+});
 
-  it("New / bulk rate rejects an out-of-range bps value", async () => {
+describe("Fees desk, Approvals tab", () => {
+  it("lets another person approve after a confirmation, and hides decisions on my own request", async () => {
     const user = userEvent.setup();
+    serve({
+      fees_list_rates: ok({ items: [], next: null }),
+      fees_proposals: ok({
+        items: [proposal(), proposal({ id: 8, mine: true, scope_label: "Toys" })],
+      }),
+      fees_decide: ok({ id: 7, status: "approved" }),
+    });
     renderApp("/fees");
-    await screen.findByRole("heading", { name: "Fees and commission" });
-    await user.click(screen.getByRole("button", { name: "New / bulk rate" }));
-    await user.click(screen.getByRole("checkbox", { name: "Groceries" }));
-    await user.type(screen.getByLabelText(/Rate \(basis points\)/), "9999");
-    await user.click(screen.getByRole("button", { name: "Continue" }));
-    expect(screen.getByText("Enter a whole number from 0 to 5000.")).toBeTruthy();
+    await user.click(await screen.findByRole("tab", { name: "Approvals" }));
+    expect((await screen.findAllByText("1.5% to 2.5%")).length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Increase: 3 of 9 live listings would pay more.").length).toBe(2);
+    expect(screen.getAllByRole("button", { name: "Approve" })).toHaveLength(1);
+    expect(screen.getByRole("button", { name: "Withdraw" })).toBeTruthy();
+    expect(screen.getByText(/You made this request/)).toBeTruthy();
+    await user.click(screen.getByRole("button", { name: "Approve" }));
+    const dialog = within(await screen.findByRole("alertdialog"));
+    await user.click(dialog.getByRole("button", { name: "Approve" }));
+    await waitFor(() => expect(calls("fees_decide")).toHaveLength(1));
+    expect(calls("fees_decide")[0]).toEqual({
+      p_proposal_id: 7,
+      p_decision: "approve",
+      p_reason: null,
+    });
   });
+});
 
-  it("bulk-creating a rate for two categories adds one row per target after confirming with a reason", async () => {
+describe("Fees desk, Calculator tab", () => {
+  it("quotes a category price and always says what is not included", async () => {
     const user = userEvent.setup();
+    serve({
+      fees_list_rates: ok({ items: [], next: null }),
+      fees_categories: ok({
+        items: [{ id: "c1", name: "Textiles", parent_id: null, path: "Textiles" }],
+      }),
+      commission_quote: ok({
+        rate_bps: 150,
+        rate_scope: "platform",
+        qty: 2,
+        base_paise: 100000,
+        commission_paise: 1500,
+        take_home_paise: 98500,
+        upcoming: { rate_bps: 200, from: "2027-03-01T00:00:00Z" },
+        not_included: ["gst", "tcs", "tds", "delivery"],
+      }),
+    });
     renderApp("/fees");
-    await screen.findByRole("heading", { name: "Fees and commission" });
-    expect(screen.getByText("Showing 5 of 9")).toBeTruthy();
-
-    await user.click(screen.getByRole("button", { name: "New / bulk rate" }));
-    await user.click(screen.getByRole("checkbox", { name: "Groceries" }));
-    await user.click(screen.getByRole("checkbox", { name: "Electronics" }));
-    await user.type(screen.getByLabelText(/Rate \(basis points\)/), "250");
-    await user.click(screen.getByRole("button", { name: "Continue" }));
-
-    expect(screen.getByText("Apply this rate to 2 targets?")).toBeTruthy();
-    await user.click(screen.getByRole("button", { name: "Confirm" }));
-    expect(screen.getByText("Write a reason before continuing.")).toBeTruthy();
-
-    await pasteInto(
-      user,
-      screen.getByLabelText(/Reason for this action/),
-      "Quarterly category review",
-    );
-    await user.click(screen.getByRole("button", { name: "Confirm" }));
-
-    await waitFor(() => expect(screen.getByText("Showing 5 of 11")).toBeTruthy());
-    expect(screen.getAllByText(/2\.50%/).length).toBeGreaterThan(0);
-  });
-
-  it("switches to the Seller rate requests tab and shows the pending approval queue", async () => {
-    const user = userEvent.setup();
-    renderApp("/fees");
-    await screen.findByRole("heading", { name: "Fees and commission" });
-    await user.click(screen.getByRole("tab", { name: "Seller rate requests" }));
-    expect((await screen.findAllByText("Anand Kirana Store")).length).toBeGreaterThan(0);
-    expect(screen.getAllByText("Pending").length).toBeGreaterThan(0);
-    expect(screen.getAllByText("Approved").length).toBeGreaterThan(0);
-    expect(screen.getAllByText("Rejected").length).toBeGreaterThan(0);
-  });
-
-  it("approving a pending seller rate request requires a reason, then marks it approved", async () => {
-    const user = userEvent.setup();
-    renderApp("/fees");
-    await screen.findByRole("heading", { name: "Fees and commission" });
-    await user.click(screen.getByRole("tab", { name: "Seller rate requests" }));
-    await screen.findAllByText("Anand Kirana Store");
-
-    const row = tableRowFor("Anand Kirana Store");
-    await user.click(within(row).getByRole("button", { name: "Approve" }));
-    expect(screen.getByText("Approve the rate change for Home and kitchen?")).toBeTruthy();
-
-    await user.click(screen.getByRole("button", { name: "Confirm" }));
-    expect(screen.getByText("Write a reason before continuing.")).toBeTruthy();
-
-    await pasteInto(
-      user,
-      screen.getByLabelText(/Reason for this action/),
-      "Matches the seller's volume",
-    );
-    await user.click(screen.getByRole("button", { name: "Confirm" }));
-
-    await waitFor(() =>
-      expect(tableRowFor("Anand Kirana Store").textContent).toContain("Approved"),
-    );
-    expect(tableRowFor("Anand Kirana Store").textContent).toContain("Matches the seller's volume");
-  });
-
-  it("declining a pending seller rate request requires a reason, then marks it rejected", async () => {
-    const user = userEvent.setup();
-    renderApp("/fees");
-    await screen.findByRole("heading", { name: "Fees and commission" });
-    await user.click(screen.getByRole("tab", { name: "Seller rate requests" }));
-    await screen.findAllByText("Modern Electronics");
-
-    const row = tableRowFor("Wireless Earbuds");
-    await user.click(within(row).getByRole("button", { name: "Decline" }));
-    expect(screen.getByText("Decline the rate change for Wireless Earbuds?")).toBeTruthy();
-
-    await pasteInto(
-      user,
-      screen.getByLabelText(/Reason for this action/),
-      "Above the category cap",
-    );
-    await user.click(screen.getByRole("button", { name: "Confirm" }));
-
-    await waitFor(() => expect(tableRowFor("Wireless Earbuds").textContent).toContain("Rejected"));
-  });
-
-  it("the fee calculator computes commission, GST on commission and net seller payout in paise", async () => {
-    const user = userEvent.setup();
-    renderApp("/fees");
-    await screen.findByRole("heading", { name: "Fees and commission" });
-    await user.click(screen.getByRole("tab", { name: "Fee calculator" }));
-    await screen.findByText("Estimated breakdown");
-
-    expect(ddFor("Selling price")?.textContent).toContain("1,000");
-    expect(ddFor("Commission (1.00%)")?.textContent).toContain("10");
-    expect(ddFor("GST on commission (18%)")?.textContent).toContain("1.80");
-    expect(ddFor("Estimated net seller payout")?.textContent).toContain("988.20");
-  });
-
-  it("picking a rate from the calculator's dropdown fills in its bps", async () => {
-    const user = userEvent.setup();
-    renderApp("/fees");
-    await screen.findByRole("heading", { name: "Fees and commission" });
-    await user.click(screen.getByRole("tab", { name: "Fee calculator" }));
-    await screen.findByText("Estimated breakdown");
-
-    await user.selectOptions(screen.getByLabelText("Apply rate from"), "rate-electronics-current");
-    expect((screen.getByLabelText(/Rate \(basis points\)/) as HTMLInputElement).value).toBe("350");
+    await user.click(await screen.findByRole("tab", { name: "Calculator" }));
+    expect(screen.getByText(/GST, TCS, TDS and delivery are not included yet/)).toBeTruthy();
+    await user.selectOptions(screen.getByLabelText(/^Calculate for/), "category");
+    await user.selectOptions(await screen.findByLabelText(/^Category/), "c1");
+    await user.type(screen.getByLabelText(/^Selling price/), "500");
+    await user.clear(screen.getByLabelText(/^Quantity/));
+    await user.type(screen.getByLabelText(/^Quantity/), "2");
+    await user.click(screen.getByRole("button", { name: "Calculate" }));
+    expect(await screen.findByText("₹15")).toBeTruthy();
+    expect(screen.getByText("₹985")).toBeTruthy();
+    expect(screen.getByText(/the rate changes to 2%/)).toBeTruthy();
+    expect(calls("commission_quote")[0]).toEqual({
+      p_product_id: null,
+      p_category_id: "c1",
+      p_price_paise: 50000,
+      p_qty: 2,
+    });
   });
 });

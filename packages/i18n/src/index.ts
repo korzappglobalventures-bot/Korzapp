@@ -49,6 +49,7 @@ import enSellerReviews from "../locales/en/sellerReviews.json";
 import enSellerReturns from "../locales/en/sellerReturns.json";
 import enSellerSupport from "../locales/en/sellerSupport.json";
 import enSellerMaker from "../locales/en/sellerMaker.json";
+import enSellerCommission from "../locales/en/sellerCommission.json";
 import enAuth from "../locales/en/auth.json";
 import enCommon from "../locales/en/common.json";
 import hiAccount from "../locales/hi/account.json";
@@ -99,6 +100,7 @@ import hiSellerReviews from "../locales/hi/sellerReviews.json";
 import hiSellerReturns from "../locales/hi/sellerReturns.json";
 import hiSellerSupport from "../locales/hi/sellerSupport.json";
 import hiSellerMaker from "../locales/hi/sellerMaker.json";
+import hiSellerCommission from "../locales/hi/sellerCommission.json";
 import hiAuth from "../locales/hi/auth.json";
 import hiCommon from "../locales/hi/common.json";
 
@@ -162,6 +164,7 @@ export const catalogues = {
     sellerReturns: enSellerReturns,
     sellerSupport: enSellerSupport,
     sellerMaker: enSellerMaker,
+    sellerCommission: enSellerCommission,
   },
   hi: {
     common: hiCommon,
@@ -214,6 +217,7 @@ export const catalogues = {
     sellerReturns: hiSellerReturns,
     sellerSupport: hiSellerSupport,
     sellerMaker: hiSellerMaker,
+    sellerCommission: hiSellerCommission,
   },
 } as const;
 
