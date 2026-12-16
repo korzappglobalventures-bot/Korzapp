@@ -253,6 +253,7 @@ Rewritten 2026-12-16 (DBSCHEMA C-166); the earlier text was written for Cashfree
 - **Shadowfax:** no official docs found; third-party lists manifest, label, tracking, cancel, NDR [U]. Treat as unverified until a contract and docs exist.
 - **Adapter contract:** `quote · book · track · cancel · parseWebhook(raw) → CanonicalEvent[] · capabilities`. Canonical status ranks; lower rank stored but does not move state, except explicit back-edges such as Porter `Reopened` [V]. Dedupe `(provider, external_ref, canonical_status, provider_ts)`. Quote cache key by geohash7 pair, vehicle, weight band, 10-min TTL.
 - **Fallback chain:** Porter → Shadowfax → slot offer / pickup / ops desk.
+- **Read 2026-12-16, plan in `HYPERLOCAL-PLAN.md`:** the Porter API contract (a Notion page) does not render to a fetch, so every [U] above is still open; the Porter enterprise page says trips are prepaid from a wallet [U, marketing page]; no Shadowfax developer documentation was found. Build runs on a `mock` provider only.
 
 ### 4.3 Courier aggregator (All-India phase)
 
