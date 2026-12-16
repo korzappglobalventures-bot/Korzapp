@@ -1,6 +1,6 @@
 import "server-only";
 import { parseChoices, type CustomisationChoice } from "../cart/customisation";
-import { arr, callRpc, num, optStr, rec, RpcError, str } from "../../lib/rpc";
+import { arr, callRpc, num, optNum, optStr, rec, RpcError, str } from "../../lib/rpc";
 
 // Signed-in order reads (contract: migration 0036). Never cached.
 
@@ -42,7 +42,11 @@ export type OrderDetail = {
     codFeePaise: number;
     roundOffPaise: number;
     grandTotalPaise: number;
+    /** Coupon discount in the total (migration for coupons); 0 when none or the server predates it. */
+    discountPaise: number;
   };
+  /** The coupon code used on this order, or null. */
+  couponCode: string | null;
   items: {
     /** The SKU bought (migration 0065); null when the server predates that key. */
     skuId: string | null;
@@ -52,7 +56,10 @@ export type OrderDetail = {
     customisation: CustomisationChoice[];
     qty: number;
     unitPricePaise: number;
+    /** What the customer paid for the line, after its share of the discount. */
     lineTotalPaise: number;
+    /** This line's share of the coupon discount (0 when none). */
+    discountPaise: number;
   }[];
   shipments: {
     shipmentId: string;
@@ -163,7 +170,9 @@ export async function getMyOrder(orderId: string): Promise<OrderDetail | null> {
       codFeePaise: num(t["cod_fee_paise"], "cod_fee_paise"),
       roundOffPaise: num(t["round_off_paise"], "round_off_paise"),
       grandTotalPaise: num(t["grand_total_paise"], "grand_total_paise"),
+      discountPaise: optNum(t["discount_paise"], "discount_paise") ?? 0,
     },
+    couponCode: optStr(o["coupon_code"], "coupon_code"),
     items: arr(o["items"], "items").map((r) => {
       const i = rec(r, "order line");
       return {
@@ -174,6 +183,7 @@ export async function getMyOrder(orderId: string): Promise<OrderDetail | null> {
         qty: num(i["qty"], "qty"),
         unitPricePaise: num(i["unit_price_paise"], "unit_price_paise"),
         lineTotalPaise: num(i["line_total_paise"], "line_total_paise"),
+        discountPaise: optNum(i["discount_paise"], "discount_paise") ?? 0,
       };
     }),
     shipments: arr(o["shipments"], "shipments").map((r) => {

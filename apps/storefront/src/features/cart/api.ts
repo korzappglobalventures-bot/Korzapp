@@ -1,6 +1,7 @@
 import "server-only";
 import { arr, bool, callRpc, num, optNum, rec, str } from "../../lib/rpc";
 import { createClient } from "../../lib/supabase/server";
+import { parseCoupon } from "./coupon";
 import { parseChoices } from "./customisation";
 import { readGuestToken } from "./guest";
 import type { CartLine, CartView, SellerGroup } from "./types";
@@ -26,6 +27,11 @@ function parseCart(data: unknown): CartRow[] {
 
 type PreviewLine = CartLine;
 
+/** A discount number the server may omit (an older database): 0 when absent or not a number. */
+function discountOf(v: unknown): number {
+  return typeof v === "number" && Number.isFinite(v) && v > 0 ? v : 0;
+}
+
 function parsePreview(data: unknown) {
   const o = rec(data, "preview");
   const lines: PreviewLine[] = arr(o["lines"], "preview.lines").map((raw) => {
@@ -43,20 +49,26 @@ function parsePreview(data: unknown) {
       problems: arr(l["problems"], "problems").map((p) => str(p, "problem")),
       blocking: bool(l["blocking"], "blocking"),
       customisation: parseChoices(l["customisation"]),
+      discountPaise: discountOf(l["discount_paise"]),
     };
   });
   const totals = rec(o["totals"], "preview.totals");
-  const sellerFees = new Map(
-    arr(o["sellers"], "preview.sellers").map((raw) => {
-      const s = rec(raw, "preview seller");
-      return [
-        str(s["seller_id"], "seller_id"),
-        num(s["delivery_fee_paise"], "delivery_fee_paise"),
-      ] as const;
-    }),
-  );
+  const sellers = arr(o["sellers"], "preview.sellers").map((raw) => {
+    const s = rec(raw, "preview seller");
+    return {
+      id: str(s["seller_id"], "seller_id"),
+      fee: num(s["delivery_fee_paise"], "delivery_fee_paise"),
+      discount: discountOf(s["discount_paise"]),
+    };
+  });
+  const sellerFees = new Map(sellers.map((s) => [s.id, s.fee] as const));
+  const sellerDiscounts = new Map(sellers.map((s) => [s.id, s.discount] as const));
+  const coupon = parseCoupon(o["coupon"]);
   return {
     sellerFees,
+    sellerDiscounts,
+    coupon,
+    discountPaise: discountOf(totals["discount_paise"]),
     ok: bool(o["ok"], "ok"),
     taxMode: str(o["tax_mode"], "tax_mode"),
     problems: arr(o["problems"], "preview.problems").map((p) => str(p, "problem")),
@@ -82,6 +94,7 @@ function buildView(
         lines: [],
         subtotalPaise: 0,
         deliveryFeePaise: preview.sellerFees.get(line.sellerId) ?? 0,
+        discountPaise: preview.sellerDiscounts.get(line.sellerId) ?? 0,
       };
       groups.push(g);
     }
@@ -101,6 +114,8 @@ function buildView(
     deliveryFeePaise: preview.deliveryFeePaise,
     codFeePaise: 0, // PLACEHOLDER [TBD - client: COD fee yes/no]; place_order bills 0 too
     totalPaise: preview.totalPaise,
+    discountPaise: preview.discountPaise,
+    coupon: preview.coupon,
   };
 }
 
@@ -126,6 +141,7 @@ export async function getCartView(): Promise<CartView> {
         problems: [],
         blocking: false,
         customisation: [],
+        discountPaise: 0,
       }
     );
   });

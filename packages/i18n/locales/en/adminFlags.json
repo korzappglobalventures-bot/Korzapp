@@ -35,6 +35,18 @@
       "confirmOffTitle": "Resume cash on delivery?",
       "confirmOffBody": "Cash on delivery is offered again straight away."
     },
+    "coupons": {
+      "name": "Coupons",
+      "body": "New orders get no coupon discount while this is on. Orders already placed are not changed.",
+      "stateOn": "Coupons stopped",
+      "stateOff": "Coupons available",
+      "actionOn": "Stop coupons",
+      "actionOff": "Resume coupons",
+      "confirmOnTitle": "Stop all coupon discounts?",
+      "confirmOnBody": "New orders will be charged the full price. Orders already placed are not changed.",
+      "confirmOffTitle": "Resume coupons?",
+      "confirmOffBody": "Coupon discounts apply to new orders again straight away."
+    },
     "banner": {
       "name": "Site notice",
       "body": "Shows a short notice at the top of every storefront page. Nothing is blocked.",

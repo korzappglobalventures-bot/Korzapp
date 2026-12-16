@@ -29,7 +29,7 @@ function err(
   return { status: "error", code, seq: seqNow(), ...extra };
 }
 
-/** The live total from a price_changed failure: DETAIL says "live total is N"; else re-read the preview. */
+/** The live total from a price_changed or coupon_unavailable failure: DETAIL says "live total is N"; else re-read the preview. */
 async function liveTotal(e: RpcError): Promise<number | undefined> {
   const m = e.detail?.match(/live total is (\d{1,15})/);
   if (m?.[1]) return Number(m[1]);
@@ -101,10 +101,12 @@ export async function placeOrder(
     );
     orderId = str(placed["order_id"], "order_id");
   } catch (e) {
-    if (e instanceof RpcError && e.code === "price_changed") {
+    // price_changed: a price moved. coupon_unavailable: the coupon stopped applying between the preview and the order.
+    // Both send the customer back with the live total; the page re-renders so the break-up and the coupon box are fresh.
+    if (e instanceof RpcError && (e.code === "price_changed" || e.code === "coupon_unavailable")) {
       const newTotalPaise = await liveTotal(e);
-      refresh(); // re-render the page so the break-up shows the new total
-      return err("price_changed", newTotalPaise === undefined ? {} : { newTotalPaise });
+      refresh();
+      return err(e.code, newTotalPaise === undefined ? {} : { newTotalPaise });
     }
     return err(e instanceof RpcError ? e.code : "network");
   }

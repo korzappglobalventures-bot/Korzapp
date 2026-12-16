@@ -1,3 +1,4 @@
+import type { CouponView } from "./coupon";
 import type { CustomisationChoice } from "./customisation";
 
 export type CartLine = {
@@ -16,6 +17,8 @@ export type CartLine = {
   blocking: boolean;
   /** What the customer chose (customisation fields); empty for a plain line. The unit price already includes it. */
   customisation: CustomisationChoice[];
+  /** This line's share of the coupon discount, as the server computed it (0 when none). */
+  discountPaise: number;
 };
 
 export type SellerGroup = {
@@ -23,6 +26,8 @@ export type SellerGroup = {
   lines: CartLine[];
   subtotalPaise: number;
   deliveryFeePaise: number;
+  /** This shop's share of the coupon discount (server number, 0 when none). */
+  discountPaise: number;
 };
 
 export type CartView = {
@@ -39,4 +44,8 @@ export type CartView = {
   /** Fee for cash on delivery. The preview has no such field yet; 0 until the client decides [TBD]. */
   codFeePaise: number;
   totalPaise: number;
+  /** Coupon discount in the total (server number; never computed in the browser). 0 when none. */
+  discountPaise: number;
+  /** The coupon the server knows for this cart (saved code, applied or not), or null. */
+  coupon: CouponView | null;
 };

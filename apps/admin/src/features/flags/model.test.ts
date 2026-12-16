@@ -18,12 +18,14 @@ describe("flags model", () => {
     const out = knownFlags([
       flag("banner.maintenance"),
       flag("ai.paused"),
+      flag("coupons.disabled"),
       flag("cod.disabled"),
       flag("checkout.disabled"),
     ]);
     expect(out.map((f) => f.key)).toEqual([
       "checkout.disabled",
       "cod.disabled",
+      "coupons.disabled",
       "banner.maintenance",
     ]);
   });

@@ -1,9 +1,10 @@
 import type { Flag } from "./schema";
 
 /** The switches the desk offers. A key is a naming choice; i18n ids avoid dots (use-intl reads dots as nesting). */
-export const FLAG_IDS: Record<string, "checkout" | "cod" | "banner"> = {
+export const FLAG_IDS: Record<string, "checkout" | "cod" | "coupons" | "banner"> = {
   "checkout.disabled": "checkout",
   "cod.disabled": "cod",
+  "coupons.disabled": "coupons",
   "banner.maintenance": "banner",
 };
 

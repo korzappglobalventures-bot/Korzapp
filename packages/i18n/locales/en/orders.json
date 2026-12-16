@@ -42,7 +42,11 @@
     "notFoundHint": "The link may be wrong, or the order belongs to another account.",
     "notFoundAction": "See your orders",
     "confirmedHint": "The seller will start preparing your order.",
-    "slot": "Delivery slot: {label}, {day}, {from} to {to}"
+    "slot": "Delivery slot: {label}, {day}, {from} to {to}",
+    "discountLine": "Discount ({code})",
+    "discount": "Discount",
+    "youSaved": "You saved {amount}",
+    "itemOff": "{amount} off"
   },
   "status": {
     "pending_payment": "Awaiting confirmation",

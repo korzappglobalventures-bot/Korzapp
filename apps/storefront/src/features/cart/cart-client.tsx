@@ -10,6 +10,7 @@ import { localePath } from "../catalog/paths";
 import type { CartActionState } from "./action-types";
 import { ActionMessage } from "./action-message";
 import { cartAction } from "./actions";
+import { CouponBox } from "./coupon-box";
 import { errorMessageKey } from "./errors";
 import type { CartLine, CartView } from "./types";
 
@@ -104,6 +105,11 @@ function Line({
           {line.unitPricePaise !== null ? (
             <p className="text-sm text-muted-foreground">
               {t("cart.unitPrice", { price: formatPaise(line.unitPricePaise, locale) })}
+            </p>
+          ) : null}
+          {line.discountPaise > 0 ? (
+            <p className="text-sm text-muted-foreground">
+              {t("coupon.itemOff", { amount: formatPaise(line.discountPaise, locale) })}
             </p>
           ) : null}
         </div>
@@ -259,15 +265,36 @@ export function CartClient({ locale, cart }: { locale: Locale; cart: CartView })
             <dl className="grid grid-cols-[1fr_auto] gap-x-4 gap-y-2 text-sm">
               <dt>{t("cart.subtotal")}</dt>
               <dd className="text-right tabular-nums">{formatPaise(cart.subtotalPaise, locale)}</dd>
+              {cart.discountPaise > 0 && cart.coupon ? (
+                <>
+                  <dt>{t("coupon.line", { code: cart.coupon.code })}</dt>
+                  <dd className="text-right tabular-nums">
+                    {"\u2212"}
+                    {formatPaise(cart.discountPaise, locale)}
+                  </dd>
+                </>
+              ) : null}
               <dt>{t("cart.delivery")}</dt>
               <dd className="text-right text-muted-foreground">{t("cart.deliveryLater")}</dd>
               <dt className="border-t border-border pt-2 text-base font-semibold">
                 {t("cart.total")}
               </dt>
               <dd className="border-t border-border pt-2 text-right text-base font-semibold tabular-nums">
-                {formatPaise(cart.subtotalPaise, locale)}
+                {/* Items minus the server's discount; the cart has no delivery fee yet. */}
+                {formatPaise(
+                  cart.discountPaise > 0
+                    ? cart.totalPaise - cart.deliveryFeePaise
+                    : cart.subtotalPaise,
+                  locale,
+                )}
               </dd>
             </dl>
+            {cart.discountPaise > 0 ? (
+              <p className="text-sm font-medium">
+                {t("coupon.youSave", { amount: formatPaise(cart.discountPaise, locale) })}
+              </p>
+            ) : null}
+            <CouponBox locale={locale} coupon={cart.coupon} signedIn={cart.signedIn} />
             {!cart.signedIn ? (
               <>
                 <Link

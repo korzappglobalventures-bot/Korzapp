@@ -257,7 +257,8 @@
     "customisation_invalid_value": "One of your entries is not valid. Check it and try again.",
     "customisation_type_unsupported": "This option is not available yet.",
     "delivery_choice_invalid": "The delivery option you picked is no longer available for this address. Check the options above and place your order again.",
-    "delivery_slot_invalid": "The delivery slot you picked can no longer be booked. Choose another slot, or none, and place your order again."
+    "delivery_slot_invalid": "The delivery slot you picked can no longer be booked. Choose another slot, or none, and place your order again.",
+    "coupon_unavailable": "Your coupon no longer applies, so your total has changed. Check the new total below and place your order again."
   },
   "error": {
     "title": "We could not load this page",
@@ -290,6 +291,43 @@
       "required": "This is needed before you can add the item.",
       "tooLong": "Use at most {max} characters.",
       "invalidChoice": "Choose one of the listed options."
+    }
+  },
+  "coupon": {
+    "toggle": "Have a coupon code?",
+    "label": "Coupon code",
+    "apply": "Apply",
+    "applying": "Applying…",
+    "remove": "Remove",
+    "removeLabel": "Remove coupon {code}",
+    "signInHint": "Sign in to use a coupon code. You can save a code now and it applies after you sign in.",
+    "applied": "Coupon {code} applied. You save {amount}.",
+    "appliedAuto": "Offer {code} applied. You save {amount}.",
+    "saved": "Code {code} saved. It applies after you sign in.",
+    "removed": "Coupon removed.",
+    "line": "Coupon {code}",
+    "youSave": "You save {amount}",
+    "itemOff": "{amount} off",
+    "reason": {
+      "invalid": "This code can't be used.",
+      "min_order": "Add items worth at least {min} to use this code.",
+      "min_order_unknown": "Your order is below the minimum this code needs. Add more items to use it.",
+      "used_up": "This code has reached its limit of uses.",
+      "first_order": "This code is only for a first order.",
+      "not_for_items": "This code doesn't apply to the items in your cart.",
+      "coupons_off": "Coupons are paused right now. You can still place your order at the full price.",
+      "sign_in": "Code {code} saved. It applies after you sign in."
+    },
+    "error": {
+      "coupon_invalid": "This code can't be used.",
+      "coupon_min_order": "Add items worth at least {min} to use this code.",
+      "coupon_used_up": "This code has reached its limit of uses.",
+      "coupon_first_order": "This code is only for a first order.",
+      "coupon_not_for_items": "This code doesn't apply to the items in your cart.",
+      "coupons_off": "Coupons are paused right now. You can still place your order at the full price.",
+      "cart_empty": "Add something to your cart first, then apply a code.",
+      "not_authenticated": "Sign in to apply a coupon code.",
+      "invalid_input": "Enter a valid coupon code."
     }
   }
 }

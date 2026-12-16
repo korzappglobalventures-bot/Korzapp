@@ -8,6 +8,7 @@ import Link from "next/link";
 import { useActionState, useEffect, useRef, useState } from "react";
 import { ActionMessage } from "../cart/action-message";
 import type { PlaceOrderState } from "../cart/action-types";
+import { CouponBox } from "../cart/coupon-box";
 import { errorMessageKey } from "../cart/errors";
 import type { CartView } from "../cart/types";
 import { localePath } from "../catalog/paths";
@@ -72,7 +73,11 @@ export function CheckoutClient({
 
   // The total the customer has seen and agreed to. After a price_changed failure the live total
   // becomes the new expectation, so the next press of the button is the re-confirmation.
-  const priceChanged = state.status === "error" && state.code === "price_changed";
+  // A coupon that stopped applying between the preview and the order is handled like a price change: the live
+  // total (re-read by the action) becomes the new expectation and the next press re-confirms.
+  const priceChanged =
+    state.status === "error" &&
+    (state.code === "price_changed" || state.code === "coupon_unavailable");
 
   // Payment method. COD is the default and the only option unless the mock provider is switched on.
   const [payment, setPayment] = useState<"cod" | "prepaid">("cod");
@@ -138,7 +143,7 @@ export function CheckoutClient({
     return offer ? shopFee(offer, choices[sellerId]) : 0;
   };
   const expected =
-    state.status === "error" && state.code === "price_changed" && state.newTotalPaise !== undefined
+    priceChanged && state.status === "error" && state.newTotalPaise !== undefined
       ? state.newTotalPaise
       : orderTotal;
   const payload = deliveryPayload(choices, current);
@@ -202,6 +207,15 @@ export function CheckoutClient({
           <dl className="grid grid-cols-[1fr_auto] gap-x-4 gap-y-2 text-sm">
             <dt>{t("checkout.items")}</dt>
             <dd className="text-right tabular-nums">{money(cart.subtotalPaise)}</dd>
+            {cart.discountPaise > 0 && cart.coupon ? (
+              <>
+                <dt>{t("coupon.line", { code: cart.coupon.code })}</dt>
+                <dd className="text-right tabular-nums">
+                  {"\u2212"}
+                  {money(cart.discountPaise)}
+                </dd>
+              </>
+            ) : null}
             <dt>{t("checkout.deliveryFee")}</dt>
             <dd className="text-right tabular-nums">{money(cart.deliveryFeePaise + chosenFee)}</dd>
             {online ? null : (
@@ -221,9 +235,15 @@ export function CheckoutClient({
               {money(orderTotal)}
             </dd>
           </dl>
+          {cart.discountPaise > 0 ? (
+            <p className="text-sm font-medium">
+              {t("coupon.youSave", { amount: money(cart.discountPaise) })}
+            </p>
+          ) : null}
           <p className="text-sm text-muted-foreground">
             {online ? t("checkout.totalNoteOnline") : t("checkout.totalNote")}
           </p>
+          <CouponBox locale={locale} coupon={cart.coupon} signedIn />
         </Card>
       </aside>
 

@@ -42,7 +42,11 @@
     "notFoundHint": "हो सकता है लिंक गलत हो, या यह ऑर्डर किसी दूसरे खाते का हो।",
     "notFoundAction": "अपने ऑर्डर देखें",
     "confirmedHint": "विक्रेता आपका ऑर्डर तैयार करना शुरू करेगा।",
-    "slot": "डिलीवरी का समय: {label}, {day}, {from} से {to}"
+    "slot": "डिलीवरी का समय: {label}, {day}, {from} से {to}",
+    "discountLine": "छूट ({code})",
+    "discount": "छूट",
+    "youSaved": "आपकी {amount} की बचत हुई",
+    "itemOff": "{amount} की छूट"
   },
   "status": {
     "pending_payment": "पुष्टि का इंतज़ार",

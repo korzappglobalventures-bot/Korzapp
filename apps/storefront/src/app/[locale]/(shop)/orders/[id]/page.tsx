@@ -317,6 +317,11 @@ async function OrderBody({ params, searchParams }: { params: Params; searchParam
                     {t("detail.qty", { qty: i.qty })} ·{" "}
                     {t("detail.each", { price: money(i.unitPricePaise) })}
                   </p>
+                  {i.discountPaise > 0 ? (
+                    <p className="text-sm text-muted-foreground">
+                      {t("detail.itemOff", { amount: money(i.discountPaise) })}
+                    </p>
+                  ) : null}
                 </div>
                 <p className="font-semibold tabular-nums">{money(i.lineTotalPaise)}</p>
               </li>
@@ -404,6 +409,19 @@ async function OrderBody({ params, searchParams }: { params: Params; searchParam
           <dl className="grid grid-cols-[1fr_auto] gap-x-4 gap-y-2 text-sm">
             <dt>{t("detail.items")}</dt>
             <dd className="text-right tabular-nums">{money(order.totals.itemsPaise)}</dd>
+            {order.totals.discountPaise > 0 ? (
+              <>
+                <dt>
+                  {order.couponCode
+                    ? t("detail.discountLine", { code: order.couponCode })
+                    : t("detail.discount")}
+                </dt>
+                <dd className="text-right tabular-nums">
+                  {"\u2212"}
+                  {money(order.totals.discountPaise)}
+                </dd>
+              </>
+            ) : null}
             <dt>{t("detail.deliveryFee")}</dt>
             <dd className="text-right tabular-nums">{money(order.totals.deliveryFeePaise)}</dd>
             <dt>{t("detail.codFee")}</dt>
@@ -431,6 +449,11 @@ async function OrderBody({ params, searchParams }: { params: Params; searchParam
               {order.paymentMethod === "cod" ? t("payCod") : t("payPrepaid")}
             </dd>
           </dl>
+          {order.totals.discountPaise > 0 ? (
+            <p className="mt-3 text-sm font-medium">
+              {t("detail.youSaved", { amount: money(order.totals.discountPaise) })}
+            </p>
+          ) : null}
         </Card>
       </section>
 
