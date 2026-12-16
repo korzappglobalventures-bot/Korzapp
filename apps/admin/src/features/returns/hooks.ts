@@ -1,7 +1,14 @@
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { decideReturn, fetchReturnDetail, fetchReturns } from "./api";
+import {
+  decideClaim,
+  decideReturn,
+  fetchReturnDetail,
+  fetchReturns,
+  markPickedUp,
+  retryRefund,
+} from "./api";
 import type { ReturnsSearch } from "./filters";
-import type { ReturnsCursor } from "./schema";
+import type { RetryRefundResult, ReturnsCursor } from "./schema";
 
 const noRetry = (count: number, err: Error) =>
   !["forbidden", "not_found", "invalid_input", "not_authenticated"].includes(err.message) &&
@@ -36,5 +43,37 @@ export function useDecideReturn(id: string) {
       void qc.invalidateQueries({ queryKey: detailKey(id) });
       void qc.invalidateQueries({ queryKey: ["admin-returns"] });
     },
+  });
+}
+
+function useRefreshAfter(id: string) {
+  const qc = useQueryClient();
+  return () => {
+    void qc.invalidateQueries({ queryKey: detailKey(id) });
+    void qc.invalidateQueries({ queryKey: ["admin-returns"] });
+  };
+}
+
+export function useMarkPickedUp(id: string) {
+  const refresh = useRefreshAfter(id);
+  return useMutation<unknown, Error, Parameters<typeof markPickedUp>[0]>({
+    mutationFn: markPickedUp,
+    onSettled: refresh,
+  });
+}
+
+export function useRetryRefund(id: string) {
+  const refresh = useRefreshAfter(id);
+  return useMutation<RetryRefundResult, Error, string>({
+    mutationFn: retryRefund,
+    onSettled: refresh,
+  });
+}
+
+export function useDecideClaim(id: string) {
+  const refresh = useRefreshAfter(id);
+  return useMutation<unknown, Error, Parameters<typeof decideClaim>[0]>({
+    mutationFn: decideClaim,
+    onSettled: refresh,
   });
 }

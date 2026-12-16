@@ -22,6 +22,8 @@ import { Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { useLocale, useTranslations } from "use-intl";
 import * as api from "./api";
+import { useAgentOnly } from "../auth/seller-role";
+import { HandoverPanel, QcAndRefundSummary, QcPanel } from "./handover-panels";
 import { mapReturnsError, type ReturnsErrorKey } from "./errors";
 import { useEvidenceUrl, useReturn, useReturnAction, useReturns } from "./hooks";
 import { RETURN_GROUPS, type AcceptMode, type ReturnGroup } from "./schema";
@@ -323,6 +325,7 @@ export function ReturnDetailView({ returnId }: { returnId: string }) {
   const locale = asLocale(useLocale());
   const statusLabel = useStatusLabel();
   const q = useReturn(returnId);
+  const { agentOnly } = useAgentOnly();
   const showSkeleton = useDelayed(q.isPending);
 
   if (q.isError)
@@ -380,6 +383,29 @@ export function ReturnDetailView({ returnId }: { returnId: string }) {
           <p className="text-sm">{t("detail.decisionReason", { reason: r.decision_reason })}</p>
         ) : null}
       </Card>
+
+      {r.claim ? (
+        <Card className="space-y-1 p-4" data-testid="return-claim">
+          <h2 className="text-lg font-semibold">{t("claim.heading")}</h2>
+          <p className="text-sm">
+            {r.claim.decision === "refund"
+              ? t(
+                  r.claim.cost_bearer === "platform"
+                    ? "claim.refundPlatform"
+                    : "claim.refundSeller",
+                )
+              : t("claim.deny")}
+          </p>
+          {r.claim.reason ? (
+            <p className="text-sm">{t("claim.reason", { reason: r.claim.reason })}</p>
+          ) : null}
+          {r.claim.at ? (
+            <p className="text-sm text-muted-foreground">
+              {t("claim.at", { date: formatDateTime(r.claim.at, locale) })}
+            </p>
+          ) : null}
+        </Card>
+      ) : null}
 
       <section aria-labelledby="return-items" className="space-y-2">
         <h2 id="return-items" className="text-lg font-semibold">
@@ -459,6 +485,11 @@ export function ReturnDetailView({ returnId }: { returnId: string }) {
           ))}
         </ol>
       </section>
+
+      <QcAndRefundSummary r={r} />
+
+      {r.can_confirm_pickup && !agentOnly ? <HandoverPanel r={r} /> : null}
+      {r.can_record_qc && !agentOnly ? <QcPanel r={r} /> : null}
 
       {r.can_answer ? (
         <AnswerPanel

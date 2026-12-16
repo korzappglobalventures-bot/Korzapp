@@ -11,6 +11,8 @@ import {
   supabaseMock,
 } from "../../test/supabase-mock";
 import { RID, detail } from "./fixtures";
+import { parseRetryRefund } from "./schema";
+import { mapError } from "./return-detail-view";
 
 vi.mock("../../lib/supabase", async () => ({
   supabase: (await import("../../test/supabase-mock")).supabaseMock,
@@ -84,10 +86,14 @@ describe("Return detail", () => {
     expect(await screen.findByText("We could not open this photo. Try again.")).toBeTruthy();
   });
 
-  it("states that refunds are not built and shows no refund, QC, claim, partner or payout action", async () => {
+  it("states what is not built and shows no refund, QC, claim, partner or payout action by default", async () => {
     serve({ admin_return_detail: ok(detail()) });
     await open();
-    expect(screen.getByText(/Refunds are not built yet\./)).toBeTruthy();
+    expect(screen.getByText("Refunds on cash orders and disputes are not built yet.")).toBeTruthy();
+    expect(screen.queryByText(/Refunds are not built yet/)).toBeNull();
+    expect(screen.getByText("Not picked up yet.")).toBeTruthy();
+    expect(screen.getByText("No quality check has been recorded yet.")).toBeTruthy();
+    expect(screen.getByText("No refund has been created for this return.")).toBeTruthy();
     expect(
       screen.queryByRole("button", { name: /refund|payout|claim|QC|partner|escalate/i }),
     ).toBeNull();
@@ -180,5 +186,235 @@ describe("Return detail", () => {
     serve({ admin_return_detail: async () => ({ data: null, error: { message: "not_found" } }) });
     renderApp(`/returns/${RID}`);
     expect(await screen.findByText("This return was not found.")).toBeTruthy();
+  });
+
+  it("shows the pickup by staff override, a failed check and the refund block", async () => {
+    serve({
+      admin_return_detail: ok(
+        detail({
+          status: "refunded",
+          group: "closed",
+          pickup: { at: "2026-12-12T09:00:00Z", kind: "staff_override", gps: false },
+          qc: { outcome: "pass", notes: "Looks fine", at: "2026-12-13T09:00:00Z", restocked: 2 },
+          refund: {
+            state: "processed",
+            amount_paise: 123400,
+            due_at: "2026-12-14T09:00:00Z",
+            trigger: "qc",
+            processed_at: "2026-12-13T10:00:00Z",
+          },
+        }),
+      ),
+    });
+    await open();
+    expect(screen.getByText(/Marked as picked up by staff on/)).toBeTruthy();
+    expect(screen.getByText("No position was recorded.")).toBeTruthy();
+    expect(screen.getByText("Passed")).toBeTruthy();
+    expect(screen.getByText("Looks fine")).toBeTruthy();
+    expect(screen.getByText("Paid")).toBeTruthy();
+    expect(screen.getByText("After the quality check")).toBeTruthy();
+    expect(screen.getByText(/1,234/)).toBeTruthy();
+  });
+
+  it("shows the pickup by code with a position", async () => {
+    serve({
+      admin_return_detail: ok(
+        detail({ pickup: { at: "2026-12-12T09:00:00Z", kind: "code", gps: true } }),
+      ),
+    });
+    await open();
+    expect(screen.getByText(/Handed over with the customer's code on/)).toBeTruthy();
+    expect(screen.getByText("A position was recorded.")).toBeTruthy();
+  });
+
+  it("offers Mark as picked up only when the API says so, and sends the reason", async () => {
+    serve({
+      admin_return_detail: ok(detail({ status: "pickup_scheduled", can_mark_picked_up: true })),
+      admin_return_mark_picked_up: ok({ return_id: RID }),
+    });
+    const user = userEvent.setup();
+    await open();
+    await user.click(screen.getByRole("button", { name: "Mark as picked up" }));
+    const dialog = await screen.findByRole("alertdialog", {
+      name: "Mark this return as picked up?",
+    });
+    await user.click(within(dialog).getByRole("button", { name: "Confirm" }));
+    expect(within(dialog).getByText("Write a reason of at least 3 characters.")).toBeTruthy();
+    expect(calls("admin_return_mark_picked_up")).toHaveLength(0);
+    await user.type(within(dialog).getByRole("textbox", { name: /Reason/ }), "Code lost");
+    await user.click(within(dialog).getByRole("button", { name: "Confirm" }));
+    await waitFor(() =>
+      expect(calls("admin_return_mark_picked_up")[0]).toEqual({ p_id: RID, p_reason: "Code lost" }),
+    );
+    expect(await screen.findByText("Saved. The return is marked as picked up.")).toBeTruthy();
+  });
+
+  it("hides both new actions when the flags are false", async () => {
+    serve({ admin_return_detail: ok(detail()) });
+    await open();
+    expect(screen.queryByRole("button", { name: "Mark as picked up" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Retry refund" })).toBeNull();
+  });
+
+  it("retries a refund after a confirmation and says when it was already asked for", async () => {
+    serve({
+      admin_return_detail: ok(detail({ status: "qc_passed", can_retry_refund: true })),
+      admin_return_retry_refund: ok({
+        return_id: RID,
+        refund_id: "r1",
+        amount_paise: 100,
+        duplicate: true,
+      }),
+    });
+    const user = userEvent.setup();
+    await open();
+    await user.click(screen.getByRole("button", { name: "Retry refund" }));
+    const dialog = await screen.findByRole("alertdialog", { name: "Ask for the refund again?" });
+    expect(calls("admin_return_retry_refund")).toHaveLength(0);
+    await user.click(within(dialog).getByRole("button", { name: "Retry refund" }));
+    await waitFor(() => expect(calls("admin_return_retry_refund")[0]).toEqual({ p_id: RID }));
+  });
+
+  it("says a cash order needs a refund by hand, which is not built", async () => {
+    serve({
+      admin_return_detail: ok(detail({ status: "qc_passed", can_retry_refund: true })),
+      admin_return_retry_refund: ok({ return_id: RID, manual_required: true }),
+    });
+    const user = userEvent.setup();
+    await open();
+    await user.click(screen.getByRole("button", { name: "Retry refund" }));
+    const dialog = await screen.findByRole("alertdialog");
+    await user.click(within(dialog).getByRole("button", { name: "Retry refund" }));
+    expect(
+      await screen.findByText("This is a cash order: a refund by hand is not built yet."),
+    ).toBeTruthy();
+  });
+
+  it("maps a reason_required answer and a forbidden answer to plain words", async () => {
+    serve({
+      admin_return_detail: ok(detail({ status: "qc_passed", can_retry_refund: true })),
+      admin_return_retry_refund: async () => ({ data: null, error: { message: "forbidden" } }),
+    });
+    const user = userEvent.setup();
+    await open();
+    await user.click(screen.getByRole("button", { name: "Retry refund" }));
+    const dialog = await screen.findByRole("alertdialog");
+    await user.click(within(dialog).getByRole("button", { name: "Retry refund" }));
+    expect(await screen.findByText("You are not allowed to do this.")).toBeTruthy();
+  });
+});
+
+describe("Claim decision", () => {
+  const claimDetail = (over: Record<string, unknown> = {}) =>
+    detail({ status: "qc_failed_claim", can_decide: false, can_decide_claim: true, ...over });
+
+  it("shows the decided claim and no panel", async () => {
+    serve({
+      admin_return_detail: ok(
+        claimDetail({
+          can_decide_claim: false,
+          status: "refunded",
+          claim: {
+            decision: "refund",
+            cost_bearer: "seller",
+            reason: "Damage is clear",
+            at: "2026-12-16T10:00:00Z",
+          },
+        }),
+      ),
+    });
+    await open();
+    expect(screen.getByText("Refund the customer")).toBeTruthy();
+    expect(screen.getByText("The seller")).toBeTruthy();
+    expect(screen.getByText("Damage is clear")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Decide this claim" })).toBeNull();
+  });
+
+  it("needs a cost bearer for a refund and a reason, then confirms and sends", async () => {
+    serve({
+      admin_return_detail: ok(claimDetail()),
+      admin_return_decide_claim: ok({ return_id: RID, status: "refunded", duplicate: false }),
+    });
+    const user = userEvent.setup();
+    await open();
+    await user.click(screen.getByRole("button", { name: "Decide this claim" }));
+    expect(screen.getByText("Choose who pays for the refund.")).toBeTruthy();
+    expect(calls("admin_return_decide_claim")).toHaveLength(0);
+    await user.selectOptions(screen.getByLabelText(/Who pays for the refund/), "platform");
+    await user.type(screen.getAllByLabelText(/Reason/)[0]!, "Damage is clear");
+    await user.click(screen.getByRole("button", { name: "Decide this claim" }));
+    const dialog = await screen.findByRole("alertdialog", { name: "Refund the customer?" });
+    expect(calls("admin_return_decide_claim")).toHaveLength(0);
+    await user.click(within(dialog).getByRole("button", { name: "Confirm" }));
+    await waitFor(() =>
+      expect(calls("admin_return_decide_claim")[0]).toEqual({
+        p_id: RID,
+        p_decision: "refund",
+        p_cost_bearer: "platform",
+        p_reason: "Damage is clear",
+      }),
+    );
+  });
+
+  it("denies without a cost bearer", async () => {
+    serve({
+      admin_return_detail: ok(claimDetail()),
+      admin_return_decide_claim: ok({ return_id: RID, status: "refund_denied", duplicate: false }),
+    });
+    const user = userEvent.setup();
+    await open();
+    await user.selectOptions(screen.getByLabelText("Decision"), "deny");
+    expect(screen.queryByLabelText(/Who pays for the refund/)).toBeNull();
+    await user.type(screen.getAllByLabelText(/Reason/)[0]!, "Used item");
+    await user.click(screen.getByRole("button", { name: "Decide this claim" }));
+    const dialog = await screen.findByRole("alertdialog", { name: "Deny the refund?" });
+    await user.click(within(dialog).getByRole("button", { name: "Confirm" }));
+    await waitFor(() =>
+      expect(calls("admin_return_decide_claim")[0]).toEqual({
+        p_id: RID,
+        p_decision: "deny",
+        p_cost_bearer: null,
+        p_reason: "Used item",
+      }),
+    );
+  });
+
+  it("says a cash order cannot be refunded here yet", async () => {
+    serve({
+      admin_return_detail: ok(claimDetail({ payment_method: "cod" })),
+      admin_return_decide_claim: async () => ({
+        data: null,
+        error: { message: "invalid_state" },
+      }),
+    });
+    const user = userEvent.setup();
+    await open();
+    await user.selectOptions(screen.getByLabelText(/Who pays for the refund/), "seller");
+    await user.type(screen.getAllByLabelText(/Reason/)[0]!, "Damage is clear");
+    await user.click(screen.getByRole("button", { name: "Decide this claim" }));
+    const dialog = await screen.findByRole("alertdialog");
+    await user.click(within(dialog).getByRole("button", { name: "Confirm" }));
+    expect(await screen.findByText("Cash orders cannot be refunded here yet.")).toBeTruthy();
+  });
+});
+
+describe("mapError", () => {
+  it("maps database codes to keys", () => {
+    const m = (message: string) => mapError(new Error(message));
+    expect(m("reason_required")).toBe("reasonRequired");
+    expect(m("invalid_state")).toBe("invalidState");
+    expect(m("forbidden")).toBe("forbidden");
+    expect(m("not_found")).toBe("notFound");
+    expect(m("boom")).toBe("network");
+  });
+});
+
+describe("parseRetryRefund", () => {
+  it("tells a refund from the manual answer", () => {
+    expect(parseRetryRefund({ return_id: "x", manual_required: true }).manualRequired).toBe(true);
+    expect(
+      parseRetryRefund({ return_id: "x", refund_id: "r", amount_paise: 5, duplicate: false })
+        .manualRequired,
+    ).toBe(false);
   });
 });

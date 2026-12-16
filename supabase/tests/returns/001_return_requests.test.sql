@@ -82,13 +82,13 @@ select has_table('returns', 'return_line', 'A. returns.return_line exists');
 select has_table('returns', 'return_event', 'A. returns.return_event exists');
 select has_table('returns', 'return_evidence', 'A. returns.return_evidence exists');
 select is((select count(*)::int from pg_class c join pg_namespace n on n.oid = c.relnamespace
-            where n.nspname = 'returns' and c.relkind = 'r' and c.relrowsecurity), 4, 'A. RLS is on for all four tables');
+            where n.nspname = 'returns' and c.relkind = 'r' and c.relrowsecurity), 9, 'A. RLS is on for all nine tables (four from R1, four from R2, one from R3)');
 select is(has_table_privilege('authenticated', 'returns.return_request', 'SELECT'), false, 'A. no client can read the table directly');
 select is(has_table_privilege('authenticated', 'returns.return_line', 'INSERT'), false, 'A. no client can write a line directly');
 select is(has_function_privilege('authenticated', 'returns.step(uuid,text,text,text)', 'EXECUTE'), false, 'A. the step writer is not callable by clients');
 select is(has_function_privilege('anon', 'api.request_return(uuid,jsonb,text,text,text[],text)', 'EXECUTE'), false, 'A. anon cannot request a return');
 select is(has_function_privilege('authenticated', 'api.request_return(uuid,jsonb,text,text,text[],text)', 'EXECUTE'), true, 'A. signed-in users can');
-select is((select count(*)::int from oms.transition where machine = 'return'), 3 + 7, 'A. ten edges of the return machine (3 seeded + 7 here)');
+select is((select count(*)::int from oms.transition where machine = 'return'), 3 + 7 + 4 + 2, 'A. sixteen edges of the return machine (3 seeded, 7 in R1, 4 in R2, 2 in R3)');
 select is((select count(*)::int from identity.permission where code in ('returns.view', 'returns.manage')), 6, 'A. both keys seeded to three roles');
 select is((select public from storage.buckets where id = 'return-evidence'), false, 'A. the evidence bucket is private');
 

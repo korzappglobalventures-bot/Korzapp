@@ -121,6 +121,89 @@
     "notFound": "This return was not found.",
     "invalidState": "This return was already answered or has changed. Reload to see where it stands.",
     "busy": "Someone else is changing this return right now. Wait a moment and try again.",
-    "unknown": "Something went wrong. Try again."
+    "unknown": "Something went wrong. Try again.",
+    "photoInvalid": "A photo could not be used. Remove it and add it again.",
+    "codeNotIssued": "No return code exists for this return yet.",
+    "imageType": "Choose a photo (an image file)."
+  },
+  "handover": {
+    "title": "Hand-over",
+    "intro": "Ask the customer or their runner for the 6-digit return code and type it here when you take the item.",
+    "codeLabel": "Return code",
+    "codeHint": "6 digits.",
+    "codeInvalid": "Type the 6 digits of the return code.",
+    "nameLabel": "Handed over by",
+    "nameHint": "Optional. The name of the person who gave you the item.",
+    "addLocation": "Add my location",
+    "locating": "Finding your location...",
+    "locationAdded": "Your location will be saved with this hand-over.",
+    "locationSkipped": "We could not get your location. You can still continue.",
+    "locationHint": "Optional. You can skip this.",
+    "photosLabel": "Photos of the item",
+    "photosHint": "Optional. Up to {max} photos. Each is made smaller on your phone before it is sent.",
+    "remove": "Remove",
+    "removePhoto": "Remove photo {name}",
+    "wrong": "That code is not right. You have {left} tries left.",
+    "locked": "Too many wrong codes. Try again after {when}.",
+    "attemptsLeft": "{left} tries left for this code.",
+    "uploading": "Uploading photos...",
+    "confirming": "Checking the code...",
+    "confirm": "Confirm hand-over",
+    "dialogTitle": "Confirm hand-over of {code}?",
+    "dialogBody": "This records that you have the item back. You cannot undo it.",
+    "dialogYes": "Yes, confirm"
+  },
+  "qc": {
+    "title": "Check the item",
+    "intro": "Look at what came back and record the result.",
+    "outcomeLabel": "Result",
+    "outcome": {
+      "pass": "The item is fine",
+      "fail": "There is a problem with the item"
+    },
+    "notesLabelPass": "Notes (optional)",
+    "notesLabelFail": "What is wrong with the item",
+    "notesHint": "{min} to {max} characters.",
+    "notesInvalid": "Write between {min} and {max} characters.",
+    "restockTitle": "Put back on the shelf",
+    "restockHint": "How many of each item go back into your stock.",
+    "restockLine": "{title} (returned: {qty})",
+    "photosLabelPass": "Photos (optional)",
+    "photosLabelFail": "Photos of the problem",
+    "photoRequired": "Add at least one photo of the problem.",
+    "save": "Save the result",
+    "saving": "Saving...",
+    "dialogTitle": "Save the check of {code}?",
+    "dialogBody": {
+      "pass": "This records that the item is fine. The stock you entered goes back on your shelf. You cannot undo it.",
+      "fail": "This records that the item has a problem, with your notes and photos. You cannot undo it."
+    },
+    "dialogYes": "Yes, save",
+    "resultTitle": "Check of the item",
+    "result": {
+      "pass": "Item is fine",
+      "fail": "Problem found"
+    },
+    "restocked": "Put back on the shelf: {count}"
+  },
+  "refund": {
+    "title": "Refund to the customer",
+    "state": {
+      "none": "Not started yet.",
+      "initiated": "Started.",
+      "pending": "On its way to the customer.",
+      "processed": "Done. The refund reached the payment provider.",
+      "failed": "The refund did not go through. Korza staff will look at it.",
+      "manual": "Korza staff are sending it by hand.",
+      "unknown": "Status not known."
+    }
+  },
+  "claim": {
+    "heading": "Staff decision on the check",
+    "refundSeller": "Staff decided to refund the customer. The cost is charged to you.",
+    "refundPlatform": "Staff decided to refund the customer. Korza bears the cost, so you are not charged.",
+    "deny": "Staff decided not to refund the customer.",
+    "reason": "Reason given: {reason}",
+    "at": "Decided {date}"
   }
 }

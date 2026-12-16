@@ -1,7 +1,7 @@
 {
   "title": "Returns",
   "intro": "Return requests from customers and how each seller answered. Staff can step in when a seller has not answered or has refused.",
-  "notBuilt": "Refunds are not built yet. Pickup checks, quality checks, claims and disputes are not built either. Nothing on this screen moves money.",
+  "notBuilt": "Refunds on cash orders and disputes are not built yet.",
   "searchLabel": "Search returns",
   "searchHint": "An order number or a return code.",
   "searchButton": "Search",
@@ -95,7 +95,10 @@
     "headingPhotos": "Photos from the customer",
     "headingActions": "What you can do",
     "headingHistory": "History",
-    "historyEmpty": "Nothing has happened yet."
+    "historyEmpty": "Nothing has happened yet.",
+    "headingPickup": "Pickup",
+    "headingQc": "Quality check",
+    "headingRefund": "Refund"
   },
   "photos": {
     "none": "The customer sent no photos.",
@@ -125,14 +128,102 @@
     "confirm": "Confirm",
     "saved": {
       "accepted": "Saved. The return was accepted.",
-      "rejected": "Saved. The return was rejected."
-    }
+      "rejected": "Saved. The return was rejected.",
+      "pickedUp": "Saved. The return is marked as picked up.",
+      "refundAsked": "Saved. The refund was asked for.",
+      "refundDuplicate": "The refund had already been asked for. Nothing was paid twice."
+    },
+    "pickedUp": "Mark as picked up",
+    "pickedUpTitle": "Mark this return as picked up?",
+    "pickedUpBody": "Use this only when the item really came back but the customer's code could not be used. Your reason is kept in the history.",
+    "retryRefund": "Retry refund",
+    "retryTitle": "Ask for the refund again?",
+    "retryBody": "This asks for the refund of this return again. Asking twice never pays twice.",
+    "retryConfirm": "Retry refund",
+    "manualRequired": "This is a cash order: a refund by hand is not built yet."
   },
   "errors": {
     "forbidden": "You are not allowed to do this.",
     "notFound": "This return was not found.",
     "invalidState": "This return has already moved on. The page was refreshed.",
     "invalidInput": "That could not be saved. Check the reason and try again.",
-    "network": "We could not save this. Check your connection and try again."
+    "network": "We could not save this. Check your connection and try again.",
+    "reasonRequired": "Write a reason of 3 to 300 characters.",
+    "claimCashOrder": "Cash orders cannot be refunded here yet.",
+    "claimAlreadyDecided": "This claim was already decided or has moved on. The page was refreshed."
+  },
+  "pickup": {
+    "none": "Not picked up yet.",
+    "code": "Handed over with the customer's code on {at}.",
+    "staff_override": "Marked as picked up by staff on {at}.",
+    "withGps": "A position was recorded.",
+    "noGps": "No position was recorded."
+  },
+  "qc": {
+    "none": "No quality check has been recorded yet.",
+    "outcome": {
+      "pass": "Passed",
+      "fail": "Failed"
+    },
+    "result": "Result",
+    "notes": "Notes",
+    "restocked": "Items put back in stock",
+    "recorded": "Recorded"
+  },
+  "refund": {
+    "none": "No refund has been created for this return.",
+    "state": "State",
+    "amount": "Amount",
+    "due": "Refund due by",
+    "trigger": "Created",
+    "processed": "Paid out",
+    "states": {
+      "none": "None",
+      "initiated": "Started",
+      "pending": "In progress",
+      "processed": "Paid",
+      "failed": "Failed",
+      "manual": "To be done by hand"
+    },
+    "triggers": {
+      "pickup": "At pickup",
+      "qc": "After the quality check"
+    }
+  },
+  "claim": {
+    "heading": "Claim decision",
+    "none": "No decision has been made on this claim.",
+    "panelNote": "The shop found a problem with the item. Decide whether the customer is refunded. You can decide once; it cannot be changed afterwards.",
+    "decisionLabel": "Decision",
+    "decision": {
+      "refund": "Refund the customer",
+      "deny": "Deny the refund"
+    },
+    "bearerLabel": "Who pays for the refund",
+    "bearerHint": "Required for a refund.",
+    "bearerChoose": "Choose who pays",
+    "bearerRequired": "Choose who pays for the refund.",
+    "bearer": {
+      "seller": "The seller",
+      "platform": "Korza (the platform)"
+    },
+    "reason": "Reason:",
+    "at": "Decided",
+    "decide": "Decide this claim",
+    "confirmTitle": {
+      "refund": "Refund the customer?",
+      "deny": "Deny the refund?"
+    },
+    "confirmBody": {
+      "refund": {
+        "seller": "The customer is refunded and the seller bears the cost. This cannot be changed afterwards.",
+        "platform": "The customer is refunded and Korza bears the cost, so the seller is not charged. This cannot be changed afterwards."
+      },
+      "deny": "The customer is not refunded. They see your reason. This cannot be changed afterwards."
+    },
+    "saved": {
+      "refund": "Saved. The refund was decided and asked for.",
+      "deny": "Saved. The refund was denied."
+    }
   }
 }

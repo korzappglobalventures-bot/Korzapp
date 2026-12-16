@@ -1,4 +1,4 @@
-// Shapes copied from the bodies of api.admin_returns_queue and api.admin_return_detail (supabase/migrations/0121_returns_requests.sql).
+// Shapes copied from the bodies of api.admin_returns_queue and api.admin_return_detail (supabase/migrations/0121_returns_requests.sql; pickup, qc, refund and the two can_ flags from 0132).
 export const RID = "c0121000-0000-7000-8000-000000000001";
 
 export const queueItem = (n: number, over: Record<string, unknown> = {}) => ({
@@ -42,6 +42,11 @@ export const detail = (over: Record<string, unknown> = {}) => ({
   window_ends_at: "2026-12-16T10:00:00Z",
   decision_reason: null,
   can_decide: true,
+  can_mark_picked_up: false,
+  can_retry_refund: false,
+  pickup: null,
+  qc: null,
+  refund: { state: "none" },
   lines: [
     {
       order_item_id: "d0000000-0000-7000-8000-000000000001",

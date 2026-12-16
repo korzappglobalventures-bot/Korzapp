@@ -25,7 +25,8 @@ import { RecordProductView } from "../../../../../features/recently-viewed/recor
 import { RecentlyViewedRail } from "../../../../../features/recently-viewed/rail";
 import type { ReviewSummary } from "../../../../../features/reviews/types";
 import { imageSources } from "../../../../../features/catalog/image-url";
-import { categoryPath, localePath } from "../../../../../features/catalog/paths";
+import { categoryPath, localePath, productPath } from "../../../../../features/catalog/paths";
+import { ProductPincode } from "../../../../../features/search/product-delivery";
 import { getShop } from "../../../../../features/shop/api";
 import { shopPath } from "../../../../../features/shop/params";
 import type { Product, Sku } from "../../../../../features/catalog/types";
@@ -33,6 +34,7 @@ import { JsonLd } from "../../../../../lib/json-ld";
 import { breadcrumbJsonLd, pageAlternates, socialMeta } from "../../../../../lib/seo";
 
 type Params = Promise<{ locale: string; slug: string }>;
+type SearchParams = Promise<{ [key: string]: string | string[] | undefined }>;
 
 const isAbsolute = (u: string | null): u is string => !!u && /^https?:\/\//.test(u);
 
@@ -142,7 +144,13 @@ function countryName(code: string, locale: Locale): string {
   }
 }
 
-async function ProductBody({ params }: { params: Params }) {
+async function ProductBody({
+  params,
+  searchParams,
+}: {
+  params: Params;
+  searchParams: SearchParams;
+}) {
   const { locale: rawLocale, slug } = await params;
   if (!isLocale(rawLocale)) notFound();
   const locale: Locale = rawLocale;
@@ -275,7 +283,17 @@ async function ProductBody({ params }: { params: Params }) {
             </section>
           ) : null}
 
-          <DeliveryOptions locale={locale} delivery={product.delivery} />
+          <DeliveryOptions locale={locale} delivery={product.delivery}>
+            {/* The visitor's own pincode lives in its own hole so the page stays cached and shared. */}
+            <Suspense fallback={null}>
+              <PincodeHole
+                locale={locale}
+                sellerId={product.seller.id}
+                slug={slug}
+                searchParams={searchParams}
+              />
+            </Suspense>
+          </DeliveryOptions>
           <ReturnTerms locale={locale} skus={skus} />
 
           <SellerBlock
@@ -304,13 +322,41 @@ async function ProductBody({ params }: { params: Params }) {
   );
 }
 
+async function PincodeHole({
+  locale,
+  sellerId,
+  slug,
+  searchParams,
+}: {
+  locale: Locale;
+  sellerId: string;
+  slug: string;
+  searchParams: SearchParams;
+}) {
+  const sp = await searchParams;
+  return (
+    <ProductPincode
+      locale={locale}
+      sellerId={sellerId}
+      returnTo={productPath(locale, slug)}
+      invalid={sp.pinerr === "1"}
+    />
+  );
+}
+
 // Static shell; the slug is runtime data so it is read inside <Suspense>. getProduct is
 // `use cache` (tags: catalog, product:{slug}) so the data is shared between visitors.
-export default function ProductPage({ params }: { params: Params }) {
+export default function ProductPage({
+  params,
+  searchParams,
+}: {
+  params: Params;
+  searchParams: SearchParams;
+}) {
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 pb-40 pt-8 md:pb-8">
       <Suspense fallback={<Skeleton className="min-h-dvh w-full" />}>
-        <ProductBody params={params} />
+        <ProductBody params={params} searchParams={searchParams} />
       </Suspense>
     </div>
   );

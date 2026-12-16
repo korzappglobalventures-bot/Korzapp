@@ -109,6 +109,7 @@
     "hint": "Enter your pincode to see which shops can deliver to you.",
     "current": "Showing delivery for {pincode}.",
     "fromAddress": "Showing delivery for {pincode}, from your default address.",
+    "hintProduct": "Enter your pincode to see if this shop delivers to you.",
     "invalid": "Enter a 6-digit pincode, for example 560001."
   },
   "delivery": {

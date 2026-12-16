@@ -118,7 +118,8 @@
       "korza": "Korza team"
     },
     "back": "All returns",
-    "toOrder": "Back to the order"
+    "toOrder": "Back to the order",
+    "deniedReason": "Our team's reason: {reason}"
   },
   "status": {
     "return_requested": "Waiting for the seller",
@@ -142,10 +143,28 @@
     "qc_passed": "The item has been checked. This page shows the next step.",
     "refunded": "This return is complete.",
     "pickup_rejected": "The seller did not accept this request. If you disagree, raise a ticket from your order page.",
-    "qc_failed_claim": "The item is being reviewed. This page shows the next step.",
+    "qc_failed_claim": "The shop found a problem with the item. Our team is reviewing it.",
     "return_cancelled": "This return was cancelled. Nothing more will happen.",
     "not_returnable": "This item cannot be returned.",
     "refund_denied": "This return was not approved. If you disagree, raise a ticket from your order page.",
     "unknown": "This page shows each step as the return moves forward."
+  },
+  "pickupCode": {
+    "heading": "Your return code",
+    "pickupHelp": "Show this code to the person collecting the item. Do not share it any other way.",
+    "dropoffHelp": "Show this code at the shop when you hand the item over.",
+    "attemptsLeft": "Wrong attempts left: {count}",
+    "locked": "Code entry is locked until {time}. Try again after that."
+  },
+  "refund": {
+    "heading": "Refund",
+    "startsAfterCheck": "Your refund starts after the shop checks the item.",
+    "onItsWay": "Refund of {amount} is on its way.",
+    "onItsWayNoAmount": "Your refund is on its way.",
+    "expectedBy": "Expected by {date}.",
+    "done": "Refunded {amount} on {date}.",
+    "doneNoDate": "Refunded {amount}.",
+    "looking": "We are looking into your refund.",
+    "doneNoAmount": "Your refund has been processed."
   }
 }

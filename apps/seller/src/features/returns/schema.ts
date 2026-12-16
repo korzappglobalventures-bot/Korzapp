@@ -63,6 +63,31 @@ export const returnDetailSchema = z.object({
   window_ends_at: z.string().nullish(),
   decision_reason: z.string().nullish(),
   can_answer: z.boolean(),
+  can_confirm_pickup: z.boolean().default(false),
+  can_record_qc: z.boolean().default(false),
+  /** Attempts left and the lock time. The code itself is never sent to the seller. */
+  code: z
+    .object({ attempts_left: z.number().nullish(), locked_until: z.string().nullish() })
+    .nullish(),
+  qc: z
+    .object({
+      outcome: z.string(),
+      notes: z.string().nullish(),
+      at: z.string().nullish(),
+      restocked: z.number().nullish(),
+    })
+    .nullish(),
+  /** The state only. The server sends no amount to the seller, and this schema would drop one. */
+  refund: z.object({ state: z.string() }).nullish(),
+  /** Migration 0134: the staff decision on a failed check, read only for the seller. `cost_bearer` is null for a denial. */
+  claim: z
+    .object({
+      decision: z.string(),
+      cost_bearer: z.string().nullish(),
+      reason: z.string().nullish(),
+      at: z.string().nullish(),
+    })
+    .nullish(),
   pickup_address: pickupAddressSchema.nullish(),
   lines: z.array(returnLineSchema),
   events: z.array(returnEventSchema),
@@ -75,6 +100,29 @@ export const returnAnswerSchema = z.object({
   status: z.string(),
   duplicate: z.boolean(),
 });
+
+/** api.seller_confirm_return_pickup: a wrong code is an answer, not an error. */
+export const pickupAnswerSchema = z.discriminatedUnion("ok", [
+  z.object({ ok: z.literal(true), status: z.string(), duplicate: z.boolean().default(false) }),
+  z.object({
+    ok: z.literal(false),
+    error: z.string(),
+    attempts_left: z.number().nullish(),
+    locked_until: z.string().nullish(),
+  }),
+]);
+export const qcAnswerSchema = z.object({
+  return_id: z.string().nullish(),
+  status: z.string(),
+  duplicate: z.boolean().default(false),
+});
+export type PickupAnswer = z.infer<typeof pickupAnswerSchema>;
+export type QcAnswer = z.infer<typeof qcAnswerSchema>;
+export interface GpsFix {
+  lat: number;
+  lng: number;
+  accuracy_m: number;
+}
 
 export type ReturnRow = z.infer<typeof returnRowSchema>;
 export type ReturnsPage = z.infer<typeof returnsPageSchema>;

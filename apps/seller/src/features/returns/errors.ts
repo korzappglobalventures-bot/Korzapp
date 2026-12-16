@@ -7,6 +7,9 @@ export type ReturnsErrorKey =
   | "notFound"
   | "invalidState"
   | "busy"
+  | "photoInvalid"
+  | "codeNotIssued"
+  | "imageType"
   | "unknown";
 
 export function mapReturnsError(error: unknown): ReturnsErrorKey {
@@ -23,6 +26,10 @@ export function mapReturnsError(error: unknown): ReturnsErrorKey {
       return "notFound";
     case "invalid_state":
       return "invalidState";
+    case "photo_invalid":
+      return "photoInvalid";
+    case "code_not_issued":
+      return "codeNotIssued";
   }
   if (/lock timeout|could not obtain lock|deadlock/i.test(m)) return "busy";
   return /fetch|network|load failed|timeout/i.test(m) ? "network" : "unknown";
