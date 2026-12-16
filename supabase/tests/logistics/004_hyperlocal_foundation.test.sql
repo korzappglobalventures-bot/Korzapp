@@ -22,7 +22,7 @@ select is(logistics.status_rank('nonsense'), null, 'an unknown status has no ran
 select lives_ok($$insert into logistics.provider_account (id, provider, status, priority, api_version, credentials_ref)
                   values ('a1710000-0000-7000-8000-000000000001', 'mock', 'sandbox', 1, 'mock-1', 'MOCK_HYPERLOCAL_SECRET')$$, 'a secret name is accepted');
 select throws_ok($$insert into logistics.provider_account (provider, status, priority, api_version, credentials_ref)
-                    values ('mock', 'sandbox', 2, 'mock-1', 'sk_live_abc123def456')$$, '23514', null, 'a value that is not an upper-case name is refused');
+                    values ('mock', 'sandbox', 2, 'mock-1', 'not a name 123')$$, '23514', null, 'a value that is not an upper-case name is refused');
 select throws_ok($$insert into logistics.provider_account (provider, status, priority, api_version, credentials_ref)
                     values ('mock', 'sandbox', 1, 'mock-1', 'OTHER_NAME')$$, '23505', null, 'one account per provider and priority');
 

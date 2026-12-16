@@ -136,9 +136,9 @@ create table logistics.provider_event_raw (
 create index provider_event_raw_key_idx on logistics.provider_event_raw (provider, event_key);
 create index provider_event_raw_booking_idx on logistics.provider_event_raw (booking_external_id, received_at desc);
 alter table logistics.provider_event_raw enable row level security;
-alter table logistics.provider_event_raw owner to r_logistics;
 select partman.create_parent(p_parent_table => 'logistics.provider_event_raw', p_control => 'received_at', p_interval => '1 month', p_type => 'range', p_premake => 3);
 update partman.part_config set retention_keep_table = true, retention = null where parent_table = 'logistics.provider_event_raw';
+alter table logistics.provider_event_raw owner to r_logistics;   -- after partman.create_parent: it needs the creating role to own the parent
 
 create table logistics.tracking_event (
   id           bigint generated always as identity,
@@ -154,9 +154,9 @@ create table logistics.tracking_event (
 create index tracking_event_shipment_idx on logistics.tracking_event (shipment_id, occurred_at desc);
 create unique index tracking_event_once_idx on logistics.tracking_event (booking_id, status, occurred_at);
 alter table logistics.tracking_event enable row level security;
-alter table logistics.tracking_event owner to r_logistics;
 select partman.create_parent(p_parent_table => 'logistics.tracking_event', p_control => 'occurred_at', p_interval => '1 month', p_type => 'range', p_premake => 3);
 update partman.part_config set retention_keep_table = true, retention = null where parent_table = 'logistics.tracking_event';
+alter table logistics.tracking_event owner to r_logistics;   -- after partman.create_parent: it needs the creating role to own the parent
 
 -- ---------------------------------------------------------------------------------------------------------------------
 -- HYPERLOCAL edges (system actor: required_permission null). Written down in DBSCHEMA 11.1; 0014 seeded only packed -> partner_booked.
