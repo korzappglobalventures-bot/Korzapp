@@ -11,7 +11,7 @@
 --   notify.resolve        ONE function that turns (resolver, aggregate id, payload) into recipients and small scalar variables. It reads the
 --                         database, so a payload can never name someone else's phone. It returns NO contact value.
 --   notify.plan_event     what the worker calls per outbox event: runs every enabled rule, enqueues jobs idempotently, returns how many were new.
---   shipment.delivered    a new outbox event (trigger on oms.shipment_event, swallows its own failure like the 0070 triggers): delivery had no event.
+--   shipment.delivered    NOT added here: parties.seller_step already writes 'shipment.<status>' for every seller step, so delivery already had an event.
 --   notify.template       starter drafts (en and hi, SMS and WhatsApp share a wording): NOT approved, no DLT id. Only the sandbox may use a draft.
 --   notify.mark_dead_events is not needed: a malformed event raises here, the consumer retries it and sends it to the notify_dlq queue.
 --
@@ -179,25 +179,6 @@ begin
   end loop;
   return v_new;
 end $$;
-
--- ===== the delivery event that did not exist =====
-create function notify.tg_shipment_delivered() returns trigger
-language plpgsql security definer set search_path = '' as $$
-declare s oms.shipment%rowtype;
-begin
-  if new.to_status = 'delivered' then
-    select * into s from oms.shipment where id = new.shipment_id;
-    if found then
-      perform platform.emit_outbox_event('shipment', s.id::text, 'shipment.delivered',
-        jsonb_build_object('shipment_id', s.id, 'order_id', s.order_id, 'seller_id', s.seller_id, 'delivery_mode', s.delivery_mode), new.actor_id);
-    end if;
-  end if;
-  return null;
-exception when others then
-  raise warning 'shipment.delivered event not written: %', sqlerrm;     -- a notification problem must never roll back a delivery
-  return null;
-end $$;
-create trigger notify_shipment_delivered after insert on oms.shipment_event for each row execute function notify.tg_shipment_delivered();
 
 -- ===== starter wording (DRAFT; SMS and WhatsApp share it; Hindi needs a native review, docs/hindi-review/hindi-strings-notifications.csv) =====
 insert into notify.template (template_key, channel, locale, category, body, variables, status)
