@@ -5,6 +5,7 @@ import type {
   EligibleLine,
   PhotosRule,
   ReasonKind,
+  RefundInfo,
   ReturnReason,
   ReturnRequestInput,
   ReturnChoice,
@@ -243,3 +244,27 @@ export function fitWithin(
 /** Message keys for a status. Typed `string` on purpose: the status is runtime data, and next-intl checks the key at run time. */
 export const statusMessage = (status: string): string => `status.${statusKey(status)}`;
 export const nextMessage = (status: string): string => `next.${statusKey(status)}`;
+
+export type RefundView =
+  | { kind: "hidden" }
+  | { kind: "starts_after_check" }
+  | { kind: "on_its_way"; amountPaise: number | null; dueAt: string | null }
+  | { kind: "done"; amountPaise: number | null; processedAt: string | null }
+  | { kind: "looking" };
+
+/** What the Refund section says, from the refund and the return status only. A promise (a date) appears only when the database gave one. */
+export function refundView(refund: RefundInfo, status: string): RefundView {
+  switch (refund.state) {
+    case "none":
+      return status === "return_picked_up" || status === "qc_passed"
+        ? { kind: "starts_after_check" }
+        : { kind: "hidden" };
+    case "initiated":
+    case "pending":
+      return { kind: "on_its_way", amountPaise: refund.amountPaise, dueAt: refund.dueAt };
+    case "processed":
+      return { kind: "done", amountPaise: refund.amountPaise, processedAt: refund.processedAt };
+    default:
+      return { kind: "looking" };
+  }
+}

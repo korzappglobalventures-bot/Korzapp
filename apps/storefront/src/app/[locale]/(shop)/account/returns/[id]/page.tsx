@@ -9,6 +9,7 @@ import { CancelReturn } from "../../../../../../features/returns/cancel-return";
 import { getMyReturn } from "../../../../../../features/returns/api";
 import { isUuid, nextMessage, statusMessage } from "../../../../../../features/returns/core";
 import { dyn, returnsT } from "../../../../../../features/returns/returns-t";
+import { PickupCodePanel, RefundPanel } from "../../../../../../features/returns/return-extras";
 import { ReturnStatusPill } from "../../../../../../features/returns/status-pill";
 import { IntlProvider } from "../../../../../../i18n/intl-provider";
 import { withSignIn } from "../../../../../../lib/auth-guard";
@@ -73,6 +74,9 @@ async function Body({ params, searchParams }: { params: Params; searchParams: Se
           <Alert variant="info">{t("detail.rejectedReason", { reason: r.decisionReason })}</Alert>
         ) : null}
       </div>
+
+      <PickupCodePanel r={r} t={t} locale={locale} />
+      <RefundPanel r={r} t={t} locale={locale} />
 
       <section aria-labelledby="ret-items" className="flex flex-col gap-2">
         <h2 id="ret-items" className="text-lg font-semibold">
