@@ -25,7 +25,7 @@ Or `node tests/search/hinglish/eval.mjs --full-sql > run.sql` and run the script
 `--print-sql` prints only the judging statement for an already loaded database.
 Unit tests: `npx vitest run tests/search`.
 
-## Baseline (2026-12-16, after search phase 2)
+## Baseline (2026-12-16, after search phase 2, before 0154)
 
 overall NDCG@10 0.744, MRR 0.826, P@10 72.6%, zero-result 5.4%.
 By language: hinglish 0.731, Devanagari 0.711, typo 0.944. By kind: noun 0.755, phrase 0.666, mixed 0.824.
@@ -33,3 +33,13 @@ By language: hinglish 0.731, Devanagari 0.711, typo 0.944. By kind: noun 0.755, 
 Main failure classes: no synonym for dry fruits and staples (badam, kaju, akhrot, khajoor, kishmish, gud, burfi),
 household words (parda, belan, kooda dan, pochha, tokri, karahi, ghanta, chunni, churi, paydan, pajeb),
 "X ka Y" material phrases where the material word is Hindi (pital, kaanch, mitti, bans), and the same words in Devanagari.
+
+## After the Hindi synonym batch (0154, C-154)
+
+overall NDCG@10 0.898, MRR 0.956, P@10 87.7%, zero-result 0.3% (74 queries better, none worse).
+By language: hinglish 0.877, Devanagari 0.937, typo 0.971. By kind: noun 0.903, phrase 0.835, mixed 0.824.
+Run it with the migration applied inside the same rolled-back transaction:
+`node apps/worker/_eval_run.mjs <out.json> 30000 --apply supabase/migrations/0154_search_synonyms_hindi.sql`.
+
+Still weak (not synonym problems): phrases ("rolling pin", "incense sticks", "kooda dan" are split into words before synonyms apply),
+exact words that rank the same as their synonyms (chappal / sandal / slipper, thaila / tote bag), and 3-letter prefix noise (dhoop finds dupatta).
