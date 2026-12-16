@@ -88,6 +88,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
         collections={home.collections}
         ratings={homeRatings}
         makers={homeMakers}
+        liveDelivery
       />
 
       {/* Private part of an otherwise static page: only a signed-in customer with history sees it (docs/05 section 9). */}
@@ -105,6 +106,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
             locale={locale}
             t={t}
             priorityCount={home.collections.length === 0 ? 2 : 0}
+            liveDelivery
           />
         ) : (
           <EmptyState title={t("list.emptyTitle")} hint={t("list.emptyHint")} />

@@ -29,6 +29,8 @@ export interface ProductCardProps {
   /** What the card says about delivery to the visitor's pincode (already translated), for example "Delivers to 560001". Leave it out when unknown. */
   deliveryLabel?: string;
   deliveryTone?: "ok" | "warn" | "muted";
+  /** Used instead of `deliveryLabel` when the words arrive after the page loads (the static home page). Must be inline content: the card is one link. */
+  deliverySlot?: ReactNode;
   className?: string;
   /** True for a card that is above the fold: its image loads eagerly with high priority (a candidate for the LCP image). */
   priority?: boolean;
@@ -64,6 +66,7 @@ export function ProductCard({
   verifiedMakerLabel,
   deliveryLabel,
   deliveryTone = "muted",
+  deliverySlot,
   className,
   priority = false,
   action,
@@ -120,7 +123,9 @@ export function ProductCard({
         ) : null}
         {deliveryLabel ? (
           <span className={cn("text-sm", stockClass[deliveryTone])}>{deliveryLabel}</span>
-        ) : null}
+        ) : (
+          (deliverySlot ?? null)
+        )}
       </div>
     </a>
   );

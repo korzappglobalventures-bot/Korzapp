@@ -14,6 +14,8 @@ export async function RatedProductList(props: {
   priorityCount?: number;
   /** Seller id to the delivery words for the visitor's pincode (search). A card whose seller is not in it says nothing. */
   delivery?: ReadonlyMap<string, ProductDelivery>;
+  /** Static pages: fill the delivery words in on the client. */
+  liveDelivery?: boolean;
 }) {
   const [ratings, makers] = await Promise.all([
     getCardRatings(props.items.map((p) => p.productId)),

@@ -47,6 +47,7 @@ export function HomeCollections({
   collections,
   ratings,
   makers,
+  liveDelivery = false,
 }: {
   locale: Locale;
   collections: HomeContent["collections"];
@@ -54,6 +55,8 @@ export function HomeCollections({
   ratings?: ReadonlyMap<string, CardRating>;
   /** Verified Maker sellers for every product in every rail, read once by the page. */
   makers?: ReadonlySet<string>;
+  /** The delivery words are filled in on the client (the page stays static). */
+  liveDelivery?: boolean;
 }) {
   const t = catalogT(locale);
   return (
@@ -77,6 +80,7 @@ export function HomeCollections({
               priorityCount={index === 0 ? 2 : 0}
               {...(ratings ? { ratings } : {})}
               {...(makers ? { makers } : {})}
+              liveDelivery={liveDelivery}
             />
           </section>
         );

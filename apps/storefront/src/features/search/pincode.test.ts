@@ -37,6 +37,12 @@ describe("safeReturnTo", () => {
     );
     expect(safeReturnTo("/shop/brass-house")).toBe("/shop/brass-house");
   });
+  it("keeps the wishlist page with its cursor", () => {
+    expect(safeReturnTo("/account/wishlist")).toBe("/account/wishlist");
+    expect(
+      safeReturnTo("/hi/account/wishlist?before_at=2026-12-01T00%3A00%3A00Z&before_id=x"),
+    ).toBe("/hi/account/wishlist?before_at=2026-12-01T00%3A00%3A00Z&before_id=x");
+  });
   it("keeps a product page of this site, English or Hindi, with the error flag", () => {
     expect(safeReturnTo("/p/brass-diya")).toBe("/p/brass-diya");
     expect(safeReturnTo("/hi/p/brass-diya?pinerr=1")).toBe("/hi/p/brass-diya?pinerr=1");
@@ -53,6 +59,8 @@ describe("safeReturnTo", () => {
     "javascript:alert(1)",
     "/search?q=a b",
     "/p/..",
+    "/account/wishlist/../cart",
+    "/account/orders",
     "/c/..",
     "/shop/../cart",
     "/c//evil.example",

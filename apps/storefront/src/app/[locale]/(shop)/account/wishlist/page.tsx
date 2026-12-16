@@ -6,6 +6,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { AccountNav } from "../../../../../features/account/account-nav";
 import { localePath } from "../../../../../features/catalog/paths";
+import { getListDelivery, ListPincode } from "../../../../../features/search/list-delivery";
 import { getWishlist } from "../../../../../features/wishlist/api";
 import { wishlistT } from "../../../../../features/wishlist/wishlist-t";
 import { WishlistView } from "../../../../../features/wishlist/wishlist-view";
@@ -34,13 +35,28 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
 
 async function Body({ locale, search }: { locale: Locale; search: Search }) {
   const t = wishlistT(locale);
-  const cursor = parseCursor(await search);
+  const sp = await search;
+  const cursor = parseCursor(sp);
   const page = await withSignIn(locale, "/account/wishlist", () => getWishlist(cursor));
   const base = localePath(locale, "/account/wishlist");
+  // The visitor's own pincode and ONE availability read for the shops on this page (none without a pincode).
+  const available = page.items.flatMap((i) => (i.unavailable ? [] : [i]));
+  const { known, delivery } = await getListDelivery(locale, available);
+  const here = cursor
+    ? `${base}?before_at=${encodeURIComponent(cursor.beforeAt)}&before_id=${cursor.beforeId}`
+    : base;
   const linkClass = "inline-flex min-h-11 items-center underline underline-offset-4";
   return (
     <>
-      <WishlistView page={page} locale={locale} />
+      {available.length > 0 ? (
+        <ListPincode
+          locale={locale}
+          known={known}
+          returnTo={here}
+          invalid={first(sp["pinerr"]) === "1"}
+        />
+      ) : null}
+      <WishlistView page={page} locale={locale} delivery={delivery} />
       <div className="flex flex-wrap gap-4">
         {cursor ? (
           <Link href={base} className={linkClass}>
