@@ -6,5 +6,6 @@ export * from "./permissions/access";
 export * from "./validation/phone";
 export * from "./validation/safe-next";
 export * from "./money/format";
+export * from "./fee-engine";
 export * from "./validation/store-profile";
 export * from "./validation/onboarding";
