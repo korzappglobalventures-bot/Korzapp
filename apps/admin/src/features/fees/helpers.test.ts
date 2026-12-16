@@ -53,3 +53,35 @@ describe("dates and errors", () => {
     expect(errorKey("weird")).toBe("unknown");
   });
 });
+
+describe("bulk helpers", () => {
+  it("recognises a uuid and nothing else", async () => {
+    const { isUuid } = await import("./helpers");
+    expect(isUuid("0b8f6f3e-1c2d-4e5f-8a9b-0c1d2e3f4a5b")).toBe(true);
+    expect(isUuid(" 0B8F6F3E-1C2D-4E5F-8A9B-0C1D2E3F4A5B ")).toBe(true);
+    for (const bad of [
+      "",
+      "abc",
+      "0b8f6f3e1c2d4e5f8a9b0c1d2e3f4a5b",
+      "0b8f6f3e-1c2d-4e5f-8a9b-0c1d2e3f4a5z",
+    ])
+      expect(isUuid(bad), bad).toBe(false);
+  });
+  it("allows sending only when something changes and nothing is blocked", async () => {
+    const { canSendBulk } = await import("./helpers");
+    expect(canSendBulk({ ok: 1, outside_guardrail: 0, notice_blocked: 0 })).toBe(true);
+    expect(canSendBulk({ ok: 0, outside_guardrail: 0, notice_blocked: 0 })).toBe(false);
+    expect(canSendBulk({ ok: 5, outside_guardrail: 1, notice_blocked: 0 })).toBe(false);
+    expect(canSendBulk({ ok: 5, outside_guardrail: 0, notice_blocked: 2 })).toBe(false);
+  });
+  it("maps the new server errors to their own messages", () => {
+    for (const c of [
+      "not_a_decrease",
+      "rate_outside_guardrail",
+      "bulk_too_large",
+      "in_batch",
+      "nothing_to_change",
+    ])
+      expect(errorKey(c)).toBe(c);
+  });
+});

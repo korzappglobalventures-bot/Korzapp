@@ -1,11 +1,18 @@
 import { supabase } from "../../lib/supabase";
 import {
+  batchesSchema,
+  batchItemsSchema,
+  bulkPreviewSchema,
   categoriesSchema,
   previewSchema,
   productsSchema,
   proposalsSchema,
   quoteSchema,
   ratesSchema,
+  sellerRequestsSchema,
+  type Batch,
+  type BulkKind,
+  type BulkPreview,
   type FeeCategory,
   type FeeProduct,
   type Preview,
@@ -14,6 +21,7 @@ import {
   type RateCursor,
   type RatesPage,
   type Scope,
+  type SellerRequest,
 } from "./schema";
 
 /** PostgREST errors carry the machine code in `message` ("forbidden", "maker_checker", ...). */
@@ -102,3 +110,47 @@ export const fetchQuote = async (a: {
       p_qty: a.qty,
     }),
   );
+
+export const fetchSellerRequests = async (status: string): Promise<SellerRequest[]> =>
+  sellerRequestsSchema.parse(await rpc("fees_requests", { p_status: status, p_limit: 50 })).items;
+
+export const decideRequest = (a: {
+  id: number;
+  decision: "approve" | "reject";
+  reason: string | null;
+}) =>
+  rpc("fees_decide_request", { p_request_id: a.id, p_decision: a.decision, p_reason: a.reason });
+
+export type BulkTarget = {
+  kind: BulkKind;
+  targetId: string;
+  bps: number;
+  validFrom: string | null;
+};
+
+const bulkArgs = (a: BulkTarget) => ({
+  p_kind: a.kind,
+  p_target_id: a.targetId,
+  p_bps: a.bps,
+  p_valid_from: a.validFrom,
+});
+
+export const previewBulk = async (a: BulkTarget): Promise<BulkPreview> =>
+  bulkPreviewSchema.parse(await rpc("fees_bulk_preview", bulkArgs(a)));
+
+export const proposeBulk = (a: BulkTarget & { reason: string }) =>
+  rpc("fees_bulk_propose", { ...bulkArgs(a), p_reason: a.reason });
+
+export const fetchBatches = async (status: string): Promise<Batch[]> =>
+  batchesSchema.parse(await rpc("fees_batches", { p_status: status, p_limit: 50 })).items;
+
+export const fetchBatchItems = async (batchId: string) =>
+  batchItemsSchema.parse(await rpc("fees_batch_items", { p_batch_id: batchId }));
+
+export const decideBulk = (a: {
+  id: string;
+  decision: "approve" | "reject";
+  reason: string | null;
+}) => rpc("fees_bulk_decide", { p_batch_id: a.id, p_decision: a.decision, p_reason: a.reason });
+
+export const withdrawBulk = (id: string) => rpc("fees_bulk_withdraw", { p_batch_id: id });

@@ -2,10 +2,12 @@ import { Card, cn } from "@korza/ui";
 import { useState } from "react";
 import { useTranslations } from "use-intl";
 import { ApprovalsTab } from "./approvals-tab";
+import { BulkTab } from "./bulk-tab";
 import { CalculatorTab } from "./calculator-tab";
 import { RatesTab } from "./rates-tab";
+import { RequestsTab } from "./requests-tab";
 
-const TABS = ["rates", "approvals", "calculator"] as const;
+const TABS = ["rates", "approvals", "requests", "bulk", "calculator"] as const;
 type Tab = (typeof TABS)[number];
 
 export function FeesView() {
@@ -38,14 +40,14 @@ export function FeesView() {
       </div>
       {tab === "rates" ? <RatesTab focus={moved} /> : null}
       {tab === "approvals" ? <ApprovalsTab focus={moved} /> : null}
+      {tab === "requests" ? <RequestsTab focus={moved} /> : null}
+      {tab === "bulk" ? <BulkTab focus={moved} /> : null}
       {tab === "calculator" ? <CalculatorTab focus={moved} /> : null}
       <Card className="space-y-1 p-4">
         <h2 className="text-base font-semibold">{t("notBuilt.title")}</h2>
         <p className="text-sm text-muted-foreground">{t("notBuilt.intro")}</p>
         <ul className="list-disc space-y-1 ps-5 text-sm">
-          {(
-            ["sellerRequests", "bulk", "minMax", "notices", "gst", "tcsTds", "codFee"] as const
-          ).map((k) => (
+          {(["bulkSheet", "minMax", "notices", "gst", "tcsTds", "codFee"] as const).map((k) => (
             <li key={k}>{t(`notBuilt.${k}`)}</li>
           ))}
         </ul>

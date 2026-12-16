@@ -41,6 +41,13 @@ const KNOWN_ERRORS = [
   "notice_too_short",
   "commission_rate_missing",
   "price_required",
+  "not_a_decrease",
+  "rate_outside_guardrail",
+  "guardrail_misconfigured",
+  "bulk_too_large",
+  "nothing_to_change",
+  "in_batch",
+  "request_pending",
 ];
 
 /** The error key a screen shows for a server error code. */
@@ -48,4 +55,16 @@ export function errorKey(message: string): string {
   if (message === "not_authenticated") return "forbidden";
   if (KNOWN_ERRORS.includes(message)) return message;
   return /fetch|network|load failed|timeout/i.test(message) ? "network" : "unknown";
+}
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+export const isUuid = (text: string): boolean => UUID.test(text.trim());
+
+/** Send for approval is allowed only after a preview of the same inputs that has something to change and nothing blocked by the guardrail or the notice rule. */
+export function canSendBulk(p: {
+  ok: number;
+  outside_guardrail: number;
+  notice_blocked: number;
+}): boolean {
+  return p.ok > 0 && p.outside_guardrail === 0 && p.notice_blocked === 0;
 }

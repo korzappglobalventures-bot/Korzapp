@@ -1,14 +1,22 @@
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
+  decideBulk,
   decideProposal,
+  decideRequest,
+  fetchBatchItems,
+  fetchBatches,
   fetchFeeCategories,
   fetchProposals,
   fetchQuote,
   fetchRates,
+  fetchSellerRequests,
   findProducts,
   holdsPermission,
+  previewBulk,
   previewChange,
+  proposeBulk,
   proposeChange,
+  withdrawBulk,
   withdrawProposal,
 } from "./api";
 import type { RateCursor } from "./schema";
@@ -61,9 +69,39 @@ function useWrite<A>(fn: (args: A) => Promise<unknown>) {
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: ["fees-rates"] });
       void qc.invalidateQueries({ queryKey: ["fees-proposals"] });
+      void qc.invalidateQueries({ queryKey: ["fees-requests"] });
+      void qc.invalidateQueries({ queryKey: ["fees-batches"] });
     },
   });
 }
 export const useProposeChange = () => useWrite(proposeChange);
 export const useDecideProposal = () => useWrite(decideProposal);
 export const useWithdrawProposal = () => useWrite(withdrawProposal);
+
+export const useSellerRequests = (status: string) =>
+  useQuery({
+    queryKey: ["fees-requests", status],
+    queryFn: () => fetchSellerRequests(status),
+    retry: noRetry,
+  });
+export const useDecideRequest = () => useWrite(decideRequest);
+
+export const useBulkPreview = () => useMutation({ mutationFn: previewBulk });
+export const useProposeBulk = () => useWrite(proposeBulk);
+export const useDecideBulk = () => useWrite(decideBulk);
+export const useWithdrawBulk = () => useWrite(withdrawBulk);
+
+export const useBatches = (status: string) =>
+  useQuery({
+    queryKey: ["fees-batches", status],
+    queryFn: () => fetchBatches(status),
+    retry: noRetry,
+  });
+
+export const useBatchItems = (batchId: string, enabled: boolean) =>
+  useQuery({
+    queryKey: ["fees-batch-items", batchId],
+    queryFn: () => fetchBatchItems(batchId),
+    enabled,
+    retry: noRetry,
+  });
