@@ -106,7 +106,10 @@ export async function ResultsView({
   // Delivery words on the cards: ONE read for the whole page, only when the visitor has a pincode.
   const delivery = new Map<string, CardDelivery>();
   if (pin && result.items.length > 0) {
-    const states = await getCardDelivery(pin, result.items.map((p) => p.seller.id));
+    const states = await getCardDelivery(
+      pin,
+      result.items.map((p) => p.seller.id),
+    );
     for (const [sellerId, st] of states) {
       const d = deliveryFor(t, st, pin);
       if (d) delivery.set(sellerId, d);
@@ -130,7 +133,13 @@ export async function ResultsView({
       </header>
       <div className="flex flex-col gap-6 lg:flex-row lg:items-start">
         <aside className="lg:w-72 lg:shrink-0">
-          <PincodeBox state={state} locale={locale} pincode={known} invalid={pincodeInvalid} t={t} />
+          <PincodeBox
+            state={state}
+            locale={locale}
+            pincode={known}
+            invalid={pincodeInvalid}
+            t={t}
+          />
           <div className="mt-4">
             <FilterPanel state={state} facets={result.facets} locale={locale} t={t} pincode={pin} />
           </div>
@@ -138,22 +147,25 @@ export async function ResultsView({
         <div className="flex min-w-0 flex-1 flex-col gap-6">
           {result.items.length === 0 ? (
             <>
-            <EmptyState
-              title={t("page.emptyTitle", { query: state.q })}
-              hint={filtered ? t("page.emptyFilteredHint") : t("page.emptyHint")}
-              action={
-                filtered ? (
-                  <a href={searchHref(locale, clearedFilters(state))} className={buttonVariants()}>
-                    {t("page.clearFiltersAction")}
-                  </a>
-                ) : (
-                  <Link href={localePath(locale, "/")} className={buttonVariants()}>
-                    {t("page.emptyAction")}
-                  </Link>
-                )
-              }
-            />
-            {help ? <SearchHelpBlock help={help} state={state} locale={locale} t={t} /> : null}
+              <EmptyState
+                title={t("page.emptyTitle", { query: state.q })}
+                hint={filtered ? t("page.emptyFilteredHint") : t("page.emptyHint")}
+                action={
+                  filtered ? (
+                    <a
+                      href={searchHref(locale, clearedFilters(state))}
+                      className={buttonVariants()}
+                    >
+                      {t("page.clearFiltersAction")}
+                    </a>
+                  ) : (
+                    <Link href={localePath(locale, "/")} className={buttonVariants()}>
+                      {t("page.emptyAction")}
+                    </Link>
+                  )
+                }
+              />
+              {help ? <SearchHelpBlock help={help} state={state} locale={locale} t={t} /> : null}
             </>
           ) : (
             <RatedProductList

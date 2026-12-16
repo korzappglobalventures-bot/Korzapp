@@ -7,22 +7,42 @@ describe("parsePincode", () => {
     [" 560 001 ", "560001"],
     ["110001", "110001"],
   ])("%s -> %s", (input, out) => expect(parsePincode(input)).toBe(out));
-  it.each(["", "56000", "5600011", "060001", "abcdef", "56a001", "٥٦٠٠٠١", "560001.0", null, undefined, 560001])(
-    "%s is not a pincode",
-    (input) => expect(parsePincode(input)).toBeNull(),
-  );
+  it.each([
+    "",
+    "56000",
+    "5600011",
+    "060001",
+    "abcdef",
+    "56a001",
+    "٥٦٠٠٠١",
+    "560001.0",
+    null,
+    undefined,
+    560001,
+  ])("%s is not a pincode", (input) => expect(parsePincode(input)).toBeNull());
 });
 
 describe("safeReturnTo", () => {
   it("keeps a search page of this site, English or Hindi, with its query", () => {
     expect(safeReturnTo("/search?q=diya&deliver=1")).toBe("/search?q=diya&deliver=1");
-    expect(safeReturnTo("/hi/search?q=%E0%A4%A6%E0%A4%BF%E0%A4%AF%E0%A4%BE")).toBe("/hi/search?q=%E0%A4%A6%E0%A4%BF%E0%A4%AF%E0%A4%BE");
+    expect(safeReturnTo("/hi/search?q=%E0%A4%A6%E0%A4%BF%E0%A4%AF%E0%A4%BE")).toBe(
+      "/hi/search?q=%E0%A4%A6%E0%A4%BF%E0%A4%AF%E0%A4%BE",
+    );
     expect(safeReturnTo("/search")).toBe("/search");
   });
-  it.each(["https://evil.example/search", "//evil.example", "/\\evil.example", "/cart", "/search/../cart", "javascript:alert(1)", "/search?q=a b", "/search#x", "", null, 5])(
-    "%s goes to the search page",
-    (v) => expect(safeReturnTo(v)).toBe("/search"),
-  );
+  it.each([
+    "https://evil.example/search",
+    "//evil.example",
+    "/\\evil.example",
+    "/cart",
+    "/search/../cart",
+    "javascript:alert(1)",
+    "/search?q=a b",
+    "/search#x",
+    "",
+    null,
+    5,
+  ])("%s goes to the search page", (v) => expect(safeReturnTo(v)).toBe("/search"));
 });
 
 describe("withPincodeError", () => {

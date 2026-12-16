@@ -126,7 +126,10 @@ function parseSearchHelp(data: unknown): SearchHelp {
   let withoutFilters: SearchHelp["withoutFilters"] = null;
   if (wf != null) {
     const w = rec(wf, "without_filters");
-    withoutFilters = { count: num(w["count"], "without_filters.count"), atLeast: bool(w["at_least"], "without_filters.at_least") };
+    withoutFilters = {
+      count: num(w["count"], "without_filters.count"),
+      atLeast: bool(w["at_least"], "without_filters.at_least"),
+    };
   }
   return {
     suggestions: arr(o["suggestions"], "suggestions").map((raw) =>
@@ -140,7 +143,10 @@ function parseSearchHelp(data: unknown): SearchHelp {
   };
 }
 
-async function fetchSearchHelp(q: string, filters: Record<string, unknown>): Promise<SearchHelp | null> {
+async function fetchSearchHelp(
+  q: string,
+  filters: Record<string, unknown>,
+): Promise<SearchHelp | null> {
   "use cache";
   cacheLife("minutes");
   cacheTag("catalog", "search");

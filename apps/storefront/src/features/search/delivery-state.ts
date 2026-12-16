@@ -2,7 +2,12 @@
 // answers from the one rule (parties.delivery_offer); the words are chosen here and never claim more than the rule says.
 import type { SearchT } from "./search-t";
 
-export const DELIVERY_STATES = ["delivers", "area_unlisted", "pickup_only", "not_available"] as const;
+export const DELIVERY_STATES = [
+  "delivers",
+  "area_unlisted",
+  "pickup_only",
+  "not_available",
+] as const;
 export type DeliveryState = (typeof DELIVERY_STATES)[number];
 export type DeliveryTone = "ok" | "warn" | "muted";
 export type CardDelivery = { label: string; tone: DeliveryTone };
@@ -21,6 +26,11 @@ const TONE: Record<DeliveryState, DeliveryTone> = {
 /** Plain words for one card. A state we do not know gives no label (never a wrong one). */
 export function deliveryFor(t: SearchT, state: unknown, pincode: string): CardDelivery | null {
   if (!isDeliveryState(state)) return null;
-  const key = { delivers: "delivers", area_unlisted: "areaUnlisted", pickup_only: "pickupOnly", not_available: "notAvailable" }[state];
-  return { label: t(`delivery.${key}`, { pincode }), tone: TONE[state] };
+  const label = {
+    delivers: () => t("delivery.delivers", { pincode }),
+    area_unlisted: () => t("delivery.areaUnlisted", { pincode }),
+    pickup_only: () => t("delivery.pickupOnly", { pincode }),
+    not_available: () => t("delivery.notAvailable", { pincode }),
+  }[state]();
+  return { label, tone: TONE[state] };
 }

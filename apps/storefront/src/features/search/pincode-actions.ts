@@ -1,7 +1,13 @@
 "use server";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
-import { PINCODE_COOKIE, PINCODE_MAX_AGE_SECONDS, parsePincode, safeReturnTo, withPincodeError } from "./pincode";
+import {
+  PINCODE_COOKIE,
+  PINCODE_MAX_AGE_SECONDS,
+  parsePincode,
+  safeReturnTo,
+  withPincodeError,
+} from "./pincode";
 
 // Remember or forget the visitor's pincode (a preference cookie; no account needed). The form posts here, so it works without
 // JavaScript. A bad pincode never sets the cookie: the visitor comes back to the same search with an error flag.

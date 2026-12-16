@@ -25,7 +25,8 @@ export async function getCardDelivery(
     if (!Array.isArray(items)) return out;
     for (const it of items) {
       const o = it as { seller_id?: unknown; state?: unknown };
-      if (typeof o.seller_id === "string" && isDeliveryState(o.state)) out.set(o.seller_id, o.state);
+      if (typeof o.seller_id === "string" && isDeliveryState(o.state))
+        out.set(o.seller_id, o.state);
     }
   } catch {
     // no labels
