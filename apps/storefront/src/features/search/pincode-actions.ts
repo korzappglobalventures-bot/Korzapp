@@ -26,7 +26,7 @@ export async function setPincodeAction(formData: FormData): Promise<void> {
     httpOnly: true,
     secure,
   });
-  jar.set(PINCODE_FLAG_COOKIE, "1", {
+  jar.set(PINCODE_FLAG_COOKIE, pin, {
     maxAge: PINCODE_MAX_AGE_SECONDS,
     path: "/",
     sameSite: "lax",

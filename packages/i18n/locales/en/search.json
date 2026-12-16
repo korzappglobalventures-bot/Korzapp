@@ -101,6 +101,11 @@
     "didYouMean": "Did you mean:",
     "browse": "Or browse a category:"
   },
+  "header": {
+    "add": "Add pincode",
+    "deliverTo": "Deliver to {pincode}",
+    "close": "Close"
+  },
   "pincode": {
     "label": "Deliver to pincode",
     "placeholder": "e.g. 560001",

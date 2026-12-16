@@ -11,11 +11,11 @@ import {
   type ReactNode,
 } from "react";
 import { loadDeliveryLabels, type LoadedDelivery } from "./delivery-actions";
-import { PINCODE_FLAG_COOKIE } from "./pincode";
+import { readPincodeFlag } from "./pincode";
 
 // The per-visitor part of the static home page, filled in on the client (the same pattern as the wishlist hearts): every card
 // registers its seller in its first effect, the ids of one page load are collected in one tick, and ONE server action answers for
-// all of them (chunks of 100). Nothing is asked when the visitor has no chosen pincode (a plain flag cookie says so), so most
+// all of them (chunks of 100). Nothing is asked when the visitor has no chosen pincode (the readable copy of the chosen pincode says so), so most
 // visitors cost no request at all. Words and tone come ready from the server; no translation happens here.
 
 type Ctx = { labels: Readonly<LoadedDelivery>; register: (sellerId: string) => void };
@@ -23,8 +23,7 @@ const DeliveryContext = createContext<Ctx | null>(null);
 
 const CHUNK = 100;
 const hasPincodeFlag = () =>
-  typeof document !== "undefined" &&
-  document.cookie.split("; ").includes(`${PINCODE_FLAG_COOKIE}=1`);
+  typeof document !== "undefined" && readPincodeFlag(document.cookie) !== null;
 
 export function DeliveryProvider({ locale, children }: { locale: string; children: ReactNode }) {
   const [labels, setLabels] = useState<Readonly<LoadedDelivery>>({});
