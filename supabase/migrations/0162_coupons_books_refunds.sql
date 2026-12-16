@@ -280,18 +280,21 @@ begin
   return v_response;
 end $function$;
 
--- ===== parties.finance_json (0175 text, commission base) =====
-create or replace function parties.finance_json(p_seller_id uuid, p_exclude_request uuid default null) returns jsonb
-language plpgsql stable security definer set search_path = '' as $$
-declare v_pay bigint; v_rec bigint; v_res bigint; v_av bigint; v_bank jsonb; v_pending_bank jsonb; v_open jsonb; v_prog bigint; v_held bigint;
+-- ===== parties.finance_json (0143 text, commission base; 0175 carries the same change) =====
+CREATE OR REPLACE FUNCTION parties.finance_json(p_seller_id uuid, p_exclude_request uuid DEFAULT NULL::uuid)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare v_pay bigint; v_rec bigint; v_res bigint; v_av bigint; v_bank jsonb; v_pending_bank jsonb; v_open jsonb; v_prog bigint;
 begin
   v_pay := ledger.seller_balance(p_seller_id, 'seller_payable');
-  v_held := parties.payout_held_paise(p_seller_id);                                                                                   -- [0175]
   select coalesce(sum(r.outstanding_paise), 0)::bigint into v_rec from ledger.seller_receivable r
    where r.seller_id = p_seller_id and r.status in ('open', 'partially_netted');
   select coalesce(sum(q.amount_paise), 0)::bigint into v_res from ledger.settlement_request q
    where q.seller_id = p_seller_id and q.status in ('pending', 'approved', 'processing') and q.id is distinct from p_exclude_request;
-  v_av := greatest(0, v_pay - v_held - v_res - v_rec);                                                                                -- [0175]
+  v_av := greatest(0, v_pay - v_res - v_rec);
   select jsonb_build_object('id', b.id, 'holder', b.account_holder, 'ifsc', b.ifsc, 'last4', b.account_last4) into v_bank
     from parties.seller_bank_account b where b.seller_id = p_seller_id and b.status = 'verified' and b.is_primary limit 1;
   select jsonb_build_object('id', b.id, 'holder', b.account_holder, 'ifsc', b.ifsc, 'last4', b.account_last4, 'status', b.status) into v_pending_bank
@@ -310,10 +313,9 @@ begin
      group by s.id) m;
   return jsonb_build_object(
     'seller_id', p_seller_id, 'payable_paise', v_pay, 'receivable_paise', v_rec, 'reserved_paise', v_res, 'available_paise', v_av,
-    'held_paise', v_held, 'payout_mode', parties.payout_mode_of(p_seller_id),                                                         -- [0175]
     'in_progress_prepaid_net_paise', v_prog, 'bank', v_bank, 'bank_pending', v_pending_bank,
     'open_request', v_open);
-end $$;
+end $function$;
 
 -- ===== api.seller_earnings (0143 text, commission base) =====
 CREATE OR REPLACE FUNCTION api.seller_earnings(p_limit integer DEFAULT 25, p_after jsonb DEFAULT NULL::jsonb, p_seller_id uuid DEFAULT NULL::uuid)

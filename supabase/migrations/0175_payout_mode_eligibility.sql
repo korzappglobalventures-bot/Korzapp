@@ -277,6 +277,7 @@ language sql immutable set search_path = '' as $$
 $$;
 
 -- parties.finance_json: text of 0143 (the one commission rule), plus held money and the payout mode                                   [0175]
+-- 0162 (coupons): sales and commission are on oms.order_item.commission_base_paise (net paid + the platform-funded part of a coupon), see C-162.
 create or replace function parties.finance_json(p_seller_id uuid, p_exclude_request uuid default null) returns jsonb
 language plpgsql stable security definer set search_path = '' as $$
 declare v_pay bigint; v_rec bigint; v_res bigint; v_av bigint; v_bank jsonb; v_pending_bank jsonb; v_open jsonb; v_prog bigint; v_held bigint;
@@ -296,7 +297,7 @@ begin
     from ledger.settlement_request q where q.seller_id = p_seller_id and q.status in ('pending', 'approved', 'processing') limit 1;
   -- delivered-not-yet money: prepaid shipments still on their way (net of commission), from the order snapshot
   select coalesce(sum(m.sales - m.commission), 0)::bigint into v_prog from (
-    select coalesce(sum(i.line_total_paise), 0) as sales, coalesce(sum(pricing.commission_paise(i.line_total_paise, i.commission_rate_bps, i.commission_rounding)), 0) as commission
+    select coalesce(sum(i.commission_base_paise), 0) as sales, coalesce(sum(pricing.commission_paise(i.commission_base_paise, i.commission_rate_bps, i.commission_rounding)), 0) as commission
       from oms.shipment s
       join oms.shipment_item si on si.shipment_id = s.id
       join oms.order_item i on i.id = si.order_item_id
