@@ -176,3 +176,5 @@
 1,admin,adminReturns,claim.confirmBody.deny,The customer is not refunded. They see your reason. This cannot be changed afterwards.,ग्राहक को रिफ़ंड नहीं मिलेगा। उन्हें आपका कारण दिखेगा। यह बाद में बदला नहीं जा सकता।,,
 1,admin,adminReturns,claim.saved.refund,Saved. The refund was decided and asked for.,सेव हो गया। रिफ़ंड का फ़ैसला हुआ और रिफ़ंड माँगा गया।,,
 1,admin,adminReturns,claim.saved.deny,Saved. The refund was denied.,सेव हो गया। रिफ़ंड मना किया गया।,,
+1,admin,adminReturns,overdueFilter,Refund overdue,रिफ़ंड में देरी,,
+1,admin,adminReturns,flags.refundOverdue,Refund overdue,रिफ़ंड में देरी,,

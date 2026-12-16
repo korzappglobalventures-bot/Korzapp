@@ -6,6 +6,7 @@ import { catalogT } from "../catalog/catalog-t";
 import { imageSources } from "../catalog/image-url";
 import { toCardRatingProps } from "../reviews/card-rating";
 import { getCardMarks } from "../catalog/card-marks";
+import type { CardDelivery } from "../search/delivery-state";
 import { markLabelFor } from "../catalog/card-mark";
 import { getCardRatings } from "../reviews/card-ratings";
 import { reviewsT } from "../reviews/reviews-t";
@@ -22,7 +23,16 @@ const canMove = (i: SavedAvailable): i is SavedAvailable & { skuId: string } =>
   i.skuCount === 1 && i.skuId !== null && i.inStock;
 
 /** The saved list: live price and stock from the database, never from what the customer saw when they saved it. */
-export async function WishlistView({ page, locale }: { page: WishlistPage; locale: Locale }) {
+export async function WishlistView({
+  page,
+  locale,
+  delivery,
+}: {
+  page: WishlistPage;
+  locale: Locale;
+  /** Seller id to the delivery words for the visitor's pincode; a seller not in it says nothing. */
+  delivery?: ReadonlyMap<string, CardDelivery>;
+}) {
   const t = wishlistT(locale);
   const [ratings, makers] = await Promise.all([
     getCardRatings(page.items.map((i) => i.productId)),
@@ -87,6 +97,7 @@ export async function WishlistView({ page, locale }: { page: WishlistPage; local
             );
           }
           const img = imageSources(i.image?.path);
+          const deliv = delivery?.get(i.seller.id);
           const rating = toCardRatingProps(rt, ratings.get(i.productId));
           const makerLabel = markLabelFor(
             makers,
@@ -112,6 +123,7 @@ export async function WishlistView({ page, locale }: { page: WishlistPage; local
                   stockTone={i.inStock ? "ok" : "muted"}
                   {...(rating ? { rating } : {})}
                   {...(makerLabel ? { verifiedMakerLabel: makerLabel } : {})}
+                  {...(deliv ? { deliveryLabel: deliv.label, deliveryTone: deliv.tone } : {})}
                 />
                 <div className="flex flex-wrap gap-2">
                   {canMove(i) ? (

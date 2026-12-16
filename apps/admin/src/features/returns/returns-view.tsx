@@ -23,9 +23,14 @@ import { useReturns } from "./hooks";
 import type { ReturnItem } from "./schema";
 
 /** Builds a `/returns` search object and omits undefined keys (exactOptionalPropertyTypes forbids `key: undefined`). */
-function queueSearch(group: ReturnGroup | undefined, q: string | undefined): ReturnsSearch {
+function queueSearch(
+  group: ReturnGroup | undefined,
+  q: string | undefined,
+  overdue = false,
+): ReturnsSearch {
   const result: ReturnsSearch = {};
-  if (group && group !== DEFAULT_GROUP) result.group = group;
+  if (overdue) result.overdue = true;
+  else if (group && group !== DEFAULT_GROUP) result.group = group;
   if (q) result.q = q;
   return result;
 }
@@ -43,12 +48,18 @@ export function useWhen() {
 
 function Flags({ r }: { r: ReturnItem }) {
   const t = useTranslations("adminReturns");
-  if (!r.has_fault && !r.rejected_fault) return <span className="text-muted-foreground">—</span>;
+  if (!r.has_fault && !r.rejected_fault && !r.refund_overdue)
+    return <span className="text-muted-foreground">—</span>;
   return (
     <span className="flex flex-wrap gap-1">
       {r.has_fault ? (
         <span className="inline-flex items-center rounded-md border border-warning/50 bg-warning/10 px-2 py-0.5 text-sm font-medium">
           {t("flags.fault")}
+        </span>
+      ) : null}
+      {r.refund_overdue ? (
+        <span className="inline-flex items-center rounded-md border border-destructive/50 bg-destructive/10 px-2 py-0.5 text-sm font-medium text-destructive">
+          {t("flags.refundOverdue")}
         </span>
       ) : null}
       {r.rejected_fault ? (
@@ -153,13 +164,16 @@ function pillClass(active: boolean) {
 function Controls({
   search,
   counts,
+  overdueCount,
 }: {
   search: ReturnsSearch;
   counts: Record<string, number> | undefined;
+  overdueCount: number | null | undefined;
 }) {
   const t = useTranslations("adminReturns");
   const navigate = useNavigate();
-  const active = search.group ?? DEFAULT_GROUP;
+  const overdueOn = search.overdue === true;
+  const active = overdueOn ? null : (search.group ?? DEFAULT_GROUP);
   return (
     <div className="space-y-3">
       <form
@@ -169,7 +183,10 @@ function Controls({
           e.preventDefault();
           const value = new FormData(e.currentTarget).get("q");
           const q = typeof value === "string" ? value.trim() : "";
-          void navigate({ to: "/returns", search: queueSearch(search.group, q || undefined) });
+          void navigate({
+            to: "/returns",
+            search: queueSearch(search.group, q || undefined, search.overdue === true),
+          });
         }}
       >
         <Field label={t("searchLabel")} hint={t("searchHint")}>
@@ -212,6 +229,16 @@ function Controls({
             </Link>
           );
         })}
+        {typeof overdueCount === "number" ? (
+          <Link
+            to="/returns"
+            search={queueSearch(undefined, search.q, true)}
+            aria-current={overdueOn ? "true" : undefined}
+            className={pillClass(overdueOn)}
+          >
+            {t("groupWithCount", { label: t("overdueFilter"), count: overdueCount })}
+          </Link>
+        ) : null}
       </div>
     </div>
   );
@@ -275,12 +302,13 @@ export function ReturnsView({ search }: { search: ReturnsSearch }) {
   }
 
   const counts = q.data?.pages[0]?.counts;
+  const overdueCount = q.data?.pages[0]?.overdue_count;
   return (
     <div className="space-y-4">
       <p className="rounded-md border border-border bg-muted/40 p-3 text-sm text-muted-foreground">
         {t("notBuilt")}
       </p>
-      <Controls search={search} counts={counts} />
+      <Controls search={search} counts={counts} overdueCount={overdueCount} />
       {body}
     </div>
   );

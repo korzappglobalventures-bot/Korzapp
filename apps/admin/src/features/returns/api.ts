@@ -20,11 +20,12 @@ export async function fetchReturns(
   after: ReturnsCursor | null,
 ): Promise<ReturnsPage> {
   const { data, error } = await supabase.schema("api").rpc("admin_returns_queue", {
-    p_group: search.group ?? DEFAULT_GROUP,
+    p_group: search.overdue ? "all" : (search.group ?? DEFAULT_GROUP),
     p_search: search.q ?? null,
     p_limit: RETURNS_PAGE_SIZE,
     p_after_at: after?.at ?? null,
     p_after_id: after?.id ?? null,
+    p_overdue: search.overdue === true,
   });
   if (error) throw fail(error);
   return returnsPageSchema.parse(data);

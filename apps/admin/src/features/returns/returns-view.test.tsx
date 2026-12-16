@@ -99,6 +99,48 @@ describe("Returns queue", () => {
     );
   });
 
+  it("hides the overdue filter when no refund timer exists and flags nothing", async () => {
+    serve({ admin_returns_queue: ok(queuePage([queueItem(1)])) });
+    renderApp("/returns");
+    await screen.findAllByText("RT-000001");
+    expect(screen.queryByRole("link", { name: /Refund overdue/ })).toBeNull();
+    expect(screen.queryByText("Refund overdue")).toBeNull();
+    expect(calls("admin_returns_queue")[0]).toMatchObject({ p_overdue: false });
+  });
+
+  it("shows the overdue count, a badge on overdue rows, and filters across all groups", async () => {
+    serve({
+      admin_returns_queue: async (args) => ({
+        data: queuePage(
+          [
+            queueItem(1, {
+              refund_overdue: args.p_overdue === true,
+              refund_due_at: "2026-12-10T10:00:00Z",
+            }),
+          ],
+          { overdue_count: 3 },
+        ),
+        error: null,
+      }),
+    });
+    const user = userEvent.setup();
+    const { router } = renderApp("/returns");
+    await screen.findAllByText("RT-000001");
+    expect(screen.queryByText("Refund overdue")).toBeNull();
+    await user.click(screen.getByRole("link", { name: "Refund overdue (3)" }));
+    await waitFor(() => expect(router.state.location.search).toEqual({ overdue: true }));
+    await waitFor(() =>
+      expect(calls("admin_returns_queue").at(-1)).toMatchObject({
+        p_overdue: true,
+        p_group: "all",
+      }),
+    );
+    expect((await screen.findAllByText("Refund overdue")).length).toBeGreaterThan(0);
+    expect(
+      screen.getByRole("link", { name: "Refund overdue (3)" }).getAttribute("aria-current"),
+    ).toBe("page");
+  });
+
   it("searches and keeps the query in the URL", async () => {
     serve({ admin_returns_queue: ok(queuePage([queueItem(1)])) });
     const user = userEvent.setup();

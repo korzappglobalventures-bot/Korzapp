@@ -11,7 +11,7 @@ export type SavedAvailable = {
   mrpPaise: number;
   inStock: boolean;
   image: ProductImage | null;
-  seller: { displayName: string; slug: string };
+  seller: { id: string; displayName: string; slug: string };
   /** How many variants are for sale. With exactly one, `skuId` names it; otherwise the customer picks on the product page. */
   skuCount: number;
   skuId: string | null;

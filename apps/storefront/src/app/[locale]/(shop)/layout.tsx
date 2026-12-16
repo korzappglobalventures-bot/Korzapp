@@ -9,6 +9,7 @@ import { localePath } from "../../../features/catalog/paths";
 import { legalT } from "../../../features/legal/legal-t";
 import { SearchBox, SearchBoxPlain } from "../../../features/search/search-box";
 import { SiteNotice } from "../../../features/site-notice/site-notice";
+import { DeliveryProvider } from "../../../features/search/delivery-live";
 import { WishlistProvider } from "../../../features/wishlist/provider";
 import { sellerOnboardingUrl } from "../../../lib/env";
 
@@ -105,7 +106,9 @@ export default async function ShopLayout({
       </header>
       <main id="main-content" className="flex-1">
         {/* The saved-items state for the hearts: client-side, loaded on first use, so the pages stay static. */}
-        <WishlistProvider>{children}</WishlistProvider>
+        <WishlistProvider>
+          <DeliveryProvider locale={locale}>{children}</DeliveryProvider>
+        </WishlistProvider>
       </main>
       <footer className="border-t border-border bg-background print:hidden">
         <div className="mx-auto flex w-full max-w-6xl flex-col gap-3 px-4 py-6 text-sm text-muted-foreground">

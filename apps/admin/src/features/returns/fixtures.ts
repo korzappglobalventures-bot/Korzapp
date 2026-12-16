@@ -12,12 +12,15 @@ export const queueItem = (n: number, over: Record<string, unknown> = {}) => ({
   item_count: n,
   has_fault: false,
   rejected_fault: false,
+  refund_overdue: false,
+  refund_due_at: null,
   ...over,
 });
 
 export const queuePage = (items: unknown[], over: Record<string, unknown> = {}) => ({
   items,
   counts: { needs_answer: items.length, in_progress: 2 },
+  overdue_count: null,
   next: null,
   ...over,
 });

@@ -1082,7 +1082,35 @@ const SMALL: ScreenCase[] = [
       },
     },
   },
-  { name: "returns list", path: "/returns", fixtures: base },
+  {
+    name: "returns list",
+    path: "/returns",
+    // api.admin_returns_queue (migrations 0121 and 0135): rows with the refund-overdue fields, a count so the filter shows
+    fixtures: {
+      ...base,
+      admin_returns_queue: {
+        items: [
+          {
+            return_id: RETURN_ID,
+            short_code: "RT-000001",
+            status: "return_requested",
+            group: "needs_answer",
+            created_at: "2026-12-11T10:00:00Z",
+            order_no: "KZ-AAAAAAAAA1",
+            seller_name: "Shop 1",
+            item_count: 2,
+            has_fault: true,
+            rejected_fault: false,
+            refund_overdue: true,
+            refund_due_at: "2026-12-12T10:00:00Z",
+          },
+        ],
+        counts: { needs_answer: 1, in_progress: 2 },
+        overdue_count: 1,
+        next: null,
+      },
+    },
+  },
   { name: "trust list", path: "/trust", fixtures: base },
   { name: "catalog governance", path: "/catalog-governance", fixtures: catalogFx },
   { name: "catalog waves", path: "/catalog-waves", fixtures: catalogFx },

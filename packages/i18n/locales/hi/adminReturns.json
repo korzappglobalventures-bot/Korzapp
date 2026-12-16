@@ -13,6 +13,7 @@
     "closed": "बंद",
     "all": "सभी"
   },
+  "overdueFilter": "रिफ़ंड में देरी",
   "groupWithCount": "{label}: {count}",
   "returnStatus": {
     "return_requested": "रिटर्न माँगा गया",
@@ -47,7 +48,8 @@
   },
   "flags": {
     "fault": "खराबी बताई गई",
-    "rejectedFault": "विक्रेता ने खराबी मानने से मना किया"
+    "rejectedFault": "विक्रेता ने खराबी मानने से मना किया",
+    "refundOverdue": "रिफ़ंड में देरी"
   },
   "tableLabel": "रिटर्न",
   "columns": {

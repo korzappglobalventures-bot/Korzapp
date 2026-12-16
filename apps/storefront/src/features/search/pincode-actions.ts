@@ -3,6 +3,7 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import {
   PINCODE_COOKIE,
+  PINCODE_FLAG_COOKIE,
   PINCODE_MAX_AGE_SECONDS,
   parsePincode,
   safeReturnTo,
@@ -16,18 +17,28 @@ export async function setPincodeAction(formData: FormData): Promise<void> {
   const back = safeReturnTo(formData.get("returnTo"));
   const pin = parsePincode(formData.get("pincode"));
   if (!pin) redirect(withPincodeError(back, true));
-  (await cookies()).set(PINCODE_COOKIE, pin, {
+  const jar = await cookies();
+  const secure = process.env.NODE_ENV === "production";
+  jar.set(PINCODE_COOKIE, pin, {
     maxAge: PINCODE_MAX_AGE_SECONDS,
     path: "/",
     sameSite: "lax",
     httpOnly: true,
-    secure: process.env.NODE_ENV === "production",
+    secure,
+  });
+  jar.set(PINCODE_FLAG_COOKIE, "1", {
+    maxAge: PINCODE_MAX_AGE_SECONDS,
+    path: "/",
+    sameSite: "lax",
+    secure,
   });
   redirect(withPincodeError(back, false));
 }
 
 export async function clearPincodeAction(formData: FormData): Promise<void> {
   const back = safeReturnTo(formData.get("returnTo"));
-  (await cookies()).delete(PINCODE_COOKIE);
+  const jar = await cookies();
+  jar.delete(PINCODE_COOKIE);
+  jar.delete(PINCODE_FLAG_COOKIE);
   redirect(withPincodeError(back, false));
 }

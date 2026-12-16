@@ -12,6 +12,9 @@ export const returnItemSchema = z.object({
   item_count: z.number(),
   has_fault: z.boolean(),
   rejected_fault: z.boolean(),
+  /** Migration 0135: true only when a refund timer is configured, its due time has passed and the refund is not processed. */
+  refund_overdue: z.boolean().default(false),
+  refund_due_at: z.string().nullish(),
 });
 export type ReturnItem = z.infer<typeof returnItemSchema>;
 
@@ -22,6 +25,8 @@ export const returnsPageSchema = z.object({
   items: z.array(returnItemSchema),
   /** Count per group over all requests; a group with none is missing. */
   counts: z.record(z.string(), z.number()),
+  /** Migration 0135: null when no refund timer is configured (the filter is then hidden). */
+  overdue_count: z.number().nullable().default(null),
   next: returnsCursorSchema.nullable(),
 });
 export type ReturnsPage = z.infer<typeof returnsPageSchema>;

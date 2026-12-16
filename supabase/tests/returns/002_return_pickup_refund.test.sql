@@ -326,5 +326,34 @@ select is(api.seller_return_detail((select (r ->> 'return_id')::uuid from res wh
 reset role;
 select is((select count(*)::int from notify.seller_notification where entity_type = 'return' and kind = 'return_update' and dedupe_key like 'claim:%' and seller_id = 'f1320000-0000-7000-8000-000000000011'), 2, 'H. the seller was told twice');
 
+-- ============================================================================
+-- I. Follow-ups (migration 0135): the overdue flag on the staff queue and the credit notes in the data export
+-- ============================================================================
+set local role authenticated;
+select set_config('request.jwt.claims', '{"sub":"f1320000-0000-7000-8000-000000000006","role":"authenticated","aal":"aal2"}', true);
+insert into res select 'qo', api.admin_returns_queue('all', null, 100, null, null, true);
+select ok(exists (select 1 from jsonb_array_elements((select r -> 'items' from res where tag = 'qo')) i where i ->> 'return_id' = (select r ->> 'return_id' from res where tag = 'rb')), 'I. the overdue filter lists the refund past its time');
+select ok(not exists (select 1 from jsonb_array_elements((select r -> 'items' from res where tag = 'qo')) i where i ->> 'return_id' = (select r ->> 'return_id' from res where tag = 'ra')), 'I. and not one that still has time');
+select is((select i ->> 'refund_overdue' from jsonb_array_elements((select r -> 'items' from res where tag = 'qo')) i where i ->> 'return_id' = (select r ->> 'return_id' from res where tag = 'rb')), 'true', 'I. the row carries the flag');
+select ok((select (r ->> 'overdue_count')::int >= 1 from res where tag = 'qo'), 'I. the queue counts them');
+select is((select i ->> 'refund_overdue' from jsonb_array_elements(api.admin_returns_queue('all', null, 100, null, null) -> 'items') i where i ->> 'return_id' = (select r ->> 'return_id' from res where tag = 'ra')), 'false', 'I. an unfiltered row shows false when there is time left');
+reset role;
+delete from platform.config_value where key = 'returns.refund_sla_hours';
+set local role authenticated;
+select set_config('request.jwt.claims', '{"sub":"f1320000-0000-7000-8000-000000000006","role":"authenticated","aal":"aal2"}', true);
+select is(api.admin_returns_queue('all', null, 100, null, null, true) -> 'overdue_count', 'null'::jsonb, 'I. with no timer configured nothing is counted');
+select is(jsonb_array_length(api.admin_returns_queue('all', null, 100, null, null, true) -> 'items'), 0, 'I. and nothing is flagged');
+reset role;
+insert into compliance.data_export_request (id, user_id, status) values ('f1320000-0000-7000-8000-0000000000e1', 'f1320000-0000-7000-8000-000000000001', 'building'),
+                                                                       ('f1320000-0000-7000-8000-0000000000e2', 'f1320000-0000-7000-8000-000000000002', 'building');
+insert into res select 'ex1', compliance.build_export('f1320000-0000-7000-8000-0000000000e1');
+insert into res select 'ex2', compliance.build_export('f1320000-0000-7000-8000-0000000000e2');
+select ok(jsonb_array_length((select r -> 'credit_notes' from res where tag = 'ex1')) >= 2, 'I. the export lists the customer''s credit notes');
+select matches((select r -> 'credit_notes' -> 0 ->> 'number' from res where tag = 'ex1'), '^CN/', 'I. with their numbers');
+select ok(exists (select 1 from jsonb_array_elements((select r -> 'credit_notes' from res where tag = 'ex1')) c where c ->> 'return' is not null and (c #>> '{refund,amount_paise}')::bigint > 0), 'I. each tied to its return and its refund');
+select is((select r -> 'credit_notes' from res where tag = 'ex2'), '[]'::jsonb, 'I. a stranger sees none');
+select is((select r ->> 'phone_e164' from res where tag = 'ex2') is not null, true, 'I. and the rest of the export still builds');
+select ok((select r ? 'returns' and r ? 'consents' and r ? 'staff_access' from res where tag = 'ex1'), 'I. the older keys are all still there');
+
 select * from finish();
 rollback;

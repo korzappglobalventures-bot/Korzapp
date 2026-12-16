@@ -13,6 +13,7 @@
     "closed": "Closed",
     "all": "All"
   },
+  "overdueFilter": "Refund overdue",
   "groupWithCount": "{label} ({count})",
   "returnStatus": {
     "return_requested": "Return requested",
@@ -47,7 +48,8 @@
   },
   "flags": {
     "fault": "Fault reported",
-    "rejectedFault": "Seller refused a fault"
+    "rejectedFault": "Seller refused a fault",
+    "refundOverdue": "Refund overdue"
   },
   "tableLabel": "Returns",
   "columns": {

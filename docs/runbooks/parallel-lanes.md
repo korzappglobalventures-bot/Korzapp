@@ -19,7 +19,7 @@ Several Claude chats work at the same time, each in its own git worktree, and pu
 | Product image variants | 0117 | C-121 | applied to hosted dev |
 | Delivery fee (Part B) | 0118 | C-122 | in flight, renumbers from 0116 / C-120 |
 | Kill switches and flags (took the range the compliance desk did not need; it used 0116) | 0119 to 0120 | C-123 to C-124 | built, in the repo |
-| Returns (R1 0121, R2 0132, sweep rule 0133, R3 claims 0134) | 0121, 0132, 0133, 0134 | C-125, C-136, C-137, C-138 | in the repo; R4 (COD) takes the next free number |
+| Returns (R1 0121, R2 0132, sweep rule 0133, R3 claims 0134, follow-ups 0135) | 0121 to 0122, 0132 to 0138 | C-125, C-136 to C-139 | 0121 to 0135 in the repo; R4 (COD, plan only in `docs/RETURNS-COD-PLAN.md`) takes the next free number of the range |
 | Search read model (seller mark, rating filter) | 0123 to 0124 | C-127 to C-128 | after image variants has merged |
 | Admin reports, catalog governance | 0125 to 0126 | C-129 to C-130 | admin reports uses 0125 / C-129 (built, in the repo); 0126 / C-130 left for catalog governance |
 | Fee engine (commission lookup, rates, requests, bulk) | 0130 to 0131 (0132 spare) | C-134 to C-135 (C-136 spare) | in flight, slice 1 then slice 2 |
