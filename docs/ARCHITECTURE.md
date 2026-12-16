@@ -232,17 +232,20 @@ pg_cron is a trigger only; heavy work stays in the worker [V].
 
 All outbound calls go through `packages/adapters` (timeout from measured p99, full-jitter backoff, retry budget, idempotency key, circuit breaker only where a real fallback exists). Every request and webhook payload is stored (redacted) for replay and reconciliation.
 
-### 4.1 Payment aggregator (primary: Cashfree Easy Split; alternative: Razorpay Route)
+### 4.1 Payment aggregator (decided by the client: Razorpay; plan in `docs/RAZORPAY-PLAN.md`)
 
-- **Order and split:** `POST /pg/orders` with `order_splits` (vendor id plus amount or percentage); vendors must be created first and Easy Split enabled by the account manager [V]. Pin the API version: docs exist in several versions with different endpoint names [V].
-- **Hold and release:** delayed vendor settlement works through a settlement eligibility date per order and vendor, configured by Cashfree. **The "45-day hold" assumed in the PRD and design is not confirmed**; the documented limit is a `max_eligibity_date` cap with a 2-day default. **[VERIFY — vendor, in writing]** before the day-40 rule is built.
-- **On-demand release:** vendor balance must be at least ₹1,000, transactions at least 15 minutes old, and each on-demand settlement has a service charge [V]. This affects weekly settlement cost.
-- **Refunds with splits:** a refund is **held if either the merchant or vendor balance is below the refund amount** [V]. A refund after a seller has been paid can stall. The 24-hour refund promise needs a seller-reserve check and a platform-funded refund path (platform pays first, recovers later).
-- **Webhooks:** vendor settlement events (`VENDOR_SETTLEMENT_INITIATED/SUCCESS/FAILED/REVERSED`) [V]. Signature: HMAC-SHA256 over `x-webhook-timestamp + rawBody`, Base64 [V]. Reject stale timestamps (> 5 min).
-- **Idempotency:** the docs describe a webhook idempotency header; **no idempotency key is documented for split, settle or refund requests** [V/U]. Our own business keys (`rf_{return_id}`, `rel_{run}_{split}`) are the guard, with a unique index in `journal_entry`.
-- **COD:** Easy Split supports non-PG/COD orders for vendor ledger accounting, but split mechanics on COD orders are undocumented [U]. Do not assume a vendor split on COD without written confirmation.
-- **Razorpay Route fallback:** `on_hold` / `on_hold_until` exist [V], but Route access was withdrawn from 1 Jan 2026 for accounts without turnover or Payer-Payee Transparency proof [V]. **Not a safe fallback until Razorpay confirms in writing that a new account qualifies.**
-- **Written questions:** `02-tech-research.md` §12 stays the checklist; add: real hold maximum, split on COD, refund-after-release behaviour, per-settlement fees.
+Rewritten 2026-12-16 (DBSCHEMA C-166); the earlier text was written for Cashfree Easy Split with Razorpay as a fallback. **[V]** = read on an official Razorpay or RBI page, **[U]** = unverified, ask Razorpay in writing (`RAZORPAY-PLAN.md` K1).
+
+- **Eligibility is the first gate.** Route needs domestic turnover above ₹40 lakh (GST-3B) or export turnover above ₹5 lakh (bank FIRC) in FY26 or FY25, and Payer-Payee Transparency confirmed in writing; a first-year business with no returns may submit a self-declaration, whose acceptance at zero revenue is not stated. "No business category has been exempted"; review takes 5 to 7 business days [V]. Razorpay's own answer for early-stage businesses is a two-step flow (payments settle to us, we pay sellers through RazorpayX Payouts) [V], which means Korza holds customer money: **[VERIFY, counsel]** and against PRD 6.4 item 1. Route's loss was "services discontinued effective 1 Jan 2026" for accounts that did not qualify by 31 Dec 2025, not a blanket withdrawal [V].
+- **Order and split:** `POST /v1/orders` (`receipt` unique, max 40 characters, `notes`, optional `transfers[]` with `on_hold`); the seller share is a held transfer per linked account, made with the order so the money never reaches Korza's settlement [V].
+- **Hold and release:** `PATCH /v1/transfers/{id}` with `on_hold` and an optional `on_hold_until`; with no value the hold is indefinite [V]. **No maximum hold period is stated on any page [U]**; the "45 days" of the Cashfree text was never a Razorpay fact. The day-40 rule is a Korza rule until Razorpay answers.
+- **Refunds with transfers:** `reverse_all: true` reverses transfers first, but not for a partial refund on a multi-account payment; there the per-transfer reversal API is called first. A reversal after the seller was settled needs balance in the linked account or it errors; refunds are funded from the platform's main balance [V]. A seller already paid and out of balance leaves a negative `seller_payable`.
+- **Linked accounts:** `POST /v2/accounts` (+ stakeholder, product config, bank `PATCH`); 24-hour cooling before a transfer is accepted; state names `requested`, `needs_clarification`, `under_review`, `activated`, `suspended`; no documented `rejected` state [V/U]. Needs plain PAN and bank number, so a KMS-backed decrypt service must exist first (`RAZORPAY-PLAN.md` F2).
+- **Webhooks:** HMAC-SHA256 over the raw body, header `X-Razorpay-Signature`; unique `x-razorpay-event-id`; at-least-once, unordered, retried with backoff for 24 hours, then the webhook is disabled; answer within 5 seconds with a 2xx; **no timestamp header, so no stale-time window**; 11 published source IP ranges [V]. There is no event for "a linked account's settlement was paid": poll `GET /v1/transfers?expand[]=recipient_settlement` [V].
+- **Idempotency:** refunds `X-Refund-Idempotency` plus a unique `receipt`; direct transfers `X-Transfer-Idempotency`; payouts `X-Payout-Idempotency`; orders only the unique `receipt`. **None documented for transfers from a payment, transfer reversals or linked-account creation, and no retention period is stated for any key [V/U].** Our business keys and the unique journal key stay the guard.
+- **COD:** outside Razorpay; the seller's COD receivable and the security deposit stay manual (0073, 0074).
+- **Fees:** gateway fee on the full payment plus a transfer fee per linked account, both with GST; the figure in the docs (0.25%) is an example, not our rate card [V/U].
+- **Written questions:** `RAZORPAY-PLAN.md` K1 (Q1 to Q30) replaces the checklist in `02-tech-research.md` §12 for Razorpay.
 
 ### 4.2 Hyperlocal delivery (Porter primary, Shadowfax secondary)
 
@@ -335,9 +338,9 @@ Async job on the `ai` lane: strip EXIF/GPS → self-hosted background removal �
 ## 7. Known Risks / Sharp Edges (planned state)
 
 1. **Platform gate (§5.1) is open.** Supabase Pro has no SLA and no failover story; do not promise 99.9% externally until G1–G4 pass.
-2. **Day-40 release rule rests on an unconfirmed Cashfree hold limit.** Get the real maximum in writing before building settlement.
-3. **Refund-after-release can stall** if merchant or vendor balance is below the refund amount; keep a seller reserve and a platform-funded refund path.
-4. **No documented idempotency key on PA split, settle and refund calls**; our own business keys and unique ledger keys are the only protection.
+2. **Day-40 release rule rests on an unconfirmed vendor hold limit.** Razorpay publishes no maximum hold; get the real maximum in writing (RAZORPAY-PLAN Q9, Q10) before building release.
+3. **Refund-after-release can fail or stall** if the platform balance is short or the linked account cannot cover the reversal; keep a Razorpay balance float, a seller reserve and a platform-funded refund path.
+4. **No documented idempotency key on Razorpay transfers from a payment, reversals or linked-account creation** (refunds, direct transfers and payouts have one); our own business keys, action rows and unique ledger keys are the protection.
 5. **Late capture or lost webhook** can leave a captured payment with no confirmed order; the saga, poller and daily reconciliation are the safety net, so none of them can be skipped.
 6. **Hot platform ledger accounts** cause row contention; use on-demand or sharded balances.
 7. **Permission-key drift** between panels, RPC checks and Edge Functions; keep one generated source (`packages/shared`).

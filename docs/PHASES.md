@@ -113,7 +113,7 @@ flowchart LR
 | P0-1 | Company, PAN, TAN, bank account | Founder | Certificate of incorporation, bank account open |
 | P0-2 | GST registration as e-commerce operator, TCS registration | Founder + CA | GSTIN; operator cannot use composition |
 | P0-3 | Domain, brand name, website with all policy pages (draft), trademark filing | Founder + product | Needed by PA, Meta and app stores; filing (not registration) is enough to launch |
-| P0-4 | PA onboarding (Cashfree primary, Razorpay in parallel) and send the 8 written questions of `02` §12 | Founder + tech lead | Written answers stored in the repo; partner chosen (PRD §11 item 9) |
+| P0-4 | PA onboarding: **Razorpay chosen by the client (2026-12-16)**; apply for Route and send the 30 written questions of `RAZORPAY-PLAN.md` K1 (supersede `02` §12) | Founder + tech lead | Written answers stored in the repo; partner chosen (PRD §11 item 9) |
 | P0-5 | DLT registration (entity, headers, templates incl. OTP) | Founder | Approved templates; first rejection round expected |
 | P0-6 | WhatsApp Business verification and templates | Founder | Verified WABA; templates submitted |
 | P0-7 | D-U-N-S, Google Play and Apple org accounts, privacy policy | Founder | Accounts exist (Expo customer app is Wave 1, but accounts take 2–4 weeks) |
@@ -543,7 +543,7 @@ Decision meeting at W24. All items must be Yes. Any No needs a dated fix or a de
 | 16 | Supabase vs RDS/Aurora (G1–G5) | `05` §38 #2, ARCH §5.1 | W2 | Tech lead |
 | 17 | Storefront hosting after PoC | ARCH §5.2 | W2 | Tech lead |
 | 18 | GST rounding sequence (line vs invoice level) | `05` §24 | W10 | CA |
-| 19 | Cashfree real hold maximum, COD split behaviour, idempotency on split/settle/refund, API version pinning; Razorpay Route not a safe fallback until written confirmation | `05` §38 #5 | W6 | Tech lead |
+| 19 | **Superseded by #93 (2026-12-16): the partner is Razorpay.** Open for Razorpay: real maximum hold, time limit to create a transfer after capture, idempotency-key retention, Route eligibility for a pre-revenue account (`RAZORPAY-PLAN.md` K1) | `05` §38 #5 | W6 | Tech lead |
 | 20 | Porter webhook authentication and payload; Shadowfax API details | `05` §38 #6 | before M3 (W12) | Backend |
 | 21 | WhatsApp receipt timing for SMS fallback threshold | `05` §38 #6 | before M3 notifications (W14) | Backend |
 | 22 | Valkey parity for Lua locks | `05` §38 #7 | PoC (W2) | Tech lead |
@@ -554,7 +554,7 @@ Decision meeting at W24. All items must be Yes. Any No needs a dated fix or a de
 | 27 | Rider classification and gig-worker levy | `02` §8 #16 | before HYPERLOCAL launch | Lawyer |
 | 28 | NCH technical integration | `02` §8 #11 | W22 | Founder |
 | 29 | Pre-launch cohort target (≥ 50 sellers × ≥ 5 listings) and other `[TBD]` KPI numbers | PRD §2.2/§10 | W4 | Client |
-| 30 | Day-40 hold rule vs Cashfree facts | `05` §38 | W6 | Tech lead |
+| 30 | Day-40 hold rule vs vendor facts (Razorpay publishes no maximum hold; the rule is Korza's until Q9 is answered) | `05` §38 | W6 | Tech lead |
 | 31 | Re-provision the dev Supabase project (`jdcnfxvvqmokionjwcxn`, Seoul `ap-northeast-2`) in `ap-south-1` Mumbai before any real user data exists (D15, DPDP) | `05` §39 | before any non-dev seller/customer signs up | Tech lead |
 | 32 | Every admin account must have an email, used only as the TOTP account label (Supabase Auth returns 500 "Error generating QR Code" for a phone-only user, found 2026-12-10). Admins still sign in with phone OTP plus TOTP. Assisted admin onboarding must collect an email. The enrol screen shows a clear message when it is missing | `05` §39 | before the first real admin is created | Tech lead |
 | 33 | Retention period for customers' browsing history (recently viewed). Today only a count cap applies (config `recently_viewed.max_items`, default 50) and the customer can clear it; there is no time-based expiry. Does DPDP notice wording need a period? | DBSCHEMA C-81 | before launch (privacy notice) | Client + privacy lead |
@@ -617,6 +617,17 @@ Decision meeting at W24. All items must be Yes. Any No needs a dated fix or a de
 | 90 | **Coupons: approval.** `coupons.approval_threshold_paise` (the platform's share of a budget above which a second person must approve) has no value and **no row**; with no row every platform-funded coupon needs a second person. Keys `coupons.manage` (`super_admin`, `ops_admin`) and `coupons.approve` (`super_admin`, `finance_checker`) are drafts. CLIENT-DECISIONS A 58, A 59. |
 | 91 | **Coupons: limits and the shop's own discounts.** No cap is seeded: the most a percent coupon takes off, the largest percent, the largest budget, the longest window, and the most a shop may give away are per-coupon fields or `[TBD, client]` config rows. Whether a shop's own discount is self-serve or needs staff approval, and a cap on the percent a shop may give. A split between Korza and a shop needs the shop's opt-in (first-sale programme and sale events, not built). CLIENT-DECISIONS A 60, A 61. |
 | 92 | **Coupons: abuse, wording, first order.** Code-attempt limits per person and per address (config keys, developer defaults, no row); the customer-facing reasons a code did not apply in English and Hindi (drafts only, they never say whether a code exists); what "first order" means (recommended: the account has no earlier order that was not cancelled before dispatch). CLIENT-DECISIONS A 62, A 63. |
+| 93 | **Razorpay: which path after Razorpay answers.** Route (P1), the two-step flow where Korza holds the money (P2, needs a counsel opinion), or launch COD-first and add prepaid later (P3). Route needs turnover above ₹40 lakh or an accepted first-year self-declaration plus Payer-Payee Transparency; a pre-revenue marketplace probably does not qualify at launch (`RAZORPAY-PLAN.md` A). Slices S1 to S3 are useful on every path and need no answer. Recommendation: send Q1 to Q8 now, build S1 to S3, decide when the written answer exists. | `RAZORPAY-PLAN.md` A, J; C-166 | before S4 | Client |
+| 94 | **Razorpay fees: who bears them.** Gateway fee, transfer fee per linked account and GST on both: platform expense or passed to the seller; whether a refund returns the fee is unknown (Q20). Recommendation: platform bears the gateway fee at launch. | B4 | before S6 | Client |
+| 95 | **Chargebacks: who bears a lost dispute** (platform, seller, or by fault). Recommendation: seller if proof of delivery is missing or the seller was at fault, written in the seller agreement. | B3, S7 | before S7 | Client |
+| 96 | **Refund speed and wording.** Normal (5 to 7 working days) or instant (fee, unknown amount); customer text separating "refund sent" from "in your account"; who pays an instant fee. Recommendation: normal speed with honest wording. | G2 | before S3 | Client |
+| 97 | **Release rule.** Delivered plus return window days (`returns.window_days`, #61 still open) and the day-40 fallback; the day-40 rule is Korza's until Razorpay states a maximum hold (Q9, Q10). | C | before S5 | Client |
+| 98 | **Payment methods.** UPI, cards, netbanking, wallets, EMI, saved cards; international cards off. Recommendation: UPI, cards, netbanking at launch. | E | before S2 | Client |
+| 99 | **Prepaid for sellers with no active linked account.** Recommendation: COD only for that shop; a mixed cart says which shop blocks prepaid. | F4 | before S4 | Client |
+| 100 | **Counsel `[VERIFY, counsel]`:** may a marketplace that is not a payment aggregator receive a settlement and pay sellers after delivery (P2)? Do COD and security deposits staying outside Razorpay raise any issue? | A3 | before any P2 work | Client / counsel |
+| 101 | **CA `[VERIFY, CA]`:** who deducts GST TCS and income-tax TDS when Razorpay moves the money, the current notified rates, when TDS falls due (credit or payment), GST on commission and on Razorpay's fee, ITC. List in `RAZORPAY-PLAN.md` H. All placeholders stay 0 until answered. | H | before S5 | Client / CA |
+| 102 | **KMS and decrypt service** for PAN and bank numbers (needed to create linked accounts); no real PAN or bank number is entered before it exists. | F2 | before S4 | Tech lead / Client |
+| 103 | **Float and alert thresholds** for the Razorpay balance, hold age and webhook silence (developer defaults first). | I | before S8 | Tech lead |
 
 ---
 

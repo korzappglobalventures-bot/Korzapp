@@ -87,3 +87,15 @@ _Compiled 2026-12-15 from `docs/PHASES.md` §15 and the recent build chats. Writ
 | 26 | **Delivery partners** (Porter, Shadowfax, Shiprocket accounts). | A seller who only uses a delivery partner cannot receive orders yet. |
 
 **What we need from you:** answers to **A** within the next week, because the build is paused on them. **B** before any real user signs up, and **C** and **D** before launch.
+
+## E. Razorpay (payment partner chosen; the plan is `docs/RAZORPAY-PLAN.md`)
+
+| # | Decision | Why it matters |
+|---|---|---|
+| 64 | **Which path if Razorpay will not give a pre-revenue marketplace Route:** the two-step flow (Korza holds the money; needs a lawyer's opinion), or start with cash on delivery and add online payment later. Recommended: send Razorpay the written questions now, build the safe parts meanwhile, decide on their answer. | Decides whether online payment can be in the first launch. PHASES §15 #93 |
+| 65 | **Who bears Razorpay's fees and a lost chargeback** (Korza or the seller). Recommended: Korza bears the gateway fee; chargebacks by fault, written in the seller agreement. | Seller statements and the books. #94, #95 |
+| 66 | **Refund speed:** normal (5 to 7 working days) or instant (a fee); and the customer wording. Recommended: normal, with honest words. | The refund promise. #96 |
+| 67 | **Payment methods** at launch (UPI, cards, netbanking, wallets, EMI). Recommended: UPI, cards, netbanking. | Checkout design and fees. #98 |
+| 68 | **A seller without an active Razorpay account:** may they sell online-paid items? Recommended: no, cash on delivery only for that shop. | RBI rule on onboarding sellers. #99 |
+| 69 | **Lawyer and accountant questions** (holding funds, TCS, TDS, GST on fees), listed in the plan. | Nothing about tax or fund holding goes live on a guess. #100, #101 |
+| 70 | **You create the Razorpay account, finish its business verification, and enter the keys yourself** (never in chat). | Only you can; the build cannot start live testing without it. |
