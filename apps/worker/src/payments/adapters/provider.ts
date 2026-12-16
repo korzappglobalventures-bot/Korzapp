@@ -1,6 +1,8 @@
 // Payment provider adapter interface (docs/05-system-design.md s28 steps 3-4, s29 "debited, no webhook").
-// Nothing here knows a real vendor: the real adapter (Cashfree, [VERIFY - vendor]) implements this later. The webhook body is NEVER
-// trusted until verifyWebhookSignature(rawBody, headers) is true; parseWebhook only runs on a verified body.
+// Nothing here knows a vendor: adapters are mock-provider.ts (dev and tests) and razorpay-provider.ts (RAZORPAY-PLAN S1). The webhook
+// body is NEVER trusted until verifyWebhookSignature(rawBody, headers) is true; parseWebhook only runs on a verified body.
+// Added in S1 (docs/RAZORPAY-PLAN.md J "changes to the existing interface"): every new input field is OPTIONAL so the mock and its
+// callers keep working; an adapter that needs one throws a clear error when it is missing.
 
 export type WebhookKind = "captured" | "failed" | "refund_processed" | "refund_failed" | "other";
 
@@ -10,6 +12,10 @@ export interface ParsedWebhook {
   kind: WebhookKind;
   providerOrderId: string | null;
   providerPaymentId: string | null;
+  /** The provider's own receipt (refunds and orders). Razorpay: refund.receipt, matched before the provider refund id is stored (0044 gap, S3). */
+  receipt?: string | null;
+  /** Merchant notes the provider echoes (korza_refund_id ...). Empty object when none (Razorpay sends [] or {}). */
+  notes?: Record<string, string>;
   amountPaise: number | null; // integer paise
   method: string | null; // upi | card | netbanking | wallet (no PAN / VPA)
   failureCode: string | null;
@@ -25,10 +31,24 @@ export type ProviderPaymentStatus =
   | { status: "PENDING" }
   | { status: "NOT_FOUND" };
 
+/** One seller share of a Route order. S1 only maps it; nothing creates transfers before slice S5. */
+export interface OrderTransfer {
+  linkedAccountId: string;
+  amountPaise: number;
+  onHold: boolean;
+  notes?: Record<string, string>;
+}
+
 export interface CreateOrderInput {
   orderId: string;
   amountPaise: number;
   idempotencyKey: string;
+  /** Unique per order and attempt, max 40 chars (Razorpay). Built by orderReceipt(intentId, attemptNo). */
+  receipt?: string;
+  notes?: Record<string, string>;
+  transfers?: OrderTransfer[];
+  /** payments.payment_intent.pa_attempt_no (column arrives in slice S2). */
+  attemptNo?: number;
 }
 
 export interface CreateRefundInput {
@@ -36,6 +56,15 @@ export interface CreateRefundInput {
   /** The refund's business idempotency key (payments.refund.idempotency_key). Never a fresh value on retry (D3). */
   refundKey: string;
   amountPaise: number;
+  /** "normal" (5 to 7 working days) or "optimum"; no default is invented here (PHASES #96). */
+  speed?: "normal" | "optimum";
+  notes?: Record<string, string>;
+  /** Razorpay refund receipt; defaults to wireKey. Max 36 chars used. */
+  receipt?: string;
+  /** payments.refund.attempt_id (duplicate-payment refunds, S3). */
+  attemptId?: string;
+  /** kind(2) + 32 hex of sha256(business key); sent as X-Refund-Idempotency AND receipt. Derived from refundKey when absent. */
+  wireKey?: string;
 }
 
 export interface ProviderRefundStatus {
@@ -55,10 +84,19 @@ export interface PaymentProvider {
   /** Creates the provider-side order. The id is stored as payments.payment_intent.pa_order_id. */
   createOrder(input: CreateOrderInput): Promise<{ providerOrderId: string }>;
   /** True only for an authentic body. Constant-time compare; header names are lower-case. */
-  verifyWebhookSignature(rawBody: string, headers: Record<string, string | undefined>): boolean;
-  /** Throws WebhookParseError for a body that is not a webhook this provider can read. */
-  parseWebhook(rawBody: string): ParsedWebhook;
-  /** For the "debited, no webhook" polling job (05 s29). */
+  verifyWebhookSignature(
+    rawBody: string,
+    headers: Record<string, string | undefined>,
+  ): boolean | Promise<boolean>;
+  /**
+   * Throws WebhookParseError for a body that is not a webhook this provider can read. Headers are passed because Razorpay carries
+   * the event id in x-razorpay-event-id, not in the body.
+   */
+  parseWebhook(rawBody: string, headers?: Record<string, string | undefined>): ParsedWebhook;
+  /**
+   * For the "debited, no webhook" polling job (05 s29). Razorpay: GET /v1/orders/{id}/payments and the CAPTURED payment is chosen
+   * among the order's attempts.
+   */
   fetchPaymentStatus(providerOrderId: string): Promise<ProviderPaymentStatus>;
   /** Creates the provider-side refund. Idempotent on refundKey: the same key returns the same paRefundId. */
   createRefund(input: CreateRefundInput): Promise<{ paRefundId: string } & ProviderRefundStatus>;

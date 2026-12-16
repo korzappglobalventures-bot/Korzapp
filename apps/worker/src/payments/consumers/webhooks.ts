@@ -14,6 +14,8 @@ import { getPool } from "../../core/db.js";
 import { logger } from "../../core/logger.js";
 import { buildMockProvider } from "../adapters/mock-provider.js";
 import { type PaymentProvider, WebhookParseError } from "../adapters/provider.js";
+import { RazorpayProvider } from "../adapters/razorpay-provider.js";
+import { guardKeyId, parseSecretList } from "../adapters/razorpay-http.js";
 import type { Db, Log, PoolLike } from "../types.js";
 
 const QUEUE = "payments";
@@ -93,7 +95,7 @@ async function handleOne(
   }
 
   // 1. signature first: nothing from the body is used before this
-  if (!provider.verifyWebhookSignature(rawBody, headers)) {
+  if (!(await provider.verifyWebhookSignature(rawBody, headers))) {
     const digest = createHash("sha256").update(rawBody, "utf8").digest("hex");
     await inTx(client, async () => {
       await client.query(`select payments.record_webhook_event($1, $2, $3, false, $4::jsonb)`, [
@@ -114,7 +116,7 @@ async function handleOne(
   // 2. parse the verified body; a verified but unreadable body cannot succeed on retry
   let ev;
   try {
-    ev = provider.parseWebhook(rawBody);
+    ev = provider.parseWebhook(rawBody, headers);
   } catch (err) {
     if (err instanceof WebhookParseError) {
       log.warn(
@@ -223,11 +225,43 @@ export async function consumePaymentsOnce(
   }
 }
 
-/** Providers enabled by configuration. The mock is off in production unless MOCK_PA_WEBHOOK_SECRET is set. */
-export function buildProviderRegistry(cfg = loadConfig()): ProviderRegistry {
+/**
+ * Providers enabled by configuration. The mock is off in production unless MOCK_PA_WEBHOOK_SECRET is set. Razorpay needs all three
+ * RAZORPAY_* settings and a key id that passes guardKeyId (live refused in S1, test refused in production); a bad key stops the
+ * worker at start with a message that never contains the key.
+ */
+export function buildProviderRegistry(
+  cfg: Pick<
+    ReturnType<typeof loadConfig>,
+    | "NODE_ENV"
+    | "MOCK_PA_WEBHOOK_SECRET"
+    | "RAZORPAY_KEY_ID"
+    | "RAZORPAY_KEY_SECRET"
+    | "RAZORPAY_WEBHOOK_SECRETS"
+  > = loadConfig(),
+): ProviderRegistry {
   const m = new Map<string, PaymentProvider>();
   const mock = buildMockProvider(cfg);
   if (mock) m.set(mock.name, mock);
+  const secrets = parseSecretList(cfg.RAZORPAY_WEBHOOK_SECRETS);
+  if (cfg.RAZORPAY_KEY_ID && cfg.RAZORPAY_KEY_SECRET && secrets.length > 0) {
+    guardKeyId(
+      cfg.RAZORPAY_KEY_ID,
+      cfg.NODE_ENV === "production"
+        ? "production"
+        : cfg.NODE_ENV === "test"
+          ? "test"
+          : "development",
+    );
+    m.set(
+      "razorpay",
+      new RazorpayProvider({
+        keyId: cfg.RAZORPAY_KEY_ID,
+        keySecret: cfg.RAZORPAY_KEY_SECRET,
+        webhookSecrets: secrets,
+      }),
+    );
+  }
   return m;
 }
 

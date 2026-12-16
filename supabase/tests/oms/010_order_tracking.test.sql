@@ -127,8 +127,8 @@ insert into oms.shipment_event (shipment_id, from_status, to_status, actor_role,
 values ((select id from sh where tag = 'p3s1'), 'seller_accepted', 'packed', 'seller', 'rpc');
 
 -- p5: an open refund on the order (fixture rows)
-insert into payments.payment_intent (id, order_id, method, amount_paise, expires_at, idempotency_key)
-values ('e4300000-0000-7000-8000-0000000000f5', (select id from ord where tag = 'p5'), 'prepaid', 50000, now() + interval '1 hour', 'pi:ot-5');
+insert into payments.payment_intent (id, order_id, method, pa_provider, amount_paise, expires_at, idempotency_key)
+values ('e4300000-0000-7000-8000-0000000000f5', (select id from ord where tag = 'p5'), 'prepaid', 'mock', 50000, now() + interval '1 hour', 'pi:ot-5');
 insert into payments.refund (id, intent_id, reason, amount_paise, status, idempotency_key)
 values ('f4300000-0000-7000-8000-0000000000f5', 'e4300000-0000-7000-8000-0000000000f5', 'goodwill', 1000, 'initiated', 'rf:ot-5');
 

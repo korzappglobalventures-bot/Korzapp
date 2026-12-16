@@ -1,0 +1,335 @@
+// Razorpay adapter (docs/RAZORPAY-PLAN.md S1). TEST keys only until slice S8; nothing here is called by production code paths yet:
+// the worker registers it only when RAZORPAY_* settings are present AND pass guardKeyId (live keys refused outright in S1).
+//
+// Payload shapes: the official webhook pages (razorpay.com/docs/webhooks/payloads/payments, /refunds, /orders), read 2026-12-16.
+// Anything not on those pages is marked [UNVERIFIED] and must be confirmed against a real Dashboard TEST webhook (plan Q35, Q40).
+import {
+  type CreateOrderInput,
+  type CreateRefundInput,
+  type ParsedWebhook,
+  type PaymentProvider,
+  type ProviderPaymentStatus,
+  type ProviderRefundStatus,
+  WebhookParseError,
+} from "./provider.js";
+import {
+  RazorpayApiError,
+  RazorpayConfigError,
+  RazorpayHttp,
+  type RazorpayClientOptions,
+  assertPaise,
+  sha256Hex,
+  verifyRazorpaySignature,
+  wireKey,
+} from "./razorpay-http.js";
+
+export const RAZORPAY_SIGNATURE_HEADER = "x-razorpay-signature";
+export const RAZORPAY_EVENT_ID_HEADER = "x-razorpay-event-id";
+
+type Json = Record<string, unknown>;
+const obj = (v: unknown): Json | null =>
+  v && typeof v === "object" && !Array.isArray(v) ? (v as Json) : null;
+const str = (v: unknown): string | null => (typeof v === "string" && v.length > 0 ? v : null);
+
+/** Razorpay sends notes as {} or []; only string values survive, capped, so nothing odd reaches the redacted payload. */
+function cleanNotes(v: unknown): Record<string, string> {
+  const o = obj(v);
+  const out: Record<string, string> = {};
+  if (!o) return out;
+  for (const [k, val] of Object.entries(o).slice(0, 15)) {
+    if (typeof val === "string") out[k.slice(0, 64)] = val.slice(0, 256);
+  }
+  return out;
+}
+
+const KIND: Record<string, ParsedWebhook["kind"]> = {
+  "payment.captured": "captured",
+  "order.paid": "captured", // second path to the same idempotent apply (plan D3)
+  "payment.failed": "failed",
+  "refund.processed": "refund_processed",
+  "refund.failed": "refund_failed",
+};
+
+export interface RazorpayProviderOptions extends Omit<
+  RazorpayClientOptions,
+  "keyId" | "keySecret"
+> {
+  keyId: string;
+  keySecret: string;
+  /** current first, then previous during a rotation (RAZORPAY_WEBHOOK_SECRETS). */
+  webhookSecrets: readonly string[];
+}
+
+export class RazorpayProvider implements PaymentProvider {
+  readonly name = "razorpay";
+  private readonly http: RazorpayHttp;
+  private readonly secrets: readonly string[];
+
+  constructor(opts: RazorpayProviderOptions) {
+    const { webhookSecrets, ...client } = opts;
+    this.http = new RazorpayHttp(client);
+    this.secrets = webhookSecrets;
+  }
+
+  async createOrder(input: CreateOrderInput): Promise<{ providerOrderId: string }> {
+    const amount = assertPaise(input.amountPaise);
+    // receipt is the order's idempotency key (unique, max 40). Fallback keeps callers that only know the business key working.
+    const receipt =
+      input.receipt ??
+      `pi${(await sha256Hex(input.idempotencyKey)).slice(0, 32)}${input.attemptNo ?? 1}`;
+    if (receipt.length > 40) throw new RazorpayConfigError("receipt longer than 40 characters");
+    const body: Json = { amount, currency: "INR", receipt, notes: input.notes ?? {} };
+    if (input.transfers && input.transfers.length > 0) {
+      body["transfers"] = input.transfers.map((t) => ({
+        account: t.linkedAccountId,
+        amount: assertPaise(t.amountPaise, "transfer amount"),
+        currency: "INR",
+        on_hold: t.onHold,
+        ...(t.notes ? { notes: t.notes } : {}),
+      }));
+    }
+    try {
+      const o = await this.http.request<{ id?: unknown }>("POST", "/v1/orders", { body });
+      const id = str(o.id);
+      if (!id) throw new RazorpayApiError(502, "BAD_RESPONSE", null, null, null, null, null);
+      return { providerOrderId: id };
+    } catch (err) {
+      // A duplicate receipt (lost response, crash before we stored the id) is recovered by looking the order up by receipt (plan D1).
+      // [UNVERIFIED] the exact error text of a duplicate receipt is not on the pages read, so ANY 400 triggers the lookup; the order
+      // is accepted only when receipt and amount both match.
+      if (err instanceof RazorpayApiError && err.status === 400) {
+        const found = await this.findOrderByReceipt(receipt);
+        if (found && found.amount === amount) return { providerOrderId: found.id };
+      }
+      throw err;
+    }
+  }
+
+  /** GET /v1/orders?receipt= (plan S-ORDERS-ALL). Null when none. */
+  async findOrderByReceipt(receipt: string): Promise<{ id: string; amount: number } | null> {
+    const r = await this.http.request<{ items?: unknown[] }>("GET", "/v1/orders", {
+      query: { receipt, count: 5 },
+    });
+    for (const it of r.items ?? []) {
+      const o = obj(it);
+      if (o && o["receipt"] === receipt && str(o["id"]) && typeof o["amount"] === "number") {
+        return { id: o["id"] as string, amount: o["amount"] };
+      }
+    }
+    return null;
+  }
+
+  verifyWebhookSignature(
+    rawBody: string,
+    headers: Record<string, string | undefined>,
+  ): Promise<boolean> {
+    return verifyRazorpaySignature(rawBody, headers[RAZORPAY_SIGNATURE_HEADER], this.secrets);
+  }
+
+  parseWebhook(rawBody: string, headers: Record<string, string | undefined> = {}): ParsedWebhook {
+    let json: unknown;
+    try {
+      json = JSON.parse(rawBody);
+    } catch {
+      throw new WebhookParseError("body is not JSON");
+    }
+    const root = obj(json);
+    const type = str(root?.["event"]);
+    if (!root || !type || type.length > 100) throw new WebhookParseError("not a razorpay event");
+    // The event id is a HEADER, not a body field (plan D2). No header = no safe dedupe key: refuse instead of guessing.
+    const eventId = str(headers[RAZORPAY_EVENT_ID_HEADER]);
+    if (!eventId || eventId.length > 200)
+      throw new WebhookParseError("missing x-razorpay-event-id");
+    const payload = obj(root["payload"]) ?? {};
+    const pay = obj(obj(payload["payment"])?.["entity"]);
+    const refund = obj(obj(payload["refund"])?.["entity"]);
+    const order = obj(obj(payload["order"])?.["entity"]);
+    const kind = KIND[type] ?? "other";
+
+    const providerOrderId = str(pay?.["order_id"]) ?? str(order?.["id"]);
+    const providerPaymentId = str(pay?.["id"]) ?? str(refund?.["payment_id"]);
+    const providerRefundId = str(refund?.["id"]);
+    const rawAmount = (kind === "refund_processed" || kind === "refund_failed" ? refund : pay)?.[
+      "amount"
+    ];
+    const amountPaise =
+      typeof rawAmount === "number" && Number.isSafeInteger(rawAmount) && rawAmount > 0
+        ? rawAmount
+        : null;
+    const method = str(pay?.["method"]);
+    const failureCode =
+      str(pay?.["error_code"]) ?? (kind === "refund_failed" ? "refund_failed" : null);
+
+    if (kind === "captured" && (!providerOrderId || !providerPaymentId || amountPaise === null)) {
+      throw new WebhookParseError(`${type} needs order_id, payment id and amount`);
+    }
+    if (kind === "failed" && !providerOrderId)
+      throw new WebhookParseError("payment.failed needs order_id");
+    if ((kind === "refund_processed" || kind === "refund_failed") && !providerRefundId) {
+      throw new WebhookParseError(`${type} needs a refund id`);
+    }
+    const receipt = str(refund?.["receipt"]) ?? str(order?.["receipt"]);
+    // first non-empty of refund, order, payment notes (payment notes are not guaranteed to copy the order's, plan D2)
+    const notes =
+      [refund?.["notes"], order?.["notes"], pay?.["notes"]]
+        .map(cleanNotes)
+        .find((n) => Object.keys(n).length > 0) ?? {};
+
+    // Redacted copy: ids, amount, status, method and error code only. Never email, contact, vpa, card, bank, wallet, acquirer data
+    // (RULES: no PII or instrument in stored payloads).
+    const redacted: Json = {
+      event: type,
+      event_id: eventId,
+      created_at: typeof root["created_at"] === "number" ? root["created_at"] : null,
+    };
+    const rp: Json = {};
+    if (pay) {
+      for (const k of [
+        "id",
+        "amount",
+        "currency",
+        "status",
+        "order_id",
+        "method",
+        "captured",
+        "fee",
+        "tax",
+        "error_code",
+        "error_source",
+        "error_step",
+        "error_reason",
+      ]) {
+        const v = pay[k];
+        if (typeof v === "string" || typeof v === "number" || typeof v === "boolean" || v === null)
+          rp[k] = v;
+      }
+      redacted["payment"] = rp;
+    }
+    if (refund) {
+      const rr: Json = {};
+      for (const k of [
+        "id",
+        "payment_id",
+        "amount",
+        "currency",
+        "status",
+        "receipt",
+        "speed_processed",
+        "speed_requested",
+      ]) {
+        const v = refund[k];
+        if (typeof v === "string" || typeof v === "number" || v === null) rr[k] = v;
+      }
+      rr["notes"] = cleanNotes(refund["notes"]);
+      redacted["refund"] = rr;
+    }
+    if (order) {
+      const ro: Json = {};
+      for (const k of [
+        "id",
+        "amount",
+        "amount_paid",
+        "amount_due",
+        "currency",
+        "receipt",
+        "status",
+        "attempts",
+      ]) {
+        const v = order[k];
+        if (typeof v === "string" || typeof v === "number" || v === null) ro[k] = v;
+      }
+      ro["notes"] = cleanNotes(order["notes"]);
+      redacted["order"] = ro;
+    }
+
+    return {
+      eventId,
+      eventType: type,
+      kind,
+      providerOrderId,
+      providerPaymentId,
+      receipt,
+      notes,
+      amountPaise,
+      method,
+      failureCode,
+      providerRefundId,
+      redactedPayload: redacted,
+    };
+  }
+
+  async fetchPaymentStatus(providerOrderId: string): Promise<ProviderPaymentStatus> {
+    let r: { items?: unknown[] };
+    try {
+      r = await this.http.request<{ items?: unknown[] }>(
+        "GET",
+        `/v1/orders/${encodeURIComponent(providerOrderId)}/payments`,
+      );
+    } catch (err) {
+      if (err instanceof RazorpayApiError && err.status === 404) return { status: "NOT_FOUND" };
+      throw err;
+    }
+    const items = (r.items ?? []).map(obj).filter((x): x is Json => x !== null);
+    const captured = items.find((p) => p["status"] === "captured");
+    if (captured) {
+      const id = str(captured["id"]);
+      const amount = captured["amount"];
+      if (id && typeof amount === "number") {
+        return {
+          status: "SUCCESS",
+          providerPaymentId: id,
+          amountPaise: amount,
+          method: str(captured["method"]),
+        };
+      }
+    }
+    // an authorized (not yet captured) or refunded-looking attempt keeps the order open; only when EVERY attempt failed is it FAILED
+    if (items.length > 0 && items.every((p) => p["status"] === "failed")) {
+      const last = items[0] as Json; // [UNVERIFIED] list order (newest first assumed); only the code of one failure is used
+      return {
+        status: "FAILED",
+        providerPaymentId: str(last["id"]),
+        failureCode: str(last["error_code"]),
+      };
+    }
+    return { status: "PENDING" };
+  }
+
+  async createRefund(
+    input: CreateRefundInput,
+  ): Promise<{ paRefundId: string } & ProviderRefundStatus> {
+    const amount = assertPaise(input.amountPaise, "refund amount");
+    const key = input.wireKey ?? (await wireKey("rf", input.refundKey));
+    if (key.length < 10 || key.length > 36)
+      throw new RazorpayConfigError("refund wire key must be 10 to 36 chars");
+    const body: Json = {
+      amount,
+      receipt: input.receipt ?? key,
+      notes: input.notes ?? {},
+      ...(input.speed ? { speed: input.speed } : {}),
+    };
+    const r = await this.http.request<Json>(
+      "POST",
+      `/v1/payments/${encodeURIComponent(input.providerPaymentId)}/refund`,
+      {
+        body,
+        headers: { "X-Refund-Idempotency": key },
+      },
+    );
+    const id = str(r["id"]);
+    if (!id) throw new RazorpayApiError(502, "BAD_RESPONSE", null, null, null, null, null);
+    return { paRefundId: id, ...mapRefundStatus(r) };
+  }
+
+  async fetchRefundStatus(paRefundId: string): Promise<ProviderRefundStatus> {
+    const r = await this.http.request<Json>("GET", `/v1/refunds/${encodeURIComponent(paRefundId)}`);
+    return mapRefundStatus(r);
+  }
+}
+
+function mapRefundStatus(r: Json): ProviderRefundStatus {
+  const s = r["status"];
+  if (s === "processed") return { status: "processed" };
+  if (s === "failed") return { status: "failed", failureCode: "refund_failed" };
+  return { status: "pending" }; // "pending" and anything unknown stay open; the poller asks again
+}

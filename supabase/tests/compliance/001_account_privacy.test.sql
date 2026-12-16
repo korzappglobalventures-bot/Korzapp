@@ -105,8 +105,8 @@ select set_config('request.jwt.claims', '{"sub":"c4400000-0000-7000-8000-0000000
 select api.confirm_cod_order((select id from ord where tag = 'p4'));
 reset role;
 update oms.shipment set status = 'delivered_disputed' where order_id = (select id from ord where tag = 'p4');
-insert into payments.payment_intent (id, order_id, method, amount_paise, expires_at, idempotency_key)
-values ('e4400000-0000-7000-8000-0000000000f3', (select id from ord where tag = 'p3'), 'prepaid', 50000, now() + interval '1 hour', 'pi:acc-3');
+insert into payments.payment_intent (id, order_id, method, pa_provider, amount_paise, expires_at, idempotency_key)
+values ('e4400000-0000-7000-8000-0000000000f3', (select id from ord where tag = 'p3'), 'prepaid', 'mock', 50000, now() + interval '1 hour', 'pi:acc-3');
 insert into payments.refund (id, intent_id, reason, amount_paise, status, idempotency_key)
 values ('f4400000-0000-7000-8000-0000000000f3', 'e4400000-0000-7000-8000-0000000000f3', 'goodwill', 1000, 'initiated', 'rf:acc-3');
 

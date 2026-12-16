@@ -86,45 +86,45 @@ select policies_are('payments', 'webhook_event',     array[]::name[], 'webhook_e
 
 -- ---------- payment_intent ----------
 select throws_ok(
-  $$insert into payments.payment_intent (id, order_id, method, amount_paise, expires_at, idempotency_key)
-    values ('e0000000-0000-7000-8000-000000000001', gen_random_uuid(), 'upi', 100, now(), 'pi:bad-method')$$,
+  $$insert into payments.payment_intent (id, order_id, method, pa_provider, amount_paise, expires_at, idempotency_key)
+    values ('e0000000-0000-7000-8000-000000000001', gen_random_uuid(), 'upi', 'mock', 100, now(), 'pi:bad-method')$$,
   '23514', null, 'method must be prepaid or cod');
 select throws_ok(
-  $$insert into payments.payment_intent (id, order_id, method, amount_paise, expires_at, idempotency_key)
-    values ('e0000000-0000-7000-8000-000000000002', gen_random_uuid(), 'prepaid', 0, now(), 'pi:zero')$$,
+  $$insert into payments.payment_intent (id, order_id, method, pa_provider, amount_paise, expires_at, idempotency_key)
+    values ('e0000000-0000-7000-8000-000000000002', gen_random_uuid(), 'prepaid', 'mock', 0, now(), 'pi:zero')$$,
   '23514', null, 'amount must be positive (zero)');
 select throws_ok(
-  $$insert into payments.payment_intent (id, order_id, method, amount_paise, expires_at, idempotency_key)
-    values ('e0000000-0000-7000-8000-000000000003', gen_random_uuid(), 'prepaid', -100, now(), 'pi:neg')$$,
+  $$insert into payments.payment_intent (id, order_id, method, pa_provider, amount_paise, expires_at, idempotency_key)
+    values ('e0000000-0000-7000-8000-000000000003', gen_random_uuid(), 'prepaid', 'mock', -100, now(), 'pi:neg')$$,
   '23514', null, 'amount must be positive (negative)');
 select throws_ok(
-  $$insert into payments.payment_intent (id, order_id, method, amount_paise, status, expires_at, idempotency_key)
-    values ('e0000000-0000-7000-8000-000000000004', gen_random_uuid(), 'prepaid', 100, 'bogus', now(), 'pi:bad-status')$$,
+  $$insert into payments.payment_intent (id, order_id, method, pa_provider, amount_paise, status, expires_at, idempotency_key)
+    values ('e0000000-0000-7000-8000-000000000004', gen_random_uuid(), 'prepaid', 'mock', 100, 'bogus', now(), 'pi:bad-status')$$,
   '23514', null, 'intent status is restricted');
 select throws_ok(
-  $$insert into payments.payment_intent (id, order_id, method, amount_paise, idempotency_key)
-    values ('e0000000-0000-7000-8000-000000000005', gen_random_uuid(), 'prepaid', 100, 'pi:no-expiry')$$,
+  $$insert into payments.payment_intent (id, order_id, method, pa_provider, amount_paise, idempotency_key)
+    values ('e0000000-0000-7000-8000-000000000005', gen_random_uuid(), 'prepaid', 'mock', 100, 'pi:no-expiry')$$,
   '23502', null, 'expires_at is required');
 
-insert into payments.payment_intent (id, order_id, method, amount_paise, pa_order_id, expires_at, idempotency_key)
-values ('e1000000-0000-7000-8000-000000000001', 'f1000000-0000-7000-8000-000000000001', 'prepaid', 125000,
+insert into payments.payment_intent (id, order_id, method, pa_provider, amount_paise, pa_order_id, expires_at, idempotency_key)
+values ('e1000000-0000-7000-8000-000000000001', 'f1000000-0000-7000-8000-000000000001', 'prepaid', 'mock', 125000,
         'pa-order-1', now() + interval '30 minutes', 'pi:f1000000-0000-7000-8000-000000000001');
 select is((select status from payments.payment_intent where id = 'e1000000-0000-7000-8000-000000000001'), 'created', 'an intent defaults to created');
-select is((select pa_provider from payments.payment_intent where id = 'e1000000-0000-7000-8000-000000000001'), 'cashfree', 'the PA provider defaults to cashfree [VERIFY]');
+select is((select pa_provider from payments.payment_intent where id = 'e1000000-0000-7000-8000-000000000001'), 'mock', 'the PA provider is stored as given');
 select is((select version from payments.payment_intent where id = 'e1000000-0000-7000-8000-000000000001'), 0, 'an intent starts at version 0');
 
 select throws_ok(
-  $$insert into payments.payment_intent (id, order_id, method, amount_paise, expires_at, idempotency_key)
-    values ('e1000000-0000-7000-8000-000000000002', 'f1000000-0000-7000-8000-000000000001', 'prepaid', 125000, now(), 'pi:f1000000-0000-7000-8000-000000000001')$$,
+  $$insert into payments.payment_intent (id, order_id, method, pa_provider, amount_paise, expires_at, idempotency_key)
+    values ('e1000000-0000-7000-8000-000000000002', 'f1000000-0000-7000-8000-000000000001', 'prepaid', 'mock', 125000, now(), 'pi:f1000000-0000-7000-8000-000000000001')$$,
   '23505', null, 'the intent idempotency key is unique');
 select throws_ok(
-  $$insert into payments.payment_intent (id, order_id, method, amount_paise, pa_order_id, expires_at, idempotency_key)
-    values ('e1000000-0000-7000-8000-000000000003', 'f1000000-0000-7000-8000-000000000003', 'prepaid', 100, 'pa-order-1', now(), 'pi:dup-pa-order')$$,
+  $$insert into payments.payment_intent (id, order_id, method, pa_provider, amount_paise, pa_order_id, expires_at, idempotency_key)
+    values ('e1000000-0000-7000-8000-000000000003', 'f1000000-0000-7000-8000-000000000003', 'prepaid', 'mock', 100, 'pa-order-1', now(), 'pi:dup-pa-order')$$,
   '23505', null, 'pa_order_id is unique');
 select lives_ok(
-  $$insert into payments.payment_intent (id, order_id, method, amount_paise, expires_at, idempotency_key)
-    values ('e1000000-0000-7000-8000-000000000004', 'f1000000-0000-7000-8000-000000000004', 'cod', 80000, now() + interval '1 day', 'pi:cod-1'),
-           ('e1000000-0000-7000-8000-000000000005', 'f1000000-0000-7000-8000-000000000005', 'cod', 90000, now() + interval '1 day', 'pi:cod-2')$$,
+  $$insert into payments.payment_intent (id, order_id, method, pa_provider, amount_paise, expires_at, idempotency_key)
+    values ('e1000000-0000-7000-8000-000000000004', 'f1000000-0000-7000-8000-000000000004', 'cod', 'mock', 80000, now() + interval '1 day', 'pi:cod-1'),
+           ('e1000000-0000-7000-8000-000000000005', 'f1000000-0000-7000-8000-000000000005', 'cod', 'mock', 90000, now() + interval '1 day', 'pi:cod-2')$$,
   'a COD intent is accepted and several intents may have no pa_order_id yet');
 select lives_ok(
   $$update payments.payment_intent set status = 'refunded_partial' where id = 'e1000000-0000-7000-8000-000000000005'$$,
@@ -287,8 +287,8 @@ set local role authenticated;
 select set_config('request.jwt.claims', '{"sub":"aaaaaaaa-0000-7000-8000-0000000000a1","role":"authenticated","aal":"aal2"}', true);
 select throws_ok($$select 1 from payments.payment_intent$$, '42501', null, 'authenticated cannot read intents directly');
 select throws_ok($$select 1 from payments.webhook_event$$, '42501', null, 'authenticated cannot read webhook events');
-select throws_ok($$insert into payments.payment_intent (id, order_id, method, amount_paise, expires_at, idempotency_key)
-                   values (gen_random_uuid(), gen_random_uuid(), 'prepaid', 100, now(), 'pi:hack')$$,
+select throws_ok($$insert into payments.payment_intent (id, order_id, method, pa_provider, amount_paise, expires_at, idempotency_key)
+                   values (gen_random_uuid(), gen_random_uuid(), 'prepaid', 'mock', 100, now(), 'pi:hack')$$,
                  '42501', null, 'authenticated cannot create an intent');
 reset role;
 set local role anon;
