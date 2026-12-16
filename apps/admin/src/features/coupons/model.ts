@@ -66,15 +66,17 @@ export function parseIds(text: string): string[] | null {
 /** Which buttons a coupon offers (UX only; the server checks every call and the version). */
 export function actionsFor(c: Coupon, can: { manage: boolean; approve: boolean }) {
   const decides = can.approve && !c.created_by_me && !c.requested_by_me;
+  // a coupon a shop made is the shop's to edit, start, copy and delete; staff may approve, reject, pause, end it and lift a staff hold
+  const own = c.created_via !== "seller";
   return {
-    edit: can.manage && c.status === "draft",
-    activate: can.manage && c.status === "draft",
-    remove: can.manage && c.status === "draft",
+    edit: own && can.manage && c.status === "draft",
+    activate: own && can.manage && c.status === "draft",
+    remove: own && can.manage && c.status === "draft",
     approve: c.status === "pending_approval" && decides,
     reject: c.status === "pending_approval" && decides,
     pause: can.manage && c.status === "active" && c.state !== "expired",
-    resume: can.manage && c.status === "paused",
+    resume: can.manage && c.status === "paused" && (own || c.held_by_staff === true),
     end: can.manage && (c.status === "active" || c.status === "paused") && c.state !== "expired",
-    duplicate: can.manage,
+    duplicate: own && can.manage,
   };
 }

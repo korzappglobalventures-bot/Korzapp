@@ -104,6 +104,17 @@
       "bodyApproved": "Open the product to see your new rate.",
       "bodyApprovedFrom": "The new rate applies from {date}.",
       "bodyRejected": "Open your requests to see the reply from Korza."
+    },
+    "coupon_decided": {
+      "title": "Coupon update",
+      "body": {
+        "approved": "Your coupon {code} was approved and is live.",
+        "rejected": "Your coupon {code} was not approved. It is a draft again. {reason}",
+        "paused": "Korza paused your coupon {code}. {reason}",
+        "ended": "Korza ended your coupon {code}. {reason}",
+        "released": "Korza lifted the hold on your coupon {code}. You can resume it.",
+        "other": "Your coupon {code} changed."
+      }
     }
   }
 }

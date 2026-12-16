@@ -124,6 +124,17 @@ describe("what the desk offers", () => {
     const a = actionsFor(ended, { manage: true, approve: true });
     expect([a.pause, a.end, a.edit, a.activate]).toEqual([false, false, false, false]);
   });
+  it("lets staff pause, end and lift a hold on a shop's coupon, but not edit, start, copy or delete it", () => {
+    const can = { manage: true, approve: true };
+    const shop = { ...base, created_via: "seller", status: "draft", state: "draft" } as Coupon;
+    const d = actionsFor(shop, can);
+    expect([d.edit, d.activate, d.remove, d.duplicate]).toEqual([false, false, false, false]);
+    const live = { ...shop, status: "active", state: "active" } as Coupon;
+    expect([actionsFor(live, can).pause, actionsFor(live, can).end]).toEqual([true, true]);
+    const paused = { ...shop, status: "paused", state: "paused" } as Coupon;
+    expect(actionsFor(paused, can).resume).toBe(false); // the shop's own pause is the shop's to undo
+    expect(actionsFor({ ...paused, held_by_staff: true } as Coupon, can).resume).toBe(true);
+  });
   it("maps unknown errors to a generic one", () => {
     expect(mapCouponsError(new Error("code_taken"))).toBe("code_taken");
     expect(mapCouponsError(new Error("boom"))).toBe("unknown");

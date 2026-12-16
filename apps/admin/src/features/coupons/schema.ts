@@ -23,6 +23,10 @@ export const couponSchema = z.object({
   seller_share_bps: z.number().nullable(),
   funded_by: z.string().nullable(),
   seller_id: z.string().nullable(),
+  /** 'seller' = made by a shop in the seller app (the shop pays all of it); staff cannot edit those. */
+  created_via: z.string().optional(),
+  held_by_staff: z.boolean().optional(),
+  seller_name: z.string().nullable().optional(),
   category_ids: z.array(z.string()),
   product_ids: z.array(z.string()),
   valid_from: z.string().nullable(),

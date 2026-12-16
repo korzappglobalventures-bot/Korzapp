@@ -643,6 +643,12 @@ export function CouponsView() {
                       ? ` · ${t("row.until", { date: formatDateTime(c.valid_to, LOCALE) })}`
                       : ""}
                   </p>
+                  {c.created_via === "seller" ? (
+                    <p className="text-sm text-muted-foreground">
+                      {t("row.fromShop", { name: c.seller_name ?? "" })}
+                      {c.held_by_staff ? ` ${t("row.held")}` : ""}
+                    </p>
+                  ) : null}
                   {c.status === "draft" && c.missing.length ? (
                     <p className="text-sm text-muted-foreground">
                       {t("row.missing", {
@@ -706,7 +712,9 @@ export function CouponsView() {
                         variant="outline"
                         onClick={() => setPending({ kind: "reason", action: "resume", coupon: c })}
                       >
-                        {t("actions.resume")}
+                        {c.created_via === "seller"
+                          ? t("actions.releaseHold")
+                          : t("actions.resume")}
                       </Button>
                     ) : null}
                     {a.end ? (
@@ -748,8 +756,17 @@ export function CouponsView() {
       {pending?.kind === "detail" ? <DetailDialog id={pending.id} onClose={close} /> : null}
       {pending?.kind === "reason" ? (
         <ReasonDialog
-          title={(t as Translate)(`reasonTitle.${pending.action}`, { code: pending.coupon.code })}
-          body={t(`reasonBody.${pending.action}` as never)}
+          title={(t as Translate)(
+            pending.action === "resume" && pending.coupon.created_via === "seller"
+              ? "reasonTitle.release"
+              : `reasonTitle.${pending.action}`,
+            { code: pending.coupon.code },
+          )}
+          body={t(
+            (pending.action === "resume" && pending.coupon.created_via === "seller"
+              ? "reasonBody.release"
+              : `reasonBody.${pending.action}`) as never,
+          )}
           busy={move.isPending}
           error={move.error}
           onCancel={close}

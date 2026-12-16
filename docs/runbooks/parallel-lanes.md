@@ -23,7 +23,7 @@ Several Claude chats work at the same time, each in its own git worktree, and pu
 | Search read model (seller mark, rating filter) | 0123 to 0124 | C-127 to C-128 | after image variants has merged |
 | Admin reports, catalog governance | 0125 to 0126 | C-129 to C-130 | admin reports uses 0125 / C-129 (built, in the repo); 0126 / C-130 left for catalog governance |
 | Fee engine (commission lookup, rates, requests, bulk) | 0130 to 0131 (0132 spare) | C-134 to C-135 (C-136 spare) | in flight, slice 1 then slice 2 |
-| Coupons and promotions (model + admin desk, pricing rule, books and refunds, seller discounts, abuse) | 0160 to 0165 | C-160 to C-165 | slices 1 (0160) and 2 (0161, 0162) built; 0163, 0164 planned |
+| Coupons and promotions (model + admin desk, pricing rule, books and refunds, seller discounts, abuse) | 0160 to 0165 | C-160 to C-165 | slices 1 (0160), 2 (0161, 0162) and 3 (0163) built; 0164 planned |
 | Payments (Razorpay: provider, checkout, refunds, linked accounts, transfers, reconciliation) | 0170 to 0189 | C-166 to C-175 | plan only (`docs/RAZORPAY-PLAN.md`); C-166 to C-168 used by the plan; S1 = 0170 / C-169 (in the repo, not applied); S5a = 0175 / C-170 (in the repo) |
 | Spare | 0127 to 0129 | C-131 to C-133 | for fixes and follow-ups |
 

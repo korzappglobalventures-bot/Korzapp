@@ -35,6 +35,11 @@ export function NotificationsView() {
     if (n.entity_type === "return")
       void navigate({ to: "/returns/$returnId", params: { returnId: n.entity_id } });
     else if (n.kind === "review_new") void navigate({ to: "/reviews" });
+    else if (n.kind === "coupon_decided")
+      void navigate({
+        to: "/coupons/$couponId",
+        params: { couponId: String(n.params.coupon_id ?? "") },
+      });
     else if (n.kind === "commission_change") void navigate({ to: "/products" });
     else if (n.kind === "commission_request_decided")
       void (n.params.decision === "approved"
@@ -67,6 +72,14 @@ export function NotificationsView() {
   const body = (n: SellerNotification) => {
     const p = paramsOf(n);
     if (!known(n.kind)) return tt("kinds.generic.body");
+    if (n.kind === "coupon_decided") {
+      const d = ["approved", "rejected", "paused", "ended", "released"].includes(
+        String(n.params.decision),
+      )
+        ? String(n.params.decision)
+        : "other";
+      return tt(`kinds.coupon_decided.body.${d}`, p);
+    }
     if (n.kind === "commission_change") {
       const c = commissionParamsOf(n, lang);
       return tt(c.now ? "kinds.commission_change.bodyNow" : "kinds.commission_change.body", c);

@@ -31,7 +31,9 @@
     "until": "until {date}",
     "missing": "Still needed before it can start: {list}.",
     "waitingOther": "Waiting for a second person to approve.",
-    "waitingYou": "You can approve or reject this coupon."
+    "waitingYou": "You can approve or reject this coupon.",
+    "fromShop": "From the shop {name}. The shop pays all of the discount.",
+    "held": "Held by staff: the shop cannot resume it."
   },
   "actions": {
     "details": "Details",
@@ -41,6 +43,7 @@
     "reject": "Reject",
     "pause": "Pause",
     "resume": "Resume",
+    "releaseHold": "Lift hold",
     "end": "End",
     "duplicate": "Copy to a new draft",
     "delete": "Delete draft"
@@ -54,12 +57,14 @@
     "reject": "Reject {code}?",
     "pause": "Pause {code}?",
     "resume": "Resume {code}?",
+    "release": "Lift the hold on {code}?",
     "end": "End {code} for good?"
   },
   "reasonBody": {
     "reject": "The coupon goes back to a draft. The person who asked will see your reason.",
     "pause": "Customers cannot use it while it is paused. Orders already placed are not changed.",
     "resume": "Customers can use it again.",
+    "release": "The coupon stays paused. The shop can then resume it when it wants to.",
     "end": "It cannot be started again. To run a similar offer, copy it to a new draft."
   },
   "confirmTitle": {

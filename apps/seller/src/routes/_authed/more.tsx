@@ -18,6 +18,7 @@ function MorePage() {
   const rt = useTranslations("sellerReturns");
   const mk = useTranslations("sellerMaker");
   const cr = useTranslations("sellerCommission");
+  const cp = useTranslations("sellerCoupons");
   const np = useTranslations("notifyPrefs");
   const { agentOnly } = useAgentOnly();
   if (agentOnly) {
@@ -72,6 +73,17 @@ function MorePage() {
             <Card className="space-y-1 p-4">
               <p className="text-base font-medium">{cr("more.title")}</p>
               <p className="text-sm text-muted-foreground">{cr("more.hint")}</p>
+            </Card>
+          </Link>
+        </li>
+        <li>
+          <Link
+            to="/coupons"
+            className="block min-h-14 rounded-lg outline-offset-2 focus-visible:outline-2 focus-visible:outline-ring"
+          >
+            <Card className="space-y-1 p-4">
+              <p className="text-base font-medium">{cp("more.title")}</p>
+              <p className="text-sm text-muted-foreground">{cp("more.hint")}</p>
             </Card>
           </Link>
         </li>
