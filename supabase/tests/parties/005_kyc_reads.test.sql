@@ -7,11 +7,19 @@ begin;
 set local search_path to extensions, public;
 select no_plan();
 
+-- Real sellers may sit in the hosted dev queue, and other lanes' fixtures may share a database, so every list and count below looks only at THIS file's
+-- sellers (ids starting b4700000-) and never at a position or a total. The GSTIN is one no real seller carries.
+create temp table pgq (ids text[], pages int);
+grant all on pgq to authenticated;
+create function pg_temp.fx(p_items jsonb) returns jsonb language sql immutable as $$
+  select coalesce(jsonb_agg(x order by ord), '[]'::jsonb) from jsonb_array_elements(p_items) with ordinality t(x, ord) where x ->> 'seller_id' like 'b4700000-%'
+$$;
+
 -- ---------- fixtures (as the migrating role) ----------
 insert into parties.seller (id, owner_user_id, display_name, legal_name, slug, tax_segment, gstin, home_state_code, pan_enc, pan_last4, status, created_by,
                             approved_at, approved_by) values
   ('b4700000-0000-7000-8000-0000000000a1', 'b4700000-0000-7000-8000-000000000001', 'Kyc One',   null,          'pgt-kyc-one',   'B', null, '08', null, null, 'applied', null, null, null),
-  ('b4700000-0000-7000-8000-0000000000a2', 'b4700000-0000-7000-8000-000000000002', 'Kyc Two',   'Two Legal',   'pgt-kyc-two',   'A', '08ABCDE1234F1Z5', '08', '\x00ff', '234F', 'kyc_info_needed',
+  ('b4700000-0000-7000-8000-0000000000a2', 'b4700000-0000-7000-8000-000000000002', 'Kyc Two',   'Two Legal',   'pgt-kyc-two',   'A', '08PGTKY4700K1Z5', '08', '\x00ff', '234F', 'kyc_info_needed',
    'b4700000-0000-7000-8000-000000000003', null, null),
   ('b4700000-0000-7000-8000-0000000000a3', 'b4700000-0000-7000-8000-000000000006', 'Kyc Three', null,          'pgt-kyc-three', 'B', null, '08', null, null, 'kyc_pending', null, null, null),
   ('b4700000-0000-7000-8000-0000000000a4', 'b4700000-0000-7000-8000-000000000007', 'Kyc Four',  null,          'pgt-kyc-four',  'B', null, '08', null, null, 'kyc_pending', null, null, null),
@@ -123,29 +131,40 @@ select is(api.get_my_application('b4700000-0000-7000-8000-0000000000a9') ->> 'se
 -- C. kyc_queue
 -- ============================================================================
 select set_config('request.jwt.claims', '{"sub":"b4700000-0000-7000-8000-000000000005","role":"authenticated","aal":"aal2"}', true);
-select is((select array_agg(x ->> 'seller_id' order by ord) from jsonb_array_elements(api.kyc_queue() -> 'items') with ordinality t(x, ord)),
+select is((select array_agg(x ->> 'seller_id' order by ord) from jsonb_array_elements(pg_temp.fx(api.kyc_queue('kyc_pending', 50) -> 'items')) with ordinality t(x, ord)),
           array['b4700000-0000-7000-8000-0000000000a5', 'b4700000-0000-7000-8000-0000000000a3', 'b4700000-0000-7000-8000-0000000000a4',
-                'b4700000-0000-7000-8000-0000000000a6'], 'queue: oldest first, ties broken by id');
-select is(api.kyc_queue() -> 'next', 'null'::jsonb, 'queue: no next page when everything fits');
-select is((api.kyc_queue() -> 'items' -> 0 ->> 'age_hours')::int, 30, 'queue: age in whole hours');
-select is((api.kyc_queue('kyc_info_needed') -> 'items' -> 0 ->> 'created_by_is_agent')::boolean, true, 'queue: flags an agent-created seller');
-select is((api.kyc_queue('kyc_info_needed') -> 'items' -> 0 ->> 'document_count')::int, 2, 'queue: document count');
-select is((api.kyc_queue('kyc_info_needed') -> 'items' -> 0 ->> 'documents_pending')::int, 1, 'queue: documents still to review');
-select is(api.kyc_queue('kyc_info_needed') -> 'items' -> 0 ->> 'pan_last4', '234F', 'queue: masked PAN');
-select is(api.kyc_queue('kyc_info_needed') -> 'items' -> 0 ->> 'bank_last4', '4321', 'queue: masked bank');
-select ok(api.kyc_queue('kyc_info_needed')::text !~ '(pan_enc|account_no|storage_path|phone|owner_user_id)', 'queue: no ciphertext, account number, storage path, phone or owner id');
-select is((select array_agg(x ->> 'seller_id') from jsonb_array_elements(api.kyc_queue('approved') -> 'items') x where x ->> 'seller_id' like 'b4700000-%'),
+                'b4700000-0000-7000-8000-0000000000a6'], 'queue: our sellers come oldest first, ties broken by id');
+select is(api.kyc_queue('kyc_pending', 50) -> 'next', 'null'::jsonb, 'queue: no next page when everything fits in the biggest page');
+select is((select (x ->> 'age_hours')::int from jsonb_array_elements(api.kyc_queue('kyc_pending', 50) -> 'items') x where x ->> 'seller_id' = 'b4700000-0000-7000-8000-0000000000a5'), 30, 'queue: age in whole hours');
+select is((select (x ->> 'created_by_is_agent')::boolean from jsonb_array_elements(api.kyc_queue('kyc_info_needed', 50) -> 'items') x where x ->> 'seller_id' = 'b4700000-0000-7000-8000-0000000000a2'), true, 'queue: flags an agent-created seller');
+select is((select (x ->> 'document_count')::int from jsonb_array_elements(api.kyc_queue('kyc_info_needed', 50) -> 'items') x where x ->> 'seller_id' = 'b4700000-0000-7000-8000-0000000000a2'), 2, 'queue: document count');
+select is((select (x ->> 'documents_pending')::int from jsonb_array_elements(api.kyc_queue('kyc_info_needed', 50) -> 'items') x where x ->> 'seller_id' = 'b4700000-0000-7000-8000-0000000000a2'), 1, 'queue: documents still to review');
+select is((select x ->> 'pan_last4' from jsonb_array_elements(api.kyc_queue('kyc_info_needed', 50) -> 'items') x where x ->> 'seller_id' = 'b4700000-0000-7000-8000-0000000000a2'), '234F', 'queue: masked PAN');
+select is((select x ->> 'bank_last4' from jsonb_array_elements(api.kyc_queue('kyc_info_needed', 50) -> 'items') x where x ->> 'seller_id' = 'b4700000-0000-7000-8000-0000000000a2'), '4321', 'queue: masked bank');
+select ok(pg_temp.fx(api.kyc_queue('kyc_info_needed', 50) -> 'items')::text !~ '(pan_enc|account_no|storage_path|phone|owner_user_id)', 'queue: no ciphertext, account number, storage path, phone or owner id');
+select is((select array_agg(x ->> 'seller_id') from jsonb_array_elements(api.kyc_queue('approved', 50) -> 'items') x where x ->> 'seller_id' like 'b4700000-%'),
           array['b4700000-0000-7000-8000-0000000000a7'], 'queue: the approved tab');
 
 -- keyset pagination
 select is(jsonb_array_length(api.kyc_queue('kyc_pending', 2) -> 'items'), 2, 'page 1 has two rows');
-select is(api.kyc_queue('kyc_pending', 2) -> 'next' ->> 'seller_id', 'b4700000-0000-7000-8000-0000000000a3', 'page 1 cursor is its last row');
-select is((select array_agg(x ->> 'seller_id' order by ord) from jsonb_array_elements(api.kyc_queue('kyc_pending', 2, api.kyc_queue('kyc_pending', 2) -> 'next') -> 'items')
-            with ordinality t(x, ord)),
-          array['b4700000-0000-7000-8000-0000000000a4', 'b4700000-0000-7000-8000-0000000000a6'],
-          'page 2 continues after the tie without skipping or repeating a row');
-select is(api.kyc_queue('kyc_pending', 2, api.kyc_queue('kyc_pending', 2) -> 'next') -> 'next', 'null'::jsonb, 'the last page has no next');
-select is(api.kyc_queue('kyc_pending', 4) -> 'next', 'null'::jsonb, 'an exactly full page has no next');
+select is(api.kyc_queue('kyc_pending', 2) -> 'next' ->> 'seller_id', api.kyc_queue('kyc_pending', 2) -> 'items' -> 1 ->> 'seller_id', 'page 1 cursor is its last row');
+-- walk the whole queue two rows at a time: our four sellers must come out once each, in order, tie included, wherever real rows fall between them
+do $walk$
+declare c jsonb; r jsonb; ids text[] := '{}'; n int := 0;
+begin
+  loop
+    r := api.kyc_queue('kyc_pending', 2, c);
+    ids := ids || coalesce((select array_agg(x ->> 'seller_id' order by ord) from jsonb_array_elements(pg_temp.fx(r -> 'items')) with ordinality t(x, ord)), '{}');
+    n := n + 1;
+    exit when r -> 'next' = 'null'::jsonb or n >= 500;
+    c := r -> 'next';
+  end loop;
+  insert into pgq values (ids, n);
+end $walk$;
+select is((select ids from pgq), array['b4700000-0000-7000-8000-0000000000a5', 'b4700000-0000-7000-8000-0000000000a3', 'b4700000-0000-7000-8000-0000000000a4',
+          'b4700000-0000-7000-8000-0000000000a6'], 'paging continues after the tie without skipping or repeating one of our rows');
+select ok((select pages from pgq) between 2 and 499, 'the walk ended on a last page with no next');
+select is(api.kyc_queue('kyc_pending', jsonb_array_length(api.kyc_queue('kyc_pending', 50) -> 'items')) -> 'next', 'null'::jsonb, 'an exactly full page has no next');
 select is(jsonb_array_length(api.kyc_queue('kyc_pending', 1) -> 'items'), 1, 'limit 1');
 
 -- input checks
@@ -194,7 +213,7 @@ select is((select count(*)::int from audit.audit_log where action = 'parties.kyc
           'every successful view wrote an audit row (owner twice, agent, reviewer) and no refusal did');
 select is((select array_agg(distinct actor_role order by actor_role) from audit.audit_log where action = 'parties.kyc_document.view' and target_id like 'b4700000-%'),
           array['field_agent', 'reviewer', 'seller'], 'audit rows record the actor role');
-select ok(not exists (select 1 from audit.audit_log where action = 'parties.kyc_document.view' and (after::text like '%storage%' or after::text like '%sellers/%')),
+select ok(not exists (select 1 from audit.audit_log where action = 'parties.kyc_document.view' and target_id like 'b4700000-%' and (after::text like '%storage%' or after::text like '%sellers/%')),
           'audit rows carry no storage path');
 
 select * from finish();

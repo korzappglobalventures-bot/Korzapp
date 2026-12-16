@@ -51,7 +51,7 @@ select throws_ok($$select api.answer_question('96930000-0000-7000-8000-000000000
 select throws_ok($$select api.seller_reply_review('96930000-0000-7000-8000-000000000001', 'Thanks for the review')$$, 'P0001', null, 'agent: cannot reply to a review');
 reset role;
 -- the owner's notification is still unread: the agent changed nothing
-select is((select count(*)::int from notify.seller_notification where read_at is null), 1, 'the notification is still unread');
+select is((select count(*)::int from notify.seller_notification where seller_id = '56930000-0000-7000-8000-000000000001' and read_at is null), 1, 'the notification is still unread');
 
 select * from finish();
 rollback;

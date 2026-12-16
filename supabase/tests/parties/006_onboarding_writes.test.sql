@@ -95,7 +95,7 @@ select throws_ok(format($$select api.update_seller_application(%L, 2, '{}', 'k-u
 select throws_ok(format($$select api.update_seller_application(%L, 2, '{"gstin":"nope"}', 'k-up-5')$$, current_setting('t.s1')), 'P0001', 'invalid_input', 'bad gstin shape maps to invalid_input');
 select throws_ok(format($$select api.update_seller_application(%L, 2, '{"pan":{"enc":"not base64!","last4":"234F","key_id":"dev-1"}}', 'k-up-6')$$, current_setting('t.s1')), 'P0001', 'invalid_input', 'bad ciphertext rejected');
 select throws_ok(format($$select api.update_seller_application(%L, 2, '{"pan":{"enc":"AAEC","last4":"234F"}}', 'k-up-7')$$, current_setting('t.s1')), 'P0001', 'invalid_input', 'pan without key_id rejected');
-select is(api.update_seller_application(current_setting('t.s1')::uuid, 2, '{"gstin":"08ABCDE1234F1Z5","udyam_number":"UDYAM-RJ-01-0000001"}', 'k-up-8') ->> 'gstin', '08ABCDE1234F1Z5', 'gstin saved');
+select is(api.update_seller_application(current_setting('t.s1')::uuid, 2, '{"gstin":"08PGTKY4800K1Z5","udyam_number":"UDYAM-RJ-01-0000001"}', 'k-up-8') ->> 'gstin', '08PGTKY4800K1Z5', 'gstin saved');
 select is(api.update_seller_application(current_setting('t.s1')::uuid, 3, '{"pan":{"enc":"AAECAwQF","last4":"234F","key_id":"dev-1"}}', 'k-up-9') ->> 'pan_last4', '234F', 'pan saved as ciphertext, last four shown');
 select ok(api.get_my_application()::text !~ 'AAECAwQF', 'the ciphertext is never returned');
 select is(api.update_seller_application(current_setting('t.s1')::uuid, 4,
@@ -119,7 +119,7 @@ select set_config('request.jwt.claims', '{"sub":"b4800000-0000-7000-8000-0000000
 select throws_ok(format($$select api.update_seller_application(%L, 1, '{"legal_name":"Agent Edit"}', 'k-up-17')$$, current_setting('t.s2')), 'P0001', 'not_found', 'agent at aal1: not_found');
 select set_config('request.jwt.claims', '{"sub":"b4800000-0000-7000-8000-000000000003","role":"authenticated","aal":"aal2"}', true);
 select is(api.update_seller_application(current_setting('t.s2')::uuid, 1, '{"legal_name":"Assisted Shop Pvt"}', 'k-up-18') ->> 'legal_name', 'Assisted Shop Pvt', 'agent at aal2 edits their seller');
-select throws_ok(format($$select api.update_seller_application(%L, 2, '{"gstin":"08ABCDE1234F1Z5"}', 'k-up-19')$$, current_setting('t.s2')), 'P0001', 'duplicate_gstin', 'duplicate gstin');
+select throws_ok(format($$select api.update_seller_application(%L, 2, '{"gstin":"08PGTKY4800K1Z5"}', 'k-up-19')$$, current_setting('t.s2')), 'P0001', 'duplicate_gstin', 'duplicate gstin');
 
 -- ============================================================================
 -- D. add_kyc_document + record_consent
