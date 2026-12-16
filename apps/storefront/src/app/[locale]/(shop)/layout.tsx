@@ -7,6 +7,7 @@ import { catalogT } from "../../../features/catalog/catalog-t";
 import { LanguageSwitch } from "../../../features/catalog/language-switch";
 import { localePath } from "../../../features/catalog/paths";
 import { legalT } from "../../../features/legal/legal-t";
+import { HeaderPincode } from "../../../features/search/header-pincode";
 import { SearchBox, SearchBoxPlain } from "../../../features/search/search-box";
 import { SiteNotice } from "../../../features/site-notice/site-notice";
 import { DeliveryProvider } from "../../../features/search/delivery-live";
@@ -62,6 +63,9 @@ export default async function ShopLayout({
               <SearchBox locale={locale} />
             </Suspense>
           </div>
+          <Suspense fallback={null}>
+            <HeaderPincode locale={locale} />
+          </Suspense>
           <div className="flex items-center gap-2">
             <Suspense
               fallback={
