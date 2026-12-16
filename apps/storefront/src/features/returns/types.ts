@@ -66,6 +66,16 @@ export type ReturnEvent = {
   by: "customer" | "seller" | "staff" | "system" | string;
   reason: string | null;
 };
+/** The collection / drop-off code the customer shows (api.get_my_return `pickup_code`); null once used or when no code applies. */
+export type PickupCode = { code: string; attemptsLeft: number | null; lockedUntil: string | null };
+export type RefundState = "none" | "initiated" | "pending" | "processed" | "failed" | "manual";
+export type RefundInfo = {
+  state: RefundState;
+  amountPaise: number | null;
+  dueAt: string | null;
+  trigger: string | null;
+  processedAt: string | null;
+};
 export type ReturnDetail = {
   returnId: string;
   shortCode: string;
@@ -83,6 +93,8 @@ export type ReturnDetail = {
   lines: ReturnLine[];
   events: ReturnEvent[];
   photoCount: number;
+  pickupCode: PickupCode | null;
+  refund: RefundInfo;
 };
 
 /** The request a form sends to the Server Action (photos are already uploaded; only their names travel). */

@@ -3,7 +3,10 @@ import { arr, bool, callRpc, isAuthError, num, optStr, rec, RpcError, str } from
 import type {
   BlockCode,
   PhotosRule,
+  PickupCode,
   ReasonKind,
+  RefundInfo,
+  RefundState,
   ReturnDetail,
   ReturnEligibility,
   ReturnReason,
@@ -103,6 +106,47 @@ export async function listMyReturns(
   };
 }
 
+const REFUND_STATES = ["none", "initiated", "pending", "processed", "failed", "manual"] as const;
+
+/** `pickup_code` is null when there is nothing to show; a code that is not exactly six digits is treated as absent. */
+export function parsePickupCode(v: unknown): PickupCode | null {
+  if (v == null || typeof v !== "object" || Array.isArray(v)) return null;
+  const o = v as Record<string, unknown>;
+  if (typeof o["code"] !== "string" || !/^\d{6}$/.test(o["code"])) return null;
+  return {
+    code: o["code"],
+    attemptsLeft: typeof o["attempts_left"] === "number" ? o["attempts_left"] : null,
+    lockedUntil: typeof o["locked_until"] === "string" ? o["locked_until"] : null,
+  };
+}
+
+/** `refund` always has a state; a missing or unknown one becomes "none" or "manual" so no promise is made by mistake. */
+export function parseRefund(v: unknown): RefundInfo {
+  const empty: RefundInfo = {
+    state: "none",
+    amountPaise: null,
+    dueAt: null,
+    trigger: null,
+    processedAt: null,
+  };
+  if (v == null || typeof v !== "object" || Array.isArray(v)) return empty;
+  const o = v as Record<string, unknown>;
+  const st = o["state"];
+  const state: RefundState =
+    typeof st === "string" && (REFUND_STATES as readonly string[]).includes(st)
+      ? (st as RefundState)
+      : "manual";
+  const s = (k: string) => (typeof o[k] === "string" ? (o[k] as string) : null);
+  const n = o["amount_paise"];
+  return {
+    state,
+    amountPaise: typeof n === "number" && Number.isSafeInteger(n) && n >= 0 ? n : null,
+    dueAt: s("due_at"),
+    trigger: s("trigger"),
+    processedAt: s("processed_at"),
+  };
+}
+
 /** One return with its timeline; null when it is not the caller's. */
 export async function getMyReturn(id: string): Promise<ReturnDetail | null> {
   let raw: unknown;
@@ -156,5 +200,7 @@ export async function getMyReturn(id: string): Promise<ReturnDetail | null> {
       };
     }),
     photoCount: arr(o["photos"], "photos").length,
+    pickupCode: parsePickupCode(o["pickup_code"]),
+    refund: parseRefund(o["refund"]),
   };
 }
