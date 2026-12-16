@@ -35,7 +35,7 @@ grant usage on schema logistics to r_worker;
 
 -- ===== table changes =====
 alter table logistics.provider_booking drop constraint if exists provider_booking_attempt_check;
-alter table logistics.provider_booking add constraint provider_booking_attempt_check check (attempt between 1 and 6);   -- C-173: staff rebooks may go past the automatic 2
+alter table logistics.provider_booking add constraint provider_booking_attempt_check check (attempt between 1 and 6);   -- C-174: staff rebooks may go past the automatic 2
 alter table logistics.provider_booking add column cancel_requested_at timestamptz;
 alter table logistics.provider_booking add column rebook boolean not null default false;
 create index provider_booking_cancel_idx on logistics.provider_booking (cancel_requested_at) where cancel_requested_at is not null;
