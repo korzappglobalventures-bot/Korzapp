@@ -4,7 +4,8 @@
 import { startOtel, stopOtel } from "./core/otel.js";
 import { startHealthServer } from "./core/health.js";
 import { startOutboxRelay } from "./platform/jobs/outbox-relay.js";
-import { startOrderEventsConsumer } from "./notify/consumers/order-events.js";
+import { startNotifyPlanner } from "./notify/consumers/planner.js";
+import { startNotifyDispatcher } from "./notify/jobs/dispatcher.js";
 import { buildProviderRegistry, startPaymentsConsumer } from "./payments/consumers/webhooks.js";
 import { startRefundExecutor } from "./payments/jobs/execute-refunds.js";
 import { startDataExportRunner } from "./compliance/jobs/data-export.js";
@@ -19,7 +20,8 @@ startOtel();
 
 const server = startHealthServer();
 const stopRelay = startOutboxRelay();
-const stopNotify = startOrderEventsConsumer(loadConfig().NOTIFY_POLL_INTERVAL_MS);
+const stopNotify = startNotifyPlanner(loadConfig().NOTIFY_POLL_INTERVAL_MS);
+const stopDispatch = startNotifyDispatcher(loadConfig().NOTIFY_DISPATCH_INTERVAL_MS);
 const paymentProviders = buildProviderRegistry();
 const stopPayments =
   paymentProviders.size > 0
@@ -68,6 +70,7 @@ async function shutdown(signal: string) {
   logger.info({ signal }, "worker shutting down");
   stopRelay();
   stopNotify();
+  stopDispatch();
   stopPayments();
   stopRefunds();
   stopExports();

@@ -48,6 +48,7 @@ const messages = getMessages(locale, [
   "adminReports",
   "adminContent",
   "adminMaker",
+  "adminNotifications",
 ]);
 
 const rootElement = document.getElementById("root")!;

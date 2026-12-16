@@ -506,6 +506,14 @@ function OperationsLinks() {
         </li>
         <li>
           <Link
+            to="/notifications"
+            className="flex min-h-11 items-center justify-between rounded-md border border-border px-3 text-sm font-medium hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+          >
+            {t("operations.notifications")}
+          </Link>
+        </li>
+        <li>
+          <Link
             to="/flags"
             className="flex min-h-11 items-center justify-between rounded-md border border-border px-3 text-sm font-medium hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
           >

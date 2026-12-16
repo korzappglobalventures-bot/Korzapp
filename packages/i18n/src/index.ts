@@ -23,6 +23,8 @@ import enCatalog from "../locales/en/catalog.json";
 import enCheckout from "../locales/en/checkout.json";
 import enDashboard from "../locales/en/dashboard.json";
 import enPrivacy from "../locales/en/privacy.json";
+import enNotifyPrefs from "../locales/en/notifyPrefs.json";
+import enAdminNotifications from "../locales/en/adminNotifications.json";
 import enPwa from "../locales/en/pwa.json";
 import enMfa from "../locales/en/mfa.json";
 import enOrders from "../locales/en/orders.json";
@@ -74,6 +76,8 @@ import hiCatalog from "../locales/hi/catalog.json";
 import hiCheckout from "../locales/hi/checkout.json";
 import hiDashboard from "../locales/hi/dashboard.json";
 import hiPrivacy from "../locales/hi/privacy.json";
+import hiNotifyPrefs from "../locales/hi/notifyPrefs.json";
+import hiAdminNotifications from "../locales/hi/adminNotifications.json";
 import hiPwa from "../locales/hi/pwa.json";
 import hiMfa from "../locales/hi/mfa.json";
 import hiOrders from "../locales/hi/orders.json";
@@ -118,6 +122,8 @@ export const catalogues = {
     auth: enAuth,
     account: enAccount,
     privacy: enPrivacy,
+    notifyPrefs: enNotifyPrefs,
+    adminNotifications: enAdminNotifications,
     mfa: enMfa,
     pwa: enPwa,
     catalog: enCatalog,
@@ -171,6 +177,8 @@ export const catalogues = {
     auth: hiAuth,
     account: hiAccount,
     privacy: hiPrivacy,
+    notifyPrefs: hiNotifyPrefs,
+    adminNotifications: hiAdminNotifications,
     mfa: hiMfa,
     pwa: hiPwa,
     catalog: hiCatalog,

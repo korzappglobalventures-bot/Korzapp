@@ -1,0 +1,93 @@
+{
+  "title": "Notifications",
+  "intro": "The send pipeline behind order, delivery and legal messages. Read only: counts and masked recipients, never a message text, a phone number or a variable.",
+  "window": {
+    "label": "Period",
+    "24h": "Last 24 hours",
+    "7d": "Last 7 days",
+    "30d": "Last 30 days"
+  },
+  "gates": {
+    "heading": "Is anything being sent?",
+    "off": "Sending is OFF. Messages are recorded as suppressed and nothing leaves the platform.",
+    "on": "Sending is on.",
+    "sendEnabled": "Sending switched on (approved config row)",
+    "killSwitch": "Kill switch",
+    "marketingOff": "Promotions stopped",
+    "provider": "Provider for {channel}",
+    "noProvider": "none",
+    "yes": "Yes",
+    "no": "No",
+    "on_": "ON",
+    "off_": "off"
+  },
+  "queue": {
+    "heading": "Waiting to be sent",
+    "queued": "Queued",
+    "sending": "Being sent",
+    "overdue": "Overdue (more than 5 minutes)",
+    "oldest": "Oldest wait",
+    "seconds": "{n} s"
+  },
+  "jobs": {
+    "heading": "Jobs in this period",
+    "sent": "Sent",
+    "dead": "Dead (gave up)",
+    "suppressed": "Suppressed",
+    "queued": "Queued",
+    "sending": "Sending",
+    "none": "No jobs in this period."
+  },
+  "suppressed": {
+    "heading": "Why messages were not sent",
+    "none": "Nothing was suppressed.",
+    "reason": {
+      "channel_off": "Sending is off for that channel",
+      "no_contact": "No usable phone or email",
+      "user_erased": "The person was erased",
+      "rate_limited": "Too many messages to one person in an hour",
+      "opted_out": "No consent for promotions",
+      "marketing_off": "Promotions are stopped",
+      "channel_not_chosen": "The person chose other channels",
+      "no_channel": "No channel left",
+      "unknown": "Other reason"
+    }
+  },
+  "template": {
+    "heading": "By message",
+    "none": "No messages in this period.",
+    "name": "Message",
+    "channel": "Channel",
+    "sent": "Sent",
+    "failed": "Failed",
+    "suppressed": "Suppressed"
+  },
+  "list": {
+    "heading": "Jobs",
+    "status": "Status",
+    "empty": "No jobs with this status.",
+    "when": "Created",
+    "template": "Message",
+    "channel": "Channel",
+    "attempts": "Tries",
+    "reason": "Reason",
+    "recipient": "Recipient",
+    "fallback": "Fallback",
+    "more": "Show more",
+    "status_queued": "Queued",
+    "status_sending": "Sending",
+    "status_sent": "Sent",
+    "status_dead": "Dead",
+    "status_suppressed": "Suppressed"
+  },
+  "errors": {
+    "forbidden": "You do not have access to this desk. It needs a second sign-in step (2FA) and the notifications permission.",
+    "load": "We could not load this. Try again.",
+    "retry": "Try again"
+  },
+  "channel": {
+    "whatsapp": "WhatsApp",
+    "sms": "SMS",
+    "email": "Email"
+  }
+}

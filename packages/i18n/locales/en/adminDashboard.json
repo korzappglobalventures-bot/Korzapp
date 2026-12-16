@@ -46,7 +46,8 @@
     "audit": "Audit log",
     "cms": "Home page",
     "reports": "Reports & analytics",
-    "content": "Content, FAQs & templates"
+    "content": "Content, FAQs & templates",
+    "notifications": "Notifications"
   },
   "queue": {
     "title": "Oldest waiting",

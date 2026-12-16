@@ -35,6 +35,7 @@ const messages = getMessages("en", [
   "adminReports",
   "adminContent",
   "adminMaker",
+  "adminNotifications",
 ]);
 
 /** Mounts the real route tree and providers at `path`, with an in-memory history. */

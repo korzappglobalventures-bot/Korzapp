@@ -38,10 +38,30 @@ const EnvSchema = z
       .optional()
       .transform((v) => v === "true"),
     MOCK_PA_WEBHOOK_SECRET: z.string().min(16).optional(),
+    // Notification dispatcher (docs/DBSCHEMA.md 22.1, C-150). Whether anything is sent at all is decided in the database (approved config rows and a
+    // kill switch, default off); these only tune the loop. The sandbox provider sends nothing: it is registered outside production unless
+    // NOTIFY_SANDBOX=true, and NOTIFY_SANDBOX_FAIL (a test aid) is refused in production.
+    NOTIFY_DISPATCH_INTERVAL_MS: z.coerce.number().int().min(100).default(1000),
+    NOTIFY_BATCH_SIZE: z.coerce.number().int().min(1).max(100).default(20),
+    NOTIFY_SEND_TIMEOUT_MS: z.coerce.number().int().min(1000).max(60000).default(15000),
+    // HMAC key for recipient_hash in the send log (never the raw contact). Unset outside production = a fixed dev value; unset in production = no hash is stored (the worker still runs).
+    NOTIFY_HASH_PEPPER: z.string().min(16).optional(),
+    NOTIFY_SANDBOX: z
+      .string()
+      .optional()
+      .transform((v) => v === "true"),
+    NOTIFY_SANDBOX_FAIL: z.enum(["none", "transient", "permanent"]).default("none"),
     LOG_LEVEL: z.enum(["trace", "debug", "info", "warn", "error", "fatal"]).default("info"),
     OTEL_EXPORTER_OTLP_ENDPOINT: z.string().optional(), // unset = no exporter is configured
   })
   .superRefine((cfg, ctx) => {
+    if (cfg.NODE_ENV === "production" && cfg.NOTIFY_SANDBOX_FAIL !== "none") {
+      ctx.addIssue({
+        code: "custom",
+        path: ["NOTIFY_SANDBOX_FAIL"],
+        message: "must be none in production",
+      });
+    }
     if (cfg.NODE_ENV === "production" && cfg.DATABASE_SSL !== "verify-full") {
       ctx.addIssue({
         code: "custom",

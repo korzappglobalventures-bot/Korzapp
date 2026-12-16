@@ -29,6 +29,7 @@ import { Route as AuthedProductsNewRouteImport } from './routes/_authed/products
 import { Route as AuthedReturnsIndexRouteImport } from './routes/_authed/returns.index'
 import { Route as AuthedReturnsReturnIdRouteImport } from './routes/_authed/returns.$returnId'
 import { Route as AuthedSettingsCommissionRouteImport } from './routes/_authed/settings.commission'
+import { Route as AuthedSettingsMessagesRouteImport } from './routes/_authed/settings.messages'
 import { Route as AuthedSettingsDeliveryRouteImport } from './routes/_authed/settings.delivery'
 import { Route as AuthedSettingsMakerRouteImport } from './routes/_authed/settings.maker'
 import { Route as AuthedSettingsStoreRouteImport } from './routes/_authed/settings.store'
@@ -135,6 +136,11 @@ const AuthedSettingsCommissionRoute = AuthedSettingsCommissionRouteImport.update
   path: '/settings/commission',
   getParentRoute: () => AuthedRoute,
 } as any)
+const AuthedSettingsMessagesRoute = AuthedSettingsMessagesRouteImport.update({
+  id: '/settings/messages',
+  path: '/settings/messages',
+  getParentRoute: () => AuthedRoute,
+} as any)
 const AuthedSettingsDeliveryRoute = AuthedSettingsDeliveryRouteImport.update({
   id: '/settings/delivery',
   path: '/settings/delivery',
@@ -182,6 +188,7 @@ export interface FileRoutesByFullPath {
   '/products/new': typeof AuthedProductsNewRoute
   '/returns/$returnId': typeof AuthedReturnsReturnIdRoute
   '/settings/commission': typeof AuthedSettingsCommissionRoute
+  '/settings/messages': typeof AuthedSettingsMessagesRoute
   '/settings/delivery': typeof AuthedSettingsDeliveryRoute
   '/settings/maker': typeof AuthedSettingsMakerRoute
   '/settings/store': typeof AuthedSettingsStoreRoute
@@ -208,6 +215,7 @@ export interface FileRoutesByTo {
   '/products/new': typeof AuthedProductsNewRoute
   '/returns/$returnId': typeof AuthedReturnsReturnIdRoute
   '/settings/commission': typeof AuthedSettingsCommissionRoute
+  '/settings/messages': typeof AuthedSettingsMessagesRoute
   '/settings/delivery': typeof AuthedSettingsDeliveryRoute
   '/settings/maker': typeof AuthedSettingsMakerRoute
   '/settings/store': typeof AuthedSettingsStoreRoute
@@ -237,6 +245,7 @@ export interface FileRoutesById {
   '/_authed/products/new': typeof AuthedProductsNewRoute
   '/_authed/returns/$returnId': typeof AuthedReturnsReturnIdRoute
   '/_authed/settings/commission': typeof AuthedSettingsCommissionRoute
+  '/_authed/settings/messages': typeof AuthedSettingsMessagesRoute
   '/_authed/settings/delivery': typeof AuthedSettingsDeliveryRoute
   '/_authed/settings/maker': typeof AuthedSettingsMakerRoute
   '/_authed/settings/store': typeof AuthedSettingsStoreRoute
@@ -265,6 +274,7 @@ export interface FileRouteTypes {
     | '/products/new'
     | '/returns/$returnId'
     | '/settings/commission'
+    | '/settings/messages'
     | '/settings/delivery'
     | '/settings/maker'
     | '/settings/store'
@@ -291,6 +301,7 @@ export interface FileRouteTypes {
     | '/products/new'
     | '/returns/$returnId'
     | '/settings/commission'
+    | '/settings/messages'
     | '/settings/delivery'
     | '/settings/maker'
     | '/settings/store'
@@ -319,6 +330,7 @@ export interface FileRouteTypes {
     | '/_authed/products/new'
     | '/_authed/returns/$returnId'
     | '/_authed/settings/commission'
+    | '/_authed/settings/messages'
     | '/_authed/settings/delivery'
     | '/_authed/settings/maker'
     | '/_authed/settings/store'
@@ -478,6 +490,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthedSettingsCommissionRouteImport
       parentRoute: typeof AuthedRoute
     }
+    '/_authed/settings/messages': {
+      id: '/_authed/settings/messages'
+      path: '/settings/messages'
+      fullPath: '/settings/messages'
+      preLoaderRoute: typeof AuthedSettingsMessagesRouteImport
+      parentRoute: typeof AuthedRoute
+    }
     '/_authed/settings/delivery': {
       id: '/_authed/settings/delivery'
       path: '/settings/delivery'
@@ -538,6 +557,7 @@ interface AuthedRouteChildren {
   AuthedProductsNewRoute: typeof AuthedProductsNewRoute
   AuthedReturnsReturnIdRoute: typeof AuthedReturnsReturnIdRoute
   AuthedSettingsCommissionRoute: typeof AuthedSettingsCommissionRoute
+  AuthedSettingsMessagesRoute: typeof AuthedSettingsMessagesRoute
   AuthedSettingsDeliveryRoute: typeof AuthedSettingsDeliveryRoute
   AuthedSettingsMakerRoute: typeof AuthedSettingsMakerRoute
   AuthedSettingsStoreRoute: typeof AuthedSettingsStoreRoute
@@ -563,6 +583,7 @@ const AuthedRouteChildren: AuthedRouteChildren = {
   AuthedProductsNewRoute: AuthedProductsNewRoute,
   AuthedReturnsReturnIdRoute: AuthedReturnsReturnIdRoute,
   AuthedSettingsCommissionRoute: AuthedSettingsCommissionRoute,
+  AuthedSettingsMessagesRoute: AuthedSettingsMessagesRoute,
   AuthedSettingsDeliveryRoute: AuthedSettingsDeliveryRoute,
   AuthedSettingsMakerRoute: AuthedSettingsMakerRoute,
   AuthedSettingsStoreRoute: AuthedSettingsStoreRoute,

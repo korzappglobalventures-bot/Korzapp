@@ -41,6 +41,7 @@ export function LocaleProvider({ children }: { children: ReactNode }) {
         "sellerReturns",
         "sellerMaker",
         "sellerCommission",
+        "notifyPrefs",
       ]),
     [locale],
   );

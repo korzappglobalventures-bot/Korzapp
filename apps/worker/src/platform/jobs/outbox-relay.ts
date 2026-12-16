@@ -28,7 +28,14 @@ const DEFAULT_LANE = "notify";
 
 // Events that ALSO fan out to the notify lane (additive: the primary lane still gets them for its own
 // consumers, e.g. OMS on "orders"). Keeps the notification consumer from stealing messages.
-const NOTIFY_FANOUT = new Set(["order.placed", "order.confirmed"]);
+const NOTIFY_FANOUT = new Set([
+  "order.placed",
+  "order.confirmed",
+  "order.cancelled",
+  "shipment.packed",
+  "shipment.out_for_delivery",
+  "shipment.delivered",
+]);
 
 function lanesFor(eventType: string): string[] {
   const lane = laneFor(eventType);

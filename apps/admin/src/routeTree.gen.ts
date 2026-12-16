@@ -16,6 +16,7 @@ import { Route as AuthedAdminUsersRouteImport } from './routes/_authed/admin-use
 import { Route as AuthedAuditRouteImport } from './routes/_authed/audit'
 import { Route as AuthedCatalogGovernanceRouteImport } from './routes/_authed/catalog-governance'
 import { Route as AuthedComplianceRouteImport } from './routes/_authed/compliance'
+import { Route as AuthedNotificationsRouteImport } from './routes/_authed/notifications'
 import { Route as AuthedContentRouteImport } from './routes/_authed/content'
 import { Route as AuthedFeesRouteImport } from './routes/_authed/fees'
 import { Route as AuthedFinanceRouteImport } from './routes/_authed/finance'
@@ -82,6 +83,11 @@ const AuthedCatalogGovernanceRoute = AuthedCatalogGovernanceRouteImport.update({
 const AuthedComplianceRoute = AuthedComplianceRouteImport.update({
   id: '/compliance',
   path: '/compliance',
+  getParentRoute: () => AuthedRoute,
+} as any)
+const AuthedNotificationsRoute = AuthedNotificationsRouteImport.update({
+  id: '/notifications',
+  path: '/notifications',
   getParentRoute: () => AuthedRoute,
 } as any)
 const AuthedContentRoute = AuthedContentRouteImport.update({
@@ -265,6 +271,7 @@ export interface FileRoutesByFullPath {
   '/audit': typeof AuthedAuditRoute
   '/catalog-governance': typeof AuthedCatalogGovernanceRoute
   '/compliance': typeof AuthedComplianceRoute
+  '/notifications': typeof AuthedNotificationsRoute
   '/content': typeof AuthedContentRoute
   '/fees': typeof AuthedFeesRoute
   '/finance': typeof AuthedFinanceRoute
@@ -305,6 +312,7 @@ export interface FileRoutesByTo {
   '/audit': typeof AuthedAuditRoute
   '/catalog-governance': typeof AuthedCatalogGovernanceRoute
   '/compliance': typeof AuthedComplianceRoute
+  '/notifications': typeof AuthedNotificationsRoute
   '/content': typeof AuthedContentRoute
   '/fees': typeof AuthedFeesRoute
   '/finance': typeof AuthedFinanceRoute
@@ -348,6 +356,7 @@ export interface FileRoutesById {
   '/_authed/audit': typeof AuthedAuditRoute
   '/_authed/catalog-governance': typeof AuthedCatalogGovernanceRoute
   '/_authed/compliance': typeof AuthedComplianceRoute
+  '/_authed/notifications': typeof AuthedNotificationsRoute
   '/_authed/content': typeof AuthedContentRoute
   '/_authed/fees': typeof AuthedFeesRoute
   '/_authed/finance': typeof AuthedFinanceRoute
@@ -392,6 +401,7 @@ export interface FileRouteTypes {
     | '/audit'
     | '/catalog-governance'
     | '/compliance'
+    | '/notifications'
     | '/content'
     | '/fees'
     | '/finance'
@@ -432,6 +442,7 @@ export interface FileRouteTypes {
     | '/audit'
     | '/catalog-governance'
     | '/compliance'
+    | '/notifications'
     | '/content'
     | '/fees'
     | '/finance'
@@ -474,6 +485,7 @@ export interface FileRouteTypes {
     | '/_authed/audit'
     | '/_authed/catalog-governance'
     | '/_authed/compliance'
+    | '/_authed/notifications'
     | '/_authed/content'
     | '/_authed/fees'
     | '/_authed/finance'
@@ -566,6 +578,13 @@ declare module '@tanstack/react-router' {
       path: '/compliance'
       fullPath: '/compliance'
       preLoaderRoute: typeof AuthedComplianceRouteImport
+      parentRoute: typeof AuthedRoute
+    }
+    '/_authed/notifications': {
+      id: '/_authed/notifications'
+      path: '/notifications'
+      fullPath: '/notifications'
+      preLoaderRoute: typeof AuthedNotificationsRouteImport
       parentRoute: typeof AuthedRoute
     }
     '/_authed/content': {
@@ -807,6 +826,7 @@ interface AuthedRouteChildren {
   AuthedAuditRoute: typeof AuthedAuditRoute
   AuthedCatalogGovernanceRoute: typeof AuthedCatalogGovernanceRoute
   AuthedComplianceRoute: typeof AuthedComplianceRoute
+  AuthedNotificationsRoute: typeof AuthedNotificationsRoute
   AuthedContentRoute: typeof AuthedContentRoute
   AuthedFeesRoute: typeof AuthedFeesRoute
   AuthedFinanceRoute: typeof AuthedFinanceRoute
@@ -846,6 +866,7 @@ const AuthedRouteChildren: AuthedRouteChildren = {
   AuthedAuditRoute: AuthedAuditRoute,
   AuthedCatalogGovernanceRoute: AuthedCatalogGovernanceRoute,
   AuthedComplianceRoute: AuthedComplianceRoute,
+  AuthedNotificationsRoute: AuthedNotificationsRoute,
   AuthedContentRoute: AuthedContentRoute,
   AuthedFeesRoute: AuthedFeesRoute,
   AuthedFinanceRoute: AuthedFinanceRoute,
