@@ -31,7 +31,7 @@ insert into parties.seller_warehouse (id, seller_id, label, address, pincode)
 values (gen_random_uuid(), 'b1760000-0000-7000-8000-000000000a03', 'W', '{"line1":"1 Road"}', '302001');
 insert into catalog.category (id, slug, name, path) values ('b1760000-0000-7000-8000-0000000000c1', 'zz0176-cat', 'Zz0176', 'zz0176-cat');
 insert into catalog.product (id, seller_id, category_id, title, hsn_code, status)
-values ('b1760000-0000-7000-8000-0000000000d1', 'b1760000-0000-7000-8000-000000000a01', 'b1760000-0000-7000-8000-0000000000c1', 'P', '6913', 'draft');
+values ('b1760000-0000-7000-8000-0000000000d1', 'b1760000-0000-7000-8000-000000000a01', 'b1760000-0000-7000-8000-0000000000c1', 'Test pot', '6913', 'draft');
 
 select throws_ok($$delete from parties.seller_application_event where seller_id = 'b1760000-0000-7000-8000-000000000a03'$$, 'P0001', null, 'the history is still append-only');
 
