@@ -29,6 +29,7 @@
 1,storefront,search,pincode.submit,Check,जाँचें,,
 1,storefront,search,pincode.remove,Remove,हटाएँ,,
 1,storefront,search,pincode.hint,Enter your pincode to see which shops can deliver to you.,"अपना पिनकोड डालें, ताकि पता चले कि कौन सी दुकानें आपके यहाँ डिलीवरी कर सकती हैं।",,
+1,storefront,search,pincode.hintProduct,Enter your pincode to see if this shop delivers to you.,"यह दुकान आपके पिनकोड पर डिलीवरी करती है या नहीं, यह देखने के लिए अपना पिनकोड डालें।",,
 1,storefront,search,pincode.current,Showing delivery for {pincode}.,{pincode} के लिए डिलीवरी दिखाई जा रही है।,,
 1,storefront,search,pincode.fromAddress,"Showing delivery for {pincode}, from your default address.",आपके डिफ़ॉल्ट पते के पिनकोड {pincode} के लिए डिलीवरी दिखाई जा रही है।,,
 1,storefront,search,pincode.invalid,"Enter a 6-digit pincode, for example 560001.","6 अंकों का पिनकोड डालें, जैसे 560001।",,

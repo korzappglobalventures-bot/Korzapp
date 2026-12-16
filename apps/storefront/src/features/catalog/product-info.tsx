@@ -1,4 +1,5 @@
 import { Alert } from "@korza/ui";
+import type { ReactNode } from "react";
 import type { Locale } from "@korza/i18n";
 import Link from "next/link";
 import { legalT } from "../legal/legal-t";
@@ -13,7 +14,16 @@ import type { DeliveryModes, Sku } from "./types";
 //    mind; defects, not-as-described and late delivery stay covered). The window in days is [TBD] and
 //    is never shown; the draft banner is the same one the /returns placeholder uses.
 
-export function DeliveryOptions({ locale, delivery }: { locale: Locale; delivery: DeliveryModes }) {
+export function DeliveryOptions({
+  locale,
+  delivery,
+  children,
+}: {
+  locale: Locale;
+  delivery: DeliveryModes;
+  /** The visitor-specific "delivers to your pincode" block (its own <Suspense> hole), placed under the modes. */
+  children?: ReactNode;
+}) {
   const t = catalogT(locale);
   return (
     <section aria-labelledby="delivery-heading" className="flex flex-col gap-2">
@@ -28,6 +38,7 @@ export function DeliveryOptions({ locale, delivery }: { locale: Locale; delivery
       ) : (
         <p>{t("product.deliveryNone")}</p>
       )}
+      {children}
       <p className="text-sm text-muted-foreground">{t("product.deliveryTimingUnknown")}</p>
     </section>
   );

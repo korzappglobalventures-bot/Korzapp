@@ -1,28 +1,27 @@
-import type { Locale } from "@korza/i18n";
 import { buttonVariants, inputClassName, Label } from "@korza/ui";
 import { clearPincodeAction, setPincodeAction } from "./pincode-actions";
 import type { KnownPincode } from "./pincode-server";
-import { searchHref, type SearchState } from "./params";
 import type { SearchT } from "./search-t";
 
 /**
- * "Deliver to" on the search page: a plain form (works without JavaScript) that remembers the visitor's pincode in a
+ * "Deliver to" on the search and product pages: a plain form (works without JavaScript) that remembers the visitor's pincode in a
  * cookie. A signed-in customer with no chosen pincode gets the one on their default address, said so in words.
  */
 export function PincodeBox({
-  state,
-  locale,
+  returnTo,
   pincode,
   invalid,
   t,
+  hint,
 }: {
-  state: SearchState;
-  locale: Locale;
+  /** The page to come back to: a search or product path (see safeReturnTo). */
+  returnTo: string;
   pincode: KnownPincode | null;
   invalid: boolean;
   t: SearchT;
+  /** Replaces the default hint when no pincode is known (the product page says it in terms of one shop). */
+  hint?: string;
 }) {
-  const returnTo = searchHref(locale, state);
   const errorId = "pincode-error";
   return (
     <form
@@ -72,7 +71,7 @@ export function PincodeBox({
             : t("pincode.current", { pincode: pincode.pincode })}
         </p>
       ) : (
-        <p className="text-sm text-muted-foreground">{t("pincode.hint")}</p>
+        <p className="text-sm text-muted-foreground">{hint ?? t("pincode.hint")}</p>
       )}
     </form>
   );

@@ -134,8 +134,7 @@ export async function ResultsView({
       <div className="flex flex-col gap-6 lg:flex-row lg:items-start">
         <aside className="lg:w-72 lg:shrink-0">
           <PincodeBox
-            state={state}
-            locale={locale}
+            returnTo={searchHref(locale, state)}
             pincode={known}
             invalid={pincodeInvalid}
             t={t}
