@@ -30,6 +30,13 @@ describe("safeReturnTo", () => {
     );
     expect(safeReturnTo("/search")).toBe("/search");
   });
+  it("keeps a category or shop page of this site with its paging and sort", () => {
+    expect(safeReturnTo("/c/home-decor?page=2")).toBe("/c/home-decor?page=2");
+    expect(safeReturnTo("/hi/shop/brass-house?sort=price_asc&after=abc-_.")).toBe(
+      "/hi/shop/brass-house?sort=price_asc&after=abc-_.",
+    );
+    expect(safeReturnTo("/shop/brass-house")).toBe("/shop/brass-house");
+  });
   it("keeps a product page of this site, English or Hindi, with the error flag", () => {
     expect(safeReturnTo("/p/brass-diya")).toBe("/p/brass-diya");
     expect(safeReturnTo("/hi/p/brass-diya?pinerr=1")).toBe("/hi/p/brass-diya?pinerr=1");
@@ -46,6 +53,11 @@ describe("safeReturnTo", () => {
     "javascript:alert(1)",
     "/search?q=a b",
     "/p/..",
+    "/c/..",
+    "/shop/../cart",
+    "/c//evil.example",
+    "/shop/a/b",
+    "/x/home-decor",
     "/p/../cart",
     "/p//evil.example",
     "/p/a/b",

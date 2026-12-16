@@ -14,11 +14,12 @@ import { getCategories, getProducts } from "../../../../../features/catalog/api"
 import { catalogT } from "../../../../../features/catalog/catalog-t";
 import { categoryPath, localePath, parsePage } from "../../../../../features/catalog/paths";
 import { RatedProductList } from "../../../../../features/catalog/rated-product-list";
+import { getListDelivery, ListPincode } from "../../../../../features/search/list-delivery";
 import { JsonLd } from "../../../../../lib/json-ld";
 import { breadcrumbJsonLd, pageAlternates, socialMeta } from "../../../../../lib/seo";
 
 type Params = Promise<{ locale: string; slug: string }>;
-type SearchParams = Promise<{ page?: string | string[] }>;
+type SearchParams = Promise<{ page?: string | string[]; pinerr?: string | string[] }>;
 
 export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
   const { locale, slug } = await params;
@@ -79,6 +80,9 @@ async function CategoryBody({
     ),
   ];
 
+  // The visitor's own pincode and one availability read for this page of cards (none without a pincode).
+  const { known, delivery } = await getListDelivery(locale, products.items);
+
   const hasPrev = page > 1;
   const hasNext = products.offset + products.items.length < products.total;
 
@@ -108,7 +112,19 @@ async function CategoryBody({
         />
       ) : (
         <>
-          <RatedProductList items={products.items} locale={locale} t={t} priorityCount={2} />
+          <ListPincode
+            locale={locale}
+            known={known}
+            returnTo={categoryPath(locale, slug, page)}
+            invalid={sp.pinerr === "1"}
+          />
+          <RatedProductList
+            items={products.items}
+            locale={locale}
+            t={t}
+            priorityCount={2}
+            delivery={delivery}
+          />
           <PaginationNav
             label={t("pagination.label")}
             status={t("pagination.status", { page })}

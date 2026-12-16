@@ -14,6 +14,7 @@ import { catalogT } from "../../../../../features/catalog/catalog-t";
 import { imageUrl } from "../../../../../features/catalog/image-url";
 import { localePath } from "../../../../../features/catalog/paths";
 import { RatedProductList } from "../../../../../features/catalog/rated-product-list";
+import { getListDelivery, ListPincode } from "../../../../../features/search/list-delivery";
 import { getShop, getShopProducts } from "../../../../../features/shop/api";
 import { ShopStory } from "../../../../../features/shop/shop-story";
 import {
@@ -29,7 +30,11 @@ import { JsonLd } from "../../../../../lib/json-ld";
 import { absoluteUrl, breadcrumbJsonLd, pageAlternates, socialMeta } from "../../../../../lib/seo";
 
 type Params = Promise<{ locale: string; slug: string }>;
-type SearchParams = Promise<{ sort?: string | string[]; after?: string | string[] }>;
+type SearchParams = Promise<{
+  sort?: string | string[];
+  after?: string | string[];
+  pinerr?: string | string[];
+}>;
 
 // Public shop page (PRD 4.1 "Shop pages and maker stories"). The seller's description and story are
 // text the seller typed: they are only ever rendered as React text nodes (escaped), never as HTML.
@@ -82,6 +87,9 @@ async function ShopBody({ params, searchParams }: { params: Params; searchParams
   ]);
   if (!shop || !products) notFound();
   if (after && products.items.length === 0) notFound();
+
+  // The visitor's own pincode and one availability read for this page of cards (none without a pincode).
+  const { known, delivery } = await getListDelivery(locale, products.items);
 
   const logo = imageUrl(shop.logoPath);
   const crumbs = [
@@ -161,7 +169,20 @@ async function ShopBody({ params, searchParams }: { params: Params; searchParams
                 </Link>
               ))}
             </nav>
-            <RatedProductList items={products.items} locale={locale} t={t} priorityCount={2} />
+            <ListPincode
+              locale={locale}
+              known={known}
+              returnTo={shopPath(locale, slug, { sort, ...(after ? { after } : {}) })}
+              invalid={sp.pinerr === "1"}
+              scope="one"
+            />
+            <RatedProductList
+              items={products.items}
+              locale={locale}
+              t={t}
+              priorityCount={2}
+              delivery={delivery}
+            />
             <PaginationNav
               label={t("pagination.label")}
               {...(after

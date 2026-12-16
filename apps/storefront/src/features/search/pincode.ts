@@ -10,12 +10,12 @@ export function parsePincode(input: unknown): string | null {
 }
 
 /**
- * Where a pincode form sends the visitor back to: only a search page or a product page of this site (en or hi); anything else
+ * Where a pincode form sends the visitor back to: only a search, product, category or shop page of this site (en or hi); anything else
  * -> the search page. A product slug starts with a letter, digit or "%" so "/p/.." can never pass.
  */
 export function safeReturnTo(value: unknown): string {
   if (typeof value !== "string") return "/search";
-  if (!/^\/(hi\/)?(search|p\/[A-Za-z0-9%][A-Za-z0-9._~%-]*)(\?[^\s\\#]*)?$/.test(value))
+  if (!/^\/(hi\/)?(search|(?:p|c|shop)\/[A-Za-z0-9%][A-Za-z0-9._~%-]*)(\?[^\s\\#]*)?$/.test(value))
     return "/search";
   return value;
 }
