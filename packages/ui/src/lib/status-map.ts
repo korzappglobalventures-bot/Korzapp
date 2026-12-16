@@ -191,6 +191,11 @@ export const statusMap: Record<Machine, Record<string, StatusEntry>> = {
       labelKey: "status.return.qc_failed_claim",
     },
     refunded: { token: "success", icon: CheckCircle2, labelKey: "status.return.refunded" },
+    refund_denied: {
+      token: "destructive",
+      icon: XCircle,
+      labelKey: "status.return.refund_denied",
+    },
     pickup_rejected: {
       token: "destructive",
       icon: XCircle,

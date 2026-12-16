@@ -23,20 +23,22 @@ import {
   buttonVariants,
   useDelayed,
 } from "@korza/ui";
+import { formatPaise } from "@korza/shared";
 import { useState, type ReactNode } from "react";
 import { useLocale, useTranslations } from "use-intl";
 import { evidenceUrl } from "./api";
 import { REASON_MAX, REASON_MIN } from "./filters";
-import { useDecideReturn, useReturnDetail } from "./hooks";
+import { useDecideReturn, useMarkPickedUp, useRetryRefund, useReturnDetail } from "./hooks";
 import { useReturnStatusLabel, useWhen } from "./returns-view";
 import type { ReturnDetail } from "./schema";
 
 const selectClass =
   "h-11 w-full rounded-md border border-border bg-background px-3 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
 
-type ErrorKey = "forbidden" | "notFound" | "invalidState" | "invalidInput" | "network";
+type ErrorKey =
+  "forbidden" | "notFound" | "invalidState" | "invalidInput" | "reasonRequired" | "network";
 
-function mapError(error: unknown): ErrorKey {
+export function mapError(error: unknown): ErrorKey {
   const message = error instanceof Error ? error.message : "";
   switch (message) {
     case "forbidden":
@@ -48,6 +50,8 @@ function mapError(error: unknown): ErrorKey {
       return "invalidState";
     case "invalid_input":
       return "invalidInput";
+    case "reason_required":
+      return "reasonRequired";
   }
   return "network";
 }
@@ -167,7 +171,7 @@ function ConfirmActionDialog({
   );
 }
 
-type Flow = "accept" | "overrule" | "reject";
+type Flow = "accept" | "overrule" | "reject" | "pickedUp" | "retry";
 
 /** The only things staff can do in this slice (api.admin_return_decide): answer for the seller, or overrule a rejection. */
 function ActionsPanel({ d }: { d: ReturnDetail }) {
@@ -176,6 +180,9 @@ function ActionsPanel({ d }: { d: ReturnDetail }) {
   const [flow, setFlow] = useState<Flow | null>(null);
   const [saved, setSaved] = useState<string | null>(null);
   const [error, setError] = useState<ErrorKey | null>(null);
+  const markPicked = useMarkPickedUp(d.return_id);
+  const retry = useRetryRefund(d.return_id);
+  const busy = decide.isPending || markPicked.isPending || retry.isPending;
   const defaultMode = d.customer_choice === "dropoff" ? "dropoff" : "pickup";
 
   const run = async (decision: "accept" | "reject", reason: string, mode: "pickup" | "dropoff") => {
@@ -194,26 +201,52 @@ function ActionsPanel({ d }: { d: ReturnDetail }) {
     }
   };
 
+  const runPickedUp = async (reason: string) => {
+    setError(null);
+    setSaved(null);
+    try {
+      await markPicked.mutateAsync({ id: d.return_id, reason });
+      setSaved("pickedUp");
+    } catch (e) {
+      setError(mapError(e));
+    }
+  };
+
+  const runRetry = async () => {
+    setError(null);
+    setSaved(null);
+    try {
+      const r = await retry.mutateAsync(d.return_id);
+      setSaved(r.manualRequired ? "manual" : "refundAsked");
+    } catch (e) {
+      setError(mapError(e));
+    }
+  };
+
   const canAnswer = d.can_decide && d.status === "return_requested";
   const canOverrule = d.can_decide && d.status === "pickup_rejected";
   const close = () => setFlow(null);
   return (
     <div className="space-y-3">
-      {saved ? <Alert variant="success">{t(`actions.saved.${saved}` as never)}</Alert> : null}
+      {saved === "manual" ? (
+        <Alert variant="info">{t("actions.manualRequired")}</Alert>
+      ) : saved ? (
+        <Alert variant="success">{t(`actions.saved.${saved}` as never)}</Alert>
+      ) : null}
       {error ? <Alert variant="error">{t(`errors.${error}`)}</Alert> : null}
       {canAnswer ? (
         <div className="flex flex-wrap gap-2">
-          <Button disabled={decide.isPending} onClick={() => setFlow("accept")}>
+          <Button disabled={busy} onClick={() => setFlow("accept")}>
             {t("actions.accept")}
           </Button>
-          <Button variant="outline" disabled={decide.isPending} onClick={() => setFlow("reject")}>
+          <Button variant="outline" disabled={busy} onClick={() => setFlow("reject")}>
             {t("actions.reject")}
           </Button>
         </div>
       ) : canOverrule ? (
         <div className="space-y-2">
           <p className="text-sm text-muted-foreground">{t("actions.overruleNote")}</p>
-          <Button disabled={decide.isPending} onClick={() => setFlow("overrule")}>
+          <Button disabled={busy} onClick={() => setFlow("overrule")}>
             {t("actions.overrule")}
           </Button>
         </div>
@@ -222,6 +255,51 @@ function ActionsPanel({ d }: { d: ReturnDetail }) {
           {d.can_decide ? t("actions.none") : t("actions.cannot")}
         </p>
       )}
+      {d.can_mark_picked_up || d.can_retry_refund ? (
+        <div className="flex flex-wrap gap-2">
+          {d.can_mark_picked_up ? (
+            <Button variant="outline" disabled={busy} onClick={() => setFlow("pickedUp")}>
+              {t("actions.pickedUp")}
+            </Button>
+          ) : null}
+          {d.can_retry_refund ? (
+            <Button variant="outline" disabled={busy} onClick={() => setFlow("retry")}>
+              {t("actions.retryRefund")}
+            </Button>
+          ) : null}
+        </div>
+      ) : null}
+      <ConfirmActionDialog
+        open={flow === "pickedUp"}
+        title={t("actions.pickedUpTitle")}
+        description={t("actions.pickedUpBody")}
+        mode={false}
+        defaultMode={defaultMode}
+        onCancel={close}
+        onConfirm={(reason) => {
+          close();
+          void runPickedUp(reason);
+        }}
+      />
+      <AlertDialog open={flow === "retry"} onOpenChange={(next) => !next && close()}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>{t("actions.retryTitle")}</AlertDialogTitle>
+            <AlertDialogDescription>{t("actions.retryBody")}</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>{t("actions.cancel")}</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={() => {
+                close();
+                void runRetry();
+              }}
+            >
+              {t("actions.retryConfirm")}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
       <ConfirmActionDialog
         open={flow === "accept" || flow === "overrule"}
         title={flow === "overrule" ? t("actions.overruleTitle") : t("actions.acceptTitle")}
@@ -278,6 +356,77 @@ function Photo({ path, n }: { path: string; n: number }) {
         />
       ) : null}
     </li>
+  );
+}
+
+function PickupBlock({ d }: { d: ReturnDetail }) {
+  const t = useTranslations("adminReturns");
+  const when = useWhen();
+  if (!d.pickup) return <p className="text-sm text-muted-foreground">{t("pickup.none")}</p>;
+  return (
+    <Card className="space-y-1 p-3 text-sm">
+      <p>{t(`pickup.${d.pickup.kind}`, { at: when(d.pickup.at) })}</p>
+      <p className="text-muted-foreground">
+        {d.pickup.gps ? t("pickup.withGps") : t("pickup.noGps")}
+      </p>
+    </Card>
+  );
+}
+
+function QcBlock({ d }: { d: ReturnDetail }) {
+  const t = useTranslations("adminReturns");
+  const when = useWhen();
+  if (!d.qc) return <p className="text-sm text-muted-foreground">{t("qc.none")}</p>;
+  const outcome = d.qc.outcome === "pass" || d.qc.outcome === "fail" ? d.qc.outcome : null;
+  return (
+    <Card className="p-3">
+      <dl className="divide-y divide-border">
+        <Row label={t("qc.result")} value={outcome ? t(`qc.outcome.${outcome}`) : d.qc.outcome} />
+        <Row label={t("qc.restocked")} value={String(d.qc.restocked)} />
+        <Row label={t("qc.recorded")} value={when(d.qc.at)} />
+      </dl>
+      {d.qc.notes ? (
+        <p className="mt-2 whitespace-pre-line text-sm">
+          <span className="text-muted-foreground">{t("qc.notes")} </span>
+          {d.qc.notes}
+        </p>
+      ) : null}
+    </Card>
+  );
+}
+
+const REFUND_STATES = ["none", "initiated", "pending", "processed", "failed", "manual"];
+
+function RefundBlock({ d }: { d: ReturnDetail }) {
+  const t = useTranslations("adminReturns");
+  const locale = useLocale() === "hi" ? "hi" : "en";
+  const when = useWhen();
+  const none = t("detail.none");
+  const r = d.refund;
+  if (!r || r.state === "none") {
+    return <p className="text-sm text-muted-foreground">{t("refund.none")}</p>;
+  }
+  return (
+    <Card className="p-3">
+      <dl className="divide-y divide-border">
+        <Row
+          label={t("refund.state")}
+          value={REFUND_STATES.includes(r.state) ? t(`refund.states.${r.state}` as never) : r.state}
+        />
+        <Row
+          label={t("refund.amount")}
+          value={r.amount_paise != null ? formatPaise(r.amount_paise, locale) : none}
+        />
+        <Row label={t("refund.due")} value={r.due_at ? when(r.due_at) : none} />
+        <Row
+          label={t("refund.trigger")}
+          value={
+            r.trigger === "pickup" || r.trigger === "qc" ? t(`refund.triggers.${r.trigger}`) : none
+          }
+        />
+        <Row label={t("refund.processed")} value={r.processed_at ? when(r.processed_at) : none} />
+      </dl>
+    </Card>
   );
 }
 
@@ -371,6 +520,18 @@ function Body({ d }: { d: ReturnDetail }) {
             ))}
           </ul>
         )}
+      </Section>
+
+      <Section heading={t("detail.headingPickup")}>
+        <PickupBlock d={d} />
+      </Section>
+
+      <Section heading={t("detail.headingQc")}>
+        <QcBlock d={d} />
+      </Section>
+
+      <Section heading={t("detail.headingRefund")}>
+        <RefundBlock d={d} />
       </Section>
 
       <Section heading={t("detail.headingActions")}>
