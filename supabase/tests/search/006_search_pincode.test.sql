@@ -10,7 +10,8 @@ select has_function('api'::name, 'delivery_availability'::name, array['text', 'u
 select is(has_function_privilege(r, 'api.delivery_availability(text,uuid[])', 'EXECUTE'), true, r || ' may call it') from (values ('anon'), ('authenticated')) x(r);
 select is(has_function_privilege('service_role', 'api.delivery_availability(text,uuid[])', 'EXECUTE'), false, 'service_role may not');
 select is((select count(*)::int from pg_proc p, aclexplode(p.proacl) a where a.grantee = 0 and p.proname in ('delivery_availability', 'delivery_state')), 0, 'none executable by PUBLIC');
-select is(has_function_privilege(r, 'search.delivery_state(jsonb)', 'EXECUTE'), false, r || ' may not call search.delivery_state') from (values ('anon'), ('authenticated')) x(r);
+select is(has_function_privilege(r, f, 'EXECUTE'), false, r || ' may not call ' || f)
+  from (values ('anon'), ('authenticated')) x(r), (values ('search.delivery_state(jsonb)'), ('search.delivery_states(uuid[],text)')) y(f);
 
 -- ---------- the mapping of an offer ----------
 select is(search.delivery_state('{"offered":["SELF"],"zones_not_set":false}'), 'delivers', 'SELF in a zone');
@@ -119,6 +120,34 @@ select is((select count(*)::int from search.query_log where query like '%560001%
 -- a seller that turns off SELF stops being deliverable (the kill switch lives in the rule)
 delete from parties.seller_delivery_settings where seller_id = '5ea50000-0000-7000-8000-000000000002';
 select is(pg_temp.titles('{"deliverable_only":true}', '560001'), array['Zpin item 1'], 'a seller with no delivery set up is not deliverable');
+
+-- ---------- the set-based form equals the rule (search.delivery_states vs search.delivery_state(parties.delivery_offer(..))) ----------
+-- extra kinds: 8 SELF and PICKUP with a zone match, 9 SELF switched off by staff, 10 an empty modes list, 11 no settings row, 12 SELF + HYPERLOCAL no zone, 13 SELF in two zones (one off)
+insert into parties.seller (id, owner_user_id, display_name, slug, tax_segment, home_state_code, status, approved_at, approved_by)
+select ('5ea50000-0000-7000-8000-0000000000' || lpad(n::text, 2, '0'))::uuid, ('0aa50000-0000-7000-8000-0000000000' || lpad(n::text, 2, '0'))::uuid,
+       'Pin Extra ' || n, 'pn-extra-' || n, 'B', '29', 'approved', now(), '0aa50000-0000-7000-8000-0000000000ff'
+  from generate_series(8, 13) n;
+insert into parties.seller_delivery_settings (seller_id, modes) values
+  ('5ea50000-0000-7000-8000-000000000008', '{SELF,PICKUP}'),
+  ('5ea50000-0000-7000-8000-000000000009', '{SELF,PICKUP}'),
+  ('5ea50000-0000-7000-8000-000000000012', '{SELF,HYPERLOCAL}'),
+  ('5ea50000-0000-7000-8000-000000000013', '{SELF}');
+insert into parties.self_delivery_zone (id, seller_id, name, pincodes, active) values
+  ('2ea50000-0000-7000-8000-000000000008', '5ea50000-0000-7000-8000-000000000008', 'Zone 8', '{560001}', true),
+  ('2ea50000-0000-7000-8000-000000000009', '5ea50000-0000-7000-8000-000000000009', 'Zone 9', '{560001}', true),
+  ('2ea50000-0000-7000-8000-000000000013', '5ea50000-0000-7000-8000-000000000013', 'Zone 13a', '{110001}', true),
+  ('2ea50000-0000-7000-8000-000000000113', '5ea50000-0000-7000-8000-000000000013', 'Zone 13b', '{560001}', false);
+insert into platform.seller_switch (switch, seller_id, reason, created_by)
+values ('self_delivery', '5ea50000-0000-7000-8000-000000000009', 'test', '00000000-0000-7000-8000-000000000001');
+select is((search.delivery_states(array[s.id], p.pin)).state, search.delivery_state(parties.delivery_offer(s.id, p.pin)),
+          'same answer as the rule for ' || s.slug || ' at ' || p.pin)
+  from parties.seller s, (values ('560001'), ('110001'), ('799999')) p(pin)
+ where s.slug like 'pn-shop-%' or s.slug like 'pn-extra-%';
+select is((select state from search.delivery_states(array['5ea50000-0000-7000-8000-000000000009']::uuid[], '560001')), 'pickup_only', 'a SELF switch turned off by staff leaves only PICKUP');
+select is((select state from search.delivery_states(array['5ea50000-0000-7000-8000-000000000008']::uuid[], '560001')), 'delivers', 'SELF in a zone with PICKUP too');
+select is((select count(*)::int from search.delivery_states(array['5ea50000-0000-7000-8000-000000000001', '5ea50000-0000-7000-8000-000000000001', null]::uuid[], '560001')), 1, 'duplicates and nulls are answered once');
+select is((select count(*)::int from search.delivery_states(null, '560001')), 0, 'a null list gives nothing');
+select is((select count(*)::int from search.delivery_states(array['5ea50000-0000-7000-8000-0000000000aa']::uuid[], '560001') where state <> 'not_available'), 0, 'an unknown seller is simply not available');
 
 select * from finish();
 rollback;

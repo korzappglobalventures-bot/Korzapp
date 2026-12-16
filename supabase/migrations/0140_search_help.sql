@@ -26,7 +26,7 @@ set lock_timeout = '5s';
 -- Trigram similarity is poor on short words and transpositions ("dyia" for "diya" shares one trigram), so the word fix also uses this.
 -- Pure, bounded (words of 24 letters or fewer, length gap checked first), no extension.
 create function search.edit_distance(a text, b text, p_max int default 2) returns int
-language plpgsql immutable parallel safe set search_path = '' as $$
+language plpgsql immutable parallel safe security definer set search_path = '' as $$
 declare
   la int := char_length(coalesce(a, ''));
   lb int := char_length(coalesce(b, ''));

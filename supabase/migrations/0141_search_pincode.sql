@@ -5,22 +5,61 @@
 --   search.delivery_state(offer jsonb)           offer -> 'delivers' (SELF, the pincode is in an active zone)
 --                                                         'area_unlisted' (SELF, the seller has NO zone row at all, so the rule serves every pincode)
 --                                                         'pickup_only' (PICKUP but no SELF here), 'not_available' (neither)
+--   search.delivery_states(seller_ids, pincode)  SET-BASED form of the same decision for many sellers at once (see below): (seller_id, state)
 --   api.delivery_availability(pincode, seller_ids)  ONE batched read for a whole list of cards: {pincode, items: [{seller_id, state}]}
 --                                                   (approved sellers only, at most 100 ids, pincode = 6 digits, first digit 1-9, else invalid_input)
 --   search.search_products + filter p_filters.deliverable_only (true) with p_pincode: keeps only products whose seller is 'delivers' or
 --                                                   'area_unlisted'. PICKUP alone is NOT deliverable. Without the filter p_pincode is still ignored.
+-- WHY A SET-BASED FORM. parties.delivery_offer builds a whole offer (slots, cut-off day, a config read) for ONE seller; measured on 202 sellers,
+-- calling it per seller added 100 to 150 ms to a search. search.delivery_states answers only the question search needs ("which of these 200
+-- sellers deliver to this pincode") with three reads for the whole list. It copies the DECISION of parties.delivery_offer (0119 text) and nothing
+-- else; the pgTAP file supabase/tests/search/006 compares it with search.delivery_state(parties.delivery_offer(..)) for every kind of seller
+-- (SELF with no zone / zone match / zone elsewhere / zone off, PICKUP, both, HYPERLOCAL, nothing set up, empty modes, SELF switched off), so
+-- a future change of the rule that is not copied here fails that test. HYPERLOCAL and COURIER are never offered.
 -- search.search_products is replaced from its 0124 text with the SAME signature, owner and grants. The filter narrows the candidate sellers
 -- BEFORE the live join (one delivery_offer call per distinct seller of the candidate window, not per product), so facets, paging and the
 -- other filters follow it; HYPERLOCAL and COURIER are never offered (the rule). The pincode is never logged and never leaves the call.
 set lock_timeout = '5s';
 
 create function search.delivery_state(p_offer jsonb) returns text
-language sql immutable parallel safe set search_path = '' as $$
+language sql immutable parallel safe security definer set search_path = '' as $$
   select case
            when coalesce(p_offer -> 'offered', '[]'::jsonb) ? 'SELF'
              then case when coalesce((p_offer ->> 'zones_not_set')::boolean, false) then 'area_unlisted' else 'delivers' end
            when coalesce(p_offer -> 'offered', '[]'::jsonb) ? 'PICKUP' then 'pickup_only'
            else 'not_available' end
+$$;
+
+create function search.delivery_states(p_seller_ids uuid[], p_pincode text) returns table (seller_id uuid, state text)
+language sql stable security definer set search_path = '' as $$
+  with ids as (select distinct x as id from unnest(coalesce(p_seller_ids, '{}'::uuid[])) x where x is not null),
+  zz as (
+    select z.seller_id, count(*)::int as n, coalesce(bool_or(z.active and p_pincode = any (z.pincodes)), false) as m
+      from parties.self_delivery_zone z
+     where z.seller_id in (select id from ids)
+     group by z.seller_id
+  ),
+  d as (
+    select i.id,
+           coalesce(ds.modes is not null and cardinality(ds.modes) > 0, false) as has,
+           coalesce('SELF' = any (ds.modes), false) as self_mode,
+           coalesce('PICKUP' = any (ds.modes), false) as pickup,
+           coalesce(zz.n, 0) as zones, coalesce(zz.m, false) as matched
+      from ids i
+      left join parties.seller_delivery_settings ds on ds.seller_id = i.id
+      left join zz on zz.seller_id = i.id
+  ),
+  t as (
+    select d.id, d.has, d.pickup, d.zones, d.matched,
+           (d.has and d.self_mode and not platform.seller_switch_on('self_delivery', d.id)
+            and (d.zones = 0 or d.matched)) as self_ok
+      from d
+  )
+  select t.id,
+         case when t.self_ok then case when t.zones = 0 then 'area_unlisted' else 'delivers' end
+              when t.has and t.pickup then 'pickup_only'
+              else 'not_available' end
+    from t
 $$;
 
 create function api.delivery_availability(p_pincode text, p_seller_ids uuid[]) returns jsonb
@@ -34,9 +73,9 @@ begin
   end if;
   select array_agg(distinct x) into v_ids from unnest(p_seller_ids) x where x is not null;
   return jsonb_build_object('pincode', v_pin, 'items', coalesce((
-    select jsonb_agg(jsonb_build_object('seller_id', s.id, 'state', search.delivery_state(parties.delivery_offer(s.id, v_pin))) order by s.id)
-      from parties.seller s
-     where s.id = any (coalesce(v_ids, '{}')) and s.status = 'approved'), '[]'::jsonb));
+    select jsonb_agg(jsonb_build_object('seller_id', x.seller_id, 'state', x.state) order by x.seller_id)
+      from search.delivery_states(coalesce(v_ids, '{}'), v_pin) x
+      join parties.seller s on s.id = x.seller_id and s.status = 'approved'), '[]'::jsonb));
 end $$;
 
 create or replace function search.search_products(p_query text, p_filters jsonb default '{}'::jsonb, p_pincode text default null,
@@ -158,20 +197,22 @@ begin
      where v_split and (v_minr is null or exists (select 1 from reviews.rating_summary rs where rs.product_id = x.pid and rs.review_count > 0
                                               and round(rs.rating_sum::numeric / rs.review_count, 1) >= v_minr))
   ),
-  -- Delivery to the visitor's pincode (0141): ONE answer per distinct seller of the candidate window, from the one rule
-  -- (parties.delivery_offer); SELF inside a zone, SELF with no zones set, count as deliverable, PICKUP alone does not.
-  srv as materialized (
-    select x.sid
-      from (select d.seller_id as sid from search.product_doc d where d.product_id in (select pid from c)
-            union
-            select d.seller_id from search.product_doc d where d.product_id in (select pid from pc)) x
-     where v_deliv and search.delivery_state(parties.delivery_offer(x.sid, v_pin)) in ('delivers', 'area_unlisted')
+  -- Delivery to the visitor's pincode (0141): ONE answer per distinct seller of the candidate window (search.delivery_states, the set-based form
+  -- of parties.delivery_offer); SELF inside a zone and SELF with no zones set count as deliverable, PICKUP alone does not.
+  dst as materialized (
+    select x.seller_id as sid, x.state as st
+      from search.delivery_states(
+             case when v_pin is not null and v_deliv
+                  then array(select d.seller_id from search.product_doc d where d.product_id in (select pid from c)
+                             union
+                             select d.seller_id from search.product_doc d where d.product_id in (select pid from pc))
+                  else '{}'::uuid[] end, v_pin) x
   ),
   live as materialized (
     select l.*, c.score
       from search.live_rows((select array_agg(pid) from c)) l
       join c on c.pid = l.product_id
-     where not v_deliv or l.seller_id in (select sid from srv)
+     where not v_deliv or l.seller_id in (select d.sid from dst d where d.st in ('delivers', 'area_unlisted'))
   ),
   filt as materialized (
     select l.*,
@@ -184,7 +225,7 @@ begin
   ),
   pool_live as materialized (
     select l.* from search.live_rows((select array_agg(pid) from pc)) l
-     where v_split and (not v_deliv or l.seller_id in (select sid from srv))
+     where v_split and (not v_deliv or l.seller_id in (select d.sid from dst d where d.st in ('delivers', 'area_unlisted')))
   ),
   pool as materialized (
     select * from live where not v_split
@@ -262,5 +303,6 @@ begin
 end $$;
 
 revoke all on function search.delivery_state(jsonb) from public, anon, authenticated, service_role;
+revoke all on function search.delivery_states(uuid[], text) from public, anon, authenticated, service_role;
 revoke all on function api.delivery_availability(text, uuid[]) from public, anon, authenticated, service_role;
 grant execute on function api.delivery_availability(text, uuid[]) to anon, authenticated;
