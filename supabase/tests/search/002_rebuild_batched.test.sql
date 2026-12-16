@@ -11,7 +11,7 @@ select no_plan();
 -- Fixtures: this file must pass on a fresh database (CI) where no demo product exists. Seven published products in one
 -- category of one seller (the indexer needs only the product row; listings, prices and stock do not matter here).
 insert into parties.seller (id, owner_user_id, display_name, legal_name, slug, tax_segment, gstin, pan_enc, pan_last4, home_state_code, status, approved_at, approved_by) values
-  ('5ea10000-0000-7000-8000-000000000001', '0aa10000-0000-7000-8000-000000000001', 'Search Shop A', 'Search A Pvt Ltd', 'sea-shop-a', 'A', '29ABCDE1234F1Z5', convert_to('ABCDE1234F', 'UTF8'), '234F', '29', 'approved', now(), '0aa10000-0000-7000-8000-0000000000ff');
+  ('5ea10000-0000-7000-8000-000000000001', '0aa10000-0000-7000-8000-000000000001', 'Search Shop A', 'Search A Pvt Ltd', 'sea-shop-a', 'A', '29PGTKY1001F1Z5', convert_to('PGTKY1001F', 'UTF8'), '001F', '29', 'approved', now(), '0aa10000-0000-7000-8000-0000000000ff');
 insert into catalog.category (id, parent_id, slug, name, sort_order, active) values
   ('ca5ea000-0000-7000-8000-000000000011', null, 'rb-home', 'Rb Home', 1, true);
 insert into catalog.product (id, seller_id, category_id, title, description, attributes, hsn_code, origin_country, status)

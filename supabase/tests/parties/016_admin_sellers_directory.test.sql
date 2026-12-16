@@ -226,14 +226,14 @@ select is((select string_agg(i ->> 'display_name', '|' order by o) from res, jso
           'Zz0111 Gamma', 'D. by name, page 3');
 select is((select r -> 'next' from res where tag = 'n3'), 'null'::jsonb, 'D. by name, the last page has no next cursor');
 select is((select jsonb_array_length(r -> 'items') from res where tag = 'slug'), 1, 'D. search by slug, case-insensitive');
-select is((select r -> 'items' -> 0 ->> 'display_name' from res where tag = 'city'), 'Zz0111 Beta', 'D. search by city finds the seller of that warehouse');
-select is((select r -> 'items' -> 0 ->> 'city' from res where tag = 'city'), 'Udaipur', 'D. the city comes from the active pickup warehouse');
+select is((select coalesce(array_agg(x ->> 'display_name' order by x ->> 'display_name'), '{}') from res, jsonb_array_elements(r -> 'items') x where tag = 'city' and x ->> 'display_name' like 'Zz0111%'), array['Zz0111 Beta'], 'D. search by city finds the seller of that warehouse (among this file''s sellers; a real seller in the same city may appear too)');
+select is((select x ->> 'city' from res, jsonb_array_elements(r -> 'items') x where tag = 'city' and x ->> 'display_name' = 'Zz0111 Beta'), 'Udaipur', 'D. the city comes from the active pickup warehouse');
 select is((select r -> 'items' -> 0 ->> 'status' from res where tag = 'hold'), 'on_hold', 'D. status filter: on_hold');
 select is((select r ->> 'total' from res where tag = 'hold'), '1', 'D. status filter total');
 select is((select r -> 'items' -> 0 ->> 'display_name' from res where tag = 'segC'), 'Zz0111 Gamma', 'D. segment filter: C');
 select is((select r ->> 'total' from res where tag = 'segC'), '1', 'D. segment filter total');
-select is((select r -> 'items' -> 0 ->> 'display_name' from res where tag = 'pct'), 'Zz0111 100% Cotton', 'D. a search with a percent sign matches the text');
-select is((select r ->> 'total' from res where tag = 'lone'), '1', 'D. a lone percent sign is a literal, not a wildcard: only the name that holds it');
+select is((select coalesce(array_agg(x ->> 'display_name' order by x ->> 'display_name'), '{}') from res, jsonb_array_elements(r -> 'items') x where tag = 'pct' and x ->> 'display_name' like 'Zz0111%'), array['Zz0111 100% Cotton'], 'D. a search with a percent sign matches the text');
+select is((select coalesce(array_agg(x ->> 'display_name' order by x ->> 'display_name'), '{}') from res, jsonb_array_elements(r -> 'items') x where tag = 'lone' and x ->> 'display_name' like 'Zz0111%'), array['Zz0111 100% Cotton'], 'D. a lone percent sign is a literal, not a wildcard: of this file''s sellers only the name that holds it');
 select is((select r ->> 'total' from res where tag = 'none'), '0', 'D. no match: total 0');
 select is((select r -> 'items' from res where tag = 'none'), '[]'::jsonb, 'D. no match: empty items');
 select is((select (i ->> 'verified_maker')::boolean from res, jsonb_array_elements(r -> 'items') i where tag = 'all' and i ->> 'display_name' = 'Zz0111 Alpha'),

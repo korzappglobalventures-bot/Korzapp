@@ -86,11 +86,11 @@ select throws_ok(
   '23514', null, 'GSTIN format is enforced');
 select lives_ok(
   $$insert into parties.seller (id, owner_user_id, display_name, slug, tax_segment, gstin, home_state_code)
-    values (gen_random_uuid(), gen_random_uuid(), 'x', 'good-gstin', 'A', '27AAPFU0939F1ZV', '27')$$,
+    values (gen_random_uuid(), gen_random_uuid(), 'x', 'good-gstin', 'A', '27PGTKY0101F1ZV', '27')$$,
   'a well-formed GSTIN is accepted for segment A');
 select throws_ok(
   $$insert into parties.seller (id, owner_user_id, display_name, slug, tax_segment, gstin, home_state_code)
-    values (gen_random_uuid(), gen_random_uuid(), 'x', 'dup-gstin', 'A', '27AAPFU0939F1ZV', '27')$$,
+    values (gen_random_uuid(), gen_random_uuid(), 'x', 'dup-gstin', 'A', '27PGTKY0101F1ZV', '27')$$,
   '23505', null, 'a GSTIN can belong to only one seller');
 select throws_ok(
   $$insert into parties.seller (id, owner_user_id, display_name, slug, tax_segment, enrolment_number, home_state_code)

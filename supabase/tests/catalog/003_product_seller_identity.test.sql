@@ -33,11 +33,11 @@ update catalog.category set active = false where active;
 -- SD approved: no GSTIN, no Udyam, no warehouse
 -- SC suspended: has a GSTIN (must never be reachable)
 insert into parties.seller (id, owner_user_id, display_name, legal_name, slug, tax_segment, gstin, pan_enc, pan_last4, udyam_number, home_state_code, status, approved_at, approved_by) values
-  ('5e340000-0000-7000-8000-000000000001', '0a340000-0000-7000-8000-000000000001', 'Id Alpha', 'Id Alpha Legal Pvt Ltd', 'c34-id-alpha', 'A', '27AAPFU0939F1ZV', convert_to('AAPFU0939F', 'UTF8'), '939F', 'UDYAM-MH-03-0012345', '27', 'approved', now(), '0a340000-0000-7000-8000-0000000000ff'),
+  ('5e340000-0000-7000-8000-000000000001', '0a340000-0000-7000-8000-000000000001', 'Id Alpha', 'Id Alpha Legal Pvt Ltd', 'c34-id-alpha', 'A', '27PGTKY3401F1ZV', convert_to('PGTKY3401F', 'UTF8'), '401F', 'UDYAM-MH-03-0012345', '27', 'approved', now(), '0a340000-0000-7000-8000-0000000000ff'),
   ('5e340000-0000-7000-8000-000000000002', '0a340000-0000-7000-8000-000000000002', 'Id Beta', null, 'c34-id-beta', 'B', null, null, null, 'UDYAM-KA-03-0054321', '29', 'approved', now(), '0a340000-0000-7000-8000-0000000000ff'),
   ('5e340000-0000-7000-8000-000000000004', '0a340000-0000-7000-8000-000000000004', 'Id Delta', null, 'c34-id-delta', 'B', null, null, null, '   ', '07', 'approved', now(), '0a340000-0000-7000-8000-0000000000ff');
 insert into parties.seller (id, owner_user_id, display_name, slug, tax_segment, gstin, home_state_code, status) values
-  ('5e340000-0000-7000-8000-000000000003', '0a340000-0000-7000-8000-000000000003', 'Id Gamma', 'c34-id-gamma', 'A', '29ABCDE1234F1Z5', '29', 'suspended');
+  ('5e340000-0000-7000-8000-000000000003', '0a340000-0000-7000-8000-000000000003', 'Id Gamma', 'c34-id-gamma', 'A', '29PGTKY3403F1Z5', '29', 'suspended');
 insert into parties.seller_warehouse (id, seller_id, label, address, pincode, is_pickup, active) values
   ('f3400000-0000-7000-8000-000000000001', '5e340000-0000-7000-8000-000000000001', 'Old Mumbai', '{"line1":"1 Old Rd","city":"Mumbai"}', '400001', true, false),
   ('f3400000-0000-7000-8000-000000000002', '5e340000-0000-7000-8000-000000000001', 'Main Bengaluru', '{"line1":"22 Secret Street","city":"Bengaluru"}', '560001', true, true);
@@ -67,7 +67,7 @@ insert into pricing.price (sku_id, selling_paise, mrp_paise, valid, created_by) 
 
 -- ---------- get_product (anon): approved seller with every identifier ----------
 set local role anon;
-select is(api.get_product('d3400000-0000-7000-8000-000000000001')->'seller'->>'gstin', '27AAPFU0939F1ZV', 'detail: seller gstin present');
+select is(api.get_product('d3400000-0000-7000-8000-000000000001')->'seller'->>'gstin', '27PGTKY3401F1ZV', 'detail: seller gstin present');
 select is(api.get_product('d3400000-0000-7000-8000-000000000001')->'seller'->>'udyam_number', 'UDYAM-MH-03-0012345', 'detail: seller udyam_number present');
 select is(api.get_product('d3400000-0000-7000-8000-000000000001')->'seller'->>'city', 'Bengaluru', 'detail: city comes from the active pickup warehouse (inactive Mumbai ignored)');
 select is(api.get_product('d3400000-0000-7000-8000-000000000001')->'seller'->>'state_code', '27', 'detail: state_code is the home GST state code');
@@ -104,7 +104,7 @@ select throws_ok($$select api.get_product_by_slug('c34-l3')$$, 'P0001', 'not_fou
 
 -- ---------- get_product_by_slug ----------
 select is(api.get_product_by_slug('c34-l1'), api.get_product('d3400000-0000-7000-8000-000000000001'), 'by slug: same payload as get_product');
-select is(api.get_product_by_slug('c34-l1')->'seller'->>'gstin', '27AAPFU0939F1ZV', 'by slug: gstin present');
+select is(api.get_product_by_slug('c34-l1')->'seller'->>'gstin', '27PGTKY3401F1ZV', 'by slug: gstin present');
 select is(api.get_product_by_slug('c34-l1')->'seller'->>'udyam_number', 'UDYAM-MH-03-0012345', 'by slug: udyam_number present');
 select is(api.get_product_by_slug('c34-l1')->'seller'->>'city', 'Bengaluru', 'by slug: city present');
 select is((select array_agg(k order by k collate "C") from jsonb_object_keys(api.get_product_by_slug('c34-l1')->'seller') k),
@@ -117,13 +117,13 @@ select throws_ok($$select api.get_product(null)$$, 'P0001', 'invalid_input', 'de
 -- list_products is unchanged: card seller keys stay display_name, id, slug
 select is((select array_agg(k order by k collate "C") from jsonb_object_keys((api.list_products()->'items')->0->'seller') k),
           array['display_name','id','slug'], 'list: seller keys are unchanged');
-select ok(api.list_products()::text !~* '(gstin|udyam|27AAPFU)', 'list: no GSTIN or Udyam on cards');
+select ok(api.list_products()::text !~* '(gstin|udyam|27PGTKY)', 'list: no GSTIN or Udyam on cards');
 reset role;
 
 -- ---------- authenticated sees the same ----------
 set local role authenticated;
 select set_config('request.jwt.claims', '{"sub":"b3400000-0000-7000-8000-0000000000a1","role":"authenticated"}', true);
-select is(api.get_product('d3400000-0000-7000-8000-000000000001')->'seller'->>'gstin', '27AAPFU0939F1ZV', 'authenticated: gstin present');
+select is(api.get_product('d3400000-0000-7000-8000-000000000001')->'seller'->>'gstin', '27PGTKY3401F1ZV', 'authenticated: gstin present');
 select is(api.get_product_by_slug('c34-l1')->'seller'->>'city', 'Bengaluru', 'authenticated: by slug city present');
 select is((select array_agg(k order by k collate "C") from jsonb_object_keys(api.get_product('d3400000-0000-7000-8000-000000000001')->'seller') k),
           array['city','display_name','gstin','id','slug','state_code','udyam_number'], 'authenticated: seller keys are exactly the allowed set');

@@ -60,8 +60,8 @@ select throws_ok($$select * from platform.storage_sweep_candidates('product-medi
 -- C. Fixtures: for every bucket one referenced file, one unreferenced old file, one unreferenced young file
 -- ============================================================================
 insert into parties.seller (id, owner_user_id, display_name, legal_name, slug, tax_segment, gstin, pan_enc, pan_last4, home_state_code, status, approved_at, approved_by) values
-  ('5a920000-0000-7000-8000-000000000001', '0a920000-0000-7000-8000-000000000001', 'Sweep Shop', 'Sweep Pvt Ltd', 'swp-shop', 'A', '29ABCDE1234F1Z5',
-   convert_to('ABCDE1234F', 'UTF8'), '234F', '29', 'approved', now(), '0a920000-0000-7000-8000-0000000000ff');
+  ('5a920000-0000-7000-8000-000000000001', '0a920000-0000-7000-8000-000000000001', 'Sweep Shop', 'Sweep Pvt Ltd', 'swp-shop', 'A', '29PGTKY9201F1Z5',
+   convert_to('PGTKY9201F', 'UTF8'), '201F', '29', 'approved', now(), '0a920000-0000-7000-8000-0000000000ff');
 insert into parties.seller_profile (seller_id, logo_path) values
   ('5a920000-0000-7000-8000-000000000001', 'sellers/5a920000-0000-7000-8000-000000000001/logo/5a920000-0000-7000-8000-0000000000a1.webp');
 

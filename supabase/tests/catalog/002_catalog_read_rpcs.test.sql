@@ -35,7 +35,7 @@ update catalog.category set active = false where active;
 
 -- sellers: SA approved (segment A, with PAN/GSTIN so leaks are detectable), SB suspended
 insert into parties.seller (id, owner_user_id, display_name, legal_name, slug, tax_segment, gstin, pan_enc, pan_last4, home_state_code, status, approved_at, approved_by) values
-  ('5e330000-0000-7000-8000-000000000001', '0a330000-0000-7000-8000-000000000001', 'Shop Alpha', 'Alpha Legal Pvt Ltd', 'c33-shop-alpha', 'A', '29ABCDE1234F1Z5', convert_to('ABCDE1234F', 'UTF8'), '234F', '29', 'approved', now(), '0a330000-0000-7000-8000-0000000000ff');
+  ('5e330000-0000-7000-8000-000000000001', '0a330000-0000-7000-8000-000000000001', 'Shop Alpha', 'Alpha Legal Pvt Ltd', 'c33-shop-alpha', 'A', '29PGTKY3301F1Z5', convert_to('PGTKY3301F', 'UTF8'), '301F', '29', 'approved', now(), '0a330000-0000-7000-8000-0000000000ff');
 insert into parties.seller (id, owner_user_id, display_name, slug, tax_segment, home_state_code, status) values
   ('5e330000-0000-7000-8000-000000000002', '0a330000-0000-7000-8000-000000000002', 'Shop Beta', 'c33-shop-beta', 'B', '29', 'suspended');
 
@@ -171,7 +171,7 @@ select is((select array_agg(k order by k) from jsonb_object_keys((api.list_produ
           'list: card keys are exactly the public set');
 select is((select array_agg(k order by k) from jsonb_object_keys((api.list_products()->'items')->0->'seller') k),
           array['display_name','id','slug'], 'list: seller keys are display_name, id, slug only');
-select ok(api.list_products()::text !~* '(gstin|ABCDE1234F|29ABCDE|legal|Alpha Legal|bank|commission|on_hand|reserved|hsn|cost|status)',
+select ok(api.list_products()::text !~* '(gstin|PGTKY3301F|29PGTKY|legal|Alpha Legal|bank|commission|on_hand|reserved|hsn|cost|status)',
           'list: no PAN, GSTIN, legal name, bank, commission, stock counts, hsn or status in the payload');
 reset role;
 
