@@ -224,7 +224,7 @@ end $$;
 -- =====================================================================================================================
 -- The refund (prepaid). One transaction; a retry replays.
 -- =====================================================================================================================
-create function returns.issue_refund(p_id uuid) returns jsonb
+create function returns.issue_refund(p_id uuid, p_actor_kind text default 'system', p_reason text default null) returns jsonb
 language plpgsql security definer set search_path = '' set lock_timeout = '5s' as $$
 declare
   r returns.return_request%rowtype; o oms."order"%rowtype; l record;
@@ -240,7 +240,9 @@ begin
     return jsonb_build_object('return_id', r.id, 'refund_id', r.refund_id, 'duplicate', true);
   end if;
   if r.status = 'return_picked_up' and v_trigger <> 'pickup' then raise exception 'invalid_state' using errcode = 'P0001', detail = 'refund waits for the check'; end if;
-  if r.status not in ('return_picked_up', 'qc_passed') then raise exception 'invalid_state' using errcode = 'P0001', detail = 'return is ' || r.status; end if;
+  if r.status not in ('return_picked_up', 'qc_passed') and not (r.status = 'qc_failed_claim' and p_actor_kind = 'staff') then   -- a failed check is refunded only by a staff decision (0134)
+    raise exception 'invalid_state' using errcode = 'P0001', detail = 'return is ' || r.status;
+  end if;
   select * into o from oms."order" where id = r.order_id;
   if o.payment_method = 'cod' then
     return jsonb_build_object('return_id', r.id, 'manual_required', true);        -- R4: no money is invented for cash
@@ -297,7 +299,7 @@ begin
      set refund_id = v_refund, refund_trigger = v_trigger,
          refund_due_at = case when v_hours is not null then now() + make_interval(hours => v_hours) end
    where id = r.id;
-  perform returns.step(r.id, 'refunded', 'system', null);
+  perform returns.step(r.id, 'refunded', p_actor_kind, p_reason);
   return jsonb_build_object('return_id', r.id, 'refund_id', v_refund, 'amount_paise', v_amount, 'commission_reversed_paise', v_comm, 'duplicate', false);
 end $$;
 
@@ -583,7 +585,7 @@ end $$;
 -- Owners and grants
 -- =====================================================================================================================
 revoke all on function returns.freeze(), returns.refund_trigger(), returns.code_json(uuid, boolean), returns.refund_json(uuid, boolean), returns.qc_json(uuid),
-  returns.check_seller_photos(uuid, text[]), returns.issue_refund(uuid), returns.sweep_refund_sla() from public, anon, authenticated, service_role;
+  returns.check_seller_photos(uuid, text[]), returns.issue_refund(uuid, text, text), returns.sweep_refund_sla() from public, anon, authenticated, service_role;
 revoke all on function api.seller_confirm_return_pickup(uuid, text, jsonb, text, text[]), api.seller_record_return_qc(uuid, text, text, jsonb, text[]),
   api.admin_return_mark_picked_up(uuid, text), api.admin_return_retry_refund(uuid) from public, anon, service_role;
 grant execute on function api.seller_confirm_return_pickup(uuid, text, jsonb, text, text[]), api.seller_record_return_qc(uuid, text, text, jsonb, text[]),

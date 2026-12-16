@@ -2,9 +2,9 @@
 -- The order is placed through the real api.place_order (prepaid), paid through the dev mock and delivered by inserting the shipment event that the
 -- finance trigger listens to, so the sale posting the refund reverses is the real one. Callers are real (`set local role authenticated` + jwt claims).
 -- Ids use the prefix 'f1320000'. c1 customer, so1 and so2 seller owners, ag1 delivery agent of S1, st1 ops_admin.
--- Order: item A = sku A x3 at 10050 (line 30150, commission 1% = 301), item B = sku B x1 at 20000.
+-- Order: item A = sku A x3 at 10050 (line 30150, commission 1% = 301), item B = sku B x2 at 20000 (line 40000, commission 400).
 -- Returns: RA 1 x A (refund after the check), RB 1 x A (refund at pickup, wrong codes, lock, staff override), RC the last unit of A (refund at pickup,
--- remainder rule), RD 1 x B (failed check). Fixtures roll back.
+-- remainder rule), RD 1 x B (failed check, claim decided in section H: refund, the platform bears it), RE 1 x B (failed check, claim denied). Fixtures roll back.
 set lock_timeout = '5s';
 begin;
 set local search_path to extensions, public;
@@ -52,7 +52,7 @@ values ('f1320000-0000-7000-8000-0000000000ad', 'f1320000-0000-7000-8000-0000000
 insert into cart.cart (id, user_id, pincode) values ('f1320000-0000-7000-8000-0000000000ca', 'f1320000-0000-7000-8000-000000000001', '302001');
 insert into cart.cart_item (id, cart_id, sku_id, seller_id, qty, customisation, added_price_paise)
 values ('f1320000-0000-7000-8000-0000000000c1', 'f1320000-0000-7000-8000-0000000000ca', 'f1320000-0000-7000-8000-0000000000a1', 'f1320000-0000-7000-8000-000000000011', 3, '{}', 10050),
-       ('f1320000-0000-7000-8000-0000000000c2', 'f1320000-0000-7000-8000-0000000000ca', 'f1320000-0000-7000-8000-0000000000b1', 'f1320000-0000-7000-8000-000000000011', 1, '{}', 20000);
+       ('f1320000-0000-7000-8000-0000000000c2', 'f1320000-0000-7000-8000-0000000000ca', 'f1320000-0000-7000-8000-0000000000b1', 'f1320000-0000-7000-8000-000000000011', 2, '{}', 20000);
 -- the dev marker (dev_simulate_payment), the return window of 7 days on new orders, and the switch with its reasons
 insert into platform.config_value (key, scope, value, value_type, valid, created_by, approved_by, reason)
 values ('env.name', 'global', '"dev"'::jsonb, 'text', tstzrange('2026-01-01+00', null), '00000000-0000-7000-8000-000000000001', '00000000-0000-7000-8000-000000000002', 'pgTAP dev marker'),
@@ -77,7 +77,7 @@ create temp table fx as
 select (select (r ->> 'order_id')::uuid from res where tag = 'p1') as order_id,
        (select s.id from oms.shipment s where s.order_id = (select (r ->> 'order_id')::uuid from res where tag = 'p1')) as shipment_id,
        (select i.id from oms.order_item i where i.order_id = (select (r ->> 'order_id')::uuid from res where tag = 'p1') and i.qty = 3) as item_a,
-       (select i.id from oms.order_item i where i.order_id = (select (r ->> 'order_id')::uuid from res where tag = 'p1') and i.qty = 1) as item_b;
+       (select i.id from oms.order_item i where i.order_id = (select (r ->> 'order_id')::uuid from res where tag = 'p1') and i.qty = 2) as item_b;
 grant select on fx to authenticated;
 create temp table codes (return_id uuid, code text, wrong text);
 grant select on codes to authenticated;
@@ -85,9 +85,9 @@ grant select on codes to authenticated;
 -- ============================================================================
 -- A. Structure and the sale being reversed
 -- ============================================================================
-select is((select count(*)::int from pg_class c join pg_namespace n on n.oid = c.relnamespace where n.nspname = 'returns' and c.relkind = 'r' and c.relrowsecurity), 8, 'A. RLS is on for all eight returns tables');
+select is((select count(*)::int from pg_class c join pg_namespace n on n.oid = c.relnamespace where n.nspname = 'returns' and c.relkind = 'r' and c.relrowsecurity), 9, 'A. RLS is on for all nine returns tables');
 select is(has_table_privilege('authenticated', 'returns.pickup_code', 'SELECT'), false, 'A. no client can read the code table');
-select is(has_function_privilege('authenticated', 'returns.issue_refund(uuid)', 'EXECUTE'), false, 'A. the refund core is not callable by clients');
+select is(has_function_privilege('authenticated', 'returns.issue_refund(uuid,text,text)', 'EXECUTE'), false, 'A. the refund core is not callable by clients');
 select is(has_function_privilege('anon', 'api.seller_confirm_return_pickup(uuid,text,jsonb,text,text[])', 'EXECUTE'), false, 'A. anon cannot confirm a pickup');
 select is((select r ->> 'result' from res where tag = 'c1'), 'captured', 'A. the order is paid');
 select is((select (select count(*)::int from ledger.journal_key where idempotency_key = 'delivered:' || fx.shipment_id::text) from fx), 1, 'A. the sale is posted at delivery');
@@ -125,6 +125,7 @@ reset role;
 insert into storage.objects (bucket_id, name)
 values ('return-evidence', 'sellers/f1320000-0000-7000-8000-000000000011/returns/f1320000-0000-7000-8000-0000000000f1.webp'),
        ('return-evidence', 'sellers/f1320000-0000-7000-8000-000000000011/returns/f1320000-0000-7000-8000-0000000000f2.webp'),
+       ('return-evidence', 'sellers/f1320000-0000-7000-8000-000000000011/returns/f1320000-0000-7000-8000-0000000000f4.webp'),
        ('return-evidence', 'sellers/f1320000-0000-7000-8000-000000000012/returns/f1320000-0000-7000-8000-0000000000f3.webp');
 set local role authenticated;
 select set_config('request.jwt.claims', '{"sub":"f1320000-0000-7000-8000-000000000003","role":"authenticated"}', true);
@@ -272,6 +273,58 @@ select is(api.admin_return_detail((select (r ->> 'return_id')::uuid from res whe
 reset role;
 select is(returns.strip_personal_data('f1320000-0000-7000-8000-000000000001') > 0, true, 'G. erasure strips the new evidence paths too');
 select is((select count(*)::int from returns.return_evidence e join returns.return_request r on r.id = e.return_id where r.customer_id = 'f1320000-0000-7000-8000-000000000001' and e.storage_path not like 'erased/%'), 0, 'G. every path is replaced, seller photos included');
+
+-- ============================================================================
+-- H. Claims (migration 0134): a failed check is decided by staff with claims.decide
+-- ============================================================================
+-- RE: the second unit of item B, failed check, to be denied
+set local role authenticated;
+select set_config('request.jwt.claims', '{"sub":"f1320000-0000-7000-8000-000000000001","role":"authenticated"}', true);
+insert into res select 're', api.request_return((select shipment_id from fx), jsonb_build_array(jsonb_build_object('order_item_id', (select item_b from fx), 'qty', 1, 'reason_code', 'changed_mind')), 'pickup', null, null, 'key-re-00001');
+select set_config('request.jwt.claims', '{"sub":"f1320000-0000-7000-8000-000000000003","role":"authenticated"}', true);
+insert into res select 're_acc', api.seller_accept_return((select (r ->> 'return_id')::uuid from res where tag = 're'));
+reset role;
+insert into codes select c.return_id, c.code, null from returns.pickup_code c where c.return_id = (select (r ->> 'return_id')::uuid from res where tag = 're');
+set local role authenticated;
+select set_config('request.jwt.claims', '{"sub":"f1320000-0000-7000-8000-000000000003","role":"authenticated"}', true);
+insert into res select 're_ok', api.seller_confirm_return_pickup((select (r ->> 'return_id')::uuid from res where tag = 're'), (select code from codes where return_id = (select (r ->> 'return_id')::uuid from res where tag = 're')));
+insert into res select 're_qc', api.seller_record_return_qc((select (r ->> 'return_id')::uuid from res where tag = 're'), 'fail', 'Used, not as new', '[]'::jsonb, array['sellers/f1320000-0000-7000-8000-000000000011/returns/f1320000-0000-7000-8000-0000000000f4.webp']);
+select is((select r ->> 'status' from res where tag = 're_qc'), 'qc_failed_claim', 'H. RE failed its check');
+select set_config('request.jwt.claims', '{"sub":"f1320000-0000-7000-8000-000000000001","role":"authenticated"}', true);
+select throws_ok($$select api.admin_return_decide_claim((select (r ->> 'return_id')::uuid from res where tag = 'rd'), 'refund', 'platform', 'Checked the photos')$$, 'P0001', 'forbidden', 'H. a customer cannot decide a claim');
+select set_config('request.jwt.claims', '{"sub":"f1320000-0000-7000-8000-000000000003","role":"authenticated"}', true);
+select throws_ok($$select api.admin_return_decide_claim((select (r ->> 'return_id')::uuid from res where tag = 'rd'), 'refund', 'platform', 'Checked the photos')$$, 'P0001', 'forbidden', 'H. nor can the seller');
+select set_config('request.jwt.claims', '{"sub":"f1320000-0000-7000-8000-000000000006","role":"authenticated","aal":"aal2"}', true);
+select throws_ok($$select api.admin_return_decide_claim((select (r ->> 'return_id')::uuid from res where tag = 'rd'), 'refund', 'platform', null)$$, 'P0001', 'reason_required', 'H. a decision needs a reason');
+select throws_ok($$select api.admin_return_decide_claim((select (r ->> 'return_id')::uuid from res where tag = 'rd'), 'refund', 'customer', 'Checked the photos')$$, 'P0001', 'invalid_input', 'H. only seller or platform can bear the cost');
+select throws_ok($$select api.admin_return_decide_claim((select (r ->> 'return_id')::uuid from res where tag = 'rd'), 'refund', null, 'Checked the photos')$$, 'P0001', 'invalid_input', 'H. a refund must say who bears it');
+select throws_ok($$select api.admin_return_decide_claim((select (r ->> 'return_id')::uuid from res where tag = 'rd'), 'deny', 'seller', 'Checked the photos')$$, 'P0001', 'invalid_input', 'H. a denial has no cost bearer');
+select is(api.admin_return_detail((select (r ->> 'return_id')::uuid from res where tag = 'rd')) ->> 'can_decide_claim', 'true', 'H. the desk offers the decision');
+insert into res select 'rd_cl', api.admin_return_decide_claim((select (r ->> 'return_id')::uuid from res where tag = 'rd'), 'refund', 'platform', 'The photos show it arrived damaged');
+reset role;
+select is((select r ->> 'status' from res where tag = 'rd_cl'), 'refunded', 'H. a refund decision refunds');
+select is((select f.amount_paise::int from payments.refund f where f.return_id = (select (r ->> 'return_id')::uuid from res where tag = 'rd')), 20000, 'H. the refund is 20000 (half of line 40000)');
+select is((select commission_reversed_paise::int from returns.return_line where return_id = (select (r ->> 'return_id')::uuid from res where tag = 'rd')), 200, 'H. commission reversed is 200');
+select is((select sum(l.amount_paise)::int from ledger.journal_line l join ledger.journal_key k on k.entry_id = l.entry_id and k.entry_created_at = l.entry_created_at where l.direction = 'D' and k.idempotency_key = 'return_claim_absorb:' || (select r ->> 'return_id' from res where tag = 'rd')), 19800, 'H. the platform gives the seller back 19800 (20000 minus the 200 commission)');
+select is((select sum(l.amount_paise)::int from ledger.journal_line l join ledger.journal_key k on k.entry_id = l.entry_id and k.entry_created_at = l.entry_created_at where l.direction = 'C' and k.idempotency_key = 'return_claim_absorb:' || (select r ->> 'return_id' from res where tag = 'rd')), 19800, 'H. and the entry balances');
+select is((select cost_bearer from returns.claim where return_id = (select (r ->> 'return_id')::uuid from res where tag = 'rd')), 'platform', 'H. the decision is recorded');
+select throws_ok($$update returns.claim set reason = 'x'$$, 'P0001', 'claim is insert-only', 'H. a decision cannot be edited');
+set local role authenticated;
+select set_config('request.jwt.claims', '{"sub":"f1320000-0000-7000-8000-000000000006","role":"authenticated","aal":"aal2"}', true);
+select is(api.admin_return_decide_claim((select (r ->> 'return_id')::uuid from res where tag = 'rd'), 'refund', 'platform', 'The photos show it arrived damaged') ->> 'duplicate', 'true', 'H. the same decision again replays');
+select throws_ok($$select api.admin_return_decide_claim((select (r ->> 'return_id')::uuid from res where tag = 'rd'), 'deny', null, 'Changed my mind about it')$$, 'P0001', 'invalid_state', 'H. a different decision after the first is refused');
+insert into res select 're_cl', api.admin_return_decide_claim((select (r ->> 'return_id')::uuid from res where tag = 're'), 'deny', null, 'The item was used, a refund does not apply');
+reset role;
+select is((select r ->> 'status' from res where tag = 're_cl'), 'refund_denied', 'H. a denial ends the return');
+select is((select refund_id from returns.return_request where id = (select (r ->> 'return_id')::uuid from res where tag = 're')), null, 'H. and nothing was refunded');
+select is((select count(*)::int from ledger.journal_key where idempotency_key = 'return_reversal:' || (select r ->> 'return_id' from res where tag = 're')), 0, 'H. nor reversed');
+set local role authenticated;
+select set_config('request.jwt.claims', '{"sub":"f1320000-0000-7000-8000-000000000001","role":"authenticated"}', true);
+select is(api.get_my_return((select (r ->> 'return_id')::uuid from res where tag = 're')) ->> 'decision_reason', 'The item was used, a refund does not apply', 'H. the customer is told why');
+select set_config('request.jwt.claims', '{"sub":"f1320000-0000-7000-8000-000000000003","role":"authenticated"}', true);
+select is(api.seller_return_detail((select (r ->> 'return_id')::uuid from res where tag = 'rd')) #>> '{claim,cost_bearer}', 'platform', 'H. the seller sees who bears it');
+reset role;
+select is((select count(*)::int from notify.seller_notification where entity_type = 'return' and kind = 'return_update' and dedupe_key like 'claim:%' and seller_id = 'f1320000-0000-7000-8000-000000000011'), 2, 'H. the seller was told twice');
 
 select * from finish();
 rollback;
