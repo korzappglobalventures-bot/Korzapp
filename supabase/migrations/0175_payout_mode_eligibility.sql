@@ -137,19 +137,19 @@ declare s oms.shipment%rowtype; v_b text[] := '{}';
 begin
   select * into s from oms.shipment x where x.id = p_shipment_id;
   if not found then return array['no_shipment']; end if;
-  if s.status not in ('delivered', 'picked_up_by_customer', 'settlement_eligible') then v_b := v_b || 'not_delivered'; end if;
+  if s.status not in ('delivered', 'picked_up_by_customer', 'settlement_eligible') then v_b := v_b || 'not_delivered'::text; end if;
   if exists (select 1 from returns.return_request r
               where r.shipment_id = s.id
                 and r.status not in ('refunded', 'return_cancelled', 'not_returnable', 'refund_denied', 'pickup_rejected')) then
-    v_b := v_b || 'open_return';
+    v_b := v_b || 'open_return'::text;
   end if;
   if exists (select 1 from payments.refund f
               where f.status in ('initiated', 'pending', 'manual')
                 and (f.shipment_id = s.id or f.return_id in (select r.id from returns.return_request r where r.shipment_id = s.id))) then
-    v_b := v_b || 'open_refund';
+    v_b := v_b || 'open_refund'::text;
   end if;
   if exists (select 1 from support.grievance g where g.order_id = s.order_id and g.status not in ('resolved', 'rejected')) then
-    v_b := v_b || 'open_grievance';
+    v_b := v_b || 'open_grievance'::text;
   end if;
   return v_b;
 end $$;
