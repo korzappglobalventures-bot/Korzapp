@@ -44,3 +44,13 @@ Run it with the migration applied inside the same rolled-back transaction:
 
 Still weak (not synonym problems): phrases ("rolling pin", "incense sticks", "kooda dan" are split into words before synonyms apply),
 exact words that rank the same as their synonyms (chappal / sandal / slipper, thaila / tote bag), and 3-letter prefix noise (dhoop finds dupatta).
+
+## After the engine fix (0155, C-155)
+
+overall NDCG@10 0.923, MRR 0.963, P@10 90.3%, zero-result 0.0% (18 queries better, 2 worse: "purse" and "chai", where the exact word now
+ranks first and the judge counts the synonym product as the better answer; see C-155).
+By language: hinglish 0.907, Devanagari 0.951, typo 0.981. By kind: noun 0.929, phrase 0.873, mixed 0.843.
+Run: `node apps/worker/_eval_run.mjs <out.json> 30000 --apply supabase/migrations/0155_search_engine_fix.sql` (0154 is already on hosted dev).
+What is left below 0.6 is mostly cluster ranking where the judge wants a different product than the literal word (thali, lamp, purse, chappal as a
+hypernym), and generic words with several meanings.
+
