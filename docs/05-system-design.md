@@ -579,6 +579,8 @@ Order of computation per order item (all in paise, half-up once per line):
 
 `pricing.compute_order_item_economics(...)` (SQL) is the single implementation used by settlement; `packages/shared/fee-engine` (TS) is the mirror used by the profit calculator. **Parity test:** 10k randomized carts must match to the paisa.
 
+**As built (slice 1, 0130, C-134):** the commission part of the engine is `pricing.commission_rate_for` (the lookup: product, then per category level nearest first the price band and the category row, then platform) and `pricing.commission_paise(base, bps)` = floor(base x bps / 10000), the rule settlement computes inline (half-up per the line above is a separate decision, PHASES §15 #70). The seller calculator is `api.commission_quote`; its TypeScript mirror and the parity test come in slice 2. GST on fees, TCS and TDS are not built (`[VERIFY - CA]`).
+
 ## 25. Snapshots and audit
 
 `oms.order_item` stores immutable: title, SKU attributes, customisation (the chosen values as `{code: {label, type, value, value_label, price_delta_paise}}`, frozen at `place_order`; the unit price and line total include the delta, C-99), seller id, legal name, GSTIN/Udyam, segment, HSN, GST rate bps, place of supply, MRP, price, discount allocation, taxable value, commission bps **and rate row id**, fee config version, stock type, lead time, return policy snapshot, delivery mode, promise. Money and tax never re-join live tables.
