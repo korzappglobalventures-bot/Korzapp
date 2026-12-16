@@ -13,7 +13,7 @@ Related: `ARCHITECTURE.md` §4.1 (rewritten by this change), `05-system-design.m
 1. **Route is gated, and a pre-revenue marketplace probably fails the gate.** Route needs domestic turnover above ₹40 lakh (proof: GST-3B returns) or export turnover above ₹5 lakh (proof: bank FIRC), in FY26 or FY25, **and** Payer-Payee Transparency (the linked account must directly interface with the customer) confirmed in writing. A first-year business with no GST returns "may submit a self-declaration confirming your turnover", which is recorded for audit; the page does not say a declaration of zero passes. Razorpay says "no business category has been exempted" and, for early-stage businesses, points to a two-step flow instead [V S-ROUTE, S-FAQ]. Our internal text said "withdrawn from 1 Jan 2026"; the real wording is: the compliance deadline was 31 Dec 2025, and services were discontinued effective 1 Jan 2026 for accounts that did not qualify [V S-FAQ]. Same event, but it is a criteria gate, not a blanket withdrawal.
 2. **The "two-step flow" Razorpay offers an early-stage business means Korza holds customer money.** Customer payments "settle to your account" and "you then initiate transfers to vendors … manually" (RazorpayX Payouts) [V S-FAQ]. That contradicts PRD 6.4 item 1 ("funds sit in the aggregator's escrow, never in Korza's own account") and the PRD legal row "do not hold customer funds". Whether it is lawful for a marketplace that is not a licensed aggregator is **[VERIFY, counsel]**. No RBI sentence found says it is banned; none says it is allowed (RBI MD para 10(b) bars a PA from running a marketplace, which is the other direction) [V S-RBI, summariser]. We do not build it without counsel.
 3. **The seller-money hold is documented as unlimited, not as a fixed maximum.** `PATCH /v1/transfers/{id}` with `on_hold` and an optional `on_hold_until`; "if no value is passed, the settlement is put on hold indefinitely" [V S-HOLD]. No maximum hold period appears on any page read, and no page says what happens at a maximum [U]. The "45 days" in our docs was a Cashfree assumption that was never confirmed and has no Razorpay basis. We keep our own day-40 rule as a config, and ask Razorpay in writing (Q9).
-4. **Hold has to be a held transfer, not a late transfer, if Korza must not touch the money.** If we only create the transfer at release, the whole captured amount settles to Korza's bank at T+2 (domestic standard cycle) [V S-SETTLE]. The held transfer is what keeps the seller share out of Korza's settlement. So the transfer is made at order creation (or at capture) with `on_hold: true`, and the release is the `PATCH`.
+4. **Hold has to be a held transfer, not a late transfer, if Korza must not touch the money.** The domestic standard settlement cycle is T+2 [V S-SETTLE]; that a payment's untransferred remainder settles to Korza's bank on that cycle is our reading of the settlement formula (net = payment − transfer − fees …), so it is an inference to confirm (Q12b). If we only create the transfer at release, the seller share would sit in Korza's settlement. The held transfer is what keeps the seller share out of Korza's settlement. So the transfer is made at order creation (or at capture) with `on_hold: true`, and the release is the `PATCH`.
 5. **Idempotency is better than Cashfree's, and still incomplete.** Refunds: header `X-Refund-Idempotency` and a `receipt` that is unique per payment. Direct transfers: `X-Transfer-Idempotency`. Payouts: `X-Payout-Idempotency`. Orders: only the unique `receipt` (max 40 chars). **Transfers from a payment, transfer reversals, hold edits and linked-account creation have no documented key.** Nothing says how long any key is remembered [V S-REFUND, S-DIRECT, S-XPAY, S-ORDERS; gaps U]. RULES line 50 and ARCHITECTURE §4.1 said "no key"; both were written for Cashfree and are corrected (C-166). Our rule stands: business-identity keys, unique journal key as the last guard, intent row written before every non-idempotent call.
 6. **There is no webhook for "the seller's settlement was paid".** The event list has `transfer.processed`, `transfer.failed`, `settlement.processed`, no `transfer.settled` [V S-WH all.md]. Confirmation that a seller was paid must come from polling `GET /v1/transfers?expand[]=recipient_settlement` (fields `status`, `utr`) [V S-TRF-FETCH]. The reconciliation poller is therefore a required part of the money path, not an extra.
 7. **Webhook delivery has no timestamp header documented, so RULES §7's "reject stale timestamps" cannot be applied to Razorpay.** The guards are: HMAC over the raw body (`X-Razorpay-Signature`), the unique `x-razorpay-event-id`, and state-machine idempotency. Delivery is at-least-once, unordered, retried with exponential backoff for 24 hours, and the webhook is **disabled** after 24 hours of failures until someone re-enables it in the Dashboard [V S-WH]. A disabled webhook is a silent outage; the poller and an alert on "no webhook in N minutes" are mandatory (C-167).
@@ -21,9 +21,15 @@ Related: `ARCHITECTURE.md` §4.1 (rewritten by this change), `05-system-design.m
 9. **Linked accounts need the plain PAN and bank account number, which we deliberately do not have.** Our KYC stores ciphertext and the last four digits; revealing a full value needs KMS and an Edge Function that are not built (CLAUDE.md, 0073). So Route onboarding is blocked on a decrypt service that is itself a security build (F2). A new linked account also has a 24-hour cooling period before it can receive transfers [V S-XFER], so "approved" does not mean "can sell prepaid" the same minute.
 10. **Tax placeholders cannot be filled by this research.** Razorpay Route docs say nothing about TCS or TDS; no official text found says whether a payment aggregator is the "operator" for GST s.52 or 194-O; the TCS rate is 0.5% on a Razorpay blog and capped at 1% by the statute, the notification was not read; 194-O is 0.1% in the official table. All stay `[VERIFY, CA]` and the existing 0 placeholders stay (H).
 
-**Single biggest risk.** We build the whole payment stack around Route and Razorpay then declines Route for a pre-revenue account (or approves it with a hold ceiling shorter than our return window). The plan removes that risk by cutting the work so that **slices 1 to 3 are useful under every outcome** (provider interface, checkout, refunds on the platform account, all in Razorpay TEST mode) and **slices 4 to 6 start only after Razorpay's written answer**. Under no path does money move before the K1 answers and the counsel opinion exist.
+11. **Two payout rails can pay the same money (found in review, repo-verified).** `parties.finance_json` computes `available = payable − reserved − receivable` with no return-window wait, and `seller_request_settlement` lets a seller ask for it (0073). A seller credited at delivery could request a manual payout of the same `seller_payable` that is already inside a held Razorpay transfer. The plan makes the rails exclusive per seller and adds an invariant (B6 item 9, G1).
+12. **"No config row = no wait" is fail-open for release.** The return window `returns.window_days` has no row (#61), and nothing yet computes `oms.shipment.settlement_eligible_at` (column exists, 0011). The Razorpay release must fail **closed**: no row, no release (C).
+13. **Razorpay refuses a transfer below a minimum, and its own pages disagree on the minimum** ("at least 100" in paise, "minimum ₹100" and "minimum ₹1" on three pages) [V pages, U meaning]. A small seller share would break order creation unless the plan has a rule (B6 item 10); the number is read from config and tested in test mode.
+14. **The repo has no code that decides a shipment is eligible for payout.** `oms.shipment.settlement_eligible_at` exists (0011) and nothing writes it; release needs a new sweep that fails closed (C, slice S5a).
+15. **The duplicate-capture refund in G3 was wrong for the current data model** (refunds are per intent, not per payment); it needs an `attempt_id` on the refund and a separate booking (G3).
 
-**Is Route achievable for us, and how sure am I?** Probably **not at launch**, roughly 70% sure. Reason: the published criteria are turnover- and proof-based, a pre-revenue company has no GST-3B turnover, and the only relief on the page is a first-year self-declaration whose acceptance for a zero-revenue marketplace is not stated. Razorpay's own early-stage answer is the two-step flow, not an exemption. It could still be approved case by case (the FAQ routes the review to a person, 5 to 7 business days), which is why the written questions go out now, and why they are cheap to ask. If Route is refused, the lawful options are: (a) counsel signs off on the two-step structure; (b) launch COD-first with the manual finance desk already built, and add prepaid when turnover qualifies (re-application is allowed in a later financial year [V S-FAQ]); (c) another aggregator, which faces the same RBI criteria, so it is not an escape. Option (b) is the only one with no legal question, and the product already works that way.
+**Single biggest risk.** We build the whole payment stack around Route and Razorpay then declines Route for a pre-revenue account (or approves it with a hold ceiling shorter than our return window). The plan removes that risk by cutting the work so that **slices 1 to 3 are useful under every outcome** (provider interface, checkout, refunds on the platform account, all in Razorpay TEST mode) and **slices 4 to 6 start only after Razorpay's written answer**. Under no path does money move before the K1 answers and the counsel opinion exist, and **the database itself refuses a live Razorpay key until an approved row names the payment model** (S2).
+
+**Is Route achievable for us, and how sure am I?** Probably **not at launch**; my own estimate is about 70%, unsourced (no official page gives an approval rate). Reason: the published criteria are turnover- and proof-based, a pre-revenue company has no GST-3B turnover, and the only relief on the page is a first-year self-declaration whose acceptance for a zero-revenue marketplace is not stated. Razorpay's own early-stage answer is the two-step flow, not an exemption. It could still be approved case by case (the FAQ routes the review to a person, 5 to 7 business days), which is why the written questions go out now, and why they are cheap to ask. If Route is refused, the lawful options are: (a) counsel signs off on the two-step structure; (b) launch COD-first with the manual finance desk already built, and add prepaid when turnover qualifies (re-application is allowed in a later financial year [V S-FAQ]); (c) another aggregator, which faces the same RBI criteria, so it is not an escape. Option (b) is the only one with no legal question, and the product already works that way.
 
 ---
 
@@ -69,7 +75,7 @@ The RazorpayX Payouts rail itself (header `X-Payout-Idempotency`, modes IMPS/NEF
 
 1. The written Route use-case confirmation: Korza is an online marketplace; each linked account is a local seller who directly sells to the customer; Korza is the storefront; prepaid funds are held until delivery plus a return window; COD and seller security deposits stay outside Razorpay.
 2. A turnover declaration. **The owner and the CA decide what is declared; we do not.** Our records show no revenue.
-3. The questions in K1 (Q1 to Q30).
+3. The questions in K1 (Q1 to Q40).
 4. A request to enable Route in **Test mode** and Direct Transfers (needed for coupon top-ups, see B6).
 
 ---
@@ -101,25 +107,25 @@ Keys follow RULES: derived from business identity.
 | Event | Entry (key) | Lines | Status |
 |---|---|---|---|
 | Capture (`payment.captured`) | `capture:{attempt_id}` (exists, 0039) | D `pa_escrow_clearing` / C `customer_order_liability`, full amount | built |
-| Razorpay fee on the payment (from the settlement report, never estimated) | `pgfee:{payment_id}` | D `gateway_fee_expense` (fee) · D `gst_input_on_fees` (tax) / C `pa_escrow_clearing` | S6 |
+| Razorpay fee on the payment (from the daily recon rows, which carry `fee` and `tax` per payment and per transfer [V S-RECON]; never estimated) | `pgfee:{payment_id}` | D `gateway_fee_expense` (fee) · D `gst_input_on_fees` (tax) / C `pa_escrow_clearing` | S6 |
 | Transfer fee per linked account | `trffee:{transfer_id}` | same shape as above | S6 |
 | Delivery (exists, 0073/0118) | `delivered:{shipment}` | D `customer_order_liability` / C `seller_payable` (sales − commission) · C `commission_revenue` (+ later `gst_output_on_fees`, `tcs_payable`, `tds_payable`) | built |
-| Release requested (`PATCH on_hold=false`) | `rel:{shipment}` **pending** | D `seller_payable` / C `pa_escrow_clearing` | S5 |
-| Release confirmed (poller sees the transfer's recipient settlement `processed`, UTR recorded) | resolves `rel:{shipment}` to posted. Failed or reversed: void | — | S5 |
+| Release requested (`PATCH on_hold=false`) | `rel:{transfer id}` **pending**, written in the same transaction as the action row | D `seller_payable` / C `pa_escrow_clearing` | S5 |
+| Release confirmed (poller sees the transfer's recipient settlement `processed` with its UTR, or the recon row `settled`) | resolves `rel:{transfer id}` to posted. Failed or reversed: void | — | S5 |
 | Korza settlement from Razorpay (`settlement.processed`, matched to the settlement report) | `pasettle:{settlement_id}` | D `bank_operating` / C `pa_escrow_clearing` (commission and tax shares that were never held) | S6 |
 | Return refund before release | `return_reversal:{id}` (exists, 0132) + `refund:{refund_id}` (exists, 0044); the transfer reversal is a custody move inside Razorpay | no extra line: custody stays in `pa_escrow_clearing` | S3, S5 |
-| Return refund after release, reversal succeeded | as above, plus `trfrev:{reversal_id}` | D `pa_escrow_clearing` / C `seller_payable` (recovery: the seller's `seller_payable` that 0132 debited goes back to zero) | S5 |
+| Return refund after release, reversal succeeded | as above, plus `trfrev:{action id}` | D `pa_escrow_clearing` / C `seller_payable` (recovery: the `seller_payable` that 0132 debited goes back to zero) | S5 |
 | Return refund after release, reversal impossible (seller balance too low) | as above, no recovery entry | `seller_payable` stays negative; recovery by netting, reserve or deposit forfeit (maker-checker, existing) | S5 |
 | Seller-bears-cost claim (0134) | claim entry | seller leg through `seller_payable`; platform-bears leg through `promise_payout_expense` (existing) | built |
 | Chargeback lost, before delivery | `dispute:{id}:lost` | D `customer_order_liability` / C `pa_escrow_clearing`; reverse the held transfer | S7 |
 | Chargeback lost, after delivery | `dispute:{id}:lost` | D `chargeback_expense` / C `pa_escrow_clearing`; if the seller bears it: D `seller_payable` / C `chargeback_expense` and a transfer reversal | S7 |
 | COD, deposits, remittances | unchanged (0035, 0073, 0074) | outside Razorpay | built |
 
-**Parity rule (new):** the transfer amount sent to Razorpay is computed by one SQL function (`payments.transfer_plan(order)`) that uses the same commission lookup, rounding mode, delivery-fee ownership and tax legs as `parties.finance_on_delivered`. At release, a check compares the transfer amount with what `delivered:{shipment}` credited to `seller_payable`; a mismatch blocks the release and opens a finance ticket. This catches a changed tax rule, a rounding change (0143) or a coupon change between order time and delivery.
+**Parity rule (new):** the transfer amount sent to Razorpay is computed by `payments.transfer_plan(order)`, which **calls the same shared SQL function** as `parties.finance_on_delivered` for the commission lookup, rounding mode, delivery-fee ownership and tax legs (the formula is never written twice, even while every tax leg is 0). At release, a check compares the transfer amount with what `delivered:{shipment}` credited to `seller_payable`; a mismatch blocks the release and opens a finance ticket. A later cancel, reject or claim does not break it, because those paths reverse the transfer first (B6 items 4, 11). This catches a changed tax rule, a rounding change (0143) or a coupon change between order time and delivery.
 
 ### B4. Fees and who pays
 
-Published figures were read through a summariser and one page result looked unreliable (flat 2% for all methods, "Route: 0.25% + Platform Fees", UPI "zero MDR, 2% platform fee"); **none of it goes into the plan as a number [U]**. Our rate card comes from Razorpay in writing (Q27 to Q29). Whether the platform or the seller bears the gateway fee, the transfer fee and the GST on both is a client decision (PHASES §15 #94). Whether a refund returns the fee is **not stated** on any page read (Q20); the books must not assume either way, so `gateway_fee_expense` is posted only from the settlement report.
+Published figures were read through a summariser and one page result looked unreliable (flat 2% for all methods, "Route: 0.25% + Platform Fees", UPI "zero MDR, 2% platform fee"); **none of it goes into the plan as a number [U]**. Our rate card comes from Razorpay in writing (Q27 to Q29). Whether the platform or the seller bears the gateway fee, the transfer fee and the GST on both is a client decision (PHASES §15 #94). Refund fees, from Razorpay's refund FAQ and instant-refund page [V]: normal refunds carry no charge; **the fee and tax charged on a captured payment are not reversed by a refund**; an instant refund has a fee (amount not on the pages read, Q27) and that fee is returned if the refund falls back to normal speed. So a refunded order still costs Korza its gateway fee: the books post fees from the recon rows and never reverse them on a refund. Whether a reversed transfer's transfer fee is returned is not stated (Q28).
 
 ### B5. Our promises, and how each is kept
 
@@ -132,14 +138,20 @@ Published figures were read through a summariser and one page result looked unre
 
 ### B6. Edge cases that change the money model
 
-1. **Platform-funded discounts (coupons 0160).** The customer pays less than the item value, but the seller's net is computed on the full price. Then the sum of seller transfers exceeds the captured amount, which Razorpay refuses. Resolution: transfer only what the customer paid for at order time; pay the platform-funded part by a **direct transfer** at release (`POST /v1/transfers`, an on-demand feature that support must enable, needs balance [V S-XFER]; key `X-Transfer-Idempotency`). Slice 0161/0162 of coupons must wait for this answer (Q12).
-2. **Multi-seller order, one payment.** One payment, several transfers (array); one refund can touch several sellers.
-3. **SELF delivery fee** belongs to the seller (0118): it is inside that seller's transfer. HYPERLOCAL and COURIER fees (not built) belong to the platform.
-4. **COD receivable netting at release.** Release is `PATCH` on a transfer whose amount was fixed at order time. To net a COD receivable against a prepaid payout, reverse the receivable amount from the held transfer first (partial reversal, back to the platform balance), then release the rest. If that is too fragile, keep netting in the ledger only and collect the receivable by remittance (the manual flow already built).
-5. **Seller reserve** (PRD 5.7 day-40 rule): same trick, partial reversal of the held transfer. Because no hold ceiling is documented, this is rarely needed; it stays a config-driven later step.
-6. **TCS and TDS** are not transferred to the seller: the transfer is net of them, and the amounts stay in Korza's balance and settle to Korza's bank. Both are 0 today.
-7. **The platform's refund float.** Refunds are funded from "your main account balance" [V S-REF-REV]. A refund requested while Korza's Razorpay balance is short may fail or wait; **what happens is not documented** (Q21). Korza's commission settles to its bank at T+2, so the balance can be low. Keep a configured minimum float, alert below it, and release held-transfer reversals first so the balance comes back before the refund goes out.
-8. **A razorpay-held settlement for risk** can delay Korza's cash; monitor.
+1. **Platform-funded discounts (coupons 0160).** The customer pays less than the item value, but the seller's net is computed on the full price, so the sum of seller transfers could exceed the captured amount, which Razorpay refuses ("cannot exceed the order amount") [V S-TRF-ORD]. Resolution: transfer only what the customer paid for at order time; pay the platform-funded part by a **direct transfer** at release (`POST /v1/transfers`, an on-demand feature enabled by support, needs balance [V S-XFER]; key `X-Transfer-Idempotency`). Coupon slices 0161/0162 wait for this answer (Q12).
+2. **Multi-seller order, one payment.** One payment, several transfers. **One transfer per shipment** (not per seller): a seller with two shipments in one order has two transfers; every release, reversal and parity check is per shipment. Build-time check: confirm `oms.shipment` can hold only one shipment per seller and location per order; the plan does not depend on it.
+3. **SELF delivery fee** belongs to the seller (0118): it is inside that shipment's transfer. HYPERLOCAL and COURIER fees (not built) belong to the platform.
+4. **COD receivable netting (changed after review).** A held transfer's amount is fixed. `api.admin_net_receivable` (0073) books D `seller_payable` / C `seller_receivable` **without** touching Razorpay, so for a Route seller the seller would still receive the full transfer and the receivable would already be cleared. Rule: for a seller whose `payout_mode` is `route`, `admin_net_receivable` is **disabled**; the receivable is collected by remittance (the manual flow, unchanged), or by a partial transfer reversal done through an action row in the same step as the netting entry. Release amount is always `min(transfer amount − confirmed reversals, shipment's seller_payable credit after claims, netting and reserve)`; if the transfer is larger, the difference is reversed first.
+5. **Seller reserve** (PRD 5.7): same mechanism, a partial reversal of the held transfer. With an indefinite hold it is rarely needed; it stays config-driven and later.
+6. **TCS and TDS** are not transferred to the seller: the transfer is net of them and the amounts stay in Korza's balance and settle to Korza's bank. Both are 0 today. `payments.transfer_plan` and `parties.finance_on_delivered` **call one shared SQL function** for the net, even while every tax leg is 0, and the property test runs with non-zero rates.
+7. **The platform's refund float.** Refunds are paid "from the merchant balance, not directly from the original payment"; with too little balance the call fails with "Your account does not have enough balance to carry out the refund operation", and the fix is to add funds or wait for more payments [V S-REFUND-INST, S-REFUND-FAQ]. Whether the request is queued is not stated [U] (Q21). Korza's commission settles to its bank, so the balance can be low. Sequence for a refund of a payment with transfers: **reverse first, wait until the reversal is confirmed (the response plus a poll of `amount_reversed`; there is no `transfer.reversed` event [V]), then refund.** A refund short of balance gets the state `awaiting_float` and pauses the refund SLA timer (0132 `returns.refund_sla_hours`); an alert fires at a configured floor. No Razorpay API for a payment-gateway balance was found (`/v1/banking_balances` belongs to RazorpayX) [U], so the float is estimated from the recon report (S6).
+8. **A Razorpay-held settlement for risk** can delay Korza's cash; monitor.
+9. **Exclusive payout rail per seller, enforced in the database (found in review, repo-verified).** `parties.finance_json` computes `available = payable − reserved − receivable` with no return-window wait, and a seller can request it (0073). Rule: config `payments.payout_mode` per seller (`manual` or `route`). For a `route` seller: `api.seller_request_settlement`, `admin_settlement_decide`, `admin_record_payout` and `admin_net_receivable` **refuse** prepaid money (error `route_managed`), enforced server side, not only in the UI; `finance_json.available_paise` excludes amounts held at Razorpay so the seller screen never shows held money as available. Only non-Route money (adjustments, a remitted COD balance) stays requestable. Invariant checked daily: `seller_payable (posted) = Σ held and in-flight transfers + Σ amount a manual request may still take`; any difference is a `critical` break. Without this the first Razorpay seller could be paid twice.
+10. **Minimum transfer.** Razorpay refuses a transfer below its minimum, and its pages state it three ways ("at least 100" in paise, "minimum ₹100", "minimum ₹1") [V pages, U meaning]. Config `payments.transfer.min_paise` (no value; read from Q33's answer and from a test-mode probe). Rule: a shipment whose seller share is below it, or exactly 0, creates **no transfer**; the amount stays in `seller_payable` and is paid by the next transfer or the manual rail ("dust" line on the finance desk). Orders are never refused for it.
+11. **Seller rejects or cancels after payment, before delivery.** Same helper as a return: `payments.refund_with_reversal(shipment)` reverses that shipment's held transfer fully, waits for confirmation, then refunds. `api.cancel_my_order`, `seller_reject_shipment` (0045), delivery-failed and RTO refunds, and the late-capture refund of an order that was created with `transfers[]` all call it. **`reverse_all` is never used**: it is documented for full refunds and for single-account partial refunds, and nothing documents that it reverses pro rata [V S-REF-REV; U for pro rata] (Q31).
+12. **Number of transfers in one order and one payment** is not stated on any page read [U] (Q32). The checkout refuses a prepaid cart above `payments.max_transfers_per_order` (config, no value until answered) and says which shops to split.
+13. **Compensation if a reversal succeeded and the refund then fails** (`manual`, a payment older than 6 months, float): the shipment's share is back in Korza's balance. If the order remains valid, the helper restores the transfer with a **direct transfer** (key `X-Transfer-Idempotency`, action row `restore:{shipment}`) and holds it again; if the refund is final, nothing to restore. Both are action-table rows.
+14. **Two payments on one intent.** The second capture is a duplicate (0039 stores it as a failed attempt with `duplicate_capture`). It is **not** part of the order's books; see G3 for how it is refunded and booked.
 
 ---
 
@@ -147,15 +159,35 @@ Published figures were read through a summariser and one page result looked unre
 
 | Question | Answer |
 |---|---|
-| How is "release after delivery and the return window" expressed? | Create each seller transfer with `on_hold: true` and **no** `on_hold_until`. Release = `PATCH /v1/transfers/{id}` with `{"on_hold": false}`. "If the hold is disabled on T+15 day, the amount will be settled to the Linked Account by the next working day" [V S-HOLD] |
+| How is "release after delivery and the return window" expressed? | Create each shipment's transfer with `on_hold: true` and **no** `on_hold_until`. Release = `PATCH /v1/transfers/{id}` with `{"on_hold": false}`. "If the hold is disabled on T+15 day, the amount will be settled to the Linked Account by the next working day" [V S-HOLD]. A timed hold settles "on the next business day" after the time [V S-SCHED] |
 | Why not set `on_hold_until`? | A date makes money flow by itself when the date passes. A bug or an outage on our side would then pay sellers before the return window. Indefinite hold fails safe |
-| Real maximum hold? | **Not stated in any official page read [U].** The only numeric bound is the Unix range for `on_hold_until` (946684800 to 4765046400), which is not a duration. Q9 asks for a number in writing |
-| What happens at a maximum? | **Unknown [U]** (Q10). Until answered, config `payments.release.max_hold_days` has no value; the day-40 rule of PRD 5.7 stays as a Korza rule, not a vendor rule |
-| Linked-account settlement timing | One dashboard page says "2 working days regardless of your primary schedule"; another says the account's own schedule "takes precedence over `on_hold`" and that a held transfer is not settled even after that schedule's days. So release becomes a seller settlement on the next working day or after the account's cycle **[U]** (Q11). Seller-facing wording ("paid in the weekly run after the return window closes", PRD 5.7) must not promise a day count |
-| Who triggers release | Our worker job `release-eligible-transfers`, daily, singleton, advisory lock; picks shipments that are `settlement_eligible`, have no open return, claim or dispute, whose linked account is active and whose bank is not in change-pending (0080) |
-| Idempotency | Intent row `payments.transfer_action(key='rel_{shipment}', kind='release', status)` inserted first (unique key); then `PATCH`; then mark done. The `PATCH` is naturally idempotent (setting the same value). A crash after the call and before the mark is recovered by `GET /v1/transfers/{id}` (`on_hold` false means done). The ledger entry `rel:{shipment}` is the final guard |
-| Recovery | Release failing for 3 attempts goes to the finance queue (existing saga rule: `deadline_at`, then `manual`); never skip the check that the dispute and return state is clean |
-| Alerts | Held transfer older than `payments.hold_alert_days`; release attempts failing; any transfer in `settlement_status = on_hold` whose shipment is already eligible and not released |
+| Real maximum hold? | **Not stated on any official page read [U]** (the hold, schedule-settlement, create-transfer and FAQ pages all read for it). The only numeric bound is the Unix range for `on_hold_until` (946684800 to 4765046400), which is not a duration. Q9 asks for a number in writing |
+| What happens at a maximum? | **Unknown [U]** (Q10). Because it could be auto-release or auto-reversal, the **converse guard** below is mandatory from day one |
+| The day-40 rule (PRD 5.7 item 3) | **Contradicts the safe hold design.** It forces payment while the return window may still be open and exists only because of a vendor hold limit that Razorpay has not stated. Recommendation (PHASES §15 #97, a client decision, the PRD is not changed here): drop the forced release; keep "day 40" only as an alert and as the trigger for a human decision; revive the forced release plus reserve only if Razorpay names a maximum. Until the client answers, nothing forces a release |
+| Linked-account settlement timing | A new linked account gets the main account's schedule; a linked account's schedule can only equal or exceed it, and changing it needs Razorpay Support; the account's schedule "overrides" `on_hold` as the minimum time before settlement [V S-SCHED, S-TRF-PAY]. One dashboard page says "2 working days". UPI-destination accounts are not bound by T+N [V]. So the seller sees money on the next working day after release or after the account's cycle; **the seller wording must not promise a day count** (PRD 5.7 wording rule) |
+
+### C1. Eligibility (new: a sweep must be built, and it fails closed)
+
+The repo has no writer for `settlement_eligible`: the status value and the column `oms.shipment.settlement_eligible_at` exist since 0011 and nothing sets them; 0073 says "no waiting period … no row, no wait" (harmless there because a human approves each manual payout). So the Razorpay path adds **slice S5a**, a sweep that sets `settlement_eligible_at` only when **all** hold: the shipment is delivered or picked up; the return window has elapsed, taken from each item's own snapshotted return policy (0121 snapshots it per item; confirm at build) or `returns.window_days.default`; no open return, claim, refund, dispute or grievance hold; the order is not under a staff hold. **A missing window setting means "never eligible", not "eligible now", and `payments.release.enabled` with no row means OFF.** A test pins both.
+
+### C2. The release job and the per-transfer state machine
+
+States on `payments.transfer`: `held` → `release_intended` → `released` → `settled`; side branches `reversing`, `partially_reversed`, `reversed`, `failed`, `unknown`. All changes take a row lock (`select … for update`) on the transfer **and** an advisory lock on the shipment, so release, reversal, refund, claim and dispute cannot interleave.
+
+| Step | Rule |
+|---|---|
+| Pick | Worker job `release-eligible-transfers`, daily, singleton, advisory lock: shipments with `settlement_eligible_at <= now()`, transfer in `held`, linked account `active`, **no bank change pending (0080)**, no non-terminal refund, reversal or action row for that shipment, no open dispute |
+| Amount | Recomputed at release: `min(transfer.amount − confirmed reversals, shipment seller_payable credit after claims, netting and reserve)`; a lower number first runs a partial reversal (B6 item 4) |
+| Sequence | **One transaction first:** action row `payments.provider_action(key = rel_{transfer id}, kind = 'release', status = 'intended')` **and** the pending ledger entry `rel:{transfer id}`; commit; then `PATCH`; then mark the action done. A failure before the `PATCH` leaves a pending entry and an `intended` row that the sweeper resolves; never a payment with no entry |
+| Idempotency | The `PATCH` sets a value, so repeating it is harmless. Recovery for an unknown outcome: `GET /v1/transfers/{id}` (`on_hold` false means done) |
+| Bank account | The settlement account at Razorpay is `PATCH`ed **only after** a finance maker verifies the new account (0080), and no release runs from the moment a change is requested until Razorpay's penny test confirms it. The bank account id in force is recorded on the transfer row at release |
+| Failure | 3 failed attempts go to the finance queue (saga `deadline_at`, then `manual`) |
+
+### C3. The converse guard and alerts
+
+- **Daily and after each release:** for every transfer we think is `held`, read Razorpay; if it shows `settlement_status` other than `on_hold` (`pending` or `settled`), or `status` reversed, **page at once** (money may have moved without us: an unknown vendor maximum, a support action, or a bug). That is the protection against the unknown maximum.
+- `payments.hold_alert_days` has a conservative developer default (20 days, a technical alert, not a business rule) so a missing config row cannot silence it.
+- Also alert: held transfer older than the alert age; an eligible shipment not released after 2 days; release attempts failing; a transfer with `settlement_status = on_hold` whose action row says released.
 
 ---
 
@@ -165,27 +197,31 @@ Published figures were read through a summariser and one page result looked unre
 
 | Call | Idempotency available [V] | What we do |
 |---|---|---|
-| `POST /v1/orders` | `receipt` unique, max 40 chars; a duplicate returns 400 "Duplicate request" (the error-handling page also mentions `unique_receipt: true`; the order pages do not; **test it, do not rely on it**) | `receipt` = `pi_` + intent id as 32 hex without hyphens (35 chars; **`pi:{order_id}` with hyphens is 39 chars and a `rf_return_{uuid}` is 46, so receipts use compact hex**). Store `pa_order_id` at once. If we crash between Razorpay's answer and our write, the retry gets a 400; then fetch orders by receipt (`GET /v1/orders?receipt=` **[U]**, Q16) or create a new order with attempt suffix; an orphan unpaid Razorpay order is harmless |
-| Create payment | none; docs say fetch the order's payments before retrying | We never create payments server side: the customer pays in Checkout |
-| `POST /v1/payments/{id}/refund` | header `X-Refund-Idempotency` (at least 10 chars, same body or `BAD_REQUEST`, 409 while the first is processing) and `receipt` (reuse on the same payment gives 400) | header = our `payments.refund.idempotency_key` (e.g. `rf_return_{id}`), `receipt` = compact form; on 409 wait and fetch; webhook matching uses `notes.korza_refund_id` as well as the Razorpay refund id (E-case 7) |
-| Transfers inside an order | the order's unique receipt makes order creation idempotent, so the transfers are created once with it | primary design |
-| `POST /v1/payments/{id}/transfers` | **none** | intent row first; before any retry `GET` the payment's transfers (`notes.korza_key`) |
-| `POST /v1/transfers` (direct) | `X-Transfer-Idempotency` (4 to 36 chars, different body = `BAD_REQUEST`, 409 on concurrent duplicate); "supported only on the Direct Transfers API" | use it for coupon top-ups |
-| `PATCH /v1/transfers/{id}` (hold) | none needed (set-value) | as C |
-| `POST /v1/transfers/{id}/reversals` | **none** | intent row; before retry `GET` the transfer and compare `amount_reversed`; `notes.korza_key`; partial reversals allowed and repeatable, so a blind retry **would double-reverse** |
-| `POST /v2/accounts` | **none found [U]** (Q15: is there a unique `reference_id`) | one row per seller written first with a unique constraint; on an unknown outcome look the account up before creating again |
-| RazorpayX `POST /v1/payouts` | `X-Payout-Idempotency` (4 to 36 chars), same key until processed or failed, new key after a failure; keys are mandatory | only on P2 |
+| `POST /v1/orders` | `receipt` unique, max 40 chars; a duplicate is rejected. **`unique_receipt` is not a parameter on Create Order** (the error-handling page mentions it; the order pages do not: ignore it). `GET /v1/orders?receipt=…` exists (page size up to 100) [V S-ORDERS-ALL] | Receipt = `pi` + intent id as 32 hex + attempt counter (`pa_attempt_no`, a new column) = 35 to 38 chars. The Razorpay order is **reused** for retries (E), so a new receipt is rare. After a crash between Razorpay's answer and our write: `GET /v1/orders?receipt=` finds it. The Razorpay order id is also written to the action row before the function returns |
+| Create payment | none; docs say fetch the order's payments before retrying | We never create payments server side |
+| `POST /v1/payments/{id}/refund` | header `X-Refund-Idempotency` (at least 10 chars; the page gives no maximum, so we keep it ≤ 36) and `receipt` (reuse on the same payment is rejected; max length not stated, so ≤ 36); 409 while the first is processing | **Wire key** = 2-letter kind + 32 hex derived from the business key (table below), identical in header and receipt; the business key stays in our tables and `notes` |
+| Transfers inside an order | the order's unique receipt makes creation idempotent: transfers are created once with it; if payment is captured **later**, Razorpay creates the transfers after capture and retries a failed one at most 3 times on consecutive days [V S-XFER] | primary design |
+| `POST /v1/payments/{id}/transfers` | **none** | Unique DB constraint `(payment id, shipment id)` on the action table inserted first, advisory lock per payment, then a `GET /v1/payments/{id}/transfers` check on `notes.korza_key`; two workers cannot both create |
+| `POST /v1/transfers` (direct) | `X-Transfer-Idempotency` (4 to 36 chars, different body = `BAD_REQUEST`, 409 on a concurrent duplicate); "supported only on the Direct Transfers API" [V S-DIRECT] | coupon top-ups, restoring a reversed transfer |
+| `PATCH /v1/transfers/{id}` (hold) | set-value, naturally idempotent | as C |
+| `POST /v1/transfers/{id}/reversals` | **none**; partial and repeated reversals are allowed, so a blind retry would double-reverse | action row keyed by **our** action id (`trfrev:{action id}`, never a Razorpay id we may not have stored yet); before any retry `GET /v1/transfers/{id}` and compare `amount_reversed`; there is no `transfer.reversed` webhook [V], confirmation is by response and poll |
+| `POST /v2/accounts` | **none found**; `reference_id` exists (request 1 to 512 chars; the response says 20 characters; uniqueness not stated) [V page, U semantics]; **the email must be unique** across accounts ("Merchant email already exists") [V] | One row per seller with a unique constraint written first; on an unknown outcome look the account up (lookup by reference or email is not documented [U], Q37) before creating again |
+| RazorpayX `POST /v1/payouts` | `X-Payout-Idempotency` (4 to 36 chars), same key until processed or failed, new key after a failure; mandatory | only on P2 |
 | Retention of any key | **not stated [U]** (Q14) | never rely on it for longer than minutes; our unique keys are permanent |
 
-**Pattern for every non-idempotent call:** (1) insert an action row with a unique business key and status `intended`, in the same transaction as the decision; (2) call; (3) record the result and ids; (4) a sweeper re-reads rows stuck in `intended` older than N minutes and resolves them by fetching the Razorpay object, never by repeating the call blindly. This is the existing saga `idempotency_key` pattern (05 §17, §20), extended.
+**Wire keys (all kinds in one table, no collisions, all ≤ 36 chars):** `wire = kind(2) + first 32 hex of sha256(business key)`. Kinds: `rf` return refund (business key `rf_return_{return id}`, 0132), `rc` cancel or reject refund (`rf_cancel_{shipment id}`, 0045), `rl` late-capture refund (`refund:{attempt id}:late`, 0039/0044), `rd` duplicate-payment refund (`rf_dup_{attempt id}`, G3), `rg` goodwill or claim refund (0134 key), `tr` direct-transfer top-up, `tx` restored transfer, `rv` reversal action, `rs` release action, `pi` order receipt. The map `business key → wire key` is stored on the action row; a unit test proves every existing business-key shape in 0039, 0044, 0045, 0132, 0134 yields a unique wire key within the length.
+
+**Pattern for every non-idempotent call:** (1) insert an action row with a unique key and status `intended`, in the same transaction as the decision (and with the pending ledger entry where money moves); (2) call; (3) record the result and ids; (4) a sweeper re-reads rows stuck in `intended` older than N minutes and resolves them by fetching the Razorpay object, never by repeating the call blindly. Statuses: `intended`, `done`, `failed`, `unknown`. This is the existing saga `idempotency_key` pattern (05 §17, §20), extended; **one table `payments.provider_action` with a `kind` column** serves all of it (no separate "call", "transfer action" or "event" tables).
 
 ### D2. Webhooks
 
 - **Source of truth (D8):** the verified webhook, plus the poller. The Checkout success callback is never state.
 - **Signature:** HMAC-SHA256 over the **raw** body with the webhook secret, header `X-Razorpay-Signature`; "do not parse or cast the body" [V S-WH]. The Edge Function reads `await req.text()` and verifies with Web Crypto.
 - **Dedupe:** `x-razorpay-event-id` is unique per event [V]; our `payments.webhook_event_key (provider, event_id)` already does this.
-- **Timing:** answer within 5 seconds with a 2xx; any non-2xx is a failure and is retried with exponential backoff for 24 hours; after 24 hours of failure the webhook is disabled and an email goes to the alert address [V]. Our function only verifies, size-checks, enqueues to `pgmq` `payments` and returns 200; everything else is the worker.
+- **Timing:** answer within 5 seconds with a 2xx; any non-2xx is a failure and is retried with exponential backoff for 24 hours; after 24 hours of failure the webhook is disabled and an email goes to the alert address [V]. Our function only verifies, size-checks, enqueues to `pgmq` `payments` and returns 200; everything else is the worker. **If the enqueue fails the function returns 5xx** (never 200), so Razorpay retries; it never swallows an error. Subscribe the webhook only to the events in D3 (fewer events, less noise, less quota).
 - **Order:** not guaranteed; `payment.authorized` is expected before `payment.captured` but not always [V]. Consumers must tolerate any order: `refund.processed` before our `mark_refund_pending`, `payment.captured` before the Edge Function stored `pa_order_id`, `payment.failed` after a later success on the same order.
+- **How a payment is matched to an intent:** by the payment's `order_id`, which equals our `payments.payment_intent.pa_order_id`. The payment webhook payload carries the payment entity with `order_id` and `notes`, but **payment `notes` are not guaranteed to copy the order's notes** [V payload shows `notes` empty in samples], so we never rely on them. An unknown `order_id` triggers `GET /v1/orders/{id}` and a match on the order's `notes.korza_intent_id`; no match means recorded and flagged, never applied. **Refunds** carry our own `notes` and `receipt` (we set them), so a refund event is matched by `receipt`/`notes.korza_refund_id` when the Razorpay refund id is not stored yet.
+- **Raw body path:** the Edge Function verifies the signature, then enqueues the **raw text** and the signature header unchanged into pgmq (`{kind, provider, raw_body, headers}`, the shape the worker consumer already reads); the worker verifies again with the secret list before any parse. No JSON re-serialisation anywhere on the path.
 - **Replay:** no timestamp is documented, so there is no stale-time window (RULES §7 deviation, C-167). A valid-signature replay is stopped by the event-id key and by idempotent state transitions.
 - **Secret rotation:** after a change, "use the old secret to validate retries of older events" [V]. Env holds a list: `RAZORPAY_WEBHOOK_SECRETS=current,previous`. Test and live have separate webhooks and separate secrets.
 - **Setup:** Dashboard only (no creation API found); test-mode edits need the default OTP shown on the validate-test page; localhost needs a tunnel [V].
@@ -213,7 +249,11 @@ Published figures were read through a summariser and one page result looked unre
 
 ### D4. Polling fallback (missed webhooks)
 
-Existing job `poll-open-intents` asks the provider for debited-no-webhook cases at T+5/15/60 minutes (05 §29); implement `fetchPaymentStatus` as `GET /v1/orders/{id}/payments`. New pollers: open refunds (`GET /v1/refunds/{id}`), held transfers' `settlement_status` and recipient settlement (the only source of "seller paid"), linked-account activation, and a daily `GET` of payments, refunds, transfers and settlements for the day for reconciliation (S6).
+Existing job `poll-open-intents` asks the provider about debited-no-webhook cases at T+5/15/60 minutes (05 §29); `fetchPaymentStatus` becomes `GET /v1/orders/{id}/payments` and **chooses the captured payment among the order's attempts** (the current interface returns one status). **One poller job with per-object handlers** (intents, refunds, transfers, linked accounts, settlements), not one job per object. Data sources, all read in batches:
+- payments, refunds, transfers, settlements and adjustments for a day from `GET /v1/settlements/recon/combined?year=&month=&day=&count=` (up to 1000 rows per call; row fields `type`, `entity_id`, `debit`, `credit`, `fee`, `tax`, `on_hold`, `settlement_id`, `settlement_utr`, `payment_id`, `order_receipt`, `dispute_id`) [V S-RECON];
+- "seller paid": `GET /v1/transfers?recipient_settlement_id=…` using the id from `settlement.processed`, and `GET /v1/transfers/{id}` for `settlement_status` and `amount_reversed` [V S-TRF-FETCH];
+- open refunds one by one (`GET /v1/refunds/{id}`), linked accounts' product config.
+Pace everything with a token bucket and full-jitter backoff on 429 (no numeric rate limit is published [V S-ERR]); a higher limit can be requested from Razorpay Support.
 
 ---
 
@@ -225,15 +265,21 @@ Existing job `poll-open-intents` asks the provider for debited-no-webhook cases 
 |---|---|
 | Order creation | Edge Function `create-payment-order`: reads our `payment_intent` (amount from our database, never from the client), `POST /v1/orders` with amount, `INR`, compact receipt, `notes {korza_order_id, korza_intent_id}`, and `transfers[]` from `split_details` once Route is live. Returns the Razorpay order id and public key id only |
 | Amount and currency lock | INR only; amount from the intent; the webhook amount is compared with the intent (existing `amount_mismatch` result); minimum ₹1 [V] |
-| Success callback | Signature is `HMAC_SHA256(order_id + "|" + razorpay_payment_id, key_secret)`; use **our stored** order id, not the one Checkout returns [V S-CHK]. The check is a **hint** that moves the page to "confirming". State changes only by webhook or by a server-side fetch of the payment from Razorpay's API through the same idempotent apply function (never from client fields). That fast path removes most of the wait without breaking D8 |
+| Success callback | Signature is `HMAC_SHA256(order_id + "|" + razorpay_payment_id, key_secret)`; use **our stored** order id, not the one Checkout returns [V S-CHK]. The check is a **hint** that moves the page to "confirming". State changes only by webhook or by a server-side fetch of the payment from Razorpay's API through the same idempotent apply function (never from client fields). That fast path removes most of the wait without breaking D8 | **The fast path has four mandatory checks, each with a test:** the payment's `order_id` equals our stored Razorpay order id; its amount equals the intent; its status is `captured`; the caller owns the order. The endpoint is rate-limited per user and per order.
 | Modal vs redirect | Handler mode in a normal browser; `callback_url` with `redirect: true` (POST of the three fields to a route handler) for WebView and standalone PWA, because "the handler function is not supported" in a WebView [V S-CHK]. Verify on real devices in S2; this cannot be proved in a desktop browser or in CI |
-| UPI | Intent on mobile web works with common apps; in an Android WebView it needs `webview_intent: true` and deep-link handling [V, search summary]. Test VPAs `success@razorpay`, `failure@razorpay`; in test mode "payment cancellation will result in a successful payment" [V S-TEST], so cancellation paths cannot be proved in test mode |
+| UPI | Intent on mobile web works with common apps; in an Android WebView it needs `webview_intent: true` and deep-link handling [U: seen only in a search summary of the WebView page]. Test VPAs `success@razorpay`, `failure@razorpay`; in test mode "payment cancellation will result in a successful payment" [V S-TEST], so cancellation paths cannot be proved in test mode |
 | Retry and dismiss | `retry.enabled` default true; `ondismiss` runs on close and after a failure when retry is off; `timeout` in seconds. **Set `timeout` from the remaining reservation hold** (15 minutes by default, 0041) minus a margin, so the customer cannot pay after stock is released; a payment that still lands late goes through the late-capture path (0039) |
-| Abandoned orders | Existing sweeper `expire_unpaid_prepaid_orders`; a Razorpay order cannot be cancelled by us [U: no cancel endpoint found], so a late authorisation is possible for up to 3 days; with auto-capture it is captured and then refunded by the late-capture rule (no stock) |
+| Abandoned orders | Existing sweeper `expire_unpaid_prepaid_orders`. **No order expiry and no cancel or close API for a plain order was found [U]** (Q34), so a Razorpay order stays payable after we expired ours; it is harmless only because a late payment goes through the late-capture path. One more edge [V]: while an attempt on an order is `authorized` and not yet captured, a new payment cannot be started on that order. A late bank authorisation can arrive for up to 3 days; with auto-capture it is captured and then refunded by the late-capture rule (no stock) |
 | Methods | Set in the Dashboard and by `checkout_config_id`; **international cards off**, EMI and wallets per client (PHASES §15 #98). Card restriction by network or BIN is available [V] |
-| CSP | The storefront's Content-Security-Policy must allow the Checkout script and frame origins; exact origins to be read from the Checkout docs at S2 time **[U]** |
+| CSP | The storefront's Content-Security-Policy must allow the Checkout script (`https://checkout.razorpay.com/v1/checkout.js` is on the integration page) and its frames and API calls. **The other origins are not on the page read [U]** (Q24); the list is taken from Razorpay's answer and proved in the browser spec; a missing origin shows as a blocked-resource error, not a silent failure, and the UI then offers COD |
 | Test mode | Same base URL, test keys; test cards accept any CVV and future expiry; mock bank OTP 4 to 10 digits succeeds, fewer fails; error-scenario cards exist for `BAD_REQUEST_ERROR` and `GATEWAY_ERROR` [V S-TEST]. Route, transfers, instant refunds, disputes in test mode: **not confirmed [U]** (Q18) |
 | Replace the mock | One interface `PaymentProvider` (exists: `createOrder`, `verifyWebhookSignature`, `parseWebhook`, `fetchPaymentStatus`, `createRefund`, `fetchRefundStatus`). `RazorpayProvider` implements it in the worker; the Edge Function uses the same tiny HTTP client. `mock` stays for dev and tests, selected by the approved config row `payments.pa_provider` (exists). **The mock and the storefront `/pay` test page are never reachable in production**: `PAYMENTS_MOCK_ENABLED` plus the database dev marker already enforce it, and a new guard refuses an `rzp_test_` key outside dev and an `rzp_live_` key in dev |
+
+**Retries reuse the same Razorpay order (optimisation, changes 0039).** An order allows several attempts and stays usable until `paid` [V S-ORDERS]. Today `create_payment_intent` reopens a failed intent with a **new** `pa_order_id` (0039). On Razorpay it should keep the same order while it is `created` or `attempted` and unexpired; a new Razorpay order is created only when the old one is `paid` or when our intent was expired. Fewer orders, no orphans, and the receipt stays 1:1 with the intent.
+
+**Amounts.** Integers only: paise are `bigint` in Postgres and JSON numbers to Razorpay; the client rejects any value above `Number.MAX_SAFE_INTEGER` or non-integer before the call. A floating-point amount never reaches the wire (RULES §4).
+
+**Data given to Razorpay (data minimisation, DPDP).** Send only what Checkout needs: the amount, our ids in `notes`, and the customer's phone and email only as optional prefill (config, default off; UPI works without email). No address, no order contents, no seller names in `notes`. A data-processing agreement with Razorpay and a line in the privacy notice are needed; erasure cannot delete Razorpay's own payment records, and the privacy centre text must say so (`[VERIFY, counsel]`).
 
 **SDK vs fetch.** The official npm package needs Node 22.2 or higher and its Deno or edge support is not stated [V S-NODE; U for Deno]. No new dependency is allowed in this pass; the plan uses plain `fetch` with HTTP Basic auth against `https://api.razorpay.com/v1` and Web Crypto for HMAC. The same 60-line client file is shared by the Edge Function and the worker, with a parity test.
 
@@ -259,13 +305,21 @@ Existing job `poll-open-intents` asks the provider for debited-no-webhook cases 
 Today: `parties.seller` PAN is ciphertext with the last four; `parties.seller_bank_account.account_no_enc` is ciphertext; `encrypt-kyc-field` has **no decrypt route** and runs on a dev key (`APP_ENV` must be `dev` or `test`). So we cannot send the real PAN or account number to Razorpay.
 
 Plan, as a security build before any linked-account call:
-1. **Key store:** AWS KMS (the ARCHITECTURE choice) holds the key-encryption key; the Edge Function holds no KEK in an environment variable in production. New envelope version tag in the ciphertext; old dev-key rows are re-encrypted or re-collected (**no real PAN or bank number is entered before this is done**, existing rule).
-2. **Edge Function `razorpay-link-seller`** (service role, `verify_jwt=false` for the worker call with a signed internal token, or invoked only by the worker, never by a browser): reads ciphertext through a definer RPC that only the service role can run, decrypts in memory, calls Razorpay, discards the plain values, stores only Razorpay ids and status.
+1. **Key store:** AWS KMS (the ARCHITECTURE choice) holds the key-encryption key. The function still needs AWS credentials in its own secrets, so KMS only helps if **the key policy allows decrypt to that one role alone**, logs every call, and a **decrypt-per-minute cap and an alert on bursts** exist; otherwise a leaked function secret reaches KMS anyway. The function holds no KEK in an environment variable in production. New envelope version tag in the ciphertext; old dev-key rows are re-encrypted or re-collected (**no real PAN or bank number is entered before this is done**, existing rule).
+2. **Edge Function `razorpay-link-seller`** (platform JWT check **on**, called only by the worker with the service-role key; no browser origin allowed, no CORS; **plus a short-lived function-to-function secret** so a leaked key alone cannot call it): reads ciphertext through a definer RPC that only the service role can run, decrypts in memory, calls Razorpay, discards the plain values, stores only Razorpay ids and status.
 3. **Who can trigger:** the worker job on a seller reaching `approved` (system actor), or an admin with a new key `payments.linked_account.manage` (AAL2, maker plus second person for re-linking). Never a seller.
 4. **Audit:** every decrypt writes an `audit` row (actor, seller, field name, reason, request id; **never the value**). The row key is in the audit masked-key list.
 5. **No logging:** the function never logs bodies; Razorpay error bodies are stored with the account number masked to last four.
 6. **Erasure and retention:** KYC ciphertext follows the existing KYC retention (`[VERIFY]`); the seller owner cannot be erased while the shop exists (existing `erase_user` rule). On shop closure, ask Razorpay what removal exists (Q26); nothing is deleted from Razorpay by us today.
 7. **Tests:** a unit test that no plain value reaches a logger; a pgTAP test that the decrypt RPC is service-role only and writes the audit row.
+
+**Payload edge cases (found in review; each is an error state with a seller-facing message, never a raw Razorpay error):**
+- *No verified bank yet:* bank is optional at KYC submit (0053), so an approved seller can have none: state `awaiting_bank`; no `PATCH` of settlements, prepaid unavailable.
+- *PAN kinds:* the stakeholder needs an individual PAN (4th letter `P`), while KYC stores one PAN; companies, LLPs and partnerships need the business PAN plus a stakeholder PAN. Q15 asks what Razorpay accepts for sole proprietors and for sellers without GSTIN (GSTIN is optional for small sellers).
+- *Name mismatch* between the bank beneficiary and the PAN holder: `needs_clarification` with a fix message.
+- *Email uniqueness:* Razorpay requires a unique email per linked account ("Merchant email already exists") [V]. Two shops of one owner, or a seller using Korza's own email, would fail; the worker uses the seller's own email and, on conflict, shows the seller a message to give a distinct address (never a generated alias, which would route Razorpay mail to nobody).
+- *Business name length* (4 to 200 characters) and phone digits (8 to 15) are checked before the call.
+- *Razorpay mail:* Razorpay may send mail to the account email (dashboard access is an optional toggle, off by default for us).
 
 ### F3. How it plugs into KYC (0046 to 0053, 0080)
 
@@ -279,11 +333,11 @@ Plan, as a security build before any linked-account call:
 
 | State | Can list? | Can sell prepaid? | Can sell COD? |
 |---|---|---|---|
-| `not_created`, `creating`, `under_review`, `needs_clarification`, `failed`, `suspended` | Yes | **No** (RBI 13(f): a PA must ensure the marketplace does not accept payments for a seller who is not onboarded) | Yes, under the existing COD gate (deposit, limit) |
+| `not_created`, `creating`, `awaiting_bank`, `under_review`, `needs_clarification`, `failed`, `suspended` | Yes | **No** (RBI 13(f): a PA must ensure the marketplace does not accept payments for a seller who is not onboarded) | Yes, under the existing COD gate (deposit, limit) |
 | `active` but younger than 24 hours | Yes | **No** until cooling ends (a transfer to it would fail) | Yes |
 | `active` and cooled | Yes | Yes | Yes |
 
-`checkout_preview` returns per shop `prepaid_available`; a cart is prepaid only if **every** shop in it is. A mixed cart shows which shop blocks prepaid and offers the COD path for that cart. New listing text, seller screen notice and Hindi strings are needed (drafts). Config switch per shop already exists as a pattern (`platform.seller_switch`, 0119).
+`checkout_preview` returns per shop `prepaid_available`; a cart is prepaid only if **every** shop in it is. **The rule is enforced on the server, not only shown:** `place_order` and `api.create_payment_intent` re-evaluate every shop's linked-account state and the 24-hour cooling at the moment of the call (a linked account can be suspended between preview and payment) and refuse with `prepaid_unavailable_shop`; the order then stays `pending_payment` and the customer is offered COD, with stock released by the existing sweeper. This is a **design rule from Razorpay's mechanics** (a transfer to a missing or cooling account fails); the RBI para 13(f) reading stays `[VERIFY, counsel]`. A mixed cart shows which shop blocks prepaid and offers the COD path for that cart. New listing text, seller screen notice and Hindi strings are needed (drafts). Config switch per shop already exists as a pattern (`platform.seller_switch`, 0119).
 
 ---
 
@@ -298,8 +352,8 @@ Plan, as a security build before any linked-account call:
 | Mock provider, `dev_simulate_payment`, `/pay` test page, `dev_process_mock_refunds` cron | **Keep for dev and tests**, unreachable in production |
 | Worker `payments` consumers and jobs | **Keep**; add `RazorpayProvider` and new jobs |
 | Seller `/payments`: balance, statement | **Keep.** Balance meaning changes slightly: "paid out" means a confirmed Razorpay recipient settlement (UTR), not a typed UTR |
-| Seller **settlement request** (0073 `seller_request_settlement`, approve, processing, record payout) | **Keep as the manual rail** for sellers without an active linked account, for adjustments, and as the fallback if Route is refused. For a linked seller on Route, payouts are automatic after eligibility, so the request button is hidden (config `payments.payout_mode`: `manual` or `route`, per seller) |
-| Weekly settlement runs (PRD 5.7) | Become a **daily release job**; the schedule is a config; maker-checker applies to manual overrides (release of a blocked transfer, reversal), not to the routine release |
+| Seller **settlement request** (0073 `seller_request_settlement`, approve, processing, record payout) | **Keep as the manual rail, exclusive per seller (B6 item 9)** for sellers without an active linked account, for adjustments, and as the fallback if Route is refused. For a linked seller on Route, payouts are automatic after eligibility, so the request button is hidden (config `payments.payout_mode`: `manual` or `route`, per seller) |
+| Weekly settlement runs (PRD 5.7) | Become a **daily release job** after the new eligibility sweep (C1); the schedule is a config; maker-checker applies to manual overrides (release of a blocked transfer, reversal), not to the routine release |
 | Finance desk (`/finance`) | Keep. Add read-only lists: transfers, held amounts, ages, disputes, reconciliation breaks; actions: hold, release override, reverse with maker-checker and a reason |
 | COD remittance, netting, receivables (0073) | **Keep unchanged** (outside Razorpay). Netting against a Razorpay payout is by partial reversal (B6 item 4) or by ledger only |
 | Security deposits (0074) | **Keep unchanged**, separate Korza bank account, never through Razorpay |
@@ -314,8 +368,8 @@ Plan, as a security build before any linked-account call:
 | Our step | Razorpay call or state |
 |---|---|
 | `returns.issue_refund` → `api.request_refund` creates `payments.refund` (initiated) with pending ledger entry | worker executor `createRefund`: `POST /v1/payments/{id}/refund` with `amount`, `speed`, `receipt`, `notes {korza_refund_id}`, header `X-Refund-Idempotency`; response id stored → `mark_refund_pending` |
-| Single-seller payment, full or partial refund before release | `reverse_all: true` |
-| Multi-seller payment or a partial refund | per-seller `POST /v1/transfers/{id}/reversals` first (action row), then refund without `reverse_all` |
+| Any refund of a payment that has transfers (cancel, seller reject, late capture, return, delivery failed, RTO) | **always** explicit per-shipment reversal first, wait for confirmation, then refund; `reverse_all` is **not used** (not documented as pro rata, Q31). One helper, `payments.refund_with_reversal(shipment)`, so no caller can skip it |
+| Reversal confirmed, refund then fails (`manual`, payment over 6 months, `awaiting_float`) | compensating action: restore the transfer by a direct transfer with `X-Transfer-Idempotency` if the order stays valid (B6 item 13) |
 | After release, seller balance sufficient | reversal succeeds, platform balance restored, then refund |
 | After release, seller balance insufficient | reversal errors ("linked account does not have sufficient balance" [V]); refund still goes out from Korza's balance; `seller_payable` negative (0132 already allows); recovery through netting, reserve or deposit |
 | `refund.processed` | `apply_refund_processed`; refund timer stops |
@@ -325,9 +379,13 @@ Plan, as a security build before any linked-account call:
 | COD returns | untouched (`manual_required`, RETURNS-COD-PLAN) |
 | Payment older than 6 months | Razorpay refuses; goes to `manual` |
 
-### G3. Orphans and the `late_capture`, `duplicate_capture` paths
+### G3. `late_capture` and `duplicate_capture` (corrected after review)
 
-Existing finance-only handling of a duplicate capture becomes an automatic refund with key `rf_dup_{payment_id}` after the amount check, because Razorpay says a payment on an already paid order is auto-refunded [V, search summary] and a second concurrently captured payment is not guaranteed to be.
+Refunds in the repo are **per intent, not per payment**: `payments.refund` has an `intent_id`, `payments.list_open_refunds` joins the intent's captured attempt, and the cap sums captured attempts only (0044). A duplicate payment is stored as a **failed** attempt with `duplicate_capture` and **no capture ledger entry** (0039). Calling `request_refund` for it would refund the original payment and leave the customer double charged. So:
+- `payments.refund` gets an explicit `attempt_id` (and the provider payment id) and the executor refunds **that** payment; the cap for a duplicate is its own amount.
+- Booking of a duplicate: on detection, **D `pa_escrow_clearing` / C `customer_refund_payable`** (the money did arrive and is owed back, key `dup:{attempt id}`); when the refund is processed, **D `customer_refund_payable` / C `pa_escrow_clearing`**. It never touches `customer_order_liability` or the order.
+- Automatic or manual: the refund of a duplicate runs automatically after the amount and order checks, key kind `rd`. That a second payment on an already paid order is auto-refunded by Razorpay is **[U]** (seen only in a search summary), so we never wait for it; if Razorpay refunds it first, our refund call fails as already refunded and the row resolves by fetching `GET /v1/payments/{id}/refunds`.
+- Late capture of an order created with `transfers[]` runs the same `refund_with_reversal` helper (B6 item 11), because the transfers exist as soon as the payment is captured.
 
 ---
 
@@ -365,6 +423,10 @@ The existing placeholders (0 for GST on commission, TCS, TDS, tax on the deliver
 
 **Webhook hardening.** Raw body; constant-time compare; 256 KB cap; per-IP rate limit at the edge; verify-then-enqueue only; no secret in logs; secret list for rotation; all payloads stored redacted (existing).
 
+**Webhook endpoint.** `prepaid.disabled` only stops **new** intents; payments already in progress still capture through webhooks. No webhook processing is ever behind a kill switch (05 §10: payment webhooks are never shed).
+
+**Circuit breaker (allowed here because a real fallback exists: COD).** Automatic trip of a soft `prepaid.disabled` after N consecutive Razorpay 5xx or timeouts in M minutes, reset **by a human**, with an alert. Thresholds are developer config, no values seeded.
+
 **Audit.** Every money call writes a row (what, key, request id, result code, amount, actor) in a payments action table (the D1 pattern), never the card or account data; admin actions also write `audit`.
 
 **Monitoring and alerts (thresholds are developer defaults, config keys, no business values):** webhook silent for N minutes; webhook queue and DLQ age; `signature_ok=false` count; refunds stuck in `initiated`/`pending` beyond the SLA timer; reconciliation drift above tolerance; held transfers older than `payments.hold_alert_days`; Korza balance under the float; disputes with `respond_by` approaching; linked accounts in `needs_clarification` for days; `payment.downtime.*` events.
@@ -384,93 +446,102 @@ The existing placeholders (0 for GST on commission, TCS, TDS, tax on the deliver
 
 ## J. Build plan: the smallest safe slices
 
-Every slice is behind `payments.pa_provider` and a flag, tested in Razorpay **TEST mode only** until S8, and rolls back by switching the provider row to `mock` (or `prepaid.disabled`). Migration numbers come from a new reserved range (parallel-lanes): 0170 to 0179, `C-166` to `C-175`. Business values are never invented; every limit below is a config key with no seeded row.
+Every slice is behind `payments.pa_provider` and a flag, tested in Razorpay **TEST mode only** until S8, and rolls back by switching the provider row to `mock` (or `prepaid.disabled`). Reserved numbers (parallel-lanes): migrations **0170 to 0189**, `C-166` to `C-175`. Business values are never invented; every limit below is a config key with no seeded row. **S1 to S3 are useful if prepaid ever launches; under P3 (COD-first) they wait unused**, so they are built only when the owner chooses a prepaid path or wants test-mode proof early.
 
 | # | Slice | Needs Razorpay's answer first? |
 |---|---|---|
-| S1 | Provider interface, Razorpay client, webhook receiver | No |
-| S2 | Orders and Standard Checkout on the platform account, no split | No (test keys only) |
-| S3 | Real refunds on that path | No |
-| S4a | Decrypt service and KMS | No (security build; can start in parallel) |
+| S1 | Provider interface changes, Razorpay client, webhook receiver, action table | No |
+| S2 | Orders and Standard Checkout on the platform account, no split, **model guard** | No (test keys only) |
+| S3 | Real refunds, duplicate-payment refund, manual refund list | No |
+| S4a | Decrypt service and KMS | No (security build) |
 | S4 | Linked-account onboarding | **Yes: Route approved in writing** |
-| S5 | Held transfers, release, reversal | **Yes** (Q9 to Q13) |
-| S6 | Reconciliation, fee posting, drift alerts | Partly (settlement report paths) |
-| S7 | Settlements, disputes, finance desk additions | Yes (Q19 to Q21) |
+| S5a | Eligibility sweep (fail closed) and payout-mode enforcement | No (needed before S5; can be built early) |
+| S5 | Held transfers, release, reversal, converse guard | **Yes** (Q9 to Q13, Q31 to Q33) |
+| S6 | One poller job, reconciliation, fee posting, drift alerts | Partly (paths now read) |
+| S7 | Disputes (row, block, alert; the desk waits), finance desk lists | Yes (Q30) |
 | S8 | Production cutover | All of K1, counsel, CA |
 
-### S1. Provider interface, client and webhook receiver (replaces nothing)
-- **Scope:** `RazorpayProvider` in `apps/worker/src/payments/adapters/` implementing the existing `PaymentProvider` (verify signature over raw body with a secret list, `parseWebhook` for the D3 events into the existing `ParsedWebhook`); the shared tiny HTTP client; Edge Function `pa-webhook` (verify, 256 KB cap, enqueue, 200 inside 5 seconds); env guard for key prefixes; recorded fixtures of real payload shapes taken from the docs.
-- **Migrations:** `0170` drops the `pa_provider` default (provider always explicit), adds `payments.provider_call` (action/intent table, D1 pattern, insert-only except status). **Functions:** `pa-webhook`. **Jobs:** none new. **Config:** `payments.pa_provider` (exists), `payments.webhook.max_body_bytes`.
-- **Tests (money path):** signature on the raw body and on a re-serialised body (must fail), duplicate event id, out-of-order sequences (refund before pending, captured before failed), old and new secret during rotation, oversized body. pgTAP for the new table. No parity test yet.
-- **Test mode can verify:** signature with a real webhook from the Dashboard test mode, event shapes. **Live only:** webhook IP list behaviour, retry and auto-disable.
-- **Rollback:** provider row stays `mock`; function can be left undeployed.
+**Changes to the existing interface and RPCs (listed so nobody discovers them mid-build).** `PaymentProvider.createOrder` gains `receipt`, `notes`, `transfers[]`, `attemptNo`; `createRefund` gains `speed`, `notes`, `receipt`, `attemptId`, `wireKey`; `ParsedWebhook` gains `notes`, `receipt`, `providerOrderId` for payments and refunds; `fetchPaymentStatus` returns the captured payment chosen among the order's payments. `api.apply_payment_captured` matches by `pa_provider` plus `pa_order_id` (0039) and keeps doing so, with the unknown-order fallback of D2; `api.apply_refund_processed/failed` get variants that match by wire key or receipt when the Razorpay refund id is not stored (closes the 0044 gap); `payments.refund` gains `attempt_id`, `provider_payment_id`, `wire_key`, `speed`, `awaiting_float`; `payments.payment_intent` gains `pa_attempt_no`.
+
+### S1. Provider interface changes, client, webhook receiver
+- **Scope:** `RazorpayProvider` in `apps/worker/src/payments/adapters/` implementing the changed `PaymentProvider` (above); the shared tiny HTTP client (plain `fetch`, Basic auth, Web Crypto HMAC, no new dependency, same file used by the Edge Function and the worker, with a parity test); Edge Function `pa-webhook` (verify on the raw text, 256 KB cap, enqueue raw text and headers, 5xx on enqueue failure, 200 inside 5 seconds); env guard for key prefixes; fixtures from the docs' payload shapes.
+- **Migrations:** `0170` drops the `pa_provider` default (provider always explicit) and adds `payments.provider_action` (key unique, kind, status intended/done/failed/unknown, wire key, request hash, Razorpay id, result code; insert-only except status). **Config:** `payments.pa_provider` (exists), `payments.webhook.max_body_bytes`.
+- **Tests (money path):** signature on the raw body and on a re-serialised body (must fail); duplicate event id; out-of-order sequences (refund before pending, captured before failed); old and new secret during rotation; oversized body; enqueue failure returns 5xx; the wire-key unit test over every existing business-key shape (D1). pgTAP for the action table.
+- **Test mode can verify:** signature and event shapes from real Dashboard test webhooks. **Live only:** webhook IP behaviour, retry and auto-disable.
+- **Rollback:** provider row stays `mock`; the function can stay undeployed.
 
 ### S2. Orders and Standard Checkout, platform account, no split
-- **Scope:** EF `create-payment-order` (idempotent receipt, notes, amount from the intent); storefront pay page replaced by Checkout behind the provider (the mock page remains under the dev flag); success hint plus server fetch fast path; `timeout` from reservation hold; CSP; `prepaid.disabled` switch; capture through the **existing** `apply_payment_captured`. Customer `/orders/{id}` unchanged except wording. WebView/PWA redirect mode.
-- **Migrations:** `0171` (`api.create_payment_intent` provider branch; `prepaid.disabled` flag row; `api.get_payment_state(order)` read for the confirming screen). **Config:** `payments.checkout.methods` (no value until PHASES §15 #98), `payments.checkout.timeout_margin_seconds` (developer value).
-- **Tests:** replay and duplicate-webhook (the 05 §37 set) against captured, failed, late and mismatch; two payments on one order; amount tampering in the client; reservation expiry versus a late payment; storefront unit tests for the success hint; browser spec against hosted dev with test cards and `success@razorpay` / `failure@razorpay` (run by hand, like the other e2e).
-- **Test mode can verify:** card, UPI, netbanking happy paths and failures, webhook-driven capture, late capture (by delaying the webhook). **Only real devices and live money:** UPI intent apps, WebView, PWA, 3-D Secure variety, bank timeouts, saved cards and tokenisation.
+- **Scope:** EF `create-payment-order` (reuses the Razorpay order for retries, attempt counter, amount from the intent, `notes {korza_intent_id}`, action row, `GET /v1/orders?receipt=` recovery); storefront pay page on Checkout behind the provider (the mock page stays under the dev flag); success hint plus the fast path with its four checks; `timeout` from the reservation hold; WebView/PWA redirect mode; CSP; **`prepaid.disabled`** (new flag, same pattern as 0119, stops new intents only); capture through the **existing** `apply_payment_captured`.
+- **Model guard (new, DB-enforced):** `api.create_payment_intent` refuses provider `razorpay` with a **live** key unless an approved config row `payments.model` names the model (`route`, enabled only after S5 is live, or `two_step` with a recorded counsel sign-off). S1 to S3 on a live key alone would be P2 (customer money in Korza's account with no hold), so the database, not a checklist, forbids it. Test: no row, no live payment.
+- **Migrations:** `0171` (`create_payment_intent` provider branch and guard, `prepaid.disabled` row, `pa_attempt_no`, `api.get_payment_state(order)`). **Config:** `payments.checkout.methods` (no value until PHASES §15 #98), `payments.checkout.timeout_margin_seconds`, `payments.model`.
+- **Tests:** the 05 §37 replay and duplicate-webhook set against captured, failed, late and mismatch; two payments on one order; client amount tampering; reservation expiry versus a late payment; each of the four fast-path checks; the model guard; browser spec against hosted dev with test cards and `success@razorpay` / `failure@razorpay` (run by hand).
+- **Test mode can verify:** card, UPI, netbanking happy paths and failures; webhook-driven capture; late capture by delaying the webhook. **Only real devices and live money:** UPI intent apps, WebView, PWA, 3-D Secure variety, bank timeouts, saved cards and tokenisation. Test mode treats a cancelled payment as successful [V], so cancellation is never proved there.
 - **Rollback:** `prepaid.disabled` on, or provider to `mock`.
 
 ### S3. Real refunds
-- **Scope:** `createRefund` (header, compact receipt, notes), `fetchRefundStatus`, refund webhook matching by `notes.korza_refund_id` and receipt (closes the 0044 gap "a refund that never got a provider id"), `manual` path for a failed refund and for a payment over 6 months old, speed config, remove the dev mock refund cron from production paths, returns code unchanged.
-- **Migrations:** `0172` (match-by-notes variants of the apply functions; refund `speed` column; duplicate-capture auto-refund key). **Config:** `payments.refund.speed` (`normal` or `optimum`, no value until #96).
-- **Tests:** duplicate refund call with the same header and body (one refund); crash between Razorpay's answer and our write; `refund.processed` arriving before `mark_refund_pending`; refund above captured; refund after a partial refund; the cap under concurrency; the 0132 to 0135 pgTAP suites rerun on the new provider path.
-- **Test mode can verify:** normal refund and the webhooks; **instant refund and its fee, refund of a payment with a transfer, and refund failure causes cannot be shown in test mode [U]**.
-- **Rollback:** executor skips Razorpay and falls back to `manual`.
+- **Scope:** `createRefund` (wire key as header and receipt, notes, speed), `fetchRefundStatus`, refund webhook matching by receipt and `notes.korza_refund_id` (the 0044 gap), the **duplicate-payment refund** (G3, `attempt_id`, its own booking), the `manual` path for a failed refund or a payment over 6 months, a **finance-desk list and runbook for `manual` refunds**, speed config, removal of the dev mock refund cron from production paths; the `refund_with_reversal` helper exists here as a stub that only refunds (no transfers yet) so S5 can add reversals without touching callers.
+- **Migrations:** `0172` (match-by-wire-key variants, refund columns above, duplicate booking). **Config:** `payments.refund.speed` (`normal` or `optimum`, no value until #96).
+- **Tests:** duplicate refund call with the same header and body (one refund); crash between Razorpay's answer and our write; `refund.created` and `refund.processed` arriving before `mark_refund_pending`; refund above captured; refund after a partial refund; the cap under concurrency; a duplicate payment refunded without touching the original order's books; the 0132 to 0135 pgTAP suites rerun on the new path.
+- **Test mode can verify:** normal refund and its webhooks, insufficient-balance error text if reproducible. **Not shown in test mode [U]:** instant refund and its fee, refund of a payment that has transfers, failure causes.
+- **Rollback:** executor skips Razorpay and sets `manual`.
 
 ### S4a. Decrypt service and KMS (security build, no Razorpay call)
-Section F2. Gate: threat note, owner approval, the audit and no-log tests. **Nothing real is entered into KYC before it ships.**
+Section F2, including the key-policy restriction, the function-to-function secret, the decrypt cap and alert. Gate: threat note, owner approval, the audit and no-log tests. **Nothing real is entered into KYC before it ships.**
 
 ### S4. Linked-account onboarding (after Route approval)
-- **Scope:** `payments.linked_account`, worker job `link-approved-sellers`, EF `razorpay-link-seller`, product config `PATCH`, webhook and poller for state, seller and admin states and wording, `prepaid_available` per shop, 24-hour cooling, bank-change `PATCH` and release block.
-- **Migrations:** `0173`, `0174` (table, RPCs, `payments.linked_account.manage` key, `checkout_preview` field). **Config:** `payments.linked_account.cooling_hours` (24 is documented [V]; still a config).
-- **Tests:** pgTAP (service-only reads, audit row, state machine, one row per seller); unit tests for payload building with fake values; no value in logs; resubmission; failure mapping; a seller in every F4 state.
-- **Test mode can verify:** only if Route is enabled in test mode [U]; otherwise **only live**, which is why S4 follows the approval and the cutover plan.
+- **Scope:** `payments.linked_account` with the extra states, worker job `link-approved-sellers`, EF `razorpay-link-seller`, product config `PATCH`, webhooks plus poll for state, seller and admin wording, `prepaid_available` per shop **enforced in `place_order` and `create_payment_intent`**, 24-hour cooling, bank-change `PATCH` after finance verification and the release block, payload edge cases (F2).
+- **Migrations:** `0173`, `0174` (table, RPCs, `payments.linked_account.manage` key, `checkout_preview` field, `prepaid_unavailable_shop`). **Config:** `payments.linked_account.cooling_hours` (24 is documented [V]).
+- **Tests:** pgTAP (service-only reads, audit row, state machine, one row per seller, server-side refusal after a suspension between preview and payment); unit tests for payload building with fake values; no value in logs; resubmission; email conflict; a seller in every F4 state.
+- **Test mode can verify:** penny testing and linked-account use are said to work in both modes [V]; transfers, holds, reversals in test mode are **not stated [U]** (Q5, Q18).
 - **Rollback:** stop the job; sellers stay `not_created`; prepaid unavailable for them.
 
-### S5. Held transfers, release, reversal
-- **Scope:** `payments.transfer`, `payments.transfer_plan(order)` (one SQL function, same rounding and tax legs), order creation with `transfers[]` and `on_hold: true`, release job (C), reversal on refund (G2), poller for recipient settlement, ledger entries `rel:{shipment}` and `trfrev:{id}`, parity check, dispute and return blocks.
-- **Migrations:** `0175` to `0177`. **Config:** `payments.release.enabled`, `payments.hold_alert_days`, `payments.release.max_hold_days` (**no value until Razorpay answers**).
-- **Tests (money path):** parity between `transfer_plan` and `finance_on_delivered` over generated orders (property test, to the paisa, same style as the fee-engine parity test); sum of transfers never above the captured amount; a crash at each step of release and of reversal (no double reversal); multi-seller partial refund; reversal impossible; a changed tax rule between order and delivery; concurrent release workers; a release attempted with an open dispute.
-- **Test mode can verify:** order with transfers and hold, `PATCH` release, reversal, only if Route works in test mode **[U]**. **Live only:** real settlement timing, T+n, UTR, bank credit to a linked account, behaviour at the unknown maximum.
-- **Rollback:** `payments.release.enabled` off (transfers keep holding, nobody is paid early); new orders created without `transfers[]` fall back to the platform-account path only if the owner accepts P2 (**not** by default).
+### S5a. Eligibility sweep and payout-mode enforcement (can be built before Route is answered)
+- **Scope:** the sweep that sets `settlement_eligible_at` (C1, fails closed); `payments.payout_mode` per seller; refusal of prepaid money in `seller_request_settlement`, `admin_settlement_decide`, `admin_record_payout`, `admin_net_receivable` for a `route` seller; `finance_json.available_paise` excluding held amounts; the daily invariant check.
+- **Migrations:** `0175`. **Config:** `payments.release.enabled` (no row = OFF), `returns.window_days` (exists as a decision, #61).
+- **Tests:** no window row = never eligible; an open return blocks; the double-payout test (seller requests a manual payout of a shipment that has a held transfer: refused); the invariant on generated data. It also benefits the manual rail (a payout request before the window closes).
+- **Rollback:** the sweep is read-only until `payments.release.enabled` is on.
 
-### S6. Reconciliation, fee posting, drift alerts
-- **Scope:** daily and intraday job comparing Razorpay payments, refunds, transfers, settlements (and the settlement reports) with `payment_attempt`, `refund`, `transfer`, ledger `pa_escrow_clearing` movements; `recon_run` and `recon_break` (05 §31); fee entries from the settlement data; `bank_operating`, `gst_input_on_fees` accounts; held-transfer aging.
-- **Migrations:** `0178`. **Proof:** Σ(captured) − Σ(refunds) − Σ(transfers held) − Σ(Korza settled) − fees = Korza's Razorpay balance, per day, matched by payment id, refund id, transfer id and settlement id/UTR; a break opens a finance ticket with the amount and a suggested fix (a posted adjustment with maker-checker).
-- **The exact settlement and recon report paths and fields were not read [U]** and must be read from the API reference before S6 starts.
-- **Tests:** seeded breaks of each kind; a day with no data; tolerance zero for money (no rounding tolerance on paise).
-- **Rollback:** disable the job; nothing in the money path depends on it except the "seller paid" confirmation, which has its own poller in S5.
+### S5. Held transfers, release, reversal, converse guard
+- **Scope:** `payments.transfer` with the state machine (C2), `payments.transfer_plan(order)` calling the shared net function, order creation with `transfers[]` and `on_hold: true` (one transfer per shipment, no transfer below the minimum or at zero), the release job, `refund_with_reversal` completed (reversal, confirmation, refund, compensation), poller handlers for `settlement_status` and `amount_reversed`, ledger entries `rel:{transfer id}` and `trfrev:{action id}`, parity check, dispute and return blocks, the converse guard (C3).
+- **Migrations:** `0176` to `0178`. **Config:** `payments.hold_alert_days` (developer default 20), `payments.transfer.min_paise` (no value), `payments.max_transfers_per_order` (no value), `payments.release.max_hold_days` (no value until Razorpay answers).
+- **Tests (money path):** parity between `transfer_plan` and `finance_on_delivered` over generated orders **with non-zero tax and commission rates** (property test, to the paisa, same style as the fee-engine parity test); sum of transfers never above the captured amount; a crash at each step of release and of reversal (no double reversal); multi-seller partial refund; reversal impossible; compensation after a failed refund; a changed tax rule between order and delivery; concurrent release workers; **release versus refund versus claim versus dispute interleavings under the locks**; release attempted with a bank change pending; the converse guard fires on a transfer that is `settled` at Razorpay.
+- **Test mode can verify:** order with transfers and hold, `PATCH` release, reversal, only if Route works in test mode **[U]**. **Live only:** real settlement timing, UTR, bank credit to a linked account, behaviour at the unknown maximum.
+- **Rollback:** `payments.release.enabled` off (transfers keep holding, nobody is paid early); new prepaid orders stop (`prepaid.disabled`); switching new orders to the platform-account path is P2 and the model guard forbids it.
 
-### S7. Settlements, fees, disputes
-- **Scope:** `payments.dispute`, dispute webhooks and desk (admin), evidence pack from delivery proof, release block, ledger on lost; seller statement lines for Razorpay fees if the client passes them on (#94); finance desk read lists; instant-settlement option only if the client wants it.
-- **Migrations:** `0179`. **Config:** `payments.dispute.alert_hours`.
-- **Test mode can verify:** dispute events only if the Dashboard can simulate them **[U]**; otherwise live only, rarely.
+### S6. One poller job, reconciliation, fee posting, drift alerts
+- **Scope:** the single poller (D4) and a daily and intraday reconciliation using the recon API [V S-RECON]; `recon_run` and `recon_break` (05 §31); fee entries from the recon rows; `bank_operating`, `gst_input_on_fees`; held-transfer aging; the payout-mode invariant.
+- **Migrations:** `0179`. **Equation (corrected):** `pa_escrow_clearing` = Korza's Razorpay balance (estimated from the recon report; no PG balance API was found) **+ every non-reversed transfer, held or in flight** (released but not yet confirmed counts). Matched by payment id, refund id, transfer id and settlement id/UTR. A break opens a finance ticket with the amount and a suggested fix (a posted adjustment with maker-checker). Tolerance for money is zero.
+- **Tests:** seeded breaks of each kind; a pending release; a day with no data; a duplicate payment.
+- **Rollback:** disable the job; the money path depends on it only for "seller paid" confirmation, which is also read by the S5 poller handler.
+
+### S7. Disputes and finance desk lists
+- **Scope (reduced):** `payments.dispute` row from the webhooks, the release block, the alert with `respond_by`, ledger on `lost` (B3); finance-desk **lists** (transfers, held amounts and ages, disputes, breaks, manual refunds). **The dispute response desk and evidence pack wait until the first real chargeback.**
+- **Migrations:** `0180`. **Config:** `payments.dispute.alert_hours`.
+- **Test mode can verify:** only if disputes can be simulated **[U]**; otherwise live only, rarely.
 
 ### S8. Production cutover checklist
 1. Razorpay live account activated (company documents, website policy pages, bank); live keys created by the owner; live webhook set with its secret; secrets entered by the owner in Supabase and the worker (never pasted in chat).
 2. Written answers to **all** K1 questions stored under `docs/` and linked from LAUNCH-READINESS; counsel opinion on the chosen path; CA answers for H.
-3. Route approved in writing (or P2 signed off by counsel, or P3 chosen).
+3. Route approved in writing (or P2 signed off by counsel, or P3 chosen). `payments.model` approved row created by two people.
 4. GST/TCS/TDS rows filled and approved; `0` placeholders removed only by that decision (never silently).
-5. A live **₹1 order** then a ₹1 refund by the owner with a real card and a real UPI app; a ₹1 order from a linked test seller released and settled (UTR seen); reconciliation run clean for 7 days at small volume.
+5. A live **₹1 order** then a ₹1 refund by the owner with a real card and a real UPI app; a ₹1 order from a linked test seller released and settled (UTR seen); reconciliation clean for 7 days at small volume.
 6. `payments.pa_provider` = `razorpay` as an approved row (two people in production); `PAYMENTS_MOCK_ENABLED` unset; the env guard confirmed.
 7. Alerts live and a rehearsed runbook for each of I.1 to I.7; a chargeback drill is a paper drill.
-8. Rollback rehearsal: `prepaid.disabled` on, provider back to `mock` impossible in production by design, so rollback means COD-only.
+8. Rollback rehearsal: `prepaid.disabled` on means COD-only; switching back to `mock` is impossible in production by design.
 
 ---
 
 ## Edge-case catalogue (what could go wrong, and where it is handled)
 
 1. Payment captured, our webhook consumer down for hours → poller by order; Razorpay retries 24 hours; webhook auto-disabled after 24 hours of failures (alert, re-enable) (D2, D4).
-2. Webhook arrives before the order row stores `pa_order_id` → consumer matches on `notes.korza_order_id`, retries until the row exists, then DLQ with an alert.
+2. Webhook arrives before the order row stores `pa_order_id` → match by the payment's `order_id`; if unknown, `GET /v1/orders/{id}` and match the order's `notes.korza_intent_id`; no match is recorded and flagged, never applied (D2). Payment `notes` are not relied on.
 3. `payment.failed` after a later `payment.captured` for the same order (a retry) → state machine ignores a failure after a capture; attempts are separate rows.
-4. Two payments on one order, both captured → `one_capture_per_intent`; second is auto-refunded by key `rf_dup_{payment_id}` (G3).
+4. Two payments on one order, both captured → `one_capture_per_intent`; the second is refunded **as its own payment** (attempt-level refund, own booking via `customer_refund_payable`, G3); the original order's books are untouched.
 5. Late bank authorisation up to 3 days after the order expired → capture under auto-capture, then the existing late-capture refund (E, G3).
 6. Customer pays after our reservation expired → late-capture re-reserve or refund (exists, 0039).
 7. Crash between the refund API answer and our write → webhook matched by `notes.korza_refund_id`; retry of the call is safe by the header and receipt (D1, S3).
 8. Refund `409` while the first request is processing → wait, fetch, never create a second one.
-9. Refund on a multi-seller payment with `reverse_all` → forbidden; per-transfer reversals (G2).
+9. Any refund of a payment with transfers → `reverse_all` is not used; per-shipment reversal, confirmation, then refund (G2, B6 item 11).
 10. Reversal retried blindly → would double-reverse; action row and `amount_reversed` check (D1).
 11. Transfer sum above captured amount (platform-funded coupon) → direct transfer at release (B6.1).
 12. Transfer to a linked account younger than 24 hours → fails; `prepaid_available` gate (F4).
@@ -503,54 +574,84 @@ Section F2. Gate: threat note, owner approval, the audit and no-log tests. **Not
 39. Webhook flood or junk bodies → 256 KB cap, signature check before enqueue, rate limit, no DB write for a bad signature except a capped evidence counter.
 40. Region note: the refund idempotency page lists India and Malaysia editions; confirm the India behaviour in test (Q14).
 
+41. **Manual rail pays money that is also in a held transfer** → `route` sellers are refused prepaid money in the four finance RPCs; `available` excludes held amounts; daily invariant (B6 item 9, S5a).
+42. **Release fires with no return-window setting** → never eligible; release flag OFF by default (C1).
+43. **Razorpay releases or reverses a held transfer by itself** (unknown maximum, support action) → converse guard pages within a day (C3).
+44. **Release meets a refund, claim or dispute in flight** → row and advisory locks; any non-terminal action blocks; amount recomputed at release (C2).
+45. **Bank changed between release pick and `PATCH`** → release blocked from the change request until the penny test confirms; bank id recorded on the transfer (C2).
+46. **Seller suspended at Razorpay between preview and payment** → server-side `prepaid_unavailable_shop`; order stays `pending_payment`; COD offered (F4).
+47. **Seller share under the minimum, or zero** → no transfer, accrues in `seller_payable` (B6 item 10).
+48. **Reversal succeeded, refund then failed** → restore by direct transfer with its own key (B6 item 13).
+49. **Refund while the Razorpay balance is short** → `awaiting_float`, SLA timer paused, alert; reversal first so the balance recovers (B6 item 7).
+50. **Duplicate payment refunded against the wrong payment** → refunds carry `attempt_id`; the cap is the duplicate's own amount (G3).
+51. **Two seller emails equal** → Razorpay refuses the second linked account; the seller is asked for a distinct email (F2).
+52. **Webhook enqueue fails** → function returns 5xx, Razorpay retries; never a 200 on failure (D2).
+53. **Live key used by S1 to S3 alone** (that is P2) → the database refuses a live payment without the approved `payments.model` row (S2).
+54. **Our idempotency keys longer than Razorpay's limits** → wire keys of 34 characters derived from the business key (D1).
+55. **Success-callback endpoint abused to trigger captures** → four checks and rate limit (E).
+56. **Customer data sent to Razorpay beyond need** → optional prefill only, ids in `notes`, no addresses or contents (E).
+
 ---
 
 ## K. What must be obtained
 
 ### K1. Written questions for Razorpay (each answerable by yes, no or a number)
 
+Closed by the second research pass and no longer asked: orders can be fetched by receipt and `unique_receipt` is not a parameter [V]; refund fees (normal refunds are free, the fee and tax on a captured payment are not reversed, an instant refund has a fee returned on fallback) [V]; the recon API path and fields [V]; insufficient balance makes a refund fail with an error [V]. Still open, 40 questions:
+
 | # | Question | Why it matters |
 |---|---|---|
 | Q1 | We are a pre-revenue marketplace with no GST-3B turnover. Does the first-year self-declaration qualify us for Route in Live mode, and what turnover figure may it declare? | Decides P1 |
 | Q2 | Is a seller treated as the party that "directly interfaces with the customer" when Korza runs the storefront? What wording do you accept for the use-case confirmation? | Payer-Payee Transparency |
-| Q3 | Can we apply and be approved before we have live customers? How long (days) do we wait after submission? | Timeline |
-| Q4 | If Route is refused, may we reapply mid-year if turnover later exceeds ₹40 lakh? | Plan B timing |
-| Q5 | Is Route available in Test mode on our new account, including linked accounts, transfers, reversals and holds? | What slices can be tested |
-| Q6 | Is the two-step flow (settlement to us, then payouts to sellers) permitted for a marketplace under your terms, and does Razorpay consider it compliant with the RBI PA directions? Please answer in writing. | P2 and counsel |
+| Q3 | Can we apply and be approved before we have live customers? How many days after submission? | Timeline |
+| Q4 | If Route is refused, may we reapply mid-year once turnover exceeds ₹40 lakh? | Plan B timing |
+| Q5 | Is Route available in Test mode on our new account, including transfers, holds and reversals (linked accounts and penny testing are said to work in both modes)? | What slices can be tested |
+| Q6 | Is the two-step flow (settlement to us, then payouts to sellers) permitted for a marketplace under your terms, and does Razorpay consider it compliant with the RBI PA directions? In writing. | P2 and counsel |
 | Q7 | Does RazorpayX Payouts need extra approval for payments to many third-party sellers? | P2 |
 | Q8 | Can COD and seller security deposits stay entirely outside Razorpay with no contractual limit? | PRD 6.4 |
-| Q9 | What is the maximum number of days a transfer can stay on hold (`on_hold: true` with no `on_hold_until`)? | Day-40 rule |
+| Q9 | What is the maximum number of days a transfer can stay on hold (`on_hold: true`, no `on_hold_until`)? | Release design |
 | Q10 | What happens when that maximum is reached: auto-release to the seller, auto-reversal to us, or an error? | Safety |
-| Q11 | For API-created linked accounts, after a hold is lifted, is settlement the next working day or the account's own schedule, and what is the cycle in days? | Seller wording |
-| Q12 | Is the Direct Transfers API enabled on our account, and may a transfer be created after capture without a time limit? Is there a time limit between capture and `POST /payments/{id}/transfers`? | Coupon top-ups, S5 |
-| Q13 | Can a held transfer be partially reversed to the platform balance, repeatedly, before release? | Netting and reserve |
-| Q14 | How many minutes, hours or days is an idempotency key remembered for refunds, direct transfers and payouts, and does it work in Test mode? Does the refund idempotency header apply to the India edition? | D1 |
-| Q15 | Is there a unique `reference_id` (or other key) on `POST /v2/accounts`? Can a linked account be created through the API without the seller doing anything on Razorpay? What is the rejected state and how is it re-submitted? Does the penny test apply to API accounts, and how long does activation take? | F1 |
-| Q16 | Can orders be fetched by `receipt`? Is `unique_receipt` a real parameter, and does the receipt uniqueness hold per account? | D1 |
-| Q17 | Are `product.route.*`, `transfer.*` and `settlement.processed` events sent to our platform webhook for linked accounts, or only to the linked account? | D3 |
-| Q18 | Which of these are testable in Test mode: instant refunds, refund of a payment that has transfers, disputes, settlements? | Verification plan |
-| Q19 | What are the exact settlement and reconciliation report endpoints and fields (including per-payment fee and tax, per-transfer fee, and the linked-account settlement UTR)? Is there a webhook when a linked account's settlement is paid? | S6 |
-| Q20 | When we refund, do we get the gateway fee and its GST back? Is the transfer fee returned when a transfer is reversed? | B4 |
-| Q21 | What happens to a refund when our balance is short: failure, delay, or a negative balance? Is there an API for our current balance? | Float |
+| Q11 | For API-created linked accounts, after a hold is lifted, is settlement the next working day or the account's own cycle, and how many days is that cycle? Can we set it to the shortest allowed? | Seller wording |
+| Q12 | Is Direct Transfers enabled on our account? Is there a time limit between capture and `POST /payments/{id}/transfers`? | Coupon top-ups, S5 |
+| Q12b | Does a held transfer keep the seller share out of our own settlement (so the money never reaches our bank)? | The core Route safety claim |
+| Q13 | Can a held transfer be partially reversed to the platform balance, repeatedly, before release? | Netting, reserve |
+| Q14 | How long is an idempotency key remembered for refunds, direct transfers and payouts, does it work in Test mode, and what is the maximum length of the refund header and of the refund `receipt`? Does the India edition apply? | D1 |
+| Q15 | Can a linked account be created through the API with nothing done by the seller on Razorpay? What is accepted for sole proprietors and sellers without GSTIN (PAN kinds, stakeholder)? What is the rejected state and how is it re-submitted? Does the penny test apply to API accounts, and how long does activation take? | F1, F2 |
+| Q17 | Are `product.route.*`, `transfer.*` and `settlement.processed` sent to our platform webhook for linked accounts, or only to the linked account? Is there any event when a linked account's settlement is paid? | D3 |
+| Q18 | Which are testable in Test mode: instant refunds, a refund of a payment that has transfers, disputes? | Verification plan |
+| Q19 | Does `settlement.processed` mean the bank credit or only initiation? Does the settlement `fees` field really stay zero for Razorpay-settled amounts? | S6 |
+| Q21 | When our balance is short, is the refund request rejected only, or queued? Is there an API for the payment-gateway balance (not RazorpayX)? | Float |
 | Q22 | Do you offer restricted API keys, dashboard sub-user roles, and a source-IP restriction for API calls? | I |
 | Q23 | What is the PCI-DSS SAQ level for Standard Checkout, and can you give the attestation? | I |
-| Q24 | Saved cards and RBI tokenisation, UPI intent, UPI QR, EMI and wallets: are they all on by default for our account, and what is the exact CSP origin list for `checkout.js`? | E |
+| Q24 | Saved cards and RBI tokenisation, UPI intent, UPI QR, EMI and wallets: on by default for our account? The exact CSP origin list for `checkout.js`? | E |
 | Q25 | Is there a per-linked-account fee, a limit on the number of linked accounts, or a batch-onboarding limit? | Cost |
-| Q26 | What happens to a linked account when we close a seller: can we delete the stored KYC data? | Erasure |
-| Q27 | The full rate card: MDR by method (UPI, cards, netbanking, wallets, EMI), the platform fee, the transfer fee as a percentage and any minimum, instant refund fee, instant settlement fee, penny-test fee. | B4 |
-| Q28 | Who bears fee and GST on a refunded or reversed payment? | B4 |
-| Q29 | Are fee rates changeable by you with notice, and how much? | Contract |
-| Q30 | Who bears a chargeback on a payment whose transfer was already settled to a linked account, and what is the response deadline in days? Does a lost dispute debit our balance or the linked account? | S7 |
+| Q26 | What happens to a linked account's data when we close a seller? Is there a suspend or close API? | Erasure |
+| Q27 | The full rate card: MDR by method, platform fee, transfer fee percentage and minimum, instant refund fee, instant settlement fee, penny-test fee. | B4 |
+| Q28 | Is the transfer fee returned when a transfer is reversed? | B4 |
+| Q29 | May fee rates change, and with how much notice? | Contract |
+| Q30 | Who bears a chargeback on a payment whose transfer was already settled to a linked account, what is the response deadline in days, and does a lost dispute debit our balance or the linked account? | S7 |
+| Q31 | Does `reverse_all: true` on a partial refund of a single-account payment reverse the transfer pro rata or in full? | G2 |
+| Q32 | How many transfers may one order or one payment carry? | B6 item 12 |
+| Q33 | What is the minimum transfer amount, in paise or rupees? (The pages say 100, ₹100 and ₹1.) | B6 item 10 |
+| Q34 | Does a Razorpay order expire, and can it be closed or cancelled by API? | E |
+| Q35 | Does `refund.created` carry our `receipt` and `notes`? Does `payment.captured` carry the order's `notes`? | D2 |
+| Q36 | Does a second successful payment on an already paid order get auto-refunded, and in what time? | G3 |
+| Q37 | Is `reference_id` on `POST /v2/accounts` unique, and can an account be looked up by reference or email? | D1 |
+| Q38 | Does the same email on two linked accounts always fail? Is there a supported way for one owner with two shops? | F2 |
+| Q39 | What is the maximum page size for listing transfers and refunds, and is there a numeric API rate limit for our account? | D4 |
+| Q40 | Does the `payment.captured` payload carry `fee` and `tax` for the payment? | B3 |
+
+(Numbers Q16 and Q20 were closed; they stay unused so references in older text still point at nothing.)
 
 ### K2. Decisions for the client (PHASES §15 #93 to #103 and CLIENT-DECISIONS E; recommendation in italics)
 
 | Row | Decision | Recommendation |
 |---|---|---|
-| #93 | Payment path after Razorpay answers: Route, two-step, or COD-first | *Send Q1 to Q8 now; build S1 to S3 in the meantime; decide when the written answer exists. If Route is refused, COD-first (P3) unless counsel clears P2* |
+| #93 | Payment path after Razorpay answers: Route, two-step, or COD-first | *Send Q1 to Q8 (and the rest of K1) now; build S1 to S3 in the meantime; decide when the written answer exists. If Route is refused, COD-first (P3) unless counsel clears P2* |
 | #94 | Who bears Razorpay's fee, the transfer fee and GST on both (platform or seller) | *Platform bears the gateway fee at launch; transfer fee passed on only if the fee engine and statements show it* |
 | #95 | Who bears a chargeback (platform, seller, split by fault) | *Seller if proof of delivery is missing or the seller was at fault, platform otherwise; written in the seller agreement* |
 | #96 | Refund speed (normal 5 to 7 working days or instant) and customer wording; who pays an instant fee | *Normal speed, with wording that separates "sent" from "in your account"; instant for failed deliveries only if the fee is small* |
-| #97 | Hold rule: release after delivery plus return window days (`returns.window_days` is still open, #61) and the day-40 fallback | *Keep PRD 5.7 as written; the day-40 rule becomes a Korza rule until Q9 is answered* |
+| #97 | Release rule: delivered plus return window days (`returns.window_days` is still open, #61), and the day-40 forced release of PRD 5.7 item 3 | *Drop the forced release and keep "day 40" only as an alert: with an indefinite hold it would pay sellers while a return can still open, and it exists only because of a vendor limit Razorpay has not stated (Q9, Q10). Revive it with a reserve only if Razorpay names a maximum. The PRD changes only when the client decides* |
 | #98 | Methods: UPI, cards, netbanking, wallets, EMI, saved cards; international cards off | *UPI, cards and netbanking; no EMI or wallets at launch; international off* |
 | #99 | Prepaid for sellers without an active linked account | *COD only for that shop; mixed carts show which shop blocks prepaid* |
 | #100 | Counsel opinion on holding funds (P2) and on COD plus deposits staying outside | *Commission it now; it is cheap relative to the build* |
@@ -569,12 +670,21 @@ Section F2. Gate: threat note, owner approval, the audit and no-log tests. **Not
 
 ---
 
+## L. Review round (2026-12-16): what changed after two independent reviews
+
+Two fresh agents reviewed this plan: a red team against the repo (40 findings, 4 blockers) and a fact-check of open items against official pages. What changed:
+- **Added:** the eligibility sweep and its fail-closed rule (slice S5a); exclusive payout rail per seller with a database-enforced invariant; the converse guard against Razorpay moving a held transfer on its own; the per-transfer state machine and locks; netting rule for Route sellers; attempt-level duplicate-payment refunds; compensation after a failed refund; DB-enforced model guard on live keys; wire keys within Razorpay's length limits; server-side prepaid enforcement; linked-account payload edge cases; a reduced S7 (the dispute desk waits for a real chargeback); one poller, one action table.
+- **Corrected:** receipt handling (`unique_receipt` does not exist; `GET /v1/orders?receipt=` does); payment `notes` are not relied on for matching; `reverse_all` is not used; the minimum-transfer figure is ambiguous across Razorpay's pages and is a config plus a test-mode probe; refund fees (normal refunds free, fee not reversed); recon API paths now known; the reconciliation equation counts released-but-unconfirmed transfers; several [V] tags that rested on search summaries are now [U]; the "70%" is labelled my estimate; the "use S1 to S3 whatever happens" claim is softened; day-40 forced release is recommended for removal (client decision).
+- **Reduced:** questions to Razorpay that the pages already answer were closed; the list is now 40 and sharper.
+- **Still not verified:** whether a held transfer keeps money out of Korza's settlement (Q12b), the maximum hold (Q9), time limit after capture (Q12), Route in test mode (Q5), order expiry (Q34), CSP origins (Q24), the RBI paragraph text, and every tax rate.
+
 ## Source list (read 2026-12-16)
 
 Route and linked accounts: S-ROUTE https://razorpay.com/docs/payments/route/ · S-FAQ https://razorpay.com/docs/payments/route/faqs/ · S-ACC https://razorpay.com/docs/api/payments/route/create-linked-account.md and `/create-stakeholder.md`, `/request-product-config.md`, `/update-product-config.md` · S-ACC-HOW https://razorpay.com/docs/payments/route/linked-account.md · S-XFER https://razorpay.com/docs/payments/route/transfer-funds-to-linked-accounts.md · S-TRF-PAY `.../route/create-transfers-payments.md` · S-TRF-ORD `.../route/create-transfers-orders.md` · S-HOLD https://razorpay.com/docs/api/payments/route/modify-settlement-hold/ · S-REV https://razorpay.com/docs/payments/route/reversal.md · S-REF-REV `.../route/refund-payments-and-reverse-transfer.md` · S-TRF-FETCH `.../route/fetch-settlement-details/` · S-FEE https://razorpay.com/docs/payments/route/transfer-fees-example · S-DIRECT https://razorpay.com/docs/api/payments/route/direct-transfers-idempotent-request.md
 Payments: S-ORDERS https://razorpay.com/docs/api/orders/create.md and `/orders/entity.md`, https://razorpay.com/docs/payments/orders.md · S-CAP https://razorpay.com/docs/payments/payments/capture-settings.md · S-LATE `.../payments/late-authorisation.md` · S-CHK https://razorpay.com/docs/payments/payment-gateway/web-integration/standard/build-integration.md · S-TEST `.../payments/test-upi-details.md`, `test-card-details.md`, https://razorpay.com/docs/api/sandbox-setup.md · S-ERR https://razorpay.com/docs/api/error-handling.md · S-NODE https://razorpay.com/docs/payments/server-integration/nodejs.md
 Refunds, settlements, disputes: S-REFUND https://razorpay.com/docs/api/refunds/create-normal.md and `/create-instant.md`, https://razorpay.com/docs/payments/refunds.md · S-SETTLE https://razorpay.com/docs/payments/settlements.md · S-DISP https://razorpay.com/docs/payments/disputes.md
 Webhooks and security: S-WH https://razorpay.com/docs/webhooks/ (validate-test, best-practices.md, faqs.md, all.md) · S-IP https://razorpay.com/docs/security/whitelists/ · S-KEYS https://razorpay.com/docs/payments/dashboard/account-settings/api-keys/
+More pages read in the second pass: S-SCHED https://razorpay.com/docs/payments/route/schedule-settlement.md · S-REFUND-INST https://razorpay.com/docs/api/refunds/create-instant.md · S-REFUND-FAQ https://razorpay.com/docs/payments/refunds/faqs.md · S-RECON https://razorpay.com/docs/api/settlements/fetch-recon.md and `/api/settlements/fetch-all.md` · S-ORDERS-ALL https://razorpay.com/docs/api/orders/fetch-all.md · S-TRF-FETCH https://razorpay.com/docs/api/payments/route/fetch-a-transfer.md, `/fetch-transfers-payment.md`, `/fetch-transfers-for-a-settlement.md`
 RazorpayX: S-XPAY https://razorpay.com/docs/x/payouts/ and https://razorpay.com/docs/api/x/payout-idempotency/make-request/ and https://razorpay.com/docs/webhooks/payouts
 RBI: S-RBI https://www.rbi.org.in/Scripts/BS_ViewMasDirections.aspx?id=12896 (Master Direction on Regulation of Payment Aggregators, 15 Sept 2025; read through a summariser).
 Tax (all partial, see H): CBIC s.52 page, Income Tax TDS rate table and the Finance Bill 2020 memo (search snippets), Razorpay Learn pages (vendor blogs, [U]).

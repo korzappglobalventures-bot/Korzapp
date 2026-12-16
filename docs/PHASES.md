@@ -113,7 +113,7 @@ flowchart LR
 | P0-1 | Company, PAN, TAN, bank account | Founder | Certificate of incorporation, bank account open |
 | P0-2 | GST registration as e-commerce operator, TCS registration | Founder + CA | GSTIN; operator cannot use composition |
 | P0-3 | Domain, brand name, website with all policy pages (draft), trademark filing | Founder + product | Needed by PA, Meta and app stores; filing (not registration) is enough to launch |
-| P0-4 | PA onboarding: **Razorpay chosen by the client (2026-12-16)**; apply for Route and send the 30 written questions of `RAZORPAY-PLAN.md` K1 (supersede `02` §12) | Founder + tech lead | Written answers stored in the repo; partner chosen (PRD §11 item 9) |
+| P0-4 | PA onboarding: **Razorpay chosen by the client (2026-12-16)**; apply for Route and send the 40 written questions of `RAZORPAY-PLAN.md` K1 (supersede `02` §12) | Founder + tech lead | Written answers stored in the repo; partner chosen (PRD §11 item 9) |
 | P0-5 | DLT registration (entity, headers, templates incl. OTP) | Founder | Approved templates; first rejection round expected |
 | P0-6 | WhatsApp Business verification and templates | Founder | Verified WABA; templates submitted |
 | P0-7 | D-U-N-S, Google Play and Apple org accounts, privacy policy | Founder | Accounts exist (Expo customer app is Wave 1, but accounts take 2–4 weeks) |
