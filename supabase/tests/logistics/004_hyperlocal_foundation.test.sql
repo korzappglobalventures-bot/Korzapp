@@ -18,7 +18,9 @@ select ok(logistics.status_rank('delivered') > logistics.status_rank('out_for_de
 select ok(logistics.status_rank('cancelled') > logistics.status_rank('delivered'), 'terminal failure outranks delivered');
 select is(logistics.status_rank('nonsense'), null, 'an unknown status has no rank');
 
--- ---------- provider account: a secret NAME only ----------
+-- ---------- provider account: a secret NAME only (a mock account needs the dev marker, 0172) ----------
+insert into platform.config_value (key, scope, value, value_type, valid, created_by, reason)
+values ('env.name', 'global', '"dev"'::jsonb, 'text', tstzrange(now() - interval '1 day', null, '[)'), '0a710000-0000-7000-8000-0000000000a2', 'test dev marker');
 select lives_ok($$insert into logistics.provider_account (id, provider, status, priority, api_version, credentials_ref)
                   values ('a1710000-0000-7000-8000-000000000001', 'mock', 'sandbox', 1, 'mock-1', 'MOCK_HYPERLOCAL_SECRET')$$, 'a secret name is accepted');
 select throws_ok($$insert into logistics.provider_account (provider, status, priority, api_version, credentials_ref)
@@ -60,8 +62,8 @@ select lives_ok($$insert into logistics.provider_booking (shipment_id, provider_
                   values ('b5710000-0000-7000-8000-000000000001', 'a1710000-0000-7000-8000-000000000001', 'book:b5710000-0000-7000-8000-000000000001:2', 2)$$,
                  'after a cancel, attempt 2 may be booked');
 select throws_ok($$insert into logistics.provider_booking (shipment_id, provider_account_id, idempotency_key, attempt)
-                    values ('b5710000-0000-7000-8000-000000000001', 'a1710000-0000-7000-8000-000000000001', 'book:b5710000-0000-7000-8000-000000000001:3', 3)$$,
-                 '23514', null, 'a third attempt is refused');
+                    values ('b5710000-0000-7000-8000-000000000001', 'a1710000-0000-7000-8000-000000000001', 'book:b5710000-0000-7000-8000-000000000001:7', 7)$$,
+                 '23514', null, 'a seventh attempt is refused');
 select throws_ok($$update logistics.provider_booking set status = 'delivered' where idempotency_key like '%:2'$$, '23514', null,
                  'status and status_rank cannot disagree');
 select throws_ok($$update logistics.provider_booking set tracking_url = 'http://x.example/t' where idempotency_key like '%:2'$$, '23514', null,

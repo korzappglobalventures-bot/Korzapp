@@ -37,9 +37,9 @@ Reading rule: **[V]** = read on an official page (URL below). **[U]** = not foun
 | Slice | Migration / C-n | What | State |
 |---|---|---|---|
 | H1 | 0171 / C-172 | tables, status rank, HYPERLOCAL transition edges, kill switch, config names | built, not applied |
-| H2 | 0172 / C-173 | quote cache, book, cancel, rebook, `apply_provider_event`, polling entry point; worker adapters (mock real, Porter and Shadowfax stubs), `hyperlocal-webhook` and `delivery-quote` Edge Functions (written, not deployed) | planned |
-| H3 | 0173 / C-174 | `parties.delivery_offer` offers HYPERLOCAL; `delivery_fee` and `place_order` freeze the fee on the shipment like 0118 | planned |
-| H4 | 0174 / C-175 | ledger: provider payable, platform buffer, refund of the fee on cancel; every tax point `[VERIFY, CA]` | planned |
+| H2 | 0172 / C-174 | quote cache, book, cancel, rebook, `apply_provider_event`, polling entry point; worker adapters (mock real, Porter and Shadowfax stubs), `hyperlocal-webhook` Edge Function (written, not deployed). The `delivery-quote` Edge Function moves to H3 (checkout is its only caller; the quote cache and `fresh_quote` are built) | built, not applied |
+| H3 | 0173 / C-175 | `parties.delivery_offer` offers HYPERLOCAL; `delivery_fee` and `place_order` freeze the fee on the shipment like 0118 | planned |
+| H4 | 0174 / C-176 | ledger: provider payable, platform buffer, refund of the fee on cancel; every tax point `[VERIFY, CA]` | planned |
 | H5 | none (or the next free number) | seller booking panel, customer timeline and tracking link, admin exceptions desk extension, provider health, logistics configuration; en and hi | planned |
 | H6 | the next free number | return pickup hook (a reverse booking linked to a return); privacy export and erasure hooks | planned |
 
@@ -55,3 +55,7 @@ COURIER (`awb`, `ndr_case`, `cod_remittance`, `courier_account`, labels) is not 
 For Porter and Shadowfax (written): the API contract PDF; auth scheme and webhook signature; a client reference or idempotency key on create order; COD and OTP at drop; weight and dimension limits and other vehicle types; webhook retry and ordering guarantees; cancellation fees and the rule when the partner cancels after assignment; reverse pickup for returns; minimum volume and the wallet model; whether the quote needs coordinates (we store only pincodes today); whether Shadowfax has public hyperlocal APIs at all.
 
 For the client: the customer fee model (partner fare plus a buffer, as paise, percent or distance bands); who pays when a booking is cancelled after assignment; whether COD may be used with HYPERLOCAL (only if the partner collects the cash); tax on the delivery fee and on the buffer `[VERIFY, CA]`; retention of raw events; gig-worker rules for riders `[VERIFY, lawyer]` (PHASES 15 #27).
+
+## 6. How the mock behaves (click-through and tests)
+
+The mock partner decides by the LAST DIGIT OF THE DROP PINCODE: 0 or 8 normal, 1 unserviceable, 2 no rider found, 3 partner cancels after assigning, 4 price changed (the database refuses it above the tolerance), 5 delayed note, 6 delivery failed, 7 booking timeout, 9 rider reassigned. Each stage takes `MOCK_HYPERLOCAL_STEP_SECONDS` (default 20). It runs only outside production, and a `mock` provider account can be created only on a database that carries the dev marker row. Its events are signed webhook bodies; the simulator sends them in-process into the same consumer code, or to the `hyperlocal-webhook` URL when `MOCK_HYPERLOCAL_WEBHOOK_URL` (ending `?provider=mock`) is set. To try it on the dev database: insert a `mock` provider account, add the approved config row `hyperlocal.enabled` = true (two different people create and approve it), and set `hyperlocal.poll_interval_seconds` to 10.

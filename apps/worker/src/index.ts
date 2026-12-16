@@ -10,6 +10,10 @@ import { buildProviderRegistry, startPaymentsConsumer } from "./payments/consume
 import { startRefundExecutor } from "./payments/jobs/execute-refunds.js";
 import { startDataExportRunner } from "./compliance/jobs/data-export.js";
 import { startStorageOrphanSweep } from "./platform/jobs/storage-orphan-sweep.js";
+import { buildHyperlocalRegistry } from "./logistics/registry.js";
+import { startDeliveryConsumer } from "./logistics/consumers/webhooks.js";
+import { startBookingJob } from "./logistics/jobs/book-shipments.js";
+import { startPollJob } from "./logistics/jobs/poll-bookings.js";
 import { loadConfig } from "./core/config.js";
 import { closePool } from "./core/db.js";
 import { logger } from "./core/logger.js";
@@ -38,6 +42,20 @@ const stopRefunds =
     : () => undefined;
 
 const cfg = loadConfig();
+
+// Hyperlocal delivery: webhook consumer, booking job, polling / mock simulator. Each does nothing until the database says HYPERLOCAL is on (approved config row,
+// kill switch off, a provider account), so starting them is safe.
+const hyperlocalProviders = buildHyperlocalRegistry(cfg);
+const stopDelivery = startDeliveryConsumer(
+  hyperlocalProviders,
+  cfg.HYPERLOCAL_CONSUMER_INTERVAL_MS,
+);
+const stopBooking = startBookingJob(hyperlocalProviders, cfg.HYPERLOCAL_INTERVAL_MS);
+const stopPoll = startPollJob(
+  hyperlocalProviders,
+  cfg.HYPERLOCAL_INTERVAL_MS,
+  cfg.MOCK_HYPERLOCAL_WEBHOOK_URL,
+);
 const stopExports =
   cfg.SUPABASE_URL && cfg.SUPABASE_SERVICE_ROLE_KEY
     ? startDataExportRunner(
@@ -75,6 +93,9 @@ async function shutdown(signal: string) {
   stopRefunds();
   stopExports();
   stopSweep();
+  stopDelivery();
+  stopBooking();
+  stopPoll();
   server.close();
   await closePool();
   await stopOtel();

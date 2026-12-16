@@ -57,6 +57,14 @@ const EnvSchema = z
       .optional()
       .transform((v) => v === "true"),
     NOTIFY_SANDBOX_FAIL: z.enum(["none", "transient", "permanent"]).default("none"),
+    // Hyperlocal delivery (docs/HYPERLOCAL-PLAN.md H2). Whether anything is booked is decided in the database (approved config row hyperlocal.enabled, a kill switch,
+    // a provider account); these only tune the loops. The MOCK partner runs outside production only (a secret set in production stops the worker at start).
+    // MOCK_HYPERLOCAL_WEBHOOK_URL: when set, the simulator POSTs its signed events to that hyperlocal-webhook URL instead of applying them in-process.
+    HYPERLOCAL_INTERVAL_MS: z.coerce.number().int().min(1000).default(5000),
+    HYPERLOCAL_CONSUMER_INTERVAL_MS: z.coerce.number().int().min(100).default(1000),
+    MOCK_HYPERLOCAL_WEBHOOK_SECRET: z.string().min(16).optional(),
+    MOCK_HYPERLOCAL_STEP_SECONDS: z.coerce.number().int().min(1).max(600).default(20),
+    MOCK_HYPERLOCAL_WEBHOOK_URL: z.string().url().optional(),
     LOG_LEVEL: z.enum(["trace", "debug", "info", "warn", "error", "fatal"]).default("info"),
     OTEL_EXPORTER_OTLP_ENDPOINT: z.string().optional(), // unset = no exporter is configured
   })
