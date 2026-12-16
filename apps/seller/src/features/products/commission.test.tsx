@@ -4,7 +4,7 @@ import { clearAccessCache } from "../auth/access";
 import { renderApp } from "../../test/render-app";
 import { fakeSession, resetSupabaseMock, setSession, supabaseMock } from "../../test/supabase-mock";
 import { bpsToPercentText, commissionPaise } from "@korza/shared";
-import { shouldQuote, useDebounced } from "./commission";
+import { commissionQuoteSchema, shouldQuote, useDebounced } from "./commission";
 
 vi.mock("../../lib/supabase", async () => ({
   supabase: (await import("../../test/supabase-mock")).supabaseMock,
@@ -33,6 +33,19 @@ describe("commission helpers", () => {
   it("floors the commission like the server", () => {
     expect(commissionPaise(49999, 100)).toBe(499);
     expect(commissionPaise(100000, 150)).toBe(1500);
+  });
+  it("reads the rounding mode from the quote, floor when an older server sends none", () => {
+    const base = {
+      rate_bps: 100,
+      qty: 1,
+      base_paise: 30150,
+      commission_paise: 302,
+      take_home_paise: 29848,
+    };
+    expect(commissionQuoteSchema.parse(base).rounding).toBe("floor");
+    expect(commissionQuoteSchema.parse({ ...base, rounding: "half_up" }).rounding).toBe("half_up");
+    expect(() => commissionQuoteSchema.parse({ ...base, rounding: "ceil" })).toThrow();
+    expect(commissionPaise(30150, 100, "half_up")).toBe(302);
   });
   it("debounces a changing value", () => {
     vi.useFakeTimers();

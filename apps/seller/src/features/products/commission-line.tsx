@@ -58,7 +58,8 @@ export function CommissionLine({
             rate: bpsToPercentText(quote.upcoming.rate_bps),
             before: formatPaise(quote.take_home_paise, locale),
             after: formatPaise(
-              quote.base_paise - commissionPaise(quote.base_paise, quote.upcoming.rate_bps),
+              quote.base_paise -
+                commissionPaise(quote.base_paise, quote.upcoming.rate_bps, quote.rounding),
               locale,
             ),
           })}

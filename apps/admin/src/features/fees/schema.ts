@@ -96,6 +96,7 @@ export const quoteSchema = z.object({
   base_paise: z.number(),
   commission_paise: z.number().nullable(),
   take_home_paise: z.number().nullable(),
+  rounding: z.enum(["floor", "half_up"]).optional().default("floor"),
   upcoming: z.object({ rate_bps: z.number(), from: z.string() }).nullable(),
   not_included: z.array(z.string()).optional(),
 });

@@ -75,6 +75,39 @@ describe("commissionPaise", () => {
   });
 });
 
+describe("half-up", () => {
+  it("rounds the half paisa up and the rest as floor does", () => {
+    expect(commissionPaise(30150, 100, "floor")).toBe(301);
+    expect(commissionPaise(30150, 100, "half_up")).toBe(302);
+    expect(commissionPaise(30149, 100, "half_up")).toBe(301);
+    expect(commissionPaise(49, 100, "half_up")).toBe(0);
+    expect(commissionPaise(50, 100, "half_up")).toBe(1);
+    expect(commissionPaise(30150, 100)).toBe(301);
+  });
+  it("is never below floor, never more than one paisa above it, and never overflows", () => {
+    fc.assert(
+      fc.property(
+        fc.integer({ min: 0, max: MAX_BASE_PAISE * MAX_QTY }),
+        fc.integer({ min: 0, max: MAX_RATE_BPS }),
+        (base, bps) => {
+          const f = commissionPaise(base, bps, "floor");
+          const h = commissionPaise(base, bps, "half_up");
+          expect(h - f === 0 || h - f === 1).toBe(true);
+        },
+      ),
+    );
+  });
+  it("refuses an unknown mode", () => {
+    expect(() => commissionPaise(100, 100, "ceil" as never)).toThrow(FeeEngineRangeError);
+  });
+  it("carries the mode through the calculator line", () => {
+    expect(
+      quoteCommission({ pricePaise: 10050, qty: 3, bps: 100, mode: "half_up" }).takeHomePaise,
+    ).toBe(29848);
+    expect(quoteCommission({ pricePaise: 10050, qty: 3, bps: 100 }).takeHomePaise).toBe(29849);
+  });
+});
+
 describe("quoteCommission", () => {
   it("PRD 6.3: 3 x 1,000.00 at 3% is 90.00 and 2,910.00 is left", () => {
     expect(quoteCommission({ pricePaise: 100000, qty: 3, bps: 300 })).toEqual({

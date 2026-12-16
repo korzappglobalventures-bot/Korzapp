@@ -92,7 +92,9 @@ export function RateRequestSection({
   const reasonOk = reasonText.length >= REASON_MIN && reasonText.length <= REASON_MAX;
   const valid = bps !== null && !notLower && reasonOk;
   const after =
-    bps !== null && !notLower ? quoteCommission({ pricePaise, bps }).takeHomePaise : null;
+    bps !== null && !notLower
+      ? quoteCommission({ pricePaise, bps, mode: current.rounding }).takeHomePaise
+      : null;
 
   const onSubmit = (e: FormEvent) => {
     e.preventDefault();

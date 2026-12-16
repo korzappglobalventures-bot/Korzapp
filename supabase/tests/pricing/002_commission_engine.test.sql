@@ -333,7 +333,7 @@ select is((select r from (select api.commission_quote('c0130000-0000-7000-8000-0
 select is((select api.commission_quote('c0130000-0000-7000-8000-0000000000c1', null, 100000, 3)) ->> 'take_home_paise', '291000', 'take-home = base - commission');
 select is((select api.commission_quote('c0130000-0000-7000-8000-0000000000c1', null, 100000, 3)) -> 'not_included', '["gst", "tcs", "tds", "delivery"]'::jsonb, 'the quote names what it leaves out');
 select is((select array(select jsonb_object_keys(api.commission_quote('c0130000-0000-7000-8000-0000000000c1', null, 100000, 1)) order by 1)),
-          array['base_paise', 'commission_paise', 'not_included', 'qty', 'rate_bps', 'rate_scope', 'take_home_paise', 'upcoming'], 'the quote has a fixed key set');
+          array['base_paise', 'commission_paise', 'not_included', 'qty', 'rate_bps', 'rate_scope', 'rounding', 'take_home_paise', 'upcoming'], 'the quote has a fixed key set');
 select is((select api.commission_quote(null, 'c0130000-0000-7000-8000-0000000000d2', 15000, 1)) ->> 'rate_bps', '400', 'a NEW listing in the child category at 150.00 sits in the band');
 select is((select api.commission_quote(null, 'c0130000-0000-7000-8000-0000000000d2', 15000, 1)) ->> 'rate_scope', 'category_band', 'and says so');
 select is((select api.commission_quote('c0130000-0000-7000-8000-0000000000c3', null, 15000, 1)) ->> 'rate_bps', '400', 'repricing p3 (50000) down to 15000 would move it into the band');

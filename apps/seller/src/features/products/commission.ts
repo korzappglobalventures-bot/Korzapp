@@ -14,6 +14,8 @@ export const commissionQuoteSchema = z.object({
   base_paise: z.number().int(),
   commission_paise: z.number().int(),
   take_home_paise: z.number().int(),
+  // 0143: how the server rounds today. An older server sends nothing, which is floor.
+  rounding: z.enum(["floor", "half_up"]).optional().default("floor"),
   upcoming: upcomingSchema.optional().default(null),
   not_included: z.array(z.string()).optional(),
 });

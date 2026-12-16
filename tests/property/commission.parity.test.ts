@@ -1,5 +1,5 @@
 // Parity: the commission rule in TypeScript (packages/shared/src/fee-engine) gives the same paise as `pricing.commission_paise` in Postgres
-// (migration 0130, DBSCHEMA C-134), for the fixed cases and for random ones. Read only: the function is pure, nothing is written.
+// (migrations 0130 and 0143, DBSCHEMA C-134 and C-143), in both rounding modes, for the fixed cases and for random ones. Read only: the function is pure, nothing is written.
 // Runs against a real Postgres, see tests/property/README.md. Skipped unless PROPERTY_TESTS_DATABASE_URL is set.
 import fc from "fast-check";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -8,6 +8,7 @@ import {
   MAX_BASE_PAISE,
   MAX_QTY,
   MAX_RATE_BPS,
+  type RoundingMode,
 } from "../../packages/shared/src/fee-engine/index";
 import {
   createPool,
@@ -48,16 +49,18 @@ describe.skipIf(config === null)(
       await pool?.end();
     });
 
-    async function sql(base: number, bps: number): Promise<string> {
+    async function sql(base: number, bps: number, mode: RoundingMode = "floor"): Promise<string> {
       const r = await pool.query<{ c: string }>(
-        "select pricing.commission_paise($1::bigint, $2::int)::text as c",
-        [base, bps],
+        "select pricing.commission_paise($1::bigint, $2::int, $3::text)::text as c",
+        [base, bps, mode],
       );
       return r.rows[0]!.c;
     }
 
     it.each(FIXTURES)("fixed case: base %i at %i bps", async (base, bps) => {
-      expect(await sql(base, bps)).toBe(String(commissionPaise(base, bps)));
+      for (const mode of ["floor", "half_up"] as const) {
+        expect(await sql(base, bps, mode)).toBe(String(commissionPaise(base, bps, mode)));
+      }
     });
 
     it("random bases and rates agree", async () => {
@@ -65,8 +68,9 @@ describe.skipIf(config === null)(
         fc.asyncProperty(
           fc.integer({ min: 0, max: MAX_BASE_PAISE * MAX_QTY }),
           fc.integer({ min: 0, max: MAX_RATE_BPS }),
-          async (base, bps) => {
-            expect(await sql(base, bps)).toBe(String(commissionPaise(base, bps)));
+          fc.constantFrom<RoundingMode>("floor", "half_up"),
+          async (base, bps, mode) => {
+            expect(await sql(base, bps, mode)).toBe(String(commissionPaise(base, bps, mode)));
           },
         ),
         fcParams(cfg, NUM_RUNS),
