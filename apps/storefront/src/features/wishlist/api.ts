@@ -26,6 +26,7 @@ function parseItem(raw: unknown): SavedItem {
       ? { path: str(img["path"], "image.path"), alt: optStr(img["alt"], "image.alt") }
       : null,
     seller: {
+      id: str(seller["id"], "seller.id"),
       displayName: str(seller["display_name"], "seller.display_name"),
       slug: str(seller["slug"], "seller.slug"),
     },

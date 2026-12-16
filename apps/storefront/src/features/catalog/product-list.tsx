@@ -7,6 +7,7 @@ import { productPath } from "./paths";
 import { markLabelFor } from "./card-mark";
 import { toCardRatingProps, type CardRating } from "../reviews/card-rating";
 import { reviewsT } from "../reviews/reviews-t";
+import { CardDeliveryLine } from "../search/delivery-live";
 import { WishlistHeart } from "../wishlist/heart";
 import { heartLabels } from "../wishlist/heart-labels";
 import type { ProductSummary } from "./types";
@@ -27,6 +28,7 @@ export function ProductList({
   makers,
   priorityCount = 0,
   delivery,
+  liveDelivery = false,
 }: {
   items: ProductSummary[];
   locale: Locale;
@@ -38,6 +40,8 @@ export function ProductList({
   priorityCount?: number;
   /** Seller id to delivery words (search with a pincode). A card whose seller is not in it says nothing about delivery. */
   delivery?: ReadonlyMap<string, ProductDelivery>;
+  /** For static pages: the delivery words are filled in on the client (needs <DeliveryProvider> above). Ignored when `delivery` is given. */
+  liveDelivery?: boolean;
 }) {
   const rt = reviewsT(locale);
   return (
@@ -67,7 +71,11 @@ export function ProductList({
               stockTone={p.inStock ? "ok" : "muted"}
               {...(rating ? { rating } : {})}
               {...(makerLabel ? { verifiedMakerLabel: makerLabel } : {})}
-              {...(deliv ? { deliveryLabel: deliv.label, deliveryTone: deliv.tone } : {})}
+              {...(deliv
+                ? { deliveryLabel: deliv.label, deliveryTone: deliv.tone }
+                : liveDelivery
+                  ? { deliverySlot: <CardDeliveryLine sellerId={p.seller.id} /> }
+                  : {})}
               action={
                 <WishlistHeart
                   productId={p.productId}

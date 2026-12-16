@@ -1,5 +1,7 @@
 // The visitor's pincode for search: pure helpers (no server-only import, unit tested). Six digits, the first one 1 to 9.
 export const PINCODE_COOKIE = "korza_pincode";
+/** A plain, readable flag that says "this visitor chose a pincode" (the pincode itself stays in the httpOnly cookie), so the static pages only ask for delivery words when there is something to ask. */
+export const PINCODE_FLAG_COOKIE = "korza_pin";
 export const PINCODE_MAX_AGE_SECONDS = 60 * 60 * 24 * 180;
 
 /** "560 001" or " 560001 " -> "560001"; anything that is not a 6-digit pincode (first digit 1 to 9) -> null. */
@@ -15,7 +17,11 @@ export function parsePincode(input: unknown): string | null {
  */
 export function safeReturnTo(value: unknown): string {
   if (typeof value !== "string") return "/search";
-  if (!/^\/(hi\/)?(search|(?:p|c|shop)\/[A-Za-z0-9%][A-Za-z0-9._~%-]*)(\?[^\s\\#]*)?$/.test(value))
+  if (
+    !/^\/(hi\/)?(search|account\/wishlist|(?:p|c|shop)\/[A-Za-z0-9%][A-Za-z0-9._~%-]*)(\?[^\s\\#]*)?$/.test(
+      value,
+    )
+  )
     return "/search";
   return value;
 }
