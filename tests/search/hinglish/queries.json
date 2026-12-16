@@ -1,0 +1,2574 @@
+{
+  "version": 1,
+  "notes": "Judgments are computed from product TITLES (and, for a few concepts, the category slug) with the word lists below, independent of the search engine. See README.md.",
+  "concepts": {
+    "diya": {
+      "words": ["diya", "deepak", "oil lamp", "akhand jyot"],
+      "exclude": ["diya stand"]
+    },
+    "puja_thali": {
+      "words": ["puja thali"],
+      "related": ["thali gift set", "thali set", "aarti stand"]
+    },
+    "kalash": {
+      "words": ["kalash"]
+    },
+    "agarbatti": {
+      "words": ["agarbatti", "dhoop"],
+      "related": ["incense holder"]
+    },
+    "murti": {
+      "words": ["ganesh idol", "lakshmi idol", "krishna idol", "hanuman murti", "buddha statue"]
+    },
+    "ganesh": {
+      "words": ["ganesh idol"],
+      "related": ["lakshmi idol", "krishna idol", "hanuman murti"]
+    },
+    "rakhi": {
+      "words": ["rakhi", "bhaiya bhabhi rakhi"]
+    },
+    "rangoli": {
+      "words": ["rangoli", "rangoli stencil"]
+    },
+    "toran": {
+      "words": ["toran", "torana"]
+    },
+    "mala": {
+      "words": ["mala", "tulsi mala", "japa mala"],
+      "related": ["rudraksha"]
+    },
+    "rudraksha": {
+      "words": ["rudraksha"],
+      "related": ["mala", "japa mala"]
+    },
+    "chandan": {
+      "words": ["chandan"]
+    },
+    "saree": {
+      "words": ["saree", "sari", "kota doria saree", "saree with blouse"]
+    },
+    "dupatta": {
+      "words": ["dupatta"]
+    },
+    "kurta": {
+      "words": ["kurta", "kurti", "kurta set"],
+      "related": ["kurta pyjama", "pathani suit", "angrakha"]
+    },
+    "lehenga": {
+      "words": ["lehenga", "lehenga choli"]
+    },
+    "salwar": {
+      "words": ["salwar suit"]
+    },
+    "dhoti": {
+      "words": ["dhoti"]
+    },
+    "sherwani": {
+      "words": ["sherwani"]
+    },
+    "shawl": {
+      "words": ["shawl"],
+      "related": ["stole", "muffler"]
+    },
+    "sweater": {
+      "words": ["sweater"],
+      "related": ["jacket"]
+    },
+    "frock": {
+      "words": ["frock"],
+      "related": ["dungaree", "jhabla"]
+    },
+    "chappal": {
+      "words": ["chappal", "kolhapuri chappal"],
+      "related": ["slipper", "sandal", "flip flops"]
+    },
+    "jutti": {
+      "words": ["jutti", "mojari", "punjabi jutti", "khussa", "nagra"]
+    },
+    "jhumka": {
+      "words": ["jhumka"],
+      "related": ["maang tikka", "necklace set"]
+    },
+    "payal": {
+      "words": ["payal anklet"]
+    },
+    "bangles": {
+      "words": ["bangles"]
+    },
+    "potli": {
+      "words": ["potli bag"],
+      "related": ["sling bag", "tote bag"]
+    },
+    "jhola": {
+      "words": ["jhola"],
+      "related": ["tote bag", "jute bag"]
+    },
+    "jute_bag": {
+      "words": ["jute bag"],
+      "related": ["jhola", "tote bag"]
+    },
+    "bag": {
+      "words": ["potli bag", "sling bag", "tote bag", "jhola", "backpack", "jute bag"]
+    },
+    "wallet": {
+      "words": ["wallet"],
+      "related": ["purse", "card holder"]
+    },
+    "gamcha": {
+      "words": ["gamcha"],
+      "related": ["scarf"]
+    },
+    "topi": {
+      "words": ["topi"],
+      "related": ["turban"]
+    },
+    "kadhai": {
+      "words": ["kadhai"],
+      "related": ["tadka pan", "handi"]
+    },
+    "tawa": {
+      "words": ["tawa"]
+    },
+    "belan": {
+      "words": ["belan"]
+    },
+    "cooker": {
+      "words": ["pressure cooker"]
+    },
+    "lota": {
+      "words": ["lota"],
+      "related": ["jug"]
+    },
+    "matka": {
+      "words": ["matka", "matki", "surahi"]
+    },
+    "surahi": {
+      "words": ["surahi"],
+      "related": ["matka", "matki"]
+    },
+    "tiffin": {
+      "words": ["tiffin box"]
+    },
+    "dabba": {
+      "words": ["masala dabba", "tiffin box", "container set"]
+    },
+    "thali_set": {
+      "words": ["thali set"],
+      "related": ["katori set", "puja thali"]
+    },
+    "bottle": {
+      "words": ["bottle", "copper bottle"]
+    },
+    "bedsheet": {
+      "words": ["bedsheet"]
+    },
+    "razai": {
+      "words": ["razai", "quilt"]
+    },
+    "cushion": {
+      "words": ["cushion cover"],
+      "related": ["pillow cover"]
+    },
+    "curtain": {
+      "words": ["curtain"]
+    },
+    "jhadu": {
+      "words": ["jhadu broom"],
+      "related": ["mop", "scrub brush"]
+    },
+    "doormat": {
+      "words": ["doormat"]
+    },
+    "dustbin": {
+      "words": ["dustbin"]
+    },
+    "lantern": {
+      "words": ["lantern", "lamp", "table lamp"],
+      "related": ["string lights", "chandelier"]
+    },
+    "ladoo": {
+      "words": ["ladoo"]
+    },
+    "barfi": {
+      "words": ["barfi"]
+    },
+    "peda": {
+      "words": ["peda"]
+    },
+    "rasgulla": {
+      "words": ["rasgulla"]
+    },
+    "jalebi": {
+      "words": ["jalebi mix"]
+    },
+    "gulab_jamun": {
+      "words": ["gulab jamun mix"]
+    },
+    "mithai": {
+      "words": ["ladoo", "barfi", "peda", "rasgulla", "soan papdi", "jalebi mix", "gulab jamun mix"]
+    },
+    "achar": {
+      "words": ["achar", "pickle"],
+      "related": ["chutney", "murabba"]
+    },
+    "papad": {
+      "words": ["papad"]
+    },
+    "namkeen": {
+      "words": ["namkeen", "bhujia", "mathri", "khakhra", "chikki", "makhana"]
+    },
+    "makhana": {
+      "words": ["makhana"]
+    },
+    "bhujia": {
+      "words": ["bhujia"],
+      "related": ["namkeen"]
+    },
+    "masala": {
+      "words": ["masala", "garam masala", "chai masala", "mirch powder", "haldi", "jeera"]
+    },
+    "haldi": {
+      "words": ["haldi"]
+    },
+    "mirch": {
+      "words": ["mirch powder"]
+    },
+    "jeera": {
+      "words": ["jeera"]
+    },
+    "chai_masala": {
+      "words": ["chai masala"]
+    },
+    "tea": {
+      "words": ["tea", "kadha"],
+      "categories": ["zzload-tea-ghee-honey"]
+    },
+    "ghee": {
+      "words": ["ghee"],
+      "categories": ["zzload-tea-ghee-honey"]
+    },
+    "honey": {
+      "words": ["honey"],
+      "categories": ["zzload-tea-ghee-honey"]
+    },
+    "gur": {
+      "words": ["jaggery gur"],
+      "categories": ["zzload-tea-ghee-honey"]
+    },
+    "badam": {
+      "words": ["almonds"]
+    },
+    "kaju": {
+      "words": ["cashews"]
+    },
+    "kishmish": {
+      "words": ["raisins"]
+    },
+    "akhrot": {
+      "words": ["walnuts"]
+    },
+    "khajoor": {
+      "words": ["dates"],
+      "categories": ["zzload-dry-fruits"]
+    },
+    "anjeer": {
+      "words": ["anjeer"]
+    },
+    "vase": {
+      "words": ["vase"],
+      "related": ["planter", "surahi"]
+    },
+    "elephant": {
+      "words": ["elephant"]
+    },
+    "chowki": {
+      "words": ["chowki"],
+      "related": ["cane stool"]
+    },
+    "ghanta": {
+      "words": ["bell"]
+    },
+    "dhurrie": {
+      "words": ["dhurrie"],
+      "related": ["rug"]
+    },
+    "tokri": {
+      "words": ["basket", "wall basket", "bamboo tray", "hamper"],
+      "related": ["sikki box", "cane stool"]
+    },
+    "painting": {
+      "words": [
+        "madhubani painting",
+        "warli painting",
+        "tanjore painting",
+        "pattachitra",
+        "canvas art"
+      ]
+    },
+    "madhubani": {
+      "words": ["madhubani painting"],
+      "related": ["warli painting", "tanjore painting", "pattachitra"]
+    }
+  },
+  "modifiers": {
+    "brass": ["brass"],
+    "copper": ["copper"],
+    "clay": ["clay", "terracotta"],
+    "wood": ["wood", "wooden"],
+    "silver": ["silver", "silver plated"],
+    "cotton": ["cotton"],
+    "silk": ["silk"],
+    "jute": ["jute"],
+    "steel": ["steel"],
+    "marble": ["marble"],
+    "leather": ["leather"],
+    "glass": ["glass"],
+    "khadi": ["khadi"],
+    "velvet": ["velvet"],
+    "bamboo": ["bamboo", "cane"],
+    "iron": ["iron", "cast iron"],
+    "men": ["men"],
+    "women": ["women"],
+    "kids": ["kids"],
+    "jaipuri": ["jaipuri"],
+    "banarasi": ["banarasi"],
+    "bandhani": ["bandhani"],
+    "lucknowi": ["lucknowi"],
+    "kashmiri": ["kashmiri"],
+    "block_print": ["block print"],
+    "handmade": ["handmade", "handcrafted"],
+    "traditional": ["traditional"],
+    "festive": ["festive"],
+    "diwali": ["diwali"],
+    "punjabi": ["punjabi"],
+    "rajasthani": ["rajasthani"],
+    "organic": ["organic"],
+    "homemade": ["homemade"],
+    "sugar_free": ["sugar free"],
+    "desi_ghee": ["desi ghee"],
+    "embroidered": ["embroidered"],
+    "printed": ["printed"]
+  },
+  "queries": [
+    {
+      "q": "deepak",
+      "lang": "hinglish",
+      "kind": "noun",
+      "concept": "diya"
+    },
+    {
+      "q": "diye",
+      "lang": "hinglish",
+      "kind": "noun",
+      "concept": "diya"
+    },
+    {
+      "q": "dia",
+      "lang": "hinglish",
+      "kind": "noun",
+      "concept": "diya"
+    },
+    {
+      "q": "deep",
+      "lang": "hinglish",
+      "kind": "noun",
+      "concept": "diya"
+    },
+    {
+      "q": "aarti thali",
+      "lang": "hinglish",
+      "kind": "noun",
+      "concept": "puja_thali"
+    },
+    {
+      "q": "pooja thali",
+      "lang": "hinglish",
+      "kind": "noun",
+      "concept": "puja_thali"
+    },
+    {
+      "q": "puja ki thali",
+      "lang": "hinglish",
+      "kind": "noun",
+      "concept": "puja_thali"
+    },
+    {
+      "q": "kalash",
+      "lang": "hinglish",
+      "kind": "noun",
+      "concept": "kalash"
+    },
+    {
+      "q": "agarbatti",
+      "lang": "hinglish",
+      "kind": "noun",
+      "concept": "agarbatti"
+    },
+    {
+      "q": "agarbati",
+      "lang": "hinglish",
+      "kind": "noun",
+      "concept": "agarbatti"
+    },
+    {
+      "q": "dhoop",
+      "lang": "hinglish",
+      "kind": "noun",
+      "concept": "agarbatti"
+    },
+    {
+      "q": "incense sticks",
+      "lang": "hinglish",
+      "kind": "noun",
+      "concept": "agarbatti"
+    },
+    {
+      "q": "ganesh murti",
+      "lang": "hinglish",
+      "kind": "noun",
+      "concept": "ganesh"
+    },
+    {
+      "q": "ganpati",
+      "lang": "hinglish",
+      "kind": "noun",
+      "concept": "ganesh"
+    },
+    {
+      "q": "bhagwan ki murti",
+      "lang": "hinglish",
+      "kind": "noun",
+      "concept": "murti"
+    },
+    {
+      "q": "murti",
+      "lang": "hinglish",
+      "kind": "noun",
+      "concept": "murti"
+    },
+    {
+      "q": "rakhi",
+      "lang": "hinglish",
+      "kind": "noun",
+      "concept": "rakhi"
+    },
+    {
+      "q": "rakhee",
+      "lang": "hinglish",
+      "kind": "noun",
+      "concept": "rakhi"
+    },
+    {
+      "q": "rangoli",
+      "lang": "hinglish",
+      "kind": "noun",
+      "concept": "rangoli"
+    },
+    {
+      "q": "toran",
+      "lang": "hinglish",
+      "kind": "noun",
+      "concept": "toran"
+    },
+    {
+      "q": "tulsi ki mala",
+      "lang": "hinglish",
+      "kind": "noun",
+      "concept": "mala"
+    },
+    {
+      "q": "japa mala",
+      "lang": "hinglish",
+      "kind": "noun",
+      "concept": "mala"
+    },
+    {
+      "q": "rudraksh",
+      "lang": "hinglish",
+      "kind": "noun",
+      "concept": "rudraksha"
+    },
+    {
+      "q": "rudraksh mala",
+      "lang": "hinglish",
+      "kind": "noun",
+      "concept": "rudraksha"
+    },
+    {
+      "q": "sadi",
+      "lang": "hinglish",
+      "kind": "noun",
+      "concept": "saree"
+    },
+    {
+      "q": "sari",
+      "lang": "hinglish",
+      "kind": "noun",
+      "concept": "saree"
+    },
+    {
+      "q": "saadi",
+      "lang": "hinglish",
+      "kind": "noun",
+      "concept": "saree"
+    },
+    {
+      "q": "saree",
+      "lang": "hinglish",
+      "kind": "noun",
+      "concept": "saree"
+    },
+    {
+      "q": "dupatta",
+      "lang": "hinglish",
+      "kind": "noun",
+      "concept": "dupatta"
+    },
+    {
+      "q": "dupata",
+      "lang": "hinglish",
+      "kind": "noun",
+      "concept": "dupatta"
+    },
+    {
+      "q": "chunni",
+      "lang": "hinglish",
+      "kind": "noun",
+      "concept": "dupatta"
+    },
+    {
+      "q": "kurta",
+      "lang": "hinglish",
+      "kind": "noun",
+      "concept": "kurta"
+    },
+    {
+      "q": "kurti",
+      "lang": "hinglish",
+      "kind": "noun",
+      "concept": "kurta"
+    },
+    {
+      "q": "kurte",
+      "lang": "hinglish",
+      "kind": "noun",
+      "concept": "kurta"
+    },
+    {
+      "q": "lehnga",
+      "lang": "hinglish",
+      "kind": "noun",
+      "concept": "lehenga"
+    },
+    {
+      "q": "lahenga",
+      "lang": "hinglish",
+      "kind": "noun",
+      "concept": "lehenga"
+    },
+    {
+      "q": "salwar kameez",
+      "lang": "hinglish",
+      "kind": "noun",
+      "concept": "salwar"
+    },
+    {
+      "q": "salwar suit",
+      "lang": "hinglish",
+      "kind": "noun",
+      "concept": "salwar"
+    },
+    {
+      "q": "dhoti",
+      "lang": "hinglish",
+      "kind": "noun",
+      "concept": "dhoti"
+    },
+    {
+      "q": "sherwani",
+      "lang": "hinglish",
+      "kind": "noun",
+      "concept": "sherwani"
+    },
+    {
+      "q": "shaal",
+      "lang": "hinglish",
+      "kind": "noun",
+      "concept": "shawl"
+    },
+    {
+      "q": "sweter",
+      "lang": "hinglish",
+      "kind": "noun",
+      "concept": "sweater"
+    },
+    {
+      "q": "frock",
+      "lang": "hinglish",
+      "kind": "noun",
+      "concept": "frock"
+    },
+    {
+      "q": "chappal",
+      "lang": "hinglish",
+      "kind": "noun",
+      "concept": "chappal"
+    },
+    {
+      "q": "chapal",
+      "lang": "hinglish",
+      "kind": "noun",
+      "concept": "chappal"
+    },
+    {
+      "q": "chappals",
+      "lang": "hinglish",
+      "kind": "noun",
+      "concept": "chappal"
+    },
+    {
+      "q": "sandal",
+      "lang": "hinglish",
+      "kind": "noun",
+      "concept": "chappal"
+    },
+    {
+      "q": "jutti",
+      "lang": "hinglish",
+      "kind": "noun",
+      "concept": "jutti"
+    },
+    {
+      "q": "juti",
+      "lang": "hinglish",
+      "kind": "noun",
+      "concept": "jutti"
+    },
+    {
+      "q": "mojari",
+      "lang": "hinglish",
+      "kind": "noun",
+      "concept": "jutti"
+    },
+    {
+      "q": "mojdi",
+      "lang": "hinglish",
+      "kind": "noun",
+      "concept": "jutti"
+    },
+    {
+      "q": "jhumka",
+      "lang": "hinglish",
+      "kind": "noun",
+      "concept": "jhumka"
+    },
+    {
+      "q": "jhumke",
+      "lang": "hinglish",
+      "kind": "noun",
+      "concept": "jhumka"
+    },
+    {
+      "q": "jhumki",
+      "lang": "hinglish",
+      "kind": "noun",
+      "concept": "jhumka"
+    },
+    {
+      "q": "payal",
+      "lang": "hinglish",
+      "kind": "noun",
+      "concept": "payal"
+    },
+    {
+      "q": "pajeb",
+      "lang": "hinglish",
+      "kind": "noun",
+      "concept": "payal"
+    },
+    {
+      "q": "churi",
+      "lang": "hinglish",
+      "kind": "noun",
+      "concept": "bangles"
+    },
+    {
+      "q": "chudi",
+      "lang": "hinglish",
+      "kind": "noun",
+      "concept": "bangles"
+    },
+    {
+      "q": "potli",
+      "lang": "hinglish",
+      "kind": "noun",
+      "concept": "potli"
+    },
+    {
+      "q": "jhola",
+      "lang": "hinglish",
+      "kind": "noun",
+      "concept": "jhola"
+    },
+    {
+      "q": "thaila",
+      "lang": "hinglish",
+      "kind": "noun",
+      "concept": "jute_bag"
+    },
+    {
+      "q": "bag",
+      "lang": "hinglish",
+      "kind": "noun",
+      "concept": "bag"
+    },
+    {
+      "q": "batua",
+      "lang": "hinglish",
+      "kind": "noun",
+      "concept": "wallet"
+    },
+    {
+      "q": "purse",
+      "lang": "hinglish",
+      "kind": "noun",
+      "concept": "wallet"
+    },
+    {
+      "q": "gamchha",
+      "lang": "hinglish",
+      "kind": "noun",
+      "concept": "gamcha"
+    },
+    {
+      "q": "topi",
+      "lang": "hinglish",
+      "kind": "noun",
+      "concept": "topi"
+    },
+    {
+      "q": "kadhai",
+      "lang": "hinglish",
+      "kind": "noun",
+      "concept": "kadhai"
+    },
+    {
+      "q": "karahi",
+      "lang": "hinglish",
+      "kind": "noun",
+      "concept": "kadhai"
+    },
+    {
+      "q": "kadai",
+      "lang": "hinglish",
+      "kind": "noun",
+      "concept": "kadhai"
+    },
+    {
+      "q": "tawa",
+      "lang": "hinglish",
+      "kind": "noun",
+      "concept": "tawa"
+    },
+    {
+      "q": "tava",
+      "lang": "hinglish",
+      "kind": "noun",
+      "concept": "tawa"
+    },
+    {
+      "q": "belan",
+      "lang": "hinglish",
+      "kind": "noun",
+      "concept": "belan"
+    },
+    {
+      "q": "rolling pin",
+      "lang": "hinglish",
+      "kind": "noun",
+      "concept": "belan"
+    },
+    {
+      "q": "cooker",
+      "lang": "hinglish",
+      "kind": "noun",
+      "concept": "cooker"
+    },
+    {
+      "q": "lota",
+      "lang": "hinglish",
+      "kind": "noun",
+      "concept": "lota"
+    },
+    {
+      "q": "matka",
+      "lang": "hinglish",
+      "kind": "noun",
+      "concept": "matka"
+    },
+    {
+      "q": "matki",
+      "lang": "hinglish",
+      "kind": "noun",
+      "concept": "matka"
+    },
+    {
+      "q": "surahi",
+      "lang": "hinglish",
+      "kind": "noun",
+      "concept": "surahi"
+    },
+    {
+      "q": "tiffin",
+      "lang": "hinglish",
+      "kind": "noun",
+      "concept": "tiffin"
+    },
+    {
+      "q": "dabba",
+      "lang": "hinglish",
+      "kind": "noun",
+      "concept": "dabba"
+    },
+    {
+      "q": "masala dabba",
+      "lang": "hinglish",
+      "kind": "noun",
+      "concept": "dabba"
+    },
+    {
+      "q": "thali set",
+      "lang": "hinglish",
+      "kind": "noun",
+      "concept": "thali_set"
+    },
+    {
+      "q": "thali",
+      "lang": "hinglish",
+      "kind": "noun",
+      "concept": "thali_set"
+    },
+    {
+      "q": "bottle",
+      "lang": "hinglish",
+      "kind": "noun",
+      "concept": "bottle"
+    },
+    {
+      "q": "chadar",
+      "lang": "hinglish",
+      "kind": "noun",
+      "concept": "bedsheet"
+    },
+    {
+      "q": "bedsheet",
+      "lang": "hinglish",
+      "kind": "noun",
+      "concept": "bedsheet"
+    },
+    {
+      "q": "razai",
+      "lang": "hinglish",
+      "kind": "noun",
+      "concept": "razai"
+    },
+    {
+      "q": "rajai",
+      "lang": "hinglish",
+      "kind": "noun",
+      "concept": "razai"
+    },
+    {
+      "q": "gaddi cover",
+      "lang": "hinglish",
+      "kind": "noun",
+      "concept": "cushion"
+    },
+    {
+      "q": "takiya cover",
+      "lang": "hinglish",
+      "kind": "noun",
+      "concept": "cushion"
+    },
+    {
+      "q": "cushion cover",
+      "lang": "hinglish",
+      "kind": "noun",
+      "concept": "cushion"
+    },
+    {
+      "q": "parda",
+      "lang": "hinglish",
+      "kind": "noun",
+      "concept": "curtain"
+    },
+    {
+      "q": "pardey",
+      "lang": "hinglish",
+      "kind": "noun",
+      "concept": "curtain"
+    },
+    {
+      "q": "jhadu",
+      "lang": "hinglish",
+      "kind": "noun",
+      "concept": "jhadu"
+    },
+    {
+      "q": "pochha",
+      "lang": "hinglish",
+      "kind": "noun",
+      "concept": "jhadu"
+    },
+    {
+      "q": "paydan",
+      "lang": "hinglish",
+      "kind": "noun",
+      "concept": "doormat"
+    },
+    {
+      "q": "doormat",
+      "lang": "hinglish",
+      "kind": "noun",
+      "concept": "doormat"
+    },
+    {
+      "q": "kooda dan",
+      "lang": "hinglish",
+      "kind": "noun",
+      "concept": "dustbin"
+    },
+    {
+      "q": "dustbin",
+      "lang": "hinglish",
+      "kind": "noun",
+      "concept": "dustbin"
+    },
+    {
+      "q": "lalten",
+      "lang": "hinglish",
+      "kind": "noun",
+      "concept": "lantern"
+    },
+    {
+      "q": "lamp",
+      "lang": "hinglish",
+      "kind": "noun",
+      "concept": "lantern"
+    },
+    {
+      "q": "laddu",
+      "lang": "hinglish",
+      "kind": "noun",
+      "concept": "ladoo"
+    },
+    {
+      "q": "ladoo",
+      "lang": "hinglish",
+      "kind": "noun",
+      "concept": "ladoo"
+    },
+    {
+      "q": "ladu",
+      "lang": "hinglish",
+      "kind": "noun",
+      "concept": "ladoo"
+    },
+    {
+      "q": "barfi",
+      "lang": "hinglish",
+      "kind": "noun",
+      "concept": "barfi"
+    },
+    {
+      "q": "burfi",
+      "lang": "hinglish",
+      "kind": "noun",
+      "concept": "barfi"
+    },
+    {
+      "q": "peda",
+      "lang": "hinglish",
+      "kind": "noun",
+      "concept": "peda"
+    },
+    {
+      "q": "pede",
+      "lang": "hinglish",
+      "kind": "noun",
+      "concept": "peda"
+    },
+    {
+      "q": "rasgulla",
+      "lang": "hinglish",
+      "kind": "noun",
+      "concept": "rasgulla"
+    },
+    {
+      "q": "rasgula",
+      "lang": "hinglish",
+      "kind": "noun",
+      "concept": "rasgulla"
+    },
+    {
+      "q": "jalebi",
+      "lang": "hinglish",
+      "kind": "noun",
+      "concept": "jalebi"
+    },
+    {
+      "q": "gulab jamun",
+      "lang": "hinglish",
+      "kind": "noun",
+      "concept": "gulab_jamun"
+    },
+    {
+      "q": "mithai",
+      "lang": "hinglish",
+      "kind": "noun",
+      "concept": "mithai"
+    },
+    {
+      "q": "meethi",
+      "lang": "hinglish",
+      "kind": "noun",
+      "concept": "mithai"
+    },
+    {
+      "q": "achar",
+      "lang": "hinglish",
+      "kind": "noun",
+      "concept": "achar"
+    },
+    {
+      "q": "achaar",
+      "lang": "hinglish",
+      "kind": "noun",
+      "concept": "achar"
+    },
+    {
+      "q": "papad",
+      "lang": "hinglish",
+      "kind": "noun",
+      "concept": "papad"
+    },
+    {
+      "q": "papar",
+      "lang": "hinglish",
+      "kind": "noun",
+      "concept": "papad"
+    },
+    {
+      "q": "namkeen",
+      "lang": "hinglish",
+      "kind": "noun",
+      "concept": "namkeen"
+    },
+    {
+      "q": "makhana",
+      "lang": "hinglish",
+      "kind": "noun",
+      "concept": "makhana"
+    },
+    {
+      "q": "makhane",
+      "lang": "hinglish",
+      "kind": "noun",
+      "concept": "makhana"
+    },
+    {
+      "q": "bhujia",
+      "lang": "hinglish",
+      "kind": "noun",
+      "concept": "bhujia"
+    },
+    {
+      "q": "masala",
+      "lang": "hinglish",
+      "kind": "noun",
+      "concept": "masala"
+    },
+    {
+      "q": "haldi",
+      "lang": "hinglish",
+      "kind": "noun",
+      "concept": "haldi"
+    },
+    {
+      "q": "mirch",
+      "lang": "hinglish",
+      "kind": "noun",
+      "concept": "mirch"
+    },
+    {
+      "q": "lal mirch powder",
+      "lang": "hinglish",
+      "kind": "noun",
+      "concept": "mirch"
+    },
+    {
+      "q": "jeera",
+      "lang": "hinglish",
+      "kind": "noun",
+      "concept": "jeera"
+    },
+    {
+      "q": "zeera",
+      "lang": "hinglish",
+      "kind": "noun",
+      "concept": "jeera"
+    },
+    {
+      "q": "chai masala",
+      "lang": "hinglish",
+      "kind": "noun",
+      "concept": "chai_masala"
+    },
+    {
+      "q": "chai",
+      "lang": "hinglish",
+      "kind": "noun",
+      "concept": "tea"
+    },
+    {
+      "q": "kadha",
+      "lang": "hinglish",
+      "kind": "noun",
+      "concept": "tea"
+    },
+    {
+      "q": "ghee",
+      "lang": "hinglish",
+      "kind": "noun",
+      "concept": "ghee"
+    },
+    {
+      "q": "desi ghee",
+      "lang": "hinglish",
+      "kind": "noun",
+      "concept": "ghee"
+    },
+    {
+      "q": "shahad",
+      "lang": "hinglish",
+      "kind": "noun",
+      "concept": "honey"
+    },
+    {
+      "q": "honey",
+      "lang": "hinglish",
+      "kind": "noun",
+      "concept": "honey"
+    },
+    {
+      "q": "gur",
+      "lang": "hinglish",
+      "kind": "noun",
+      "concept": "gur"
+    },
+    {
+      "q": "gud",
+      "lang": "hinglish",
+      "kind": "noun",
+      "concept": "gur"
+    },
+    {
+      "q": "badam",
+      "lang": "hinglish",
+      "kind": "noun",
+      "concept": "badam"
+    },
+    {
+      "q": "kaju",
+      "lang": "hinglish",
+      "kind": "noun",
+      "concept": "kaju"
+    },
+    {
+      "q": "kishmish",
+      "lang": "hinglish",
+      "kind": "noun",
+      "concept": "kishmish"
+    },
+    {
+      "q": "akhrot",
+      "lang": "hinglish",
+      "kind": "noun",
+      "concept": "akhrot"
+    },
+    {
+      "q": "khajoor",
+      "lang": "hinglish",
+      "kind": "noun",
+      "concept": "khajoor"
+    },
+    {
+      "q": "anjeer",
+      "lang": "hinglish",
+      "kind": "noun",
+      "concept": "anjeer"
+    },
+    {
+      "q": "phooldan",
+      "lang": "hinglish",
+      "kind": "noun",
+      "concept": "vase"
+    },
+    {
+      "q": "phool daan",
+      "lang": "hinglish",
+      "kind": "noun",
+      "concept": "vase"
+    },
+    {
+      "q": "hathi",
+      "lang": "hinglish",
+      "kind": "noun",
+      "concept": "elephant"
+    },
+    {
+      "q": "chowki",
+      "lang": "hinglish",
+      "kind": "noun",
+      "concept": "chowki"
+    },
+    {
+      "q": "patla",
+      "lang": "hinglish",
+      "kind": "noun",
+      "concept": "chowki"
+    },
+    {
+      "q": "ghanta",
+      "lang": "hinglish",
+      "kind": "noun",
+      "concept": "ghanta"
+    },
+    {
+      "q": "dari",
+      "lang": "hinglish",
+      "kind": "noun",
+      "concept": "dhurrie"
+    },
+    {
+      "q": "dhurrie",
+      "lang": "hinglish",
+      "kind": "noun",
+      "concept": "dhurrie"
+    },
+    {
+      "q": "tokri",
+      "lang": "hinglish",
+      "kind": "noun",
+      "concept": "tokri"
+    },
+    {
+      "q": "tokra",
+      "lang": "hinglish",
+      "kind": "noun",
+      "concept": "tokri"
+    },
+    {
+      "q": "madhubani painting",
+      "lang": "hinglish",
+      "kind": "noun",
+      "concept": "madhubani"
+    },
+    {
+      "q": "painting",
+      "lang": "hinglish",
+      "kind": "noun",
+      "concept": "painting"
+    },
+    {
+      "q": "pital ka diya",
+      "lang": "hinglish",
+      "kind": "phrase",
+      "concept": "diya",
+      "mods": ["brass"]
+    },
+    {
+      "q": "pital ke diye",
+      "lang": "hinglish",
+      "kind": "phrase",
+      "concept": "diya",
+      "mods": ["brass"]
+    },
+    {
+      "q": "pittal diya",
+      "lang": "hinglish",
+      "kind": "phrase",
+      "concept": "diya",
+      "mods": ["brass"]
+    },
+    {
+      "q": "pital ki thali",
+      "lang": "hinglish",
+      "kind": "phrase",
+      "concept": "thali_set",
+      "mods": ["brass"]
+    },
+    {
+      "q": "pital ki kadhai",
+      "lang": "hinglish",
+      "kind": "phrase",
+      "concept": "kadhai",
+      "mods": ["brass"]
+    },
+    {
+      "q": "tambe ki bottle",
+      "lang": "hinglish",
+      "kind": "phrase",
+      "concept": "bottle",
+      "mods": ["copper"]
+    },
+    {
+      "q": "tambe ka lota",
+      "lang": "hinglish",
+      "kind": "phrase",
+      "concept": "lota",
+      "mods": ["copper"]
+    },
+    {
+      "q": "tambe ka matka",
+      "lang": "hinglish",
+      "kind": "phrase",
+      "concept": "matka",
+      "mods": ["copper"]
+    },
+    {
+      "q": "lakdi ka hathi",
+      "lang": "hinglish",
+      "kind": "phrase",
+      "concept": "elephant",
+      "mods": ["wood"]
+    },
+    {
+      "q": "lakdi ki chowki",
+      "lang": "hinglish",
+      "kind": "phrase",
+      "concept": "chowki",
+      "mods": ["wood"]
+    },
+    {
+      "q": "lakdi ka dabba",
+      "lang": "hinglish",
+      "kind": "phrase",
+      "concept": "dabba",
+      "mods": ["wood"]
+    },
+    {
+      "q": "mitti ka matka",
+      "lang": "hinglish",
+      "kind": "phrase",
+      "concept": "matka",
+      "mods": ["clay"]
+    },
+    {
+      "q": "mitti ka diya",
+      "lang": "hinglish",
+      "kind": "phrase",
+      "concept": "diya",
+      "mods": ["clay"]
+    },
+    {
+      "q": "mitti ke diye",
+      "lang": "hinglish",
+      "kind": "phrase",
+      "concept": "diya",
+      "mods": ["clay"]
+    },
+    {
+      "q": "mitti ka gamla",
+      "lang": "hinglish",
+      "kind": "phrase",
+      "concept": "vase",
+      "mods": ["clay"]
+    },
+    {
+      "q": "chandi ki payal",
+      "lang": "hinglish",
+      "kind": "phrase",
+      "concept": "payal",
+      "mods": ["silver"]
+    },
+    {
+      "q": "chandi ka diya",
+      "lang": "hinglish",
+      "kind": "phrase",
+      "concept": "diya",
+      "mods": ["silver"]
+    },
+    {
+      "q": "steel ki thali",
+      "lang": "hinglish",
+      "kind": "phrase",
+      "concept": "thali_set",
+      "mods": ["steel"]
+    },
+    {
+      "q": "jute ka thaila",
+      "lang": "hinglish",
+      "kind": "phrase",
+      "concept": "bag",
+      "mods": ["jute"]
+    },
+    {
+      "q": "jute ka jhola",
+      "lang": "hinglish",
+      "kind": "phrase",
+      "concept": "bag",
+      "mods": ["jute"]
+    },
+    {
+      "q": "cotton ki kurti",
+      "lang": "hinglish",
+      "kind": "phrase",
+      "concept": "kurta",
+      "mods": ["cotton"]
+    },
+    {
+      "q": "cotton kurta",
+      "lang": "hinglish",
+      "kind": "phrase",
+      "concept": "kurta",
+      "mods": ["cotton"]
+    },
+    {
+      "q": "reshmi saree",
+      "lang": "hinglish",
+      "kind": "phrase",
+      "concept": "saree",
+      "mods": ["silk"]
+    },
+    {
+      "q": "silk ki saree",
+      "lang": "hinglish",
+      "kind": "phrase",
+      "concept": "saree",
+      "mods": ["silk"]
+    },
+    {
+      "q": "khadi ka kurta",
+      "lang": "hinglish",
+      "kind": "phrase",
+      "concept": "kurta",
+      "mods": ["khadi"]
+    },
+    {
+      "q": "sooti saree",
+      "lang": "hinglish",
+      "kind": "phrase",
+      "concept": "saree",
+      "mods": ["cotton"]
+    },
+    {
+      "q": "mens kurta",
+      "lang": "hinglish",
+      "kind": "phrase",
+      "concept": "kurta",
+      "mods": ["men"]
+    },
+    {
+      "q": "gents kurta",
+      "lang": "hinglish",
+      "kind": "phrase",
+      "concept": "kurta",
+      "mods": ["men"]
+    },
+    {
+      "q": "ladies kurti",
+      "lang": "hinglish",
+      "kind": "phrase",
+      "concept": "kurta",
+      "mods": ["women"]
+    },
+    {
+      "q": "women kurti",
+      "lang": "hinglish",
+      "kind": "phrase",
+      "concept": "kurta",
+      "mods": ["women"]
+    },
+    {
+      "q": "mahilaon ki kurti",
+      "lang": "hinglish",
+      "kind": "phrase",
+      "concept": "kurta",
+      "mods": ["women"]
+    },
+    {
+      "q": "bachon ka frock",
+      "lang": "hinglish",
+      "kind": "phrase",
+      "concept": "frock",
+      "mods": ["kids"]
+    },
+    {
+      "q": "kids ka kurta",
+      "lang": "hinglish",
+      "kind": "phrase",
+      "concept": "kurta",
+      "mods": ["kids"]
+    },
+    {
+      "q": "bachon ki kurta",
+      "lang": "hinglish",
+      "kind": "phrase",
+      "concept": "kurta",
+      "mods": ["kids"]
+    },
+    {
+      "q": "ladies chappal",
+      "lang": "hinglish",
+      "kind": "phrase",
+      "concept": "chappal",
+      "mods": ["women"]
+    },
+    {
+      "q": "gents chappal",
+      "lang": "hinglish",
+      "kind": "phrase",
+      "concept": "chappal",
+      "mods": ["men"]
+    },
+    {
+      "q": "mens jutti",
+      "lang": "hinglish",
+      "kind": "phrase",
+      "concept": "jutti",
+      "mods": ["men"]
+    },
+    {
+      "q": "womens jutti",
+      "lang": "hinglish",
+      "kind": "phrase",
+      "concept": "jutti",
+      "mods": ["women"]
+    },
+    {
+      "q": "jaipuri kurti",
+      "lang": "hinglish",
+      "kind": "phrase",
+      "concept": "kurta",
+      "mods": ["jaipuri"]
+    },
+    {
+      "q": "banarasi saree",
+      "lang": "hinglish",
+      "kind": "phrase",
+      "concept": "saree",
+      "mods": ["banarasi"]
+    },
+    {
+      "q": "banarsi sari",
+      "lang": "hinglish",
+      "kind": "phrase",
+      "concept": "saree",
+      "mods": ["banarasi"]
+    },
+    {
+      "q": "bandhani dupatta",
+      "lang": "hinglish",
+      "kind": "phrase",
+      "concept": "dupatta",
+      "mods": ["bandhani"]
+    },
+    {
+      "q": "bandhej dupatta",
+      "lang": "hinglish",
+      "kind": "phrase",
+      "concept": "dupatta",
+      "mods": ["bandhani"]
+    },
+    {
+      "q": "lucknowi kurta",
+      "lang": "hinglish",
+      "kind": "phrase",
+      "concept": "kurta",
+      "mods": ["lucknowi"]
+    },
+    {
+      "q": "kashmiri shawl",
+      "lang": "hinglish",
+      "kind": "phrase",
+      "concept": "shawl",
+      "mods": ["kashmiri"]
+    },
+    {
+      "q": "kashmiri shaal",
+      "lang": "hinglish",
+      "kind": "phrase",
+      "concept": "shawl",
+      "mods": ["kashmiri"]
+    },
+    {
+      "q": "block print kurta",
+      "lang": "hinglish",
+      "kind": "phrase",
+      "concept": "kurta",
+      "mods": ["block_print"]
+    },
+    {
+      "q": "punjabi jutti",
+      "lang": "hinglish",
+      "kind": "phrase",
+      "concept": "jutti",
+      "mods": ["punjabi"]
+    },
+    {
+      "q": "rajasthani jutti",
+      "lang": "hinglish",
+      "kind": "phrase",
+      "concept": "jutti",
+      "mods": ["rajasthani"]
+    },
+    {
+      "q": "hand made diya",
+      "lang": "hinglish",
+      "kind": "phrase",
+      "concept": "diya",
+      "mods": ["handmade"]
+    },
+    {
+      "q": "handmade ladoo",
+      "lang": "hinglish",
+      "kind": "phrase",
+      "concept": "ladoo",
+      "mods": ["handmade"]
+    },
+    {
+      "q": "diwali ke liye diya",
+      "lang": "hinglish",
+      "kind": "phrase",
+      "concept": "diya",
+      "mods": ["diwali"]
+    },
+    {
+      "q": "diwali diya",
+      "lang": "hinglish",
+      "kind": "phrase",
+      "concept": "diya",
+      "mods": ["diwali"]
+    },
+    {
+      "q": "diwali ki thali",
+      "lang": "hinglish",
+      "kind": "phrase",
+      "concept": "puja_thali",
+      "mods": ["diwali"]
+    },
+    {
+      "q": "festive kurta",
+      "lang": "hinglish",
+      "kind": "phrase",
+      "concept": "kurta",
+      "mods": ["festive"]
+    },
+    {
+      "q": "ghar ka achar",
+      "lang": "hinglish",
+      "kind": "phrase",
+      "concept": "achar",
+      "mods": ["homemade"]
+    },
+    {
+      "q": "ghar ka bana achar",
+      "lang": "hinglish",
+      "kind": "phrase",
+      "concept": "achar",
+      "mods": ["homemade"]
+    },
+    {
+      "q": "homemade laddu",
+      "lang": "hinglish",
+      "kind": "phrase",
+      "concept": "ladoo",
+      "mods": ["homemade"]
+    },
+    {
+      "q": "desi ghee ke laddu",
+      "lang": "hinglish",
+      "kind": "phrase",
+      "concept": "ladoo",
+      "mods": ["desi_ghee"]
+    },
+    {
+      "q": "organic shahad",
+      "lang": "hinglish",
+      "kind": "phrase",
+      "concept": "honey",
+      "mods": ["organic"]
+    },
+    {
+      "q": "sugar free mithai",
+      "lang": "hinglish",
+      "kind": "phrase",
+      "concept": "mithai",
+      "mods": ["sugar_free"]
+    },
+    {
+      "q": "marble ka ganesh",
+      "lang": "hinglish",
+      "kind": "phrase",
+      "concept": "ganesh",
+      "mods": ["marble"]
+    },
+    {
+      "q": "pital ka ganesh",
+      "lang": "hinglish",
+      "kind": "phrase",
+      "concept": "ganesh",
+      "mods": ["brass"]
+    },
+    {
+      "q": "pital ka kalash",
+      "lang": "hinglish",
+      "kind": "phrase",
+      "concept": "kalash",
+      "mods": ["brass"]
+    },
+    {
+      "q": "tambe ka kalash",
+      "lang": "hinglish",
+      "kind": "phrase",
+      "concept": "kalash",
+      "mods": ["copper"]
+    },
+    {
+      "q": "pital ka ghanta",
+      "lang": "hinglish",
+      "kind": "phrase",
+      "concept": "ghanta",
+      "mods": ["brass"]
+    },
+    {
+      "q": "embroidered saree",
+      "lang": "hinglish",
+      "kind": "phrase",
+      "concept": "saree",
+      "mods": ["embroidered"]
+    },
+    {
+      "q": "printed kurti",
+      "lang": "hinglish",
+      "kind": "phrase",
+      "concept": "kurta",
+      "mods": ["printed"]
+    },
+    {
+      "q": "velvet shawl",
+      "lang": "hinglish",
+      "kind": "phrase",
+      "concept": "shawl",
+      "mods": ["velvet"]
+    },
+    {
+      "q": "leather chappal",
+      "lang": "hinglish",
+      "kind": "phrase",
+      "concept": "chappal",
+      "mods": ["leather"]
+    },
+    {
+      "q": "leather jutti",
+      "lang": "hinglish",
+      "kind": "phrase",
+      "concept": "jutti",
+      "mods": ["leather"]
+    },
+    {
+      "q": "bamboo tokri",
+      "lang": "hinglish",
+      "kind": "phrase",
+      "concept": "tokri",
+      "mods": ["bamboo"]
+    },
+    {
+      "q": "bans ki tokri",
+      "lang": "hinglish",
+      "kind": "phrase",
+      "concept": "tokri",
+      "mods": ["bamboo"]
+    },
+    {
+      "q": "kaanch ka glass",
+      "lang": "hinglish",
+      "kind": "phrase",
+      "concept": "bottle",
+      "mods": ["glass"]
+    },
+    {
+      "q": "lohe ka tawa",
+      "lang": "hinglish",
+      "kind": "phrase",
+      "concept": "tawa",
+      "mods": ["iron"]
+    },
+    {
+      "q": "lohe ki kadhai",
+      "lang": "hinglish",
+      "kind": "phrase",
+      "concept": "kadhai",
+      "mods": ["iron"]
+    },
+    {
+      "q": "cast iron tawa",
+      "lang": "hinglish",
+      "kind": "phrase",
+      "concept": "tawa",
+      "mods": ["iron"]
+    },
+    {
+      "q": "pital ka lota",
+      "lang": "hinglish",
+      "kind": "phrase",
+      "concept": "lota",
+      "mods": ["brass"]
+    },
+    {
+      "q": "पीतल का दीया",
+      "lang": "hi",
+      "kind": "devanagari",
+      "concept": "diya",
+      "mods": ["brass"]
+    },
+    {
+      "q": "पीतल का दिया",
+      "lang": "hi",
+      "kind": "devanagari",
+      "concept": "diya",
+      "mods": ["brass"]
+    },
+    {
+      "q": "दीपक",
+      "lang": "hi",
+      "kind": "devanagari",
+      "concept": "diya"
+    },
+    {
+      "q": "दिया",
+      "lang": "hi",
+      "kind": "devanagari",
+      "concept": "diya"
+    },
+    {
+      "q": "पूजा की थाली",
+      "lang": "hi",
+      "kind": "devanagari",
+      "concept": "puja_thali"
+    },
+    {
+      "q": "कलश",
+      "lang": "hi",
+      "kind": "devanagari",
+      "concept": "kalash"
+    },
+    {
+      "q": "अगरबत्ती",
+      "lang": "hi",
+      "kind": "devanagari",
+      "concept": "agarbatti"
+    },
+    {
+      "q": "गणेश मूर्ति",
+      "lang": "hi",
+      "kind": "devanagari",
+      "concept": "ganesh"
+    },
+    {
+      "q": "मूर्ति",
+      "lang": "hi",
+      "kind": "devanagari",
+      "concept": "murti"
+    },
+    {
+      "q": "राखी",
+      "lang": "hi",
+      "kind": "devanagari",
+      "concept": "rakhi"
+    },
+    {
+      "q": "रंगोली",
+      "lang": "hi",
+      "kind": "devanagari",
+      "concept": "rangoli"
+    },
+    {
+      "q": "तोरण",
+      "lang": "hi",
+      "kind": "devanagari",
+      "concept": "toran"
+    },
+    {
+      "q": "तुलसी माला",
+      "lang": "hi",
+      "kind": "devanagari",
+      "concept": "mala"
+    },
+    {
+      "q": "रुद्राक्ष",
+      "lang": "hi",
+      "kind": "devanagari",
+      "concept": "rudraksha"
+    },
+    {
+      "q": "साड़ी",
+      "lang": "hi",
+      "kind": "devanagari",
+      "concept": "saree"
+    },
+    {
+      "q": "साडी",
+      "lang": "hi",
+      "kind": "devanagari",
+      "concept": "saree"
+    },
+    {
+      "q": "रेशमी साड़ी",
+      "lang": "hi",
+      "kind": "devanagari",
+      "concept": "saree",
+      "mods": ["silk"]
+    },
+    {
+      "q": "दुपट्टा",
+      "lang": "hi",
+      "kind": "devanagari",
+      "concept": "dupatta"
+    },
+    {
+      "q": "कुर्ता",
+      "lang": "hi",
+      "kind": "devanagari",
+      "concept": "kurta"
+    },
+    {
+      "q": "कुर्ती",
+      "lang": "hi",
+      "kind": "devanagari",
+      "concept": "kurta"
+    },
+    {
+      "q": "सूती कुर्ती",
+      "lang": "hi",
+      "kind": "devanagari",
+      "concept": "kurta",
+      "mods": ["cotton"]
+    },
+    {
+      "q": "लहंगा",
+      "lang": "hi",
+      "kind": "devanagari",
+      "concept": "lehenga"
+    },
+    {
+      "q": "शॉल",
+      "lang": "hi",
+      "kind": "devanagari",
+      "concept": "shawl"
+    },
+    {
+      "q": "चप्पल",
+      "lang": "hi",
+      "kind": "devanagari",
+      "concept": "chappal"
+    },
+    {
+      "q": "जूती",
+      "lang": "hi",
+      "kind": "devanagari",
+      "concept": "jutti"
+    },
+    {
+      "q": "झुमका",
+      "lang": "hi",
+      "kind": "devanagari",
+      "concept": "jhumka"
+    },
+    {
+      "q": "झुमके",
+      "lang": "hi",
+      "kind": "devanagari",
+      "concept": "jhumka"
+    },
+    {
+      "q": "पायल",
+      "lang": "hi",
+      "kind": "devanagari",
+      "concept": "payal"
+    },
+    {
+      "q": "चूड़ियाँ",
+      "lang": "hi",
+      "kind": "devanagari",
+      "concept": "bangles"
+    },
+    {
+      "q": "थैला",
+      "lang": "hi",
+      "kind": "devanagari",
+      "concept": "jute_bag"
+    },
+    {
+      "q": "झोला",
+      "lang": "hi",
+      "kind": "devanagari",
+      "concept": "jhola"
+    },
+    {
+      "q": "कढ़ाई",
+      "lang": "hi",
+      "kind": "devanagari",
+      "concept": "kadhai"
+    },
+    {
+      "q": "तवा",
+      "lang": "hi",
+      "kind": "devanagari",
+      "concept": "tawa"
+    },
+    {
+      "q": "बेलन",
+      "lang": "hi",
+      "kind": "devanagari",
+      "concept": "belan"
+    },
+    {
+      "q": "लोटा",
+      "lang": "hi",
+      "kind": "devanagari",
+      "concept": "lota"
+    },
+    {
+      "q": "मटका",
+      "lang": "hi",
+      "kind": "devanagari",
+      "concept": "matka"
+    },
+    {
+      "q": "सुराही",
+      "lang": "hi",
+      "kind": "devanagari",
+      "concept": "surahi"
+    },
+    {
+      "q": "टिफिन",
+      "lang": "hi",
+      "kind": "devanagari",
+      "concept": "tiffin"
+    },
+    {
+      "q": "चादर",
+      "lang": "hi",
+      "kind": "devanagari",
+      "concept": "bedsheet"
+    },
+    {
+      "q": "रजाई",
+      "lang": "hi",
+      "kind": "devanagari",
+      "concept": "razai"
+    },
+    {
+      "q": "गद्दी कवर",
+      "lang": "hi",
+      "kind": "devanagari",
+      "concept": "cushion"
+    },
+    {
+      "q": "कुशन कवर",
+      "lang": "hi",
+      "kind": "devanagari",
+      "concept": "cushion"
+    },
+    {
+      "q": "पर्दा",
+      "lang": "hi",
+      "kind": "devanagari",
+      "concept": "curtain"
+    },
+    {
+      "q": "झाड़ू",
+      "lang": "hi",
+      "kind": "devanagari",
+      "concept": "jhadu"
+    },
+    {
+      "q": "लालटेन",
+      "lang": "hi",
+      "kind": "devanagari",
+      "concept": "lantern"
+    },
+    {
+      "q": "लड्डू",
+      "lang": "hi",
+      "kind": "devanagari",
+      "concept": "ladoo"
+    },
+    {
+      "q": "बर्फी",
+      "lang": "hi",
+      "kind": "devanagari",
+      "concept": "barfi"
+    },
+    {
+      "q": "पेड़ा",
+      "lang": "hi",
+      "kind": "devanagari",
+      "concept": "peda"
+    },
+    {
+      "q": "रसगुल्ला",
+      "lang": "hi",
+      "kind": "devanagari",
+      "concept": "rasgulla"
+    },
+    {
+      "q": "जलेबी",
+      "lang": "hi",
+      "kind": "devanagari",
+      "concept": "jalebi"
+    },
+    {
+      "q": "मिठाई",
+      "lang": "hi",
+      "kind": "devanagari",
+      "concept": "mithai"
+    },
+    {
+      "q": "अचार",
+      "lang": "hi",
+      "kind": "devanagari",
+      "concept": "achar"
+    },
+    {
+      "q": "आम का अचार",
+      "lang": "hi",
+      "kind": "devanagari",
+      "concept": "achar"
+    },
+    {
+      "q": "पापड़",
+      "lang": "hi",
+      "kind": "devanagari",
+      "concept": "papad"
+    },
+    {
+      "q": "नमकीन",
+      "lang": "hi",
+      "kind": "devanagari",
+      "concept": "namkeen"
+    },
+    {
+      "q": "मखाना",
+      "lang": "hi",
+      "kind": "devanagari",
+      "concept": "makhana"
+    },
+    {
+      "q": "भुजिया",
+      "lang": "hi",
+      "kind": "devanagari",
+      "concept": "bhujia"
+    },
+    {
+      "q": "मसाला",
+      "lang": "hi",
+      "kind": "devanagari",
+      "concept": "masala"
+    },
+    {
+      "q": "हल्दी",
+      "lang": "hi",
+      "kind": "devanagari",
+      "concept": "haldi"
+    },
+    {
+      "q": "जीरा",
+      "lang": "hi",
+      "kind": "devanagari",
+      "concept": "jeera"
+    },
+    {
+      "q": "चाय मसाला",
+      "lang": "hi",
+      "kind": "devanagari",
+      "concept": "chai_masala"
+    },
+    {
+      "q": "घी",
+      "lang": "hi",
+      "kind": "devanagari",
+      "concept": "ghee"
+    },
+    {
+      "q": "शहद",
+      "lang": "hi",
+      "kind": "devanagari",
+      "concept": "honey"
+    },
+    {
+      "q": "गुड़",
+      "lang": "hi",
+      "kind": "devanagari",
+      "concept": "gur"
+    },
+    {
+      "q": "बादाम",
+      "lang": "hi",
+      "kind": "devanagari",
+      "concept": "badam"
+    },
+    {
+      "q": "काजू",
+      "lang": "hi",
+      "kind": "devanagari",
+      "concept": "kaju"
+    },
+    {
+      "q": "किशमिश",
+      "lang": "hi",
+      "kind": "devanagari",
+      "concept": "kishmish"
+    },
+    {
+      "q": "अखरोट",
+      "lang": "hi",
+      "kind": "devanagari",
+      "concept": "akhrot"
+    },
+    {
+      "q": "खजूर",
+      "lang": "hi",
+      "kind": "devanagari",
+      "concept": "khajoor"
+    },
+    {
+      "q": "अंजीर",
+      "lang": "hi",
+      "kind": "devanagari",
+      "concept": "anjeer"
+    },
+    {
+      "q": "फूलदान",
+      "lang": "hi",
+      "kind": "devanagari",
+      "concept": "vase"
+    },
+    {
+      "q": "हाथी",
+      "lang": "hi",
+      "kind": "devanagari",
+      "concept": "elephant"
+    },
+    {
+      "q": "चौकी",
+      "lang": "hi",
+      "kind": "devanagari",
+      "concept": "chowki"
+    },
+    {
+      "q": "टोकरी",
+      "lang": "hi",
+      "kind": "devanagari",
+      "concept": "tokri"
+    },
+    {
+      "q": "तांबे की बोतल",
+      "lang": "hi",
+      "kind": "devanagari",
+      "concept": "bottle",
+      "mods": ["copper"]
+    },
+    {
+      "q": "लकड़ी की चौकी",
+      "lang": "hi",
+      "kind": "devanagari",
+      "concept": "chowki",
+      "mods": ["wood"]
+    },
+    {
+      "q": "मिट्टी का मटका",
+      "lang": "hi",
+      "kind": "devanagari",
+      "concept": "matka",
+      "mods": ["clay"]
+    },
+    {
+      "q": "मधुबनी पेंटिंग",
+      "lang": "hi",
+      "kind": "devanagari",
+      "concept": "madhubani"
+    },
+    {
+      "q": "kurtaa",
+      "lang": "typo",
+      "kind": "typo",
+      "concept": "kurta"
+    },
+    {
+      "q": "kurtha",
+      "lang": "typo",
+      "kind": "typo",
+      "concept": "kurta"
+    },
+    {
+      "q": "chapl",
+      "lang": "typo",
+      "kind": "typo",
+      "concept": "chappal"
+    },
+    {
+      "q": "chappel",
+      "lang": "typo",
+      "kind": "typo",
+      "concept": "chappal"
+    },
+    {
+      "q": "jhumkaa",
+      "lang": "typo",
+      "kind": "typo",
+      "concept": "jhumka"
+    },
+    {
+      "q": "ladduu",
+      "lang": "typo",
+      "kind": "typo",
+      "concept": "ladoo"
+    },
+    {
+      "q": "laddo",
+      "lang": "typo",
+      "kind": "typo",
+      "concept": "ladoo"
+    },
+    {
+      "q": "acchar",
+      "lang": "typo",
+      "kind": "typo",
+      "concept": "achar"
+    },
+    {
+      "q": "sarre",
+      "lang": "typo",
+      "kind": "typo",
+      "concept": "saree"
+    },
+    {
+      "q": "sarree",
+      "lang": "typo",
+      "kind": "typo",
+      "concept": "saree"
+    },
+    {
+      "q": "rakkhi",
+      "lang": "typo",
+      "kind": "typo",
+      "concept": "rakhi"
+    },
+    {
+      "q": "kadhayi",
+      "lang": "typo",
+      "kind": "typo",
+      "concept": "kadhai"
+    },
+    {
+      "q": "tavaa",
+      "lang": "typo",
+      "kind": "typo",
+      "concept": "tawa"
+    },
+    {
+      "q": "agarbathi",
+      "lang": "typo",
+      "kind": "typo",
+      "concept": "agarbatti"
+    },
+    {
+      "q": "agarbatii",
+      "lang": "typo",
+      "kind": "typo",
+      "concept": "agarbatti"
+    },
+    {
+      "q": "duppata",
+      "lang": "typo",
+      "kind": "typo",
+      "concept": "dupatta"
+    },
+    {
+      "q": "makhna",
+      "lang": "typo",
+      "kind": "typo",
+      "concept": "makhana"
+    },
+    {
+      "q": "pappad",
+      "lang": "typo",
+      "kind": "typo",
+      "concept": "papad"
+    },
+    {
+      "q": "gulaab jamun",
+      "lang": "typo",
+      "kind": "typo",
+      "concept": "gulab_jamun"
+    },
+    {
+      "q": "rasgulle",
+      "lang": "typo",
+      "kind": "typo",
+      "concept": "rasgulla"
+    },
+    {
+      "q": "matkaa",
+      "lang": "typo",
+      "kind": "typo",
+      "concept": "matka"
+    },
+    {
+      "q": "sheesham elephant",
+      "lang": "typo",
+      "kind": "typo",
+      "concept": "elephant"
+    },
+    {
+      "q": "tulsi malaa",
+      "lang": "typo",
+      "kind": "typo",
+      "concept": "mala"
+    },
+    {
+      "q": "surai",
+      "lang": "typo",
+      "kind": "typo",
+      "concept": "surahi"
+    },
+    {
+      "q": "lehnga choli",
+      "lang": "typo",
+      "kind": "typo",
+      "concept": "lehenga"
+    },
+    {
+      "q": "sherwaani",
+      "lang": "typo",
+      "kind": "typo",
+      "concept": "sherwani"
+    },
+    {
+      "q": "shwal",
+      "lang": "typo",
+      "kind": "typo",
+      "concept": "shawl"
+    },
+    {
+      "q": "mojri",
+      "lang": "typo",
+      "kind": "typo",
+      "concept": "jutti"
+    },
+    {
+      "q": "jutii",
+      "lang": "typo",
+      "kind": "typo",
+      "concept": "jutti"
+    },
+    {
+      "q": "brass diya for diwali",
+      "lang": "hinglish",
+      "kind": "mixed",
+      "concept": "diya",
+      "mods": ["brass", "diwali"]
+    },
+    {
+      "q": "cotton kurti for women",
+      "lang": "hinglish",
+      "kind": "mixed",
+      "concept": "kurta",
+      "mods": ["cotton", "women"]
+    },
+    {
+      "q": "silk saree banarasi",
+      "lang": "hinglish",
+      "kind": "mixed",
+      "concept": "saree",
+      "mods": ["silk", "banarasi"]
+    },
+    {
+      "q": "handmade jutti for men",
+      "lang": "hinglish",
+      "kind": "mixed",
+      "concept": "jutti",
+      "mods": ["handmade", "men"]
+    },
+    {
+      "q": "copper bottle",
+      "lang": "hinglish",
+      "kind": "mixed",
+      "concept": "bottle",
+      "mods": ["copper"]
+    },
+    {
+      "q": "copper ka bottle",
+      "lang": "hinglish",
+      "kind": "mixed",
+      "concept": "bottle",
+      "mods": ["copper"]
+    },
+    {
+      "q": "kids kurta pajama",
+      "lang": "hinglish",
+      "kind": "mixed",
+      "concept": "kurta",
+      "mods": ["kids"]
+    },
+    {
+      "q": "pooja items",
+      "lang": "hinglish",
+      "kind": "mixed",
+      "concept": "puja_thali"
+    },
+    {
+      "q": "gift ke liye mithai",
+      "lang": "hinglish",
+      "kind": "mixed",
+      "concept": "mithai"
+    },
+    {
+      "q": "snacks namkeen",
+      "lang": "hinglish",
+      "kind": "mixed",
+      "concept": "namkeen"
+    },
+    {
+      "q": "pital diya set",
+      "lang": "hinglish",
+      "kind": "mixed",
+      "concept": "diya",
+      "mods": ["brass"]
+    },
+    {
+      "q": "wooden elephant",
+      "lang": "hinglish",
+      "kind": "mixed",
+      "concept": "elephant",
+      "mods": ["wood"]
+    },
+    {
+      "q": "mens cotton kurta",
+      "lang": "hinglish",
+      "kind": "mixed",
+      "concept": "kurta",
+      "mods": ["men", "cotton"]
+    },
+    {
+      "q": "womens cotton kurti",
+      "lang": "hinglish",
+      "kind": "mixed",
+      "concept": "kurta",
+      "mods": ["women", "cotton"]
+    }
+  ]
+}
