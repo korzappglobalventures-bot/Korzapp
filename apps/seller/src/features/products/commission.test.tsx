@@ -3,7 +3,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { clearAccessCache } from "../auth/access";
 import { renderApp } from "../../test/render-app";
 import { fakeSession, resetSupabaseMock, setSession, supabaseMock } from "../../test/supabase-mock";
-import { commissionAt, formatBps, shouldQuote, useDebounced } from "./commission";
+import { bpsToPercentText, commissionPaise } from "@korza/shared";
+import { shouldQuote, useDebounced } from "./commission";
 
 vi.mock("../../lib/supabase", async () => ({
   supabase: (await import("../../test/supabase-mock")).supabaseMock,
@@ -15,12 +16,12 @@ const SKU = "a5790000-0000-7000-8000-000000000001";
 
 describe("commission helpers", () => {
   it("formats basis points without floats", () => {
-    expect(formatBps(100)).toBe("1");
-    expect(formatBps(150)).toBe("1.5");
-    expect(formatBps(125)).toBe("1.25");
-    expect(formatBps(105)).toBe("1.05");
-    expect(formatBps(0)).toBe("0");
-    expect(formatBps(1250)).toBe("12.5");
+    expect(bpsToPercentText(100)).toBe("1");
+    expect(bpsToPercentText(150)).toBe("1.5");
+    expect(bpsToPercentText(125)).toBe("1.25");
+    expect(bpsToPercentText(105)).toBe("1.05");
+    expect(bpsToPercentText(0)).toBe("0");
+    expect(bpsToPercentText(1250)).toBe("12.5");
   });
   it("gates the quote on price and target", () => {
     expect(shouldQuote({ pricePaise: null, productId: "p" })).toBe(false);
@@ -30,8 +31,8 @@ describe("commission helpers", () => {
     expect(shouldQuote({ pricePaise: 49900, productId: "p" })).toBe(true);
   });
   it("floors the commission like the server", () => {
-    expect(commissionAt(49999, 100)).toBe(499);
-    expect(commissionAt(100000, 150)).toBe(1500);
+    expect(commissionPaise(49999, 100)).toBe(499);
+    expect(commissionPaise(100000, 150)).toBe(1500);
   });
   it("debounces a changing value", () => {
     vi.useFakeTimers();

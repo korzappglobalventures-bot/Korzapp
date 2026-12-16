@@ -17,6 +17,8 @@ export const NOTIFICATION_KINDS = [
   "maker_revoked",
   "return_new",
   "return_update",
+  "commission_change",
+  "commission_request_decided",
 ] as const;
 
 export const notificationSchema = z.object({

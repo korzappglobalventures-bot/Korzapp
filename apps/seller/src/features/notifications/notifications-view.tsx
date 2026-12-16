@@ -3,7 +3,7 @@ import { useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { useLocale, useTranslations } from "use-intl";
 import { useMarkRead, useNotifications } from "./hooks";
-import { paramsOf } from "./link";
+import { commissionParamsOf, paramsOf } from "./link";
 import { NOTIFICATION_KINDS, type SellerNotification } from "./schema";
 
 function when(iso: string, locale: string): string {
@@ -35,6 +35,11 @@ export function NotificationsView() {
     if (n.entity_type === "return")
       void navigate({ to: "/returns/$returnId", params: { returnId: n.entity_id } });
     else if (n.kind === "review_new") void navigate({ to: "/reviews" });
+    else if (n.kind === "commission_change") void navigate({ to: "/products" });
+    else if (n.kind === "commission_request_decided")
+      void (n.params.decision === "approved"
+        ? navigate({ to: "/products/$productId", params: { productId: n.entity_id } })
+        : navigate({ to: "/settings/commission" }));
     else if (n.entity_type === "shipment")
       void navigate({ to: "/orders/$shipmentId", params: { shipmentId: n.entity_id } });
     else if (n.entity_type === "product")
@@ -46,11 +51,37 @@ export function NotificationsView() {
   const known = (k: string) => (NOTIFICATION_KINDS as readonly string[]).includes(k);
   const statusText = (status: string) =>
     t.has(`status.${status}` as never) ? tt(`status.${status}`) : status;
-  const title = (n: SellerNotification) =>
-    tt(known(n.kind) ? `kinds.${n.kind}.title` : "kinds.generic.title", paramsOf(n));
+  const lang = locale === "hi" ? "hi" : "en";
+  const decided = (n: SellerNotification) =>
+    n.params.decision === "approved"
+      ? "Approved"
+      : n.params.decision === "rejected"
+        ? "Rejected"
+        : "";
+  const title = (n: SellerNotification) => {
+    if (n.kind === "commission_request_decided" && decided(n))
+      return tt(`kinds.${n.kind}.title${decided(n)}`, commissionParamsOf(n, lang));
+    if (n.kind === "commission_request_decided") return tt("kinds.generic.title");
+    return tt(known(n.kind) ? `kinds.${n.kind}.title` : "kinds.generic.title", paramsOf(n));
+  };
   const body = (n: SellerNotification) => {
     const p = paramsOf(n);
     if (!known(n.kind)) return tt("kinds.generic.body");
+    if (n.kind === "commission_change") {
+      const c = commissionParamsOf(n, lang);
+      return tt(c.now ? "kinds.commission_change.bodyNow" : "kinds.commission_change.body", c);
+    }
+    if (n.kind === "commission_request_decided") {
+      const c = commissionParamsOf(n, lang);
+      if (n.params.decision === "approved" && !c.now)
+        return tt("kinds.commission_request_decided.bodyApprovedFrom", c);
+      return tt(
+        n.params.decision === "approved"
+          ? "kinds.commission_request_decided.bodyApproved"
+          : "kinds.commission_request_decided.bodyRejected",
+        c,
+      );
+    }
     if (n.kind === "order_update" || n.kind === "account_alert")
       return tt(`kinds.${n.kind}.body`, { status: statusText(p.status ?? "") });
     if (

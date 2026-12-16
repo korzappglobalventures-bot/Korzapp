@@ -92,6 +92,18 @@
       "title": "आपका सत्यापित कारीगर बैज वापस ले लिया गया",
       "body": "समीक्षक की टिप्पणी: {reason}",
       "bodyNoReason": "क्या हुआ, यह देखने के लिए बैज का पन्ना खोलें।"
+    },
+    "commission_change": {
+      "title": "कमीशन दर बदल रही है",
+      "body": "आपकी {count} लिस्टिंग पर कमीशन दर {date} से {rate}% हो जाएगी।",
+      "bodyNow": "आपकी {count} लिस्टिंग पर कमीशन दर अभी से {rate}% हो गई है।"
+    },
+    "commission_request_decided": {
+      "titleApproved": "{rate}% का आपका अनुरोध स्वीकार हुआ",
+      "titleRejected": "{rate}% का आपका अनुरोध स्वीकार नहीं हुआ",
+      "bodyApproved": "नई दर देखने के लिए उत्पाद खोलें।",
+      "bodyApprovedFrom": "नई दर {date} से लागू होगी।",
+      "bodyRejected": "Korza का जवाब देखने के लिए अपने अनुरोध खोलें।"
     }
   }
 }

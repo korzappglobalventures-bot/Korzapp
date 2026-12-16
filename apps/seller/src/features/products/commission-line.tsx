@@ -1,9 +1,9 @@
-import { formatPaise } from "@korza/shared";
+import { bpsToPercentText, commissionPaise, formatPaise } from "@korza/shared";
 import { Card } from "@korza/ui";
 import type { ReactNode } from "react";
 import { useLocale, useTranslations } from "use-intl";
 import { useAgentOnly } from "../auth/seller-role";
-import { commissionAt, formatBps, shouldQuote, useDebounced } from "./commission";
+import { shouldQuote, useDebounced } from "./commission";
 import { useCommissionQuote } from "./hooks";
 
 function formatFrom(iso: string, locale: "en" | "hi"): string {
@@ -46,7 +46,7 @@ export function CommissionLine({
     <div className="space-y-1 text-sm text-muted-foreground">
       <p>
         {t("line", {
-          rate: formatBps(quote.rate_bps),
+          rate: bpsToPercentText(quote.rate_bps),
           commission: formatPaise(quote.commission_paise, locale),
           takeHome: formatPaise(quote.take_home_paise, locale),
         })}
@@ -55,10 +55,10 @@ export function CommissionLine({
         <p>
           {t("upcoming", {
             date: formatFrom(quote.upcoming.from, locale),
-            rate: formatBps(quote.upcoming.rate_bps),
+            rate: bpsToPercentText(quote.upcoming.rate_bps),
             before: formatPaise(quote.take_home_paise, locale),
             after: formatPaise(
-              quote.base_paise - commissionAt(quote.base_paise, quote.upcoming.rate_bps),
+              quote.base_paise - commissionPaise(quote.base_paise, quote.upcoming.rate_bps),
               locale,
             ),
           })}
@@ -86,5 +86,7 @@ export function CommissionLine({
 export function CommissionRate({ bps }: { bps: number | null | undefined }) {
   const t = useTranslations("sellerCommission");
   if (bps === null || bps === undefined) return null;
-  return <p className="text-sm text-muted-foreground">{t("rowRate", { rate: formatBps(bps) })}</p>;
+  return (
+    <p className="text-sm text-muted-foreground">{t("rowRate", { rate: bpsToPercentText(bps) })}</p>
+  );
 }

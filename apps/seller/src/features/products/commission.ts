@@ -31,15 +31,6 @@ export const commissionRatesSchema = z.object({
 });
 export type CommissionRates = z.infer<typeof commissionRatesSchema>;
 
-/** 100 -> "1", 150 -> "1.5", 125 -> "1.25", 0 -> "0". Integers only, no floats. */
-export function formatBps(bps: number): string {
-  const whole = Math.trunc(bps / 100);
-  const frac = Math.abs(bps % 100);
-  if (frac === 0) return String(whole);
-  const digits = String(frac).padStart(2, "0").replace(/0+$/, "");
-  return `${whole}.${digits}`;
-}
-
 /** The quote is only asked for when the price is at least 1 paise and the server can tell the category (a product or a category). */
 export function shouldQuote(a: {
   pricePaise: number | null;
@@ -53,11 +44,6 @@ export function shouldQuote(a: {
     a.pricePaise <= 10_000_000_000 &&
     Boolean(a.productId || a.categoryId)
   );
-}
-
-/** Commission at another rate, floored like the server's rule (base x bps / 10000). An estimate for the "after the change" line. */
-export function commissionAt(basePaise: number, bps: number): number {
-  return Math.floor((basePaise * bps) / 10_000);
 }
 
 /** The value, but only after it has stopped changing for `ms`. */

@@ -17,6 +17,7 @@ function MorePage() {
   const h = useTranslations("sellerSupport");
   const rt = useTranslations("sellerReturns");
   const mk = useTranslations("sellerMaker");
+  const cr = useTranslations("sellerCommission");
   const { agentOnly } = useAgentOnly();
   if (agentOnly) {
     return (
@@ -59,6 +60,17 @@ function MorePage() {
             <Card className="space-y-1 p-4">
               <p className="text-base font-medium">{mk("more.title")}</p>
               <p className="text-sm text-muted-foreground">{mk("more.hint")}</p>
+            </Card>
+          </Link>
+        </li>
+        <li>
+          <Link
+            to="/settings/commission"
+            className="block min-h-14 rounded-lg outline-offset-2 focus-visible:outline-2 focus-visible:outline-ring"
+          >
+            <Card className="space-y-1 p-4">
+              <p className="text-base font-medium">{cr("more.title")}</p>
+              <p className="text-sm text-muted-foreground">{cr("more.hint")}</p>
             </Card>
           </Link>
         </li>
