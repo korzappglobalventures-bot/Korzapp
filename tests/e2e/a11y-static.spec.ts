@@ -7,7 +7,6 @@ defineAxeTests([
   { name: "login", path: "/login" },
   { name: "terms", path: "/terms" },
   { name: "privacy", path: "/privacy" },
-  { name: "returns", path: "/returns" },
   { name: "shipping", path: "/shipping" },
   { name: "about", path: "/about" },
   { name: "contact", path: "/contact" },

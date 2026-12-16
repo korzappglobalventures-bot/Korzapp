@@ -12,7 +12,7 @@ import type { DeliveryModes, Sku } from "./types";
 //    and zones are not built; docs/STOREFRONT-BACKLOG.md section 2).
 //  - returns: the PRD 5.5 positions (perishable and made-to-order are not returnable for change of
 //    mind; defects, not-as-described and late delivery stay covered). The window in days is [TBD] and
-//    is never shown; the draft banner is the same one the /returns placeholder uses.
+//    is never shown; the draft banner is the same one the other placeholder policy pages use.
 
 export function DeliveryOptions({
   locale,
