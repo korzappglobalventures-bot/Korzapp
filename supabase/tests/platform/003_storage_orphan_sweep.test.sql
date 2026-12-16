@@ -37,8 +37,8 @@ select is(count(*)::int, 11, 'A. all eleven are SECURITY DEFINER with an empty s
 -- ============================================================================
 -- B. The allowlist
 -- ============================================================================
-select is(platform.storage_sweep_buckets(), array['product-media', 'store-logos', 'pack-proof', 'delivery-proof', 'data-exports']::text[],
-          'B. exactly the five approved buckets');
+select is(platform.storage_sweep_buckets(), array['product-media', 'store-logos', 'pack-proof', 'delivery-proof', 'data-exports', 'return-evidence']::text[],
+          'B. exactly the six approved buckets');
 select lives_ok(format($$select count(*) from platform.storage_sweep_objects(%L, 7)$$, b), 'B. ' || b || ' has a rule')
   from unnest(platform.storage_sweep_buckets()) b;
 select throws_ok(format($$select count(*) from platform.storage_sweep_objects(%L, 7)$$, b), 'P0001', 'bucket_not_allowed', 'B. objects refuses ' || coalesce(b, 'null'))
