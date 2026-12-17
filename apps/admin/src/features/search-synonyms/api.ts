@@ -123,3 +123,20 @@ export async function explainQuery(query: string): Promise<Explain> {
   check(error);
   return explainSchema.parse(data);
 }
+
+/** Every word that matches the filter, page by page (the server caps a page at 50 here and the total at 5000). */
+export async function fetchAllSynonyms(f: {
+  query: string;
+  locale: LocaleFilter;
+  review: ReviewFilter;
+}): Promise<Synonym[]> {
+  const out: Synonym[] = [];
+  let after: Cursor | null = null;
+  for (let i = 0; i < 110; i++) {
+    const page: SynonymPage = await fetchSynonyms({ ...f, after });
+    out.push(...page.items);
+    if (!page.next) break;
+    after = page.next;
+  }
+  return out;
+}

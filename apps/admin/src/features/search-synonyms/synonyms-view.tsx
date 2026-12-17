@@ -18,6 +18,7 @@ import {
   inputClassName,
 } from "@korza/ui";
 import { useState } from "react";
+import { CsvPanel } from "./csv-panel";
 import { useTranslations } from "use-intl";
 import {
   useDeleteSynonym,
@@ -513,6 +514,7 @@ export function SynonymsView() {
           </>
         ) : null}
       </Card>
+      <CsvPanel query={query} locale={locale} review={review} />
       <Card className="space-y-3 p-4">
         <div className="flex items-center justify-between gap-2">
           <h2 className="text-base font-semibold">{t("history.title")}</h2>

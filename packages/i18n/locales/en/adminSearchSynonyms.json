@@ -95,5 +95,45 @@
     "invalid": "Please check the words and try again.",
     "network": "Could not reach the server. Try again.",
     "unknown": "Something went wrong. Try again."
+  },
+  "csv": {
+    "title": "Spreadsheet round trip",
+    "intro": "Download the words as a sheet, let a reader fill the verdict column, then upload it. You see every change before anything is saved. Verdicts: ok (mark checked), change (use the suggestion), remove, add (new word, the suggestion or equivalents column holds its words). An empty verdict leaves the row alone.",
+    "export": "Download sheet (CSV)",
+    "import": "Upload reviewed sheet",
+    "summary": "{check} to mark checked, {change} to change, {add} to add, {remove} to remove, {error} with a problem, {skip} left alone.",
+    "line": "Line {n}",
+    "apply": "{n, plural, one {Apply 1 change} other {Apply # changes}}",
+    "cancel": "Cancel",
+    "confirmRemove": "{n, plural, one {I understand 1 word will be removed} other {I understand # words will be removed}}",
+    "done": "{done} applied, {failed} failed.",
+    "stopped": "Stopped early because the server could not be reached or access was refused. Upload the sheet again to continue.",
+    "action": {
+      "check": "mark checked",
+      "change": "change words",
+      "add": "add",
+      "remove": "remove",
+      "error": "not applied",
+      "skip": "left alone"
+    },
+    "sheet": {
+      "empty": "The file is empty.",
+      "noHeader": "The first row must have the columns term and verdict.",
+      "tooBig": "The file is too large.",
+      "tooManyRows": "The sheet has too many rows."
+    },
+    "planError": {
+      "unknownVerdict": "verdict not understood",
+      "unknownLanguage": "language must be hi or en",
+      "notFound": "no such word",
+      "noSuggestion": "the suggestion is empty",
+      "duplicateRow": "already in the sheet or the list",
+      "termEmpty": "term is empty",
+      "termLong": "term is too long",
+      "termWords": "term has more than 3 words",
+      "noEquivalents": "no words given",
+      "tooMany": "too many words",
+      "wordLong": "a word is too long"
+    }
   }
 }
