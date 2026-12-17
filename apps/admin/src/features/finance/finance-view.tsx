@@ -15,6 +15,7 @@ import {
   useQueue,
   useSellerFinance,
 } from "./hooks";
+import { GoLive } from "./go-live";
 import { LinkedAccounts } from "./linked-accounts";
 import { hashOf, isUuid, rupeesToPaise, todayIso } from "./money";
 import type {
@@ -1516,7 +1517,16 @@ function HeldAndDisputes() {
 
 // ---------------------------------------------------------------------------------------------------------
 type Tab =
-  "alerts" | "settlements" | "cod" | "deposits" | "banks" | "refunds" | "held" | "linked" | "audit";
+  | "alerts"
+  | "settlements"
+  | "cod"
+  | "deposits"
+  | "banks"
+  | "refunds"
+  | "held"
+  | "linked"
+  | "golive"
+  | "audit";
 const TABS: Tab[] = [
   "alerts",
   "settlements",
@@ -1526,6 +1536,7 @@ const TABS: Tab[] = [
   "refunds",
   "held",
   "linked",
+  "golive",
   "audit",
 ];
 
@@ -1593,6 +1604,7 @@ export function FinanceView() {
         {tab === "refunds" ? <Refunds /> : null}
         {tab === "held" ? <HeldAndDisputes /> : null}
         {tab === "linked" ? <LinkedAccounts /> : null}
+        {tab === "golive" ? <GoLive /> : null}
         {tab === "audit" ? <AuditPanel /> : null}
       </div>
     </div>

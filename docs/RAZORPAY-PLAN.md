@@ -540,6 +540,9 @@ Section F2, including the key-policy restriction, the function-to-function secre
 7. Alerts live and a rehearsed runbook for each of I.1 to I.7; a chargeback drill is a paper drill.
 8. Rollback rehearsal: `prepaid.disabled` on means COD-only; switching back to `mock` is impossible in production by design.
 
+
+**Built for S8 (migration 0203, DBSCHEMA C-203; written, not run on any database, no Razorpay call):** the cutover runbook `docs/runbooks/razorpay-cutover.md` (steps C01 to C16, incident runbooks I.1 to I.7, rollback, day-1/7/30 watch list, Razorpay-is-down page), the read-only `api.admin_payments_go_live_checks()` and an admin Finance "Go-live" tab, a database latch that makes the mock provider impossible in production (it was not enforced before), the production-only live-key guard, pgTAP `payments/011_cutover_rehearsal` and the worker test `apps/worker/src/payments/rehearsal/cutover-rehearsal.test.ts`. Still the owner's: keys, the written K1 answers, the CA's tax rows, the two-person config rows, the live Rs 1 steps.
+
 ---
 
 ## Edge-case catalogue (what could go wrong, and where it is handled)

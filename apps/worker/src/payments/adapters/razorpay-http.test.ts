@@ -127,14 +127,15 @@ describe("amounts and the key guard", () => {
     for (const bad of [0, -1, 1.5, NaN, Infinity, Number.MAX_SAFE_INTEGER + 1])
       expect(() => assertPaise(bad)).toThrow(RazorpayConfigError);
   });
-  it("test key allowed outside production; live refused outright; test refused in production; garbage refused", () => {
+  it("test key allowed outside production; live allowed ONLY in production; test refused in production; garbage refused", () => {
     expect(keyMode("rzp_test_AbCdEf123456")).toBe("test");
     expect(keyMode("rzp_live_AbCdEf123456")).toBe("live");
     expect(keyMode("rzp_x")).toBeNull();
     expect(guardKeyId("rzp_test_AbCdEf123456", "development")).toBe("test");
     expect(guardKeyId("rzp_test_AbCdEf123456", "test")).toBe("test");
     expect(() => guardKeyId("rzp_live_AbCdEf123456", "development")).toThrow(/live/);
-    expect(() => guardKeyId("rzp_live_AbCdEf123456", "production")).toThrow(/live/);
+    expect(() => guardKeyId("rzp_live_AbCdEf123456", "test")).toThrow(/live/);
+    expect(guardKeyId("rzp_live_AbCdEf123456", "production")).toBe("live");
     expect(() => guardKeyId("rzp_test_AbCdEf123456", "production")).toThrow(/production/);
     expect(() => guardKeyId("whatever", "development")).toThrow(RazorpayConfigError);
     try {

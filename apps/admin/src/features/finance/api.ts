@@ -3,6 +3,7 @@ import {
   auditSchema,
   codAccountsSchema,
   depositQueueSchema,
+  goLiveSchema,
   linkedAccountsSchema,
   manualRefundsSchema,
   paymentsAlertsSchema,
@@ -12,6 +13,7 @@ import {
   type Audit,
   type CodAccounts,
   type DepositQueue,
+  type GoLive,
   type LinkedAccounts,
   type ManualRefunds,
   type PaymentsAlerts,
@@ -280,3 +282,6 @@ export const cancelTransfer = (a: { id: string; reason: string }) =>
   call("admin_transfer_cancel", { p_transfer_id: a.id, p_reason: a.reason });
 export const acknowledgeTransfer = (a: { id: string; reason: string }) =>
   call("admin_transfer_ack", { p_transfer_id: a.id, p_reason: a.reason });
+
+export const fetchGoLive = async (): Promise<GoLive> =>
+  goLiveSchema.parse(await call("admin_payments_go_live_checks"));

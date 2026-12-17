@@ -16,7 +16,8 @@
     "refunds": "Refunds",
     "alerts": "Alerts",
     "held": "Held and disputes",
-    "linked": "Linked accounts"
+    "linked": "Linked accounts",
+    "golive": "Go-live"
   },
   "status": {
     "pending": "Pending",
@@ -377,6 +378,51 @@
       "idempotency_conflict": "The request changed while it was running",
       "too_many_attempts": "Too many tries",
       "other": "Other"
+    }
+  },
+  "goLive": {
+    "intro": "What the database can say about the production cutover checklist. A pass here is not a go: the paper and environment steps marked 'by hand' are still yours. Nothing on this screen changes anything.",
+    "summary": "{pass} pass, {fail} fail, {manual} to do by hand.",
+    "asOf": "Checked {time}",
+    "copy": "Copy as text",
+    "refresh": "Check again",
+    "copied": "Copied. Paste it into the cutover record.",
+    "copyFailed": "Could not copy. Select the list and copy it by hand.",
+    "step": "Runbook step {step} (docs/runbooks/razorpay-cutover.md)",
+    "state": {
+      "pass": "Pass",
+      "fail": "Fail",
+      "not_checkable": "By hand"
+    },
+    "gate": {
+      "paper_answers": "Written answers from the payment partner, counsel and the CA",
+      "secrets_present": "Live keys and secrets in place",
+      "webhook_registered": "Live webhook registered",
+      "mock_flag_env": "Test payment switches off in production",
+      "kms_ready": "Encryption key service ready",
+      "mock_closed": "Test provider cannot come back",
+      "tax_rows": "Tax rates decided and approved",
+      "release_config": "Release, return window and refund speed approved",
+      "hold_transfer_config": "Hold alert and minimum transfer approved",
+      "model_row": "Payment model approved by two people",
+      "provider_row": "Payment provider approved by two people",
+      "kill_switches": "Kill switches off",
+      "payout_modes": "Payout modes",
+      "linked_accounts": "Linked accounts activated",
+      "recon_fresh": "Reconciliation is recent",
+      "recon_breaks": "No open reconciliation breaks",
+      "recon_clean_days": "Seven clean reconciliation days",
+      "disputes": "No open disputes",
+      "held_unmatched": "No held or unmatched transfers",
+      "provider_actions": "No provider call with an unknown outcome",
+      "platform_invariant": "Platform money checks",
+      "kyc_decrypt_bursts": "No unusual reads of seller identity data",
+      "live_payment": "A live payment was captured",
+      "live_refund": "A live refund was processed",
+      "live_transfer": "A live transfer was settled",
+      "card_upi_by_hand": "Real card and real UPI test",
+      "alerts_and_runbooks": "Alerts live and incident runbooks rehearsed",
+      "rollback_rehearsed": "Rollback rehearsed"
     }
   }
 }

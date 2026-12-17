@@ -1,5 +1,5 @@
 // Razorpay adapter (docs/RAZORPAY-PLAN.md S1). TEST keys only until slice S8; nothing here is called by production code paths yet:
-// the worker registers it only when RAZORPAY_* settings are present AND pass guardKeyId (live keys refused outright in S1).
+// the worker registers it only when RAZORPAY_* settings are present AND pass guardKeyId (a live key is accepted only in production, see guardKeyId).
 //
 // Payload shapes: the official webhook pages (razorpay.com/docs/webhooks/payloads/payments, /refunds, /orders), read 2026-12-16.
 // Anything not on those pages is marked [UNVERIFIED] and must be confirmed against a real Dashboard TEST webhook (plan Q35, Q40).

@@ -45,8 +45,8 @@ const EnvSchema = z
       .optional()
       .transform((v) => v === "true"),
     MOCK_PA_WEBHOOK_SECRET: z.string().min(16).optional(),
-    // Razorpay (docs/RAZORPAY-PLAN.md S1). Registered only when all three are set. TEST keys only: a rzp_live_ key is refused outright until
-    // the database payment-model guard exists (slice S2), and a rzp_test_ key is refused in production. RAZORPAY_WEBHOOK_SECRETS is
+    // Razorpay (docs/RAZORPAY-PLAN.md S1). Registered only when all three are set. TEST keys outside production; a rzp_live_ key is accepted only in production (S8).
+    // the database payment-model guard (0184) still applies to live orders; a rzp_test_ key is refused in production. RAZORPAY_WEBHOOK_SECRETS is
     // "current,previous" (rotation overlap). Never logged, never in the repo; the owner enters them.
     RAZORPAY_KEY_ID: z.string().min(1).optional(),
     RAZORPAY_KEY_SECRET: z.string().min(1).optional(),

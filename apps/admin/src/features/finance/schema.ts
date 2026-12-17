@@ -310,3 +310,19 @@ export const linkedAccountsSchema = z.object({
 export type LinkedAccounts = z.infer<typeof linkedAccountsSchema>;
 export type LinkedAccount = LinkedAccounts["items"][number];
 export type LinkedState = z.infer<typeof linkedState>;
+
+/** Go-live readiness (migration 0203, DBSCHEMA C-203): fixed gate list, states and plain reasons only. No secret, id or personal value is ever returned. */
+export const goLiveSchema = z.object({
+  generated_at: z.string(),
+  summary: z.object({ pass: z.number(), fail: z.number(), not_checkable: z.number() }),
+  gates: z.array(
+    z.object({
+      key: z.string(),
+      state: z.enum(["pass", "fail", "not_checkable"]),
+      reason: z.string(),
+      step: z.string(),
+    }),
+  ),
+});
+export type GoLive = z.infer<typeof goLiveSchema>;
+export type GoLiveGate = GoLive["gates"][number];

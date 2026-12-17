@@ -6,7 +6,7 @@
 //   SUPABASE_ANON_KEY           public key, used only to reach PostgREST AS THE CALLER (their JWT authorises)
 //   SUPABASE_SERVICE_ROLE_KEY   secret; used only for the service-role api.payment_order_* / payment_fastpath_apply functions. Never sent to a client.
 //   ALLOWED_ORIGINS             comma-separated exact browser origins (the storefront); no wildcard
-//   RAZORPAY_KEY_ID             rzp_test_... only (the shared guard refuses live keys until slice S8 and test keys in production)
+//   RAZORPAY_KEY_ID             rzp_test_ outside production, rzp_live_ only in production (shared guard, slice S8)
 //   RAZORPAY_KEY_SECRET         secret; used for Basic auth to Razorpay and for the Checkout signature check. Never returned, never logged.
 //   APP_ENV                     dev | test | prod (same setting as encrypt-kyc-field)
 import { RazorpayConfigError, guardKeyId, type KeyMode } from "../_shared/razorpay-http.ts";

@@ -2,7 +2,7 @@
 // Messages name the variable, never its value.
 //   SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY   the service-role RPCs api.linked_account_* and api.kyc_decrypt_grant (key never sent to a client)
 //   INTERNAL_FUNCTION_HMAC_SECRET (+ _PREVIOUS while rotating)   at least 32 characters, shared with the worker that signs the call
-//   RAZORPAY_KEY_ID, RAZORPAY_KEY_SECRET      rzp_test_ only until the model guard allows live keys (shared guardKeyId)
+//   RAZORPAY_KEY_ID, RAZORPAY_KEY_SECRET      rzp_test_ outside production, rzp_live_ only in production (shared guardKeyId, slice S8)
 //   APP_ENV                                   dev | test | prod
 //   KYC_KMS_* (decrypt role) or KYC_KEK_BASE64 / KYC_KEK_ID in dev and test only: see _shared/kms.ts loadKeyWrapper
 import { RazorpayConfigError, guardKeyId } from "../_shared/razorpay-http.ts";

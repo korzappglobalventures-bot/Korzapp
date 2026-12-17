@@ -153,8 +153,8 @@ export function assertPaise(n: number, what = "amount"): number {
 }
 
 // ---------------------------------------------------------------------------------------------------------------------------------
-// key-prefix guard (RAZORPAY-PLAN I "Environment guard"). S1 rule: a LIVE key is refused outright until the database model guard of
-// slice S2 (payments.model) exists; a TEST key is refused in production.
+// key-prefix guard (RAZORPAY-PLAN I "Environment guard"). S8 rule: a LIVE key only in production, a TEST key never in production.
+// (S1 to S7 refused live keys outright; S8 lifts that, the database model guard stays.)
 // ---------------------------------------------------------------------------------------------------------------------------------
 export type KeyMode = "test" | "live";
 
@@ -172,12 +172,12 @@ export function guardKeyId(
   const mode = keyMode(keyId);
   if (mode === null)
     throw new RazorpayConfigError("razorpay key id must start with rzp_test_ or rzp_live_");
-  if (mode === "live") {
-    throw new RazorpayConfigError(
-      "live razorpay keys are refused until the payment-model guard exists (RAZORPAY-PLAN S2)",
-    );
+  // S8 (cutover): the key prefix must match the environment. A live key works ONLY in production; the database model guard (migration 0184,
+  // payments.model approved by two people) still decides whether a live provider order may be created at all.
+  if (mode === "live" && environment !== "production") {
+    throw new RazorpayConfigError("a live razorpay key is refused outside production");
   }
-  if (environment === "production")
+  if (mode === "test" && environment === "production")
     throw new RazorpayConfigError("a test razorpay key is refused in production");
   return mode;
 }

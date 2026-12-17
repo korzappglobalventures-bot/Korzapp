@@ -67,3 +67,6 @@ export const useLinkedAccounts = (state: string | null) =>
     getNextPageParam: (last) => last.next,
     retry,
   });
+
+export const useGoLive = () =>
+  useQuery({ queryKey: ["admin-finance", "golive"], queryFn: api.fetchGoLive, retry });
