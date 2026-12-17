@@ -273,7 +273,7 @@ $$;
 
 alter function logistics.fee_model_ok() owner to postgres;
 alter function parties.hyperlocal_fee(uuid, text) owner to postgres;
-alter function oms.tg_hyperlocal_no_cod() owner to postgres;
+alter function oms.tg_hyperlocal_no_cod() owner to r_oms;
 alter function logistics.quote_requests_claim(int) owner to postgres;
 alter function logistics.quote_request_done(uuid, boolean) owner to postgres;
 alter function logistics.quote_accounts() owner to postgres;
