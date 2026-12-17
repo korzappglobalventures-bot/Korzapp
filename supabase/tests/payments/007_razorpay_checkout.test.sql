@@ -291,7 +291,7 @@ select lives_ok(format($$select api.payment_order_begin(%L, 'test', null)$$, (se
 select lives_ok(format($$select api.payment_order_attach(%L, 2, 'order_RZTEST000000000022', 'test')$$, (select r ->> 'payment_intent_id' from res where tag = 'i2')), 'F. attach the new provider order');
 reset role;
 select is((select a.status || '|' || coalesce(a.result_code, '') from payments.provider_action a where a.key = 'pi_' || (select r ->> 'payment_intent_id' from res where tag = 'i2') || '_1'),
-          'failed|order_gone', 'F. attempt 1 is closed as failed (order_gone)');
+          'done|', 'F. attempt 1 stays done (a done action is final; only the attempt counter moved)');
 select is((select count(*)::int from payments.provider_action where key like 'pi\_' || (select r ->> 'payment_intent_id' from res where tag = 'i2') || '\_%'), 2, 'F. two action rows (one per attempt)');
 select is((api.apply_payment_captured('razorpay', 'order_RZTEST000000000022', 'pay_RZ2_bad', 49999, 'card') ->> 'result'), 'amount_mismatch', 'F. AMOUNT TAMPERING: a payment of another amount is a mismatch, nothing confirmed');
 select is((select status from oms."order" where id = (select (r ->> 'order_id')::uuid from res where tag = 'p2')), 'pending_payment', 'F. the order did not change');
