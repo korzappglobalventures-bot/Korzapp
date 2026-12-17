@@ -332,6 +332,7 @@
       "coupon_first_order": "This code is only for a first order.",
       "coupon_not_for_items": "This code doesn't apply to the items in your cart.",
       "coupons_off": "Coupons are paused right now. You can still place your order at the full price.",
+      "too_many_attempts": "You've tried too many codes. Please wait a few minutes and try again.",
       "cart_empty": "Add something to your cart first, then apply a code.",
       "not_authenticated": "Sign in to apply a coupon code.",
       "invalid_input": "Enter a valid coupon code."

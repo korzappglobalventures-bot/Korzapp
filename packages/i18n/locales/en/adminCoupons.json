@@ -187,5 +187,23 @@
     "not_complete": "It cannot start yet. Still needed:",
     "same_person": "A different person must decide: you made or requested this coupon.",
     "unknown": "Something went wrong. Try again."
+  },
+  "signals": {
+    "title": "Abuse signals",
+    "show": "Show abuse signals",
+    "hide": "Hide abuse signals",
+    "intro": "Counts only. No customer is named here. A raised count is a reason to look at the coupon, not proof of misuse.",
+    "error": "Could not load the signals. Try again in a moment.",
+    "triesHour": "Code tries, last hour",
+    "refusedHour": "Refused tries, last hour",
+    "atLimit": "Sources at the hourly limit",
+    "refusedDay": "Refused tries, last 24 hours",
+    "limits": "Limits now: {perMinute} tries a minute and {perHour} refused tries an hour for each signed-in person. Tries are forgotten after {hours} hours. These are technical limits, not business rules.",
+    "noBurstRule": "No fast-redemption threshold is set, so no coupon is flagged. The counts below still show.",
+    "burstRule": "A coupon is flagged when {n} or more redemptions happen within one hour.",
+    "noRedemptions": "No coupon was redeemed in the last 24 hours.",
+    "burst": "Fast redemption",
+    "row": "{hour} in the last hour · {day} in 24 hours · {people} people",
+    "budget": "budget used {used} of {total} ({pct}%)"
   }
 }

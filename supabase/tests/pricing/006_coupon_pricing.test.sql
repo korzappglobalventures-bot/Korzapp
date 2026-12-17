@@ -93,9 +93,9 @@ set local role authenticated;
 select set_config('request.jwt.claims', '{"sub":"c1161000-0000-7000-8000-000000000001","role":"authenticated"}', true);
 insert into res select 'ap1', api.apply_coupon(' pct10 ');
 insert into res select 'pv1', api.checkout_preview('ad161000-0000-7000-8000-000000000001');
-select throws_ok($$select api.apply_coupon('no')$$, 'P0001', 'coupon_invalid', 'C. a malformed code is refused');
-select throws_ok($$select api.apply_coupon('NOSUCHCODE')$$, 'P0001', 'coupon_invalid', 'C. an unknown code is the generic refusal');
-select throws_ok($$select api.apply_coupon('PAUSED1')$$, 'P0001', 'coupon_invalid', 'C. a paused code looks the same as an unknown one');
+select is((api.apply_coupon('no')) ->> 'error', 'coupon_invalid', 'C. a malformed code is refused');
+select is((api.apply_coupon('NOSUCHCODE')) ->> 'error', 'coupon_invalid', 'C. an unknown code is the generic refusal');
+select is((api.apply_coupon('PAUSED1')) ->> 'error', 'coupon_invalid', 'C. a paused code looks the same as an unknown one');
 reset role;
 select is((select r ->> 'applied' from res where tag = 'ap1'), 'true', 'C. a code with spaces and lower case applies');
 select is((select (r ->> 'discount_paise')::bigint from res where tag = 'ap1'), 2000::bigint, 'C. ten percent of 20000');
@@ -107,14 +107,14 @@ select is((select coupon_code from cart.cart where id = 'ca161000-0000-7000-8000
 
 set local role authenticated;
 select set_config('request.jwt.claims', '{"sub":"c1161000-0000-7000-8000-000000000002","role":"authenticated"}', true);
-select throws_ok($$select api.apply_coupon('CATC2')$$, 'P0001', 'coupon_not_for_items', 'C. a category coupon with no item of that category');
+select is((api.apply_coupon('CATC2')) ->> 'error', 'coupon_not_for_items', 'C. a category coupon with no item of that category');
 select set_config('request.jwt.claims', '{"sub":"c1161000-0000-7000-8000-000000000003","role":"authenticated"}', true);
-select throws_ok($$select api.apply_coupon('CATC2')$$, 'P0001', 'coupon_min_order', 'C. below the minimum of the eligible items');
+select is((api.apply_coupon('CATC2')) ->> 'error', 'coupon_min_order', 'C. below the minimum of the eligible items');
 select set_config('request.jwt.claims', '{"sub":"c1161000-0000-7000-8000-000000000004","role":"authenticated"}', true);
 insert into res select 'ap4', api.apply_coupon('CATC2');
 insert into res select 'pv4', api.checkout_preview('ad161000-0000-7000-8000-000000000004');
 select set_config('request.jwt.claims', '{"sub":"c1161000-0000-7000-8000-000000000008","role":"authenticated"}', true);
-select throws_ok($$select api.apply_coupon('FIRST5')$$, 'P0001', 'coupon_first_order', 'C. a first-order coupon is refused after an earlier order');
+select is((api.apply_coupon('FIRST5')) ->> 'error', 'coupon_first_order', 'C. a first-order coupon is refused after an earlier order');
 select set_config('request.jwt.claims', '{"sub":"c1161000-0000-7000-8000-000000000007","role":"authenticated"}', true);
 insert into res select 'ap7', api.apply_coupon('FIRST5');
 reset role;
@@ -152,7 +152,7 @@ insert into cart.cart_item (id, cart_id, sku_id, seller_id, qty, customisation, 
 values (gen_random_uuid(), 'ca161000-0000-7000-8000-0000000000a1', 'a1161000-0000-7000-8000-000000000001', '5e161000-0000-7000-8000-000000000001', 1, '{}', 10000);
 set local role authenticated;
 select set_config('request.jwt.claims', '{"sub":"c1161000-0000-7000-8000-000000000001","role":"authenticated"}', true);
-select throws_ok($$select api.apply_coupon('PCT10')$$, 'P0001', 'coupon_used_up', 'D. the per-person limit counts the held redemption');
+select is((api.apply_coupon('PCT10')) ->> 'error', 'coupon_used_up', 'D. the per-person limit counts the held redemption');
 -- cancel gives the budget and the person's use back
 insert into res select 'cx1', api.cancel_my_order((select (r ->> 'order_id')::uuid from res where tag = 'po1'), 'pgTAP');
 reset role;
@@ -181,7 +181,7 @@ select is((select status from pricing.coupon_redemption where order_id = (select
 -- ============================================================================
 set local role authenticated;
 select set_config('request.jwt.claims', '{"sub":"c1161000-0000-7000-8000-000000000006","role":"authenticated"}', true);
-select throws_ok($$select api.apply_coupon('BUDGET1')$$, 'P0001', 'coupon_invalid', 'E. 3000 more would pass the 5000 budget: refused, not partly applied');
+select is((api.apply_coupon('BUDGET1')) ->> 'error', 'coupon_invalid', 'E. 3000 more would pass the 5000 budget: refused, not partly applied');
 reset role;
 select is((select used_paise from pricing.coupon where code = 'BUDGET1'), 3000::bigint, 'E. the budget is untouched by the refusal');
 -- a stale saved code at place order
@@ -217,7 +217,7 @@ update cart.cart set coupon_code = 'PCT10' where id = 'ca161000-0000-7000-8000-0
 update platform.feature_flag set enabled = true where key = 'coupons.disabled';
 set local role authenticated;
 select set_config('request.jwt.claims', '{"sub":"c1161000-0000-7000-8000-000000000009","role":"authenticated"}', true);
-select throws_ok($$select api.apply_coupon('PCT10')$$, 'P0001', 'coupons_off', 'G. with the switch on no code applies');
+select is((api.apply_coupon('PCT10')) ->> 'error', 'coupons_off', 'G. with the switch on no code applies');
 select throws_ok($$select api.place_order('pgt-cp-k9', 'cod', 'ad161000-0000-7000-8000-000000000009', null)$$, 'P0001', 'coupon_unavailable', 'G. a saved code stops the order until the customer decides');
 insert into res select 'po9', api.place_order('pgt-cp-k9b', 'cod', 'ad161000-0000-7000-8000-000000000009', 10000);
 reset role;

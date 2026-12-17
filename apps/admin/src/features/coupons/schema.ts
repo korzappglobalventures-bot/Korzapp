@@ -79,3 +79,41 @@ export const redemptionsPageSchema = z.object({
   has_more: z.boolean(),
 });
 export type RedemptionsPage = z.infer<typeof redemptionsPageSchema>;
+
+/** api.coupon_abuse_signals (migration 0164): counts only. No customer id, phone or order, only coupon codes staff or shops made. */
+export const abuseSignalsSchema = z.object({
+  tries: z.object({
+    tries_hour: z.number(),
+    refused_hour: z.number(),
+    sources_hour: z.number(),
+    at_limit_hour: z.number(),
+    tries_day: z.number(),
+    refused_day: z.number(),
+    sources_day: z.number(),
+  }),
+  coupons: z.array(
+    z.object({
+      coupon_id: z.string(),
+      code: z.string(),
+      title: z.string().nullable(),
+      status: z.string(),
+      funded_by: z.string().nullable(),
+      redemptions_hour: z.number(),
+      redemptions_day: z.number(),
+      people_day: z.number(),
+      budget_paise: z.number().nullable(),
+      used_paise: z.number(),
+      used_pct: z.number().nullable(),
+      burst: z.boolean(),
+    }),
+  ),
+  limits: z.object({
+    per_minute: z.number(),
+    failures_per_hour: z.number(),
+    guest_per_minute: z.number(),
+    retention_hours: z.number(),
+  }),
+  burst_per_hour: z.number().nullable(),
+  generated_at: z.string(),
+});
+export type AbuseSignals = z.infer<typeof abuseSignalsSchema>;

@@ -68,7 +68,20 @@ export async function couponAction(
     }
 
     const res = rec(await callRpc("apply_coupon", { p_code: code }), "apply_coupon response");
-    if (res["applied"] !== true) return { status: "error", code: "coupon_invalid", seq: seqNow() };
+    if (res["applied"] !== true) {
+      // The server RETURNS a refusal (so that the try is remembered for the rate limit); say which one.
+      const err = typeof res["error"] === "string" ? res["error"] : "coupon_invalid";
+      const min =
+        err === "coupon_min_order" && typeof res["min_order_paise"] === "number"
+          ? res["min_order_paise"]
+          : null;
+      return {
+        status: "error",
+        code: err,
+        ...(min === null ? {} : { minOrderPaise: min }),
+        seq: seqNow(),
+      };
+    }
     refresh();
     return {
       status: "ok",

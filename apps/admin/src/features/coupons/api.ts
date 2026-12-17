@@ -1,8 +1,10 @@
 import { supabase } from "../../lib/supabase";
 import {
+  abuseSignalsSchema,
   couponListSchema,
   couponSchema,
   redemptionsPageSchema,
+  type AbuseSignals,
   type Coupon,
   type CouponList,
   type RedemptionsPage,
@@ -74,4 +76,8 @@ export async function duplicateCoupon(id: string, newCode: string): Promise<Coup
 
 export async function deleteDraft(id: string, version: number): Promise<void> {
   await rpc("coupon_delete_draft", { p_id: id, p_expected_version: version });
+}
+
+export async function fetchAbuseSignals(): Promise<AbuseSignals> {
+  return abuseSignalsSchema.parse(await rpc("coupon_abuse_signals"));
 }

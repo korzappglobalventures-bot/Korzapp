@@ -33,6 +33,7 @@ export const COUPON_ERROR_CODES = [
   "coupon_first_order",
   "coupon_not_for_items",
   "coupons_off",
+  "too_many_attempts",
   "cart_empty",
   "not_authenticated",
   "invalid_input",

@@ -25,6 +25,7 @@ import {
 import { formatPaise } from "@korza/shared";
 import { useState } from "react";
 import { useTranslations } from "use-intl";
+import { SignalsPanel } from "./signals-panel";
 import { CouponsApiError, type Transition } from "./api";
 import {
   useCan,
@@ -616,6 +617,8 @@ export function CouponsView() {
           <Button onClick={() => setPending({ kind: "form", coupon: null })}>{t("new")}</Button>
         ) : null}
       </div>
+
+      {canManage || canApprove ? <SignalsPanel /> : null}
 
       {list.isError ? <ErrorLine error={list.error} /> : null}
       {list.isPending ? <Skeleton className="h-32 w-full" /> : null}

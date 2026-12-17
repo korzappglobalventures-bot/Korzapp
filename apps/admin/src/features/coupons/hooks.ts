@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   deleteDraft,
+  fetchAbuseSignals,
   duplicateCoupon,
   fetchCoupon,
   fetchCoupons,
@@ -93,3 +94,12 @@ export function useDeleteDraft() {
     onError: inv,
   });
 }
+
+export const useAbuseSignals = (enabled: boolean) =>
+  useQuery({
+    queryKey: ["admin-coupon-signals"],
+    queryFn: fetchAbuseSignals,
+    enabled,
+    retry: noRetry,
+    staleTime: 30_000,
+  });

@@ -82,6 +82,45 @@ beforeEach(() => {
         },
         error: null,
       };
+    if (name === "coupon_abuse_signals")
+      return {
+        data: {
+          tries: {
+            tries_hour: 12,
+            refused_hour: 7,
+            sources_hour: 3,
+            at_limit_hour: 1,
+            tries_day: 40,
+            refused_day: 19,
+            sources_day: 9,
+          },
+          coupons: [
+            {
+              coupon_id: "c0160000-0000-7000-8000-000000000001",
+              code: "WELCOME10",
+              title: null,
+              status: "active",
+              funded_by: "platform",
+              redemptions_hour: 5,
+              redemptions_day: 8,
+              people_day: 6,
+              budget_paise: 1000000,
+              used_paise: 250000,
+              used_pct: 25,
+              burst: true,
+            },
+          ],
+          limits: {
+            per_minute: 20,
+            failures_per_hour: 30,
+            guest_per_minute: 20,
+            retention_hours: 24,
+          },
+          burst_per_hour: 5,
+          generated_at: "2030-01-01T00:00:00Z",
+        },
+        error: null,
+      };
     if (name.startsWith("coupon_") && transitionError)
       return { data: null, error: transitionError };
     return { data: coupon({}), error: null };
@@ -99,6 +138,20 @@ describe("CouponsView", () => {
     expect(within(draft).getByRole("button", { name: "Start" })).toBeTruthy();
     expect(
       within(await screen.findByRole("group", { name: "WELCOME10" })).getByText("Scheduled"),
+    ).toBeTruthy();
+  });
+
+  it("shows abuse signals as counts only, and only after the person asks", async () => {
+    const user = userEvent.setup();
+    renderApp("/coupons");
+    await screen.findByRole("group", { name: "WELCOME10" });
+    expect(supabaseMock.rpc.mock.calls.some(([n]) => n === "coupon_abuse_signals")).toBe(false);
+    await user.click(await screen.findByRole("button", { name: "Show abuse signals" }));
+    expect(await screen.findByText("Refused tries, last hour")).toBeTruthy();
+    expect(screen.getByText("Fast redemption")).toBeTruthy();
+    expect(screen.getByText(/5 in the last hour · 8 in 24 hours · 6 people/)).toBeTruthy();
+    expect(
+      screen.getByText("A coupon is flagged when 5 or more redemptions happen within one hour."),
     ).toBeTruthy();
   });
 
