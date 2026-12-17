@@ -340,7 +340,11 @@ begin
      or v_pi.pa_attempt_no >= 9999 then
     raise exception 'invalid_state' using errcode = 'P0001';
   end if;
-  perform payments.provider_action_resolve('pi_' || v_pi.id::text || '_' || p_attempt_no::text, 'failed', null, 'order_gone');
+  -- a row already 'done' (the order was created and stored) is final: the order has since gone away at the provider, which only moves the attempt counter
+  if exists (select 1 from payments.provider_action a
+              where a.key = 'pi_' || v_pi.id::text || '_' || p_attempt_no::text and a.status in ('intended', 'unknown')) then
+    perform payments.provider_action_resolve('pi_' || v_pi.id::text || '_' || p_attempt_no::text, 'failed', null, 'order_gone');
+  end if;
   update payments.payment_intent set pa_order_id = null, pa_key_mode = null, pa_attempt_no = pa_attempt_no + 1, version = version + 1 where id = v_pi.id;
   return jsonb_build_object('intent_id', v_pi.id, 'attempt_no', p_attempt_no + 1);
 end $$;
