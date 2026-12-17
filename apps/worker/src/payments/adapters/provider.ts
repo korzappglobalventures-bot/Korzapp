@@ -11,6 +11,7 @@ export type WebhookKind =
   | "refund_processed"
   | "refund_failed"
   | "dispute"
+  | "account"
   | "other";
 
 export type DisputeEventName =
@@ -32,6 +33,15 @@ export interface ParsedDispute {
   eventAt: string | null;
 }
 
+/** A linked-account (Route) state event (RAZORPAY-PLAN S4). Ids, the new state and requirement CODES only; no person or bank data. [UNVERIFIED] payload. */
+export interface ParsedAccountEvent {
+  providerAccountId: string;
+  toState: "under_review" | "needs_clarification" | "activated" | "suspended" | "rejected";
+  requirements: { field: string; code: string }[];
+  /** ISO time from the event's created_at; null when absent. */
+  eventAt: string | null;
+}
+
 export interface ParsedWebhook {
   eventId: string; // provider's unique event id (dedupe key together with the provider name)
   eventType: string; // provider-neutral type, e.g. "payment.captured"
@@ -49,6 +59,8 @@ export interface ParsedWebhook {
   providerRefundId: string | null;
   /** Dispute facts (kind "dispute" only). */
   dispute?: ParsedDispute;
+  /** Linked-account state change (kind "account" only). */
+  account?: ParsedAccountEvent;
   /** Body with instrument and personal data removed: this is what is stored in payments.webhook_event. */
   redactedPayload: Record<string, unknown>;
 }

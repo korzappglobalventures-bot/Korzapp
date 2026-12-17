@@ -3,12 +3,14 @@ import {
   activitySchema,
   codSchema,
   depositSchema,
+  linkedNoticeSchema,
   requestsSchema,
   statementSchema,
   summarySchema,
   type Activity,
   type CodAccount,
   type Deposit,
+  type LinkedNotice,
   type Requests,
   type Statement,
   type Summary,
@@ -120,4 +122,8 @@ export async function changeBankAccount(a: {
     p_idempotency_key: a.key,
     p_seller_id: a.sellerId,
   });
+}
+
+export async function fetchLinkedNotice(): Promise<LinkedNotice> {
+  return linkedNoticeSchema.parse(await call("seller_linked_account_notice"));
 }

@@ -202,6 +202,23 @@ async function handleOne(
         ],
       );
       result = (r.rows[0]?.r as { result?: string } | undefined)?.result;
+    } else if (ev.kind === "account" && ev.account) {
+      // A linked-account state change (S4): idempotent on the event id, safe out of order (provider time), never creates an account we do not know.
+      // An event for an unknown account is kept as evidence only; the status poll repairs it once our ids are stored.
+      const a = ev.account;
+      const r = await client.query(
+        `select api.linked_account_apply_event($1, $2, $3, $4, $5, $6::timestamptz, $7::jsonb, 'webhook') as r`,
+        [
+          providerName,
+          ev.eventId,
+          ev.eventType,
+          a.providerAccountId,
+          a.toState,
+          a.eventAt ?? new Date().toISOString(),
+          a.toState === "needs_clarification" ? JSON.stringify(a.requirements) : null,
+        ],
+      );
+      result = (r.rows[0]?.r as { result?: string } | undefined)?.result;
     }
     await client.query(`select payments.mark_webhook_event($1::bigint, $2)`, [
       String(recorded.webhook_event_id),
@@ -217,7 +234,9 @@ async function handleOne(
       result === "ignored_manual" ||
       result === "manual" ||
       result === "conflict" ||
-      result === "lost_unmatched"
+      result === "lost_unmatched" ||
+      result === "unknown_account" ||
+      result === "illegal_move"
     ) {
       log.warn(line, "payments consumer: webhook applied, needs finance attention");
     } else {

@@ -1,6 +1,6 @@
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import * as api from "./api";
-import type { Audit, Queue } from "./schema";
+import type { Audit, LinkedAccounts, Queue } from "./schema";
 
 const retry = (count: number, err: Error) =>
   /fetch|network|timeout/i.test(err.message) && count < 1;
@@ -55,6 +55,15 @@ export const useAudit = (f: {
     queryKey: ["admin-finance", "audit", f],
     queryFn: ({ pageParam }) => api.fetchAudit(f, pageParam),
     initialPageParam: null as Audit["next"],
+    getNextPageParam: (last) => last.next,
+    retry,
+  });
+
+export const useLinkedAccounts = (state: string | null) =>
+  useInfiniteQuery({
+    queryKey: ["admin-finance", "linked", state],
+    queryFn: ({ pageParam }) => api.fetchLinkedAccounts(state, pageParam),
+    initialPageParam: null as LinkedAccounts["next"],
     getNextPageParam: (last) => last.next,
     retry,
   });

@@ -15,7 +15,8 @@
     "audit": "Audit",
     "refunds": "Refunds",
     "alerts": "Alerts",
-    "held": "Held and disputes"
+    "held": "Held and disputes",
+    "linked": "Linked accounts"
   },
   "status": {
     "pending": "Pending",
@@ -130,7 +131,9 @@
     "bankChangePending": "A bank account change is waiting for verification.",
     "fileType": "Use a PDF, PNG, JPG or WebP file.",
     "fileSize": "The file is larger than 2 MB.",
-    "routeManaged": "This seller's payouts are handled by the payment partner, not by hand."
+    "routeManaged": "This seller's payouts are handled by the payment partner, not by hand.",
+    "confirmRequired": "Tick the box to confirm that nothing was created at the payment partner.",
+    "duplicateAccount": "That account is already tied to another shop."
   },
   "audit": {
     "seller": "Seller ID (optional)",
@@ -245,5 +248,89 @@
     "reconTitle": "Reconciliation breaks",
     "reconSoon": "Breaks will be listed here.",
     "notAvailable": "Not available yet."
+  },
+  "linked": {
+    "intro": "One row per shop that is linked to the payment partner so that its prepaid orders can be paid out. A shop cannot take prepaid orders until its account is active and the waiting period after a change has passed. Cash on delivery is never affected.",
+    "notInForce": "The payment partner's Route model is not switched on, so no shop is blocked from prepaid orders yet. These rows show how far each shop has got.",
+    "jobOff": "Linking is switched off, so no new shop is being sent to the payment partner.",
+    "filter": "Show",
+    "allStates": "All states",
+    "empty": "No linked accounts yet.",
+    "more": "Show more",
+    "unnamedSeller": "Shop",
+    "reasonLabel": "Why",
+    "errorLabel": "Last problem",
+    "requirementsLabel": "The partner asks for",
+    "coolingLabel": "Prepaid opens after",
+    "noteLabel": "Note to the shop",
+    "bankLabel": "Bank account",
+    "bankVerified": "Verified",
+    "bankMissing": "No verified account",
+    "updatedLabel": "Last change",
+    "unknownWarning": "The last call to the payment partner got no clear answer. Look in the partner's dashboard. If no account exists for this shop, tick the box when you retry. If one exists, use Attach account.",
+    "retry": "Retry",
+    "retryReason": "Why are you retrying? (3 to 300 characters)",
+    "confirmAbsent": "I looked in the partner's dashboard and nothing was created for this shop.",
+    "note": "Write a note",
+    "noteField": "Note for the shop owner (3 to 300 characters, no personal numbers)",
+    "saveNote": "Save note",
+    "markNeedsClarification": "Also put this account into 'needs information' (prepaid stays off until the partner activates it)",
+    "attach": "Attach account",
+    "attachField": "Account id from the partner's dashboard",
+    "attachReason": "Account found in the partner dashboard",
+    "state": {
+      "not_created": "Not started",
+      "creating": "Being set up",
+      "awaiting_bank": "Waiting for a bank account",
+      "needs_clarification": "Needs information",
+      "under_review": "Under review",
+      "activated": "Active",
+      "suspended": "Suspended",
+      "rejected": "Rejected",
+      "failed": "Stopped with a problem"
+    },
+    "stateHelp": {
+      "not_created": "The shop has not been sent to the partner yet.",
+      "creating": "The set-up is running or waiting for its next try.",
+      "awaiting_bank": "Everything else is done. A verified bank account is needed to continue.",
+      "needs_clarification": "The shop or staff must give more information. Prepaid is off for this shop.",
+      "under_review": "The partner is checking the shop. Prepaid is off for this shop.",
+      "activated": "The partner has activated this shop. Prepaid works once the waiting period has passed.",
+      "suspended": "The partner suspended this shop. Prepaid is off. Only the partner can lift this.",
+      "rejected": "The partner rejected this shop. Prepaid is off.",
+      "failed": "The set-up stopped. Read the last problem, fix it, then retry."
+    },
+    "reason": {
+      "bank_missing": "No verified bank account yet",
+      "bank_malformed": "The bank account number or IFSC is not valid",
+      "bank_refused": "The partner refused the bank account",
+      "pan_missing": "No PAN on file",
+      "pan_malformed": "The PAN is not valid",
+      "pan_not_individual": "The PAN belongs to a company or firm: staff must link this shop by hand",
+      "email_missing": "The owner has no usable email address",
+      "email_conflict": "The owner's email is already used at the partner",
+      "phone_missing": "The owner has no usable mobile number",
+      "name_missing": "The shop has no legal name",
+      "address_missing": "The shop has no complete address",
+      "duplicate_account": "An account for this shop may already exist at the partner",
+      "provider_needs_info": "The partner asked for more information",
+      "provider_suspended": "The partner suspended the account",
+      "provider_rejected": "The partner rejected the account",
+      "staff_marked": "Staff asked for more information",
+      "attached_by_staff": "Staff attached an existing account",
+      "other": "Other (see the history)"
+    },
+    "error": {
+      "outcome_unknown": "No clear answer from the partner",
+      "profile_not_configured": "The business category settings are not approved yet",
+      "decrypt_rate_limited": "Too many reads of private details in a minute: waiting",
+      "provider_unavailable": "The partner could not be reached",
+      "provider_rate_limited": "The partner asked us to slow down",
+      "provider_refused": "The partner refused the request",
+      "illegal_move": "The partner's status cannot be applied from the current state",
+      "idempotency_conflict": "The request changed while it was running",
+      "too_many_attempts": "Too many tries",
+      "other": "Other"
+    }
   }
 }

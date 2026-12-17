@@ -7,6 +7,7 @@ import {
   type CreateOrderInput,
   type CreateRefundInput,
   type DisputeEventName,
+  type ParsedAccountEvent,
   type FoundRefund,
   type ParsedWebhook,
   type PaymentProvider,
@@ -64,6 +65,20 @@ const DISPUTE_EVENTS: Record<string, DisputeEventName> = {
   "payment.dispute.won": "won",
   "payment.dispute.lost": "lost",
   "payment.dispute.closed": "closed",
+};
+// [UNVERIFIED] event names and payload of the Route linked-account events (RAZORPAY-PLAN S4): payload.product.entity {id, account_id, activation_status,
+// requirements[]} or payload.account.entity {id, status}. The first sandbox run must confirm both.
+const ACCOUNT_EVENTS: Record<string, ParsedAccountEvent["toState"]> = {
+  "product.route.under_review": "under_review",
+  "product.route.needs_clarification": "needs_clarification",
+  "product.route.activated": "activated",
+  "product.route.suspended": "suspended",
+  "product.route.rejected": "rejected",
+  "account.under_review": "under_review",
+  "account.needs_clarification": "needs_clarification",
+  "account.activated": "activated",
+  "account.suspended": "suspended",
+  "account.rejected": "rejected",
 };
 const isoFromEpoch = (v: unknown): string | null =>
   typeof v === "number" && Number.isSafeInteger(v) && v > 0 && v < 4_102_444_800
@@ -192,7 +207,12 @@ export class RazorpayProvider implements PaymentProvider {
     // [UNVERIFIED] payload.dispute.entity is read from the Disputes API object (id, payment_id, amount, amount_deducted, reason_code, respond_by,
     // status, phase, created_at); the webhook page itself was not read. payload.payment.entity is expected beside it and gives order_id.
     const disp = obj(obj(payload["dispute"])?.["entity"]);
-    const kind: ParsedWebhook["kind"] = disputeEvent ? "dispute" : (KIND[type] ?? "other");
+    const accountTo = ACCOUNT_EVENTS[type];
+    const kind: ParsedWebhook["kind"] = disputeEvent
+      ? "dispute"
+      : accountTo
+        ? "account"
+        : (KIND[type] ?? "other");
 
     const providerOrderId = str(pay?.["order_id"]) ?? str(order?.["id"]);
     const providerPaymentId =
@@ -242,6 +262,29 @@ export class RazorpayProvider implements PaymentProvider {
         phase: str(disp?.["phase"])?.slice(0, 40) ?? null,
         respondBy: isoFromEpoch(disp?.["respond_by"]),
         raisedAt: isoFromEpoch(disp?.["created_at"]),
+        eventAt: isoFromEpoch(root["created_at"]),
+      };
+    }
+    let account: ParsedAccountEvent | undefined;
+    const prod = obj(obj(payload["product"])?.["entity"]);
+    const acct = obj(obj(payload["account"])?.["entity"]);
+    if (kind === "account" && accountTo) {
+      const aid = str(prod?.["account_id"]) ?? str(acct?.["id"]);
+      if (!aid || !/^[A-Za-z0-9_]{3,64}$/.test(aid))
+        throw new WebhookParseError(`${type} needs an account id`);
+      const reqs: { field: string; code: string }[] = [];
+      const list = prod?.["requirements"];
+      if (Array.isArray(list)) {
+        for (const x of list.slice(0, 20)) {
+          const f = str(obj(x)?.["field_reference"]);
+          const c = str(obj(x)?.["reason_code"]);
+          if (f && c) reqs.push({ field: f.slice(0, 80), code: c.slice(0, 80) });
+        }
+      }
+      account = {
+        providerAccountId: aid,
+        toState: accountTo,
+        requirements: reqs,
         eventAt: isoFromEpoch(root["created_at"]),
       };
     }
@@ -338,6 +381,14 @@ export class RazorpayProvider implements PaymentProvider {
       redacted["order"] = ro;
     }
 
+    if (account) {
+      // ids, the state and requirement codes only: no email, phone, name, PAN or bank value is copied (RULES: no PII in stored payloads)
+      redacted["account"] = {
+        id: account.providerAccountId,
+        state: account.toState,
+        requirements: account.requirements,
+      };
+    }
     return {
       eventId,
       eventType: type,
@@ -351,6 +402,7 @@ export class RazorpayProvider implements PaymentProvider {
       failureCode,
       providerRefundId,
       ...(dispute ? { dispute } : {}),
+      ...(account ? { account } : {}),
       redactedPayload: redacted,
     };
   }

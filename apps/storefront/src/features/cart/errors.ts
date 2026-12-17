@@ -50,6 +50,7 @@ export const KNOWN_ERROR_CODES = [
   "provider_mismatch",
   "already_paid",
   "prepaid_disabled",
+  "prepaid_unavailable_shop",
   "payment_model_not_approved",
   "bad_signature",
   "order_mismatch",

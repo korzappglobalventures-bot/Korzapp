@@ -151,3 +151,18 @@ export type Statement = z.infer<typeof statementSchema>;
 export type Requests = z.infer<typeof requestsSchema>;
 export type CodAccount = z.infer<typeof codSchema>;
 export type Deposit = z.infer<typeof depositSchema>;
+
+/** api.seller_linked_account_notice (migration 0197). Codes and states only: never a provider id or a bank value. */
+export const linkedNoticeSchema = z.discriminatedUnion("applies", [
+  z.object({ applies: z.literal(false) }),
+  z.object({
+    applies: z.literal(true),
+    state: z.string(),
+    reason: z.string().nullable(),
+    requirements: z.array(z.object({ field: z.string(), code: z.string() })),
+    note: z.string().nullable(),
+    prepaid_available: z.boolean(),
+    cooling_until: z.string().nullable(),
+  }),
+]);
+export type LinkedNotice = z.infer<typeof linkedNoticeSchema>;

@@ -5,6 +5,7 @@ import {
   fetchActivity,
   fetchCod,
   fetchDeposit,
+  fetchLinkedNotice,
   fetchRequests,
   fetchStatement,
   fetchSummary,
@@ -89,3 +90,7 @@ export function useChangeBank() {
     onSuccess: refresh,
   });
 }
+
+/** The linked-account notice never blocks the page: no retry, and a failed read simply shows nothing. */
+export const useLinkedNotice = () =>
+  useQuery({ queryKey: ["finance", "linked-notice"], queryFn: fetchLinkedNotice, retry: false });

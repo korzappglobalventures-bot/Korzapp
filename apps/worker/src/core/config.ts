@@ -49,6 +49,11 @@ const EnvSchema = z
     RAZORPAY_KEY_ID: z.string().min(1).optional(),
     RAZORPAY_KEY_SECRET: z.string().min(1).optional(),
     RAZORPAY_WEBHOOK_SECRETS: z.string().min(1).optional(),
+    // Linked-account onboarding job (RAZORPAY-PLAN S4, DBSCHEMA C-197). The job signs a 60-second internal token for the Edge Function razorpay-link-seller
+    // with INTERNAL_FUNCTION_HMAC_SECRET (same name and value as the function's secret; at least 32 characters). Unset = the job does not start. Whether any
+    // seller is linked at all is decided in the database (approved config row payments.linked_account.enabled); this only tunes the loop.
+    INTERNAL_FUNCTION_HMAC_SECRET: z.string().min(32).optional(),
+    LINKED_ACCOUNT_INTERVAL_MS: z.coerce.number().int().min(5000).default(30000),
     // Notification dispatcher (docs/DBSCHEMA.md 22.1, C-150). Whether anything is sent at all is decided in the database (approved config rows and a
     // kill switch, default off); these only tune the loop. The sandbox provider sends nothing: it is registered outside production unless
     // NOTIFY_SANDBOX=true, and NOTIFY_SANDBOX_FAIL (a test aid) is refused in production.

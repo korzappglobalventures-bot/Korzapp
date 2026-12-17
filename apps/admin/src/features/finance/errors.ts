@@ -12,6 +12,8 @@ export type FinanceErrorKey =
   | "bankNotVerified"
   | "bankChangePending"
   | "routeManaged"
+  | "confirmRequired"
+  | "duplicateAccount"
   | "fileType"
   | "fileSize"
   | "conflict"
@@ -40,6 +42,10 @@ export function mapFinanceError(error: unknown): FinanceErrorKey {
       return "exceeds";
     case "route_managed":
       return "routeManaged";
+    case "confirm_required":
+      return "confirmRequired";
+    case "duplicate_account":
+      return "duplicateAccount";
     case "bank_change_pending":
       return "bankChangePending";
     case "file_type":

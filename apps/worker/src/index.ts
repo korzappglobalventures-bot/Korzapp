@@ -9,6 +9,8 @@ import { startNotifyDispatcher } from "./notify/jobs/dispatcher.js";
 import { buildProviderRegistry, startPaymentsConsumer } from "./payments/consumers/webhooks.js";
 import { buildHandlers, startPoller } from "./payments/poller/index.js";
 import { startRefundExecutor } from "./payments/jobs/execute-refunds.js";
+import { startLinkJob } from "./payments/jobs/link-approved-sellers.js";
+import { RazorpayLinkedAccounts } from "./payments/adapters/razorpay-linked.js";
 import { startDataExportRunner } from "./compliance/jobs/data-export.js";
 import { startStorageOrphanSweep } from "./platform/jobs/storage-orphan-sweep.js";
 import { buildHyperlocalRegistry } from "./logistics/registry.js";
@@ -54,9 +56,39 @@ const stopPoller = startPoller(
     intentIntervalSeconds: cfg.PAYMENTS_INTENT_POLL_INTERVAL_MS / 1000,
     reconIntervalSeconds: cfg.PAYMENTS_RECON_TICK_INTERVAL_MS / 1000,
     paceMs: cfg.PAYMENTS_POLLER_PACE_MS,
+    // linked-account status poll (S4): needs the Razorpay provider (its key guard has run); the database lists nothing until the feature is approved
+    ...(paymentProviders.has("razorpay") && cfg.RAZORPAY_KEY_ID && cfg.RAZORPAY_KEY_SECRET
+      ? {
+          linkedAccounts: {
+            linked: new RazorpayLinkedAccounts({
+              keyId: cfg.RAZORPAY_KEY_ID,
+              keySecret: cfg.RAZORPAY_KEY_SECRET,
+            }),
+            intervalSeconds: 300,
+            paceMs: cfg.PAYMENTS_POLLER_PACE_MS,
+          },
+        }
+      : {}),
   }),
   `worker-${process.pid}`,
 );
+
+// Linked-account onboarding (S4): claims approved sellers and calls the Edge Function razorpay-link-seller. Idle until the approved config rows exist.
+const stopLinking =
+  cfg.SUPABASE_URL && cfg.SUPABASE_SERVICE_ROLE_KEY && cfg.INTERNAL_FUNCTION_HMAC_SECRET
+    ? startLinkJob(
+        {
+          supabaseUrl: cfg.SUPABASE_URL,
+          serviceKey: cfg.SUPABASE_SERVICE_ROLE_KEY,
+          internalSecret: cfg.INTERNAL_FUNCTION_HMAC_SECRET,
+        },
+        cfg.LINKED_ACCOUNT_INTERVAL_MS,
+      )
+    : () => {
+        logger.warn(
+          "link-approved-sellers not started: set SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY and INTERNAL_FUNCTION_HMAC_SECRET",
+        );
+      };
 
 // Hyperlocal delivery: webhook consumer, booking job, polling / mock simulator. Each does nothing until the database says HYPERLOCAL is on (approved config row,
 // kill switch off, a provider account), so starting them is safe.
@@ -110,6 +142,7 @@ async function shutdown(signal: string) {
   stopPayments();
   stopRefunds();
   stopPoller();
+  stopLinking();
   stopExports();
   stopSweep();
   stopDelivery();

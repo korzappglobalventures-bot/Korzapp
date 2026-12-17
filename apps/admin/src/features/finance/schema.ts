@@ -239,3 +239,45 @@ export const paymentsOverviewSchema = z.object({
   recon: z.object({ available: z.boolean() }).passthrough(),
 });
 export type PaymentsOverview = z.infer<typeof paymentsOverviewSchema>;
+
+const linkedState = z.enum([
+  "not_created",
+  "creating",
+  "awaiting_bank",
+  "needs_clarification",
+  "under_review",
+  "activated",
+  "suspended",
+  "rejected",
+  "failed",
+]);
+
+/** Linked accounts of the payment partner (migration 0197, DBSCHEMA C-197). Codes and states only: no provider id, contact or bank value is ever returned. */
+export const linkedAccountsSchema = z.object({
+  route_in_force: z.boolean(),
+  enabled: z.boolean(),
+  counts: z.record(z.string(), z.number()),
+  items: z.array(
+    z.object({
+      seller_id: z.string(),
+      seller_name: z.string().nullable(),
+      state: linkedState,
+      reason: z.string().nullable(),
+      requirements: z.array(z.object({ field: z.string(), code: z.string() })),
+      staff_note: z.string().nullable(),
+      attempts: z.number(),
+      last_error_code: z.string().nullable(),
+      has_account: z.boolean(),
+      retry_requested: z.boolean(),
+      version: z.number(),
+      updated_at: z.string(),
+      activated_at: z.string().nullable(),
+      cooling_until: z.string().nullable(),
+      has_verified_bank: z.boolean(),
+    }),
+  ),
+  next: z.object({ updated_at: z.string(), seller_id: z.string() }).nullable(),
+});
+export type LinkedAccounts = z.infer<typeof linkedAccountsSchema>;
+export type LinkedAccount = LinkedAccounts["items"][number];
+export type LinkedState = z.infer<typeof linkedState>;

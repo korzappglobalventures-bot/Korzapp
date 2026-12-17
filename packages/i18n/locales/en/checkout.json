@@ -228,6 +228,7 @@
     "provider_mismatch": "We could not start this payment safely. Nothing was charged. Please contact support from your order page.",
     "already_paid": "This order is already paid. Open your order to see it.",
     "prepaid_disabled": "Online payment is paused for a short while. Please try again later.",
+    "prepaid_unavailable_shop": "Online payment is not open for one of the shops in your cart yet. Choose cash on delivery if it is offered, or remove that shop's items.",
     "payment_model_not_approved": "Online payment is not switched on yet. Please pay on delivery or try again later.",
     "bad_signature": "We could not confirm that payment. If money was taken, it is safe and the order updates by itself. Please do not pay again.",
     "order_mismatch": "We could not match that payment to this order. Please open your orders to check.",

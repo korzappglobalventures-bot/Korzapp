@@ -191,5 +191,40 @@
       "finance_bank_account_verify": "Bank account verified",
       "finance_bank_account_reject": "Bank account rejected"
     }
+  },
+  "linked": {
+    "title": "Online payments are not open for your shop yet",
+    "state": {
+      "not_created": "Your shop has not been set up with our payment partner yet. This happens by itself after your shop is approved.",
+      "creating": "We are setting up your shop with our payment partner.",
+      "awaiting_bank": "We need a verified bank account for your shop before we can finish. Add one under Bank account.",
+      "needs_clarification": "Our payment partner needs more information about your shop.",
+      "under_review": "Our payment partner is checking your shop. This can take a few days.",
+      "suspended": "Our payment partner has paused your shop. Please contact support.",
+      "rejected": "Our payment partner could not accept your shop. Please contact support.",
+      "failed": "Setting up your shop did not finish. Our team has been told and will look into it.",
+      "cooling": "Your shop is approved. There is a short safety wait after any change to your bank account.",
+      "other": "Your shop is being set up with our payment partner."
+    },
+    "coolingUntil": "Online payments open after {when}.",
+    "reason": {
+      "bank_missing": "There is no verified bank account yet.",
+      "bank_malformed": "Your bank account number or IFSC code looks wrong. Please check it.",
+      "bank_refused": "The payment partner did not accept your bank account. Please check it.",
+      "pan_missing": "Your PAN is missing.",
+      "pan_malformed": "Your PAN looks wrong. Please check it.",
+      "pan_not_individual": "Your PAN belongs to a company or firm. Our team will set this up by hand.",
+      "email_missing": "We need a working email address for you.",
+      "email_conflict": "Your email is already used with our payment partner. Our team will help.",
+      "phone_missing": "We need a working mobile number for you.",
+      "name_missing": "We need your legal name.",
+      "address_missing": "We need your full shop address.",
+      "duplicate_account": "An account may already exist for your shop. Our team will check.",
+      "provider_needs_info": "The payment partner asked for more information.",
+      "staff_marked": "Our team asked for more information."
+    },
+    "requirements": "The partner asked for {count, plural, one {# item} other {# items}}. Our team will tell you which.",
+    "note": "Message from our team:",
+    "codOk": "Cash on delivery orders are not affected."
   }
 }

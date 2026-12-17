@@ -13,6 +13,7 @@ import {
 import { useId, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode } from "react";
 import { useLocale, useTranslations } from "use-intl";
 import { hashOf, rupeesToPaise } from "../products/errors";
+import { LinkedAccountNotice } from "./linked-account-notice";
 import { mapFinanceError, type FinanceErrorKey } from "./errors";
 import {
   useActivity,
@@ -800,6 +801,7 @@ export function PaymentsView() {
 
   return (
     <div className="space-y-4">
+      <LinkedAccountNotice />
       <div role="tablist" aria-label={t("title")} className="flex flex-wrap gap-2">
         {TABS.map((k) => (
           <button

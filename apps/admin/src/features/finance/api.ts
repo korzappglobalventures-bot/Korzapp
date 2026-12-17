@@ -3,6 +3,7 @@ import {
   auditSchema,
   codAccountsSchema,
   depositQueueSchema,
+  linkedAccountsSchema,
   manualRefundsSchema,
   paymentsAlertsSchema,
   paymentsOverviewSchema,
@@ -11,6 +12,7 @@ import {
   type Audit,
   type CodAccounts,
   type DepositQueue,
+  type LinkedAccounts,
   type ManualRefunds,
   type PaymentsAlerts,
   type PaymentsOverview,
@@ -228,3 +230,47 @@ export const fetchPaymentsAlerts = async (): Promise<PaymentsAlerts> =>
   paymentsAlertsSchema.parse(await call("admin_payments_alerts"));
 export const fetchPaymentsOverview = async (): Promise<PaymentsOverview> =>
   paymentsOverviewSchema.parse(await call("admin_payments_overview"));
+
+export const fetchLinkedAccounts = async (
+  state: string | null,
+  after: LinkedAccounts["next"],
+): Promise<LinkedAccounts> =>
+  linkedAccountsSchema.parse(
+    await call("admin_linked_accounts_list", { p_state: state, p_limit: 25, p_after: after }),
+  );
+export const retryLinkedAccount = (a: {
+  sellerId: string;
+  reason: string;
+  version: number;
+  confirmAbsent: boolean;
+}) =>
+  call("admin_linked_account_retry", {
+    p_seller_id: a.sellerId,
+    p_reason: a.reason,
+    p_expected_version: a.version,
+    p_confirm_absent: a.confirmAbsent,
+  });
+export const noteLinkedAccount = (a: {
+  sellerId: string;
+  note: string | null;
+  markNeedsClarification: boolean;
+  version: number;
+}) =>
+  call("admin_linked_account_note", {
+    p_seller_id: a.sellerId,
+    p_note: a.note,
+    p_mark_needs_clarification: a.markNeedsClarification,
+    p_expected_version: a.version,
+  });
+export const attachLinkedAccount = (a: {
+  sellerId: string;
+  paAccountId: string;
+  reason: string;
+  version: number;
+}) =>
+  call("admin_linked_account_attach", {
+    p_seller_id: a.sellerId,
+    p_pa_account_id: a.paAccountId,
+    p_reason: a.reason,
+    p_expected_version: a.version,
+  });

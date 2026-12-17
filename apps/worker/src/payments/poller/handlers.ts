@@ -4,6 +4,7 @@ import { pollOpenIntents } from "../jobs/poll-open-intents.js";
 import type { Db, PoolLike } from "../types.js";
 import type { PollerHandler } from "./poller.js";
 import { reconPass } from "./recon.js";
+import { linkedAccountsHandler, type LinkedPollConfig } from "./linked-accounts.js";
 
 export interface PollerConfig {
   /** Razorpay and any other REAL provider; the mock's dev rows are skipped by the intent poll */
@@ -11,6 +12,8 @@ export interface PollerConfig {
   intentIntervalSeconds: number;
   reconIntervalSeconds: number;
   paceMs: number;
+  /** Linked-account status poll (S4). Omit when no Razorpay key pair is configured. */
+  linkedAccounts?: LinkedPollConfig;
 }
 
 /** A pool whose one connection is the leased one: pollOpenIntents opens and releases through it. */
@@ -64,5 +67,6 @@ export function buildHandlers(cfg: PollerConfig): PollerHandler[] {
       },
     });
   }
+  if (cfg.linkedAccounts) out.push(linkedAccountsHandler(cfg.linkedAccounts));
   return out;
 }
