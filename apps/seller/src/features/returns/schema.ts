@@ -129,3 +129,20 @@ export type ReturnsPage = z.infer<typeof returnsPageSchema>;
 export type ReturnDetail = z.infer<typeof returnDetailSchema>;
 export type ReturnAnswer = z.infer<typeof returnAnswerSchema>;
 export type AcceptMode = "pickup" | "dropoff";
+
+export const riderPickupSchema = z.object({
+  return_id: z.string(),
+  attempts: z.number(),
+  can_request: z.boolean(),
+  pickup: z
+    .object({
+      status: z.string(),
+      tracking_url: z.string().nullish(),
+      rider_label: z.string().nullish(),
+      failure_code: z.string().nullish(),
+      can_cancel: z.boolean(),
+      cancel_requested: z.boolean(),
+    })
+    .nullish(),
+});
+export type RiderPickup = z.infer<typeof riderPickupSchema>;

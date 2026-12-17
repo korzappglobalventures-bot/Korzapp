@@ -10,6 +10,7 @@ import { getPool } from "../../core/db.js";
 import { logger } from "../../core/logger.js";
 import { WebhookParseError } from "../adapters/provider.js";
 import type { HyperlocalRegistry } from "../registry.js";
+import { APPLY_EVENT_SQL } from "./apply-sql.js";
 import type { Db, Log, PoolLike } from "../types.js";
 
 const QUEUE = "delivery";
@@ -68,18 +69,15 @@ export async function applyWebhookBody(
   }
   const results: string[] = [];
   for (const e of events) {
-    const r = await db.query(
-      `select logistics.apply_provider_event($1, $2, $3, $4, $5::timestamptz, $6::jsonb, $7::jsonb) as r`,
-      [
-        providerName,
-        e.eventKey,
-        e.externalId,
-        e.status,
-        e.occurredAt.toISOString(),
-        JSON.stringify(e.extra),
-        JSON.stringify(e.redacted),
-      ],
-    );
+    const r = await db.query(APPLY_EVENT_SQL, [
+      providerName,
+      e.eventKey,
+      e.externalId,
+      e.status,
+      e.occurredAt.toISOString(),
+      JSON.stringify(e.extra),
+      JSON.stringify(e.redacted),
+    ]);
     const result = (r.rows[0]?.r as { result?: string } | undefined)?.result ?? "unknown";
     if (result === "unknown_booking") throw new UnknownBookingError(e.externalId);
     results.push(result);

@@ -166,5 +166,18 @@
     "doneNoDate": "Refunded {amount}.",
     "looking": "We are looking into your refund.",
     "doneNoAmount": "Your refund has been processed."
+  },
+  "riderPickup": {
+    "heading": "Rider pickup",
+    "status": {
+      "requested": "A rider is being arranged",
+      "booked": "A rider is booked",
+      "assigned": "A rider is on the way to you",
+      "picked_up": "The rider has your parcel and is taking it to the shop",
+      "delivered": "The rider has taken your parcel to the shop"
+    },
+    "rider": "Rider: {name}",
+    "track": "Track the rider",
+    "keepCode": "Keep your return code. The shop may ask for it when the parcel arrives."
   }
 }

@@ -6,6 +6,7 @@ import {
   returnAnswerSchema,
   returnDetailSchema,
   returnsPageSchema,
+  riderPickupSchema,
   type AcceptMode,
   type GpsFix,
   type PickupAnswer,
@@ -15,6 +16,7 @@ import {
   type ReturnDetail,
   type ReturnGroup,
   type ReturnsPage,
+  type RiderPickup,
 } from "./schema";
 
 export class ReturnsApiError extends Error {}
@@ -41,6 +43,18 @@ export async function fetchReturns(
       p_after_id: after?.id ?? null,
     }),
   );
+}
+
+export async function fetchRiderPickup(returnId: string): Promise<RiderPickup> {
+  return riderPickupSchema.parse(await call("get_return_pickup", { p_return_id: returnId }));
+}
+
+export async function requestRiderPickup(returnId: string): Promise<void> {
+  await call("request_return_pickup", { p_return_id: returnId });
+}
+
+export async function cancelRiderPickup(a: { returnId: string; reason: string }): Promise<void> {
+  await call("cancel_return_pickup", { p_return_id: a.returnId, p_reason: a.reason });
 }
 
 export async function fetchReturn(returnId: string): Promise<ReturnDetail> {

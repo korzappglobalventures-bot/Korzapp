@@ -3,7 +3,7 @@ import type { Locale } from "@korza/i18n";
 import { Alert, Card } from "@korza/ui";
 import { refundView } from "./core";
 import type { ReturnsT } from "./returns-t";
-import type { ReturnDetail } from "./types";
+import type { ReturnDetail, ReturnRider } from "./types";
 
 function fmt(iso: string, locale: Locale, time: boolean): string {
   return new Intl.DateTimeFormat(locale === "hi" ? "hi-IN" : "en-IN", {
@@ -110,6 +110,33 @@ export function RefundPanel({
       <Card className="flex flex-col gap-1 px-4 py-3">
         <p>{body}</p>
         {extra ? <p className="text-sm text-muted-foreground">{extra}</p> : null}
+      </Card>
+    </section>
+  );
+}
+
+/** A rider is collecting the parcel (HYPERLOCAL returns). Only what the customer needs: the stage, the rider's first name and the tracking link. */
+export function RiderPickupLine({ rider, t }: { rider: ReturnRider | null; t: ReturnsT }) {
+  if (!rider || rider.status === "cancelled" || rider.status === "failed") return null;
+  return (
+    <section aria-labelledby="ret-rider" className="flex flex-col gap-2" data-testid="return-rider">
+      <h2 id="ret-rider" className="text-lg font-semibold">
+        {t("riderPickup.heading")}
+      </h2>
+      <Card className="flex flex-col gap-1 px-4 py-3 text-sm">
+        <p className="font-medium">{t(`riderPickup.status.${rider.status}` as never)}</p>
+        {rider.riderLabel ? <p>{t("riderPickup.rider", { name: rider.riderLabel })}</p> : null}
+        {rider.trackingUrl ? (
+          <a
+            className="underline"
+            href={rider.trackingUrl}
+            target="_blank"
+            rel="noreferrer noopener"
+          >
+            {t("riderPickup.track")}
+          </a>
+        ) : null}
+        <p className="text-muted-foreground">{t("riderPickup.keepCode")}</p>
       </Card>
     </section>
   );

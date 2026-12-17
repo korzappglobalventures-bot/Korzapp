@@ -10,6 +10,7 @@ import type {
   ReturnDetail,
   ReturnEligibility,
   ReturnReason,
+  ReturnRider,
   ReturnsPage,
 } from "./types";
 
@@ -203,4 +204,33 @@ export async function getMyReturn(id: string): Promise<ReturnDetail | null> {
     pickupCode: parsePickupCode(o["pickup_code"]),
     refund: parseRefund(o["refund"]),
   };
+}
+
+const RIDER_STATUSES = [
+  "requested",
+  "booked",
+  "assigned",
+  "picked_up",
+  "delivered",
+  "cancelled",
+  "failed",
+];
+
+/** The rider pickup of one return, or null when there is none. Never throws: a failed read must not break the return page. */
+export async function getReturnRider(id: string): Promise<ReturnRider | null> {
+  try {
+    const o = rec(await callRpc("get_return_pickup", { p_return_id: id }), "return pickup");
+    if (o["pickup"] == null) return null;
+    const p = rec(o["pickup"], "pickup");
+    const status = str(p["status"], "status");
+    if (!RIDER_STATUSES.includes(status)) return null;
+    const url = optStr(p["tracking_url"], "tracking_url");
+    return {
+      status: status as ReturnRider["status"],
+      riderLabel: optStr(p["rider_label"], "rider_label"),
+      trackingUrl: url !== null && url.startsWith("https://") ? url : null,
+    };
+  } catch {
+    return null;
+  }
 }

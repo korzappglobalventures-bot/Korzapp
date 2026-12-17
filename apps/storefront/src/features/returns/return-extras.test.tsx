@@ -8,7 +8,7 @@ vi.mock("../../lib/rpc", () => ({}));
 
 import { parsePickupCode, parseRefund } from "./api";
 import { refundView } from "./core";
-import { PickupCodePanel, RefundPanel } from "./return-extras";
+import { PickupCodePanel, RefundPanel, RiderPickupLine } from "./return-extras";
 import type { RefundInfo } from "./types";
 
 const tr = (locale: "en" | "hi") =>
@@ -123,5 +123,26 @@ describe("panels", () => {
     expect(html(refund({ state: "processed", amountPaise: 49900 }), "refunded", "hi")).toContain(
       "रिफ़ंड हो गया",
     );
+  });
+});
+
+describe("RiderPickupLine", () => {
+  it("shows the stage, the rider and the link in English and Hindi; nothing when cancelled or absent", () => {
+    const rider = {
+      status: "assigned" as const,
+      riderLabel: "Ravi",
+      trackingUrl: "https://example.test/r/1",
+    };
+    const en = renderToStaticMarkup(<RiderPickupLine rider={rider} t={tr("en")} />);
+    expect(en).toContain("A rider is on the way to you");
+    expect(en).toContain("Rider: Ravi");
+    expect(en).toContain('href="https://example.test/r/1"');
+    expect(renderToStaticMarkup(<RiderPickupLine rider={rider} t={tr("hi")} />)).toContain("राइडर");
+    expect(renderToStaticMarkup(<RiderPickupLine rider={null} t={tr("en")} />)).toBe("");
+    expect(
+      renderToStaticMarkup(
+        <RiderPickupLine rider={{ ...rider, status: "cancelled" }} t={tr("en")} />,
+      ),
+    ).toBe("");
   });
 });

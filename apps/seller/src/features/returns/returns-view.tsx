@@ -24,6 +24,7 @@ import { useLocale, useTranslations } from "use-intl";
 import * as api from "./api";
 import { useAgentOnly } from "../auth/seller-role";
 import { HandoverPanel, QcAndRefundSummary, QcPanel } from "./handover-panels";
+import { RiderPickupPanel } from "./rider-pickup";
 import { mapReturnsError, type ReturnsErrorKey } from "./errors";
 import { useEvidenceUrl, useReturn, useReturnAction, useReturns } from "./hooks";
 import { RETURN_GROUPS, type AcceptMode, type ReturnGroup } from "./schema";
@@ -488,6 +489,9 @@ export function ReturnDetailView({ returnId }: { returnId: string }) {
 
       <QcAndRefundSummary r={r} />
 
+      {r.status === "pickup_scheduled" && !agentOnly ? (
+        <RiderPickupPanel returnId={r.return_id} />
+      ) : null}
       {r.can_confirm_pickup && !agentOnly ? <HandoverPanel r={r} /> : null}
       {r.can_record_qc && !agentOnly ? <QcPanel r={r} /> : null}
 

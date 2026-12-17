@@ -9,6 +9,7 @@ import { logger } from "../../core/logger.js";
 import { MockHyperlocalProvider } from "../adapters/mock-provider.js";
 import { applyWebhookBody } from "../consumers/webhooks.js";
 import type { HyperlocalRegistry } from "../registry.js";
+import { APPLY_EVENT_SQL } from "../consumers/apply-sql.js";
 import type { Db, Log, PoolLike } from "../types.js";
 
 const LOCK_KEY = 72002;
@@ -28,6 +29,17 @@ interface Claimed {
   drop_pincode: string | null;
 }
 
+/** The forward bookings whose turn it is, and the rider pickups of returns (migration 0194): both are tracked the same way. */
+async function claimBoth(db: Db, provider: string, minAge: number | null): Promise<Claimed[]> {
+  const fwd = (
+    await db.query(`select logistics.bookings_to_poll(20, $1, $2) as r`, [provider, minAge])
+  ).rows[0]?.r as Claimed[] | undefined;
+  const ret = (
+    await db.query(`select logistics.return_pickups_to_poll(20, $1, $2) as r`, [provider, minAge])
+  ).rows[0]?.r as Claimed[] | undefined;
+  return [...(fwd ?? []), ...(ret ?? [])];
+}
+
 async function applyDirect(
   db: Db,
   provider: string,
@@ -40,18 +52,15 @@ async function applyDirect(
     redacted: object;
   },
 ): Promise<string> {
-  const r = await db.query(
-    `select logistics.apply_provider_event($1, $2, $3, $4, $5::timestamptz, $6::jsonb, $7::jsonb) as r`,
-    [
-      provider,
-      ev.eventKey,
-      ev.externalId,
-      ev.status,
-      ev.occurredAt.toISOString(),
-      JSON.stringify(ev.extra),
-      JSON.stringify(ev.redacted),
-    ],
-  );
+  const r = await db.query(APPLY_EVENT_SQL, [
+    provider,
+    ev.eventKey,
+    ev.externalId,
+    ev.status,
+    ev.occurredAt.toISOString(),
+    JSON.stringify(ev.extra),
+    JSON.stringify(ev.redacted),
+  ]);
   return (r.rows[0]?.r as { result?: string } | undefined)?.result ?? "unknown";
 }
 
@@ -77,9 +86,7 @@ export async function runPollPass(
       // the mock simulator: short interval (2 s), events go through the signed webhook path
       const mock = providers.get("mock");
       if (mock instanceof MockHyperlocalProvider) {
-        const claimed = (
-          await client.query(`select logistics.bookings_to_poll(20, 'mock', 2) as r`)
-        ).rows[0]?.r as Claimed[];
+        const claimed = await claimBoth(client, "mock", 2);
         for (const c of claimed ?? []) {
           sum.polled += 1;
           try {
@@ -127,12 +134,11 @@ export async function runPollPass(
       for (const name of ["porter", "shadowfax"]) {
         const p = providers.get(name);
         if (!p) continue;
-        const claimed = (
-          await client.query(`select logistics.bookings_to_poll(20, $1, $2) as r`, [
-            name,
-            p.capabilities.minTrackIntervalSeconds || null,
-          ])
-        ).rows[0]?.r as Claimed[];
+        const claimed = await claimBoth(
+          client,
+          name,
+          p.capabilities.minTrackIntervalSeconds || null,
+        );
         for (const c of claimed ?? []) {
           sum.polled += 1;
           try {

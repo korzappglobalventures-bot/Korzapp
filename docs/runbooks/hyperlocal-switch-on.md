@@ -37,6 +37,10 @@ drop pincode (see the adapter); the simulator then walks a booking through assig
 * The checklist (above), provider health, quotes in the last hour, bookings in the last 24 hours, shipments with no rider found, a Book again action.
 * Raw partner events and quote answers older than the retention are blanked by the worker job `purge-raw-events` once step 4 exists.
 
+## Return pickups by a rider (optional, after the steps above)
+
+A rider can collect a return only when the approved config row `hyperlocal.return_pickup_enabled` = true exists as well. Leave it out and returns stay as they are. The seller still ends the return with the customer's pickup code; a rider event never closes it. Who bears the cost is `[TBD, client]`: it is only recorded.
+
 ## Not covered here
 
 A real partner (Porter, Shadowfax): accounts, contracts, signature scheme and every `[U]` fact in the plan. Tax on the fee, the buffer and the partner charge

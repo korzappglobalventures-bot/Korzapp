@@ -124,7 +124,10 @@
     "unknown": "Something went wrong. Try again.",
     "photoInvalid": "A photo could not be used. Remove it and add it again.",
     "codeNotIssued": "No return code exists for this return yet.",
-    "imageType": "Choose a photo (an image file)."
+    "imageType": "Choose a photo (an image file).",
+    "riderOff": "Rider pickup for returns is not switched on.",
+    "riderAttemptsUsed": "Two rider pickups were already tried for this return.",
+    "riderMode": "Only a return of a rider delivery can have a rider pickup."
   },
   "handover": {
     "title": "Hand-over",
@@ -205,5 +208,27 @@
     "deny": "Staff decided not to refund the customer.",
     "reason": "Reason given: {reason}",
     "at": "Decided {date}"
+  },
+  "riderPickup": {
+    "title": "Rider pickup",
+    "intro": "A rider can collect the parcel from the customer and bring it to your shop. The return is not complete until you check the parcel and enter the return code (or staff confirm it).",
+    "request": "Ask for a rider pickup",
+    "cancel": "Cancel the rider pickup",
+    "cancelReason": "Why are you cancelling? (3 to 300 characters)",
+    "confirmCancel": "Cancel the rider",
+    "keep": "Keep it",
+    "status": {
+      "requested": "Waiting for a rider to be booked",
+      "booked": "A rider is booked",
+      "assigned": "A rider is on the way to the customer",
+      "picked_up": "The rider has the parcel",
+      "delivered": "The rider brought the parcel to your shop. Check it and enter the return code.",
+      "cancelled": "The rider pickup was cancelled",
+      "failed": "No rider could be booked"
+    },
+    "cancelAsked": "Cancel requested. We are telling the partner.",
+    "track": "Track the rider",
+    "rider": "Rider: {name}",
+    "tries": "Attempts used: {n} of 2"
   }
 }

@@ -41,7 +41,7 @@ vi.mock("../../lib/rpc", async () => {
 });
 
 import { RpcError } from "../../lib/rpc";
-import { getMyReturn, getReturnEligibility, listMyReturns } from "./api";
+import { getMyReturn, getReturnEligibility, getReturnRider, listMyReturns } from "./api";
 
 beforeEach(() => {
   callRpc.mockReset();
@@ -160,5 +160,35 @@ describe("listMyReturns and getMyReturn", () => {
     expect(d).toMatchObject({ canCancel: false, photoCount: 1, customerChoice: "dropoff" });
     expect(d!.lines[0]!.reason).toEqual({ en: "Damaged", hi: "Damaged" });
     expect(JSON.stringify(d)).not.toContain("customers/u");
+  });
+});
+
+describe("getReturnRider", () => {
+  beforeEach(() => {
+    callRpc.mockReset();
+  });
+  it("keeps the stage, the first name and an https link only", async () => {
+    callRpc.mockResolvedValue({
+      pickup: { status: "assigned", rider_label: "Ravi", tracking_url: "https://example.test/r/1" },
+    });
+    expect(await getReturnRider("r1")).toEqual({
+      status: "assigned",
+      riderLabel: "Ravi",
+      trackingUrl: "https://example.test/r/1",
+    });
+    callRpc.mockResolvedValue({
+      pickup: { status: "booked", tracking_url: "http://insecure.test/x" },
+    });
+    expect((await getReturnRider("r1"))?.trackingUrl).toBeNull();
+  });
+  it("is null when there is no pickup, or an unknown stage", async () => {
+    callRpc.mockResolvedValue({ pickup: null });
+    expect(await getReturnRider("r1")).toBeNull();
+    callRpc.mockResolvedValue({ pickup: { status: "mystery" } });
+    expect(await getReturnRider("r1")).toBeNull();
+  });
+  it("is null when the read fails", async () => {
+    callRpc.mockRejectedValue(new RpcError("internal"));
+    expect(await getReturnRider("r1")).toBeNull();
   });
 });

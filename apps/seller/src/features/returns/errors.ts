@@ -9,6 +9,9 @@ export type ReturnsErrorKey =
   | "busy"
   | "photoInvalid"
   | "codeNotIssued"
+  | "riderOff"
+  | "riderAttemptsUsed"
+  | "riderMode"
   | "imageType"
   | "unknown";
 
@@ -30,6 +33,12 @@ export function mapReturnsError(error: unknown): ReturnsErrorKey {
       return "photoInvalid";
     case "code_not_issued":
       return "codeNotIssued";
+    case "return_pickup_off":
+      return "riderOff";
+    case "attempts_used":
+      return "riderAttemptsUsed";
+    case "mode_not_supported":
+      return "riderMode";
   }
   if (/lock timeout|could not obtain lock|deadlock/i.test(m)) return "busy";
   return /fetch|network|load failed|timeout/i.test(m) ? "network" : "unknown";

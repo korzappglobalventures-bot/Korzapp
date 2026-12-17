@@ -6,10 +6,14 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { localePath } from "../../../../../../features/catalog/paths";
 import { CancelReturn } from "../../../../../../features/returns/cancel-return";
-import { getMyReturn } from "../../../../../../features/returns/api";
+import { getMyReturn, getReturnRider } from "../../../../../../features/returns/api";
 import { isUuid, nextMessage, statusMessage } from "../../../../../../features/returns/core";
 import { dyn, returnsT } from "../../../../../../features/returns/returns-t";
-import { PickupCodePanel, RefundPanel } from "../../../../../../features/returns/return-extras";
+import {
+  PickupCodePanel,
+  RefundPanel,
+  RiderPickupLine,
+} from "../../../../../../features/returns/return-extras";
 import { ReturnStatusPill } from "../../../../../../features/returns/status-pill";
 import { IntlProvider } from "../../../../../../i18n/intl-provider";
 import { withSignIn } from "../../../../../../lib/auth-guard";
@@ -40,6 +44,7 @@ async function Body({ params, searchParams }: { params: Params; searchParams: Se
   const t = returnsT(locale);
   const r = await withSignIn(locale, `/account/returns/${id}`, () => getMyReturn(id));
   if (!r) notFound();
+  const rider = r.status === "pickup_scheduled" ? await getReturnRider(id) : null;
   const by = (b: string) =>
     b === "customer"
       ? t("detail.by.customer")
@@ -79,6 +84,7 @@ async function Body({ params, searchParams }: { params: Params; searchParams: Se
       </div>
 
       <PickupCodePanel r={r} t={t} locale={locale} />
+      <RiderPickupLine rider={rider} t={t} />
       <RefundPanel r={r} t={t} locale={locale} />
 
       <section aria-labelledby="ret-items" className="flex flex-col gap-2">

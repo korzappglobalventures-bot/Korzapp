@@ -110,3 +110,10 @@ export type ReturnRequestInput = {
 export type RequestReturnResult =
   { status: "ok"; returnId: string } | { status: "error"; code: string };
 export type CancelReturnResult = { status: "ok" } | { status: "error"; code: string };
+
+/** The rider collecting a return from the customer (api.get_return_pickup, migration 0194). No fare, no partner id. */
+export interface ReturnRider {
+  status: "requested" | "booked" | "assigned" | "picked_up" | "delivered" | "cancelled" | "failed";
+  riderLabel: string | null;
+  trackingUrl: string | null;
+}

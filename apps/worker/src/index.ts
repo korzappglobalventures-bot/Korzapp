@@ -15,6 +15,7 @@ import { buildHyperlocalRegistry } from "./logistics/registry.js";
 import { startDeliveryConsumer } from "./logistics/consumers/webhooks.js";
 import { startBookingJob } from "./logistics/jobs/book-shipments.js";
 import { startPollJob } from "./logistics/jobs/poll-bookings.js";
+import { startReturnPickupJob } from "./logistics/jobs/return-pickups.js";
 import { startPurgeJob } from "./logistics/jobs/purge-raw-events.js";
 import { startQuoteJob } from "./logistics/jobs/quote-requests.js";
 import { loadConfig } from "./core/config.js";
@@ -67,6 +68,7 @@ const stopDelivery = startDeliveryConsumer(
 const stopBooking = startBookingJob(hyperlocalProviders, cfg.HYPERLOCAL_INTERVAL_MS);
 const stopQuotes = startQuoteJob(hyperlocalProviders, cfg.HYPERLOCAL_INTERVAL_MS);
 const stopPurge = startPurgeJob(cfg.HYPERLOCAL_PURGE_INTERVAL_MS);
+const stopReturnPickups = startReturnPickupJob(hyperlocalProviders, cfg.HYPERLOCAL_INTERVAL_MS);
 const stopPoll = startPollJob(
   hyperlocalProviders,
   cfg.HYPERLOCAL_INTERVAL_MS,
@@ -114,6 +116,7 @@ async function shutdown(signal: string) {
   stopBooking();
   stopQuotes();
   stopPurge();
+  stopReturnPickups();
   stopPoll();
   server.close();
   await closePool();
