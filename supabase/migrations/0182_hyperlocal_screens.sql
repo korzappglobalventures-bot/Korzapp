@@ -161,7 +161,8 @@ begin
     if v_res ->> 'result' = 'too_late' then raise exception 'invalid_state' using errcode = 'P0001', detail = 'the rider already has the parcel'; end if;
     if v_res ->> 'result' = 'no_booking' then
       select b.id into v_last from logistics.provider_booking b where b.shipment_id = s.id order by b.attempt desc limit 1;
-      if v_last is not null then update logistics.provider_booking set rebook = true, version = version + 1 where id = v_last; end if;
+      if v_last is null then raise exception 'invalid_state' using errcode = 'P0001', detail = 'there is no booking to book again'; end if;
+      update logistics.provider_booking set rebook = true, version = version + 1 where id = v_last;
     end if;
   else
     raise exception 'invalid_state' using errcode = 'P0001', detail = 'shipment status is ' || s.status;

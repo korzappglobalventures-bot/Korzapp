@@ -64,7 +64,6 @@ set local role authenticated;
 select set_config('request.jwt.claims', '{"sub":"0a750000-0000-7000-8000-0000000000a1","role":"authenticated"}', true);
 insert into res select 's1', api.seller_delivery_booking(pg_temp.sid(1));
 insert into res select 's1c', api.seller_cancel_delivery_booking(pg_temp.sid(1), 'customer asked', true);
-select throws_ok($$select api.seller_delivery_booking('b5750000-0000-7000-8000-000000000001'::uuid) where false$$, '02000', null, 'noop') where false;
 select set_config('request.jwt.claims', '{"sub":"0a750000-0000-7000-8000-0000000000a2","role":"authenticated"}', true);
 select throws_ok($$select api.seller_delivery_booking('b5750000-0000-7000-8000-000000000001')$$, 'P0001', 'not_found', 'another seller gets not_found');
 reset role;
@@ -88,7 +87,7 @@ insert into res select 'ov', api.admin_hl_overview();
 insert into res select 'bk', api.admin_hl_bookings(null, 10, null);
 select throws_ok($$select api.admin_hl_bookings('flying')$$, 'P0001', 'invalid_input', 'an unknown status is refused');
 select throws_ok($$select api.admin_hl_rebook('b5750000-0000-7000-8000-000000000003', 'x')$$, 'P0001', 'invalid_input', 'a one-letter reason is refused');
-select throws_ok($$select api.admin_hl_rebook('b5750000-0000-7000-8000-000000000003', 'retry it please')$$, 'P0001', 'invalid_state', 'a packed shipment with no booking has nothing to rebook except by waiting');
+select throws_ok($$select api.admin_hl_rebook('b5750000-0000-7000-8000-000000000003', 'retry it please')$$, 'P0001', 'invalid_state', 'a packed shipment with no booking has nothing to rebook');
 reset role;
 select is((select r ->> 'on' from res where tag = 'ov'), 'true', 'overview: on');
 select is((select r #>> '{accounts,0,secret_name}' from res where tag = 'ov'), 'MOCK_HYPERLOCAL_SECRET', 'overview: the secret NAME, never a value');
@@ -97,7 +96,6 @@ select is((select jsonb_array_length(r) from res where tag = 'bk'), 1, 'the list
 select ok((select r -> 0 ? 'final_fare_paise' from res where tag = 'bk'), 'staff may see the fare');
 
 -- rebook of an unavailable shipment: back to packed, last booking flagged
-update oms.shipment set status = 'partner_unavailable' where id = pg_temp.sid(2);
 select logistics.booking_begin(pg_temp.sid(2)); 
 update oms.shipment set status = 'partner_unavailable' where id = pg_temp.sid(2);
 update logistics.provider_booking set status = 'failed', status_rank = 95, failure_code = 'no_rider' where shipment_id = pg_temp.sid(2);
