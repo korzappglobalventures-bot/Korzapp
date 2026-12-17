@@ -18,6 +18,8 @@ import { orderNextKey } from "../../../../../features/orders/next-step";
 import { OrderTimelineView } from "../../../../../features/orders/order-timeline";
 import { DeliveryCodesView } from "../../../../../features/orders/delivery-codes";
 import { getDeliveryCodes, getOrderTimeline } from "../../../../../features/orders/tracking-api";
+import { getRiderTracking } from "../../../../../features/orders/rider-tracking";
+import { RiderTrackingView } from "../../../../../features/orders/rider-tracking-view";
 import { ordersT, statusLabel } from "../../../../../features/orders/orders-t";
 import { getReturnEligibility } from "../../../../../features/returns/api";
 import { hasDeliveredShipment } from "../../../../../features/returns/core";
@@ -95,6 +97,19 @@ async function OrderBody({ params, searchParams }: { params: Params; searchParam
     Promise.all([getMyOrder(id), getOrderTimeline(id), getDeliveryCodes(id)]),
   );
   if (!order || !timeline) notFound();
+  // Rider delivery (migration 0182): one read per rider shipment; a failed read just hides the block.
+  const riderItems = (
+    await Promise.all(
+      order.shipments
+        .filter((s) => s.deliveryMode === "HYPERLOCAL")
+        .map(async (s) => {
+          const tracking = await withSignIn(locale, `/orders/${id}`, () =>
+            getRiderTracking(s.shipmentId),
+          );
+          return tracking ? { sellerName: s.sellerName, tracking } : null;
+        }),
+    )
+  ).filter((x): x is NonNullable<typeof x> => x !== null);
   // Return or exchange (migration 0121): asked only once a parcel is delivered; renders nothing when returns are off.
   const returnEligibility = hasDeliveredShipment(order.shipments)
     ? await withSignIn(locale, `/orders/${id}`, () => getReturnEligibility(id))
@@ -225,6 +240,8 @@ async function OrderBody({ params, searchParams }: { params: Params; searchParam
       ) : null}
 
       <DeliveryCodesView codes={deliveryCodes} t={t} />
+
+      <RiderTrackingView items={riderItems} t={t} locale={locale} />
 
       <OrderTimelineView timeline={timeline} t={t} locale={locale} />
 

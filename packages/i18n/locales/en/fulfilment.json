@@ -88,5 +88,35 @@
     "photoLabel": "Delivery photo (optional)",
     "photoHint": "A photo of the parcel at the door or handed over. It is kept as proof.",
     "photoKept": "The photo is already uploaded. Enter the code again."
-  }
+  },
+  "rider": {
+    "title": "Rider delivery",
+    "willBook": "A rider is booked for you as soon as the order is packed. You do not need to do anything.",
+    "unavailable": "No rider could be found yet. Our team has been told and will try again.",
+    "now": "Rider: {status}",
+    "rider": "Your rider: {name}",
+    "link": "Open the partner's tracking page",
+    "cancelRequested": "Cancel requested. This page updates when the booking is cancelled.",
+    "cancel": "Cancel the rider booking",
+    "reasonLabel": "Why are you cancelling?",
+    "rebook": "Book another rider after cancelling",
+    "confirmCancel": "Cancel booking",
+    "keep": "Keep the booking",
+    "status": {
+      "requested": "Asking for a rider",
+      "booked": "Rider booked",
+      "assigned": "Rider assigned",
+      "picked_up": "Parcel picked up",
+      "out_for_delivery": "On the way",
+      "delivered": "Delivered",
+      "cancelled": "Cancelled",
+      "failed": "No rider yet",
+      "unknown": "Update"
+    },
+    "errors": {
+      "reason": "Tell us why you are cancelling.",
+      "failed": "We could not cancel. The rider may already have the parcel."
+    }
+  },
+  "riderAuto": "A rider is booked for this order automatically after you mark it packed. There is nothing to send."
 }

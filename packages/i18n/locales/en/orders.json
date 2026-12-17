@@ -512,5 +512,21 @@
     "warning": "Give this code to the seller only when you have your parcel in hand or are collecting it. Anyone who has it can mark the order as delivered.",
     "delivery": "Delivery code for {seller}",
     "pickup": "Pickup code for {seller}"
+  },
+  "riderTracking": {
+    "heading": "Rider delivery",
+    "now": "Now: {status}",
+    "waiting": "We are arranging a rider. This page updates when one is assigned.",
+    "rider": "Your rider: {name}",
+    "link": "Track the rider on the partner's page",
+    "step": {
+      "booked": "Rider booked",
+      "assigned": "Rider assigned",
+      "picked_up": "Parcel picked up",
+      "out_for_delivery": "On the way to you",
+      "delivered": "Delivered",
+      "delayed": "Running late",
+      "unknown": "Update"
+    }
   }
 }

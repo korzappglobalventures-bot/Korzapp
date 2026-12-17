@@ -215,7 +215,7 @@ describe("fulfilment panel", () => {
     expect(await screen.findByRole("button", { name: "Ready for pickup" })).toBeTruthy();
   });
 
-  it("tells a partner-delivery seller that booking is not available, with no dispatch button", async () => {
+  it("tells a rider-delivery seller the booking is automatic, with no dispatch button", async () => {
     serve(
       {
         seller_shipment_actions: () =>
@@ -230,7 +230,7 @@ describe("fulfilment panel", () => {
       "packed",
     );
     renderApp(`/orders/${SHIP}`);
-    expect(await screen.findByText(/Booking partners is not available yet/)).toBeTruthy();
+    expect(await screen.findByText(/booked for this order automatically/)).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Out for delivery" })).toBeNull();
   });
 

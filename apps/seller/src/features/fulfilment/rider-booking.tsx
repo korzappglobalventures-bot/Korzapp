@@ -1,0 +1,143 @@
+import { Alert, Button, Card, Field } from "@korza/ui";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useState, type FormEvent } from "react";
+import { useTranslations } from "use-intl";
+import { cancelRiderBooking, fetchRiderBooking, type RiderBookingData } from "./rider-api";
+
+const KNOWN = [
+  "requested",
+  "booked",
+  "assigned",
+  "picked_up",
+  "out_for_delivery",
+  "delivered",
+  "cancelled",
+  "failed",
+];
+
+/** The rider booking of a HYPERLOCAL shipment: the system books after "packed"; the seller can only watch, or cancel while no rider has the parcel. */
+export function RiderBooking({
+  shipmentId,
+  mode,
+}: {
+  shipmentId: string;
+  mode: string | null | undefined;
+}) {
+  const t = useTranslations("fulfilment");
+  const qc = useQueryClient();
+  const enabled = mode === "HYPERLOCAL";
+  const q = useQuery({
+    queryKey: ["rider-booking", shipmentId],
+    queryFn: () => fetchRiderBooking(shipmentId),
+    enabled,
+    refetchInterval: 15_000,
+    retry: false,
+  });
+  const cancel = useMutation<RiderBookingData, Error, { reason: string; rebook: boolean }>({
+    mutationFn: (v) => cancelRiderBooking(shipmentId, v.reason, v.rebook),
+    onSuccess: (d) => qc.setQueryData(["rider-booking", shipmentId], d),
+  });
+  const [open, setOpen] = useState(false);
+  const [reason, setReason] = useState("");
+  const [rebook, setRebook] = useState(true);
+  const [error, setError] = useState<"reason" | "failed" | null>(null);
+  if (!enabled || q.isPending || q.isError) return null;
+  const d = q.data;
+  const b = d.booking;
+  const label = (s: string) => t(`rider.status.${KNOWN.includes(s) ? s : "unknown"}` as never);
+
+  const submit = async (e: FormEvent) => {
+    e.preventDefault();
+    setError(null);
+    if (reason.trim().length < 1) return setError("reason");
+    try {
+      await cancel.mutateAsync({ reason: reason.trim(), rebook });
+      setOpen(false);
+      setReason("");
+    } catch {
+      setError("failed");
+    }
+  };
+
+  return (
+    <Card className="space-y-3 p-4">
+      <h2 className="text-lg font-semibold">{t("rider.title")}</h2>
+      {!b ? (
+        <p>{d.status === "partner_unavailable" ? t("rider.unavailable") : t("rider.willBook")}</p>
+      ) : (
+        <>
+          <p>{t("rider.now", { status: label(b.status) })}</p>
+          {b.rider_label ? (
+            <p className="text-sm text-muted-foreground">
+              {t("rider.rider", { name: b.rider_label })}
+            </p>
+          ) : null}
+          {b.tracking_url?.startsWith("https://") ? (
+            <a
+              href={b.tracking_url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex min-h-11 items-center text-primary underline"
+            >
+              {t("rider.link")}
+            </a>
+          ) : null}
+          {b.cancel_requested ? <Alert variant="info">{t("rider.cancelRequested")}</Alert> : null}
+          {(b.status === "failed" || d.status === "partner_unavailable") && !b.cancel_requested ? (
+            <Alert variant="info">{t("rider.unavailable")}</Alert>
+          ) : null}
+        </>
+      )}
+      {error ? <Alert variant="error">{t(`rider.errors.${error}` as never)}</Alert> : null}
+      {b?.can_cancel ? (
+        open ? (
+          <form onSubmit={(e) => void submit(e)} noValidate className="space-y-2">
+            <Field label={t("rider.reasonLabel")}>
+              {(control) => (
+                <input
+                  type="text"
+                  maxLength={300}
+                  className="h-12 w-full rounded-md border border-border bg-background px-3"
+                  value={reason}
+                  onChange={(e) => setReason(e.target.value)}
+                  {...control}
+                />
+              )}
+            </Field>
+            <label className="flex min-h-11 items-center gap-3">
+              <input
+                type="checkbox"
+                className="size-5 accent-primary"
+                checked={rebook}
+                onChange={(e) => setRebook(e.target.checked)}
+              />
+              {t("rider.rebook")}
+            </label>
+            <div className="flex gap-2">
+              <Button type="submit" size="lg" disabled={cancel.isPending}>
+                {t("rider.confirmCancel")}
+              </Button>
+              <Button type="button" variant="outline" size="lg" onClick={() => setOpen(false)}>
+                {t("rider.keep")}
+              </Button>
+            </div>
+          </form>
+        ) : (
+          <Button variant="outline" size="lg" onClick={() => setOpen(true)}>
+            {t("rider.cancel")}
+          </Button>
+        )
+      ) : null}
+      {d.events.length > 0 ? (
+        <ol className="space-y-1 text-sm">
+          {d.events.map((e, i) => (
+            <li key={`${e.status}-${e.at}-${i}`}>
+              {label(e.status)}{" "}
+              <span className="text-muted-foreground">· {new Date(e.at).toLocaleString()}</span>
+            </li>
+          ))}
+        </ol>
+      ) : null}
+    </Card>
+  );
+}

@@ -69,7 +69,9 @@ export function FulfilmentPanel({ shipmentId }: { shipmentId: string }) {
       <h2 className="text-lg font-semibold">{t("title")}</h2>
       {error ? <Alert variant="error">{t(`errors.${error}` as never)}</Alert> : null}
       {a.status === "packed" && !a.dispatch_supported ? (
-        <Alert variant="info">{t("modeNotSupported")}</Alert>
+        <Alert variant="info">
+          {a.delivery_mode === "HYPERLOCAL" ? t("riderAuto") : t("modeNotSupported")}
+        </Alert>
       ) : null}
       {a.status === "out_for_delivery" ? (
         <Alert variant="success">{t("outForDelivery")}</Alert>
