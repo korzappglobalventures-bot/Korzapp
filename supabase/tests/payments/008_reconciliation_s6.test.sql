@@ -167,7 +167,7 @@ select is((select count(*)::int from (select e.id from ledger.journal_key k join
              join ledger.journal_line l on l.entry_id = e.id and l.entry_created_at = e.created_at
              where k.idempotency_key like 'pgfee:pay_S6%' or k.idempotency_key like 'pasettle:setl_S6%'
              group by e.id having sum(l.amount_paise) filter (where l.direction = 'D') <> sum(l.amount_paise) filter (where l.direction = 'C')) x), 0, 'F. every entry is balanced');
-select is((select net_paise from payments.recon_settlement where settlement_id = 'setl_S6B'), 29310 + 6882 + 40000 - 9000 + 20000 + 9000 + 5000 - 300, 'F. the net of a settlement is credit minus debit of its rows');
+select is((select net_paise from payments.recon_settlement where settlement_id = 'setl_S6B'), (29310 + 6882 + 40000 - 9000 + 20000 + 9000 + 5000 - 300)::bigint, 'F. the net of a settlement is credit minus debit of its rows');
 
 -- ============================================================================
 -- G. a repeated run changes nothing (idempotent), and findings are seen again
