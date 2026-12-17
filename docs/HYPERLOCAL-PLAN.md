@@ -44,6 +44,7 @@ Reading rule: **[V]** = read on an official page (URL below). **[U]** = not foun
 | H6 | 0186 / C-186 | return pickup hook (a reverse booking linked to a return); privacy export and erasure hooks | built: hook table only, export and erasure hooks; retention purge built later as 0190 / C-190 (inert until the retention row is approved) |
 | T4 | 0194 / C-194 | a rider collects a return (seller or staff asks, mock provider, cost recorded only, code unchanged) | built; inert until `hyperlocal.return_pickup_enabled` is approved |
 | T9 | 0195 / C-195 | staff view of rider pickups of returns (desk list, per-return attempts, ask for or cancel a rider) | built; read only, fares only for `delivery.exceptions` |
+| T10 | 0196 / C-196 | rider pickups of returns in the privacy export (key `rider_return_pickups`) | built; erasure was already covered by 0194 |
 
 COURIER (`awb`, `ndr_case`, `cod_remittance`, `courier_account`, labels) is not built (extension points are written at the end of this file); `tracking_event.awb_id` is already nullable so the same timeline table serves it later.
 
