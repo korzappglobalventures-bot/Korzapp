@@ -189,6 +189,20 @@
       "columns": {
         "return": "Return",
         "rider": "Rider"
+      },
+      "stuck": {
+        "one": "1 rider pickup of a return needs attention",
+        "many": "{count} rider pickups of returns need attention",
+        "reason": {
+          "not_booked": "No rider has been booked after {minutes} minutes. Check that the delivery worker and the partner are running.",
+          "no_rider": "Booked, but no rider assigned for {minutes} minutes. Cancel and ask again, or use the staff override.",
+          "not_picked_up": "A rider is assigned but has not collected the parcel after {minutes} minutes. Contact the rider or cancel and ask again.",
+          "not_delivered": "The rider collected the parcel {minutes} minutes ago and has not delivered it to the seller.",
+          "awaiting_code": "The rider delivered the parcel {minutes} minutes ago, but the seller has not entered the pickup code. The seller must check the parcel and enter the code, or staff can use the override.",
+          "cancel_pending": "A cancel was asked {minutes} minutes ago and the partner has not confirmed it.",
+          "rider_failed": "The last rider attempt failed or was cancelled. Ask again, use the staff override, or choose drop-off."
+        },
+        "stuckNote": "Stuck"
       }
     }
   }

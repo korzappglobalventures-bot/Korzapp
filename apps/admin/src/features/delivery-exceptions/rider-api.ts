@@ -109,6 +109,8 @@ const returnPickupRowSchema = z.object({
   cancel_requested: z.boolean(),
   return_status: z.string(),
   created_at: z.string(),
+  stuck_reason: z.string().nullish(),
+  stuck_minutes: z.number().nullish(),
 });
 export type ReturnPickupRow = z.infer<typeof returnPickupRowSchema>;
 
@@ -127,4 +129,27 @@ export async function fetchReturnPickups(status: string | null): Promise<ReturnP
   return z
     .array(returnPickupRowSchema)
     .parse(await call("admin_return_pickups", { p_status: status, p_limit: 50, p_before: null }));
+}
+
+const stuckSchema = z.object({
+  count: z.number(),
+  items: z.array(
+    z.object({
+      pickup_id: z.string(),
+      return_id: z.string(),
+      short_code: z.string(),
+      order_no: z.string(),
+      seller_name: z.string(),
+      attempt: z.number(),
+      status: z.string(),
+      reason: z.string(),
+      minutes: z.number(),
+    }),
+  ),
+});
+export type StuckReturnPickups = z.infer<typeof stuckSchema>;
+
+/** Rider pickups of returns that look stuck (migration 0198): a derived read, longest wait first. */
+export async function fetchReturnPickupStuck(): Promise<StuckReturnPickups> {
+  return stuckSchema.parse(await call("admin_return_pickup_stuck", { p_limit: 50 }));
 }

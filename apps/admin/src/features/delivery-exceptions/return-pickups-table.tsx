@@ -3,7 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { useLocale, useTranslations } from "use-intl";
-import { RETURN_PICKUP_STATUSES, fetchReturnPickups } from "./rider-api";
+import { RETURN_PICKUP_STATUSES, fetchReturnPickupStuck, fetchReturnPickups } from "./rider-api";
 
 /** Rider pickups of returns for staff (migration 0195). Read only: the return itself is opened from here, where a rider can be asked for or cancelled. */
 export function ReturnPickupsTable() {
@@ -15,6 +15,16 @@ export function ReturnPickupsTable() {
     queryFn: () => fetchReturnPickups(status || null),
     retry: false,
   });
+  const stuck = useQuery({
+    queryKey: ["admin-rider", "return-pickups-stuck"],
+    queryFn: fetchReturnPickupStuck,
+    retry: false,
+  });
+  const reasonText = (reason: string, minutes: number) =>
+    (t as unknown as (k: string, v: { minutes: number }) => string)(
+      `rider.returnPickups.stuck.reason.${reason}`,
+      { minutes },
+    );
   const money = (p: number | null | undefined) =>
     p == null
       ? "-"
@@ -27,6 +37,29 @@ export function ReturnPickupsTable() {
         </h3>
         <p className="text-sm text-muted-foreground">{t("rider.returnPickups.intro")}</p>
       </div>
+      {stuck.data && stuck.data.count > 0 ? (
+        <Alert variant="info">
+          <p className="font-medium">
+            {stuck.data.count === 1
+              ? t("rider.returnPickups.stuck.one")
+              : t("rider.returnPickups.stuck.many", { count: stuck.data.count })}
+          </p>
+          <ul className="mt-1 list-disc space-y-1 pl-5">
+            {stuck.data.items.map((i) => (
+              <li key={i.pickup_id}>
+                <Link
+                  to="/returns/$returnId"
+                  params={{ returnId: i.return_id }}
+                  className="font-medium underline"
+                >
+                  {i.short_code}
+                </Link>{" "}
+                · {i.seller_name} · {reasonText(i.reason, i.minutes)}
+              </li>
+            ))}
+          </ul>
+        </Alert>
+      ) : null}
       <label className="flex items-center gap-2 text-sm">
         {t("rider.filter")}
         <select
@@ -81,6 +114,12 @@ export function ReturnPickupsTable() {
                     {t(`rider.status.${p.status}` as never)}
                     {p.failure_code ? ` (${p.failure_code})` : ""}
                     {p.cancel_requested ? ` · ${t("rider.returnPickups.cancelAsked")}` : ""}
+                    {p.stuck_reason ? (
+                      <span className="block font-medium">
+                        {t("rider.returnPickups.stuck.stuckNote")}:{" "}
+                        {reasonText(p.stuck_reason, p.stuck_minutes ?? 0)}
+                      </span>
+                    ) : null}
                   </td>
                   <td>{p.rider_label ?? "-"}</td>
                   <td className="tabular-nums">{money(p.final_fare_paise ?? p.fare_paise)}</td>

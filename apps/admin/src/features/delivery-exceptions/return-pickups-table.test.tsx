@@ -79,4 +79,30 @@ describe("Return pickups table (rider desk)", () => {
       ).toBe(true),
     );
   });
+
+  it("shows a banner with a link to each stuck pickup and a note on the row", async () => {
+    serve({
+      ...base,
+      admin_return_pickups: () => [{ ...row, stuck_reason: "no_rider", stuck_minutes: 45 }],
+      admin_return_pickup_stuck: () => ({
+        count: 1,
+        items: [
+          {
+            pickup_id: "p1",
+            return_id: row.return_id,
+            short_code: "RT-000001",
+            order_no: "KZ-300001",
+            seller_name: "Demo Seller",
+            attempt: 2,
+            status: "booked",
+            reason: "no_rider",
+            minutes: 45,
+          },
+        ],
+      }),
+    });
+    renderApp("/delivery-exceptions");
+    expect(await screen.findByText("1 rider pickup of a return needs attention")).toBeTruthy();
+    expect(screen.getAllByText(/no rider assigned for 45 minutes/).length).toBe(2);
+  });
 });

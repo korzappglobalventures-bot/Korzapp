@@ -158,6 +158,17 @@ export function RiderPickupSection({ returnId }: { returnId: string }) {
         {t("riderPickup.heading")}
       </h2>
       <p className="text-sm text-muted-foreground">{t("riderPickup.intro")}</p>
+      {d.stuck ? (
+        <Alert variant="info">
+          <p className="font-medium">{t("riderPickup.stuck.heading")}</p>
+          <p>
+            {(t as unknown as (k: string, v: { minutes: number }) => string)(
+              `riderPickup.stuck.reason.${d.stuck.reason}`,
+              { minutes: d.stuck.minutes },
+            )}
+          </p>
+        </Alert>
+      ) : null}
       {saved ? <Alert variant="success">{t(`riderPickup.saved.${saved}` as never)}</Alert> : null}
       {error ? <Alert variant="error">{t(`riderPickup.errors.${error}` as never)}</Alert> : null}
       {d.attempts.length > 0 ? (

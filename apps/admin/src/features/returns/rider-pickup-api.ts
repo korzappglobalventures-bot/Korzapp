@@ -34,6 +34,7 @@ const riderPickupSchema = z.object({
       .nullish(),
   }),
   attempts: z.array(attemptSchema),
+  stuck: z.object({ reason: z.string(), minutes: z.number() }).nullish(),
 });
 export type RiderPickupDetail = z.infer<typeof riderPickupSchema>;
 export type RiderPickupAttempt = z.infer<typeof attemptSchema>;

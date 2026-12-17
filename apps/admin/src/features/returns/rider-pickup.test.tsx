@@ -94,6 +94,17 @@ describe("Rider pickup on a return (staff)", () => {
     expect(calls("admin_return_pickup_detail")[0]).toEqual({ p_return_id: RID });
   });
 
+  it("warns with the reason and the minutes when the server says the pickup is stuck", async () => {
+    serve({
+      admin_return_detail: () => hl(),
+      admin_return_pickup_detail: () =>
+        pickupDetail({ stuck: { reason: "awaiting_code", minutes: 300 } }),
+    });
+    await open();
+    expect(await screen.findByText("Needs attention")).toBeTruthy();
+    expect(screen.getByText(/delivered the parcel 300 minutes ago/)).toBeTruthy();
+  });
+
   it("hides the charge when the server does not send it, and refuses a non-https link", async () => {
     const d = pickupDetail({
       money_visible: false,
