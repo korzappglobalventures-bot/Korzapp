@@ -19,6 +19,13 @@ export const BASE_COLUMNS = [
   "stock_qty",
 ] as const;
 export type BaseColumn = (typeof BASE_COLUMNS)[number];
+/** Optional column: an older sheet without it still imports. The value is a brand the shop may pick (its own, a platform or a verified one). */
+export const BRAND_COLUMN = "brand";
+
+export interface BrandRef {
+  id: string;
+  name: string;
+}
 
 export const MAX_ROWS = 500;
 export const MAX_FILE_BYTES = 512 * 1024;
@@ -39,6 +46,7 @@ export interface ImportRow {
   ref: string;
   title: string;
   categoryId: string | null;
+  brandId: string | null;
   description: string | null;
   hsn: string;
   origin: string;
@@ -60,7 +68,7 @@ export interface ImportRow {
  */
 export function buildTemplate(categories: CategoryRef[], attributeCodes: string[] = []): string {
   const category = categories[0]?.name ?? "";
-  const header = [...BASE_COLUMNS, ...attributeCodes.map((c) => `attribute:${c}`)];
+  const header = [...BASE_COLUMNS, BRAND_COLUMN, ...attributeCodes.map((c) => `attribute:${c}`)];
   const rows: string[][] = [
     [
       "P1",
@@ -108,7 +116,7 @@ export function buildTemplate(categories: CategoryRef[], attributeCodes: string[
       "0",
     ],
   ];
-  return [header, ...rows.map((r) => [...r, ...attributeCodes.map(() => "")])]
+  return [header, ...rows.map((r) => [...r, "", ...attributeCodes.map(() => "")])]
     .map((r) => r.map(csvField).join(","))
     .join("\r\n");
 }
@@ -134,6 +142,18 @@ function resolveCategory(
   };
 }
 
+/** An empty cell is no brand. A name must be one the shop may pick; `null` means the list has not loaded, so a filled cell cannot be checked. */
+function resolveBrand(
+  value: string,
+  brands: BrandRef[] | null,
+): { id: string | null; error?: RowError } {
+  const v = norm(value);
+  if (v === "") return { id: null };
+  if (brands === null) return { id: null, error: { code: "brandsNotLoaded" } };
+  const hit = brands.find((b) => norm(b.name) === v);
+  return hit ? { id: hit.id } : { id: null, error: { code: "brandUnknown", param: value.trim() } };
+}
+
 export interface Parsed {
   /** Problems with the whole file (missing columns, too many rows). When set there are no rows. */
   fileError: RowError | null;
@@ -143,7 +163,11 @@ export interface Parsed {
 }
 
 /** Reads the sheet and checks every value that needs no server call. Attribute VALUES are checked later against the category attributes. */
-export function parseImport(text: string, categories: CategoryRef[]): Parsed {
+export function parseImport(
+  text: string,
+  categories: CategoryRef[],
+  brands: BrandRef[] | null = [],
+): Parsed {
   const table = parseCsv(text);
   if (table.length === 0) return { fileError: { code: "empty" }, rows: [], attributeCodes: [] };
   const header = table[0]!.map((h) => h.trim());
@@ -166,12 +190,14 @@ export function parseImport(text: string, categories: CategoryRef[]): Parsed {
   const rows: ImportRow[] = [];
   for (let n = 1; n < table.length; n++) {
     const cells = table[n]!;
-    const get = (c: BaseColumn) => (cells[idx(c)] ?? "").trim();
+    const get = (c: BaseColumn | typeof BRAND_COLUMN) => (cells[idx(c)] ?? "").trim();
     const errors: RowError[] = [];
     const title = get("title");
     if (title.length < 3 || title.length > 200) errors.push({ code: "title" });
     const cat = resolveCategory(get("category"), categories);
     if (cat.error) errors.push(cat.error);
+    const brand = idx(BRAND_COLUMN) < 0 ? { id: null } : resolveBrand(get(BRAND_COLUMN), brands);
+    if ("error" in brand && brand.error) errors.push(brand.error);
     const hsn = get("hsn_code");
     if (!/^[0-9]{4,8}$/.test(hsn)) errors.push({ code: "hsn" });
     const origin = (get("origin_country") || "IN").toUpperCase();
@@ -222,6 +248,7 @@ export function parseImport(text: string, categories: CategoryRef[]): Parsed {
       ref,
       title,
       categoryId: cat.id,
+      brandId: brand.id,
       description: get("description") || null,
       hsn,
       origin,
@@ -244,7 +271,13 @@ export function parseImport(text: string, categories: CategoryRef[]): Parsed {
       first.set(r.ref, r);
       continue;
     }
-    if (r.ref !== "" && (f.title !== r.title || f.categoryId !== r.categoryId || f.hsn !== r.hsn))
+    if (
+      r.ref !== "" &&
+      (f.title !== r.title ||
+        f.categoryId !== r.categoryId ||
+        f.brandId !== r.brandId ||
+        f.hsn !== r.hsn)
+    )
       r.errors.push({ code: "productMismatch", param: String(f.line) });
   }
   return { fileError: null, rows, attributeCodes };

@@ -4,7 +4,7 @@ import { useRef, useState } from "react";
 import { useTranslations } from "use-intl";
 import { fetchCategoryAttributes } from "../api";
 import type { CategoryAttribute } from "../detail-schema";
-import { useCategories, useSellerId } from "../hooks";
+import { useCategories, useSellerBrands, useSellerId } from "../hooks";
 import {
   applyAttributes,
   buildTemplate,
@@ -32,6 +32,7 @@ export function ImportView() {
   const t = useTranslations("products");
   const categories = useCategories();
   const sellerId = useSellerId();
+  const brands = useSellerBrands(sellerId.data);
   const [stage, setStage] = useState<Stage>("pick");
   const [fileError, setFileError] = useState<RowError | null>(null);
   const [rows, setRows] = useState<ImportRow[]>([]);
@@ -57,7 +58,11 @@ export function ImportView() {
       return;
     }
     setStage("checking");
-    const parsed = parseImport(await file.text(), categories.data);
+    const parsed = parseImport(
+      await file.text(),
+      categories.data,
+      brands.data?.map((b) => ({ id: b.id, name: b.name })) ?? null,
+    );
     if (parsed.fileError) {
       setFileError(parsed.fileError);
       setStage("pick");

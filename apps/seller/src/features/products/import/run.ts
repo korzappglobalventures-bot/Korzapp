@@ -73,6 +73,7 @@ export async function runImport(args: {
               title: head.title,
               description: head.description,
               category_id: head.categoryId!,
+              ...(head.brandId ? { brand_id: head.brandId } : {}),
               hsn_code: head.hsn,
               is_maker_made: head.maker,
               origin_country: head.origin,

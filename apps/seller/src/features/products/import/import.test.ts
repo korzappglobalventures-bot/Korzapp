@@ -339,3 +339,45 @@ describe("runImport", () => {
     expect(out.imported).toBe(1);
   });
 });
+
+describe("brand column", () => {
+  const brands = [
+    { id: "b-clay", name: "Clay House" },
+    { id: "b-wood", name: "Wood Works" },
+  ];
+  const sheet = (...rows: string[]) => [`${HEAD},brand`, ...rows].join("\r\n");
+  const row = (ref: string, sku: string, brand: string) =>
+    `${ref},Blue pot,Pottery,,6912,IN,yes,${sku},ready,,1000,799,5,${brand}`;
+
+  it("is optional: an old sheet without it still imports", () => {
+    const p = parseImport(buildTemplate(cats), cats, brands);
+    expect(p.fileError).toBeNull();
+    expect(p.rows.every((r) => r.brandId === null)).toBe(true);
+    expect(buildTemplate(cats).split("\r\n")[0]).toContain(",stock_qty,brand");
+  });
+  it("matches a brand by name, ignoring case and spacing", () => {
+    const p = parseImport(sheet(row("P1", "A", "  clay   house ")), cats, brands);
+    expect(p.rows[0]!.brandId).toBe("b-clay");
+    expect(p.rows[0]!.errors).toEqual([]);
+  });
+  it("treats an empty cell as no brand", () => {
+    expect(parseImport(sheet(row("P1", "A", "")), cats, brands).rows[0]!.brandId).toBeNull();
+  });
+  it("names an unknown brand instead of creating it", () => {
+    const p = parseImport(sheet(row("P1", "A", "Nike")), cats, brands);
+    expect(p.rows[0]!.errors).toEqual([{ code: "brandUnknown", param: "Nike" }]);
+  });
+  it("cannot check a brand before the list has loaded", () => {
+    const p = parseImport(sheet(row("P1", "A", "Clay House"), row("P2", "B", "")), cats, null);
+    expect(p.rows[0]!.errors).toEqual([{ code: "brandsNotLoaded" }]);
+    expect(p.rows[1]!.errors).toEqual([]);
+  });
+  it("rows of one product must agree on the brand", () => {
+    const p = parseImport(
+      sheet(row("P1", "A", "Clay House"), row("P1", "B", "Wood Works")),
+      cats,
+      brands,
+    );
+    expect(p.rows[1]!.errors.map((e) => e.code)).toContain("productMismatch");
+  });
+});

@@ -250,6 +250,8 @@
       "categoryMissing": "Category is missing.",
       "categoryUnknown": "Category not found: {value}.",
       "categoryAmbiguous": "More than one category is called {value}. Use its exact name.",
+      "brandUnknown": "Brand not found: {value}. Use a brand from your product form, or leave the cell empty.",
+      "brandsNotLoaded": "Your brands are still loading. Upload the sheet again in a moment.",
       "hsn": "HSN code must be 4 to 8 digits.",
       "origin": "Country of origin must be 2 letters, for example IN.",
       "maker": "made_by_me must be yes or no.",
