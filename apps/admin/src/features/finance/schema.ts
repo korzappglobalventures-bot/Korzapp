@@ -120,3 +120,26 @@ export type QueueItem = Queue["items"][number];
 export type CodAccounts = z.infer<typeof codAccountsSchema>;
 export type DepositQueue = z.infer<typeof depositQueueSchema>;
 export type SellerFinance = z.infer<typeof sellerFinanceSchema>;
+
+export const manualRefundsSchema = z.object({
+  items: z.array(
+    z.object({
+      id: z.string(),
+      state: z.enum(["manual", "awaiting_float"]),
+      reason: z.string(),
+      amount_paise: z.number(),
+      initiated_at: z.string(),
+      since: z.string(),
+      code: z.string().nullable(),
+      provider: z.string(),
+      provider_payment_id: z.string().nullable(),
+      order_no: z.string().nullable(),
+      reference: z.string().nullable(),
+      recorded_at: z.string().nullable(),
+      recorded_by_me: z.boolean(),
+      version: z.number(),
+    }),
+  ),
+});
+export type ManualRefunds = z.infer<typeof manualRefundsSchema>;
+export type ManualRefund = ManualRefunds["items"][number];

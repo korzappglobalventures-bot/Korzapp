@@ -12,7 +12,8 @@
     "cod": "COD",
     "deposits": "Deposits",
     "banks": "Bank accounts",
-    "audit": "Audit"
+    "audit": "Audit",
+    "refunds": "Refunds"
   },
   "status": {
     "pending": "Pending",
@@ -160,6 +161,40 @@
       "finance_bank_account_change_requested": "Bank account change requested",
       "finance_bank_account_verify": "Bank account verified",
       "finance_bank_account_reject": "Bank account rejected"
+    }
+  },
+  "refunds": {
+    "intro": "Refunds the payment partner could not finish on its own. Refund the customer in the partner's dashboard, record its reference here, and a different person confirms. Nothing here moves money.",
+    "empty": "No refunds need hands-on work.",
+    "stateManual": "Needs a manual refund",
+    "stateFloat": "Waiting for balance",
+    "amount": "Amount",
+    "reason": "Reason",
+    "order": "Order",
+    "payment": "Payment",
+    "since": "Since",
+    "code": "Why",
+    "reference": "Reference",
+    "recordedBy": "Recorded by you",
+    "recordedByOther": "Recorded by a colleague",
+    "recordTitle": "Record the manual refund",
+    "referenceLabel": "Partner refund reference",
+    "noteLabel": "Note (optional)",
+    "record": "Record",
+    "confirm": "Confirm refund done",
+    "confirmNote": "Confirming books the refund as paid. A different person from the one who recorded it must confirm.",
+    "releaseTitle": "Balance was added: send it again",
+    "releaseReason": "What was done (for the audit trail)",
+    "release": "Send again",
+    "reasons": {
+      "cancel": "Cancelled",
+      "return": "Return",
+      "rto": "Returned to seller",
+      "late_capture": "Late payment",
+      "duplicate": "Paid twice",
+      "goodwill": "Goodwill",
+      "claim": "Claim",
+      "other": "Other"
     }
   }
 }

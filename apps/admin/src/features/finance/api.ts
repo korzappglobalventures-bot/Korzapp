@@ -3,11 +3,13 @@ import {
   auditSchema,
   codAccountsSchema,
   depositQueueSchema,
+  manualRefundsSchema,
   queueSchema,
   sellerFinanceSchema,
   type Audit,
   type CodAccounts,
   type DepositQueue,
+  type ManualRefunds,
   type Queue,
   type SellerFinance,
 } from "./schema";
@@ -204,3 +206,16 @@ export const verifyBank = (a: {
     p_decision: a.decision,
     p_reason: a.reason,
   });
+
+export const fetchManualRefunds = async (): Promise<ManualRefunds> =>
+  manualRefundsSchema.parse(await call("admin_manual_refunds", { p_limit: 100 }));
+export const recordManualRefund = (a: { id: string; reference: string; note: string | null }) =>
+  call("admin_manual_refund_record", {
+    p_refund_id: a.id,
+    p_reference: a.reference,
+    p_note: a.note,
+  });
+export const confirmManualRefund = (id: string) =>
+  call("admin_manual_refund_confirm", { p_refund_id: id });
+export const releaseRefundFloat = (a: { id: string; reason: string }) =>
+  call("admin_refund_release_float", { p_refund_id: a.id, p_reason: a.reason });

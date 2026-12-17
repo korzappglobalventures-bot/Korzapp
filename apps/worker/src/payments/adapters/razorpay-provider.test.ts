@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
-import { WebhookParseError } from "./provider.js";
-import { RazorpayProvider } from "./razorpay-provider.js";
+import { ProviderRefundError, WebhookParseError } from "./provider.js";
+import { RazorpayApiError } from "./razorpay-http.js";
+import { RazorpayProvider, classifyRefundError } from "./razorpay-provider.js";
 import { FAKE_SECRET, events, signed } from "./razorpay-fixtures.js";
 import { wireKey } from "./razorpay-http.js";
 
@@ -49,7 +50,7 @@ describe("RazorpayProvider.parseWebhook", () => {
     for (const [name, kind] of [
       ["refund.processed", "refund_processed"],
       ["refund.failed", "refund_failed"],
-      ["refund.created", "other"],
+      ["refund.created", "refund_created"],
     ] as const) {
       const ev = mk().parseWebhook(JSON.stringify(events.refundEvent(name)), H);
       expect(ev.kind).toBe(kind);
@@ -58,6 +59,15 @@ describe("RazorpayProvider.parseWebhook", () => {
       expect(ev.notes).toEqual({ korza_refund_id: "11111111-1111-7111-8111-111111111111" });
       expect(ev.providerPaymentId).toBe("pay_FAKE000000000001");
     }
+  });
+  it("refund.created is a refund event with the same matching fields (an event before mark_refund_pending)", async () => {
+    const s = await signed(events.refundEvent("refund.created", { status: "pending" }));
+    const ev = mk().parseWebhook(s.raw, s.headers);
+    expect(ev.kind).toBe("refund_created");
+    expect(ev.providerRefundId).toBe("rfnd_FAKE000000000001");
+    expect(ev.receipt).toBe("rfFAKE0000000000000000000000000001");
+    expect(ev.notes?.["korza_refund_id"]).toBe("11111111-1111-7111-8111-111111111111");
+    expect(ev.amountPaise).toBe(5000);
   });
   it("refuses: not JSON, not an event, no event-id header, captured without order id", () => {
     const p = mk();
@@ -170,6 +180,100 @@ describe("RazorpayProvider calls (injected fetch, no network)", () => {
       receipt: key,
       speed: "normal",
     });
+  });
+  it("createRefund sends the given wire key, receipt, notes and speed; the amount is whole paise", async () => {
+    const f = vi.fn(async () => json({ id: "rfnd_2", status: "processed" }));
+    const wk = "rd" + "a".repeat(32);
+    const r = await mk(f).createRefund({
+      providerPaymentId: "pay_9",
+      refundKey: "rf_dup_x",
+      amountPaise: 4200,
+      wireKey: wk,
+      receipt: wk,
+      notes: { korza_refund_id: "11111111-1111-7111-8111-111111111111" },
+      speed: "optimum",
+      attemptId: "att",
+    });
+    expect(r).toEqual({ paRefundId: "rfnd_2", status: "processed" });
+    const [, i] = f.mock.calls[0] as unknown as [string, RequestInit];
+    expect((i.headers as Record<string, string>)["X-Refund-Idempotency"]).toBe(wk);
+    expect(JSON.parse(String(i.body))).toEqual({
+      amount: 4200,
+      receipt: wk,
+      notes: { korza_refund_id: "11111111-1111-7111-8111-111111111111" },
+      speed: "optimum",
+    });
+    await expect(
+      mk(f).createRefund({ providerPaymentId: "p", refundKey: "k", amountPaise: 10.5 }),
+    ).rejects.toThrow();
+  });
+  it("createRefund without a speed sends none (no value is invented)", async () => {
+    const f = vi.fn(async () => json({ id: "rfnd_3", status: "pending" }));
+    await mk(f).createRefund({ providerPaymentId: "p", refundKey: "k1", amountPaise: 100 });
+    const [, i] = f.mock.calls[0] as unknown as [string, RequestInit];
+    expect(Object.keys(JSON.parse(String(i.body)))).not.toContain("speed");
+  });
+  it("createRefund maps a provider refusal to a reason; any other failure stays a plain error", async () => {
+    const refuse = (status: number, description: string) =>
+      mk(async () =>
+        json({ error: { code: "BAD_REQUEST_ERROR", description } }, status),
+      ).createRefund({
+        providerPaymentId: "p",
+        refundKey: "k",
+        amountPaise: 100,
+      });
+    await expect(
+      refuse(400, "Your account does not have enough balance to carry out the refund operation"),
+    ).rejects.toMatchObject({ name: "ProviderRefundError", kind: "insufficient_balance" });
+    await expect(refuse(400, "The payment has been fully refunded already")).rejects.toMatchObject({
+      kind: "already_refunded",
+    });
+    await expect(
+      refuse(400, "Refund can not be created for a payment older than 6 months"),
+    ).rejects.toMatchObject({ kind: "not_refundable" });
+    const other = await refuse(400, "The amount is invalid").catch((e: unknown) => e);
+    expect(other).toBeInstanceOf(RazorpayApiError);
+    expect(other).not.toBeInstanceOf(ProviderRefundError);
+    // only a 400 is ever classified: a 401 or a 500 with the same words is not a refusal of the refund
+    expect(
+      await refuse(500, "does not have enough balance").catch((e: unknown) => e),
+    ).not.toBeInstanceOf(ProviderRefundError);
+    expect(
+      await refuse(401, "does not have enough balance").catch((e: unknown) => e),
+    ).not.toBeInstanceOf(ProviderRefundError);
+    expect(classifyRefundError(new Error("x"))).toBeNull();
+  });
+  it("createRefund after a network failure throws the retryable error (outcome unknown), never a refusal", async () => {
+    const e = await mk(async () => {
+      throw new TypeError("network");
+    })
+      .createRefund({ providerPaymentId: "p", refundKey: "k", amountPaise: 100 })
+      .catch((x: unknown) => x);
+    expect(e).toBeInstanceOf(RazorpayApiError);
+    expect((e as RazorpayApiError).retryable).toBe(true);
+  });
+  it("findRefund finds OUR refund by receipt or by notes.korza_refund_id among a payment's refunds", async () => {
+    const items = [
+      { id: "rfnd_other", receipt: "someone", notes: [], status: "processed" },
+      {
+        id: "rfnd_ours",
+        receipt: "rcpt-1",
+        notes: { korza_refund_id: "kid-1" },
+        status: "pending",
+      },
+    ];
+    const f = vi.fn(async () => json({ items }));
+    const p = mk(f);
+    expect(
+      await p.findRefund({ providerPaymentId: "pay_1", receipt: "rcpt-1", korzaRefundId: "nope" }),
+    ).toEqual({ paRefundId: "rfnd_ours", status: "pending" });
+    expect(
+      await p.findRefund({ providerPaymentId: "pay_1", receipt: "nope", korzaRefundId: "kid-1" }),
+    ).toEqual({ paRefundId: "rfnd_ours", status: "pending" });
+    expect(
+      await p.findRefund({ providerPaymentId: "pay_1", receipt: "zzz", korzaRefundId: "zzz" }),
+    ).toBeNull();
+    expect((f.mock.calls[0] as unknown as [string])[0]).toContain("/v1/payments/pay_1/refunds");
   });
   it("fetchRefundStatus maps processed, failed, and keeps everything else open", async () => {
     for (const [s, want] of [

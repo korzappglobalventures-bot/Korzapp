@@ -147,27 +147,36 @@ describe("payments webhook consumer", () => {
   const refundHook = (id: string, type: string, extra: Record<string, unknown> = {}) =>
     JSON.stringify({ id, type, data: { pa_refund_id: "mock_rf_k", ...extra } });
 
-  it("refund.processed webhook calls apply_refund_processed, marks processed, archives, commits", async () => {
+  it("refund.processed webhook calls apply_refund_event, marks processed, archives, commits", async () => {
     const f = fake([
       { msg_id: "1", read_ct: 1, message: hook(refundHook("evt_rp", "refund.processed")) },
     ]);
     await consumePaymentsOnce(providers, f.pool, log());
-    expect(f.calls.find(([s]) => s.includes("apply_refund_processed"))![1]).toEqual([
+    expect(f.calls.find(([s]) => s.includes("apply_refund_event"))![1]).toEqual([
       "mock",
+      "processed",
       "mock_rf_k",
+      null,
+      null,
+      null,
+      null,
     ]);
     expect(f.calls.find(([s]) => s.includes("mark_webhook_event"))![1]).toEqual(["7", "processed"]);
     expect(count(f.calls, "pgmq.archive")).toBe(1);
     expect(f.calls.map(([s]) => s)).toContain("commit");
   });
 
-  it("refund.failed webhook calls apply_refund_failed with the failure code", async () => {
+  it("refund.failed webhook calls apply_refund_event with the failure code", async () => {
     const raw = refundHook("evt_rf", "refund.failed", { failure_code: "declined" });
     const f = fake([{ msg_id: "1", read_ct: 1, message: hook(raw) }]);
     await consumePaymentsOnce(providers, f.pool, log());
-    expect(f.calls.find(([s]) => s.includes("apply_refund_failed"))![1]).toEqual([
+    expect(f.calls.find(([s]) => s.includes("apply_refund_event"))![1]).toEqual([
       "mock",
+      "failed",
       "mock_rf_k",
+      null,
+      null,
+      null,
       "declined",
     ]);
   });

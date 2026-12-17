@@ -6,10 +6,13 @@
 import {
   type CreateOrderInput,
   type CreateRefundInput,
+  type FoundRefund,
   type ParsedWebhook,
   type PaymentProvider,
   type ProviderPaymentStatus,
   type ProviderRefundStatus,
+  type RefundFailureKind,
+  ProviderRefundError,
   WebhookParseError,
 } from "./provider.js";
 import {
@@ -46,9 +49,34 @@ const KIND: Record<string, ParsedWebhook["kind"]> = {
   "payment.captured": "captured",
   "order.paid": "captured", // second path to the same idempotent apply (plan D3)
   "payment.failed": "failed",
+  "refund.created": "refund_created",
   "refund.processed": "refund_processed",
   "refund.failed": "refund_failed",
 };
+
+const isRefundKind = (k: ParsedWebhook["kind"]): boolean =>
+  k === "refund_created" || k === "refund_processed" || k === "refund_failed";
+
+/**
+ * Maps a Razorpay 400 on the refund call to a reason (plan B6 item 7, G2). The texts come from the plan's reading of the refund pages: "Your account does
+ * not have enough balance to carry out the refund operation" (confirmed in TEST mode when reproducible), the 6-month limit and the fully-refunded
+ * answer are [UNVERIFIED] wording, so the match is loose and ONLY a 400 is ever classified. Anything else (401, 429, 5xx, network) is returned as null and
+ * stays a plain error that the executor resolves by fetching first.
+ */
+export function classifyRefundError(err: unknown): RefundFailureKind | null {
+  if (!(err instanceof RazorpayApiError) || err.status !== 400) return null;
+  const d = (err.description ?? "").toLowerCase();
+  if (/enough balance|insufficient (balance|funds)/.test(d)) return "insufficient_balance";
+  if (/fully refunded|already (been )?(fully )?refunded|refund(ed)? already/.test(d))
+    return "already_refunded";
+  if (
+    /(6|six) months?|older than|cannot be refunded|can't be refunded|not (eligible|allowed|available) for (a )?refund|not refundable|refund (is )?not (possible|allowed)/.test(
+      d,
+    )
+  )
+    return "not_refundable";
+  return null;
+}
 
 export interface RazorpayProviderOptions extends Omit<
   RazorpayClientOptions,
@@ -149,9 +177,7 @@ export class RazorpayProvider implements PaymentProvider {
     const providerOrderId = str(pay?.["order_id"]) ?? str(order?.["id"]);
     const providerPaymentId = str(pay?.["id"]) ?? str(refund?.["payment_id"]);
     const providerRefundId = str(refund?.["id"]);
-    const rawAmount = (kind === "refund_processed" || kind === "refund_failed" ? refund : pay)?.[
-      "amount"
-    ];
+    const rawAmount = (isRefundKind(kind) ? refund : pay)?.["amount"];
     const amountPaise =
       typeof rawAmount === "number" && Number.isSafeInteger(rawAmount) && rawAmount > 0
         ? rawAmount
@@ -165,7 +191,7 @@ export class RazorpayProvider implements PaymentProvider {
     }
     if (kind === "failed" && !providerOrderId)
       throw new WebhookParseError("payment.failed needs order_id");
-    if ((kind === "refund_processed" || kind === "refund_failed") && !providerRefundId) {
+    if (isRefundKind(kind) && !providerRefundId) {
       throw new WebhookParseError(`${type} needs a refund id`);
     }
     const receipt = str(refund?.["receipt"]) ?? str(order?.["receipt"]);
@@ -308,17 +334,53 @@ export class RazorpayProvider implements PaymentProvider {
       notes: input.notes ?? {},
       ...(input.speed ? { speed: input.speed } : {}),
     };
-    const r = await this.http.request<Json>(
-      "POST",
-      `/v1/payments/${encodeURIComponent(input.providerPaymentId)}/refund`,
-      {
-        body,
-        headers: { "X-Refund-Idempotency": key },
-      },
-    );
+    let r: Json;
+    try {
+      r = await this.http.request<Json>(
+        "POST",
+        `/v1/payments/${encodeURIComponent(input.providerPaymentId)}/refund`,
+        {
+          body,
+          headers: { "X-Refund-Idempotency": key },
+        },
+      );
+    } catch (err) {
+      const kind = classifyRefundError(err);
+      if (kind)
+        throw new ProviderRefundError(kind, err instanceof RazorpayApiError ? err.code : null);
+      throw err;
+    }
     const id = str(r["id"]);
     if (!id) throw new RazorpayApiError(502, "BAD_RESPONSE", null, null, null, null, null);
     return { paRefundId: id, ...mapRefundStatus(r) };
+  }
+
+  /**
+   * GET /v1/payments/{id}/refunds, then the refund that carries OUR receipt (the wire key) or notes.korza_refund_id. Resolves an unknown outcome of
+   * createRefund by fetching (plan D1). A payment has few refunds; the first 100 are read.
+   */
+  async findRefund(input: {
+    providerPaymentId: string;
+    receipt: string;
+    korzaRefundId: string;
+  }): Promise<FoundRefund | null> {
+    const r = await this.http.request<{ items?: unknown[] }>(
+      "GET",
+      `/v1/payments/${encodeURIComponent(input.providerPaymentId)}/refunds`,
+      { query: { count: 100 } },
+    );
+    for (const it of r.items ?? []) {
+      const o = obj(it);
+      const id = str(o?.["id"]);
+      if (!o || !id) continue;
+      if (
+        str(o["receipt"]) === input.receipt ||
+        cleanNotes(o["notes"])["korza_refund_id"] === input.korzaRefundId
+      ) {
+        return { paRefundId: id, ...mapRefundStatus(o) };
+      }
+    }
+    return null;
   }
 
   async fetchRefundStatus(paRefundId: string): Promise<ProviderRefundStatus> {

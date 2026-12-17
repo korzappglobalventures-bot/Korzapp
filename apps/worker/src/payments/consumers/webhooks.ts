@@ -160,18 +160,25 @@ async function handleOne(
         ev.failureCode,
       ]);
       result = (r.rows[0]?.r as { result?: string } | undefined)?.result;
-    } else if (ev.kind === "refund_processed") {
-      const r = await client.query(`select api.apply_refund_processed($1, $2) as r`, [
-        providerName,
-        ev.providerRefundId,
-      ]);
-      result = (r.rows[0]?.r as { result?: string } | undefined)?.result;
-    } else if (ev.kind === "refund_failed") {
-      const r = await client.query(`select api.apply_refund_failed($1, $2, $3) as r`, [
-        providerName,
-        ev.providerRefundId,
-        ev.failureCode,
-      ]);
+    } else if (
+      ev.kind === "refund_created" ||
+      ev.kind === "refund_processed" ||
+      ev.kind === "refund_failed"
+    ) {
+      // One function for all three: it finds the refund by the provider refund id, else by notes.korza_refund_id, else by the receipt, so an event that
+      // arrives before mark_refund_pending (the 0044 gap) is applied to the right refund and in any order (RAZORPAY-PLAN D2, S3).
+      const r = await client.query(
+        `select api.apply_refund_event($1, $2, $3, $4, $5, $6::bigint, $7) as r`,
+        [
+          providerName,
+          ev.kind.slice("refund_".length),
+          ev.providerRefundId,
+          ev.notes?.["korza_refund_id"] ?? null,
+          ev.receipt ?? null,
+          ev.amountPaise === null ? null : String(ev.amountPaise),
+          ev.failureCode,
+        ],
+      );
       result = (r.rows[0]?.r as { result?: string } | undefined)?.result;
     }
     await client.query(`select payments.mark_webhook_event($1::bigint, $2)`, [
@@ -183,7 +190,10 @@ async function handleOne(
     if (
       result === "amount_mismatch" ||
       result === "duplicate_capture" ||
-      result === "cancelled_late_capture"
+      result === "cancelled_late_capture" ||
+      result === "pa_refund_id_mismatch" ||
+      result === "ignored_manual" ||
+      result === "manual"
     ) {
       log.warn(line, "payments consumer: webhook applied, needs finance attention");
     } else {

@@ -17,6 +17,8 @@ export const useCodAccounts = () =>
   useQuery({ queryKey: ["admin-finance", "cod"], queryFn: api.fetchCod, retry });
 export const useDepositQueue = () =>
   useQuery({ queryKey: ["admin-finance", "deposits"], queryFn: api.fetchDeposits, retry });
+export const useManualRefunds = () =>
+  useQuery({ queryKey: ["admin-finance", "refunds"], queryFn: api.fetchManualRefunds, retry });
 export const useSellerFinance = (sellerId: string | null) =>
   useQuery({
     queryKey: ["admin-finance", "seller", sellerId],

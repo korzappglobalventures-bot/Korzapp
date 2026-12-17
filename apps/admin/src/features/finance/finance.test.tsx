@@ -501,4 +501,79 @@ describe("admin finance", () => {
       expect(await screen.findByText("No money actions in this period.")).toBeTruthy();
     });
   });
+  describe("refunds tab", () => {
+    const refund = (over: Record<string, unknown> = {}) => ({
+      id: "rf1",
+      state: "manual",
+      reason: "cancel",
+      amount_paise: 15000,
+      initiated_at: "2026-12-16T10:00:00Z",
+      since: "2026-12-16T10:00:00Z",
+      code: "not_refundable",
+      provider: "razorpay",
+      provider_payment_id: "pay_1",
+      order_no: "KZ-1",
+      reference: null,
+      recorded_at: null,
+      recorded_by_me: false,
+      version: 1,
+      ...over,
+    });
+    it("records the partner reference of a manual refund", async () => {
+      serve({
+        admin_manual_refunds: () => ({ items: [refund()] }),
+        admin_manual_refund_record: () => ({ id: "rf1", status: "manual", recorded: true }),
+      });
+      const user = userEvent.setup();
+      renderApp("/finance");
+      await user.click(await screen.findByRole("tab", { name: "Refunds" }));
+      expect(await screen.findByText("Needs a manual refund")).toBeTruthy();
+      await user.type(await screen.findByLabelText("Partner refund reference"), "RZP-REF-1");
+      await user.click(screen.getByRole("button", { name: "Record" }));
+      await waitFor(() => expect(calls("admin_manual_refund_record")).toHaveLength(1));
+      expect(calls("admin_manual_refund_record")[0]![1]).toEqual({
+        p_refund_id: "rf1",
+        p_reference: "RZP-REF-1",
+        p_note: null,
+      });
+    });
+    it("lets a colleague confirm once a reference is recorded, and shows a server refusal in words", async () => {
+      serve({
+        admin_manual_refunds: () => ({
+          items: [refund({ reference: "RZP-REF-1", recorded_by_me: false })],
+        }),
+        admin_manual_refund_confirm: () => new Error("maker_checker"),
+      });
+      const user = userEvent.setup();
+      renderApp("/finance");
+      await user.click(await screen.findByRole("tab", { name: "Refunds" }));
+      await user.click(await screen.findByRole("button", { name: "Confirm refund done" }));
+      expect(await screen.findByText("A different person must do this step.")).toBeTruthy();
+      expect(calls("admin_manual_refund_confirm")[0]![1]).toEqual({ p_refund_id: "rf1" });
+    });
+    it("releases a refund that waited for balance, with a reason", async () => {
+      serve({
+        admin_manual_refunds: () => ({ items: [refund({ state: "awaiting_float", code: null })] }),
+        admin_refund_release_float: () => ({ id: "rf1", status: "initiated" }),
+      });
+      const user = userEvent.setup();
+      renderApp("/finance");
+      await user.click(await screen.findByRole("tab", { name: "Refunds" }));
+      expect(await screen.findByText("Waiting for balance")).toBeTruthy();
+      await user.type(screen.getByLabelText("What was done (for the audit trail)"), "added funds");
+      await user.click(screen.getByRole("button", { name: "Send again" }));
+      await waitFor(() => expect(calls("admin_refund_release_float")).toHaveLength(1));
+      expect(calls("admin_refund_release_float")[0]![1]).toEqual({
+        p_refund_id: "rf1",
+        p_reason: "added funds",
+      });
+    });
+    it("shows an empty state", async () => {
+      serve({ admin_manual_refunds: () => ({ items: [] }) });
+      const user = userEvent.setup();
+      renderApp("/finance");
+      await user.click(await screen.findByRole("tab", { name: "Refunds" }));
+      expect(await screen.findByText("No refunds need hands-on work.")).toBeTruthy();
+    });
+  });
 });

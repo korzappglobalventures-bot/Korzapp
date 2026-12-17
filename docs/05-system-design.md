@@ -683,6 +683,8 @@ Placement codes: **RPC** Postgres function · **EF** Edge Function · **W** work
 | Reservation expires before capture | CRON sweeper releases; order `payment_expired`; PA order expiry handles the payment side |
 | Late capture | RPC re-reserves; success → continue; failure → `cancelled_late_capture` + refund `refund:{payment_id}:late` + customer message |
 | Debited, no webhook | W polls PA at T+5/15/60 min; SUCCESS → apply; FAILED/PENDING past bank auto-reversal → no blind refund; ambiguous → finance ticket |
+| Provider refund refused or failed (0183, C-183) | insufficient balance → refund waits (`awaiting_float`, timer paused, alert); payment too old or not refundable, or the partner reports the refund failed → `manual` (ledger entry stays pending; finance records the partner reference, a different person confirms); an unknown outcome after a crash is resolved by fetching the refund by receipt, never by calling again |
+| Same order paid twice (0183, C-183) | the second payment stays a failed `duplicate_capture` attempt; a refund keyed by the attempt returns exactly that payment (D `pa_escrow_clearing` / C `customer_refund_payable`), the original order's books and refund cap are untouched |
 | Seller rejects / misses cut-off | cancel shipment, release stock, proportional refund, seller health event, goodwill credit via trust engine |
 | Partner cancels / unavailable | adapter emits `booking_cancelled`; rebook with secondary (max 2 tries); else slot offer / `mode_changed` / ops desk |
 | Delivery failed / refused | SELF/HYPERLOCAL → `returned_to_seller`, refund on seller confirm or after 24 h; COURIER → RTO chain, refund at `rto_received` |

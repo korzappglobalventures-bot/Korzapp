@@ -8,12 +8,13 @@ import {
   useCodAccounts,
   useDepositQueue,
   useFinanceAction,
+  useManualRefunds,
   useAudit,
   useQueue,
   useSellerFinance,
 } from "./hooks";
 import { hashOf, isUuid, rupeesToPaise, todayIso } from "./money";
-import type { QueueItem } from "./schema";
+import type { ManualRefund, QueueItem } from "./schema";
 
 const money = (p: number) => formatPaise(p, "en");
 
@@ -1054,8 +1055,128 @@ function AuditPanel() {
 }
 
 // ---------------------------------------------------------------------------------------------------------
-type Tab = "settlements" | "cod" | "deposits" | "banks" | "audit";
-const TABS: Tab[] = ["settlements", "cod", "deposits", "banks", "audit"];
+/** Refunds the payment partner could not finish: waiting for balance, or to be done by hand. One person records the partner's reference, a different person confirms. */
+function RefundRow({ r }: { r: ManualRefund }) {
+  const t = useTranslations("adminFinance");
+  const record = useFinanceAction(api.recordManualRefund);
+  const confirm = useFinanceAction(api.confirmManualRefund);
+  const release = useFinanceAction(api.releaseRefundFloat);
+  const [error, setError] = useState<FinanceErrorKey | null>(null);
+  const run = async (fn: () => Promise<unknown>) => {
+    setError(null);
+    try {
+      await fn();
+    } catch (e) {
+      setError(mapFinanceError(e));
+    }
+  };
+  const reasonKey = [
+    "cancel",
+    "return",
+    "rto",
+    "late_capture",
+    "duplicate",
+    "goodwill",
+    "claim",
+  ].includes(r.reason)
+    ? r.reason
+    : "other";
+  return (
+    <Card className="space-y-2 p-4">
+      <p className="font-medium">
+        {r.state === "manual" ? t("refunds.stateManual") : t("refunds.stateFloat")}
+      </p>
+      <dl className="grid grid-cols-2 gap-2 text-sm">
+        <dt className="text-muted-foreground">{t("refunds.amount")}</dt>
+        <dd className="tabular-nums">{money(r.amount_paise)}</dd>
+        <dt className="text-muted-foreground">{t("refunds.reason")}</dt>
+        <dd>{t(`refunds.reasons.${reasonKey}` as never)}</dd>
+        <dt className="text-muted-foreground">{t("refunds.order")}</dt>
+        <dd>{r.order_no ?? "-"}</dd>
+        <dt className="text-muted-foreground">{t("refunds.payment")}</dt>
+        <dd className="break-all">{r.provider_payment_id ?? "-"}</dd>
+        <dt className="text-muted-foreground">{t("refunds.since")}</dt>
+        <dd>{formatDateTime(r.since, "en")}</dd>
+        {r.code ? (
+          <>
+            <dt className="text-muted-foreground">{t("refunds.code")}</dt>
+            <dd>{r.code}</dd>
+          </>
+        ) : null}
+        {r.reference ? (
+          <>
+            <dt className="text-muted-foreground">{t("refunds.reference")}</dt>
+            <dd className="break-all">{r.reference}</dd>
+          </>
+        ) : null}
+      </dl>
+      {error ? <Alert variant="error">{t(`errors.${error}` as never)}</Alert> : null}
+      {r.state === "awaiting_float" ? (
+        <MiniForm
+          fields={[{ name: "reason", label: t("refunds.releaseReason") }]}
+          submit={t("refunds.release")}
+          onSubmit={async (v) => {
+            await release.mutateAsync({ id: r.id, reason: v.reason!.trim() });
+          }}
+        />
+      ) : r.reference === null ? (
+        <MiniForm
+          fields={[
+            { name: "reference", label: t("refunds.referenceLabel") },
+            { name: "note", label: t("refunds.noteLabel"), optional: true },
+          ]}
+          submit={t("refunds.record")}
+          onSubmit={async (v) => {
+            await record.mutateAsync({
+              id: r.id,
+              reference: v.reference!.trim(),
+              note: v.note!.trim() === "" ? null : v.note!.trim(),
+            });
+          }}
+        />
+      ) : (
+        <div className="space-y-2">
+          <p className="text-sm text-muted-foreground">
+            {r.recorded_by_me ? t("refunds.recordedBy") : t("refunds.recordedByOther")}
+            {" · "}
+            {t("refunds.confirmNote")}
+          </p>
+          <Button
+            disabled={confirm.isPending}
+            onClick={() => void run(() => confirm.mutateAsync(r.id))}
+          >
+            {t("refunds.confirm")}
+          </Button>
+        </div>
+      )}
+    </Card>
+  );
+}
+
+function Refunds() {
+  const t = useTranslations("adminFinance");
+  const q = useManualRefunds();
+  return (
+    <div className="space-y-3">
+      <p className="text-sm text-muted-foreground">{t("refunds.intro")}</p>
+      {q.isError ? (
+        <Failed onRetry={() => void q.refetch()} />
+      ) : (
+        <Pending pending={q.isPending}>
+          {q.data && q.data.items.length === 0 ? (
+            <EmptyState title={t("refunds.empty")} />
+          ) : (
+            (q.data?.items ?? []).map((r) => <RefundRow key={r.id} r={r} />)
+          )}
+        </Pending>
+      )}
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------------------------------------
+type Tab = "settlements" | "cod" | "deposits" | "banks" | "refunds" | "audit";
+const TABS: Tab[] = ["settlements", "cod", "deposits", "banks", "refunds", "audit"];
 
 /** Admin finance desk: settlement requests and manual payouts, COD remittances and reconciliation, security deposits, bank account checks. Every transfer is recorded by hand with its reference. */
 export function FinanceView() {
@@ -1114,6 +1235,7 @@ export function FinanceView() {
         {tab === "cod" ? <Cod /> : null}
         {tab === "deposits" ? <Deposits /> : null}
         {tab === "banks" ? <Banks /> : null}
+        {tab === "refunds" ? <Refunds /> : null}
         {tab === "audit" ? <AuditPanel /> : null}
       </div>
     </div>

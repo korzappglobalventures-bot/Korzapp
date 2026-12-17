@@ -4,7 +4,8 @@
 // Added in S1 (docs/RAZORPAY-PLAN.md J "changes to the existing interface"): every new input field is OPTIONAL so the mock and its
 // callers keep working; an adapter that needs one throws a clear error when it is missing.
 
-export type WebhookKind = "captured" | "failed" | "refund_processed" | "refund_failed" | "other";
+export type WebhookKind =
+  "captured" | "failed" | "refund_created" | "refund_processed" | "refund_failed" | "other";
 
 export interface ParsedWebhook {
   eventId: string; // provider's unique event id (dedupe key together with the provider name)
@@ -72,6 +73,28 @@ export interface ProviderRefundStatus {
   failureCode?: string;
 }
 
+/**
+ * Why a provider refused a refund (RAZORPAY-PLAN B6 item 7, G2). The adapter maps the provider's own error to one of these; the executor turns each into
+ * a state: insufficient_balance -> awaiting_float (finance adds funds, then releases it); not_refundable (a payment older than the provider's limit, or
+ * any other permanent refusal) and already_refunded -> the finance desk (manual). Any other error stays a plain error and is retried, by fetching first.
+ */
+export type RefundFailureKind = "insufficient_balance" | "not_refundable" | "already_refunded";
+
+export class ProviderRefundError extends Error {
+  constructor(
+    readonly kind: RefundFailureKind,
+    readonly providerCode: string | null,
+  ) {
+    super(`provider refused the refund: ${kind}`);
+    this.name = "ProviderRefundError";
+  }
+}
+
+/** A refund the provider already holds for a payment (found by our receipt or notes.korza_refund_id), used to resolve an unknown outcome. */
+export interface FoundRefund extends ProviderRefundStatus {
+  paRefundId: string;
+}
+
 export class WebhookParseError extends Error {
   constructor(message: string) {
     super(message);
@@ -102,4 +125,14 @@ export interface PaymentProvider {
   createRefund(input: CreateRefundInput): Promise<{ paRefundId: string } & ProviderRefundStatus>;
   /** Current state of a refund, for the executor's polling pass (webhooks are the other path). */
   fetchRefundStatus(paRefundId: string): Promise<ProviderRefundStatus>;
+  /**
+   * Looks for a refund of this payment that carries our receipt or notes.korza_refund_id. The way an unknown outcome (crash or timeout around
+   * createRefund) is resolved: by fetching, never by repeating the call blindly (plan D1). Null when the provider holds none. Optional: the mock
+   * has no "unknown" state.
+   */
+  findRefund?(input: {
+    providerPaymentId: string;
+    receipt: string;
+    korzaRefundId: string;
+  }): Promise<FoundRefund | null>;
 }

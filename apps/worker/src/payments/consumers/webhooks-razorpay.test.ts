@@ -112,11 +112,41 @@ describe("razorpay webhooks through the consumer", () => {
     const l = log();
     expect(await consumePaymentsOnce(providers([FAKE_SECRET]), f.pool, l)).toBe(3);
     expect(applied(f.calls).map(([s]) => /apply_(\w+)\(/.exec(s)![1])).toEqual([
-      "refund_processed",
+      "refund_event",
       "payment_failed",
       "payment_captured",
     ]);
     expect(l.error).not.toHaveBeenCalled(); // ordering is the database state machine's job (a later failure never undoes a capture)
+    expect(archived(f.calls)).toBe(3);
+  });
+
+  it("refund.created and refund.processed carry our notes id and receipt, so they match a refund whose provider id is not stored yet", async () => {
+    const f = fake([
+      await msg(
+        events.refundEvent("refund.created", { status: "pending" }),
+        FAKE_SECRET,
+        "evt_rc",
+        "1",
+      ),
+      await msg(events.refundEvent("refund.processed"), FAKE_SECRET, "evt_rp", "2"),
+      await msg(
+        events.refundEvent("refund.failed", { status: "failed" }),
+        FAKE_SECRET,
+        "evt_rf",
+        "3",
+      ),
+    ]);
+    await consumePaymentsOnce(providers([FAKE_SECRET]), f.pool, log());
+    const calls = applied(f.calls).map(([, p]) => p);
+    expect(calls.map((p) => p?.[1])).toEqual(["created", "processed", "failed"]);
+    for (const p of calls) {
+      expect(p?.[0]).toBe("razorpay");
+      expect(p?.[2]).toBe("rfnd_FAKE000000000001");
+      expect(p?.[3]).toBe("11111111-1111-7111-8111-111111111111"); // notes.korza_refund_id
+      expect(p?.[4]).toBe("rfFAKE0000000000000000000000000001"); // receipt
+      expect(p?.[5]).toBe("5000"); // amount, checked against ours by the database
+    }
+    expect(calls[2]?.[6]).toBe("refund_failed");
     expect(archived(f.calls)).toBe(3);
   });
 
