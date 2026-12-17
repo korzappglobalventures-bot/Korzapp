@@ -122,6 +122,22 @@ export interface FoundRefund extends ProviderRefundStatus {
   paRefundId: string;
 }
 
+/**
+ * One row of the provider's settlement reconciliation report (Razorpay: GET /v1/settlements/recon/combined, docs/api/settlements/fetch-recon). Only the
+ * fields the books use, values limited to string, number, boolean or null; the database validates every one again and rejects what it cannot read.
+ */
+export type ReconRow = Record<string, string | number | boolean | null>;
+
+export interface ReconPageInput {
+  /** The settlement day, as received (Razorpay's year / month / day parameters). */
+  year: number;
+  month: number;
+  day: number;
+  /** 1 to 1000 */
+  count: number;
+  skip: number;
+}
+
 export class WebhookParseError extends Error {
   constructor(message: string) {
     super(message);
@@ -152,6 +168,11 @@ export interface PaymentProvider {
   createRefund(input: CreateRefundInput): Promise<{ paRefundId: string } & ProviderRefundStatus>;
   /** Current state of a refund, for the executor's polling pass (webhooks are the other path). */
   fetchRefundStatus(paRefundId: string): Promise<ProviderRefundStatus>;
+  /**
+   * One page of the settlement reconciliation report for a day, read only. Optional: the mock has no report. The poller pages with count and skip and
+   * hands every row to the database untouched (api.recon_ingest_rows); nothing here decides a match.
+   */
+  fetchReconPage?(input: ReconPageInput): Promise<{ items: ReconRow[] }>;
   /**
    * Looks for a refund of this payment that carries our receipt or notes.korza_refund_id. The way an unknown outcome (crash or timeout around
    * createRefund) is resolved: by fetching, never by repeating the call blindly (plan D1). Null when the provider holds none. Optional: the mock

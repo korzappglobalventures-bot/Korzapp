@@ -713,6 +713,8 @@ Domain event → `notify` lane → dedupe `(template_key, entity_id, recipient, 
 
 Each run writes `recon_run` + `recon_break` (type, severity, amount, suggested fix, owner); breaks open finance tickets. Fixes are always posted adjustments with maker-checker.
 
+**Built for the gateway row (slice S6, migration 0193, DBSCHEMA C-193; written, not yet run on any database):** the worker poller reads `GET /v1/settlements/recon/combined` for one settlement day (daily after a configured IST hour, intraday for today), forwards every row untouched to `api.recon_ingest_rows`, and `parties.recon_evaluate` does all matching in SQL with a tolerance of zero paise (payment id, refund id, settlement id / UTR). Breaks are evidence rows (`payments.recon_break`, insert-only apart from status and counters, one per subject, re-seen not duplicated); a day with no rows is a finding, never a pass; a transfer row is a break until slice S5 can match it. Fee entries (`pgfee:`) and the settlement entry (`pasettle:`) are posted only from clean rows and are idempotent. Alerts use the outbox event `payments.recon_break`; a freshness check opens `recon_stale` when no run completed lately. The Razorpay report's `credit` net-of-fee formula is [UNVERIFIED] and guarded (an inconsistent row posts nothing). The other rows of the table above (hyperlocal, courier COD, deposits, stock, ledger) are not part of this slice.
+
 ## 32. AI listing pipeline
 
 1. Seller uploads 3 photos + Hindi voice note (panel or WhatsApp) to private Storage → `ai_job` row → `ai` lane.

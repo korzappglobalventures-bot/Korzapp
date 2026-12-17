@@ -1354,7 +1354,7 @@ function HeldAndDisputes() {
                   o.disputes.map((d) => <DisputeLine key={d.id} d={d} />)
                 )}
               </section>
-              {/* Extension points: S5 fills `transfers`, S6 (0187) fills `recon`. Until then the desk says so. */}
+              {/* Extension points: S5 fills `transfers`, S6 (0193) fills `recon`. Until then the desk says so. */}
               <section aria-labelledby="held-transfers" className="space-y-1">
                 <h2 id="held-transfers" className="font-semibold">
                   {t("held.transfersTitle")}

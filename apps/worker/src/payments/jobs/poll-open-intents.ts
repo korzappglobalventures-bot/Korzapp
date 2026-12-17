@@ -2,8 +2,9 @@
 // for intents that are still open. SUCCESS -> apply the capture (idempotent on the payment id, so a webhook arriving later is a
 // no-op); FAILED -> apply the failure; PENDING -> leave it for the next checkpoint (NO blind refund); anything ambiguous (the
 // provider does not know the order, or reports success with an unusable amount) -> reported back as `ambiguous` for a finance
-// ticket (the ticket itself is not built). NOT SCHEDULED: no timer calls this yet. The scheduler picks the checkpoint:
-// call it with POLL_CHECKPOINT_MINUTES[i] and it lists every open intent at least that old.
+// ticket (the ticket itself is not built). Scheduled by the single payments poller (poller/handlers.ts, RAZORPAY-PLAN D4, slice S6), which calls it
+// with the first checkpoint on a fixed gap; the poller owns the lease, the backoff and the pacing. Any caller may still pass another checkpoint:
+// it lists every open intent at least that old.
 import { getPool } from "../../core/db.js";
 import { logger } from "../../core/logger.js";
 import type { PaymentProvider } from "../adapters/provider.js";
@@ -23,7 +24,15 @@ export interface PollSummary {
 export async function pollOpenIntents(
   providers: ReadonlyMap<string, PaymentProvider>,
   minAgeMinutes: number,
-  opts: { limit?: number; pool?: PoolLike; log?: Log } = {},
+  opts: {
+    limit?: number;
+    pool?: PoolLike;
+    log?: Log;
+    /** The poller only asks real providers: a row of a provider that is not registered is skipped without a finance-ticket line (the mock's dev rows). */
+    skipUnknownProviders?: boolean;
+    /** Pause between provider calls (a pacing guard, RAZORPAY-PLAN D4). Default none. */
+    paceMs?: number;
+  } = {},
 ): Promise<PollSummary> {
   const pool = opts.pool ?? (getPool() as unknown as PoolLike);
   const log = opts.log ?? logger;
@@ -47,8 +56,12 @@ export async function pollOpenIntents(
       provider_order_id: string;
       amount_paise: string | number;
     }>) {
-      summary.checked += 1;
       const provider = providers.get(row.provider);
+      if (!provider && opts.skipUnknownProviders) continue;
+      summary.checked += 1;
+      if (provider && opts.paceMs && summary.checked > 1) {
+        await new Promise((r) => setTimeout(r, opts.paceMs));
+      }
       if (!provider) {
         summary.ambiguous.push({
           intentId: row.intent_id,

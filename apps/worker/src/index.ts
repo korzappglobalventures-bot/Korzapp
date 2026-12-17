@@ -7,6 +7,7 @@ import { startOutboxRelay } from "./platform/jobs/outbox-relay.js";
 import { startNotifyPlanner } from "./notify/consumers/planner.js";
 import { startNotifyDispatcher } from "./notify/jobs/dispatcher.js";
 import { buildProviderRegistry, startPaymentsConsumer } from "./payments/consumers/webhooks.js";
+import { buildHandlers, startPoller } from "./payments/poller/index.js";
 import { startRefundExecutor } from "./payments/jobs/execute-refunds.js";
 import { startDataExportRunner } from "./compliance/jobs/data-export.js";
 import { startStorageOrphanSweep } from "./platform/jobs/storage-orphan-sweep.js";
@@ -44,6 +45,17 @@ const stopRefunds =
     : () => undefined;
 
 const cfg = loadConfig();
+
+// One payments poller (S6): open-intent poll and reconciliation, each behind a database lease. Idle unless a real provider is registered.
+const stopPoller = startPoller(
+  buildHandlers({
+    providers: paymentProviders,
+    intentIntervalSeconds: cfg.PAYMENTS_INTENT_POLL_INTERVAL_MS / 1000,
+    reconIntervalSeconds: cfg.PAYMENTS_RECON_TICK_INTERVAL_MS / 1000,
+    paceMs: cfg.PAYMENTS_POLLER_PACE_MS,
+  }),
+  `worker-${process.pid}`,
+);
 
 // Hyperlocal delivery: webhook consumer, booking job, polling / mock simulator. Each does nothing until the database says HYPERLOCAL is on (approved config row,
 // kill switch off, a provider account), so starting them is safe.
@@ -95,6 +107,7 @@ async function shutdown(signal: string) {
   stopDispatch();
   stopPayments();
   stopRefunds();
+  stopPoller();
   stopExports();
   stopSweep();
   stopDelivery();

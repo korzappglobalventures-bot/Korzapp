@@ -22,6 +22,11 @@ const EnvSchema = z
     NOTIFY_POLL_INTERVAL_MS: z.coerce.number().int().min(100).default(1000), // notify consumer poll gap
     PAYMENTS_POLL_INTERVAL_MS: z.coerce.number().int().min(100).default(1000), // payments webhook consumer poll gap
     REFUND_EXECUTOR_INTERVAL_MS: z.coerce.number().int().min(1000).default(5000), // refund executor pass gap
+    // Payments poller (S6, RAZORPAY-PLAN D4): gaps of the open-intent poll and of the reconciliation tick (which only acts when the database says a day is due),
+    // and the pause between two Razorpay calls. Developer defaults, not business values.
+    PAYMENTS_INTENT_POLL_INTERVAL_MS: z.coerce.number().int().min(10000).default(300000),
+    PAYMENTS_RECON_TICK_INTERVAL_MS: z.coerce.number().int().min(10000).default(60000),
+    PAYMENTS_POLLER_PACE_MS: z.coerce.number().int().min(0).max(10000).default(250),
     // HMAC secret of the MOCK payment provider's webhooks. Dev default lives in payments/adapters/mock-provider.ts and is refused in
     // production (no mock provider runs in production without an explicit secret).
     // Data export runner (privacy): needs the project URL and the service-role key to write files into the private `data-exports`

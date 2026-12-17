@@ -24,7 +24,7 @@
 -- 7. DESK     api.admin_payments_alerts (everything unresolved that nothing showed a person) and api.admin_payments_overview (held markers with ages and
 --             disputes). Read only, gated on the EXISTING finance keys settlement.prepare / settlement.approve (AAL2 through has_permission). No customer
 --             personal data is returned (order numbers, payment ids and shop names only), so no audit row is written.
---             EXTENSION POINTS: the key `transfers` (table arrives with S5) and `recon` (S6, 0187) are returned as {"available": false}.
+--             EXTENSION POINTS: the key `transfers` (table arrives with S5) and `recon` (S6, 0193) are returned as {"available": false}.
 set lock_timeout = '5s';
 
 -- ===== 1. ledger account =====
@@ -372,7 +372,7 @@ begin
   return jsonb_build_object(
     'held', jsonb_build_object('total_paise', v_held_total, 'count', v_held_n, 'items', v_held),
     'disputes', v_disputes,
-    -- extension points: S5 (payments.transfer) and S6 (reconciliation breaks, 0187) fill these in; until then the desk shows "not available"
+    -- extension points: S5 (payments.transfer) and S6 (reconciliation breaks, 0193) fill these in; until then the desk shows "not available"
     'transfers', jsonb_build_object('available', false),
     'recon', jsonb_build_object('available', false));
 end $$;

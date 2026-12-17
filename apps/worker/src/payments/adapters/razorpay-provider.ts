@@ -12,6 +12,8 @@ import {
   type PaymentProvider,
   type ProviderPaymentStatus,
   type ProviderRefundStatus,
+  type ReconPageInput,
+  type ReconRow,
   type RefundFailureKind,
   ProviderRefundError,
   WebhookParseError,
@@ -452,10 +454,79 @@ export class RazorpayProvider implements PaymentProvider {
     return null;
   }
 
+  /**
+   * GET /v1/settlements/recon/combined?year&month&day&count&skip. Read only, no idempotency needed. [UNVERIFIED] on a real account: the collection wrapper
+   * ({"entity":"collection","count":n,"items":[...]}) and whether `skip` pages a day that has more than `count` rows; both are the documented shape and the
+   * first test-mode day must confirm them (plan Q19, Q39).
+   */
+  async fetchReconPage(q: ReconPageInput): Promise<{ items: ReconRow[] }> {
+    if (
+      !Number.isInteger(q.year) ||
+      !Number.isInteger(q.month) ||
+      !Number.isInteger(q.day) ||
+      q.month < 1 ||
+      q.month > 12 ||
+      q.day < 1 ||
+      q.day > 31 ||
+      !Number.isInteger(q.count) ||
+      q.count < 1 ||
+      q.count > 1000 ||
+      !Number.isInteger(q.skip) ||
+      q.skip < 0
+    ) {
+      throw new RazorpayConfigError("bad recon page request");
+    }
+    const r = await this.http.request<{ items?: unknown }>(
+      "GET",
+      "/v1/settlements/recon/combined",
+      { query: { year: q.year, month: q.month, day: q.day, count: q.count, skip: q.skip } },
+    );
+    if (!Array.isArray(r.items))
+      throw new RazorpayApiError(502, "BAD_RESPONSE", null, null, null, null, null);
+    return { items: r.items.map(compactReconItem) };
+  }
+
   async fetchRefundStatus(paRefundId: string): Promise<ProviderRefundStatus> {
     const r = await this.http.request<Json>("GET", `/v1/refunds/${encodeURIComponent(paRefundId)}`);
     return mapRefundStatus(r);
   }
+}
+
+/** The report fields the books read (plan D4; razorpay.com/docs/api/settlements/fetch-recon). Notes, card data and everything else are dropped here. */
+const RECON_FIELDS = [
+  "type",
+  "entity_id",
+  "debit",
+  "credit",
+  "amount",
+  "currency",
+  "fee",
+  "tax",
+  "on_hold",
+  "settled",
+  "created_at",
+  "settled_at",
+  "settlement_id",
+  "payment_id",
+  "settlement_utr",
+  "order_id",
+  "order_receipt",
+  "method",
+  "dispute_id",
+] as const;
+
+/** A row that is not an object becomes {} on purpose: the database rejects it and records a finding, instead of the row vanishing here. */
+export function compactReconItem(v: unknown): ReconRow {
+  const o = obj(v);
+  const out: ReconRow = {};
+  if (!o) return out;
+  for (const k of RECON_FIELDS) {
+    const x = o[k];
+    if (typeof x === "string" || typeof x === "number" || typeof x === "boolean" || x === null) {
+      out[k] = x;
+    }
+  }
+  return out;
 }
 
 function mapRefundStatus(r: Json): ProviderRefundStatus {
