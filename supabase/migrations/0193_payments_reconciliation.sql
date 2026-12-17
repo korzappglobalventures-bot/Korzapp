@@ -8,7 +8,7 @@
 -- holds test keys, the schedule function returns nothing and no row is written.
 --
 -- 1. LEDGER  two platform accounts, both debit-normal assets: gst_input_on_fees (GST Razorpay charged on its fee, ITC treatment [VERIFY - CA]) and
---    bank_operating (Korza's own bank, to book a Razorpay settlement). account_code_check is replaced from its LATEST text (0174) plus the two codes.
+--    bank_operating (Korza's own bank, to book a Razorpay settlement). account_code_check is rebuilt from the codes it holds now (so chargeback_expense of 0192 stays) plus the two codes.
 -- 2. EVIDENCE  payments.recon_run (one row per fetch of one settlement day), payments.recon_row (every report row, insert-only), payments.recon_settlement
 --    (the net of one settlement and whether its books are posted), payments.recon_break (a finding; insert-only evidence: only status and the seen counters
 --    move), payments.poller_state (the lease and schedule of the single poller, D4). RLS on, no client grant, written only by the functions below.
@@ -45,13 +45,19 @@ set lock_timeout = '5s';
 -- ---------------------------------------------------------------------------------------------------------------------
 -- 1. ledger accounts (list copied from 0174, the latest text, plus the two codes)
 -- ---------------------------------------------------------------------------------------------------------------------
-alter table ledger.account drop constraint if exists account_code_check;
-alter table ledger.account add constraint account_code_check check (code in (
-    'seller_payable','seller_receivable','seller_reserve','seller_deposit_liability',
-    'commission_revenue','delivery_fee_revenue','gst_output_on_fees','tcs_payable','tds_payable',
-    'pa_escrow_clearing','courier_cod_receivable','gateway_fee_expense','promise_payout_expense',
-    'customer_refund_payable','wallet_credit_liability','customer_order_liability','promo_expense',
-    'provider_payable','delivery_cost_expense','gst_input_on_fees','bank_operating'));
+do $$
+declare v_def text; v_codes text[]; v_add text;
+begin
+  select pg_get_constraintdef(c.oid) into v_def from pg_constraint c where c.conrelid = 'ledger.account'::regclass and c.conname = 'account_code_check';
+  if v_def is null then raise exception '0193: ledger.account.account_code_check not found'; end if;
+  select array_agg(distinct t.x[1] order by t.x[1]) into v_codes from regexp_matches(v_def, '''([a-z_]+)''', 'g') as t(x);
+  foreach v_add in array array['gst_input_on_fees', 'bank_operating'] loop
+    if not (v_add = any (v_codes)) then v_codes := v_codes || v_add; end if;
+  end loop;
+  alter table ledger.account drop constraint account_code_check;
+  execute format('alter table ledger.account add constraint account_code_check check (code in (%s))',
+                 (select string_agg(quote_literal(x), ',' order by x) from unnest(v_codes) x));
+end $$;
 insert into ledger.account (code, owner_type, owner_id, normal_side) values
   ('gst_input_on_fees', 'platform', null, 'debit'),
   ('bank_operating',    'platform', null, 'debit') on conflict do nothing;
