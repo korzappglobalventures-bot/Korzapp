@@ -127,4 +127,25 @@ describe("DeliveryPanel", () => {
     expect(out).toContain("सुझाया गया");
     expect(out).toContain("कोई खास समय नहीं");
   });
+
+  it("shows the rider option with its time, and a checking line while the quote is pending", () => {
+    const rider = offer({
+      offered: ["HYPERLOCAL"],
+      recommended: "HYPERLOCAL",
+      hyperlocal: { state: "offered", etaMinutes: 35 },
+    });
+    const out = render({ delivery: view(rider) });
+    expect(out).toContain("Rider delivery");
+    expect(out).toContain("about 35 min");
+    const pending = offer({
+      offered: [],
+      recommended: null,
+      reason: "hyperlocal_quote_pending",
+      hyperlocal: { state: "quote_pending", etaMinutes: null },
+    });
+    const wait = render({ delivery: view(pending) });
+    expect(wait).toContain("Checking rider delivery");
+    expect(wait).not.toContain("cannot deliver to this address");
+    expect(render({ delivery: view(pending) }, "hi")).toContain("राइडर डिलीवरी");
+  });
 });

@@ -103,11 +103,13 @@
       "recommended": "Recommended",
       "mode": {
         "SELF": "Delivered to you by the seller",
-        "PICKUP": "Pick up from the seller"
+        "PICKUP": "Pick up from the seller",
+        "HYPERLOCAL": "Rider delivery"
       },
       "modeHint": {
         "SELF": "The seller brings your order to your address.",
-        "PICKUP": "You collect your order from the shop yourself. There is no delivery."
+        "PICKUP": "You collect your order from the shop yourself. There is no delivery.",
+        "HYPERLOCAL": "A delivery rider brings your order to your address. Online payment only; the fee is added to your total."
       },
       "none": "{shop} cannot deliver to this address",
       "reason": {
@@ -115,7 +117,10 @@
         "all_zones_inactive": "It has paused its home delivery and does not offer pickup.",
         "hyperlocal_only": "It has no delivery option that we can offer yet.",
         "no_delivery_set_up": "It has not set up delivery yet.",
-        "switched_off": "This shop has paused its home delivery for now and does not offer pickup."
+        "switched_off": "This shop has paused its home delivery for now and does not offer pickup.",
+        "hyperlocal_quote_pending": "Rider delivery is still being checked.",
+        "hyperlocal_unserviceable": "Rider delivery does not reach PIN code {pincode}.",
+        "hyperlocal_no_pickup_point": "It has no pickup point set up yet."
       },
       "noneHint": "Choose another delivery address above, or go back to your cart and remove this shop's items.",
       "selfReason": {
@@ -127,7 +132,9 @@
       "slotNone": "No preferred slot",
       "slotOption": "{label}, {from} to {to}",
       "cutoffNote": "Orders placed from {time} (India time) onwards can book a slot from the next day.",
-      "blocked": "Some shops cannot deliver to this address. Fix them above before you place the order."
+      "blocked": "Some shops cannot deliver to this address. Fix them above before you place the order.",
+      "riderChecking": "Checking rider delivery for this address…",
+      "riderEta": "about {minutes} min"
     },
     "closed": "Ordering is paused for a short while. Your cart is saved. Please try again later.",
     "codOffAll": "Cash on delivery is not available right now. Please choose another way to pay.",

@@ -19,6 +19,8 @@ import {
   blockedOffers,
   checkoutSwitchedOff,
   codSwitchedOff,
+  riderChosen,
+  riderQuotePending,
   deliveryPayload,
   shopFee,
   totalFee,
@@ -27,7 +29,7 @@ import {
   type DeliveryView,
   type SellerChoice,
 } from "./delivery";
-import { previewDelivery } from "./delivery-actions";
+import { previewDelivery, requestRiderQuote } from "./delivery-actions";
 import { DeliveryPanel } from "./delivery-panel";
 
 /** Failures that mean the delivery answer on screen is out of date: fetch it again. */
@@ -120,6 +122,28 @@ export function CheckoutClient({
       live = false;
     };
   }, [addressId, current, failedFor]);
+  // Rider delivery (migration 0173): a quote is fetched by the worker. While one is pending, ask for it once and read the options again every 3 seconds, at most 8 times.
+  const quotePending = riderQuotePending(current);
+  useEffect(() => {
+    if (!addressId || !quotePending) return;
+    let live = true;
+    let n = 0;
+    void requestRiderQuote(addressId);
+    const timer = setInterval(() => {
+      n += 1;
+      if (n > 8) return clearInterval(timer);
+      void previewDelivery(addressId).then((r) => {
+        if (live && r.status === "ok" && r.delivery) {
+          setDelivery(r.delivery);
+          setChoices((c) => reconcileChoices(c, r.delivery));
+        }
+      });
+    }, 3000);
+    return () => {
+      live = false;
+      clearInterval(timer);
+    };
+  }, [addressId, quotePending]);
   // After a delivery refusal from place_order, read the options again.
   const errorSeq = state.status === "error" && DELIVERY_ERRORS.has(state.code) ? state.seq : 0;
   const seenErrorSeq = useRef(0);
@@ -131,7 +155,7 @@ export function CheckoutClient({
   }, [errorSeq]);
   const blocked = blockedOffers(current).length > 0;
   const cannotDeliver = addressId !== null && (current === null || blocked);
-  const codOff = codSwitchedOff(current);
+  const codOff = codSwitchedOff(current) || riderChosen(current, choices);
   const closed = checkoutSwitchedOff(current);
   const online = mockPayments && (payment === "prepaid" || hasCustomised || codOff);
   const cannotPay = (hasCustomised || codOff) && !mockPayments;

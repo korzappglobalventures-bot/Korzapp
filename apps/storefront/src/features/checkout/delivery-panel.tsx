@@ -61,6 +61,13 @@ function ShopOptions({
   const t = useTranslations("checkout");
   const mode = effectiveMode(offer, choice);
 
+  if (offer.recommended === null && offer.hyperlocal?.state === "quote_pending") {
+    return (
+      <p role="status" className="mt-2 text-sm text-muted-foreground">
+        {t("checkout.delivery.riderChecking")}
+      </p>
+    );
+  }
   if (offer.recommended === null) {
     return (
       <div role="alert" className="mt-2 rounded-md border border-destructive p-3 text-sm">
@@ -94,6 +101,9 @@ function ShopOptions({
           <label htmlFor={`delivery-${offer.sellerId}-${m}`}>
             <span className="block font-medium">
               {t(`checkout.delivery.mode.${m}`)}
+              {m === "HYPERLOCAL" && offer.hyperlocal?.etaMinutes != null
+                ? ` · ${t("checkout.delivery.riderEta", { minutes: offer.hyperlocal.etaMinutes })}`
+                : ""}
               {m === offer.recommended ? (
                 <span className="ml-2 text-sm font-normal text-muted-foreground">
                   ({t("checkout.delivery.recommended")})

@@ -38,7 +38,7 @@ Reading rule: **[V]** = read on an official page (URL below). **[U]** = not foun
 |---|---|---|---|
 | H1 | 0171 / C-172 | tables, status rank, HYPERLOCAL transition edges, kill switch, config names | built, not applied |
 | H2 | 0172 / C-174 | quote cache, book, cancel, rebook, `apply_provider_event`, polling entry point; worker adapters (mock real, Porter and Shadowfax stubs), `hyperlocal-webhook` Edge Function (written, not deployed). The `delivery-quote` Edge Function moves to H3 (checkout is its only caller; the quote cache and `fresh_quote` are built) | built, not applied |
-| H3 | 0173 / C-175 | `parties.delivery_offer` offers HYPERLOCAL; `delivery_fee` and `place_order` freeze the fee on the shipment like 0118 | planned |
+| H3 | 0173 / C-175 | `parties.delivery_offer` offers HYPERLOCAL; `delivery_fee` freezes the fee on the shipment like 0118 (`place_order` unchanged); quote requests queue and worker job replace the `delivery-quote` Edge Function; COD refused; storefront checkout shows the rider option, polls a pending quote, turns cash off | built, not applied |
 | H4 | 0174 / C-176 | ledger: provider payable, platform buffer, refund of the fee on cancel; every tax point `[VERIFY, CA]` | planned |
 | H5 | none (or the next free number) | seller booking panel, customer timeline and tracking link, admin exceptions desk extension, provider health, logistics configuration; en and hi | planned |
 | H6 | the next free number | return pickup hook (a reverse booking linked to a return); privacy export and erasure hooks | planned |

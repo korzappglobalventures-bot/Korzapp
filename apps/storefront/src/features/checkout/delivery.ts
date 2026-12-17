@@ -6,7 +6,7 @@
 // this shop, and the page adds the chosen mode's fee to the total it sends as the expected total. The database computes
 // it (parties.delivery_fee); this file never works a fee out. Not here on purpose: no promise date, no cancelling.
 
-export type DeliveryMode = "SELF" | "PICKUP";
+export type DeliveryMode = "SELF" | "PICKUP" | "HYPERLOCAL";
 
 export type DeliverySlot = { index: number; label: string; from: string; to: string };
 
@@ -30,6 +30,8 @@ export type DeliveryOffer = {
   /** The shop's items total, and the delivery fee per offered mode (paise). Empty before migration 0118: the fee is then 0. */
   subtotalPaise: number | null;
   fees: Partial<Record<DeliveryMode, number>>;
+  /** Rider delivery (migration 0173): offered | quote_pending | unserviceable | no_pickup_point, or null when the shop does not use it. */
+  hyperlocal?: { state: string; etaMinutes: number | null } | null | undefined;
 };
 
 /** What staff switched off (migration 0120). The server enforces it in place_order; this only lets the page say it first. */
@@ -59,6 +61,18 @@ export function codSwitchedOff(view: DeliveryView | null): boolean {
 /** True when staff have stopped all new orders (maintenance mode). */
 export function checkoutSwitchedOff(view: DeliveryView | null): boolean {
   return view?.switches ? !view.switches.checkoutOpen : false;
+}
+
+/** True while at least one shop's rider quote is still being fetched (the page asks again in a few seconds). */
+export function riderQuotePending(view: DeliveryView | null): boolean {
+  return view ? view.sellers.some((o) => o.hyperlocal?.state === "quote_pending") : false;
+}
+
+/** True when any shop will be delivered by a rider with these choices. Rider delivery is prepaid only (cash on delivery is refused). */
+export function riderChosen(view: DeliveryView | null, choices: Choices): boolean {
+  return view
+    ? view.sellers.some((o) => effectiveMode(o, choices[o.sellerId]) === "HYPERLOCAL")
+    : false;
 }
 
 /** What the customer picked for one shop. A missing mode means "the recommended one". */

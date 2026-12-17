@@ -5,6 +5,8 @@ import {
   deliveryPayload,
   effectiveMode,
   reconcileChoices,
+  riderChosen,
+  riderQuotePending,
   shopFee,
   slotDays,
   totalFee,
@@ -180,5 +182,35 @@ describe("delivery fee (migration 0118)", () => {
     expect(totalFee(view(fee, other), {})).toBe(11000);
     expect(totalFee(view(fee, other), { s1: { mode: "PICKUP" } })).toBe(7000);
     expect(totalFee(null, {})).toBe(0);
+  });
+});
+
+describe("rider delivery (migration 0173)", () => {
+  const rider = offer({
+    offered: ["HYPERLOCAL"],
+    recommended: "HYPERLOCAL",
+    fees: { HYPERLOCAL: 7101 },
+    hyperlocal: { state: "offered", etaMinutes: 35 },
+  });
+  it("counts the rider fee and knows cash on delivery is off", () => {
+    expect(totalFee(view(rider), {})).toBe(7101);
+    expect(riderChosen(view(rider), {})).toBe(true);
+    expect(riderChosen(view(offer()), {})).toBe(false);
+  });
+  it("only a choice of the rider mode turns cash off when the shop also offers pickup", () => {
+    const both = offer({ offered: ["PICKUP", "HYPERLOCAL"], recommended: "PICKUP" });
+    expect(riderChosen(view(both), {})).toBe(false);
+    expect(riderChosen(view(both), { s1: { mode: "HYPERLOCAL" } })).toBe(true);
+  });
+  it("reports a pending quote so the page asks again", () => {
+    const pending = offer({
+      offered: [],
+      recommended: null,
+      reason: "hyperlocal_quote_pending",
+      hyperlocal: { state: "quote_pending", etaMinutes: null },
+    });
+    expect(riderQuotePending(view(pending))).toBe(true);
+    expect(riderQuotePending(view(rider))).toBe(false);
+    expect(riderQuotePending(null)).toBe(false);
   });
 });
