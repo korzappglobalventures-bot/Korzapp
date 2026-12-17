@@ -182,6 +182,7 @@ select is((select alerted_at is null from payments.dispute where pa_dispute_id =
 insert into platform.config_value (key, scope, value, value_type, valid, created_by, reason)
 values ('payments.dispute.alert_hours', 'global', '5'::jsonb, 'int', tstzrange('2026-01-01+00', null), '00000000-0000-7000-8000-000000000001', 'pgTAP draft');
 select is(parties.dispute_alert_hours(), 72, 'E. an unapproved row is ignored');
+delete from platform.config_value where key = 'payments.dispute.alert_hours';
 insert into platform.config_value (key, scope, value, value_type, valid, created_by, approved_by, reason)
 values ('payments.dispute.alert_hours', 'global', '720'::jsonb, 'int', tstzrange('2026-01-01+00', null), '00000000-0000-7000-8000-000000000001', '00000000-0000-7000-8000-000000000002', 'pgTAP');
 select is(parties.dispute_alert_hours(), 720, 'E. an approved row sets the window');
