@@ -43,7 +43,7 @@ Reading rule: **[V]** = read on an official page (URL below). **[U]** = not foun
 | H5 | 0182 / C-182 | seller booking panel, customer timeline and tracking link, admin exceptions desk extension, provider health, logistics configuration; en and hi | built: RPCs, customer tracking, seller panel, admin section on the exceptions desk (en, hi) |
 | H6 | 0186 / C-186 | return pickup hook (a reverse booking linked to a return); privacy export and erasure hooks | built: hook table only, export and erasure hooks; retention purge built later as 0190 / C-190 (inert until the retention row is approved) |
 
-COURIER (`awb`, `ndr_case`, `cod_remittance`, `courier_account`, labels) is not built; `tracking_event.awb_id` is already nullable so the same timeline table serves it later.
+COURIER (`awb`, `ndr_case`, `cod_remittance`, `courier_account`, labels) is not built (extension points are written at the end of this file); `tracking_event.awb_id` is already nullable so the same timeline table serves it later.
 
 ## 4. What is mock and what is real
 
@@ -59,3 +59,25 @@ For the client: the customer fee model (partner fare plus a buffer, as paise, pe
 ## 6. How the mock behaves (click-through and tests)
 
 The mock partner decides by the LAST DIGIT OF THE DROP PINCODE: 0 or 8 normal, 1 unserviceable, 2 no rider found, 3 partner cancels after assigning, 4 price changed (the database refuses it above the tolerance), 5 delayed note, 6 delivery failed, 7 booking timeout, 9 rider reassigned. Each stage takes `MOCK_HYPERLOCAL_STEP_SECONDS` (default 20). It runs only outside production, and a `mock` provider account can be created only on a database that carries the dev marker row. Its events are signed webhook bodies; the simulator sends them in-process into the same consumer code, or to the `hyperlocal-webhook` URL when `MOCK_HYPERLOCAL_WEBHOOK_URL` (ending `?provider=mock`) is set. To try it on the dev database: insert a `mock` provider account, add the approved config row `hyperlocal.enabled` = true (two different people create and approve it), and set `hyperlocal.poll_interval_seconds` to 10.
+
+
+## Extension points for COURIER (planning only, written 2026-12-17; nothing here is built)
+
+COURIER (Shiprocket, NimbusPost or a similar aggregator) is a different shape from a rider: a parcel travels for days through a network, so it has a waybill, a label, a pickup slot, delivery attempts, a return-to-origin path and cash remittance. This list says what the HYPERLOCAL work already gives it and what it will need, so nobody re-opens a settled choice.
+
+**Reuse as is**
+- The provider interface (`apps/worker/src/logistics/adapters/provider.ts`): `quote`, `book`, `track`, `cancel`, `lookup`, `verifyWebhook`, `parseWebhook`, `capabilities`. A courier adapter implements it; the contract-as-data pattern of `porter-contract.ts` (every unknown is a null field that fails before the network) is the template. `capabilities.cod` already exists and is false until a partner confirms cash handling in writing.
+- `logistics.provider_account` (secret NAME only), `provider_quote` (route keyed), `provider_event_dedupe`, `provider_event_raw` (and the purge of 0190), `tracking_event` (its `awb_id` is already nullable), `logistics.status_rank`, the webhook Edge Function pattern, the `delivery.exceptions` desk, the switch-on checklist and the kill-switch / approved-config-row pattern (`courier.enabled`, `courier.disabled`).
+- Money rules: the customer fee frozen on the shipment, the partner charge booked once at the end (`hl_cost:{booking}` becomes a `courier_cost:{awb}` key; same two accounts), nothing paid to the partner by us, tax points `[VERIFY, CA]`.
+
+**New, in this order (each its own slice, as H1 to H6 were)**
+1. Foundation: `logistics.awb` (one per shipment attempt: waybill, courier name, label path in a private bucket, status), `ndr_case` (a failed delivery attempt and the customer's reply), `courier_account` or reuse of `provider_account` with a `kind` column, `oms.transition` edges for COURIER (the `oms.shipment.delivery_mode` check already allows it), a kill switch seeded off.
+2. Serviceability and rate: by pincode pair AND weight band (a rider quote ignores weight bands today). `parties.delivery_offer` already returns a per-mode block; COURIER becomes one more, with the fee rule decided by the client (flat per band, or quoted).
+3. Booking, label and pickup: label bytes never pass through the database; the label lives in Storage and its path is the row. The seller prints it. Pickup slot is chosen by the courier; the seller's hand-over is the proof (a scan or a photo), not a customer code.
+4. Tracking and NDR: webhooks and polling reuse the dedupe and ordering rules; a failed attempt opens an `ndr_case` that the customer or staff answers; the number of attempts is a `[TBD]` config row.
+5. Return to origin and COD remittance: COD is allowed for a courier only when the partner confirms in writing that it collects and remits cash; remittance is a ledger receivable per courier, settled by a manual bank-transfer record like 0073 and 0074, not a payout engine.
+6. Privacy and retention: export and erasure hooks as 0186 (the customer's drop address in a courier's raw payload), retention of raw events as 0190.
+
+**Decisions that belong to the client before slice 1** (none is assumed): which aggregator and plan; who pays the courier (platform wallet or seller); weight and dimension bands; whether the fee is flat or quoted; COD and its remittance period; NDR attempt count; return-to-origin cost bearer; label format; insurance and declared value; prohibited items; gig-worker rules do not apply but courier KYC and GST on freight do `[VERIFY, CA]`.
+
+**What not to do:** do not add a `courier` branch inside the HYPERLOCAL functions; do not widen `status_rank` ranks for HYPERLOCAL to fit courier states (add a courier ladder next to it); do not store label images or the courier's API key in the database.
