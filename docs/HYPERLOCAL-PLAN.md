@@ -46,6 +46,7 @@ Reading rule: **[V]** = read on an official page (URL below). **[U]** = not foun
 | T9 | 0195 / C-195 | staff view of rider pickups of returns (desk list, per-return attempts, ask for or cancel a rider) | built; read only, fares only for `delivery.exceptions` |
 | T10 | 0196 / C-196 | rider pickups of returns in the privacy export (key `rider_return_pickups`) | built; erasure was already covered by 0194 |
 | T11 | 0198 / C-198 | staff alert for a stuck rider pickup of a return (banner and row note in the Rider desk, warning on the return); derived, limits are developer defaults, no push | built; dashboard chip, push alert and a `status_changed_at` column not built |
+| T12 | 0199 / C-199 | status clock (`status_changed_at`, trigger) so a repeated partner event cannot hide a stuck pickup; admin home link when the stuck count is above zero | built; push alert not built |
 
 COURIER (`awb`, `ndr_case`, `cod_remittance`, `courier_account`, labels) is not built (extension points are written at the end of this file); `tracking_event.awb_id` is already nullable so the same timeline table serves it later.
 

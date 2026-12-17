@@ -9,9 +9,11 @@ import {
   navIcons,
   useDelayed,
 } from "@korza/ui";
+import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import { useTranslations } from "use-intl";
+import { fetchReturnPickupStuck } from "../delivery-exceptions/rider-api";
 import { useKycQueue } from "../kyc/hooks";
 import { useModerationQueue } from "../moderation/hooks";
 import { useAdminOrders, useOrderStatusLabel } from "../orders/hooks";
@@ -191,6 +193,28 @@ function OrdersCard() {
       )}
       <CtaLink to="/orders">{t("orders.cta")}</CtaLink>
     </Card>
+  );
+}
+
+/**
+ * Rider pickups of returns that look stuck (migration 0198). Shown only when there is at least one: a person without the permission, a failed read or a count of zero
+ * all show nothing, so the home screen stays quiet when the rider chain is off.
+ */
+function StuckPickupsNotice() {
+  const t = useTranslations("adminDashboard");
+  const q = useQuery({
+    queryKey: ["admin-rider", "return-pickups-stuck"],
+    queryFn: fetchReturnPickupStuck,
+    retry: false,
+  });
+  if (!q.data || q.data.count === 0) return null;
+  return (
+    <Link
+      to="/delivery-exceptions"
+      className="flex min-h-11 items-center rounded-md border border-border bg-muted/40 px-3 py-2 text-sm font-medium underline"
+    >
+      {t("stuckPickups", { count: q.data.count })}
+    </Link>
   );
 }
 
@@ -603,6 +627,7 @@ export function DashboardView() {
   return (
     <div className="space-y-6">
       <h1 className="text-xl font-semibold md:text-2xl">{t("title")}</h1>
+      <StuckPickupsNotice />
       <div className="grid gap-4 md:grid-cols-3">
         <KycCard />
         <ModerationCard />

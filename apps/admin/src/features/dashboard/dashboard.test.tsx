@@ -72,6 +72,7 @@ type Replies = {
   orders?: unknown | Error;
 };
 
+let stuckCount: number | undefined;
 function serve({ kyc, moderation, orders }: Replies) {
   supabaseMock.rpc.mockImplementation(async (name) => {
     if (name === "holds_permission") return { data: true, error: null };
@@ -79,12 +80,15 @@ function serve({ kyc, moderation, orders }: Replies) {
       v instanceof Error ? { data: null, error: { message: v.message } } : { data: v, error: null };
     if (name === "kyc_queue") return pick(kyc ?? kycPage());
     if (name === "moderation_queue") return pick(moderation ?? modPage());
+    if (name === "admin_return_pickup_stuck" && stuckCount !== undefined)
+      return pick({ count: stuckCount, items: [] });
     if (name === "admin_orders") return pick(orders ?? orderPage());
     return { data: null, error: { message: "unexpected rpc " + name } };
   });
 }
 
 beforeEach(() => {
+  stuckCount = undefined;
   resetSupabaseMock();
   clearAccessCache();
   setSession(fakeSession());
@@ -283,5 +287,23 @@ describe("admin dashboard", () => {
     renderApp("/");
     const link = await screen.findByRole("link", { name: "Content, FAQs & templates" });
     expect(link.getAttribute("href")).toBe("/content");
+  });
+
+  it("shows a link to the rider desk only when a rider pickup of a return is stuck", async () => {
+    stuckCount = 2;
+    serve({});
+    renderApp("/");
+    const link = await screen.findByRole("link", {
+      name: "Rider pickups of returns needing attention: 2",
+    });
+    expect(link.getAttribute("href")).toBe("/delivery-exceptions");
+  });
+
+  it("shows nothing about stuck pickups when there are none", async () => {
+    stuckCount = 0;
+    serve({});
+    renderApp("/");
+    await screen.findByText("Platform Orders");
+    expect(screen.queryByText(/Rider pickups of returns/)).toBeNull();
   });
 });

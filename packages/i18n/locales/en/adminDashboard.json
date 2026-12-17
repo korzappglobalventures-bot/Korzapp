@@ -90,5 +90,6 @@
     "day": "Day",
     "status": "Status",
     "peak": "Highest: {name}, {value}"
-  }
+  },
+  "stuckPickups": "Rider pickups of returns needing attention: {count}"
 }

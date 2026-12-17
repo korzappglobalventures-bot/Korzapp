@@ -39,9 +39,9 @@ end $$;
 create function pg_temp.rid(n int) returns uuid language sql as $$ select ('e1970000-0000-7000-8000-0000000000' || lpad(n::text, 2, '0'))::uuid $$;
 create function pg_temp.pk(n int, p_attempt int, p_status text, p_age_min int, p_cancel_min int default null) returns void language plpgsql as $$
 begin
-  insert into logistics.return_pickup (return_id, shipment_id, provider_account_id, status, attempt, idempotency_key, created_at, updated_at, cancel_requested_at)
+  insert into logistics.return_pickup (return_id, shipment_id, provider_account_id, status, attempt, idempotency_key, created_at, updated_at, status_changed_at, cancel_requested_at)
   values (pg_temp.rid(n), ('b5970000-0000-7000-8000-0000000000' || lpad(n::text, 2, '0'))::uuid, 'a1970000-0000-7000-8000-000000000001', p_status, p_attempt,
-          'retpick:' || pg_temp.rid(n)::text || ':' || p_attempt, now() - make_interval(mins => p_age_min), now() - make_interval(mins => p_age_min),
+          'retpick:' || pg_temp.rid(n)::text || ':' || p_attempt, now() - make_interval(mins => p_age_min), now() - make_interval(mins => p_age_min), now() - make_interval(mins => p_age_min),
           case when p_cancel_min is not null then now() - make_interval(mins => p_cancel_min) end);
 end $$;
 select pg_temp.mk(1), pg_temp.mk(2), pg_temp.mk(3), pg_temp.mk(4), pg_temp.mk(5), pg_temp.mk(6), pg_temp.mk(7), pg_temp.mk(8, 'return_requested'), pg_temp.mk(9), pg_temp.mk(10), pg_temp.mk(11), pg_temp.mk(12);
@@ -131,6 +131,23 @@ select is(logistics.return_pickup_stuck_minutes('not_booked'), 10, 'an out-of-ra
 insert into platform.config_value (key, scope, value, value_type, valid, created_by, reason)
 values ('hyperlocal.return_pickup_stuck.no_rider_minutes', 'global', '5'::jsonb, 'int', tstzrange(now() - interval '1 day', null, '[)'), '0a970000-0000-7000-8000-0000000000a2', 'unapproved');
 select is(logistics.return_pickup_stuck_minutes('no_rider'), 30, 'an unapproved row is ignored');
+
+-- 0199: the age counts from the last STATUS change, not from the last touch of the row
+select pg_temp.mk(13);
+insert into logistics.return_pickup (return_id, shipment_id, provider_account_id, status, attempt, idempotency_key, created_at, updated_at, status_changed_at)
+values (pg_temp.rid(13), 'b5970000-0000-7000-8000-000000000013', 'a1970000-0000-7000-8000-000000000001', 'booked', 1, 'retpick:' || pg_temp.rid(13)::text || ':1',
+        now() - interval '60 minutes', now(), now() - interval '45 minutes');
+select is(logistics.return_pickup_stuck('booked', now() - interval '60 minutes', now() - interval '45 minutes', null, 'pickup_scheduled', true) ->> 'reason', 'no_rider', 'the helper ages from the time it is given');
+select pg_temp.as_user('f1970000-0000-7000-8000-000000000001');
+insert into res select 'clock', api.admin_return_pickup_stuck();
+reset role;
+select is((select i ->> 'reason' from res, jsonb_array_elements(r -> 'items') i where tag = 'clock' and i ->> 'return_id' = pg_temp.rid(13)::text), 'no_rider', 'a fresh updated_at does not hide a pickup that has sat in one status');
+update logistics.return_pickup set status_changed_at = now() - interval '1 day' where return_id = pg_temp.rid(2);
+update logistics.return_pickup set updated_at = now(), tracking_url = 'https://example.test/x' where return_id = pg_temp.rid(2);
+select is((select status_changed_at from logistics.return_pickup where return_id = pg_temp.rid(2)), now() - interval '1 day', 'touching the row without a status change leaves the status clock alone');
+update logistics.return_pickup set status = 'assigned', status_rank = logistics.status_rank('assigned') where return_id = pg_temp.rid(2);
+select is((select status_changed_at from logistics.return_pickup where return_id = pg_temp.rid(2)), now(), 'a status change moves the status clock');
+select ok(not has_function_privilege('authenticated', 'logistics.return_pickup_status_clock()', 'execute'), 'the trigger function has no client grant');
 
 select * from finish();
 rollback;

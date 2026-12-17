@@ -200,3 +200,4 @@
 1,admin,adminDeliveryExceptions,rider.returnPickups.stuck.one,1 rider pickup of a return needs attention,वापसी का 1 राइडर पिकअप ध्यान माँगता है,,
 1,admin,adminDeliveryExceptions,rider.returnPickups.stuck.many,{count} rider pickups of returns need attention,वापसी के {count} राइडर पिकअप ध्यान माँगते हैं,,
 1,admin,adminDeliveryExceptions,rider.returnPickups.stuck.stuckNote,Stuck,अटका,,
+1,admin,adminDashboard,stuckPickups,Rider pickups of returns needing attention: {count},ध्यान माँगते वापसी के राइडर पिकअप: {count},,
