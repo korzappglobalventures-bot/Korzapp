@@ -301,22 +301,22 @@ select throws_ok($$select api.recon_finish_run(0, 'bogus')$$, 'P0001', 'invalid_
 -- ============================================================================
 -- M. the poller lease and backoff
 -- ============================================================================
-select is(api.poller_acquire('s6_test', 'worker-a', 60), true, 'M. the first holder gets the lease');
-select is(api.poller_acquire('s6_test', 'worker-b', 60), false, 'M. a second holder does not');
-select is(api.poller_acquire('s6_test', 'worker-a', 60), true, 'M. the same holder may take it again');
-select is(api.poller_complete('s6_test', 'worker-b', true, null, 0), false, 'M. a holder that does not hold it cannot complete');
-select is(api.poller_complete('s6_test', 'worker-a', false, 'RazorpayApiError', 3600), true, 'M. a failure releases the lease and sets the next due time');
-select is((select consecutive_failures || '|' || last_error_class || '|' || (next_due_at > now() + interval '59 minutes')::text from payments.poller_state where name = 's6_test'),
+select is(api.poller_acquire('sx_test', 'worker-a', 60), true, 'M. the first holder gets the lease');
+select is(api.poller_acquire('sx_test', 'worker-b', 60), false, 'M. a second holder does not');
+select is(api.poller_acquire('sx_test', 'worker-a', 60), true, 'M. the same holder may take it again');
+select is(api.poller_complete('sx_test', 'worker-b', true, null, 0), false, 'M. a holder that does not hold it cannot complete');
+select is(api.poller_complete('sx_test', 'worker-a', false, 'RazorpayApiError', 3600), true, 'M. a failure releases the lease and sets the next due time');
+select is((select consecutive_failures || '|' || last_error_class || '|' || (next_due_at > now() + interval '59 minutes')::text from payments.poller_state where name = 'sx_test'),
           '1|RazorpayApiError|true', 'M. one failure, backed off for an hour');
-select is(api.poller_acquire('s6_test', 'worker-b', 60), false, 'M. nobody runs it before it is due');
-select is(api.poller_complete('s6_test', 'worker-a', true, null, 0), false, 'M. the lease was already released');
-update payments.poller_state set next_due_at = now() - interval '1 second' where name = 's6_test';
-select is(api.poller_acquire('s6_test', 'worker-b', 60), true, 'M. once due another holder runs it');
-select is(api.poller_complete('s6_test', 'worker-b', true, null, 5), true, 'M. success');
-select is((select consecutive_failures || '|' || (last_ok_at is not null)::text from payments.poller_state where name = 's6_test'), '0|true', 'M. the failure count resets');
+select is(api.poller_acquire('sx_test', 'worker-b', 60), false, 'M. nobody runs it before it is due');
+select is(api.poller_complete('sx_test', 'worker-a', true, null, 0), false, 'M. the lease was already released');
+update payments.poller_state set next_due_at = now() - interval '1 second' where name = 'sx_test';
+select is(api.poller_acquire('sx_test', 'worker-b', 60), true, 'M. once due another holder runs it');
+select is(api.poller_complete('sx_test', 'worker-b', true, null, 5), true, 'M. success');
+select is((select consecutive_failures || '|' || (last_ok_at is not null)::text from payments.poller_state where name = 'sx_test'), '0|true', 'M. the failure count resets');
 select throws_ok($$select api.poller_acquire('Bad Name', 'x', 60)$$, 'P0001', 'invalid_input', 'M. a bad lease name is refused');
-select throws_ok($$select api.poller_acquire('s6_test', 'x', 1)$$, 'P0001', 'invalid_input', 'M. a lease must be 5 seconds or more');
-select throws_ok($$select api.poller_complete('s6_test', 'x', true, null, 90000)$$, 'P0001', 'invalid_input', 'M. a delay is bounded to a day');
+select throws_ok($$select api.poller_acquire('sx_test', 'x', 1)$$, 'P0001', 'invalid_input', 'M. a lease must be 5 seconds or more');
+select throws_ok($$select api.poller_complete('sx_test', 'x', true, null, 90000)$$, 'P0001', 'invalid_input', 'M. a delay is bounded to a day');
 
 -- ============================================================================
 -- N. the admin reads: a finance key and AAL2, read only, no personal data
