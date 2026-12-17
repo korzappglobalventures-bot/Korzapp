@@ -691,6 +691,103 @@ describe("admin finance", () => {
       expect(screen.getByText("No disputes.")).toBeTruthy();
       expect(screen.getAllByText("Not available yet.")).toHaveLength(2);
     });
+    const transfer = (o: Record<string, unknown> = {}) => ({
+      id: "tr1",
+      shipment_id: "s1",
+      order_no: "KZ-9",
+      seller_id: SELLER,
+      seller_name: "Fin One",
+      kind: "order",
+      state: "created_on_hold",
+      amount_paise: 45000,
+      topup_paise: 0,
+      reversed_paise: 5000,
+      attention: null,
+      release_attempts: 0,
+      age_days: 22,
+      hold_alert: true,
+      eligible_at: "2026-12-10T00:00:00Z",
+      blockers: ["open_return"],
+      can_cancel: false,
+      can_retry: true,
+      ...o,
+    });
+    const overviewWith = (items: unknown[]) => ({
+      held: { total_paise: 0, count: 0, items: [] },
+      disputes: [],
+      transfers: {
+        available: true,
+        open_count: items.length,
+        attention_count: 1,
+        hold_alert_days: 20,
+        items,
+      },
+      recon: { available: false },
+    });
+    it("lists transfers with state, age, the hold alert and what blocks the release, never a raw code", async () => {
+      serve({
+        admin_payments_alerts: () => new Error("forbidden"),
+        admin_payments_overview: () =>
+          overviewWith([
+            transfer({ attention: "converse_guard", state: "unknown", can_retry: false }),
+          ]),
+      });
+      const user = userEvent.setup();
+      renderApp("/finance");
+      await user.click(await screen.findByRole("tab", { name: "Held and disputes" }));
+      expect(await screen.findByText(/Outcome not known/)).toBeTruthy();
+      expect(screen.getByText(/Nothing was reversed/)).toBeTruthy();
+      expect(screen.getByText(/Held for 22 days/)).toBeTruthy();
+      expect(screen.getByText(/open return/)).toBeTruthy();
+      expect(screen.queryByText("converse_guard")).toBeNull();
+      // an unknown outcome cannot be acknowledged away or retried from here
+      expect(screen.queryByRole("button", { name: "Mark as looked at" })).toBeNull();
+      expect(screen.queryByRole("button", { name: "Try the release again" })).toBeNull();
+    });
+    it("retries a stuck release with a reason", async () => {
+      serve({
+        admin_payments_alerts: () => new Error("forbidden"),
+        admin_payments_overview: () =>
+          overviewWith([transfer({ attention: "release_failed", release_attempts: 3 })]),
+        admin_transfer_retry_release: () => ({ transfer_id: "tr1", state: "created_on_hold" }),
+      });
+      const user = userEvent.setup();
+      renderApp("/finance");
+      await user.click(await screen.findByRole("tab", { name: "Held and disputes" }));
+      await user.type(
+        await screen.findAllByLabelText("Reason").then((l) => l[0]!),
+        "partner confirmed",
+      );
+      await user.click(screen.getByRole("button", { name: "Try the release again" }));
+      await waitFor(() => expect(calls("admin_transfer_retry_release")).toHaveLength(1));
+      expect(calls("admin_transfer_retry_release")[0]![1]).toEqual({
+        p_transfer_id: "tr1",
+        p_reason: "partner confirmed",
+      });
+    });
+    it("a planned transfer can be cancelled; the invalid_state answer is shown in words", async () => {
+      serve({
+        admin_payments_alerts: () => new Error("forbidden"),
+        admin_payments_overview: () =>
+          overviewWith([
+            transfer({
+              state: "planned",
+              can_cancel: true,
+              can_retry: false,
+              blockers: [],
+              hold_alert: false,
+            }),
+          ]),
+        admin_transfer_cancel: () => new Error("invalid_state"),
+      });
+      const user = userEvent.setup();
+      renderApp("/finance");
+      await user.click(await screen.findByRole("tab", { name: "Held and disputes" }));
+      await user.type(await screen.findByLabelText("Reason"), "order dropped");
+      await user.click(screen.getByRole("button", { name: "Cancel this plan" }));
+      await waitFor(() => expect(calls("admin_transfer_cancel")).toHaveLength(1));
+      expect(screen.queryByText("invalid_state")).toBeNull();
+    });
     it("maps route_managed to words and never shows the raw code", () => {
       expect(mapFinanceError(new Error("route_managed"))).toBe("routeManaged");
     });

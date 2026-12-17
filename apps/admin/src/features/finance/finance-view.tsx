@@ -17,7 +17,13 @@ import {
 } from "./hooks";
 import { LinkedAccounts } from "./linked-accounts";
 import { hashOf, isUuid, rupeesToPaise, todayIso } from "./money";
-import type { ManualRefund, PaymentsAlerts, PaymentsOverview, QueueItem } from "./schema";
+import type {
+  ManualRefund,
+  PaymentsAlerts,
+  PaymentsOverview,
+  QueueItem,
+  TransferRow,
+} from "./schema";
 
 const money = (p: number) => formatPaise(p, "en");
 
@@ -1309,6 +1315,121 @@ function Alerts() {
   );
 }
 
+const TRANSFER_STATES = [
+  "planned",
+  "created_on_hold",
+  "release_requested",
+  "released",
+  "settled",
+  "reversal_requested",
+  "partially_reversed",
+  "reversed",
+  "failed",
+  "cancelled",
+  "unknown",
+];
+const TRANSFER_ATTENTION = [
+  "converse_guard",
+  "parity_mismatch",
+  "release_failed",
+  "transfer_failed",
+  "amount_mismatch",
+  "destination_mismatch",
+  "destination_changed",
+  "hold_reverted",
+  "reversal_outside",
+  "reversal_impossible",
+  "reversal_drift",
+  "restore_needs_finance",
+  "unknown_outcome",
+];
+const TRANSFER_BLOCKERS = [
+  "not_delivered",
+  "open_return",
+  "rejected_return",
+  "open_refund",
+  "open_grievance",
+  "open_dispute",
+];
+
+/** One Route transfer: state, age, why it is not released yet, and the few actions that are legal. Every action needs a reason and leaves an audit row. */
+function TransferLine({ x }: { x: TransferRow }) {
+  const t = useTranslations("adminFinance");
+  const retry = useFinanceAction(api.retryTransferRelease);
+  const cancel = useFinanceAction(api.cancelTransfer);
+  const ack = useFinanceAction(api.acknowledgeTransfer);
+  const [error, setError] = useState<FinanceErrorKey | null>(null);
+  const stateKey = TRANSFER_STATES.includes(x.state) ? x.state : "unknown";
+  const attention = x.attention
+    ? TRANSFER_ATTENTION.includes(x.attention)
+      ? x.attention
+      : "unknown_outcome"
+    : null;
+  const act =
+    (fn: (a: { id: string; reason: string }) => Promise<unknown>) =>
+    async (v: Record<string, string>) => {
+      setError(null);
+      try {
+        await fn({ id: x.id, reason: v.reason!.trim() });
+      } catch (e) {
+        setError(mapFinanceError(e));
+      }
+    };
+  return (
+    <Card className="space-y-2 p-3 text-sm">
+      <p className="font-medium tabular-nums">
+        {x.seller_name ?? x.seller_id} · {money(x.amount_paise - x.reversed_paise)}
+        {x.kind === "restore" ? ` · ${t("held.transferRestore")}` : ""}
+      </p>
+      <p className="text-muted-foreground">
+        {x.order_no ?? "-"} · {t(`held.transferState.${stateKey}` as never)} ·{" "}
+        {t("held.age", { days: x.age_days })}
+      </p>
+      {x.reversed_paise > 0 ? (
+        <p className="tabular-nums">
+          {t("held.transferReversed", { amount: money(x.reversed_paise) })}
+        </p>
+      ) : null}
+      {x.hold_alert ? (
+        <Alert variant="info">{t("held.holdAged", { days: x.age_days })}</Alert>
+      ) : null}
+      {attention ? (
+        <Alert variant="error">{t(`held.transferAttention.${attention}` as never)}</Alert>
+      ) : null}
+      {x.blockers.length > 0 ? (
+        <p className="text-muted-foreground">
+          {t("held.blockedBy")}{" "}
+          {x.blockers
+            .map((b) => t(`held.blockers.${TRANSFER_BLOCKERS.includes(b) ? b : "other"}` as never))
+            .join(", ")}
+        </p>
+      ) : null}
+      {error ? <Alert variant="error">{t(`errors.${error}` as never)}</Alert> : null}
+      {x.can_retry && (x.attention || x.release_attempts > 0) ? (
+        <MiniForm
+          fields={[{ name: "reason", label: t("held.reasonLabel") }]}
+          submit={t("held.retryRelease")}
+          onSubmit={act(retry.mutateAsync)}
+        />
+      ) : null}
+      {x.can_cancel ? (
+        <MiniForm
+          fields={[{ name: "reason", label: t("held.reasonLabel") }]}
+          submit={t("held.cancelTransfer")}
+          onSubmit={act(cancel.mutateAsync)}
+        />
+      ) : null}
+      {attention && x.state !== "unknown" ? (
+        <MiniForm
+          fields={[{ name: "reason", label: t("held.reasonLabel") }]}
+          submit={t("held.acknowledge")}
+          onSubmit={act(ack.mutateAsync)}
+        />
+      ) : null}
+    </Card>
+  );
+}
+
 /** Held money with ages and every dispute. Transfers and reconciliation breaks have no source yet: they say so instead of showing zeros. */
 function HeldAndDisputes() {
   const t = useTranslations("adminFinance");
@@ -1355,14 +1476,27 @@ function HeldAndDisputes() {
                   o.disputes.map((d) => <DisputeLine key={d.id} d={d} />)
                 )}
               </section>
-              {/* Extension points: S5 fills `transfers`, S6 (0193) fills `recon`. Until then the desk says so. */}
-              <section aria-labelledby="held-transfers" className="space-y-1">
+              <section aria-labelledby="held-transfers" className="space-y-2">
                 <h2 id="held-transfers" className="font-semibold">
                   {t("held.transfersTitle")}
                 </h2>
-                <p className="text-sm text-muted-foreground">
-                  {o.transfers.available ? t("held.transfersSoon") : t("held.notAvailable")}
-                </p>
+                {!o.transfers.available ? (
+                  <p className="text-sm text-muted-foreground">{t("held.notAvailable")}</p>
+                ) : (o.transfers.items ?? []).length === 0 ? (
+                  <EmptyState title={t("held.transfersEmpty")} />
+                ) : (
+                  <>
+                    <p className="text-sm tabular-nums">
+                      {t("held.transfersCount", {
+                        open: o.transfers.open_count ?? 0,
+                        attention: o.transfers.attention_count ?? 0,
+                      })}
+                    </p>
+                    {(o.transfers.items ?? []).map((x) => (
+                      <TransferLine key={x.id} x={x} />
+                    ))}
+                  </>
+                )}
               </section>
               <section aria-labelledby="held-recon" className="space-y-1">
                 <h2 id="held-recon" className="font-semibold">

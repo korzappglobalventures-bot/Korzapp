@@ -21,13 +21,13 @@ select is(pg_get_userbyid(n.nspowner)::text, 'r_payments', 'schema payments is o
 select is(pg_get_userbyid(c.relowner)::text, 'r_payments', c.oid::regclass::text || ' is owned by r_payments')
   from pg_class c
  where c.relnamespace = 'payments'::regnamespace and c.relkind in ('r', 'p');
--- C-184: six helpers read platform.config_value and the model guard, which r_payments cannot read, so they stay owned by postgres
+-- C-184 and C-199: seven helpers read platform.config_value and the model guard, which r_payments cannot read, so they stay owned by postgres
 select is((select array_agg(distinct pg_get_userbyid(proowner)::text) from pg_proc where pronamespace = 'payments'::regnamespace
-            and proname not in ('approved_cfg', 'cfg_int', 'provider_in_force', 'model_approved', 'assert_key_mode', 'tg_intent_key_mode_guard')),
+            and proname not in ('approved_cfg', 'cfg_int', 'provider_in_force', 'model_approved', 'assert_key_mode', 'tg_intent_key_mode_guard', 'model_is_route')),
           array['r_payments']::text[], 'every payments function is owned by r_payments');
 select is((select array_agg(distinct pg_get_userbyid(proowner)::text) from pg_proc where pronamespace = 'payments'::regnamespace
-            and proname in ('approved_cfg', 'cfg_int', 'provider_in_force', 'model_approved', 'assert_key_mode', 'tg_intent_key_mode_guard')),
-          array['postgres']::text[], 'the six config-reading helpers of C-184 are owned by postgres');
+            and proname in ('approved_cfg', 'cfg_int', 'provider_in_force', 'model_approved', 'assert_key_mode', 'tg_intent_key_mode_guard', 'model_is_route')),
+          array['postgres']::text[], 'the seven config-reading helpers of C-184 and C-199 are owned by postgres');
 
 -- no foreign key leaves the schema (docs/DBSCHEMA.md section 3.2): payments has no path into oms, ledger, returns ...
 select is((select count(*)::int from pg_constraint k

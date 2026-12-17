@@ -162,7 +162,11 @@ select is(parties.release_blockers(pg_temp.u(1024, 2)), array[]::text[], 'D. a w
 select is(parties.release_blockers(pg_temp.u(1024, 6)), array[]::text[], 'D. a lost dispute is a book entry, not an open block (order 6)');
 select is(parties.release_blockers(pg_temp.u(1024, 3)), array['open_return']::text[], 'D. open_return still works');
 select is(parties.release_blockers(pg_temp.u(1024, 4)), array['open_refund']::text[], 'D. open_refund still works');
-select is(parties.release_blockers(pg_temp.u(1024, 5)), array['open_grievance']::text[], 'D. open_grievance still works');
+-- 0199: an open grievance blocks only when the approved row says so (no row = it does not)
+select is(parties.release_blockers(pg_temp.u(1024, 5)), array[]::text[], 'D. an open grievance does NOT block by default (0199 policy)');
+insert into platform.config_value (key, scope, value, value_type, valid, created_by, approved_by, reason)
+values ('payments.release.block_on_grievance', 'global', 'true'::jsonb, 'bool', tstzrange('2026-01-01+00', null), '00000000-0000-7000-8000-000000000001', '00000000-0000-7000-8000-000000000002', 'pgTAP');
+select is(parties.release_blockers(pg_temp.u(1024, 5)), array['open_grievance']::text[], 'D. open_grievance blocks once the approved row says true');
 select is(parties.release_blockers(pg_temp.u(1024, 1)), array['not_delivered']::text[], 'D. not_delivered still works (the order 1 dispute is lost, not open)');
 select is(parties.release_blockers(gen_random_uuid()), array['no_shipment']::text[], 'D. no_shipment still works');
 select pg_temp.ad('created', 'disp_s7_5', 'pay_s7_5', 'order_s7_5', 50000, 0, now() + interval '5 days', 0);
@@ -235,7 +239,8 @@ select is((select count(*)::int from jsonb_array_elements((select r from res whe
           'F. near-deadline disputes are marked with the window in force (720 hours here)');
 select is(((select r from res where tag = 'ov') -> 'held' ->> 'total_paise')::bigint, 12345::bigint, 'F. the held total');
 select is(((select r from res where tag = 'ov') -> 'held' -> 'items' -> 0 ->> 'age_days')::int, 5, 'F. the age of a held marker in days');
-select is(((select r from res where tag = 'ov') -> 'transfers' ->> 'available')::boolean, false, 'F. transfers are an extension point until S5');
+select is(((select r from res where tag = 'ov') -> 'transfers' ->> 'available')::boolean, true, 'F. transfers are real since 0200 (none exist in this fixture, so the list is empty)');
+select is(jsonb_array_length((select r from res where tag = 'ov') -> 'transfers' -> 'items'), 0, 'F. no transfer rows in this fixture');
 select is(((select r from res where tag = 'ov') -> 'recon' ->> 'available')::boolean, false, 'F. reconciliation is an extension point until S6');
 select is(position('+919919000001' in (select string_agg(r::text, ' ') from res where tag in ('al', 'ov'))), 0, 'F. no customer phone leaves through the lists');
 select is(position('Test Customer' in (select string_agg(r::text, ' ') from res where tag in ('al', 'ov'))), 0, 'F. no customer name either');

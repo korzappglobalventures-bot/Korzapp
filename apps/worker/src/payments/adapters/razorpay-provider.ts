@@ -9,14 +9,18 @@ import {
   type DisputeEventName,
   type ParsedAccountEvent,
   type FoundRefund,
+  type ParsedTransfer,
   type ParsedWebhook,
   type PaymentProvider,
   type ProviderPaymentStatus,
   type ProviderRefundStatus,
   type ReconPageInput,
+  type ProviderTransfer,
   type ReconRow,
   type RefundFailureKind,
+  type TransferOps,
   ProviderRefundError,
+  ProviderTransferError,
   WebhookParseError,
 } from "./provider.js";
 import {
@@ -80,6 +84,25 @@ const ACCOUNT_EVENTS: Record<string, ParsedAccountEvent["toState"]> = {
   "account.suspended": "suspended",
   "account.rejected": "rejected",
 };
+const TRANSFER_EVENTS: ReadonlySet<string> = new Set([
+  "transfer.processed",
+  "transfer.failed",
+  "transfer.settled",
+]);
+
+function toParsedTransfer(t: ProviderTransfer): ParsedTransfer {
+  return {
+    providerTransferId: t.paTransferId,
+    korzaTransferId: t.notes["korza_transfer_id"] ?? null,
+    status: t.status,
+    settlementStatus: t.settlementStatus,
+    onHold: t.onHold,
+    amountPaise: t.amountPaise,
+    amountReversedPaise: t.amountReversedPaise,
+    recipient: t.recipient,
+  };
+}
+
 const isoFromEpoch = (v: unknown): string | null =>
   typeof v === "number" && Number.isSafeInteger(v) && v > 0 && v < 4_102_444_800
     ? new Date(v * 1000).toISOString()
@@ -109,6 +132,41 @@ export function classifyRefundError(err: unknown): RefundFailureKind | null {
   return null;
 }
 
+/**
+ * Maps a refusal of a transfer call (reversal or direct transfer) to a kind. Only a 400 is classified, and the wording is [UNVERIFIED] (the Route
+ * reversal page was not read for an exact error text), so the match is loose: "balance" wording is insufficient_balance, every other 4xx is a plain
+ * refusal. 429, 5xx and network failures stay plain errors: the caller treats them as an unknown outcome and fetches before anything else.
+ */
+export function classifyTransferError(err: unknown): ProviderTransferError | null {
+  if (!(err instanceof RazorpayApiError)) return null;
+  if (err.status < 400 || err.status >= 500 || err.status === 429 || err.status === 401)
+    return null;
+  const d = (err.description ?? "").toLowerCase();
+  if (/balance|insufficient|not enough funds|negative/.test(d))
+    return new ProviderTransferError("insufficient_balance", err.code);
+  return new ProviderTransferError("refused", err.code);
+}
+
+/** A transfer entity as the provider sends it. [UNVERIFIED] field names: on_hold, settlement_status, amount_reversed, recipient_settlement_id, recipient. */
+export function mapTransfer(v: unknown): ProviderTransfer | null {
+  const o = obj(v);
+  const id = str(o?.["id"]);
+  if (!o || !id) return null;
+  const num = (x: unknown): number =>
+    typeof x === "number" && Number.isSafeInteger(x) && x >= 0 ? x : 0;
+  return {
+    paTransferId: id,
+    status: str(o["status"]),
+    settlementStatus: str(o["settlement_status"]),
+    onHold: typeof o["on_hold"] === "boolean" ? o["on_hold"] : null,
+    amountPaise: num(o["amount"]),
+    amountReversedPaise: num(o["amount_reversed"]),
+    recipient: str(o["recipient"]),
+    recipientSettlementId: str(o["recipient_settlement_id"]),
+    notes: cleanNotes(o["notes"]),
+  };
+}
+
 export interface RazorpayProviderOptions extends Omit<
   RazorpayClientOptions,
   "keyId" | "keySecret"
@@ -124,10 +182,87 @@ export class RazorpayProvider implements PaymentProvider {
   private readonly http: RazorpayHttp;
   private readonly secrets: readonly string[];
 
+  /** Route operations (RAZORPAY-PLAN S5). Endpoints are from the Route docs and are [UNVERIFIED] until the first test-mode day. */
+  readonly transfers: TransferOps;
+
   constructor(opts: RazorpayProviderOptions) {
     const { webhookSecrets, ...client } = opts;
     this.http = new RazorpayHttp(client);
     this.secrets = webhookSecrets;
+    const http = this.http;
+    const need = (t: ProviderTransfer | null): ProviderTransfer => {
+      if (!t) throw new RazorpayApiError(502, "BAD_RESPONSE", null, null, null, null, null);
+      return t;
+    };
+    this.transfers = {
+      async fetchTransfer(id) {
+        try {
+          return mapTransfer(
+            await http.request<Json>("GET", `/v1/transfers/${encodeURIComponent(id)}`),
+          );
+        } catch (err) {
+          if (err instanceof RazorpayApiError && err.status === 404) return null;
+          throw err;
+        }
+      },
+      async listPaymentTransfers(paymentId) {
+        const r = await http.request<{ items?: unknown[] }>(
+          "GET",
+          `/v1/payments/${encodeURIComponent(paymentId)}/transfers`,
+        );
+        return (r.items ?? []).map(mapTransfer).filter((t): t is ProviderTransfer => t !== null);
+      },
+      async setTransferHold(id, onHold) {
+        // PATCH sets a value: a repeat after a lost answer is harmless
+        return need(
+          mapTransfer(
+            await http.request<Json>("PATCH", `/v1/transfers/${encodeURIComponent(id)}`, {
+              body: { on_hold: onHold },
+            }),
+          ),
+        );
+      },
+      async reverseTransfer(id, amountPaise) {
+        const amount = assertPaise(amountPaise, "reversal amount");
+        try {
+          const r = await http.request<Json>(
+            "POST",
+            `/v1/transfers/${encodeURIComponent(id)}/reversals`,
+            { body: { amount } },
+          );
+          return { paReversalId: str(r["id"]) };
+        } catch (err) {
+          const refused = classifyTransferError(err);
+          if (refused) throw refused;
+          throw err;
+        }
+      },
+      async createDirectTransfer(input) {
+        const amount = assertPaise(input.amountPaise, "transfer amount");
+        if (input.wireKey.length < 10 || input.wireKey.length > 36)
+          throw new RazorpayConfigError("transfer wire key must be 10 to 36 chars");
+        try {
+          return need(
+            mapTransfer(
+              await http.request<Json>("POST", "/v1/transfers", {
+                body: {
+                  account: input.linkedAccountId,
+                  amount,
+                  currency: "INR",
+                  on_hold: input.onHold,
+                  notes: input.notes,
+                },
+                headers: { "X-Transfer-Idempotency": input.wireKey },
+              }),
+            ),
+          );
+        } catch (err) {
+          const refused = classifyTransferError(err);
+          if (refused) throw refused;
+          throw err;
+        }
+      },
+    };
   }
 
   async createOrder(input: CreateOrderInput): Promise<{ providerOrderId: string }> {
@@ -208,11 +343,18 @@ export class RazorpayProvider implements PaymentProvider {
     // status, phase, created_at); the webhook page itself was not read. payload.payment.entity is expected beside it and gives order_id.
     const disp = obj(obj(payload["dispute"])?.["entity"]);
     const accountTo = ACCOUNT_EVENTS[type];
+    // [UNVERIFIED] event names transfer.processed / transfer.failed and payload.transfer.entity (Route webhooks page not read). The poller is the
+    // source of truth, so a transfer event only prompts an early look and carries nothing the books trust blindly.
+    const xfer = TRANSFER_EVENTS.has(type)
+      ? mapTransfer(obj(payload["transfer"])?.["entity"])
+      : null;
     const kind: ParsedWebhook["kind"] = disputeEvent
       ? "dispute"
       : accountTo
         ? "account"
-        : (KIND[type] ?? "other");
+        : xfer
+          ? "transfer"
+          : (KIND[type] ?? "other");
 
     const providerOrderId = str(pay?.["order_id"]) ?? str(order?.["id"]);
     const providerPaymentId =
@@ -380,6 +522,16 @@ export class RazorpayProvider implements PaymentProvider {
       ro["notes"] = cleanNotes(order["notes"]);
       redacted["order"] = ro;
     }
+    if (xfer) {
+      redacted["transfer"] = {
+        id: xfer.paTransferId,
+        status: xfer.status,
+        settlement_status: xfer.settlementStatus,
+        on_hold: xfer.onHold,
+        amount: xfer.amountPaise,
+        amount_reversed: xfer.amountReversedPaise,
+      };
+    }
 
     if (account) {
       // ids, the state and requirement codes only: no email, phone, name, PAN or bank value is copied (RULES: no PII in stored payloads)
@@ -403,6 +555,7 @@ export class RazorpayProvider implements PaymentProvider {
       providerRefundId,
       ...(dispute ? { dispute } : {}),
       ...(account ? { account } : {}),
+      ...(xfer ? { transfer: toParsedTransfer(xfer) } : {}),
       redactedPayload: redacted,
     };
   }

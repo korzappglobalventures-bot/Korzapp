@@ -208,7 +208,30 @@ export const paymentsAlertsSchema = z.object({
 });
 export type PaymentsAlerts = z.infer<typeof paymentsAlertsSchema>;
 
-/** Held markers and disputes. `transfers` and `recon` are extension points that stay {available:false} until slices S5 and S6 fill them. */
+/** One Route transfer on the desk (0200, admin_payments_overview). `attention` is a code the screen turns into words; the detail text is never shown raw. */
+export const transferRow = z.object({
+  id: z.string(),
+  shipment_id: z.string(),
+  order_no: z.string().nullable(),
+  seller_id: z.string(),
+  seller_name: z.string().nullable(),
+  kind: z.enum(["order", "restore"]),
+  state: z.string(),
+  amount_paise: z.number(),
+  topup_paise: z.number(),
+  reversed_paise: z.number(),
+  attention: z.string().nullable(),
+  release_attempts: z.number(),
+  age_days: z.number(),
+  hold_alert: z.boolean(),
+  eligible_at: z.string().nullable(),
+  blockers: z.array(z.string()),
+  can_cancel: z.boolean(),
+  can_retry: z.boolean(),
+});
+export type TransferRow = z.infer<typeof transferRow>;
+
+/** Held markers, disputes and Route transfers. `recon` is an extension point that stays {available:false}. */
 export const paymentsOverviewSchema = z.object({
   held: z.object({
     total_paise: z.number(),
@@ -235,7 +258,13 @@ export const paymentsOverviewSchema = z.object({
       lost_basis: z.enum(["delivered", "undelivered"]).nullable(),
     }),
   ),
-  transfers: z.object({ available: z.boolean() }).passthrough(),
+  transfers: z.object({
+    available: z.boolean(),
+    open_count: z.number().optional(),
+    attention_count: z.number().optional(),
+    hold_alert_days: z.number().optional(),
+    items: z.array(transferRow).optional(),
+  }),
   recon: z.object({ available: z.boolean() }).passthrough(),
 });
 export type PaymentsOverview = z.infer<typeof paymentsOverviewSchema>;

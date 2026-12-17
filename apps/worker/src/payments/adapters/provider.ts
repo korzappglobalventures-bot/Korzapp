@@ -12,6 +12,7 @@ export type WebhookKind =
   | "refund_failed"
   | "dispute"
   | "account"
+  | "transfer"
   | "other";
 
 export type DisputeEventName =
@@ -42,6 +43,18 @@ export interface ParsedAccountEvent {
   eventAt: string | null;
 }
 
+/** A transfer event ([UNVERIFIED] names: transfer.processed, transfer.failed). The poller is the source of truth; this only prompts an early look. */
+export interface ParsedTransfer {
+  providerTransferId: string;
+  korzaTransferId: string | null;
+  status: string | null;
+  settlementStatus: string | null;
+  onHold: boolean | null;
+  amountPaise: number | null;
+  amountReversedPaise: number | null;
+  recipient: string | null;
+}
+
 export interface ParsedWebhook {
   eventId: string; // provider's unique event id (dedupe key together with the provider name)
   eventType: string; // provider-neutral type, e.g. "payment.captured"
@@ -61,6 +74,8 @@ export interface ParsedWebhook {
   dispute?: ParsedDispute;
   /** Linked-account state change (kind "account" only). */
   account?: ParsedAccountEvent;
+  /** Transfer facts (kind "transfer" only). */
+  transfer?: ParsedTransfer;
   /** Body with instrument and personal data removed: this is what is stored in payments.webhook_event. */
   redactedPayload: Record<string, unknown>;
 }
@@ -150,6 +165,56 @@ export interface ReconPageInput {
   skip: number;
 }
 
+/** One Route transfer as the provider shows it (RAZORPAY-PLAN S5). Every field is read defensively; fields marked [UNVERIFIED] in the adapter. */
+export interface ProviderTransfer {
+  paTransferId: string;
+  status: string | null;
+  /** pending | settled | on_hold ... null when the provider omits it */
+  settlementStatus: string | null;
+  /** null when the provider omits it (never guessed) */
+  onHold: boolean | null;
+  amountPaise: number;
+  amountReversedPaise: number;
+  recipient: string | null;
+  recipientSettlementId: string | null;
+  notes: Record<string, string>;
+}
+
+/** Why the provider refused a transfer call. Anything else is an unknown outcome and is never repeated blindly. */
+export type TransferFailureKind = "insufficient_balance" | "refused";
+
+export class ProviderTransferError extends Error {
+  constructor(
+    readonly kind: TransferFailureKind,
+    readonly providerCode: string | null,
+  ) {
+    super(`provider refused the transfer call: ${kind}`);
+    this.name = "ProviderTransferError";
+  }
+}
+
+/** Route operations (RAZORPAY-PLAN B3, B6, C2). Optional on the interface: the mock has none and a seller on the mock never has a transfer. */
+export interface TransferOps {
+  fetchTransfer(paTransferId: string): Promise<ProviderTransfer | null>;
+  /** GET /v1/payments/{id}/transfers: how a transfer created by the order call is learned (matched by notes.korza_transfer_id). */
+  listPaymentTransfers(providerPaymentId: string): Promise<ProviderTransfer[]>;
+  /** PATCH on_hold. Sets a value, so repeating it is harmless. */
+  setTransferHold(paTransferId: string, onHold: boolean): Promise<ProviderTransfer>;
+  /** POST /v1/transfers/{id}/reversals. NOT idempotent at the provider: the caller records amount_reversed before and fetches before any repeat. */
+  reverseTransfer(
+    paTransferId: string,
+    amountPaise: number,
+  ): Promise<{ paReversalId: string | null }>;
+  /** POST /v1/transfers (direct transfer, X-Transfer-Idempotency = wireKey): the platform-funded top-up and the restore after a failed refund. */
+  createDirectTransfer(input: {
+    linkedAccountId: string;
+    amountPaise: number;
+    wireKey: string;
+    notes: Record<string, string>;
+    onHold: boolean;
+  }): Promise<ProviderTransfer>;
+}
+
 export class WebhookParseError extends Error {
   constructor(message: string) {
     super(message);
@@ -190,6 +255,8 @@ export interface PaymentProvider {
    * createRefund) is resolved: by fetching, never by repeating the call blindly (plan D1). Null when the provider holds none. Optional: the mock
    * has no "unknown" state.
    */
+  /** Route operations; absent on the mock. */
+  readonly transfers?: TransferOps;
   findRefund?(input: {
     providerPaymentId: string;
     receipt: string;

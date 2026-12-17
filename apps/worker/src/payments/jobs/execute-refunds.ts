@@ -22,7 +22,7 @@ import {
   ProviderRefundError,
 } from "../adapters/provider.js";
 import type { Db, Log } from "../types.js";
-import { refundWithReversal } from "./refund-with-reversal.js";
+import { prepareRefund, refundWithReversal } from "./refund-with-reversal.js";
 
 export interface OpenRefund {
   refund_id: string;
@@ -219,6 +219,17 @@ async function executeWithProvider(
       if (found) return adoptFound(deps, provider, r, found);
     }
   }
+
+  // Route (slice S5): reverse the seller's share of the held transfer first and wait until it is confirmed; the refund is sent only after that.
+  // A real provider only; a reversal that is not final yet leaves the refund open for the next pass (nothing was sent, no action row exists yet).
+  if (
+    (await prepareRefund(
+      provider,
+      { refundId: r.refund_id, shipmentId: r.shipment_id ?? null },
+      { db: deps.db, log: deps.logger },
+    )) === "wait"
+  )
+    return "pending";
 
   // intend first, in its own statement: the row exists before the provider can possibly have acted
   await deps.db.query(`select payments.provider_action_intend($1, $2, $3)`, [

@@ -31,6 +31,7 @@ interface Opts {
   payment?: Response | Error;
   fastBegin?: Record<string, unknown> | Response;
   fastApply?: Record<string, unknown> | Response;
+  plan?: Record<string, unknown> | Response;
 }
 
 function setup(o: Opts = {}) {
@@ -78,6 +79,9 @@ function setup(o: Opts = {}) {
           action_status: "intended",
         }),
       );
+    if (url.includes("/rpc/payment_order_transfers_attached")) return jsonRes(200, null);
+    if (url.includes("/rpc/payment_order_transfers"))
+      return out(o.plan, jsonRes(200, { model: "none" }));
     if (url.includes("/rpc/payment_order_attach")) return jsonRes(200, { ok: true });
     if (url.includes("/rpc/payment_order_bump")) return jsonRes(200, { attempt_no: 2 });
     if (url.includes("/rpc/payment_order_resolve")) return jsonRes(200, { status: "failed" });
@@ -231,6 +235,7 @@ describe("create-payment-order: create", () => {
             attempt_no: 1,
             seconds_left: 800,
           });
+        if (url.includes("payment_order_transfers")) return jsonRes(200, { model: "none" });
         if (url.includes("payment_order_begin")) {
           begins++;
           return jsonRes(
@@ -265,6 +270,73 @@ describe("create-payment-order: create", () => {
       "order_NEW2",
     );
     expect(seen.some((u) => u.includes("payment_order_bump"))).toBe(true);
+  });
+
+  describe("Route model (slice S5)", () => {
+    const T1 = "11111111-1111-7111-8111-111111111111";
+    const SH1 = "22222222-2222-7222-8222-222222222222";
+    const routePlan = (extra: Record<string, unknown> = {}) => ({
+      model: "route",
+      ok: true,
+      attached_order: null,
+      transfers: [
+        { transfer_id: T1, shipment_id: SH1, account: "acc_FAKE000000001", amount_paise: 45000 },
+      ],
+      ...extra,
+    });
+
+    it("the order carries one transfer per shipment, each ON HOLD, with our ids in the notes", async () => {
+      const s = setup({ plan: routePlan() });
+      expect((await s.handle(post({ order_id: ORDER }))).status).toBe(200);
+      const create = s.calls.find((c) => c.url.endsWith("/v1/orders") && c.method === "POST")!;
+      expect((create.body as { transfers: unknown }).transfers).toEqual([
+        {
+          account: "acc_FAKE000000001",
+          amount: 45000,
+          currency: "INR",
+          on_hold: true,
+          notes: { korza_transfer_id: T1, korza_shipment_id: SH1 },
+        },
+      ]);
+      expect(s.names().indexOf("rpc:payment_order_transfers")).toBeLessThan(
+        s.names().indexOf("rpc:payment_order_begin"),
+      );
+      expect(s.calls.find((c) => c.url.includes("payment_order_transfers_attached"))!.body).toEqual(
+        {
+          p_intent_id: INTENT,
+          p_provider_order_id: "order_NEW1",
+        },
+      );
+    });
+
+    it("a plan the database cannot make refuses the order: no Razorpay call, never an order without its holds", async () => {
+      const s = setup({ plan: { model: "route", ok: false, reason: "seller_not_linked" } });
+      const res = await s.handle(post({ order_id: ORDER }));
+      expect(res.status).toBe(409);
+      expect(await res.json()).toEqual({ error: "transfer_plan_unavailable" });
+      expect(s.calls.some((c) => c.url.includes("api.razorpay.com"))).toBe(false);
+    });
+
+    it("an order stored without these transfers is not reused: a new attempt is made", async () => {
+      const s = setup({
+        plan: routePlan({ attached_order: null }),
+        begin: { intent_id: INTENT, attempt_no: 1, pa_order_id: "order_OLD1" },
+      });
+      // the fixture returns the same stored id again in round two, so only the first decision (bump, no reuse) is asserted
+      await s.handle(post({ order_id: ORDER }));
+      expect(s.calls.some((c) => c.url.includes("payment_order_bump"))).toBe(true);
+    });
+
+    it("an order that was attached with the current transfers is reused as before", async () => {
+      const s = setup({
+        plan: routePlan({ attached_order: "order_OLD1" }),
+        begin: { intent_id: INTENT, attempt_no: 1, pa_order_id: "order_OLD1" },
+      });
+      const res = await s.handle(post({ order_id: ORDER }));
+      expect(res.status).toBe(200);
+      expect(s.calls.some((c) => c.method === "POST" && c.url.endsWith("/v1/orders"))).toBe(false);
+      expect(s.calls.some((c) => c.url.includes("payment_order_bump"))).toBe(false);
+    });
   });
 
   it("crash recovery: when the POST outcome is unknown the order is found by its receipt and attached", async () => {

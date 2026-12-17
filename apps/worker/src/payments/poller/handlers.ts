@@ -1,6 +1,7 @@
 // The handlers of the single payments poller (poller.ts). One per object kind; transfers (slice S5) add one more here, nothing else.
 import type { PaymentProvider } from "../adapters/provider.js";
 import { pollOpenIntents } from "../jobs/poll-open-intents.js";
+import { observePass, releasePass } from "../transfers/transfers.js";
 import type { Db, PoolLike } from "../types.js";
 import type { PollerHandler } from "./poller.js";
 import { reconPass } from "./recon.js";
@@ -11,6 +12,8 @@ export interface PollerConfig {
   providers: ReadonlyMap<string, PaymentProvider>;
   intentIntervalSeconds: number;
   reconIntervalSeconds: number;
+  /** Route transfers: observation and release (S5). Defaults to 300 seconds. */
+  transferIntervalSeconds?: number;
   paceMs: number;
   /** Linked-account status poll (S4). Omit when no Razorpay key pair is configured. */
   linkedAccounts?: LinkedPollConfig;
@@ -51,6 +54,29 @@ export function buildHandlers(cfg: PollerConfig): PollerHandler[] {
     });
   }
   const razorpay = real.get("razorpay");
+  if (razorpay?.transfers) {
+    const every = cfg.transferIntervalSeconds ?? 300;
+    // observation first (it learns provider ids, mirrors reversals, applies the converse guard, resumes open reversals and restores), then the release.
+    // The release is gated in the database (api.transfer_release_begin) by the approved config row, the kill switch, the payout mode and every blocker.
+    out.push({
+      name: "transfers",
+      intervalSeconds: every,
+      leaseSeconds: 600,
+      async run(ctx) {
+        const o = await observePass({ db: ctx.db, provider: razorpay, log: ctx.log });
+        if (o.errors > 0) throw new Error("TransferObserveErrors");
+      },
+    });
+    out.push({
+      name: "transfer_release",
+      intervalSeconds: every,
+      leaseSeconds: 600,
+      async run(ctx) {
+        const s = await releasePass({ db: ctx.db, provider: razorpay, log: ctx.log });
+        if (s.errors > 0) throw new Error("TransferReleaseErrors");
+      },
+    });
+  }
   if (razorpay?.fetchReconPage) {
     out.push({
       name: "recon_razorpay",

@@ -137,9 +137,14 @@ select is(parties.release_blockers(pg_temp.u(1024, 1)), '{}'::text[], 'C. sh1: n
 select is(parties.release_blockers(pg_temp.u(1024, 3)), array['open_return']::text[], 'C. sh3: an open return blocks');
 select is(parties.release_blockers(pg_temp.u(1024, 4)), '{}'::text[], 'C. sh4: a refunded return does not block');
 select is(parties.release_blockers(pg_temp.u(1024, 5)), array['open_refund']::text[], 'C. sh5: a refund that is still pending blocks');
-select is(parties.release_blockers(pg_temp.u(1024, 6)), array['open_grievance']::text[], 'C. sh6: an open grievance on the order blocks');
+select is(parties.release_blockers(pg_temp.u(1024, 6)), '{}'::text[], 'C. sh6: an open grievance does NOT block by default (0199 policy, owner decision pending)');
+insert into platform.config_value (key, scope, value, value_type, valid, created_by, approved_by, reason)
+values ('payments.release.block_on_grievance', 'global', 'true'::jsonb, 'bool', tstzrange('2026-01-01+00', null), '00000000-0000-7000-8000-000000000001', '00000000-0000-7000-8000-000000000002', 'pgTAP');
+select is(parties.release_blockers(pg_temp.u(1024, 6)), array['open_grievance']::text[], 'C. sh6: an open grievance blocks once the approved row says true');
+delete from platform.config_value where key = 'payments.release.block_on_grievance';
+select is(parties.release_blockers(pg_temp.u(1024, 6)), '{}'::text[], 'C. sh6: and no longer blocks when the row is gone');
 select is(parties.release_blockers(pg_temp.u(1024, 8)), array['not_delivered']::text[], 'C. sh8: not delivered');
-select is(parties.release_blockers(pg_temp.u(1024, 10)), '{}'::text[], 'C. sh10: a pickup_rejected return does not block (header, PHASES 15 #104)');
+select is(parties.release_blockers(pg_temp.u(1024, 10)), array['rejected_return']::text[], 'C. sh10: a pickup_rejected return blocks until it closes (0199; staff can still overrule it)');
 select is(parties.release_blockers(pg_temp.u(1024, 12)), array['open_return']::text[], 'C. sh12: a return waiting for a claim decision blocks');
 select is(parties.release_blockers(pg_temp.u(1024, 13)), '{}'::text[], 'C. sh13: a resolved grievance does not block');
 select is(parties.release_blockers(gen_random_uuid()), array['no_shipment']::text[], 'C. an unknown shipment is blocked');
@@ -150,10 +155,10 @@ update payments.refund set status = 'processed', processed_at = now() where id =
 select is(parties.release_blockers(pg_temp.u(1024, 5)), '{}'::text[], 'C. a processed refund does not block');
 update payments.refund set status = 'pending', processed_at = null where id = pg_temp.u(1792, 5);
 
--- the sweep with flag on and window 30: sh1, 4, 9, 10, 13 (snapshot 7, 20 days) are eligible; 2 (2 d), 3, 5, 6, 7 (COD), 8, 11 (default 30), 12, 14 (25) are not
+-- the sweep with flag on and window 30: sh1, 4, 6, 9, 13 (snapshot 7, 20 days) are eligible; 2 (2 d), 3, 5, 7 (COD), 8, 10 (rejected return), 11 (default 30), 12, 14 (25) are not
 select is(parties.sweep_settlement_eligibility(), 5, 'D. five shipments are marked');
 select is((select array_agg(n order by n) from generate_series(1, 14) n where (select settlement_eligible_at from oms.shipment where id = pg_temp.u(1024, n)) is not null),
-          array[1, 4, 9, 10, 13], 'D. exactly shipments 1, 4, 9, 10 and 13');
+          array[1, 4, 6, 9, 13], 'D. exactly shipments 1, 4, 6 (grievance does not block), 9 and 13 (10 is a rejected return)');
 select is((select status from oms.shipment where id = pg_temp.u(1024, 1)), 'delivered', 'D. the shipment status is untouched');
 select is(parties.sweep_settlement_eligibility(), 0, 'D. a second run marks nothing (already marked, rest blocked or too early)');
 select is((select count(*)::int from audit.audit_log where action = 'payments.eligibility_sweep' and (after ->> 'marked')::int = 5), 1, 'D. one audit row for the run that marked');

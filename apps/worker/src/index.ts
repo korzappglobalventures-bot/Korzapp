@@ -55,6 +55,7 @@ const stopPoller = startPoller(
     providers: paymentProviders,
     intentIntervalSeconds: cfg.PAYMENTS_INTENT_POLL_INTERVAL_MS / 1000,
     reconIntervalSeconds: cfg.PAYMENTS_RECON_TICK_INTERVAL_MS / 1000,
+    transferIntervalSeconds: cfg.PAYMENTS_TRANSFER_POLL_INTERVAL_MS / 1000,
     paceMs: cfg.PAYMENTS_POLLER_PACE_MS,
     // linked-account status poll (S4): needs the Razorpay provider (its key guard has run); the database lists nothing until the feature is approved
     ...(paymentProviders.has("razorpay") && cfg.RAZORPAY_KEY_ID && cfg.RAZORPAY_KEY_SECRET

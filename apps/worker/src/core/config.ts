@@ -25,6 +25,8 @@ const EnvSchema = z
     // Payments poller (S6, RAZORPAY-PLAN D4): gaps of the open-intent poll and of the reconciliation tick (which only acts when the database says a day is due),
     // and the pause between two Razorpay calls. Developer defaults, not business values.
     PAYMENTS_INTENT_POLL_INTERVAL_MS: z.coerce.number().int().min(10000).default(300000),
+    // Route transfers (S5): observation of held transfers and the release pass; the database re-checks every gate, so a short cadence is safe
+    PAYMENTS_TRANSFER_POLL_INTERVAL_MS: z.coerce.number().int().min(10000).default(300000),
     PAYMENTS_RECON_TICK_INTERVAL_MS: z.coerce.number().int().min(10000).default(60000),
     PAYMENTS_POLLER_PACE_MS: z.coerce.number().int().min(0).max(10000).default(250),
     // HMAC secret of the MOCK payment provider's webhooks. Dev default lives in payments/adapters/mock-provider.ts and is refused in

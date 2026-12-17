@@ -274,3 +274,9 @@ export const attachLinkedAccount = (a: {
     p_reason: a.reason,
     p_expected_version: a.version,
   });
+export const retryTransferRelease = (a: { id: string; reason: string }) =>
+  call("admin_transfer_retry_release", { p_transfer_id: a.id, p_reason: a.reason });
+export const cancelTransfer = (a: { id: string; reason: string }) =>
+  call("admin_transfer_cancel", { p_transfer_id: a.id, p_reason: a.reason });
+export const acknowledgeTransfer = (a: { id: string; reason: string }) =>
+  call("admin_transfer_ack", { p_transfer_id: a.id, p_reason: a.reason });

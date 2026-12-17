@@ -156,7 +156,46 @@ export function createHandler(deps: Deps) {
 
     for (let round = 0; round < 2; round++) {
       const receipt = orderReceipt(intentId, attempt);
-      const body = { amount, currency: "INR", receipt, notes: { korza_intent_id: intentId } };
+      // Route (slice S5): only when the approved payments.model row says "route" does the order carry transfers, each ON HOLD, so no seller is paid
+      // before the release gate. [UNVERIFIED] field names: transfers[].account, amount, currency, on_hold, notes (plan B3 and Q-route).
+      const plan = obj(
+        await rpc(
+          config,
+          "payment_order_transfers",
+          { p_intent_id: intentId, p_attempt_no: attempt },
+          null,
+        ),
+      );
+      const route = plan["model"] === "route";
+      if (route && plan["ok"] !== true) {
+        // never create a Route-model order without its transfers: the money would sit unheld in the seller's reach later
+        log({
+          level: "error",
+          request_id: rid,
+          event: "transfer_plan_unavailable",
+          reason: String(plan["reason"] ?? "unknown").slice(0, 40),
+        });
+        throw new Refused(409, "transfer_plan_unavailable");
+      }
+      const transfers = route
+        ? (Array.isArray(plan["transfers"]) ? (plan["transfers"] as Obj[]) : []).map((t) => ({
+            account: String(t["account"]),
+            amount: assertPaise(Number(t["amount_paise"]), "transfer amount"),
+            currency: "INR",
+            on_hold: true,
+            notes: {
+              korza_transfer_id: String(t["transfer_id"]),
+              korza_shipment_id: String(t["shipment_id"]),
+            },
+          }))
+        : [];
+      const body: Obj = {
+        amount,
+        currency: "INR",
+        receipt,
+        notes: { korza_intent_id: intentId },
+        ...(transfers.length > 0 ? { transfers } : {}),
+      };
       const begin = obj(
         await rpc(
           config,
@@ -193,6 +232,19 @@ export function createHandler(deps: Deps) {
           throw new Refused(502, "provider_unavailable");
         }
         if (existing["status"] === "paid") throw new Refused(409, "already_paid");
+        if (route && plan["attached_order"] !== stored) {
+          // this order was made without the current transfers (before the model was switched on, or the plan changed): paying it would leave the money
+          // unheld, so it is not reused; a new attempt is created under attempt + 1
+          await rpc(
+            config,
+            "payment_order_bump",
+            { p_intent_id: intentId, p_attempt_no: attempt },
+            null,
+          );
+          attempt += 1;
+          log({ level: "warn", request_id: rid, event: "provider_order_without_transfers" });
+          continue;
+        }
         if (existing["amount"] !== amount || existing["currency"] !== "INR") {
           log({ level: "error", request_id: rid, event: "order_amount_mismatch" });
           throw new Refused(502, "provider_mismatch");
@@ -240,6 +292,14 @@ export function createHandler(deps: Deps) {
         },
         null,
       );
+      if (route) {
+        await rpc(
+          config,
+          "payment_order_transfers_attached",
+          { p_intent_id: intentId, p_provider_order_id: providerOrderId },
+          null,
+        );
+      }
       return reply(config, providerOrderId, secondsLeft);
     }
     throw new Refused(502, "upstream_error");
