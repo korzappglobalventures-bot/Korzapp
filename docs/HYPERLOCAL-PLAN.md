@@ -41,7 +41,7 @@ Reading rule: **[V]** = read on an official page (URL below). **[U]** = not foun
 | H3 | 0173 / C-175 | `parties.delivery_offer` offers HYPERLOCAL; `delivery_fee` freezes the fee on the shipment like 0118 (`place_order` unchanged); quote requests queue and worker job replace the `delivery-quote` Edge Function; COD refused; storefront checkout shows the rider option, polls a pending quote, turns cash off | built, not applied |
 | H4 | 0174 / C-176 | ledger: provider payable, platform buffer, refund of the fee on cancel; every tax point `[VERIFY, CA]` | built (mock provider; CI green) |
 | H5 | 0182 / C-182 | seller booking panel, customer timeline and tracking link, admin exceptions desk extension, provider health, logistics configuration; en and hi | built: RPCs, customer tracking, seller panel, admin section on the exceptions desk (en, hi) |
-| H6 | 0186 / C-186 | return pickup hook (a reverse booking linked to a return); privacy export and erasure hooks | built: hook table only, export and erasure hooks; retention purge not built |
+| H6 | 0186 / C-186 | return pickup hook (a reverse booking linked to a return); privacy export and erasure hooks | built: hook table only, export and erasure hooks; retention purge built later as 0190 / C-190 (inert until the retention row is approved) |
 
 COURIER (`awb`, `ndr_case`, `cod_remittance`, `courier_account`, labels) is not built; `tracking_event.awb_id` is already nullable so the same timeline table serves it later.
 

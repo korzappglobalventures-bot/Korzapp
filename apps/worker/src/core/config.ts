@@ -61,6 +61,7 @@ const EnvSchema = z
     // a provider account); these only tune the loops. The MOCK partner runs outside production only (a secret set in production stops the worker at start).
     // MOCK_HYPERLOCAL_WEBHOOK_URL: when set, the simulator POSTs its signed events to that hyperlocal-webhook URL instead of applying them in-process.
     HYPERLOCAL_INTERVAL_MS: z.coerce.number().int().min(1000).default(5000),
+    HYPERLOCAL_PURGE_INTERVAL_MS: z.coerce.number().int().min(60000).default(21600000),
     HYPERLOCAL_CONSUMER_INTERVAL_MS: z.coerce.number().int().min(100).default(1000),
     MOCK_HYPERLOCAL_WEBHOOK_SECRET: z.string().min(16).optional(),
     MOCK_HYPERLOCAL_STEP_SECONDS: z.coerce.number().int().min(1).max(600).default(20),
