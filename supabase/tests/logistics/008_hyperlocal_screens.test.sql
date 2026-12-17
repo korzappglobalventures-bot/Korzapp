@@ -17,6 +17,9 @@ select ('57750000-0000-7000-8000-00000000000' || n)::uuid, ('0a750000-0000-7000-
        '08AAAAA750' || n || 'A1Z5', '08', 'approved', 'enabled', now(), '0a750000-0000-7000-8000-0000000000a9' from generate_series(1, 2) n;
 insert into parties.seller_warehouse (id, seller_id, label, address, pincode)
 values ('66750000-0000-7000-8000-000000000001', '57750000-0000-7000-8000-000000000001', 'Shop', '{"line1":"1 Road"}'::jsonb, '302001');
+insert into identity.user_role (user_id, role_id, seller_id, granted_by)
+select ('0a750000-0000-7000-8000-0000000000a' || n)::uuid, r.id, ('57750000-0000-7000-8000-00000000000' || n)::uuid, '00000000-0000-7000-8000-000000000001'::uuid
+  from generate_series(1, 2) n, identity.role r where r.code = 'seller_owner';
 insert into auth.users (id, email) values ('f1750000-0000-7000-8000-000000000001', 'pgt-scr-a1@korza.internal');
 insert into identity.user_profile (user_id, display_name) values ('f1750000-0000-7000-8000-000000000001', 'Scr Admin');
 insert into identity.user_role (user_id, role_id, granted_by) select 'f1750000-0000-7000-8000-000000000001', r.id, '00000000-0000-7000-8000-000000000001'::uuid from identity.role r where r.code = 'ops_admin';
