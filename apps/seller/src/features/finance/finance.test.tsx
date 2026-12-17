@@ -159,6 +159,31 @@ describe("payments screen", () => {
     expect(await screen.findByText("You already have a request in progress.")).toBeTruthy();
   });
 
+  it("explains route_managed in plain words", async () => {
+    serve({
+      seller_finance_summary: () => summary(),
+      seller_request_settlement: () => new Error("route_managed"),
+    });
+    const user = userEvent.setup();
+    renderApp("/payments");
+    await user.type(await screen.findByLabelText(/Amount/), "100");
+    await user.click(screen.getByRole("button", { name: "Send request" }));
+    expect(
+      await screen.findByText(
+        "Your payouts are sent automatically, so a manual request is not possible.",
+      ),
+    ).toBeTruthy();
+  });
+
+  it("hides the request form for a seller paid through route and shows what is held", async () => {
+    serve({ seller_finance_summary: () => summary({ payout_mode: "route", held_paise: 250000 }) });
+    renderApp("/payments");
+    expect(await screen.findByText(/sent to your bank account automatically/)).toBeTruthy();
+    expect(screen.getByText(/Held until the return period ends: ₹2,500/)).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Send request" })).toBeNull();
+    expect(screen.queryByLabelText(/Amount/)).toBeNull();
+  });
+
   it("shows the open request and lets a pending one be cancelled", async () => {
     serve({
       seller_finance_summary: () =>

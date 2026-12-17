@@ -35,6 +35,18 @@
       "confirmOffTitle": "Resume cash on delivery?",
       "confirmOffBody": "Cash on delivery is offered again straight away."
     },
+    "prepaid": {
+      "name": "Online payment",
+      "body": "Stops new online (prepaid) orders for every shop. Cash on delivery is not affected.",
+      "stateOn": "Online payment stopped",
+      "stateOff": "Online payment available",
+      "actionOn": "Stop online payment",
+      "actionOff": "Resume online payment",
+      "confirmOnTitle": "Stop online payment for every shop?",
+      "confirmOnBody": "Customers can only choose cash on delivery. Orders already placed and payments already in progress are not changed.",
+      "confirmOffTitle": "Resume online payment?",
+      "confirmOffBody": "Online payment is offered again straight away."
+    },
     "coupons": {
       "name": "Coupons",
       "body": "New orders get no coupon discount while this is on. Orders already placed are not changed.",

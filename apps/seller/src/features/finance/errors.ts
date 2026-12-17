@@ -10,6 +10,7 @@ export type FinanceErrorKey =
   | "bankNotVerified"
   | "bankChangePending"
   | "notActive"
+  | "routeManaged"
   | "unknown";
 
 export function mapFinanceError(error: unknown): FinanceErrorKey {
@@ -33,6 +34,8 @@ export function mapFinanceError(error: unknown): FinanceErrorKey {
       return "bankNotVerified";
     case "seller_not_active":
       return "notActive";
+    case "route_managed":
+      return "routeManaged";
   }
   return /fetch|network|load failed|timeout/i.test(error instanceof Error ? error.message : "")
     ? "network"

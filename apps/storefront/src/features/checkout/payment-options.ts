@@ -19,6 +19,8 @@ export async function onlinePaymentMode(): Promise<OnlineMode> {
   } catch {
     return mockPaymentsEnabled() ? "mock" : null;
   }
-  if (provider === "razorpay") return open ? "razorpay" : null;
+  // 0189: while staff switched prepaid off (prepaid.disabled) place_order refuses a prepaid order, so no online choice is shown, mock or real.
+  if (!open) return null;
+  if (provider === "razorpay") return "razorpay";
   return mockPaymentsEnabled() ? "mock" : null;
 }

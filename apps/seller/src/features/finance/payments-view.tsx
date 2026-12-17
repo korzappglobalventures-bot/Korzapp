@@ -145,6 +145,15 @@ function Overview() {
                         </Button>
                       ) : null}
                     </>
+                  ) : s.payout_mode === "route" ? (
+                    <div className="space-y-2">
+                      <Alert variant="info">{t("request.routeNote")}</Alert>
+                      {(s.held_paise ?? 0) > 0 ? (
+                        <p className="text-sm text-muted-foreground">
+                          {t("request.routeHeld", { amount: formatPaise(s.held_paise ?? 0, "en") })}
+                        </p>
+                      ) : null}
+                    </div>
                   ) : (
                     <form onSubmit={(e) => void submit(e)} noValidate className="space-y-2">
                       {error ? (

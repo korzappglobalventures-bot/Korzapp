@@ -65,7 +65,9 @@
     "sent": "Request sent. Korza will review it and pay you by bank transfer.",
     "cancel": "Cancel request",
     "open": "Your request for {amount} is: {status}.",
-    "manualNote": "Payouts are made by bank transfer after Korza approves. We show the transfer reference here once it is done."
+    "manualNote": "Payouts are made by bank transfer after Korza approves. We show the transfer reference here once it is done.",
+    "routeNote": "Your payouts are sent to your bank account automatically after each order is delivered and its return period is over. There is nothing to request here.",
+    "routeHeld": "Held until the return period ends: {amount}."
   },
   "statement": {
     "empty": "No money movements yet. They appear after your orders are delivered.",
@@ -159,7 +161,8 @@
     "bankNotVerified": "Your bank account is not verified yet.",
     "notActive": "Your shop is not active, so payouts are paused.",
     "unknown": "Something went wrong. Try again.",
-    "bankChangePending": "A new bank account is waiting for verification. Payouts are paused until it is checked."
+    "bankChangePending": "A new bank account is waiting for verification. Payouts are paused until it is checked.",
+    "routeManaged": "Your payouts are sent automatically, so a manual request is not possible."
   },
   "activity": {
     "empty": "No payment activity yet.",

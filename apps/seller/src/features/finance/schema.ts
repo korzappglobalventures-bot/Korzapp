@@ -9,6 +9,10 @@ export const summarySchema = z.object({
   receivable_paise: z.number(),
   reserved_paise: z.number(),
   available_paise: z.number(),
+  /** 0175: money held for a seller paid through linked-account transfers; absent before that migration. */
+  held_paise: z.number().optional(),
+  /** 0175: "manual" (bank transfer after approval) or "route" (paid through Razorpay); absent means manual. */
+  payout_mode: z.enum(["manual", "route"]).optional(),
   in_progress_prepaid_net_paise: z.number(),
   bank: bank.nullable(),
   bank_pending: bank.extend({ status: z.string() }).nullable().optional(),

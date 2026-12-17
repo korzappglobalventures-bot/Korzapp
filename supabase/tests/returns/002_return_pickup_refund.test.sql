@@ -338,6 +338,20 @@ select is((select i ->> 'refund_overdue' from jsonb_array_elements((select r -> 
 select ok((select (r ->> 'overdue_count')::int >= 1 from res where tag = 'qo'), 'I. the queue counts them');
 select is((select i ->> 'refund_overdue' from jsonb_array_elements(api.admin_returns_queue('all', null, 100, null, null) -> 'items') i where i ->> 'return_id' = (select r ->> 'return_id' from res where tag = 'ra')), 'false', 'I. an unfiltered row shows false when there is time left');
 reset role;
+-- J. (migration 0189) a refund that waits for float is not overdue; the same refund with the hold lifted is overdue again
+update payments.refund set status = 'initiated', awaiting_float_since = now()
+ where id = (select refund_id from returns.return_request where id = (select (r ->> 'return_id')::uuid from res where tag = 'rb'));
+set local role authenticated;
+select set_config('request.jwt.claims', '{"sub":"f1320000-0000-7000-8000-000000000006","role":"authenticated","aal":"aal2"}', true);
+select is((select i ->> 'refund_overdue' from jsonb_array_elements(api.admin_returns_queue('all', null, 100, null, null) -> 'items') i where i ->> 'return_id' = (select r ->> 'return_id' from res where tag = 'rb')), 'false', 'J. a refund held for float is not flagged overdue');
+select ok(not exists (select 1 from jsonb_array_elements(api.admin_returns_queue('all', null, 100, null, null, true) -> 'items') i where i ->> 'return_id' = (select r ->> 'return_id' from res where tag = 'rb')), 'J. and the overdue filter leaves it out');
+reset role;
+update payments.refund set awaiting_float_since = null
+ where id = (select refund_id from returns.return_request where id = (select (r ->> 'return_id')::uuid from res where tag = 'rb'));
+set local role authenticated;
+select set_config('request.jwt.claims', '{"sub":"f1320000-0000-7000-8000-000000000006","role":"authenticated","aal":"aal2"}', true);
+select is((select i ->> 'refund_overdue' from jsonb_array_elements(api.admin_returns_queue('all', null, 100, null, null) -> 'items') i where i ->> 'return_id' = (select r ->> 'return_id' from res where tag = 'rb')), 'true', 'J. a normal late refund is still overdue');
+reset role;
 delete from platform.config_value where key = 'returns.refund_sla_hours';
 set local role authenticated;
 select set_config('request.jwt.claims', '{"sub":"f1320000-0000-7000-8000-000000000006","role":"authenticated","aal":"aal2"}', true);

@@ -20,11 +20,13 @@ describe("flags model", () => {
       flag("ai.paused"),
       flag("coupons.disabled"),
       flag("cod.disabled"),
+      flag("prepaid.disabled"),
       flag("checkout.disabled"),
     ]);
     expect(out.map((f) => f.key)).toEqual([
       "checkout.disabled",
       "cod.disabled",
+      "prepaid.disabled",
       "coupons.disabled",
       "banner.maintenance",
     ]);
