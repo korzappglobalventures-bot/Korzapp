@@ -24,6 +24,20 @@ const overviewSchema = z.object({
 });
 export type RiderOverview = z.infer<typeof overviewSchema>;
 
+const readinessSchema = z.object({
+  ready: z.boolean(),
+  offered_now: z.boolean(),
+  checks: z.array(
+    z.object({
+      key: z.string(),
+      level: z.enum(["required", "advice", "manual"]),
+      ok: z.boolean().nullish(),
+      count: z.number().nullish(),
+    }),
+  ),
+});
+export type RiderReadiness = z.infer<typeof readinessSchema>;
+
 const bookingSchema = z.object({
   booking_id: z.string(),
   shipment_id: z.string(),
@@ -63,6 +77,10 @@ async function call(name: string, args: Record<string, unknown>): Promise<unknow
 
 export async function fetchRiderOverview(): Promise<RiderOverview> {
   return overviewSchema.parse(await call("admin_hl_overview", {}));
+}
+
+export async function fetchRiderReadiness(): Promise<RiderReadiness> {
+  return readinessSchema.parse(await call("admin_hl_readiness", {}));
 }
 
 export async function fetchRiderBookings(status: string | null): Promise<RiderBookingRow[]> {

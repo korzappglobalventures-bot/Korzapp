@@ -106,4 +106,28 @@ describe("RiderDesk", () => {
       ).toBe(true),
     );
   });
+  it("shows the switch-on checklist, and the desk still works if it cannot load", async () => {
+    const readiness = {
+      ready: false,
+      offered_now: false,
+      checks: [
+        { key: "provider_account", level: "required", ok: true, count: 1 },
+        { key: "enabled_row", level: "required", ok: false },
+        { key: "retention_row", level: "advice", ok: false },
+        { key: "webhook_secret", level: "manual", ok: null },
+      ],
+    };
+    serve({
+      admin_delivery_exceptions_queue: () => ({ items: [], next: null }),
+      admin_hl_overview: () => overview,
+      admin_hl_bookings: () => [],
+      admin_hl_readiness: () => readiness,
+    });
+    renderApp("/delivery-exceptions");
+    expect(await screen.findByText("Switch-on checklist")).toBeTruthy();
+    expect(screen.getByText("1 required steps are still open.")).toBeTruthy();
+    expect(screen.getByText(/The approved setting hyperlocal.enabled is true/)).toBeTruthy();
+    expect(screen.getByText(/The webhook secret is set/)).toBeTruthy();
+    expect(screen.getByText("Check by hand")).toBeTruthy();
+  });
 });

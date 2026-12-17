@@ -2,7 +2,14 @@ import { Alert, Button, Card, Skeleton, formatDateTime } from "@korza/ui";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
 import { useLocale, useTranslations } from "use-intl";
-import { RIDER_STATUSES, fetchRiderBookings, fetchRiderOverview, rebookRider } from "./rider-api";
+import {
+  RIDER_STATUSES,
+  fetchRiderBookings,
+  fetchRiderOverview,
+  fetchRiderReadiness,
+  type RiderReadiness,
+  rebookRider,
+} from "./rider-api";
 
 /** Rider delivery (HYPERLOCAL) for staff: is it on, which accounts exist, what happened in the last day, and a rebook action. Read mostly; money is not shown to sellers, only here. */
 export function RiderDesk() {
@@ -16,6 +23,12 @@ export function RiderDesk() {
   const overview = useQuery({
     queryKey: ["admin-rider", "overview"],
     queryFn: fetchRiderOverview,
+    retry: false,
+  });
+  // The checklist is a help, never a blocker: if it cannot load, the rest of the desk still works.
+  const readiness = useQuery({
+    queryKey: ["admin-rider", "readiness"],
+    queryFn: fetchRiderReadiness,
     retry: false,
   });
   const list = useQuery({
@@ -57,6 +70,7 @@ export function RiderDesk() {
         <p className="text-sm text-muted-foreground">{t("rider.intro")}</p>
       </div>
 
+      {readiness.data ? <ReadinessCard data={readiness.data} /> : null}
       {overview.isPending ? <Skeleton className="h-24 w-full" /> : null}
       {overview.isError ? <Alert variant="error">{t("rider.loadError")}</Alert> : null}
       {o ? (
@@ -227,5 +241,38 @@ export function RiderDesk() {
         </form>
       ) : null}
     </section>
+  );
+}
+
+function ReadinessCard({ data }: { data: RiderReadiness }) {
+  const t = useTranslations("adminDeliveryExceptions");
+  const open = data.checks.filter((c) => c.level === "required" && c.ok !== true).length;
+  return (
+    <Card className="space-y-2 p-4" aria-labelledby="rider-ready-title">
+      <h3 id="rider-ready-title" className="text-sm font-medium">
+        {t("rider.ready.title")}
+      </h3>
+      <p className="text-sm text-muted-foreground">{t("rider.ready.intro")}</p>
+      <p className="text-sm font-medium">
+        {data.ready ? t("rider.ready.ready") : t("rider.ready.notReady", { n: open })}
+      </p>
+      {data.offered_now ? <p className="text-sm">{t("rider.ready.offeredNow")}</p> : null}
+      <ul className="space-y-1 text-sm">
+        {data.checks.map((c) => (
+          <li key={c.key}>
+            <span className="font-medium">
+              {c.level === "manual"
+                ? t("rider.ready.manual")
+                : c.ok
+                  ? t("rider.ready.done")
+                  : t("rider.ready.open")}
+            </span>
+            {" · "}
+            {t(`rider.ready.items.${c.key}` as never)}
+            {c.level === "advice" ? ` (${t("rider.ready.advice")})` : ""}
+          </li>
+        ))}
+      </ul>
+    </Card>
   );
 }

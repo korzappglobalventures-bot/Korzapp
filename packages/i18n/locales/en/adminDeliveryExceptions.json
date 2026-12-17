@@ -154,6 +154,31 @@
       "cancelled": "Cancelled",
       "failed": "Failed",
       "unavailable": "No rider"
+    },
+    "ready": {
+      "title": "Switch-on checklist",
+      "intro": "What is still missing before a customer can be offered a rider. Read only; nothing here changes a setting.",
+      "ready": "All required steps are done.",
+      "notReady": "{n} required steps are still open.",
+      "offeredNow": "The platform chain is on: a shop with a pickup point and a fresh quote is offered a rider.",
+      "required": "Required",
+      "advice": "Recommended",
+      "manual": "Check by hand",
+      "done": "Done",
+      "open": "Open",
+      "items": {
+        "provider_account": "A provider account exists (active or sandbox)",
+        "enabled_row": "The approved setting hyperlocal.enabled is true",
+        "kill_switch_off": "The rider kill switch is off",
+        "fee_model": "The approved fee model is fare_plus_buffer",
+        "shop_with_mode": "At least one shop offers rider delivery",
+        "shop_ready": "At least one such shop has an active pickup point",
+        "prepaid_open": "Online payment is open (a rider delivery cannot be paid in cash)",
+        "retention_row": "A retention period for raw partner events is approved",
+        "fee_cap_row": "A cap on the rider fee is approved",
+        "fee_buffer_row": "A buffer on the rider fee is approved",
+        "webhook_secret": "The webhook secret is set in the Edge Function settings (cannot be seen from here)"
+      }
     }
   }
 }
