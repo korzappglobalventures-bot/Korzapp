@@ -59,7 +59,10 @@ select is((select api.checkout_preview() -> 'switches' ->> 'prepaid_open'), 'fal
 select is((select api.checkout_preview('adf00001-0000-7000-8000-000000000001') -> 'switches' ->> 'prepaid_open'), 'false', 'C. preview with an address says the same');
 select is((select api.checkout_preview() -> 'switches' ->> 'cod_available'), 'true', 'C. preview: cash on delivery is still available');
 select throws_ok($$select api.place_order('k-rzp-1', 'prepaid', 'adf00001-0000-7000-8000-000000000001')$$, 'P0001', 'prepaid_disabled', 'C. a prepaid order is refused');
+reset role;
 select is((select count(*)::int from oms."order" where customer_id = 'c6f00001-0000-7000-8000-000000000001'), 0, 'C. and no order was written');
+set local role authenticated;
+select set_config('request.jwt.claims', '{"sub":"c6f00001-0000-7000-8000-000000000001","role":"authenticated"}', true);
 insert into res select 'cod1', api.place_order('k-rzp-2', 'cod', 'adf00001-0000-7000-8000-000000000001');
 select ok((select r ->> 'order_id' from res where tag = 'cod1') is not null, 'C. a cash on delivery order is accepted on the same cart');
 reset role;
