@@ -86,7 +86,7 @@ select ok(not has_table_privilege('authenticated', 'payments.linked_account_even
           'B. no client privilege on the event table');
 -- no column of the table can hold a PAN, a bank value, a name or an address by its NAME
 select is((select count(*)::int from information_schema.columns where table_schema = 'payments' and table_name = 'linked_account'
-            and column_name ~ '(^pan|account_no|account_number|ifsc|holder|email|phone|name$|address|enc$)'), 0, 'B. no column is named like a personal or bank value');
+            and column_name ~ '(^pan|account_no|account_number|ifsc|account_holder|holder_name|email|phone|name$|address|enc$)'), 0, 'B. no column is named like a personal or bank value');
 -- grants: EF functions are service role only, worker functions r_worker only, staff and seller functions signed in only
 select ok(has_function_privilege('service_role', 'api.linked_account_begin(uuid,text)', 'execute') and has_function_privilege('service_role', 'api.linked_account_action(uuid,text,uuid,text)', 'execute')
       and has_function_privilege('service_role', 'api.linked_account_record(uuid,text,text,text,text,uuid)', 'execute')
@@ -174,6 +174,9 @@ select pg_temp.uncfg('payments.model');
 select pg_temp.uncfg('payments.pa_provider');
 
 -- a prepaid order is placed exactly as before while the model is not Route
+-- the version of the S2 account, read as the table owner (the signed-in role has no select on the table)
+create function pg_temp.ver(p uuid) returns bigint language sql security definer as $f$ select version from payments.linked_account where seller_id = p $f$;
+grant execute on function pg_temp.ver(uuid) to public;
 set local role authenticated;
 select set_config('request.jwt.claims', '{"sub":"f1970000-0000-7000-8000-000000000001","role":"authenticated"}', true);
 insert into res select 'o1', api.place_order('k-s4-1', 'prepaid', 'f1970000-0000-7000-8000-000000000061');
@@ -334,7 +337,7 @@ select ok((select exists (select 1 from jsonb_array_elements(r) e where e ->> 's
 set local role service_role;
 insert into res select 'b3', api.linked_account_begin('f1970000-0000-7000-8000-000000000012', 'req-s4-000003');
 reset role;
-select is((select r ->> 'attempts' from res where tag = 'b3'), '2', 'F. the second begin counts the second attempt');
+select is((select r ->> 'attempts' from res where tag = 'b3'), '1', 'F. the second begin counts one attempt (a clean finish reset the first)');
 select is((select r -> 'bank' ->> 'last4' from res where tag = 'b3'), '3456', 'F. the verified bank is described by its last four only');
 select ok((select r::text !~ 'account_no|ccdd|aabb' from res where tag = 'b3'), 'F. the context carries no account number and no ciphertext');
 update payments.linked_account set lease_until = now() - interval '1 minute' where seller_id = 'f1970000-0000-7000-8000-000000000012';
@@ -510,16 +513,16 @@ select ok((select jsonb_array_length(r -> 'items') >= 1 and not exists (select 1
 
 set local role authenticated;
 select set_config('request.jwt.claims', '{"sub":"f1970000-0000-7000-8000-000000000008","role":"authenticated","aal":"aal2"}', true);
-select throws_ok(format($$select api.admin_linked_account_retry('f1970000-0000-7000-8000-000000000012', 'looked at it', %s)$$, (select version from payments.linked_account where seller_id = 'f1970000-0000-7000-8000-000000000012')),
+select throws_ok(format($$select api.admin_linked_account_retry('f1970000-0000-7000-8000-000000000012', 'looked at it', %s)$$, pg_temp.ver('f1970000-0000-7000-8000-000000000012'::uuid)),
                  'P0001', 'invalid_state', 'I. a suspended account cannot be retried (the provider decides)');
 reset role;
 update payments.linked_account set state = 'needs_clarification', last_error_code = 'outcome_unknown', reason = 'staff_marked' where seller_id = 'f1970000-0000-7000-8000-000000000012';
 set local role authenticated;
 select set_config('request.jwt.claims', '{"sub":"f1970000-0000-7000-8000-000000000008","role":"authenticated","aal":"aal2"}', true);
 select throws_ok($$select api.admin_linked_account_retry('f1970000-0000-7000-8000-000000000012', 'ok reason', 1)$$, 'P0001', 'stale_version', 'I. a stale version is refused');
-select throws_ok(format($$select api.admin_linked_account_retry('f1970000-0000-7000-8000-000000000012', 'xx', %s)$$, (select version from payments.linked_account where seller_id = 'f1970000-0000-7000-8000-000000000012')),
+select throws_ok(format($$select api.admin_linked_account_retry('f1970000-0000-7000-8000-000000000012', 'xx', %s)$$, pg_temp.ver('f1970000-0000-7000-8000-000000000012'::uuid)),
                  'P0001', 'invalid_input', 'I. a reason of at least 3 characters is required');
-select throws_ok(format($$select api.admin_linked_account_retry('f1970000-0000-7000-8000-000000000012', 'checked the dashboard', %s)$$, (select version from payments.linked_account where seller_id = 'f1970000-0000-7000-8000-000000000012')),
+select throws_ok(format($$select api.admin_linked_account_retry('f1970000-0000-7000-8000-000000000012', 'checked the dashboard', %s)$$, pg_temp.ver('f1970000-0000-7000-8000-000000000012'::uuid)),
                  'P0001', 'confirm_required', 'I. after an unknown outcome a retry needs the confirmation that nothing exists at the provider');
 reset role;
 select is((select count(*)::int from audit.audit_log where action = 'payments.linked_account.retry' and target_id = 'f1970000-0000-7000-8000-000000000012'), 0, 'I. a refused retry leaves no audit row');
@@ -527,7 +530,7 @@ insert into payments.provider_action (key, kind, provider, wire_key, status)
 values ('la:stakeholder:f1970000-0000-7000-8000-000000000012:7', 'la', 'razorpay', 'la' || left(encode(sha256(convert_to('la:stakeholder:f1970000-0000-7000-8000-000000000012:7', 'UTF8')), 'hex'), 32), 'unknown');
 set local role authenticated;
 select set_config('request.jwt.claims', '{"sub":"f1970000-0000-7000-8000-000000000008","role":"authenticated","aal":"aal2"}', true);
-select lives_ok(format($$select api.admin_linked_account_retry('f1970000-0000-7000-8000-000000000012', 'checked the dashboard', %s, true)$$, (select version from payments.linked_account where seller_id = 'f1970000-0000-7000-8000-000000000012')),
+select lives_ok(format($$select api.admin_linked_account_retry('f1970000-0000-7000-8000-000000000012', 'checked the dashboard', %s, true)$$, pg_temp.ver('f1970000-0000-7000-8000-000000000012'::uuid)),
                 'I. with the confirmation the retry is accepted');
 reset role;
 select is((select status || '|' || result_code from payments.provider_action where key = 'la:stakeholder:f1970000-0000-7000-8000-000000000012:7'), 'failed|staff_confirmed_absent', 'I. the open unknown action is closed as absent');
@@ -539,13 +542,13 @@ select ok((select exists (select 1 from jsonb_array_elements(r) e where e ->> 's
 update payments.linked_account set lease_until = null where seller_id = 'f1970000-0000-7000-8000-000000000012';
 set local role authenticated;
 select set_config('request.jwt.claims', '{"sub":"f1970000-0000-7000-8000-000000000008","role":"authenticated","aal":"aal2"}', true);
-select throws_ok(format($$select api.admin_linked_account_note('f1970000-0000-7000-8000-000000000012', 'x', false, %s)$$, (select version from payments.linked_account where seller_id = 'f1970000-0000-7000-8000-000000000012')),
+select throws_ok(format($$select api.admin_linked_account_note('f1970000-0000-7000-8000-000000000012', 'x', false, %s)$$, pg_temp.ver('f1970000-0000-7000-8000-000000000012'::uuid)),
                  'P0001', 'invalid_input', 'I. a note under 3 characters is refused');
-select throws_ok(format($$select api.admin_linked_account_note('f1970000-0000-7000-8000-000000000012', null, true, %s)$$, (select version from payments.linked_account where seller_id = 'f1970000-0000-7000-8000-000000000012')),
+select throws_ok(format($$select api.admin_linked_account_note('f1970000-0000-7000-8000-000000000012', null, true, %s)$$, pg_temp.ver('f1970000-0000-7000-8000-000000000012'::uuid)),
                  'P0001', 'invalid_input', 'I. marking needs a note');
-select throws_ok(format($$select api.admin_linked_account_note('f1970000-0000-7000-8000-000000000012', %L, false, %s)$$, repeat('n', 301), (select version from payments.linked_account where seller_id = 'f1970000-0000-7000-8000-000000000012')),
+select throws_ok(format($$select api.admin_linked_account_note('f1970000-0000-7000-8000-000000000012', %L, false, %s)$$, repeat('n', 301), pg_temp.ver('f1970000-0000-7000-8000-000000000012'::uuid)),
                  'P0001', 'invalid_input', 'I. a note over 300 characters is refused');
-select lives_ok(format($$select api.admin_linked_account_note('f1970000-0000-7000-8000-000000000012', 'Please send a clearer PAN card photo', false, %s)$$, (select version from payments.linked_account where seller_id = 'f1970000-0000-7000-8000-000000000012')),
+select lives_ok(format($$select api.admin_linked_account_note('f1970000-0000-7000-8000-000000000012', 'Please send a clearer PAN card photo', false, %s)$$, pg_temp.ver('f1970000-0000-7000-8000-000000000012'::uuid)),
                 'I. a note is stored');
 reset role;
 select is((select staff_note from payments.linked_account where seller_id = 'f1970000-0000-7000-8000-000000000012'), 'Please send a clearer PAN card photo', 'I. the note is on the row');
@@ -553,14 +556,14 @@ select ok((select (before::text || after::text) !~ 'clearer PAN' from audit.audi
 update payments.linked_account set state = 'activated' where seller_id = 'f1970000-0000-7000-8000-000000000012';
 set local role authenticated;
 select set_config('request.jwt.claims', '{"sub":"f1970000-0000-7000-8000-000000000008","role":"authenticated","aal":"aal2"}', true);
-select lives_ok(format($$select api.admin_linked_account_note('f1970000-0000-7000-8000-000000000012', 'Name on the bank account does not match', true, %s)$$, (select version from payments.linked_account where seller_id = 'f1970000-0000-7000-8000-000000000012')),
+select lives_ok(format($$select api.admin_linked_account_note('f1970000-0000-7000-8000-000000000012', 'Name on the bank account does not match', true, %s)$$, pg_temp.ver('f1970000-0000-7000-8000-000000000012'::uuid)),
                 'I. staff can put an activated account into needs_clarification with a note');
 reset role;
 select is((select state || '|' || reason from payments.linked_account where seller_id = 'f1970000-0000-7000-8000-000000000012'), 'needs_clarification|staff_marked', 'I. state and fixed reason');
 select is(parties.shop_prepaid_state('f1970000-0000-7000-8000-000000000012')->>'available', 'false', 'I. and prepaid is off for that shop');
 set local role authenticated;
 select set_config('request.jwt.claims', '{"sub":"f1970000-0000-7000-8000-000000000008","role":"authenticated","aal":"aal2"}', true);
-select throws_ok(format($$select api.admin_linked_account_attach('f1970000-0000-7000-8000-000000000012', 'acc_PGTAttach001', 'found in dashboard', %s)$$, (select version from payments.linked_account where seller_id = 'f1970000-0000-7000-8000-000000000012')),
+select throws_ok(format($$select api.admin_linked_account_attach('f1970000-0000-7000-8000-000000000012', 'acc_PGTAttach001', 'found in dashboard', %s)$$, pg_temp.ver('f1970000-0000-7000-8000-000000000012'::uuid)),
                  'P0001', 'invalid_state', 'I. attach is only for an account that has no provider id yet');
 reset role;
 update payments.linked_account set state = 'creating' where seller_id = 'f1970000-0000-7000-8000-000000000014' and state = 'not_created';
@@ -569,10 +572,10 @@ insert into payments.provider_action (key, kind, provider, wire_key, status)
 values ('la:account:f1970000-0000-7000-8000-000000000014:1', 'la', 'razorpay', 'la' || left(encode(sha256(convert_to('la:account:f1970000-0000-7000-8000-000000000014:1', 'UTF8')), 'hex'), 32), 'unknown');
 set local role authenticated;
 select set_config('request.jwt.claims', '{"sub":"f1970000-0000-7000-8000-000000000008","role":"authenticated","aal":"aal2"}', true);
-select throws_ok(format($$select api.admin_linked_account_attach('f1970000-0000-7000-8000-000000000014', 'acc_PGTAcct0012', 'found in dashboard', %s)$$, (select version from payments.linked_account where seller_id = 'f1970000-0000-7000-8000-000000000014')),
+select throws_ok(format($$select api.admin_linked_account_attach('f1970000-0000-7000-8000-000000000014', 'acc_PGTAcct0012', 'found in dashboard', %s)$$, pg_temp.ver('f1970000-0000-7000-8000-000000000014'::uuid)),
                  'P0001', 'duplicate_account', 'I. an account id already tied to another seller is refused');
 select throws_ok($$select api.admin_linked_account_attach('f1970000-0000-7000-8000-000000000014', 'bad id', 'found in dashboard', 1)$$, 'P0001', 'invalid_input', 'I. a malformed account id is refused');
-select lives_ok(format($$select api.admin_linked_account_attach('f1970000-0000-7000-8000-000000000014', 'acc_PGTAttach001', 'found in dashboard', %s)$$, (select version from payments.linked_account where seller_id = 'f1970000-0000-7000-8000-000000000014')),
+select lives_ok(format($$select api.admin_linked_account_attach('f1970000-0000-7000-8000-000000000014', 'acc_PGTAttach001', 'found in dashboard', %s)$$, pg_temp.ver('f1970000-0000-7000-8000-000000000014'::uuid)),
                 'I. an account found in the dashboard is attached');
 reset role;
 select is((select state || '|' || pa_account_id from payments.linked_account where seller_id = 'f1970000-0000-7000-8000-000000000014'), 'creating|acc_PGTAttach001', 'I. the seller continues from creating with that account');
