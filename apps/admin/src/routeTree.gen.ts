@@ -14,6 +14,7 @@ import { Route as LoginRouteImport } from './routes/login'
 import { Route as AuthedIndexRouteImport } from './routes/_authed/index'
 import { Route as AuthedAdminUsersRouteImport } from './routes/_authed/admin-users'
 import { Route as AuthedAuditRouteImport } from './routes/_authed/audit'
+import { Route as AuthedBrandsRouteImport } from './routes/_authed/brands'
 import { Route as AuthedCatalogGovernanceRouteImport } from './routes/_authed/catalog-governance'
 import { Route as AuthedComplianceRouteImport } from './routes/_authed/compliance'
 import { Route as AuthedContentRouteImport } from './routes/_authed/content'
@@ -75,6 +76,11 @@ const AuthedAdminUsersRoute = AuthedAdminUsersRouteImport.update({
 const AuthedAuditRoute = AuthedAuditRouteImport.update({
   id: '/audit',
   path: '/audit',
+  getParentRoute: () => AuthedRoute,
+} as any)
+const AuthedBrandsRoute = AuthedBrandsRouteImport.update({
+  id: '/brands',
+  path: '/brands',
   getParentRoute: () => AuthedRoute,
 } as any)
 const AuthedCatalogGovernanceRoute = AuthedCatalogGovernanceRouteImport.update({
@@ -281,6 +287,7 @@ export interface FileRoutesByFullPath {
   '/login': typeof LoginRoute
   '/admin-users': typeof AuthedAdminUsersRoute
   '/audit': typeof AuthedAuditRoute
+  '/brands': typeof AuthedBrandsRoute
   '/catalog-governance': typeof AuthedCatalogGovernanceRoute
   '/compliance': typeof AuthedComplianceRoute
   '/content': typeof AuthedContentRoute
@@ -324,6 +331,7 @@ export interface FileRoutesByTo {
   '/login': typeof LoginRoute
   '/admin-users': typeof AuthedAdminUsersRoute
   '/audit': typeof AuthedAuditRoute
+  '/brands': typeof AuthedBrandsRoute
   '/catalog-governance': typeof AuthedCatalogGovernanceRoute
   '/compliance': typeof AuthedComplianceRoute
   '/content': typeof AuthedContentRoute
@@ -370,6 +378,7 @@ export interface FileRoutesById {
   '/login': typeof LoginRoute
   '/_authed/admin-users': typeof AuthedAdminUsersRoute
   '/_authed/audit': typeof AuthedAuditRoute
+  '/_authed/brands': typeof AuthedBrandsRoute
   '/_authed/catalog-governance': typeof AuthedCatalogGovernanceRoute
   '/_authed/compliance': typeof AuthedComplianceRoute
   '/_authed/content': typeof AuthedContentRoute
@@ -417,6 +426,7 @@ export interface FileRouteTypes {
     | '/login'
     | '/admin-users'
     | '/audit'
+    | '/brands'
     | '/catalog-governance'
     | '/compliance'
     | '/content'
@@ -460,6 +470,7 @@ export interface FileRouteTypes {
     | '/login'
     | '/admin-users'
     | '/audit'
+    | '/brands'
     | '/catalog-governance'
     | '/compliance'
     | '/content'
@@ -505,6 +516,7 @@ export interface FileRouteTypes {
     | '/login'
     | '/_authed/admin-users'
     | '/_authed/audit'
+    | '/_authed/brands'
     | '/_authed/catalog-governance'
     | '/_authed/compliance'
     | '/_authed/content'
@@ -588,6 +600,13 @@ declare module '@tanstack/react-router' {
       path: '/audit'
       fullPath: '/audit'
       preLoaderRoute: typeof AuthedAuditRouteImport
+      parentRoute: typeof AuthedRoute
+    }
+    '/_authed/brands': {
+      id: '/_authed/brands'
+      path: '/brands'
+      fullPath: '/brands'
+      preLoaderRoute: typeof AuthedBrandsRouteImport
       parentRoute: typeof AuthedRoute
     }
     '/_authed/catalog-governance': {
@@ -862,6 +881,7 @@ declare module '@tanstack/react-router' {
 interface AuthedRouteChildren {
   AuthedAdminUsersRoute: typeof AuthedAdminUsersRoute
   AuthedAuditRoute: typeof AuthedAuditRoute
+  AuthedBrandsRoute: typeof AuthedBrandsRoute
   AuthedCatalogGovernanceRoute: typeof AuthedCatalogGovernanceRoute
   AuthedComplianceRoute: typeof AuthedComplianceRoute
   AuthedContentRoute: typeof AuthedContentRoute
@@ -904,6 +924,7 @@ interface AuthedRouteChildren {
 const AuthedRouteChildren: AuthedRouteChildren = {
   AuthedAdminUsersRoute: AuthedAdminUsersRoute,
   AuthedAuditRoute: AuthedAuditRoute,
+  AuthedBrandsRoute: AuthedBrandsRoute,
   AuthedCatalogGovernanceRoute: AuthedCatalogGovernanceRoute,
   AuthedComplianceRoute: AuthedComplianceRoute,
   AuthedContentRoute: AuthedContentRoute,

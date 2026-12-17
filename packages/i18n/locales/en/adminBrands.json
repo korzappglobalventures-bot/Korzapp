@@ -1,0 +1,51 @@
+{
+  "title": "Brands",
+  "intro": "Brands that shops have added. A verified brand can be picked by every shop; an unverified one is offered only to the shop that added it.",
+  "verified": "Verified",
+  "unverified": "Not verified",
+  "count": "{n, plural, =0 {No brands} one {1 brand} other {# brands}}",
+  "empty": "No brands match.",
+  "more": "Show more",
+  "owner": {
+    "platform": "Platform brand",
+    "seller": "Added by {shop}"
+  },
+  "rowUsage": "{products, plural, =0 {no products} one {1 product} other {# products}}",
+  "usage": "{products, plural, =0 {No products use this brand} one {1 product uses this brand} other {# products use this brand}} ({live} live), and {shops, plural, =0 {no other shop} one {1 other shop} other {# other shops}} use it.",
+  "filters": {
+    "search": "Search by name",
+    "show": "Show",
+    "pending": "Waiting for a check (shops' own, not verified)",
+    "verified": "Verified",
+    "platform": "Platform brands",
+    "all": "All"
+  },
+  "explain": {
+    "verify": "Verifying says the name is not someone else's trademark. Every shop will be able to pick this brand. No document is checked by this screen.",
+    "unverify": "Un-verifying stops other shops from picking this brand. Products that already use it keep it.",
+    "inUse": "{shops, plural, one {1 other shop uses} other {# other shops use}} this brand now. Their products keep it, but those shops can no longer pick it for new products."
+  },
+  "review": {
+    "title": "Review a brand",
+    "open": "Review",
+    "close": "Close",
+    "reason": "Reason",
+    "reasonHint": "At least {min} characters. It is kept in the audit history.",
+    "reasonRequired": "Write a reason of at least {min} characters.",
+    "verify": "Verify this brand",
+    "unverify": "Remove verification"
+  },
+  "history": {
+    "title": "History",
+    "verify": "verified",
+    "unverify": "removed verification",
+    "you": "(you)"
+  },
+  "errors": {
+    "forbidden": "You do not have access to this.",
+    "notFound": "That brand no longer exists.",
+    "invalid": "Please check the reason and try again.",
+    "network": "Could not reach the server. Try again.",
+    "unknown": "Something went wrong. Try again."
+  }
+}
