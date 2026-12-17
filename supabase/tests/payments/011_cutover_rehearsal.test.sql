@@ -105,7 +105,8 @@ select is((select string_agg(distinct e ->> 'state', ',' order by e ->> 'state')
 select is((select string_agg(k, ',' order by k) from (select distinct jsonb_object_keys(e) k from jsonb_array_elements((select j -> 'gates' from r0)) e) s), 'key,reason,state,step', 'B. each gate has exactly key, reason, state, step');
 select is((select (j -> 'summary' ->> 'pass') || '/' || (j -> 'summary' ->> 'fail') || '/' || (j -> 'summary' ->> 'not_checkable') from r0), '10/10/8', 'B. summary counts add up (10 pass, 10 fail, 8 not checkable)');
 select is((select string_agg(e ->> 'key', ',' order by e ->> 'key') from jsonb_array_elements((select j -> 'gates' from r0)) e where e ->> 'state' = 'fail'),
-  'hold_transfer_config,live_payment,live_refund,live_transfer,mock_closed,model_row,provider_row,recon_clean_days,recon_fresh,release_config,tax_rows',
+  'live_payment,live_refund,live_transfer,mock_closed,model_row,provider_row,recon_clean_days,recon_fresh,release_config,tax_rows',
+  'B. the failing gates on an empty database are exactly these ten');
 select is((select count(*)::int from jsonb_array_elements((select j -> 'gates' from r0)) e where e ->> 'state' = 'fail' and e ->> 'key' in
   ('model_row', 'provider_row', 'tax_rows', 'release_config', 'mock_closed', 'recon_fresh', 'recon_clean_days', 'live_payment', 'live_refund', 'live_transfer')), 10,
   'B. each of these ten gates fails on an empty database');
@@ -220,7 +221,7 @@ select pg_temp.cfg('tax.gst_on_commission_bps', '1800'::jsonb);
 -- six clean days (2 to 7 days ago, finished three days ago): not yet seven, and stale
 insert into payments.recon_run (provider, kind, recon_date, status, finished_at, rows_seen)
 select 'razorpay', 'daily', (now() at time zone 'Asia/Kolkata')::date - i, 'completed', now() - interval '3 days', 3 from generate_series(2, 7) i;
-select like(pg_temp.gate('recon_clean_days'), 'fail|6 of the last 7%', 'E. six clean days are not seven');
+select ok(pg_temp.gate('recon_clean_days') like 'fail|6 of the last 7%', 'E. six clean days are not seven');
 select is(pg_temp.state(pg_temp.gate('recon_fresh')), 'fail', 'E. the newest run is three days old: stale (36 hour default)');
 -- yesterday's run, finished 30 hours ago: seven clean days and fresh
 insert into payments.recon_run (provider, kind, recon_date, status, finished_at, rows_seen)
