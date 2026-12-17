@@ -101,5 +101,59 @@
     "invalidState": "This shipment is no longer in a state that allows that action.",
     "modeNotSupported": "That action does not apply to this delivery mode.",
     "unknown": "Something went wrong. Please try again."
+  },
+  "rider": {
+    "title": "Rider delivery",
+    "intro": "Rider (HYPERLOCAL) bookings, newest first. The platform pays the partner; sellers never see the fare. Settings come from approved config rows, read only here.",
+    "loadError": "Could not load the rider delivery data.",
+    "stateOn": "Rider delivery is on.",
+    "stateKill": "Rider delivery is switched off by the kill switch.",
+    "stateOff": "Rider delivery is off (no approved hyperlocal.enabled row, or no usable provider).",
+    "feeModel": "Fee model",
+    "feeModelOk": "Approved",
+    "feeModelMissing": "Not approved, so checkout offers no rider option",
+    "quotes": "Quotes in the last hour",
+    "quotesValue": "{yes} serviceable, {no} not serviceable",
+    "unavailable": "Shipments with no rider found",
+    "bookings24": "Bookings in the last 24 hours",
+    "none": "None",
+    "accounts": "Provider accounts",
+    "noAccounts": "No provider account exists.",
+    "priority": "priority {n}",
+    "secretName": "secret {name}",
+    "config": "Approved settings",
+    "noConfig": "No approved hyperlocal setting exists.",
+    "filter": "Show",
+    "all": "All bookings",
+    "empty": "No bookings.",
+    "tableLabel": "Rider bookings",
+    "columns": {
+      "order": "Order",
+      "seller": "Shop",
+      "provider": "Provider",
+      "status": "Status",
+      "fare": "Partner charge",
+      "at": "Created",
+      "action": "Action"
+    },
+    "rebook": "Book again",
+    "reasonLabel": "Why are you booking again? (3 to 300 characters)",
+    "confirmRebook": "Book again",
+    "keep": "Keep as is",
+    "errors": {
+      "reason": "Write a reason of at least 3 characters.",
+      "failed": "Could not book again. The rider may already have the parcel."
+    },
+    "status": {
+      "requested": "Requested",
+      "booked": "Booked",
+      "assigned": "Assigned",
+      "picked_up": "Picked up",
+      "out_for_delivery": "On the way",
+      "delivered": "Delivered",
+      "cancelled": "Cancelled",
+      "failed": "Failed",
+      "unavailable": "No rider"
+    }
   }
 }

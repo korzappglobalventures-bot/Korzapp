@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useTranslations } from "use-intl";
 import { DeliveryExceptionsView } from "../../features/delivery-exceptions/delivery-exceptions-view";
+import { RiderDesk } from "../../features/delivery-exceptions/rider-desk";
 import { parseDeliveryExceptionsSearch } from "../../features/delivery-exceptions/filters";
 
 export const Route = createFileRoute("/_authed/delivery-exceptions/")({
@@ -22,6 +23,7 @@ function DeliveryExceptionsPage() {
         <p className="text-sm text-muted-foreground">{t("intro")}</p>
       </div>
       <DeliveryExceptionsView search={search} />
+      <RiderDesk />
     </main>
   );
 }

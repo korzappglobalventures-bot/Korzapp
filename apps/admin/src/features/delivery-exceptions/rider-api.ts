@@ -1,0 +1,76 @@
+import { z } from "zod";
+import { supabase } from "../../lib/supabase";
+
+// Rider delivery desk (migration 0182): provider health, the booking list and a rebook action. Staff only (delivery.exceptions, AAL2).
+const overviewSchema = z.object({
+  on: z.boolean(),
+  enabled_row: z.boolean().nullish(),
+  kill_switch: z.boolean(),
+  fee_model_ok: z.boolean(),
+  accounts: z.array(
+    z.object({
+      id: z.string(),
+      provider: z.string(),
+      status: z.string(),
+      priority: z.number(),
+      api_version: z.string().nullish(),
+      secret_name: z.string().nullish(),
+    }),
+  ),
+  bookings_24h: z.record(z.string(), z.number()),
+  quotes_1h: z.object({ serviceable: z.number(), unserviceable: z.number() }),
+  unavailable_shipments: z.number(),
+  config: z.record(z.string(), z.unknown()),
+});
+export type RiderOverview = z.infer<typeof overviewSchema>;
+
+const bookingSchema = z.object({
+  booking_id: z.string(),
+  shipment_id: z.string(),
+  order_no: z.string(),
+  seller_name: z.string(),
+  provider: z.string(),
+  attempt: z.number(),
+  status: z.string(),
+  failure_code: z.string().nullish(),
+  fare_paise: z.number().nullish(),
+  final_fare_paise: z.number().nullish(),
+  cancelled_by: z.string().nullish(),
+  created_at: z.string(),
+  shipment_status: z.string(),
+});
+export type RiderBookingRow = z.infer<typeof bookingSchema>;
+
+export const RIDER_STATUSES = [
+  "requested",
+  "booked",
+  "assigned",
+  "picked_up",
+  "out_for_delivery",
+  "delivered",
+  "cancelled",
+  "failed",
+  "unavailable",
+] as const;
+
+export class RiderDeskError extends Error {}
+
+async function call(name: string, args: Record<string, unknown>): Promise<unknown> {
+  const { data, error } = await supabase.schema("api").rpc(name, args);
+  if (error) throw new RiderDeskError(error.message);
+  return data;
+}
+
+export async function fetchRiderOverview(): Promise<RiderOverview> {
+  return overviewSchema.parse(await call("admin_hl_overview", {}));
+}
+
+export async function fetchRiderBookings(status: string | null): Promise<RiderBookingRow[]> {
+  return z
+    .array(bookingSchema)
+    .parse(await call("admin_hl_bookings", { p_status: status, p_limit: 50, p_before: null }));
+}
+
+export async function rebookRider(shipmentId: string, reason: string): Promise<void> {
+  await call("admin_hl_rebook", { p_shipment_id: shipmentId, p_reason: reason });
+}
