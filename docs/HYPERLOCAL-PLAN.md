@@ -23,7 +23,7 @@ Reading rule: **[V]** = read on an official page (URL below). **[U]** = not foun
 
 1. **Book after `packed`**, by the system (worker), never at checkout; the seller does not wait on the partner and has no "book" button.
 2. **Provider layer = one adapter interface** `quote, book, track, cancel, parseWebhook(rawBody, headers), capabilities`; `mock` is the only implemented adapter; `porter` and `shadowfax` are stubs that throw `provider_not_configured` and carry their [U] list.
-3. **Idempotency is ours:** the booking key is `book:{shipment_id}:{attempt}`, unique in the database, at most two attempts. We never assume the partner de-duplicates.
+3. **Idempotency is ours:** the booking key is `book:{shipment_id}:{attempt}`, unique in the database, at most two automatic attempts (config `hyperlocal.max_book_attempts`, 1 to 6, default 2); a staff "Book again" may go up to six (C-174). We never assume the partner de-duplicates.
 4. **Fallback triggers** only on: unserviceable, no rider found, timeout or provider error on `book`, or a price change above the allowed tolerance. It tries the next `provider_account` by priority, then leaves the shipment `partner_unavailable` for the ops desk. It never retries a partner that accepted the booking.
 5. **A customer or seller may cancel while no rider is assigned**; after assignment the cancel is a request and the cost owner is a client decision (section 5).
 6. **Webhook receiver:** HMAC over the RAW body, size cap, the raw event stored first, dedupe by `(provider, event_key)`, status rank rule so an old event never moves a booking back, 5xx when the enqueue fails so the partner retries.
