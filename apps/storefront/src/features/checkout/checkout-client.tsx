@@ -58,6 +58,7 @@ export function CheckoutClient({
   cart,
   addresses,
   mockPayments = false,
+  razorpay = false,
   initialDelivery = null,
 }: {
   locale: Locale;
@@ -65,6 +66,8 @@ export function CheckoutClient({
   addresses: AddressItem[];
   /** Server env PAYMENTS_MOCK_ENABLED=1: also offer "Pay online (test mode)". Cash on delivery stays the default. */
   mockPayments?: boolean;
+  /** Real online payment through Razorpay (the database names it as the provider). */
+  razorpay?: boolean;
   /** The delivery answer for the address the page picked first (migration 0109); null when it could not be read. */
   initialDelivery?: DeliveryView | null;
 }) {
@@ -157,8 +160,9 @@ export function CheckoutClient({
   const cannotDeliver = addressId !== null && (current === null || blocked);
   const codOff = codSwitchedOff(current) || riderChosen(current, choices);
   const closed = checkoutSwitchedOff(current);
-  const online = mockPayments && (payment === "prepaid" || hasCustomised || codOff);
-  const cannotPay = (hasCustomised || codOff) && !mockPayments;
+  const onlineAvailable = mockPayments || razorpay;
+  const online = onlineAvailable && (payment === "prepaid" || hasCustomised || codOff);
+  const cannotPay = (hasCustomised || codOff) && !onlineAvailable;
   // The delivery fee the database will charge for these choices (migration 0118). The cart's own fee line is 0.
   const chosenFee = totalFee(current, choices);
   const orderTotal = cart.totalPaise + chosenFee;
@@ -341,7 +345,7 @@ export function CheckoutClient({
                 </span>
               </label>
             </div>
-            {mockPayments ? (
+            {onlineAvailable ? (
               <div className="mt-2 flex min-h-11 items-start gap-3">
                 <input
                   id="pay-online"
@@ -371,7 +375,7 @@ export function CheckoutClient({
               {t("checkout.closed")}
             </p>
           ) : null}
-          {mockPayments ? (
+          {razorpay ? null : mockPayments ? (
             <p className="text-sm font-medium">{t("checkout.step3TestNotice")}</p>
           ) : (
             <p className="text-sm text-muted-foreground">{t("checkout.step3Soon")}</p>

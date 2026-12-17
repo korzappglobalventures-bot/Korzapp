@@ -12,6 +12,7 @@ import {
   keyMode,
   orderReceipt,
   parseSecretList,
+  verifyCheckoutSignature,
   verifyRazorpaySignature,
   wireKey,
 } from "./razorpay-http.js";
@@ -216,5 +217,23 @@ describe("RazorpayHttp", () => {
     await expect(mk(async () => ok({})).request("GET", "/v3/x")).rejects.toThrow(
       RazorpayConfigError,
     );
+  });
+});
+
+describe("checkout success-callback signature (order_id|payment_id under the KEY secret)", () => {
+  it("accepts the documented formula and nothing else", async () => {
+    const sig = await hmacSha256Hex("key_secret_fake", "order_A|pay_B");
+    expect(await verifyCheckoutSignature("order_A", "pay_B", sig, "key_secret_fake")).toBe(true);
+    expect(
+      await verifyCheckoutSignature("order_A", "pay_B", sig.toUpperCase(), "key_secret_fake"),
+    ).toBe(true);
+    expect(await verifyCheckoutSignature("order_X", "pay_B", sig, "key_secret_fake")).toBe(false);
+    expect(await verifyCheckoutSignature("order_A", "pay_X", sig, "key_secret_fake")).toBe(false);
+    expect(await verifyCheckoutSignature("order_A", "pay_B", sig, "other_secret")).toBe(false);
+    expect(await verifyCheckoutSignature("order_A", "pay_B", "short", "key_secret_fake")).toBe(
+      false,
+    );
+    expect(await verifyCheckoutSignature("order_A", "pay_B", null, "key_secret_fake")).toBe(false);
+    expect(await verifyCheckoutSignature("order_A", "pay_B", sig, "")).toBe(false);
   });
 });

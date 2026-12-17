@@ -17,7 +17,7 @@ import { callRpc, num, rec, RpcError, str } from "../../lib/rpc";
 import { createClient } from "../../lib/supabase/server";
 import type { PlaceOrderState } from "../cart/action-types";
 import { localePath } from "../catalog/paths";
-import { mockPaymentsEnabled } from "./mock-payments";
+import { onlinePaymentMode } from "./payment-options";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const seqNow = () => Date.now();
@@ -78,7 +78,7 @@ export async function placeOrder(
   }
 
   const prepaid = formData.get("payment") === "prepaid";
-  if (prepaid && !mockPaymentsEnabled()) return err("payment_method_not_supported");
+  if (prepaid && (await onlinePaymentMode()) === null) return err("payment_method_not_supported");
 
   const supabase = await createClient();
   const { data: claims } = await supabase.auth.getClaims();

@@ -8,7 +8,7 @@ import { Suspense } from "react";
 import { localePath } from "../../../../../features/catalog/paths";
 import { formatSlotDay } from "../../../../../features/checkout/slot-format";
 import { getMyOrder } from "../../../../../features/orders/api";
-import { mockPaymentsEnabled } from "../../../../../features/checkout/mock-payments";
+import { onlinePaymentMode } from "../../../../../features/checkout/payment-options";
 import { getMyAddresses } from "../../../../../features/checkout/addresses";
 import { stateName } from "../../../../../features/checkout/india-states";
 import { BuyAgainForm } from "../../../../../features/orders/buy-again-form";
@@ -130,6 +130,7 @@ async function OrderBody({ params, searchParams }: { params: Params; searchParam
     (r) => r.status === "initiated" || r.status === "pending",
   );
   const awaitingPayment = order.paymentMethod === "prepaid" && order.status === "pending_payment";
+  const onlineMode = awaitingPayment ? await onlinePaymentMode() : null;
   const nextKey = orderNextKey({
     orderStatus: order.status,
     paymentMethod: order.paymentMethod,
@@ -200,10 +201,16 @@ async function OrderBody({ params, searchParams }: { params: Params; searchParam
         </Link>
       </p>
 
-      {awaitingPayment && mockPaymentsEnabled() ? (
+      {awaitingPayment && onlineMode !== null ? (
         <div className="flex flex-col gap-2">
           <p>{t("awaitingPayment.hint")}</p>
-          <PayNow orderId={order.orderId} locale={locale} label={t("awaitingPayment.payNow")} />
+          <PayNow
+            orderId={order.orderId}
+            locale={locale}
+            label={t(
+              onlineMode === "razorpay" ? "awaitingPayment.payNowOnline" : "awaitingPayment.payNow",
+            )}
+          />
         </div>
       ) : null}
 

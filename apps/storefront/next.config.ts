@@ -1,4 +1,5 @@
 import type { NextConfig } from "next";
+import { razorpayPayCsp } from "./src/features/checkout/razorpay-csp";
 
 // docs/ARCHITECTURE.md 2.1: Next.js 16 App Router with Cache Components. Both flags are
 // required together (partialPrefetching needs cacheComponents, or next dev/build throws).
@@ -10,6 +11,11 @@ const nextConfig: NextConfig = {
   async headers() {
     // The worker must never be served from the HTTP cache, or a bad version could stick.
     return [
+      // REPORT-ONLY: never blocks anything; the Razorpay origins in it are [UNVERIFIED] until a test-mode run shows a clean report.
+      ...["/pay/:orderId", "/hi/pay/:orderId"].map((source) => ({
+        source,
+        headers: [{ key: "Content-Security-Policy-Report-Only", value: razorpayPayCsp() }],
+      })),
       {
         source: "/sw.js",
         headers: [

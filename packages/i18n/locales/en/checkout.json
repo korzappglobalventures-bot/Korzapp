@@ -223,6 +223,14 @@
     }
   },
   "errors": {
+    "provider_unavailable": "The payment service did not answer. Nothing was charged. Please try again in a moment.",
+    "provider_rejected": "The payment service could not start this payment. Nothing was charged. Please try again, or use another method.",
+    "provider_mismatch": "We could not start this payment safely. Nothing was charged. Please contact support from your order page.",
+    "already_paid": "This order is already paid. Open your order to see it.",
+    "prepaid_disabled": "Online payment is paused for a short while. Please try again later.",
+    "payment_model_not_approved": "Online payment is not switched on yet. Please pay on delivery or try again later.",
+    "bad_signature": "We could not confirm that payment. If money was taken, it is safe and the order updates by itself. Please do not pay again.",
+    "order_mismatch": "We could not match that payment to this order. Please open your orders to check.",
     "generic": "Something went wrong on our side. Please try again in a moment.",
     "network": "We could not reach the server. Check your connection and try again.",
     "forbidden": "Please sign in again to continue.",
@@ -285,7 +293,26 @@
     "failedHint": "Nothing was charged. Your order is still waiting for payment, so you can try again.",
     "holdNote": "Your items are held for a short time while the order waits for payment.",
     "viewOrder": "View this order",
-    "backToOrders": "Back to your orders"
+    "backToOrders": "Back to your orders",
+    "rzp": {
+      "payButton": "Pay {amount}",
+      "description": "Order {orderNo}",
+      "starting": "Getting your payment ready…",
+      "open": "The payment window is open. Complete the payment there.",
+      "verifying": "Checking your payment…",
+      "pendingHeading": "We are waiting for the bank to confirm",
+      "pendingHint": "Do not pay again. This page updates by itself, and your order is confirmed as soon as the payment is confirmed. If money was taken, it is safe.",
+      "dismissed": "You closed the payment window. Nothing was charged. Your order is still waiting, so you can pay when you are ready.",
+      "failedHeading": "The payment did not go through",
+      "failedHint": "Nothing was charged, or any amount taken is returned by your bank. Your order is still waiting, so you can try again, or use another method.",
+      "unavailable": "Online payment is not available for this order right now. Open your order to see its status.",
+      "expiredHeading": "The time to pay has run out",
+      "expiredHint": "Your items were released. If money was taken, it is refunded to you automatically. Add the items to your cart again to order.",
+      "lateHeading": "Your payment arrived after the time ran out",
+      "lateHint": "If your items could not be kept for you, the full amount is refunded to the same method. Open your order to see what happened.",
+      "paidHeading": "Payment received. Taking you to your order…",
+      "secureNote": "You pay in a secure window run by our payment partner. We never see or store your card or bank details."
+    }
   },
   "customise": {
     "heading": "Make it yours",

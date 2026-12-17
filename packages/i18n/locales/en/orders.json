@@ -390,6 +390,7 @@
     "status": "Awaiting payment",
     "hint": "Your items are held for a short time. Pay to confirm your order.",
     "payNow": "Pay now (test mode)",
+    "payNowOnline": "Pay now",
     "paidBanner": "Payment received (test mode). Your order is confirmed."
   },
   "timeline": {

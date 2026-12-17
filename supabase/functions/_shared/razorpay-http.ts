@@ -105,6 +105,23 @@ export async function verifyRazorpaySignature(
   return ok;
 }
 
+/**
+ * Checkout success-callback signature (docs: standard checkout, "verify payment signature"): hex HMAC-SHA256 of `${order_id}|${payment_id}`
+ * under the KEY SECRET (not the webhook secret). `orderId` must be OUR stored provider order id, never the one Checkout returned.
+ * A hint only: the caller still fetches the payment from the provider before anything changes (RAZORPAY-PLAN E).
+ */
+export async function verifyCheckoutSignature(
+  orderId: string,
+  paymentId: string,
+  signature: string | null | undefined,
+  keySecret: string,
+): Promise<boolean> {
+  if (typeof signature !== "string" || !/^[0-9a-f]{64}$/i.test(signature) || !keySecret)
+    return false;
+  const want = await hmacSha256Hex(keySecret, `${orderId}|${paymentId}`);
+  return constantTimeEqual(want, signature.toLowerCase());
+}
+
 // ---------------------------------------------------------------------------------------------------------------------------------
 // wire keys (RAZORPAY-PLAN D1): kind(2) + first 32 hex of sha256(business key), 34 chars, within every Razorpay key limit (<= 36)
 // ---------------------------------------------------------------------------------------------------------------------------------
