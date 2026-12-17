@@ -31,6 +31,7 @@ create table pricing.coupon_attempt (
 );
 create index coupon_attempt_key_at on pricing.coupon_attempt (key, at desc);
 create index coupon_attempt_at on pricing.coupon_attempt (at);
+alter table pricing.coupon_attempt owner to r_pricing;
 alter table pricing.coupon_attempt enable row level security;
 revoke all on pricing.coupon_attempt from public, anon, authenticated, service_role;
 revoke all on sequence pricing.coupon_attempt_id_seq from public, anon, authenticated, service_role;
