@@ -6,6 +6,7 @@ export const DELIVERY_STATES = [
   "delivers",
   "area_unlisted",
   "pickup_only",
+  "rider_possible",
   "not_available",
 ] as const;
 export type DeliveryState = (typeof DELIVERY_STATES)[number];
@@ -20,6 +21,7 @@ const TONE: Record<DeliveryState, DeliveryTone> = {
   delivers: "ok",
   area_unlisted: "muted",
   pickup_only: "muted",
+  rider_possible: "muted",
   not_available: "warn",
 };
 
@@ -30,6 +32,7 @@ export function deliveryFor(t: SearchT, state: unknown, pincode: string): CardDe
     delivers: () => t("delivery.delivers", { pincode }),
     area_unlisted: () => t("delivery.areaUnlisted", { pincode }),
     pickup_only: () => t("delivery.pickupOnly", { pincode }),
+    rider_possible: () => t("delivery.riderPossible", { pincode }),
     not_available: () => t("delivery.notAvailable", { pincode }),
   }[state]();
   return { label, tone: TONE[state] };

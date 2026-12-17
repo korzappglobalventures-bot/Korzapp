@@ -81,3 +81,4 @@
 1,storefront,orders,riderTracking.step.delivered,Delivered,पहुँचा दिया गया,,
 1,storefront,orders,riderTracking.step.delayed,Running late,देर हो रही है,,
 1,storefront,orders,riderTracking.step.unknown,Update,अपडेट,,
+1,storefront,search,delivery.riderPossible,A rider may deliver to {pincode}. Confirm at checkout.,{pincode} पर राइडर से डिलीवरी हो सकती है। चेकआउट पर पक्का करें।,,

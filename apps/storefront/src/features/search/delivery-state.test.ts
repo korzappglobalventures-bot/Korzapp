@@ -23,6 +23,10 @@ describe("deliveryFor", () => {
       tone: "warn",
     });
     expect(deliveryFor(t, "pickup_only", "560001")?.tone).toBe("muted");
+    expect(deliveryFor(t, "rider_possible", "560001")).toEqual({
+      label: "A rider may deliver to 560001. Confirm at checkout.",
+      tone: "muted",
+    });
     expect(deliveryFor(t, "area_unlisted", "560001")?.label).toBe(
       "Seller has not set delivery areas",
     );

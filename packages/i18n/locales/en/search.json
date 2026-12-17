@@ -125,6 +125,7 @@
     "delivers": "Delivers to {pincode}",
     "areaUnlisted": "Seller has not set delivery areas",
     "pickupOnly": "Pickup only, no delivery to {pincode}",
+    "riderPossible": "A rider may deliver to {pincode}. Confirm at checkout.",
     "notAvailable": "Not available at {pincode}"
   }
 }
