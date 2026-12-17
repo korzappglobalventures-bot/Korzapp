@@ -1,4 +1,4 @@
--- pgTAP: Route transfers, release, reversal, observation, converse guard (migrations 0199 and 0200, DBSCHEMA C-199, C-200, docs/RAZORPAY-PLAN.md slice S5).
+-- pgTAP: Route transfers, release, reversal, observation, converse guard (migrations 0201 and 0202, DBSCHEMA C-201, C-202, docs/RAZORPAY-PLAN.md slice S5).
 -- NO Razorpay call exists: the provider's answers are simulated by calling the observation and result functions the worker calls.
 -- Ids use the 'f1960000' prefix. Users: 01 customer, 02 owner S1, 03 owner S2, 04 finance_maker, 05 owner S3 (never linked), 06 seller-less customer.
 -- Shipments (all prepaid, delivered 20 days ago, delivered ledger entries posted by the real trigger):
@@ -51,7 +51,7 @@ create function pg_temp.mk(o int, s int, p_seller uuid, p_unit bigint, p_disc bi
 begin
   insert into oms."order" (id, order_no, customer_id, status, payment_method, place_of_supply_state, ship_to, items_total_paise, grand_total_paise, fee_config_snapshot, placed_idem_key, expires_at)
   values (pg_temp.u(768, o), 'S5TEST-O' || o, pg_temp.u(0, 1), 'confirmed', 'prepaid', '08',
-          '{"name":"Test Customer","line1":"1 Main Road","city":"Jaipur","pincode":"302001","phone_e164":"+919919600001"}'::jsonb, p_intent, p_intent, '{}', 's5test:o' || o, now() + interval '15 minutes')
+          '{"name":"Test Customer","line1":"1 Main Road","city":"Jaipur","pincode":"302021","phone_e164":"+919919600001"}'::jsonb, p_intent, p_intent, '{}', 's5test:o' || o, now() + interval '15 minutes')
   on conflict (id) do nothing;
   insert into oms.shipment (id, order_id, seller_id, delivery_mode, status, payment_method, cod_amount_paise, delivered_at)
   values (pg_temp.u(1024, s), pg_temp.u(768, o), p_seller, 'SELF', 'delivered', 'prepaid', 0, now() - interval '20 days');

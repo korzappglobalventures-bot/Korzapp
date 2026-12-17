@@ -1,10 +1,10 @@
--- 0199_payments_transfers
+-- 0201_payments_transfers
 -- Source: docs/RAZORPAY-PLAN.md B1, B3 (parity rule), B6 items 1, 2, 6, 10, 12, C1 to C3, G1, J "S5"; docs/DBSCHEMA.md 29.1 (C-195).
 -- Depends on 0010 (ledger), 0012 / 0184 (payments, approved_cfg, model_approved), 0118 / 0162 / 0174 (parties.finance_on_delivered, LATEST text is 0174),
 -- 0170 (provider_action), 0175 (shipment_hold, payout_held_paise, release_blockers), 0192 (release_blockers latest text, open_dispute), 0193 (recon_known_transfer).
 --
 -- NO RAZORPAY CALL EXISTS HERE and nothing in this file can make one. This is slice S5, part 1 of 2: the transfer table with its state machine, the plan
--- (one shared net function), the release policy and the hold marker. Part 2 (0200) holds the flows the worker drives (release, reversal, observation,
+-- (one shared net function), the release policy and the hold marker. Part 2 (0202) holds the flows the worker drives (release, reversal, observation,
 -- restore) and the admin reads.
 --
 -- 1. SHARED NET   parties.shipment_net_parts(shipment): sales (commission base), platform-funded part, commission, delivery fee, the part of the fee that is the
@@ -315,7 +315,7 @@ begin
                 and r.status not in ('refunded', 'return_cancelled', 'not_returnable', 'refund_denied', 'pickup_rejected')) then
     v_b := v_b || 'open_return'::text;
   end if;
-  -- 0199: a REJECTED return that staff can still overrule is not closed; it blocks until it closes (optional end date by config)
+  -- 0201: a REJECTED return that staff can still overrule is not closed; it blocks until it closes (optional end date by config)
   if (v_pol ->> 'block_on_rejected_return')::boolean
      and exists (select 1 from returns.return_request r
                   where r.shipment_id = s.id and r.status = 'pickup_rejected'
@@ -327,7 +327,7 @@ begin
                 and (f.shipment_id = s.id or f.return_id in (select r.id from returns.return_request r where r.shipment_id = s.id))) then
     v_b := v_b || 'open_refund'::text;
   end if;
-  -- 0199: an open grievance blocks only when the approved row says so (no row = it does not)
+  -- 0201: an open grievance blocks only when the approved row says so (no row = it does not)
   if (v_pol ->> 'block_on_grievance')::boolean
      and exists (select 1 from support.grievance g where g.order_id = s.order_id and g.status not in ('resolved', 'rejected')) then
     v_b := v_b || 'open_grievance'::text;
@@ -354,7 +354,7 @@ begin
   if not found then return null; end if;
   select * into o from oms."order" where id = s.order_id;
   v_actor := coalesce(new.actor_id, '00000000-0000-7000-8000-000000000001'::uuid);
-  -- 0199: ONE net function (the transfer plan reads the same one). v_sales is the commission BASE (net paid + the platform-funded part of a coupon),
+  -- 0201: ONE net function (the transfer plan reads the same one). v_sales is the commission BASE (net paid + the platform-funded part of a coupon),
   -- v_plat that platform-funded part, v_comm the commission, v_fee the delivery fee, v_fee_seller the part of the fee that is the seller's.
   select p.sales_paise, p.platform_paise, p.commission_paise, p.fee_seller_paise
     into v_sales, v_plat, v_comm, v_fee_seller
@@ -399,7 +399,7 @@ begin
            union all select jsonb_build_object('account', 'commission_revenue', 'c', v_comm) where v_comm > 0
            union all select jsonb_build_object('account', 'delivery_fee_revenue', 'c', v_fee - v_fee_seller) where v_fee - v_fee_seller > 0) q), v_actor);
     end if;
-    -- 0199: the hold marker follows the delivery (best effort: payout_held_paise also counts a transfer that has no marker)
+    -- 0201: the hold marker follows the delivery (best effort: payout_held_paise also counts a transfer that has no marker)
     begin
       perform parties.transfer_sync_hold(s.id);
     exception when others then

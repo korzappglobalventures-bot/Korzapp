@@ -208,7 +208,7 @@ export const paymentsAlertsSchema = z.object({
 });
 export type PaymentsAlerts = z.infer<typeof paymentsAlertsSchema>;
 
-/** One Route transfer on the desk (0200, admin_payments_overview). `attention` is a code the screen turns into words; the detail text is never shown raw. */
+/** One Route transfer on the desk (0202, admin_payments_overview). `attention` is a code the screen turns into words; the detail text is never shown raw. */
 export const transferRow = z.object({
   id: z.string(),
   shipment_id: z.string(),

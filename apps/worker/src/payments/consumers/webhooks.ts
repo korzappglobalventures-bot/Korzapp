@@ -220,7 +220,7 @@ async function handleOne(
       );
       result = (r.rows[0]?.r as { result?: string } | undefined)?.result;
     } else if (ev.kind === "transfer" && ev.transfer) {
-      // A transfer event prompts the same forward-only observation the poller applies (RAZORPAY-PLAN S5, migration 0200): a held transfer that the
+      // A transfer event prompts the same forward-only observation the poller applies (RAZORPAY-PLAN S5, migration 0202): a held transfer that the
       // provider shows moved goes to the converse guard, never to an automatic reversal. An unknown transfer is ignored (the reconciliation flags it).
       const t = ev.transfer;
       const r = await client.query(`select api.transfer_apply_event($1, $2, $3, $4::jsonb) as r`, [

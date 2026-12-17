@@ -1,4 +1,4 @@
-// Parity: the net a Route transfer carries (`parties.shipment_net_parts.seller_net`, migration 0199, DBSCHEMA C-199) equals the seller_payable credit the delivery posting wrote
+// Parity: the net a Route transfer carries (`parties.shipment_net_parts.seller_net`, migration 0201, DBSCHEMA C-201) equals the seller_payable credit the delivery posting wrote
 // (`delivered:{shipment}` ledger entry), for every prepaid delivered shipment the database holds, and the TypeScript fee engine agrees on the commission part.
 // Read only. Runs against a real Postgres, see tests/property/README.md. Skipped unless PROPERTY_TESTS_DATABASE_URL is set.
 // Fixtures with non-zero commission rates and tax come from the synthetic seed; with no matching shipment the test says so and passes nothing silently (it asserts the count it saw).

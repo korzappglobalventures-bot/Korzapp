@@ -45,7 +45,7 @@ values ('f1750000-0000-7000-8000-0000000000d1', 'f1750000-0000-7000-8000-0000000
 -- 13 grievance resolved (eligible) 14 item window 25 days (not yet)
 insert into oms."order" (id, order_no, customer_id, status, payment_method, place_of_supply_state, ship_to, items_total_paise, grand_total_paise, fee_config_snapshot, placed_idem_key, expires_at)
 select pg_temp.u(768, n), 'S5ATEST-O' || n, 'f1750000-0000-7000-8000-000000000001'::uuid, 'confirmed', 'cod', '08',
-       '{"name":"Test Customer","line1":"1 Main Road","city":"Jaipur","pincode":"302001","phone_e164":"+919917500001"}'::jsonb, 10000, 10000, '{}', 's5atest:o' || n, now() + interval '15 minutes'
+       '{"name":"Test Customer","line1":"1 Main Road","city":"Jaipur","pincode":"302021","phone_e164":"+919917500001"}'::jsonb, 10000, 10000, '{}', 's5atest:o' || n, now() + interval '15 minutes'
   from generate_series(1, 14) n;
 insert into oms.shipment (id, order_id, seller_id, delivery_mode, status, payment_method, cod_amount_paise, delivered_at)
 select pg_temp.u(1024, n), pg_temp.u(768, n), 'f1750000-0000-7000-8000-000000000011'::uuid, 'SELF',
@@ -137,14 +137,14 @@ select is(parties.release_blockers(pg_temp.u(1024, 1)), '{}'::text[], 'C. sh1: n
 select is(parties.release_blockers(pg_temp.u(1024, 3)), array['open_return']::text[], 'C. sh3: an open return blocks');
 select is(parties.release_blockers(pg_temp.u(1024, 4)), '{}'::text[], 'C. sh4: a refunded return does not block');
 select is(parties.release_blockers(pg_temp.u(1024, 5)), array['open_refund']::text[], 'C. sh5: a refund that is still pending blocks');
-select is(parties.release_blockers(pg_temp.u(1024, 6)), '{}'::text[], 'C. sh6: an open grievance does NOT block by default (0199 policy, owner decision pending)');
+select is(parties.release_blockers(pg_temp.u(1024, 6)), '{}'::text[], 'C. sh6: an open grievance does NOT block by default (0201 policy, owner decision pending)');
 insert into platform.config_value (key, scope, value, value_type, valid, created_by, approved_by, reason)
 values ('payments.release.block_on_grievance', 'global', 'true'::jsonb, 'bool', tstzrange('2026-01-01+00', null), '00000000-0000-7000-8000-000000000001', '00000000-0000-7000-8000-000000000002', 'pgTAP');
 select is(parties.release_blockers(pg_temp.u(1024, 6)), array['open_grievance']::text[], 'C. sh6: an open grievance blocks once the approved row says true');
 delete from platform.config_value where key = 'payments.release.block_on_grievance';
 select is(parties.release_blockers(pg_temp.u(1024, 6)), '{}'::text[], 'C. sh6: and no longer blocks when the row is gone');
 select is(parties.release_blockers(pg_temp.u(1024, 8)), array['not_delivered']::text[], 'C. sh8: not delivered');
-select is(parties.release_blockers(pg_temp.u(1024, 10)), array['rejected_return']::text[], 'C. sh10: a pickup_rejected return blocks until it closes (0199; staff can still overrule it)');
+select is(parties.release_blockers(pg_temp.u(1024, 10)), array['rejected_return']::text[], 'C. sh10: a pickup_rejected return blocks until it closes (0201; staff can still overrule it)');
 select is(parties.release_blockers(pg_temp.u(1024, 12)), array['open_return']::text[], 'C. sh12: a return waiting for a claim decision blocks');
 select is(parties.release_blockers(pg_temp.u(1024, 13)), '{}'::text[], 'C. sh13: a resolved grievance does not block');
 select is(parties.release_blockers(gen_random_uuid()), array['no_shipment']::text[], 'C. an unknown shipment is blocked');
