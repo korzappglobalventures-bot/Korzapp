@@ -48,7 +48,8 @@
     "cms": "Home page",
     "reports": "Reports & analytics",
     "content": "Content, FAQs & templates",
-    "notifications": "Notifications"
+    "notifications": "Notifications",
+    "searchSynonyms": "Search synonyms"
   },
   "queue": {
     "title": "Oldest waiting",

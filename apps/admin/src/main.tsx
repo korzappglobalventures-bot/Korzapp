@@ -43,6 +43,7 @@ const messages = getMessages(locale, [
   "adminCompliance",
   "adminCoupons",
   "adminFlags",
+  "adminSearchSynonyms",
   "adminAdminUsers",
   "adminCustomers",
   "adminAudit",

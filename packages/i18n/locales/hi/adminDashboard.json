@@ -48,7 +48,8 @@
     "cms": "होम पेज",
     "reports": "रिपोर्ट और विश्लेषण",
     "content": "कॉन्टेंट, FAQ और सूचना टेम्पलेट",
-    "notifications": "सूचनाएँ"
+    "notifications": "सूचनाएँ",
+    "searchSynonyms": "खोज के समानार्थी शब्द"
   },
   "queue": {
     "title": "सबसे पुरानी प्रतीक्षा",

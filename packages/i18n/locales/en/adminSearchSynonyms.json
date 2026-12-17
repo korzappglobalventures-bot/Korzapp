@@ -1,0 +1,99 @@
+{
+  "title": "Search synonyms",
+  "intro": "Words that should find the same products: a Hindi word, its Hinglish spelling and the English name. Changes here change what shoppers find.",
+  "cacheNote": "A change reaches shoppers within about a minute, and at most an hour, because the shop keeps search pages for a short while.",
+  "count": "{n, plural, =0 {No synonyms} one {1 synonym} other {# synonyms}}",
+  "empty": "No synonyms match.",
+  "more": "Show more",
+  "explain": {
+    "title": "Try a search",
+    "intro": "Type what a shopper would type. You see how the engine reads it and the first products it returns.",
+    "label": "A search",
+    "run": "Try",
+    "key": "Read as",
+    "expanded": "Searched as",
+    "none": "No products found.",
+    "more": "There are more products than shown."
+  },
+  "preview": {
+    "title": "How many of the {n} live products contain each word",
+    "products": "{n, plural, =0 {no products} one {1 product} other {# products}}",
+    "sameKey": "Another entry ({term}) already covers this word in this language. Edit that one instead.",
+    "veryCommon": "One of these words appears in a very large share of the products. It would pull in many unrelated results.",
+    "unknown": "Check these words."
+  },
+  "editor": {
+    "add": "Add a synonym",
+    "edit": "Edit synonym",
+    "term": "Word",
+    "termHint": "One to three words, for example the Hindi word as people type it.",
+    "language": "Language of the word",
+    "equivalents": "Same as",
+    "equivalentsHint": "One word per line, or separated by commas. These words find what the first word finds, and the other way round. 1 to 20.",
+    "reviewed": "I read this language and these words are right",
+    "reason": "Reason (optional)",
+    "reasonHint": "Kept in the history.",
+    "save": "Save",
+    "saving": "Saving…",
+    "cancel": "Cancel",
+    "check": {
+      "run": "Check the words",
+      "termEmpty": "Enter the word.",
+      "termLong": "At most 60 characters.",
+      "termWords": "At most 3 words.",
+      "noEquivalents": "Add at least one matching word.",
+      "tooMany": "At most 20 matching words.",
+      "wordLong": "Each word is at most 60 characters."
+    }
+  },
+  "language": {
+    "hi": "Hindi / Hinglish",
+    "en": "English"
+  },
+  "row": {
+    "checked": "Checked",
+    "unchecked": "Not checked yet",
+    "staff": "Added by staff",
+    "updated": "Updated {at}",
+    "edit": "Edit",
+    "tick": "Mark as checked",
+    "untick": "Mark as not checked",
+    "delete": "Delete"
+  },
+  "delete": {
+    "title": "Delete \"{term}\"?",
+    "body": "Searches for this word stop finding the matching words. The history keeps the old row.",
+    "reason": "Why is it deleted?",
+    "reasonRequired": "Say why.",
+    "confirm": "Delete"
+  },
+  "filters": {
+    "search": "Search the list",
+    "language": "Language",
+    "any": "Any",
+    "review": "Checked",
+    "unreviewed": "Not checked yet",
+    "reviewed": "Checked"
+  },
+  "history": {
+    "title": "Recent changes",
+    "show": "Show",
+    "hide": "Hide",
+    "empty": "No changes yet.",
+    "you": "you",
+    "colleague": "a colleague",
+    "create": "Added",
+    "update": "Edited",
+    "delete": "Deleted",
+    "review": "Check mark changed"
+  },
+  "errors": {
+    "forbidden": "You do not have access to this.",
+    "duplicate": "Another entry already covers this word in this language.",
+    "stale": "Someone changed this entry. Reload the list and try again.",
+    "notFound": "That entry no longer exists.",
+    "invalid": "Please check the words and try again.",
+    "network": "Could not reach the server. Try again.",
+    "unknown": "Something went wrong. Try again."
+  }
+}

@@ -23,6 +23,7 @@ import { Route as AuthedFinanceRouteImport } from './routes/_authed/finance'
 import { Route as AuthedFlagsRouteImport } from './routes/_authed/flags'
 import { Route as AuthedNotificationsRouteImport } from './routes/_authed/notifications'
 import { Route as AuthedReportsRouteImport } from './routes/_authed/reports'
+import { Route as AuthedSearchSynonymsRouteImport } from './routes/_authed/search-synonyms'
 import { Route as MfaEnrollRouteImport } from './routes/mfa.enroll'
 import { Route as MfaVerifyRouteImport } from './routes/mfa.verify'
 import { Route as AuthedCatalogWavesIndexRouteImport } from './routes/_authed/catalog-waves.index'
@@ -119,6 +120,11 @@ const AuthedNotificationsRoute = AuthedNotificationsRouteImport.update({
 const AuthedReportsRoute = AuthedReportsRouteImport.update({
   id: '/reports',
   path: '/reports',
+  getParentRoute: () => AuthedRoute,
+} as any)
+const AuthedSearchSynonymsRoute = AuthedSearchSynonymsRouteImport.update({
+  id: '/search-synonyms',
+  path: '/search-synonyms',
   getParentRoute: () => AuthedRoute,
 } as any)
 const MfaEnrollRoute = MfaEnrollRouteImport.update({
@@ -284,6 +290,7 @@ export interface FileRoutesByFullPath {
   '/flags': typeof AuthedFlagsRoute
   '/notifications': typeof AuthedNotificationsRoute
   '/reports': typeof AuthedReportsRoute
+  '/search-synonyms': typeof AuthedSearchSynonymsRoute
   '/mfa/enroll': typeof MfaEnrollRoute
   '/mfa/verify': typeof MfaVerifyRoute
   '/catalog-waves/$categoryId': typeof AuthedCatalogWavesCategoryIdRoute
@@ -326,6 +333,7 @@ export interface FileRoutesByTo {
   '/flags': typeof AuthedFlagsRoute
   '/notifications': typeof AuthedNotificationsRoute
   '/reports': typeof AuthedReportsRoute
+  '/search-synonyms': typeof AuthedSearchSynonymsRoute
   '/mfa/enroll': typeof MfaEnrollRoute
   '/mfa/verify': typeof MfaVerifyRoute
   '/': typeof AuthedIndexRoute
@@ -371,6 +379,7 @@ export interface FileRoutesById {
   '/_authed/flags': typeof AuthedFlagsRoute
   '/_authed/notifications': typeof AuthedNotificationsRoute
   '/_authed/reports': typeof AuthedReportsRoute
+  '/_authed/search-synonyms': typeof AuthedSearchSynonymsRoute
   '/mfa/enroll': typeof MfaEnrollRoute
   '/mfa/verify': typeof MfaVerifyRoute
   '/_authed/': typeof AuthedIndexRoute
@@ -417,6 +426,7 @@ export interface FileRouteTypes {
     | '/flags'
     | '/notifications'
     | '/reports'
+    | '/search-synonyms'
     | '/mfa/enroll'
     | '/mfa/verify'
     | '/catalog-waves/$categoryId'
@@ -459,6 +469,7 @@ export interface FileRouteTypes {
     | '/flags'
     | '/notifications'
     | '/reports'
+    | '/search-synonyms'
     | '/mfa/enroll'
     | '/mfa/verify'
     | '/'
@@ -503,6 +514,7 @@ export interface FileRouteTypes {
     | '/_authed/flags'
     | '/_authed/notifications'
     | '/_authed/reports'
+    | '/_authed/search-synonyms'
     | '/mfa/enroll'
     | '/mfa/verify'
     | '/_authed/'
@@ -639,6 +651,13 @@ declare module '@tanstack/react-router' {
       path: '/reports'
       fullPath: '/reports'
       preLoaderRoute: typeof AuthedReportsRouteImport
+      parentRoute: typeof AuthedRoute
+    }
+    '/_authed/search-synonyms': {
+      id: '/_authed/search-synonyms'
+      path: '/search-synonyms'
+      fullPath: '/search-synonyms'
+      preLoaderRoute: typeof AuthedSearchSynonymsRouteImport
       parentRoute: typeof AuthedRoute
     }
     '/mfa/enroll': {
@@ -852,6 +871,7 @@ interface AuthedRouteChildren {
   AuthedFlagsRoute: typeof AuthedFlagsRoute
   AuthedNotificationsRoute: typeof AuthedNotificationsRoute
   AuthedReportsRoute: typeof AuthedReportsRoute
+  AuthedSearchSynonymsRoute: typeof AuthedSearchSynonymsRoute
   AuthedIndexRoute: typeof AuthedIndexRoute
   AuthedCatalogWavesCategoryIdRoute: typeof AuthedCatalogWavesCategoryIdRoute
   AuthedCustomersCustomerIdRoute: typeof AuthedCustomersCustomerIdRoute
@@ -893,6 +913,7 @@ const AuthedRouteChildren: AuthedRouteChildren = {
   AuthedFlagsRoute: AuthedFlagsRoute,
   AuthedNotificationsRoute: AuthedNotificationsRoute,
   AuthedReportsRoute: AuthedReportsRoute,
+  AuthedSearchSynonymsRoute: AuthedSearchSynonymsRoute,
   AuthedIndexRoute: AuthedIndexRoute,
   AuthedCatalogWavesCategoryIdRoute: AuthedCatalogWavesCategoryIdRoute,
   AuthedCustomersCustomerIdRoute: AuthedCustomersCustomerIdRoute,

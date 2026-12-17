@@ -1,0 +1,528 @@
+import {
+  Alert,
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  Button,
+  Card,
+  Field,
+  Input,
+  Skeleton,
+  Textarea,
+  formatDateTime,
+  inputClassName,
+} from "@korza/ui";
+import { useState } from "react";
+import { useTranslations } from "use-intl";
+import {
+  useDeleteSynonym,
+  useExplain,
+  usePreviewSynonym,
+  useSaveSynonym,
+  useSetReviewed,
+  useSynonymHistory,
+  useSynonyms,
+} from "./hooks";
+import { REASON_MAX, checkForm, mapSynonymError, parseEquivalents } from "./model";
+import type { LocaleFilter, Preview, ReviewFilter, Synonym } from "./schema";
+
+const LOCALE = "en" as const;
+
+/** A small label. Words carry the meaning; the colour only helps. */
+function Chip({ tone, children }: { tone: "neutral" | "good" | "warn"; children: string }) {
+  const cls =
+    tone === "good"
+      ? "border-success/50 bg-success/10"
+      : tone === "warn"
+        ? "border-destructive/40 bg-destructive/5"
+        : "border-border bg-muted";
+  return (
+    <span className={`inline-flex rounded-md border px-2 py-0.5 text-xs font-medium ${cls}`}>
+      {children}
+    </span>
+  );
+}
+
+function ErrorLine({ error }: { error: unknown }) {
+  const t = useTranslations("adminSearchSynonyms");
+  if (!error) return null;
+  return <Alert variant="error">{t(`errors.${mapSynonymError(error)}`)}</Alert>;
+}
+
+/** Type a search the way a shopper would and see how the engine reads it. */
+function ExplainPanel() {
+  const t = useTranslations("adminSearchSynonyms");
+  const explain = useExplain();
+  const [q, setQ] = useState("");
+  const data = explain.data;
+  return (
+    <Card className="space-y-3 p-4">
+      <h2 className="text-base font-semibold">{t("explain.title")}</h2>
+      <p className="text-sm text-muted-foreground">{t("explain.intro")}</p>
+      <form
+        className="flex flex-wrap items-end gap-2"
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (q.trim() !== "") explain.mutate(q.trim());
+        }}
+      >
+        <div className="min-w-56 flex-1">
+          <Field label={t("explain.label")}>
+            {(c) => (
+              <Input {...c} value={q} maxLength={100} onChange={(e) => setQ(e.target.value)} />
+            )}
+          </Field>
+        </div>
+        <Button type="submit" disabled={explain.isPending || q.trim() === ""}>
+          {t("explain.run")}
+        </Button>
+      </form>
+      <ErrorLine error={explain.error} />
+      {data ? (
+        <div className="space-y-2 text-sm">
+          <p>
+            <span className="text-muted-foreground">{t("explain.key")}: </span>
+            <code>{data.key}</code>
+          </p>
+          <p>
+            <span className="text-muted-foreground">{t("explain.expanded")}: </span>
+            <code className="break-words">{data.expanded ?? "-"}</code>
+          </p>
+          {data.items.length === 0 ? (
+            <p className="text-muted-foreground">{t("explain.none")}</p>
+          ) : (
+            <ol className="list-decimal space-y-0.5 pl-5">
+              {data.items.map((i) => (
+                <li key={i.product_id}>
+                  {i.title}
+                  {i.category ? (
+                    <span className="text-muted-foreground"> · {i.category}</span>
+                  ) : null}
+                </li>
+              ))}
+            </ol>
+          )}
+          {data.has_more ? <p className="text-muted-foreground">{t("explain.more")}</p> : null}
+        </div>
+      ) : null}
+    </Card>
+  );
+}
+
+function PreviewBlock({ preview }: { preview: Preview }) {
+  const t = useTranslations("adminSearchSynonyms");
+  return (
+    <div className="space-y-2 rounded-md border border-border p-3 text-sm">
+      <p className="font-medium">{t("preview.title", { n: preview.live_products })}</p>
+      <ul className="space-y-0.5">
+        {preview.words.map((w, i) => (
+          <li key={`${w.word}-${i}`}>
+            <span className="font-medium">{w.word}</span>
+            <span className="text-muted-foreground">
+              {" "}
+              ({w.key}) · {t("preview.products", { n: w.products })}
+            </span>
+          </li>
+        ))}
+      </ul>
+      {preview.warnings.map((w) => (
+        <Alert key={w.code} variant="error">
+          {w.code === "same_key_row"
+            ? t("preview.sameKey", { term: w.term ?? "" })
+            : t(`preview.${w.code === "very_common" ? "veryCommon" : "unknown"}`)}
+        </Alert>
+      ))}
+    </div>
+  );
+}
+
+/** Create (no `row`) or edit one synonym. A save without the "checked" tick clears an earlier tick: the words changed. */
+function EditorCard({ row, onDone }: { row: Synonym | null; onDone: () => void }) {
+  const t = useTranslations("adminSearchSynonyms");
+  const save = useSaveSynonym();
+  const previewM = usePreviewSynonym();
+  const [term, setTerm] = useState(row?.term ?? "");
+  const [locale, setLocale] = useState<"hi" | "en">(row?.locale ?? "hi");
+  const [words, setWords] = useState((row?.equivalents ?? []).join("\n"));
+  const [reviewed, setReviewed] = useState(row?.reviewed ?? false);
+  const [reason, setReason] = useState("");
+  const [showErrors, setShowErrors] = useState(false);
+  const equivalents = parseEquivalents(words);
+  const problem = checkForm(term, equivalents);
+  const submit = () => {
+    setShowErrors(true);
+    if (problem !== "ok") return;
+    save.mutate(
+      {
+        id: row?.id ?? null,
+        expectedVersion: row?.version ?? null,
+        term,
+        equivalents,
+        locale,
+        reviewed,
+        reason,
+      },
+      { onSuccess: onDone },
+    );
+  };
+  const err = save.error;
+  return (
+    <Card className="space-y-3 p-4" aria-label={row ? t("editor.edit") : t("editor.add")}>
+      <h2 className="text-base font-semibold">{row ? t("editor.edit") : t("editor.add")}</h2>
+      <ErrorLine error={err} />
+      <div className="grid gap-3 md:grid-cols-2">
+        <Field
+          label={t("editor.term")}
+          hint={t("editor.termHint")}
+          error={
+            showErrors && ["termEmpty", "termLong", "termWords"].includes(problem)
+              ? t(`editor.check.${problem}`)
+              : undefined
+          }
+          required
+        >
+          {(c) => (
+            <Input {...c} value={term} maxLength={80} onChange={(e) => setTerm(e.target.value)} />
+          )}
+        </Field>
+        <Field label={t("editor.language")}>
+          {(c) => (
+            <select
+              {...c}
+              className={inputClassName}
+              value={locale}
+              onChange={(e) => setLocale(e.target.value as "hi" | "en")}
+            >
+              <option value="hi">{t("language.hi")}</option>
+              <option value="en">{t("language.en")}</option>
+            </select>
+          )}
+        </Field>
+      </div>
+      <Field
+        label={t("editor.equivalents")}
+        hint={t("editor.equivalentsHint")}
+        error={
+          showErrors && ["noEquivalents", "tooMany", "wordLong"].includes(problem)
+            ? t(`editor.check.${problem}`)
+            : undefined
+        }
+        required
+      >
+        {(c) => (
+          <Textarea {...c} rows={5} value={words} onChange={(e) => setWords(e.target.value)} />
+        )}
+      </Field>
+      <label className="flex min-h-11 cursor-pointer items-center gap-3 text-sm">
+        <input
+          type="checkbox"
+          className="size-5"
+          checked={reviewed}
+          onChange={(e) => setReviewed(e.target.checked)}
+        />
+        <span>{t("editor.reviewed")}</span>
+      </label>
+      <Field label={t("editor.reason")} hint={t("editor.reasonHint")}>
+        {(c) => (
+          <Input
+            {...c}
+            value={reason}
+            maxLength={REASON_MAX}
+            onChange={(e) => setReason(e.target.value)}
+          />
+        )}
+      </Field>
+      <ErrorLine error={previewM.error} />
+      {previewM.data ? <PreviewBlock preview={previewM.data} /> : null}
+      <div className="flex flex-wrap gap-2">
+        <Button type="button" disabled={save.isPending} onClick={submit}>
+          {save.isPending ? t("editor.saving") : t("editor.save")}
+        </Button>
+        <Button
+          type="button"
+          variant="secondary"
+          disabled={previewM.isPending || problem !== "ok"}
+          onClick={() => previewM.mutate({ term, equivalents, locale, id: row?.id ?? null })}
+        >
+          {t("editor.check.run")}
+        </Button>
+        <Button type="button" variant="ghost" onClick={onDone}>
+          {t("editor.cancel")}
+        </Button>
+      </div>
+    </Card>
+  );
+}
+
+function DeleteDialog({ row, onClose }: { row: Synonym | null; onClose: () => void }) {
+  const t = useTranslations("adminSearchSynonyms");
+  const del = useDeleteSynonym();
+  const [reason, setReason] = useState("");
+  const [showErrors, setShowErrors] = useState(false);
+  return (
+    <AlertDialog open={row !== null} onOpenChange={(open) => (!open ? onClose() : undefined)}>
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogTitle>{t("delete.title", { term: row?.term ?? "" })}</AlertDialogTitle>
+          <AlertDialogDescription>{t("delete.body")}</AlertDialogDescription>
+        </AlertDialogHeader>
+        <ErrorLine error={del.error} />
+        <Field
+          label={t("delete.reason")}
+          error={showErrors && reason.trim() === "" ? t("delete.reasonRequired") : undefined}
+          required
+        >
+          {(c) => (
+            <Textarea
+              {...c}
+              value={reason}
+              maxLength={REASON_MAX}
+              onChange={(e) => setReason(e.target.value)}
+            />
+          )}
+        </Field>
+        <AlertDialogFooter>
+          <AlertDialogCancel>{t("editor.cancel")}</AlertDialogCancel>
+          <AlertDialogAction
+            disabled={del.isPending}
+            onClick={(e) => {
+              e.preventDefault();
+              if (!row) return;
+              if (reason.trim() === "") {
+                setShowErrors(true);
+                return;
+              }
+              del.mutate(
+                { id: row.id, expectedVersion: row.version, reason: reason.trim() },
+                { onSuccess: onClose },
+              );
+            }}
+          >
+            {t("delete.confirm")}
+          </AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
+  );
+}
+
+function Row({
+  row,
+  onEdit,
+  onDelete,
+}: {
+  row: Synonym;
+  onEdit: () => void;
+  onDelete: () => void;
+}) {
+  const t = useTranslations("adminSearchSynonyms");
+  const setReviewed = useSetReviewed();
+  return (
+    <li className="space-y-1 rounded-md border border-border p-3" aria-label={row.term}>
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="text-base font-medium">{row.term}</span>
+        <Chip tone="neutral">{t(`language.${row.locale}`)}</Chip>
+        <Chip tone={row.reviewed ? "good" : "warn"}>
+          {row.reviewed ? t("row.checked") : t("row.unchecked")}
+        </Chip>
+        {row.source === "staff" ? <Chip tone="neutral">{t("row.staff")}</Chip> : null}
+      </div>
+      <p className="text-sm">{row.equivalents.join(" · ")}</p>
+      <p className="text-xs text-muted-foreground">
+        {t("row.updated", { at: formatDateTime(row.updated_at, LOCALE) })}
+      </p>
+      <ErrorLine error={setReviewed.error} />
+      <div className="flex flex-wrap gap-2">
+        <Button type="button" size="sm" variant="secondary" onClick={onEdit}>
+          {t("row.edit")}
+        </Button>
+        <Button
+          type="button"
+          size="sm"
+          variant="secondary"
+          disabled={setReviewed.isPending}
+          onClick={() => setReviewed.mutate({ id: row.id, reviewed: !row.reviewed })}
+        >
+          {row.reviewed ? t("row.untick") : t("row.tick")}
+        </Button>
+        <Button type="button" size="sm" variant="ghost" onClick={onDelete}>
+          {t("row.delete")}
+        </Button>
+      </div>
+    </li>
+  );
+}
+
+function HistoryList() {
+  const t = useTranslations("adminSearchSynonyms");
+  const q = useSynonymHistory(true);
+  if (q.isLoading) return <Skeleton className="h-10 w-full" />;
+  if (q.isError) return <ErrorLine error={q.error} />;
+  const items = q.data?.pages.flatMap((p) => p.items) ?? [];
+  if (items.length === 0)
+    return <p className="text-sm text-muted-foreground">{t("history.empty")}</p>;
+  return (
+    <div className="space-y-2">
+      <ul className="space-y-1 text-sm">
+        {items.map((h) => {
+          const word =
+            (h.after && "term" in h.after ? h.after.term : null) ??
+            (h.before && "term" in h.before ? h.before.term : null);
+          return (
+            <li key={h.id} className="rounded-md border border-border p-2">
+              <span className="tabular-nums text-muted-foreground">
+                {formatDateTime(h.at, LOCALE)}
+              </span>
+              {" · "}
+              <span className="font-medium">
+                {t(`history.${h.action.replace("search.synonym.", "")}` as never)}
+              </span>
+              {word ? (
+                <>
+                  {" "}
+                  {" · "}
+                  <span>{word}</span>
+                </>
+              ) : null}
+              {" · "}
+              <span>{h.by_me ? t("history.you") : t("history.colleague")}</span>
+              {h.reason ? <p className="text-muted-foreground">{h.reason}</p> : null}
+            </li>
+          );
+        })}
+      </ul>
+      {q.hasNextPage ? (
+        <Button
+          type="button"
+          variant="secondary"
+          disabled={q.isFetchingNextPage}
+          onClick={() => void q.fetchNextPage()}
+        >
+          {t("more")}
+        </Button>
+      ) : null}
+    </div>
+  );
+}
+
+export function SynonymsView() {
+  const t = useTranslations("adminSearchSynonyms");
+  const [query, setQuery] = useState("");
+  const [locale, setLocale] = useState<LocaleFilter>("");
+  const [review, setReview] = useState<ReviewFilter>("all");
+  const [editing, setEditing] = useState<Synonym | "new" | null>(null);
+  const [deleting, setDeleting] = useState<Synonym | null>(null);
+  const [showHistory, setShowHistory] = useState(false);
+  const list = useSynonyms({ query, locale, review });
+  const items = list.data?.pages.flatMap((p) => p.items) ?? [];
+  const total = list.data?.pages[0]?.total ?? 0;
+
+  return (
+    <div className="space-y-4">
+      <Alert variant="info">{t("cacheNote")}</Alert>
+      <ExplainPanel />
+      {editing ? (
+        <EditorCard
+          key={editing === "new" ? "new" : `${editing.id}-${editing.version}`}
+          row={editing === "new" ? null : editing}
+          onDone={() => setEditing(null)}
+        />
+      ) : null}
+      <Card className="space-y-3 p-4">
+        <div className="flex flex-wrap items-end gap-2">
+          <div className="min-w-56 flex-1">
+            <Field label={t("filters.search")}>
+              {(c) => (
+                <Input
+                  {...c}
+                  value={query}
+                  maxLength={60}
+                  onChange={(e) => setQuery(e.target.value)}
+                />
+              )}
+            </Field>
+          </div>
+          <Field label={t("filters.language")}>
+            {(c) => (
+              <select
+                {...c}
+                className={inputClassName}
+                value={locale}
+                onChange={(e) => setLocale(e.target.value as LocaleFilter)}
+              >
+                <option value="">{t("filters.any")}</option>
+                <option value="hi">{t("language.hi")}</option>
+                <option value="en">{t("language.en")}</option>
+              </select>
+            )}
+          </Field>
+          <Field label={t("filters.review")}>
+            {(c) => (
+              <select
+                {...c}
+                className={inputClassName}
+                value={review}
+                onChange={(e) => setReview(e.target.value as ReviewFilter)}
+              >
+                <option value="all">{t("filters.any")}</option>
+                <option value="unreviewed">{t("filters.unreviewed")}</option>
+                <option value="reviewed">{t("filters.reviewed")}</option>
+              </select>
+            )}
+          </Field>
+          <Button type="button" onClick={() => setEditing("new")}>
+            {t("editor.add")}
+          </Button>
+        </div>
+        {list.isLoading ? <Skeleton className="h-24 w-full" /> : null}
+        <ErrorLine error={list.error} />
+        {list.isSuccess ? (
+          <>
+            <p className="text-sm text-muted-foreground" role="status">
+              {t("count", { n: total })}
+            </p>
+            {items.length === 0 ? (
+              <p className="text-sm text-muted-foreground">{t("empty")}</p>
+            ) : (
+              <ul className="space-y-2">
+                {items.map((r) => (
+                  <Row
+                    key={r.id}
+                    row={r}
+                    onEdit={() => setEditing(r)}
+                    onDelete={() => setDeleting(r)}
+                  />
+                ))}
+              </ul>
+            )}
+            {list.hasNextPage ? (
+              <Button
+                type="button"
+                variant="secondary"
+                disabled={list.isFetchingNextPage}
+                onClick={() => void list.fetchNextPage()}
+              >
+                {t("more")}
+              </Button>
+            ) : null}
+          </>
+        ) : null}
+      </Card>
+      <Card className="space-y-3 p-4">
+        <div className="flex items-center justify-between gap-2">
+          <h2 className="text-base font-semibold">{t("history.title")}</h2>
+          <Button type="button" variant="secondary" onClick={() => setShowHistory((v) => !v)}>
+            {showHistory ? t("history.hide") : t("history.show")}
+          </Button>
+        </div>
+        {showHistory ? <HistoryList /> : null}
+      </Card>
+      <DeleteDialog key={deleting?.id ?? "none"} row={deleting} onClose={() => setDeleting(null)} />
+    </div>
+  );
+}
