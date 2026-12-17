@@ -179,6 +179,17 @@
         "fee_buffer_row": "A buffer on the rider fee is approved",
         "webhook_secret": "The webhook secret is set in the Edge Function settings (cannot be seen from here)"
       }
+    },
+    "returnPickups": {
+      "title": "Rider pickups of returns",
+      "intro": "A rider collecting a return from the customer. Newest first. Open the return to ask for a rider or cancel one. The partner charge is only recorded.",
+      "empty": "No rider pickups of returns yet.",
+      "tableLabel": "Rider pickups of returns",
+      "cancelAsked": "cancel asked",
+      "columns": {
+        "return": "Return",
+        "rider": "Rider"
+      }
     }
   }
 }

@@ -10,6 +10,7 @@ import {
   type RiderReadiness,
   rebookRider,
 } from "./rider-api";
+import { ReturnPickupsTable } from "./return-pickups-table";
 
 /** Rider delivery (HYPERLOCAL) for staff: is it on, which accounts exist, what happened in the last day, and a rebook action. Read mostly; money is not shown to sellers, only here. */
 export function RiderDesk() {
@@ -240,6 +241,7 @@ export function RiderDesk() {
           </div>
         </form>
       ) : null}
+      <ReturnPickupsTable />
     </section>
   );
 }

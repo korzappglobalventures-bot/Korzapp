@@ -227,5 +227,57 @@
       "refund": "Saved. The refund was decided and asked for.",
       "deny": "Saved. The refund was denied."
     }
+  },
+  "riderPickup": {
+    "heading": "Rider pickup",
+    "intro": "A rider can collect this return from the customer. The seller's pickup code (or the staff override) still ends the return; a rider event never does.",
+    "none": "No rider pickup yet.",
+    "loadError": "Could not load the rider pickup.",
+    "attempt": "Attempt {n}",
+    "rider": "Rider: {name}",
+    "charge": "Recorded partner charge: {amount}",
+    "chargeNote": "The partner charge is only recorded. Nothing is paid or posted from it.",
+    "track": "Open the tracking link",
+    "cancelAsked": "Cancel asked for",
+    "cancelAskedWhy": "Cancel asked for: {reason}",
+    "request": "Ask for a rider",
+    "requestTitle": "Ask for a rider pickup?",
+    "requestBody": "A rider will be booked to collect the parcel from the customer. This is attempt {n} of 2.",
+    "requestConfirm": "Ask for a rider",
+    "cancel": "Cancel the rider",
+    "cancelTitle": "Cancel the rider pickup?",
+    "cancelBody": "The rider booking is cancelled in a moment. You can ask for a rider again if an attempt is left.",
+    "cancelConfirm": "Cancel the rider",
+    "status": {
+      "requested": "Requested",
+      "booked": "Booked",
+      "assigned": "Rider assigned",
+      "picked_up": "Picked up",
+      "delivered": "Delivered to the shop",
+      "cancelled": "Cancelled",
+      "failed": "Failed"
+    },
+    "failure": {
+      "unserviceable": "not serviceable",
+      "no_rider": "no rider found",
+      "price_changed": "price changed",
+      "provider_error": "partner error",
+      "timeout": "partner did not answer",
+      "rejected": "partner refused"
+    },
+    "saved": {
+      "requested": "A rider has been asked for.",
+      "cancelled": "Cancel asked for. The rider booking is cancelled in a moment."
+    },
+    "errors": {
+      "forbidden": "You may not do this.",
+      "notFound": "This return was not found.",
+      "invalidState": "This is not possible in the return's current state.",
+      "invalidInput": "Please check what you entered.",
+      "off": "Rider pickups for returns are switched off.",
+      "attemptsUsed": "Both rider attempts are used.",
+      "mode": "Only a rider delivery can have a rider pickup.",
+      "network": "Could not reach the server. Try again."
+    }
   }
 }

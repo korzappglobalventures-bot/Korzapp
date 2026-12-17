@@ -97,7 +97,7 @@ describe("RiderDesk", () => {
     const user = userEvent.setup();
     renderApp("/delivery-exceptions");
     await screen.findByText("No bookings.");
-    await user.selectOptions(screen.getByLabelText("Show"), "failed");
+    await user.selectOptions(screen.getAllByLabelText("Show")[0]!, "failed");
     await waitFor(() =>
       expect(
         calls("admin_hl_bookings").some(

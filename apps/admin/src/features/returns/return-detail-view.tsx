@@ -35,6 +35,7 @@ import {
   useRetryRefund,
   useReturnDetail,
 } from "./hooks";
+import { RiderPickupSection } from "./rider-pickup";
 import { useReturnStatusLabel, useWhen } from "./returns-view";
 import type { ReturnDetail } from "./schema";
 
@@ -700,6 +701,8 @@ function Body({ d }: { d: ReturnDetail }) {
       <Section heading={t("detail.headingPickup")}>
         <PickupBlock d={d} />
       </Section>
+
+      {d.delivery_mode === "HYPERLOCAL" ? <RiderPickupSection returnId={d.return_id} /> : null}
 
       <Section heading={t("detail.headingQc")}>
         <QcBlock d={d} />
