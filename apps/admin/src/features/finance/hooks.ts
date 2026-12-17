@@ -19,6 +19,15 @@ export const useDepositQueue = () =>
   useQuery({ queryKey: ["admin-finance", "deposits"], queryFn: api.fetchDeposits, retry });
 export const useManualRefunds = () =>
   useQuery({ queryKey: ["admin-finance", "refunds"], queryFn: api.fetchManualRefunds, retry });
+export const usePaymentsAlerts = () =>
+  useQuery({
+    queryKey: ["admin-finance", "alerts"],
+    queryFn: api.fetchPaymentsAlerts,
+    retry,
+    refetchInterval: 60_000,
+  });
+export const usePaymentsOverview = () =>
+  useQuery({ queryKey: ["admin-finance", "overview"], queryFn: api.fetchPaymentsOverview, retry });
 export const useSellerFinance = (sellerId: string | null) =>
   useQuery({
     queryKey: ["admin-finance", "seller", sellerId],

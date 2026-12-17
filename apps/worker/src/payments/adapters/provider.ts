@@ -5,7 +5,32 @@
 // callers keep working; an adapter that needs one throws a clear error when it is missing.
 
 export type WebhookKind =
-  "captured" | "failed" | "refund_created" | "refund_processed" | "refund_failed" | "other";
+  | "captured"
+  | "failed"
+  | "refund_created"
+  | "refund_processed"
+  | "refund_failed"
+  | "dispute"
+  | "other";
+
+export type DisputeEventName =
+  "created" | "action_required" | "under_review" | "won" | "lost" | "closed";
+
+/** What a dispute webhook carries that Korza keeps (RAZORPAY-PLAN S7). Evidence documents and any customer data are never copied. */
+export interface ParsedDispute {
+  event: DisputeEventName;
+  providerDisputeId: string;
+  providerPaymentId: string;
+  amountPaise: number;
+  amountDeductedPaise: number | null;
+  reasonCode: string | null;
+  phase: string | null;
+  /** ISO time from the epoch seconds the provider sends; null when absent. */
+  respondBy: string | null;
+  raisedAt: string | null;
+  /** The event's own time (root created_at), null when absent. */
+  eventAt: string | null;
+}
 
 export interface ParsedWebhook {
   eventId: string; // provider's unique event id (dedupe key together with the provider name)
@@ -22,6 +47,8 @@ export interface ParsedWebhook {
   failureCode: string | null;
   /** Provider refund id (refund.* events only). */
   providerRefundId: string | null;
+  /** Dispute facts (kind "dispute" only). */
+  dispute?: ParsedDispute;
   /** Body with instrument and personal data removed: this is what is stored in payments.webhook_event. */
   redactedPayload: Record<string, unknown>;
 }

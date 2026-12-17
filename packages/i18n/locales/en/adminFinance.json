@@ -13,7 +13,9 @@
     "deposits": "Deposits",
     "banks": "Bank accounts",
     "audit": "Audit",
-    "refunds": "Refunds"
+    "refunds": "Refunds",
+    "alerts": "Alerts",
+    "held": "Held and disputes"
   },
   "status": {
     "pending": "Pending",
@@ -127,7 +129,8 @@
     "unknown": "Something went wrong. Try again.",
     "bankChangePending": "A bank account change is waiting for verification.",
     "fileType": "Use a PDF, PNG, JPG or WebP file.",
-    "fileSize": "The file is larger than 2 MB."
+    "fileSize": "The file is larger than 2 MB.",
+    "routeManaged": "This seller's payouts are handled by the payment partner, not by hand."
   },
   "audit": {
     "seller": "Seller ID (optional)",
@@ -196,5 +199,51 @@
       "claim": "Claim",
       "other": "Other"
     }
+  },
+  "alerts": {
+    "intro": "Everything here is waiting for a person and is shown nowhere else. Nothing on this tab moves money.",
+    "empty": "Nothing needs attention.",
+    "tabWithCount": "Alerts ({count})",
+    "refundsTitle": "Refunds waiting for a person ({count})",
+    "refundsHint": "Open the Refunds tab to record or release them.",
+    "disputesTitle": "Disputes that need action ({count})",
+    "breaksTitle": "Payout checks that failed in the last 14 days ({count})",
+    "breakHeld": "Held money is more than the seller's balance",
+    "breakReserved": "Held money and payout requests together are more than the balance",
+    "payable": "Balance",
+    "held": "Held",
+    "reserved": "In payout requests",
+    "kycTitle": "Bank and PAN decrypt requests refused in the last 14 days",
+    "kycBody": "{count} refused, the last at {at}. A refusal means the per-minute limit was reached. Find out who asked."
+  },
+  "disputes": {
+    "id": "Dispute",
+    "phase": "Phase",
+    "respondBy": "Respond by",
+    "overdue": "Overdue: the response time has passed.",
+    "near": "The response is due within {hours} hours.",
+    "unmatched": "The payment was not matched to an order.",
+    "needsReview": "Needs a person to look at it.",
+    "status": {
+      "open": "Needs a response",
+      "under_review": "Under review",
+      "won": "Won",
+      "lost": "Lost",
+      "closed": "Closed"
+    }
+  },
+  "held": {
+    "intro": "Money the payment partner holds for sellers, and every dispute. Read only.",
+    "heldTitle": "Held for sellers",
+    "total": "Held in total",
+    "heldEmpty": "Nothing is held.",
+    "age": "{days} days",
+    "disputesTitle": "Disputes",
+    "disputesEmpty": "No disputes.",
+    "transfersTitle": "Transfers",
+    "transfersSoon": "Transfers will be listed here.",
+    "reconTitle": "Reconciliation breaks",
+    "reconSoon": "Breaks will be listed here.",
+    "notAvailable": "Not available yet."
   }
 }

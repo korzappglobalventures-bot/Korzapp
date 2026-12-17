@@ -180,6 +180,28 @@ async function handleOne(
         ],
       );
       result = (r.rows[0]?.r as { result?: string } | undefined)?.result;
+    } else if (ev.kind === "dispute" && ev.dispute) {
+      // One function for all six dispute events, in any order: it matches the payment (order id, else payment id), moves the row forward only,
+      // blocks release while open, books a lost one once and raises the alert (RAZORPAY-PLAN S7, migration 0192).
+      const d = ev.dispute;
+      const r = await client.query(
+        `select api.apply_dispute_event($1, $2, $3, $4, $5, $6::bigint, $7::bigint, $8, $9, $10::timestamptz, $11::timestamptz, $12::timestamptz) as r`,
+        [
+          providerName,
+          d.event,
+          d.providerDisputeId,
+          d.providerPaymentId,
+          ev.providerOrderId,
+          String(d.amountPaise),
+          d.amountDeductedPaise === null ? null : String(d.amountDeductedPaise),
+          d.reasonCode,
+          d.phase,
+          d.respondBy,
+          d.raisedAt,
+          d.eventAt,
+        ],
+      );
+      result = (r.rows[0]?.r as { result?: string } | undefined)?.result;
     }
     await client.query(`select payments.mark_webhook_event($1::bigint, $2)`, [
       String(recorded.webhook_event_id),
@@ -193,7 +215,9 @@ async function handleOne(
       result === "cancelled_late_capture" ||
       result === "pa_refund_id_mismatch" ||
       result === "ignored_manual" ||
-      result === "manual"
+      result === "manual" ||
+      result === "conflict" ||
+      result === "lost_unmatched"
     ) {
       log.warn(line, "payments consumer: webhook applied, needs finance attention");
     } else {

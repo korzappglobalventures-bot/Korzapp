@@ -576,4 +576,123 @@ describe("admin finance", () => {
       expect(await screen.findByText("No refunds need hands-on work.")).toBeTruthy();
     });
   });
+
+  describe("alerts and held tabs", () => {
+    const alerts = (over: Record<string, unknown> = {}) => ({
+      counts: { refunds: 1, invariant_breaks: 1, kyc_decrypt_refusals: 2, disputes: 1, total: 4 },
+      alert_hours: 72,
+      refunds: [
+        {
+          id: "rf1",
+          state: "awaiting_float",
+          reason: "cancel",
+          amount_paise: 15000,
+          since: "2026-12-16T10:00:00Z",
+          order_no: "KZ-1",
+        },
+      ],
+      invariant_breaks: [
+        {
+          id: 1,
+          seller_id: SELLER,
+          seller_name: "Fin One",
+          kind: "held_exceeds_payable",
+          check_date: "2026-12-16",
+          payable_paise: 1000,
+          held_paise: 5000,
+          reserved_paise: 0,
+          detected_at: "2026-12-16T21:10:00Z",
+        },
+      ],
+      kyc_decrypt: { count: 2, last_at: "2026-12-16T09:00:00Z" },
+      disputes: [
+        {
+          id: "d1",
+          pa_dispute_id: "disp_1",
+          status: "open",
+          phase: "chargeback",
+          amount_paise: 50000,
+          respond_by: "2026-12-18T10:00:00Z",
+          needs_review: false,
+          matched: true,
+          order_no: "KZ-9",
+          near: true,
+          overdue: false,
+        },
+      ],
+      ...over,
+    });
+    it("shows the count on the tab and lists every kind of unresolved alert", async () => {
+      serve({ admin_payments_alerts: () => alerts() });
+      const user = userEvent.setup();
+      renderApp("/finance");
+      const tab = await screen.findByRole("tab", { name: "Alerts (4)" });
+      await user.click(tab);
+      expect(await screen.findByText("Refunds waiting for a person (1)")).toBeTruthy();
+      expect(screen.getByText("Waiting for balance", { exact: false })).toBeTruthy();
+      expect(screen.getByText("Disputes that need action (1)")).toBeTruthy();
+      expect(screen.getByText("The response is due within 72 hours.")).toBeTruthy();
+      expect(
+        screen.getByText("Held money is more than the seller's balance", { exact: false }),
+      ).toBeTruthy();
+      expect(screen.getByText(/2 refused, the last at/)).toBeTruthy();
+    });
+    it("says nothing needs attention when every list is empty", async () => {
+      serve({
+        admin_payments_alerts: () =>
+          alerts({
+            counts: {
+              refunds: 0,
+              invariant_breaks: 0,
+              kyc_decrypt_refusals: 0,
+              disputes: 0,
+              total: 0,
+            },
+            refunds: [],
+            invariant_breaks: [],
+            kyc_decrypt: { count: 0, last_at: null },
+            disputes: [],
+          }),
+      });
+      const user = userEvent.setup();
+      renderApp("/finance");
+      await user.click(await screen.findByRole("tab", { name: "Alerts" }));
+      expect(await screen.findByText("Nothing needs attention.")).toBeTruthy();
+    });
+    it("shows held money with ages and says transfers and reconciliation are not available yet", async () => {
+      serve({
+        admin_payments_alerts: () => new Error("forbidden"),
+        admin_payments_overview: () => ({
+          held: {
+            total_paise: 250000,
+            count: 1,
+            items: [
+              {
+                shipment_id: "s1",
+                order_no: "KZ-5",
+                seller_id: SELLER,
+                seller_name: "Fin One",
+                amount_paise: 250000,
+                state: "held",
+                since: "2026-12-01T10:00:00Z",
+                age_days: 16,
+              },
+            ],
+          },
+          disputes: [],
+          transfers: { available: false },
+          recon: { available: false },
+        }),
+      });
+      const user = userEvent.setup();
+      renderApp("/finance");
+      await user.click(await screen.findByRole("tab", { name: "Held and disputes" }));
+      expect(await screen.findByText(/16 days/)).toBeTruthy();
+      expect(screen.getByText("No disputes.")).toBeTruthy();
+      expect(screen.getAllByText("Not available yet.")).toHaveLength(2);
+    });
+    it("maps route_managed to words and never shows the raw code", () => {
+      expect(mapFinanceError(new Error("route_managed"))).toBe("routeManaged");
+    });
+  });
 });

@@ -141,3 +141,33 @@ describe("razorpay S2: results and matching", () => {
     expect(applyCalls(f.calls)).toHaveLength(1);
   });
 });
+
+describe("razorpay S7: dispute events reach api.apply_dispute_event once, with the order id and the epoch times converted", () => {
+  it("passes the parsed dispute to the database and logs a conflict as needing attention", async () => {
+    const m = await msg(events.disputeEvent("payment.dispute.action_required"), "evt_d1", "d1");
+    const f = fake([m], { "api.apply_dispute_event": "conflict" });
+    const l = log();
+    await consumePaymentsOnce(providers, f.pool as never, l as never);
+    const calls = f.calls.filter(([s]) => s.includes("api.apply_dispute_event"));
+    expect(calls).toHaveLength(1);
+    const p = calls[0]![1] as unknown[];
+    expect(p.slice(0, 6)).toEqual([
+      "razorpay",
+      "action_required",
+      "disp_FAKE000000001",
+      "pay_FAKE000000000001",
+      "order_FAKE00000000001",
+      "50000",
+    ]);
+    expect(p[9]).toBe(new Date(1590604200 * 1000).toISOString());
+    expect(l.warn).toHaveBeenCalled();
+  });
+
+  it("a duplicate event id never reaches the database function", async () => {
+    const a = await msg(events.disputeEvent("payment.dispute.lost"), "evt_d2", "d2a");
+    const b = await msg(events.disputeEvent("payment.dispute.lost"), "evt_d2", "d2b");
+    const f = fake([a, b]);
+    await consumePaymentsOnce(providers, f.pool as never, log() as never);
+    expect(f.calls.filter(([s]) => s.includes("api.apply_dispute_event"))).toHaveLength(1);
+  });
+});

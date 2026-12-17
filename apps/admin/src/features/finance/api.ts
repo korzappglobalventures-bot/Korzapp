@@ -4,12 +4,16 @@ import {
   codAccountsSchema,
   depositQueueSchema,
   manualRefundsSchema,
+  paymentsAlertsSchema,
+  paymentsOverviewSchema,
   queueSchema,
   sellerFinanceSchema,
   type Audit,
   type CodAccounts,
   type DepositQueue,
   type ManualRefunds,
+  type PaymentsAlerts,
+  type PaymentsOverview,
   type Queue,
   type SellerFinance,
 } from "./schema";
@@ -219,3 +223,8 @@ export const confirmManualRefund = (id: string) =>
   call("admin_manual_refund_confirm", { p_refund_id: id });
 export const releaseRefundFloat = (a: { id: string; reason: string }) =>
   call("admin_refund_release_float", { p_refund_id: a.id, p_reason: a.reason });
+
+export const fetchPaymentsAlerts = async (): Promise<PaymentsAlerts> =>
+  paymentsAlertsSchema.parse(await call("admin_payments_alerts"));
+export const fetchPaymentsOverview = async (): Promise<PaymentsOverview> =>
+  paymentsOverviewSchema.parse(await call("admin_payments_overview"));

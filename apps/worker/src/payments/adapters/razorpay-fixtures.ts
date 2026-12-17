@@ -106,6 +106,43 @@ export const events = {
     },
     created_at: 1567674610,
   }),
+  // [UNVERIFIED] shape: the dispute entity is the Disputes API object; the webhook page was not read (plan S7, Q18).
+  disputeEvent: (
+    name:
+      | "payment.dispute.created"
+      | "payment.dispute.action_required"
+      | "payment.dispute.under_review"
+      | "payment.dispute.won"
+      | "payment.dispute.lost"
+      | "payment.dispute.closed",
+    o: Record<string, unknown> = {},
+  ) => ({
+    entity: "event",
+    account_id: "acc_FAKE000000001",
+    event: name,
+    contains: ["payment", "dispute"],
+    payload: {
+      payment: { entity: payment({}) },
+      dispute: {
+        entity: {
+          id: "disp_FAKE000000001",
+          entity: "dispute",
+          payment_id: "pay_FAKE000000000001",
+          amount: 50000,
+          currency: "INR",
+          amount_deducted: 0,
+          reason_code: "chargeback",
+          respond_by: 1590604200,
+          status: "open",
+          phase: "chargeback",
+          created_at: 1590059211,
+          evidence: { summary: "private words", shipping_proof: ["doc_FAKE1"] },
+          ...o,
+        },
+      },
+    },
+    created_at: 1590059300,
+  }),
   refundEvent: (
     name: "refund.created" | "refund.processed" | "refund.failed",
     o: Record<string, unknown> = {},

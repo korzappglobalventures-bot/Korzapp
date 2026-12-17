@@ -9,12 +9,14 @@ import {
   useDepositQueue,
   useFinanceAction,
   useManualRefunds,
+  usePaymentsAlerts,
+  usePaymentsOverview,
   useAudit,
   useQueue,
   useSellerFinance,
 } from "./hooks";
 import { hashOf, isUuid, rupeesToPaise, todayIso } from "./money";
-import type { ManualRefund, QueueItem } from "./schema";
+import type { ManualRefund, PaymentsAlerts, PaymentsOverview, QueueItem } from "./schema";
 
 const money = (p: number) => formatPaise(p, "en");
 
@@ -1175,14 +1177,227 @@ function Refunds() {
 }
 
 // ---------------------------------------------------------------------------------------------------------
-type Tab = "settlements" | "cod" | "deposits" | "banks" | "refunds" | "audit";
-const TABS: Tab[] = ["settlements", "cod", "deposits", "banks", "refunds", "audit"];
+
+function DisputeLine({
+  d,
+  hours,
+}: {
+  d: PaymentsAlerts["disputes"][number] | PaymentsOverview["disputes"][number];
+  hours?: number;
+}) {
+  const t = useTranslations("adminFinance");
+  const near = "near" in d ? d.near : false;
+  const overdue = "overdue" in d ? d.overdue : false;
+  return (
+    <Card className="space-y-1 p-3 text-sm">
+      <p className="font-medium">
+        {t(`disputes.status.${d.status}` as never)} ·{" "}
+        <span className="tabular-nums">{money(d.amount_paise)}</span>
+      </p>
+      <dl className="grid grid-cols-2 gap-1">
+        <dt className="text-muted-foreground">{t("refunds.order")}</dt>
+        <dd>{d.order_no ?? "-"}</dd>
+        <dt className="text-muted-foreground">{t("disputes.id")}</dt>
+        <dd className="break-all">{d.pa_dispute_id}</dd>
+        {d.phase ? (
+          <>
+            <dt className="text-muted-foreground">{t("disputes.phase")}</dt>
+            <dd>{d.phase}</dd>
+          </>
+        ) : null}
+        {d.respond_by ? (
+          <>
+            <dt className="text-muted-foreground">{t("disputes.respondBy")}</dt>
+            <dd>{formatDateTime(d.respond_by, "en")}</dd>
+          </>
+        ) : null}
+      </dl>
+      {overdue ? (
+        <p className="font-medium text-destructive">{t("disputes.overdue")}</p>
+      ) : near ? (
+        <p className="font-medium text-destructive">{t("disputes.near", { hours: hours ?? 0 })}</p>
+      ) : null}
+      {!d.matched ? <p className="text-destructive">{t("disputes.unmatched")}</p> : null}
+      {d.needs_review ? <p className="text-destructive">{t("disputes.needsReview")}</p> : null}
+    </Card>
+  );
+}
+
+/** Everything unresolved in payments that no other screen shows a person. Read only: the Refunds tab is where a manual refund is acted on. */
+function Alerts() {
+  const t = useTranslations("adminFinance");
+  const q = usePaymentsAlerts();
+  const a = q.data;
+  return (
+    <div className="space-y-4">
+      <p className="text-sm text-muted-foreground">{t("alerts.intro")}</p>
+      {q.isError ? (
+        <Failed onRetry={() => void q.refetch()} />
+      ) : (
+        <Pending pending={q.isPending}>
+          {a && a.counts.total === 0 ? <EmptyState title={t("alerts.empty")} /> : null}
+          {a && a.refunds.length > 0 ? (
+            <section aria-labelledby="alerts-refunds" className="space-y-2">
+              <h2 id="alerts-refunds" className="font-semibold">
+                {t("alerts.refundsTitle", { count: a.counts.refunds })}
+              </h2>
+              <p className="text-sm text-muted-foreground">{t("alerts.refundsHint")}</p>
+              {a.refunds.map((r) => (
+                <Card key={r.id} className="p-3 text-sm">
+                  <p className="font-medium">
+                    {r.state === "manual" ? t("refunds.stateManual") : t("refunds.stateFloat")} ·{" "}
+                    <span className="tabular-nums">{money(r.amount_paise)}</span>
+                  </p>
+                  <p className="text-muted-foreground">
+                    {r.order_no ?? "-"} · {t("refunds.since")} {formatDateTime(r.since, "en")}
+                  </p>
+                </Card>
+              ))}
+            </section>
+          ) : null}
+          {a && a.disputes.length > 0 ? (
+            <section aria-labelledby="alerts-disputes" className="space-y-2">
+              <h2 id="alerts-disputes" className="font-semibold">
+                {t("alerts.disputesTitle", { count: a.counts.disputes })}
+              </h2>
+              {a.disputes.map((d) => (
+                <DisputeLine key={d.id} d={d} hours={a.alert_hours} />
+              ))}
+            </section>
+          ) : null}
+          {a && a.invariant_breaks.length > 0 ? (
+            <section aria-labelledby="alerts-breaks" className="space-y-2">
+              <h2 id="alerts-breaks" className="font-semibold">
+                {t("alerts.breaksTitle", { count: a.counts.invariant_breaks })}
+              </h2>
+              {a.invariant_breaks.map((b) => (
+                <Card key={b.id} className="space-y-1 p-3 text-sm">
+                  <p className="font-medium">
+                    {b.seller_name ?? b.seller_id} ·{" "}
+                    {t(
+                      (b.kind === "held_exceeds_payable"
+                        ? "alerts.breakHeld"
+                        : "alerts.breakReserved") as never,
+                    )}
+                  </p>
+                  <p className="tabular-nums text-muted-foreground">
+                    {t("alerts.payable")} {money(b.payable_paise)} · {t("alerts.held")}{" "}
+                    {money(b.held_paise)} · {t("alerts.reserved")} {money(b.reserved_paise)}
+                  </p>
+                  <p className="text-muted-foreground">{formatDateTime(b.detected_at, "en")}</p>
+                </Card>
+              ))}
+            </section>
+          ) : null}
+          {a && a.kyc_decrypt.count > 0 ? (
+            <section aria-labelledby="alerts-kyc" className="space-y-2">
+              <h2 id="alerts-kyc" className="font-semibold">
+                {t("alerts.kycTitle")}
+              </h2>
+              <Card className="p-3 text-sm">
+                {t("alerts.kycBody", {
+                  count: a.kyc_decrypt.count,
+                  at: a.kyc_decrypt.last_at ? formatDateTime(a.kyc_decrypt.last_at, "en") : "-",
+                })}
+              </Card>
+            </section>
+          ) : null}
+        </Pending>
+      )}
+    </div>
+  );
+}
+
+/** Held money with ages and every dispute. Transfers and reconciliation breaks have no source yet: they say so instead of showing zeros. */
+function HeldAndDisputes() {
+  const t = useTranslations("adminFinance");
+  const q = usePaymentsOverview();
+  const o = q.data;
+  return (
+    <div className="space-y-4">
+      <p className="text-sm text-muted-foreground">{t("held.intro")}</p>
+      {q.isError ? (
+        <Failed onRetry={() => void q.refetch()} />
+      ) : (
+        <Pending pending={q.isPending}>
+          {o ? (
+            <>
+              <section aria-labelledby="held-held" className="space-y-2">
+                <h2 id="held-held" className="font-semibold">
+                  {t("held.heldTitle")}
+                </h2>
+                <p className="tabular-nums">
+                  {t("held.total")}: {money(o.held.total_paise)} ({o.held.count})
+                </p>
+                {o.held.items.length === 0 ? (
+                  <EmptyState title={t("held.heldEmpty")} />
+                ) : (
+                  o.held.items.map((h) => (
+                    <Card key={h.shipment_id} className="p-3 text-sm">
+                      <p className="font-medium tabular-nums">
+                        {h.seller_name ?? h.seller_id} · {money(h.amount_paise)}
+                      </p>
+                      <p className="text-muted-foreground">
+                        {h.order_no ?? "-"} · {h.state} · {t("held.age", { days: h.age_days })}
+                      </p>
+                    </Card>
+                  ))
+                )}
+              </section>
+              <section aria-labelledby="held-disputes" className="space-y-2">
+                <h2 id="held-disputes" className="font-semibold">
+                  {t("held.disputesTitle")}
+                </h2>
+                {o.disputes.length === 0 ? (
+                  <EmptyState title={t("held.disputesEmpty")} />
+                ) : (
+                  o.disputes.map((d) => <DisputeLine key={d.id} d={d} />)
+                )}
+              </section>
+              {/* Extension points: S5 fills `transfers`, S6 (0187) fills `recon`. Until then the desk says so. */}
+              <section aria-labelledby="held-transfers" className="space-y-1">
+                <h2 id="held-transfers" className="font-semibold">
+                  {t("held.transfersTitle")}
+                </h2>
+                <p className="text-sm text-muted-foreground">
+                  {o.transfers.available ? t("held.transfersSoon") : t("held.notAvailable")}
+                </p>
+              </section>
+              <section aria-labelledby="held-recon" className="space-y-1">
+                <h2 id="held-recon" className="font-semibold">
+                  {t("held.reconTitle")}
+                </h2>
+                <p className="text-sm text-muted-foreground">
+                  {o.recon.available ? t("held.reconSoon") : t("held.notAvailable")}
+                </p>
+              </section>
+            </>
+          ) : null}
+        </Pending>
+      )}
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------------------------------------
+type Tab = "alerts" | "settlements" | "cod" | "deposits" | "banks" | "refunds" | "held" | "audit";
+const TABS: Tab[] = [
+  "alerts",
+  "settlements",
+  "cod",
+  "deposits",
+  "banks",
+  "refunds",
+  "held",
+  "audit",
+];
 
 /** Admin finance desk: settlement requests and manual payouts, COD remittances and reconciliation, security deposits, bank account checks. Every transfer is recorded by hand with its reference. */
 export function FinanceView() {
   const t = useTranslations("adminFinance");
   const [tab, setTab] = useState<Tab>("settlements");
   const id = useId();
+  const alertCount = usePaymentsAlerts().data?.counts.total ?? 0;
   // ARIA tabs pattern: one tab stop on the selected tab, arrow keys and Home / End move between tabs.
   const onKeyDown = (e: KeyboardEvent<HTMLButtonElement>, index: number) => {
     const last = TABS.length - 1;
@@ -1226,16 +1441,20 @@ export function FinanceView() {
                 : "border-border bg-background"
             }`}
           >
-            {t(`tabs.${k}` as never)}
+            {k === "alerts" && alertCount > 0
+              ? t("alerts.tabWithCount", { count: alertCount })
+              : t(`tabs.${k}` as never)}
           </button>
         ))}
       </div>
       <div id={`${id}-panel`} role="tabpanel" aria-labelledby={`${id}-tab-${tab}`}>
+        {tab === "alerts" ? <Alerts /> : null}
         {tab === "settlements" ? <Settlements /> : null}
         {tab === "cod" ? <Cod /> : null}
         {tab === "deposits" ? <Deposits /> : null}
         {tab === "banks" ? <Banks /> : null}
         {tab === "refunds" ? <Refunds /> : null}
+        {tab === "held" ? <HeldAndDisputes /> : null}
         {tab === "audit" ? <AuditPanel /> : null}
       </div>
     </div>

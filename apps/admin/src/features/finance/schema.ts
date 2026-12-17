@@ -143,3 +143,99 @@ export const manualRefundsSchema = z.object({
 });
 export type ManualRefunds = z.infer<typeof manualRefundsSchema>;
 export type ManualRefund = ManualRefunds["items"][number];
+
+const dispute = z.object({
+  id: z.string(),
+  pa_dispute_id: z.string(),
+  status: z.enum(["open", "under_review", "won", "lost", "closed"]),
+  phase: z.string().nullable(),
+  amount_paise: z.number(),
+  respond_by: z.string().nullable(),
+  needs_review: z.boolean(),
+  matched: z.boolean(),
+  order_no: z.string().nullable(),
+});
+
+/** Everything unresolved in payments that no other screen shows a person (migration 0192). Read only. */
+export const paymentsAlertsSchema = z.object({
+  counts: z.object({
+    refunds: z.number(),
+    invariant_breaks: z.number(),
+    kyc_decrypt_refusals: z.number(),
+    disputes: z.number(),
+    total: z.number(),
+  }),
+  alert_hours: z.number(),
+  refunds: z.array(
+    z.object({
+      id: z.string(),
+      state: z.enum(["manual", "awaiting_float"]),
+      reason: z.string(),
+      amount_paise: z.number(),
+      since: z.string(),
+      order_no: z.string().nullable(),
+    }),
+  ),
+  invariant_breaks: z.array(
+    z.object({
+      id: z.number(),
+      seller_id: z.string(),
+      seller_name: z.string().nullable(),
+      kind: z.string(),
+      check_date: z.string(),
+      payable_paise: z.number(),
+      held_paise: z.number(),
+      reserved_paise: z.number(),
+      detected_at: z.string(),
+    }),
+  ),
+  kyc_decrypt: z.object({ count: z.number(), last_at: z.string().nullable() }),
+  disputes: z.array(
+    dispute
+      .pick({
+        id: true,
+        pa_dispute_id: true,
+        status: true,
+        phase: true,
+        amount_paise: true,
+        respond_by: true,
+        needs_review: true,
+        matched: true,
+        order_no: true,
+      })
+      .extend({ near: z.boolean(), overdue: z.boolean() }),
+  ),
+});
+export type PaymentsAlerts = z.infer<typeof paymentsAlertsSchema>;
+
+/** Held markers and disputes. `transfers` and `recon` are extension points that stay {available:false} until slices S5 and S6 fill them. */
+export const paymentsOverviewSchema = z.object({
+  held: z.object({
+    total_paise: z.number(),
+    count: z.number(),
+    items: z.array(
+      z.object({
+        shipment_id: z.string(),
+        order_no: z.string().nullable(),
+        seller_id: z.string(),
+        seller_name: z.string().nullable(),
+        amount_paise: z.number(),
+        state: z.string(),
+        since: z.string(),
+        age_days: z.number(),
+      }),
+    ),
+  }),
+  disputes: z.array(
+    dispute.extend({
+      reason_code: z.string().nullable(),
+      amount_deducted_paise: z.number(),
+      raised_at: z.string(),
+      lost_posted: z.boolean(),
+      lost_basis: z.enum(["delivered", "undelivered"]).nullable(),
+    }),
+  ),
+  transfers: z.object({ available: z.boolean() }).passthrough(),
+  recon: z.object({ available: z.boolean() }).passthrough(),
+});
+export type PaymentsOverview = z.infer<typeof paymentsOverviewSchema>;

@@ -6,6 +6,7 @@
 import {
   type CreateOrderInput,
   type CreateRefundInput,
+  type DisputeEventName,
   type FoundRefund,
   type ParsedWebhook,
   type PaymentProvider,
@@ -53,6 +54,19 @@ const KIND: Record<string, ParsedWebhook["kind"]> = {
   "refund.processed": "refund_processed",
   "refund.failed": "refund_failed",
 };
+
+const DISPUTE_EVENTS: Record<string, DisputeEventName> = {
+  "payment.dispute.created": "created",
+  "payment.dispute.action_required": "action_required",
+  "payment.dispute.under_review": "under_review",
+  "payment.dispute.won": "won",
+  "payment.dispute.lost": "lost",
+  "payment.dispute.closed": "closed",
+};
+const isoFromEpoch = (v: unknown): string | null =>
+  typeof v === "number" && Number.isSafeInteger(v) && v > 0 && v < 4_102_444_800
+    ? new Date(v * 1000).toISOString()
+    : null;
 
 const isRefundKind = (k: ParsedWebhook["kind"]): boolean =>
   k === "refund_created" || k === "refund_processed" || k === "refund_failed";
@@ -172,10 +186,15 @@ export class RazorpayProvider implements PaymentProvider {
     const pay = obj(obj(payload["payment"])?.["entity"]);
     const refund = obj(obj(payload["refund"])?.["entity"]);
     const order = obj(obj(payload["order"])?.["entity"]);
-    const kind = KIND[type] ?? "other";
+    const disputeEvent = DISPUTE_EVENTS[type];
+    // [UNVERIFIED] payload.dispute.entity is read from the Disputes API object (id, payment_id, amount, amount_deducted, reason_code, respond_by,
+    // status, phase, created_at); the webhook page itself was not read. payload.payment.entity is expected beside it and gives order_id.
+    const disp = obj(obj(payload["dispute"])?.["entity"]);
+    const kind: ParsedWebhook["kind"] = disputeEvent ? "dispute" : (KIND[type] ?? "other");
 
     const providerOrderId = str(pay?.["order_id"]) ?? str(order?.["id"]);
-    const providerPaymentId = str(pay?.["id"]) ?? str(refund?.["payment_id"]);
+    const providerPaymentId =
+      str(pay?.["id"]) ?? str(refund?.["payment_id"]) ?? str(disp?.["payment_id"]);
     const providerRefundId = str(refund?.["id"]);
     const rawAmount = (isRefundKind(kind) ? refund : pay)?.["amount"];
     const amountPaise =
@@ -193,6 +212,36 @@ export class RazorpayProvider implements PaymentProvider {
       throw new WebhookParseError("payment.failed needs order_id");
     if (isRefundKind(kind) && !providerRefundId) {
       throw new WebhookParseError(`${type} needs a refund id`);
+    }
+    let dispute: ParsedWebhook["dispute"];
+    if (kind === "dispute" && disputeEvent) {
+      const did = str(disp?.["id"]);
+      const dpay = str(disp?.["payment_id"]) ?? str(pay?.["id"]);
+      const damt = disp?.["amount"];
+      if (
+        !did ||
+        did.length > 200 ||
+        !dpay ||
+        typeof damt !== "number" ||
+        !Number.isSafeInteger(damt) ||
+        damt <= 0
+      ) {
+        throw new WebhookParseError(`${type} needs a dispute id, a payment id and an amount`);
+      }
+      const ded = disp?.["amount_deducted"];
+      dispute = {
+        event: disputeEvent,
+        providerDisputeId: did,
+        providerPaymentId: dpay,
+        amountPaise: damt,
+        amountDeductedPaise:
+          typeof ded === "number" && Number.isSafeInteger(ded) && ded >= 0 ? ded : null,
+        reasonCode: str(disp?.["reason_code"])?.slice(0, 100) ?? null,
+        phase: str(disp?.["phase"])?.slice(0, 40) ?? null,
+        respondBy: isoFromEpoch(disp?.["respond_by"]),
+        raisedAt: isoFromEpoch(disp?.["created_at"]),
+        eventAt: isoFromEpoch(root["created_at"]),
+      };
     }
     const receipt = str(refund?.["receipt"]) ?? str(order?.["receipt"]);
     // first non-empty of refund, order, payment notes (payment notes are not guaranteed to copy the order's, plan D2)
@@ -249,6 +298,25 @@ export class RazorpayProvider implements PaymentProvider {
       rr["notes"] = cleanNotes(refund["notes"]);
       redacted["refund"] = rr;
     }
+    if (disp) {
+      const rd: Json = {};
+      for (const k of [
+        "id",
+        "payment_id",
+        "amount",
+        "amount_deducted",
+        "currency",
+        "reason_code",
+        "respond_by",
+        "status",
+        "phase",
+        "created_at",
+      ]) {
+        const v = disp[k];
+        if (typeof v === "string" || typeof v === "number" || v === null) rd[k] = v;
+      }
+      redacted["dispute"] = rd; // the evidence object (document ids, free text) is deliberately not copied
+    }
     if (order) {
       const ro: Json = {};
       for (const k of [
@@ -280,6 +348,7 @@ export class RazorpayProvider implements PaymentProvider {
       method,
       failureCode,
       providerRefundId,
+      ...(dispute ? { dispute } : {}),
       redactedPayload: redacted,
     };
   }
