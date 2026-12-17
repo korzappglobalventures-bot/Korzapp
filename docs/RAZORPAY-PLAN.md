@@ -1,4 +1,6 @@
-# Razorpay plan (plan only, no code)
+# Razorpay plan and build status
+
+Status (2026-12-17): the plan below was written 2026-12-16 and reviewed twice. **Built in the repo, test mode only, nothing deployed, no Razorpay call ever made, provider row `mock`:** S1 (0170), S5a (0175), S4a (0180), S3 (0183), S2 (0184); in progress: S6, S7 and gap fixes (0187 to 0189). **Not built, by design, until Route is approved in writing and Q9 to Q13 and Q31 to Q33 are answered: S4 (linked accounts), S5 (held transfers and release), S8 (cutover).** Each slice has its own "Built" note under section J. Owner steps for the first live test: `docs/runbooks/razorpay-test-mode-checklist.md`; the probe `scripts/razorpay/probe-test-mode.mjs` answers several [U] items in minutes once test keys exist.
 
 Status: first pass, written 2026-12-16. **Nothing in this file is built.** No code, migration, Edge Function, key or Razorpay call exists for it. The client chose Razorpay as the payment partner. This file says what that choice needs, what is unknown, the smallest safe build slices, and what must be obtained in writing before any money moves.
 
