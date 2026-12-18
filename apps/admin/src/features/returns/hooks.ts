@@ -3,6 +3,7 @@ import {
   decideClaim,
   decideReturn,
   fetchReturnDetail,
+  fetchReturnSellerOptions,
   fetchReturns,
   markPickedUp,
   retryRefund,
@@ -21,6 +22,16 @@ export function useReturns(search: ReturnsSearch) {
     initialPageParam: null as ReturnsCursor | null,
     getNextPageParam: (last) => last.next,
     retry: noRetry,
+  });
+}
+
+/** The shops with returns. A failure only empties the dropdown; the queue still works. */
+export function useReturnSellerOptions() {
+  return useQuery({
+    queryKey: ["admin-return-seller-options"],
+    queryFn: fetchReturnSellerOptions,
+    staleTime: 5 * 60_000,
+    retry: false,
   });
 }
 

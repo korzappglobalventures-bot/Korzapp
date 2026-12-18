@@ -291,5 +291,9 @@
         "rider_failed": "The last rider attempt failed or was cancelled. Ask again, use the staff override, or choose drop-off."
       }
     }
-  }
+  },
+  "sellerFilterLabel": "Seller",
+  "sellerFilterAll": "All sellers",
+  "sellerFilterUnknown": "Selected seller",
+  "emptySeller": "No returns for this seller here."
 }

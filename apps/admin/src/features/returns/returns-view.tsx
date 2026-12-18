@@ -16,10 +16,11 @@ import {
   DEFAULT_GROUP,
   RETURN_GROUPS,
   RETURNS_SEARCH_MAX,
+  parseReturnsSearch,
   type ReturnGroup,
   type ReturnsSearch,
 } from "./filters";
-import { useReturns } from "./hooks";
+import { useReturnSellerOptions, useReturns } from "./hooks";
 import type { ReturnItem } from "./schema";
 
 /** Builds a `/returns` search object and omits undefined keys (exactOptionalPropertyTypes forbids `key: undefined`). */
@@ -27,11 +28,13 @@ function queueSearch(
   group: ReturnGroup | undefined,
   q: string | undefined,
   overdue = false,
+  seller?: string,
 ): ReturnsSearch {
   const result: ReturnsSearch = {};
   if (overdue) result.overdue = true;
   else if (group && group !== DEFAULT_GROUP) result.group = group;
   if (q) result.q = q;
+  if (seller) result.seller = seller;
   return result;
 }
 
@@ -174,6 +177,7 @@ function Controls({
   const navigate = useNavigate();
   const overdueOn = search.overdue === true;
   const active = overdueOn ? null : (search.group ?? DEFAULT_GROUP);
+  const sellers = useReturnSellerOptions();
   return (
     <div className="space-y-3">
       <form
@@ -185,7 +189,12 @@ function Controls({
           const q = typeof value === "string" ? value.trim() : "";
           void navigate({
             to: "/returns",
-            search: queueSearch(search.group, q || undefined, search.overdue === true),
+            search: queueSearch(
+              search.group,
+              q || undefined,
+              search.overdue === true,
+              search.seller,
+            ),
           });
         }}
       >
@@ -205,6 +214,38 @@ function Controls({
           {t("searchButton")}
         </Button>
       </form>
+      <div className="flex items-center gap-2">
+        <label htmlFor="return-seller" className="text-sm font-medium">
+          {t("sellerFilterLabel")}
+        </label>
+        <select
+          id="return-seller"
+          value={search.seller ?? ""}
+          onChange={(e) =>
+            void navigate({
+              to: "/returns",
+              search: queueSearch(
+                search.group,
+                search.q,
+                search.overdue === true,
+                e.target.value || undefined,
+              ),
+            })
+          }
+          className="h-11 max-w-64 rounded-md border border-border bg-background px-3 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+        >
+          <option value="">{t("sellerFilterAll")}</option>
+          {/* A seller picked through the URL stays visible before the list has loaded. */}
+          {search.seller && !sellers.data?.some((o) => o.seller_id === search.seller) ? (
+            <option value={search.seller}>{t("sellerFilterUnknown")}</option>
+          ) : null}
+          {(sellers.data ?? []).map((o) => (
+            <option key={o.seller_id} value={o.seller_id}>
+              {o.display_name}
+            </option>
+          ))}
+        </select>
+      </div>
       <div role="group" aria-label={t("groupLabel")} className="flex flex-wrap gap-2">
         {RETURN_GROUPS.map((g) => {
           const n =
@@ -219,7 +260,7 @@ function Controls({
             <Link
               key={g}
               to="/returns"
-              search={queueSearch(g, search.q)}
+              search={queueSearch(g, search.q, false, search.seller)}
               aria-current={active === g ? "true" : undefined}
               className={pillClass(active === g)}
             >
@@ -232,7 +273,7 @@ function Controls({
         {typeof overdueCount === "number" ? (
           <Link
             to="/returns"
-            search={queueSearch(undefined, search.q, true)}
+            search={queueSearch(undefined, search.q, true, search.seller)}
             aria-current={overdueOn ? "true" : undefined}
             className={pillClass(overdueOn)}
           >
@@ -245,8 +286,10 @@ function Controls({
 }
 
 /** /returns: the return requests of every shop, read from the database. Error before empty: a failed load never reads as "no returns". */
-export function ReturnsView({ search }: { search: ReturnsSearch }) {
+export function ReturnsView({ search: rawSearch }: { search: ReturnsSearch }) {
   const t = useTranslations("adminReturns");
+  // The router merges unvalidated address params into `search`; read only what the parser accepts.
+  const search = parseReturnsSearch(rawSearch);
   const q = useReturns(search);
   const showSkeleton = useDelayed(q.isPending);
 
@@ -276,7 +319,7 @@ export function ReturnsView({ search }: { search: ReturnsSearch }) {
     body =
       items.length === 0 ? (
         <EmptyState
-          title={search.q ? t("emptySearch") : t("empty")}
+          title={search.q ? t("emptySearch") : search.seller ? t("emptySeller") : t("empty")}
           hint={search.q ? t("emptySearchHint") : t("emptyHint")}
         />
       ) : (

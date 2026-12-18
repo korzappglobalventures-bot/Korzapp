@@ -194,4 +194,56 @@ describe("Returns queue", () => {
     expect(await screen.findByText("You do not have access to returns.")).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
   });
+  describe("seller filter", () => {
+    const SELLER_A = "51000000-0000-7000-8000-00000000000a";
+    const SELLER_B = "51000000-0000-7000-8000-00000000000b";
+    const OPTIONS = [
+      { seller_id: SELLER_A, display_name: "Annapurna Pantry" },
+      { seller_id: SELLER_B, display_name: "Rangoli Home Studio" },
+    ];
+    const serveQueue = () =>
+      serve({
+        admin_returns_queue: ok(queuePage([queueItem(1)])),
+        admin_return_seller_options: ok(OPTIONS),
+      });
+
+    it("lists the shops with returns and asks the server for the chosen one", async () => {
+      serveQueue();
+      const { router } = renderApp("/returns");
+      const select = await screen.findByLabelText("Seller");
+      await screen.findByRole("option", { name: "Annapurna Pantry" });
+      await userEvent.setup().selectOptions(select, SELLER_A);
+      await waitFor(() => expect(router.state.location.search).toEqual({ seller: SELLER_A }));
+      await waitFor(() =>
+        expect(calls("admin_returns_queue").at(-1)).toMatchObject({ p_seller_id: SELLER_A }),
+      );
+    });
+
+    it("reads the seller from the address and keeps it when the tab changes", async () => {
+      serveQueue();
+      const { router } = renderApp(`/returns?seller=${SELLER_B}`);
+      await screen.findAllByText("RT-000001");
+      expect(calls("admin_returns_queue")[0]).toMatchObject({ p_seller_id: SELLER_B });
+      await userEvent.setup().click(await screen.findByRole("link", { name: /^Closed/ }));
+      await waitFor(() =>
+        expect(router.state.location.search).toEqual({ group: "closed", seller: SELLER_B }),
+      );
+    });
+
+    it("ignores a seller value in the address that is not an id", async () => {
+      serveQueue();
+      renderApp("/returns?seller=not-an-id");
+      await screen.findAllByText("RT-000001");
+      expect(calls("admin_returns_queue")[0]).toMatchObject({ p_seller_id: null });
+    });
+
+    it("says so when the chosen shop has no returns in this tab", async () => {
+      serve({
+        admin_returns_queue: ok(queuePage([], { counts: {} })),
+        admin_return_seller_options: ok(OPTIONS),
+      });
+      renderApp(`/returns?seller=${SELLER_A}`);
+      expect(await screen.findByText("No returns for this seller here.")).toBeTruthy();
+    });
+  });
 });

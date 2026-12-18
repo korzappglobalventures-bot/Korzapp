@@ -9,7 +9,9 @@ export const REASON_MIN = 3;
 export const REASON_MAX = 300;
 
 /** `overdue` shows only returns whose refund is past its timer (migration 0135); it ignores `group`. `group` is left out of the URL when it is the default tab. */
-export type ReturnsSearch = { group?: ReturnGroup; q?: string; overdue?: true };
+export type ReturnsSearch = { group?: ReturnGroup; q?: string; overdue?: true; seller?: string };
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export function parseReturnsSearch(search: Record<string, unknown>): ReturnsSearch {
   const group = RETURN_GROUPS.find((g) => g === search.group);
@@ -17,11 +19,14 @@ export function parseReturnsSearch(search: Record<string, unknown>): ReturnsSear
     typeof search.q === "string" && search.q.trim() !== ""
       ? search.q.trim().slice(0, RETURNS_SEARCH_MAX)
       : undefined;
+  const seller =
+    typeof search.seller === "string" && UUID.test(search.seller) ? search.seller : undefined;
   const overdue = search.overdue === true || search.overdue === "true";
   // The overdue filter looks across every group, so a group next to it is dropped.
   return {
     ...(overdue ? { overdue: true as const } : {}),
     ...(!overdue && group && group !== DEFAULT_GROUP ? { group } : {}),
     ...(q ? { q } : {}),
+    ...(seller ? { seller } : {}),
   };
 }

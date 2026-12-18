@@ -129,3 +129,9 @@ export function parseRetryRefund(data: unknown): RetryRefundResult {
   const parsed = retryRefundSchema.parse(data);
   return { manualRequired: "manual_required" in parsed && parsed.manual_required === true };
 }
+
+/** api.admin_return_seller_options (migration 0209): the shops that have return requests. */
+export const sellerOptionsSchema = z.array(
+  z.object({ seller_id: z.string(), display_name: z.string() }),
+);
+export type SellerOption = z.infer<typeof sellerOptionsSchema>[number];

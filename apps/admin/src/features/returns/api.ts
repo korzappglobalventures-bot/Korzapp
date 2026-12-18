@@ -3,9 +3,11 @@ import { RETURNS_PAGE_SIZE, DEFAULT_GROUP, type ReturnsSearch } from "./filters"
 import {
   returnDetailSchema,
   returnsPageSchema,
+  sellerOptionsSchema,
   type ReturnDetail,
   type ReturnsCursor,
   type ReturnsPage,
+  type SellerOption,
   type RetryRefundResult,
   parseRetryRefund,
 } from "./schema";
@@ -26,9 +28,17 @@ export async function fetchReturns(
     p_after_at: after?.at ?? null,
     p_after_id: after?.id ?? null,
     p_overdue: search.overdue === true,
+    p_seller_id: search.seller ?? null,
   });
   if (error) throw fail(error);
   return returnsPageSchema.parse(data);
+}
+
+/** The shops that have returns, for the filter dropdown. */
+export async function fetchReturnSellerOptions(): Promise<SellerOption[]> {
+  const { data, error } = await supabase.schema("api").rpc("admin_return_seller_options");
+  if (error) throw fail(error);
+  return sellerOptionsSchema.parse(data);
 }
 
 export async function fetchReturnDetail(id: string): Promise<ReturnDetail> {
