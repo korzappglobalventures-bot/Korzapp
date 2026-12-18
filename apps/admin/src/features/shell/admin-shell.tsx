@@ -56,7 +56,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
   };
 
   // Small screens: four everyday links and a Menu button that opens the full grouped list.
-  const bottomItems: BottomNavItem[] = [
+  const allBottomItems: BottomNavItem[] = [
     {
       key: "dashboard",
       label: t("navDashboard"),
@@ -94,6 +94,12 @@ export function AdminShell({ children }: { children: ReactNode }) {
       href: "#",
     },
   ];
+
+  // The bottom bar follows the same permissions as the sidebar: a link shows only if the sidebar does.
+  const shown = new Set(groups.flatMap((g) => g.items.map((i) => i.to as string)));
+  const bottomItems = allBottomItems.filter(
+    (item) => item.href === "/" || item.href === "#" || shown.has(item.href),
+  );
 
   const sidebar = (
     <nav

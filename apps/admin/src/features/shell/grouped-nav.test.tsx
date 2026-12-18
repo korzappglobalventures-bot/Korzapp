@@ -30,11 +30,11 @@ async function renderNav(pathname: string, badges = {}) {
 }
 
 describe("GroupedNav", () => {
-  it("lists every real admin screen and leaves out the two mock ones", () => {
+  it("lists every real admin screen once", () => {
     const targets = NAV_GROUPS.flatMap((g) => g.items.map((i) => i.to));
     expect(new Set(targets).size).toBe(targets.length);
-    expect(targets).not.toContain("/trust");
-    expect(targets).not.toContain("/content");
+    expect(targets).toContain("/trust");
+    expect(targets).toContain("/content");
     expect(targets.length).toBeGreaterThanOrEqual(26);
   });
 

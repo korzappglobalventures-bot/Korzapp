@@ -24,9 +24,7 @@ export interface NavGroup {
 }
 
 /**
- * Every real admin screen, grouped. The Trust & Safety (`/trust`) and Content (`/content`) screens
- * are mock screens still waiting on client scope, so they are left out on purpose until they have
- * a real source; the routes still exist.
+ * Every real admin screen, grouped, each with the permission keys (any one) that open it.
  */
 export const NAV_GROUPS: readonly NavGroup[] = [
   {
@@ -108,6 +106,7 @@ export const NAV_GROUPS: readonly NavGroup[] = [
   {
     key: "trust",
     items: [
+      { key: "trustCases", to: "/trust", icon: navIcons.moderation, any: ["fraud.review"] },
       {
         key: "grievances",
         to: "/grievances",
@@ -147,6 +146,7 @@ export const NAV_GROUPS: readonly NavGroup[] = [
   {
     key: "content",
     items: [
+      { key: "pages", to: "/content", icon: navIcons.cms, any: ["cms.edit"] },
       { key: "cms", to: "/cms", icon: navIcons.cms, any: ["cms.edit"] },
       {
         key: "searchSynonyms",
