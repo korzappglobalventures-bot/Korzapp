@@ -70,7 +70,7 @@ select is(api.list_faqs('hi') -> 1 ->> 'question', 'Can I return?', 'and falls b
 select is(api.faq_reorder(array[(select (r ->> 'id')::uuid from res where tag = 'f2'), (select (r ->> 'id')::uuid from res where tag = 'f1')]) ->> 'reordered', '2', 'reordered');
 select is(api.list_faqs('en') -> 0 ->> 'question', 'Can I return?', 'the new order is public');
 select is(api.faq_save((select (r ->> 'id')::uuid from res where tag = 'f2'), 2, '{"answer_en":"See our returns page."}') ->> 'answer_en', 'See our returns page.', 'edited with the version');
-select is(api.faq_set_status((select (r ->> 'id')::uuid from res where tag = 'f2'), 'draft', 3) ->> 'status', 'draft', 'unpublished');
+select is(api.faq_set_status((select (r ->> 'id')::uuid from res where tag = 'f2'), 'draft', (select (x ->> 'version')::int from jsonb_array_elements(api.faq_list()) x where (x ->> 'id')::uuid = (select (r ->> 'id')::uuid from res where tag = 'f2'))) ->> 'status', 'draft', 'unpublished');
 select is(jsonb_array_length(api.list_faqs('en')), 1, 'it left the public list');
 select is(api.faq_delete((select (r ->> 'id')::uuid from res where tag = 'f2')) ->> 'deleted', 'true', 'deleted');
 select throws_ok(format($q$select api.faq_delete(%L)$q$, (select r ->> 'id' from res where tag = 'f2')), 'P0001', 'not_found', 'only once');

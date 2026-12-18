@@ -63,7 +63,7 @@ select throws_ok($$select api.trust_find_customer('123')$$, 'P0001', 'invalid_in
 -- open
 select throws_ok($$select api.trust_open_case('b2060000-0000-7000-8000-000000000001', 'cod_abuse', 'high', 'x')$$, 'P0001', 'note_required', 'a note is required');
 select throws_ok($$select api.trust_open_case('b2060000-0000-7000-8000-000000000001', 'bogus', 'high', 'Refused three orders')$$, 'P0001', 'invalid_input', 'a known type');
-select throws_ok($$select api.trust_open_case('b2060000-0000-7000-8000-0000000000a2', 'cod_abuse', 'high', 'Refused three orders')$$, 'P0001', 'not_found', 'only a customer');
+select throws_ok($$select api.trust_open_case('b2060000-0000-7000-8000-0000000000a3', 'cod_abuse', 'high', 'Refused three orders')$, 'P0001', 'not_found', 'only a customer');
 insert into res select 'c1', api.trust_open_case('b2060000-0000-7000-8000-000000000001', 'cod_abuse', 'high', 'Refused three COD orders');
 select is((select r ->> 'status' from res where tag = 'c1'), 'open', 'case opened');
 select matches((select r ->> 'case_no' from res where tag = 'c1'), '^TC-[0-9]{4}-[0-9]{4}$', 'with a case number');
@@ -71,8 +71,10 @@ select throws_ok($$select api.trust_open_case('b2060000-0000-7000-8000-000000000
 select is((select r ->> 'status' from res where tag = 'c1'), 'open', 'still open');
 
 -- enforcement before any freeze: a COD order is fine
+reset role;
 select lives_ok($$insert into oms."order" (id, order_no, customer_id, status, payment_method, place_of_supply_state, ship_to, items_total_paise, grand_total_paise, fee_config_snapshot, placed_idem_key, expires_at)
   values ('b2060000-0000-7000-8000-000000000032', 'ZZ0206-O2', 'b2060000-0000-7000-8000-000000000001', 'confirmed', 'cod', '07', '{}', 100, 100, '{}', 'zz0206:o2', now() + interval '15 minutes')$$, 'before a freeze COD works');
+set local role authenticated;
 
 -- act
 select throws_ok(format($q$select api.trust_act(%L, 'freeze_cod', 'Pattern matches', 9)$q$, (select r ->> 'id' from res where tag = 'c1')), 'P0001', 'stale_version', 'a stale version');
@@ -81,27 +83,43 @@ select throws_ok(format($q$select api.trust_act(%L, 'lift_cod', 'Nothing to lift
 insert into res select 'c1f', api.trust_act((select (r ->> 'id')::uuid from res where tag = 'c1'), 'freeze_cod', 'Pattern matches abuse', 1);
 select is((select r ->> 'cod_frozen' from res where tag = 'c1f'), 'true', 'COD frozen');
 select is((select r ->> 'status' from res where tag = 'c1f'), 'flagged', 'and the case is flagged');
+reset role;
 select throws_ok($$insert into oms."order" (id, order_no, customer_id, status, payment_method, place_of_supply_state, ship_to, items_total_paise, grand_total_paise, fee_config_snapshot, placed_idem_key, expires_at)
   values ('b2060000-0000-7000-8000-000000000033', 'ZZ0206-O3', 'b2060000-0000-7000-8000-000000000001', 'confirmed', 'cod', '07', '{}', 100, 100, '{}', 'zz0206:o3', now() + interval '15 minutes')$$,
   'P0001', 'cod_frozen', 'a COD order of a frozen customer is refused by the database');
+set local role authenticated;
+reset role;
 select lives_ok($$insert into oms."order" (id, order_no, customer_id, status, payment_method, place_of_supply_state, ship_to, items_total_paise, grand_total_paise, fee_config_snapshot, placed_idem_key, expires_at)
   values ('b2060000-0000-7000-8000-000000000034', 'ZZ0206-O4', 'b2060000-0000-7000-8000-000000000001', 'confirmed', 'prepaid', '07', '{}', 100, 100, '{}', 'zz0206:o4', now() + interval '15 minutes')$$,
   'a prepaid order still works');
+set local role authenticated;
+reset role;
 select lives_ok($$insert into oms."order" (id, order_no, customer_id, status, payment_method, place_of_supply_state, ship_to, items_total_paise, grand_total_paise, fee_config_snapshot, placed_idem_key, expires_at)
   values ('b2060000-0000-7000-8000-000000000035', 'ZZ0206-O5', 'b2060000-0000-7000-8000-000000000002', 'confirmed', 'cod', '07', '{}', 100, 100, '{}', 'zz0206:o5', now() + interval '15 minutes')$$,
   'another customer is not affected');
+set local role authenticated;
 select throws_ok(format($q$select api.trust_act(%L, 'freeze_cod', 'Again', 2)$q$, (select r ->> 'id' from res where tag = 'c1')), 'P0001', 'invalid_state', 'no second freeze');
 
 insert into res select 'c1s', api.trust_act((select (r ->> 'id')::uuid from res where tag = 'c1'), 'suspend_reviews', 'Review pattern looks bought', 2);
+reset role;
 select throws_ok($$update reviews.review set rating = 1 where id = 'b2060000-0000-7000-8000-000000000201'$$, 'P0001', 'reviews_suspended', 'a suspended customer cannot change a rating');
+set local role authenticated;
+reset role;
 select throws_ok($$update reviews.review set body = 'Changed words' where id = 'b2060000-0000-7000-8000-000000000201'$$, 'P0001', 'reviews_suspended', 'nor the words');
+set local role authenticated;
+reset role;
 select lives_ok($$update reviews.review set status = 'removed' where id = 'b2060000-0000-7000-8000-000000000201'$$, 'moderation still works');
+set local role authenticated;
+reset role;
 select lives_ok($$update reviews.review set title = null, body = null where id = 'b2060000-0000-7000-8000-000000000201'$$, 'and blanking the words (erasure) works');
+set local role authenticated;
 
 insert into res select 'c1l', api.trust_act((select (r ->> 'id')::uuid from res where tag = 'c1'), 'lift_cod', 'Customer explained', 3);
 select is((select r ->> 'cod_frozen' from res where tag = 'c1l'), 'false', 'COD lifted');
+reset role;
 select lives_ok($$insert into oms."order" (id, order_no, customer_id, status, payment_method, place_of_supply_state, ship_to, items_total_paise, grand_total_paise, fee_config_snapshot, placed_idem_key, expires_at)
   values ('b2060000-0000-7000-8000-000000000036', 'ZZ0206-O6', 'b2060000-0000-7000-8000-000000000001', 'confirmed', 'cod', '07', '{}', 100, 100, '{}', 'zz0206:o6', now() + interval '15 minutes')$$, 'COD works again');
+set local role authenticated;
 
 -- detail and list
 select is((api.trust_case_detail((select (r ->> 'id')::uuid from res where tag = 'c1')) -> 'facts' ->> 'failed_cod_deliveries')::int, 1, 'the page shows real counts: one failed COD delivery');

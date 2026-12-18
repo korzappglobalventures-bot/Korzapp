@@ -203,9 +203,9 @@ begin
     if not c.reviews_suspended then raise exception 'invalid_state' using errcode = 'P0001'; end if;
     c.reviews_suspended := false; v_kinds := array['reviews_lifted'];
   else
-    if c.cod_frozen then v_kinds := v_kinds || 'cod_lifted'; end if;
-    if c.reviews_suspended then v_kinds := v_kinds || 'reviews_lifted'; end if;
-    v_kinds := v_kinds || 'dismissed';
+    if c.cod_frozen then v_kinds := v_kinds || array['cod_lifted']; end if;
+    if c.reviews_suspended then v_kinds := v_kinds || array['reviews_lifted']; end if;
+    v_kinds := v_kinds || array['dismissed'];
     c.status := 'dismissed'; c.cod_frozen := false; c.reviews_suspended := false;
   end if;
   update parties.trust_case set status = c.status, cod_frozen = c.cod_frozen, reviews_suspended = c.reviews_suspended,
