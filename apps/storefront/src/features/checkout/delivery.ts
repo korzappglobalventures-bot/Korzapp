@@ -40,6 +40,8 @@ export type CheckoutSwitches = {
   codAvailable: boolean;
   /** Names of shops in this cart that do not take cash on delivery right now. */
   codBlockedShops: string[];
+  /** Names of shops in this cart that cannot take online payment right now (migration 0197, Route model only). Empty before 0197. */
+  prepaidBlockedShops: string[];
 };
 
 export type DeliveryView = {
@@ -56,6 +58,11 @@ export type DeliveryView = {
 export function codSwitchedOff(view: DeliveryView | null): boolean {
   const s = view?.switches;
   return s ? !s.codAvailable || s.codBlockedShops.length > 0 : false;
+}
+
+/** True when online payment cannot be used for this cart because at least one shop cannot take it yet. */
+export function prepaidShopBlocked(view: DeliveryView | null): boolean {
+  return (view?.switches?.prepaidBlockedShops.length ?? 0) > 0;
 }
 
 /** True when staff have stopped all new orders (maintenance mode). */

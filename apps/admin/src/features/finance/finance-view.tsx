@@ -17,6 +17,7 @@ import {
 } from "./hooks";
 import { GoLive } from "./go-live";
 import { LinkedAccounts } from "./linked-accounts";
+import { DisputeDesk, Reconciliation } from "./payments-desks";
 import { hashOf, isUuid, rupeesToPaise, todayIso } from "./money";
 import type {
   ManualRefund,
@@ -1525,6 +1526,8 @@ type Tab =
   | "refunds"
   | "held"
   | "linked"
+  | "recon"
+  | "disputes"
   | "golive"
   | "audit";
 const TABS: Tab[] = [
@@ -1536,6 +1539,8 @@ const TABS: Tab[] = [
   "refunds",
   "held",
   "linked",
+  "recon",
+  "disputes",
   "golive",
   "audit",
 ];
@@ -1603,6 +1608,8 @@ export function FinanceView() {
         {tab === "banks" ? <Banks /> : null}
         {tab === "refunds" ? <Refunds /> : null}
         {tab === "held" ? <HeldAndDisputes /> : null}
+        {tab === "recon" ? <Reconciliation /> : null}
+        {tab === "disputes" ? <DisputeDesk /> : null}
         {tab === "linked" ? <LinkedAccounts /> : null}
         {tab === "golive" ? <GoLive /> : null}
         {tab === "audit" ? <AuditPanel /> : null}

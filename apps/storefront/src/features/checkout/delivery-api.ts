@@ -47,6 +47,9 @@ function parseSwitches(preview: unknown): CheckoutSwitches | undefined {
     codBlockedShops: arr(o["cod_blocked_sellers"] ?? [], "cod_blocked_sellers").map((x) =>
       str(rec(x, "cod_blocked_seller")["seller_name"] ?? "", "seller_name"),
     ),
+    prepaidBlockedShops: arr(o["prepaid_blocked_sellers"] ?? [], "prepaid_blocked_sellers").map(
+      (x) => str(rec(x, "prepaid_blocked_seller")["seller_name"] ?? "", "seller_name"),
+    ),
   };
 }
 

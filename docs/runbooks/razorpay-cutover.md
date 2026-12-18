@@ -198,7 +198,7 @@ Each is a half page: detect, decide, act, who, evidence, afterwards. They are th
 
 - **Detect:** the dispute event creates a row in Held and disputes and an alert with `respond_by`; release of that order is blocked automatically.
 - **Decide:** respond or accept. Razorpay's terms are said to allow as little as 3 days [UNVERIFIED]: act the same day.
-- **Act:** gather delivery proof (delivery code and time, GPS evidence, photo, invoice), respond in the Razorpay Dashboard before `respond_by`; the response desk and evidence pack are **not built** (they wait for the first real chargeback). On `lost` the books post once (platform-borne only; the seller-bears leg waits for PHASES section 15 #95).
+- **Act:** gather delivery proof (delivery code and time, GPS evidence, photo, invoice), respond in the Razorpay Dashboard before `respond_by`; open the dispute in admin Finance > Disputes: the evidence pack lists what we hold (delivery code, photo, GPS verdict, invoice, refunds) and a checklist of what is missing; attach the documents in the Razorpay Dashboard yourself, then record the answer there as a note of kind "Answer given in the dashboard" (migration 0204). Nothing is sent to Razorpay from the desk. On `lost` the books post once (platform-borne only; the seller-bears leg waits for PHASES section 15 #95).
 - **Who:** owner decides; finance prepares; counsel for any legal dispute.
 - **Evidence:** the dispute id, what was sent, the outcome, the ledger entry.
 - **Afterwards:** a **paper drill** before go-live: walk one imagined dispute through the screens and write the timings (a real test dispute is [UNVERIFIED]).

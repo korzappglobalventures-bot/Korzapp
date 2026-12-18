@@ -19,6 +19,7 @@ import {
   blockedOffers,
   checkoutSwitchedOff,
   codSwitchedOff,
+  prepaidShopBlocked,
   riderChosen,
   riderQuotePending,
   deliveryPayload,
@@ -161,8 +162,11 @@ export function CheckoutClient({
   const codOff = codSwitchedOff(current) || riderChosen(current, choices);
   const closed = checkoutSwitchedOff(current);
   const onlineAvailable = mockPayments || razorpay;
-  const online = onlineAvailable && (payment === "prepaid" || hasCustomised || codOff);
-  const cannotPay = (hasCustomised || codOff) && !onlineAvailable;
+  // 0197: a shop that has no approved linked account cannot take online payment yet. The option stays visible, disabled, and names the shop.
+  const prepaidShopOff = prepaidShopBlocked(current);
+  const onlineUsable = onlineAvailable && !prepaidShopOff;
+  const online = onlineUsable && (payment === "prepaid" || hasCustomised || codOff);
+  const cannotPay = (hasCustomised || codOff) && !onlineUsable;
   // The delivery fee the database will charge for these choices (migration 0118). The cart's own fee line is 0.
   const chosenFee = totalFee(current, choices);
   const orderTotal = cart.totalPaise + chosenFee;
@@ -353,13 +357,18 @@ export function CheckoutClient({
                   name="payment-choice"
                   value="prepaid"
                   checked={online}
+                  disabled={prepaidShopOff}
                   onChange={() => setPayment("prepaid")}
                   className="mt-1 size-5 accent-primary"
                 />
                 <label htmlFor="pay-online">
                   <span className="block font-medium">{t("checkout.step3Online")}</span>
                   <span className="block text-sm text-muted-foreground">
-                    {t("checkout.step3OnlineHint")}
+                    {prepaidShopOff
+                      ? t("checkout.onlineOffShops", {
+                          shops: (current?.switches?.prepaidBlockedShops ?? []).join(", "),
+                        })
+                      : t("checkout.step3OnlineHint")}
                   </span>
                 </label>
               </div>
@@ -367,7 +376,11 @@ export function CheckoutClient({
           </fieldset>
           {cannotPay ? (
             <p id="place-needs-online" className="text-sm font-medium">
-              {hasCustomised ? t("checkout.customisedNoOnline") : t("checkout.codOffNoOnline")}
+              {hasCustomised
+                ? t("checkout.customisedNoOnline")
+                : prepaidShopOff
+                  ? t("checkout.codOffOnlineShopOff")
+                  : t("checkout.codOffNoOnline")}
             </p>
           ) : null}
           {closed ? (

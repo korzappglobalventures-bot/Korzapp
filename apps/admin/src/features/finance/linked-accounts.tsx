@@ -64,7 +64,7 @@ const inputClass =
   "w-full rounded-md border border-border bg-background px-3 py-2 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
 
 /** One small form: a text value, an optional checkbox and a submit. Throws from onSubmit show the mapped error. */
-function ActionForm({
+export function ActionForm({
   label,
   submit,
   checkbox,

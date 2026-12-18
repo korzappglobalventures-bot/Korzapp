@@ -3,22 +3,33 @@ import {
   auditSchema,
   codAccountsSchema,
   depositQueueSchema,
+  disputeDetailSchema,
+  disputeListSchema,
   goLiveSchema,
   linkedAccountsSchema,
   manualRefundsSchema,
   paymentsAlertsSchema,
   paymentsOverviewSchema,
   queueSchema,
+  reconBreakDetailSchema,
+  reconBreaksSchema,
+  reconMarksSchema,
+  reconOverviewSchema,
   sellerFinanceSchema,
   type Audit,
   type CodAccounts,
   type DepositQueue,
+  type DisputeDetail,
+  type DisputeListItem,
   type GoLive,
   type LinkedAccounts,
   type ManualRefunds,
   type PaymentsAlerts,
   type PaymentsOverview,
   type Queue,
+  type ReconBreakDetail,
+  type ReconBreaks,
+  type ReconOverview,
   type SellerFinance,
 } from "./schema";
 
@@ -285,3 +296,44 @@ export const acknowledgeTransfer = (a: { id: string; reason: string }) =>
 
 export const fetchGoLive = async (): Promise<GoLive> =>
   goLiveSchema.parse(await call("admin_payments_go_live_checks"));
+
+export const fetchReconOverview = async (): Promise<ReconOverview> =>
+  reconOverviewSchema.parse(await call("admin_recon_overview"));
+export const fetchReconBreaks = async (
+  status: string,
+  severity: string | null,
+  after: number | null,
+): Promise<ReconBreaks> =>
+  reconBreaksSchema.parse(
+    await call("admin_recon_breaks", {
+      p_status: status,
+      p_severity: severity,
+      p_limit: 25,
+      p_after: after,
+    }),
+  );
+export const fetchReconBreak = async (id: number): Promise<ReconBreakDetail> =>
+  reconBreakDetailSchema.parse(await call("admin_recon_break_detail", { p_break_id: id }));
+export const fetchReconMarks = async (ids: number[]) =>
+  reconMarksSchema.parse(await call("admin_recon_break_marks", { p_ids: ids }));
+export const noteReconBreak = (a: { id: number; kind: "note" | "ack"; body: string }) =>
+  call("admin_recon_break_note", { p_break_id: a.id, p_kind: a.kind, p_body: a.body });
+
+export const fetchDisputes = async (status: string): Promise<DisputeListItem[]> =>
+  disputeListSchema.parse(await call("admin_dispute_list", { p_status: status }));
+export const fetchDispute = async (id: string): Promise<DisputeDetail> =>
+  disputeDetailSchema.parse(await call("admin_dispute_detail", { p_dispute_id: id }));
+export const noteDispute = (a: {
+  id: string;
+  kind: "note" | "evidence" | "responded" | "decision";
+  body: string;
+  reference: string | null;
+}) =>
+  call("admin_dispute_note", {
+    p_dispute_id: a.id,
+    p_kind: a.kind,
+    p_body: a.body,
+    p_reference: a.reference,
+  });
+export const reviewDisputeDone = (a: { id: string; note: string }) =>
+  call("admin_dispute_review_done", { p_dispute_id: a.id, p_note: a.note });
