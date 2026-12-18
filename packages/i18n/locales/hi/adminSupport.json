@@ -17,9 +17,16 @@
     "category": "श्रेणी: {category}",
     "raised": "{when} को बनाया गया",
     "assigned": "सौंपा गया",
-    "unassigned": "किसी को नहीं सौंपा"
+    "unassigned": "किसी को नहीं सौंपा",
+    "sellerFilter": "विक्रेता",
+    "allSellers": "सभी विक्रेता",
+    "aboutShop": "विक्रेता: {shop}"
   },
-  "scope": { "all": "सभी टिकट", "mine": "मुझे सौंपे गए", "unassigned": "किसी को नहीं सौंपे" },
+  "scope": {
+    "all": "सभी टिकट",
+    "mine": "मुझे सौंपे गए",
+    "unassigned": "किसी को नहीं सौंपे"
+  },
   "status": {
     "open": "खुला",
     "pending_customer": "ग्राहक के जवाब का इंतज़ार",
@@ -28,8 +35,16 @@
     "resolved": "हल हो गया",
     "closed": "बंद"
   },
-  "priority": { "low": "कम", "normal": "सामान्य", "high": "ऊँची", "urgent": "जरूरी" },
-  "requester": { "customer": "ग्राहक", "seller": "विक्रेता" },
+  "priority": {
+    "low": "कम",
+    "normal": "सामान्य",
+    "high": "ऊँची",
+    "urgent": "जरूरी"
+  },
+  "requester": {
+    "customer": "ग्राहक",
+    "seller": "विक्रेता"
+  },
   "author": {
     "customer": "ग्राहक",
     "seller": "विक्रेता",

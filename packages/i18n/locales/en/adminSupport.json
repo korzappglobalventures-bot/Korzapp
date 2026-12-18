@@ -17,9 +17,16 @@
     "category": "Category: {category}",
     "raised": "Raised {when}",
     "assigned": "Assigned",
+    "unassigned": "Not assigned",
+    "sellerFilter": "Seller",
+    "allSellers": "All sellers",
+    "aboutShop": "Seller: {shop}"
+  },
+  "scope": {
+    "all": "All tickets",
+    "mine": "Assigned to me",
     "unassigned": "Not assigned"
   },
-  "scope": { "all": "All tickets", "mine": "Assigned to me", "unassigned": "Not assigned" },
   "status": {
     "open": "Open",
     "pending_customer": "Waiting for customer",
@@ -28,8 +35,16 @@
     "resolved": "Resolved",
     "closed": "Closed"
   },
-  "priority": { "low": "Low", "normal": "Normal", "high": "High", "urgent": "Urgent" },
-  "requester": { "customer": "Customer", "seller": "Seller" },
+  "priority": {
+    "low": "Low",
+    "normal": "Normal",
+    "high": "High",
+    "urgent": "Urgent"
+  },
+  "requester": {
+    "customer": "Customer",
+    "seller": "Seller"
+  },
   "author": {
     "customer": "Customer",
     "seller": "Seller",

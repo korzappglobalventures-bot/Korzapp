@@ -5,13 +5,26 @@ import type { QueueCursor, QueueScope, TicketStatus } from "./schema";
 const retry = (count: number, err: Error) =>
   /fetch|network|timeout/i.test(err.message) && count < 1;
 
-export const useSupportQueue = (status: TicketStatus | null, scope: QueueScope) =>
+export const useSupportQueue = (
+  status: TicketStatus | null,
+  scope: QueueScope,
+  sellerId: string | null = null,
+) =>
   useInfiniteQuery({
-    queryKey: ["admin-support", "queue", status, scope],
-    queryFn: ({ pageParam }) => api.fetchQueue(status, scope, pageParam),
+    queryKey: ["admin-support", "queue", status, scope, sellerId],
+    queryFn: ({ pageParam }) => api.fetchQueue(status, scope, pageParam, sellerId),
     initialPageParam: null as QueueCursor | null,
     getNextPageParam: (last) => last.next,
     retry,
+  });
+
+/** The shops with tickets. A failure only empties the dropdown; the queue still works. */
+export const useSellerOptions = () =>
+  useQuery({
+    queryKey: ["admin-support", "seller-options"],
+    queryFn: api.fetchSellerOptions,
+    staleTime: 5 * 60 * 1000,
+    retry: false,
   });
 
 /** Messages come oldest first, a page at a time; the ticket header is read from the newest page. */

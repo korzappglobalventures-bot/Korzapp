@@ -1,9 +1,11 @@
 import { supabase } from "../../lib/supabase";
 import {
   queueSchema,
+  sellerOptionsSchema,
   staffSchema,
   threadSchema,
   type Queue,
+  type SellerOption,
   type StaffMember,
   type QueueCursor,
   type QueueScope,
@@ -27,6 +29,7 @@ export async function fetchQueue(
   status: TicketStatus | null,
   scope: QueueScope,
   after: QueueCursor | null,
+  sellerId: string | null = null,
 ): Promise<Queue> {
   return queueSchema.parse(
     await call("support_queue", {
@@ -34,8 +37,14 @@ export async function fetchQueue(
       p_scope: scope,
       p_limit: QUEUE_PAGE_SIZE,
       p_after: after,
+      p_seller_id: sellerId,
     }),
   );
+}
+
+/** The shops that have tickets, for the filter dropdown. */
+export async function fetchSellerOptions(): Promise<SellerOption[]> {
+  return sellerOptionsSchema.parse(await call("support_seller_options", {}));
 }
 
 export async function fetchThread(ticketId: string, after: number | null): Promise<Thread> {

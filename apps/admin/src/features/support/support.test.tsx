@@ -118,6 +118,33 @@ describe("admin support queue", () => {
     );
   });
 
+  it("lists the shops with tickets, names the shop on a row and asks for the chosen shop", async () => {
+    const SELLER = "51000000-0000-7000-8000-00000000000a";
+    serve({
+      support_queue: () => ({
+        items: [ticket({ seller_name: "Rangoli Home Studio", order_no: "KZ-1" })],
+        next: null,
+      }),
+      support_seller_options: () => [
+        { seller_id: SELLER, display_name: "Rangoli Home Studio" },
+        { seller_id: "51000000-0000-7000-8000-00000000000b", display_name: "Annapurna Pantry" },
+      ],
+    });
+    const user = userEvent.setup();
+    renderApp("/support");
+    expect(await screen.findByText(/Seller: Rangoli Home Studio/)).toBeTruthy();
+    await screen.findByRole("option", { name: "Annapurna Pantry" });
+    expect(calls("support_queue")[0]?.[1]).toMatchObject({ p_seller_id: null });
+    await user.selectOptions(screen.getByLabelText("Seller"), SELLER);
+    await waitFor(() =>
+      expect(calls("support_queue").at(-1)?.[1]).toMatchObject({ p_seller_id: SELLER }),
+    );
+    await user.selectOptions(screen.getByLabelText("Seller"), "");
+    await waitFor(() =>
+      expect(calls("support_queue").at(-1)?.[1]).toMatchObject({ p_seller_id: null }),
+    );
+  });
+
   it("shows an empty message and a clear no-access message", async () => {
     serve({ support_queue: () => ({ items: [], next: null }) });
     renderApp("/support");

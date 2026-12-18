@@ -32,6 +32,8 @@ export const ticketSchema = z.object({
   requester_id: z.string().nullish(),
   requester_type: z.string().nullish(),
   seller_id: z.string().nullish(),
+  /** Queue rows only (migration 0210): the shop the ticket belongs to, or null when there is none or several. */
+  seller_name: z.string().nullish(),
   priority: z.string(),
   assigned_to: z.string().nullish(),
   channel: z.string().nullish(),
@@ -74,3 +76,9 @@ export type QueueCursor = z.infer<typeof queueCursorSchema>;
 export type Queue = z.infer<typeof queueSchema>;
 export type TicketMessage = z.infer<typeof messageSchema>;
 export type Thread = z.infer<typeof threadSchema>;
+
+/** api.support_seller_options (migration 0210): the shops that have tickets. */
+export const sellerOptionsSchema = z.array(
+  z.object({ seller_id: z.string(), display_name: z.string() }),
+);
+export type SellerOption = z.infer<typeof sellerOptionsSchema>[number];

@@ -1,8 +1,8 @@
-import { Button, Card, EmptyState, Skeleton, formatDateTime, useDelayed } from "@korza/ui";
+import { Button, Card, EmptyState, Skeleton, cn, formatDateTime, useDelayed } from "@korza/ui";
 import { Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { useLocale, useTranslations } from "use-intl";
-import { useSupportQueue } from "./hooks";
+import { useSellerOptions, useSupportQueue } from "./hooks";
 import {
   QUEUE_SCOPES,
   TICKET_STATUSES,
@@ -42,6 +42,7 @@ function Row({ ticket }: { ticket: Ticket }) {
           </div>
           <p className="text-sm text-muted-foreground">
             {t(`requester.${ticket.requester_type ?? "customer"}` as never)}
+            {ticket.seller_name ? ` · ${t("queue.aboutShop", { shop: ticket.seller_name })}` : ""}
             {ticket.order_no ? ` · ${t("queue.aboutOrder", { orderNo: ticket.order_no })}` : ""}
             {` · ${t("queue.category", { category: ticket.category })}`}
           </p>
@@ -61,7 +62,9 @@ export function SupportView() {
   const t = useTranslations("adminSupport");
   const [status, setStatus] = useState<TicketStatus | "">("");
   const [scope, setScope] = useState<QueueScope>("all");
-  const q = useSupportQueue(status === "" ? null : status, scope);
+  const [seller, setSeller] = useState("");
+  const sellers = useSellerOptions();
+  const q = useSupportQueue(status === "" ? null : status, scope, seller || null);
   const showSkeleton = useDelayed(q.isPending);
   const items = q.data?.pages.flatMap((p) => p.items) ?? [];
 
@@ -93,6 +96,21 @@ export function SupportView() {
             {QUEUE_SCOPES.map((s) => (
               <option key={s} value={s}>
                 {t(`scope.${s}` as never)}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="space-y-1 text-sm">
+          <span className="block font-medium">{t("queue.sellerFilter")}</span>
+          <select
+            className={cn(selectClass, "max-w-64")}
+            value={seller}
+            onChange={(e) => setSeller(e.target.value)}
+          >
+            <option value="">{t("queue.allSellers")}</option>
+            {(sellers.data ?? []).map((o) => (
+              <option key={o.seller_id} value={o.seller_id}>
+                {o.display_name}
               </option>
             ))}
           </select>

@@ -296,5 +296,55 @@ end $$;
 select is(current_setting('t.queue_total')::int, current_setting('t.queue_distinct')::int, 'I. queue pages do not repeat a ticket');
 select is((select count(*)::int from jsonb_array_elements(api.support_queue('open', 'unassigned', 50) -> 'items') e where e ->> 'assigned_to' is not null), 0, 'I. the unassigned scope has no assigned ticket');
 
+-- ============================================================================
+-- J. Seller filter and seller_name (0210), api.support_seller_options
+-- ============================================================================
+reset role;
+select set_config('t.t1status', (select status from support.ticket where id = (select (r ->> 'id')::uuid from res where tag = 't1')), true);
+select set_config('t.t1shop', (select seller_id::text from oms.shipment where id = 'f0760000-0000-7000-8000-000000000031'), true);
+select pg_temp.as_user(4, 'aal2');
+insert into res select 'sq_all', api.support_queue(null, 'all', 50);
+insert into res select 'sq_s1', api.support_queue(null, 'all', 50, null, 'f0760000-0000-7000-8000-000000000011'::uuid);
+insert into res select 'sq_none', api.support_queue(null, 'all', 50, null, 'f0760000-0000-7000-8000-0000000000ee'::uuid);
+insert into res select 'sq_null', api.support_queue(null, 'all', 50, null, null);
+insert into res select 'sq_t1shop', api.support_queue(current_setting('t.t1status'), 'all', 50, null, current_setting('t.t1shop')::uuid);
+insert into res select 'sq_t1', api.support_queue(current_setting('t.t1status'), 'all', 50);
+insert into res select 'sq_opts', api.support_seller_options();
+select pg_temp.as_user(7);
+select throws_ok('select api.support_seller_options()', 'P0001', 'forbidden', 'J. options: a user without tickets.manage is refused');
+select pg_temp.as_user(4, 'aal1');
+select throws_ok('select api.support_seller_options()', 'P0001', 'forbidden', 'J. options: a platform agent on an aal1 token is refused');
+select pg_temp.as_user(3);
+select throws_ok('select api.support_seller_options()', 'P0001', 'forbidden', 'J. options: a seller is refused');
+reset role;
+select is((select count(*)::int from res, jsonb_array_elements(r -> 'items') e where tag = 'sq_s1'),
+          (select count(*)::int from support.ticket t
+            where t.status not in ('resolved', 'closed')
+              and (t.seller_id = 'f0760000-0000-7000-8000-000000000011'::uuid
+                   or exists (select 1 from oms.shipment s where s.seller_id = 'f0760000-0000-7000-8000-000000000011'::uuid
+                               and ((t.shipment_id is not null and s.id = t.shipment_id)
+                                    or (t.shipment_id is null and t.order_id is not null and s.order_id = t.order_id))))),
+          'J. the filter lists exactly the tickets that belong to the shop (raised by it, or about its shipment or order)');
+select is((select count(*)::int from jsonb_array_elements((select r -> 'items' from res where tag = 'sq_none'))), 0, 'J. an unknown shop gives an empty page');
+select is((select r -> 'items' from res where tag = 'sq_null'), (select r -> 'items' from res where tag = 'sq_all'), 'J. a null seller is the same as no filter');
+select ok(exists (select 1 from res, jsonb_array_elements(r -> 'items') e where tag = 'sq_t1shop' and e ->> 'id' = (select r ->> 'id' from res where tag = 't1')),
+          'J. a customer ticket about an order appears under the shop that fulfils it');
+select is((select e ->> 'seller_name' from res, jsonb_array_elements(r -> 'items') e where tag = 'sq_t1' and e ->> 'id' = (select r ->> 'id' from res where tag = 't1')),
+          (select display_name from parties.seller where id = current_setting('t.t1shop')::uuid),
+          'J. that ticket carries the shop name');
+select ok((select e ->> 'seller_name' from res, jsonb_array_elements(r -> 'items') e where tag = 'sq_all' and e ->> 'requester_type' = 'seller' limit 1) is not null,
+          'J. a seller-raised ticket carries its shop name');
+select ok(not exists (select 1 from jsonb_array_elements((select r from res where tag = 'sq_opts')) e
+                       where not (exists (select 1 from support.ticket t where t.seller_id = (e ->> 'seller_id')::uuid)
+                                 or exists (select 1 from support.ticket t join oms.shipment s
+                                                on (t.shipment_id is not null and s.id = t.shipment_id)
+                                                or (t.shipment_id is null and t.order_id is not null and s.order_id = t.order_id)
+                                            where s.seller_id = (e ->> 'seller_id')::uuid))),
+          'J. every listed shop has a ticket');
+select ok((select r @> jsonb_build_array(jsonb_build_object('seller_id', current_setting('t.t1shop'), 'display_name', (select display_name from parties.seller where id = current_setting('t.t1shop')::uuid))) from res where tag = 'sq_opts'),
+          'J. the shop of the customer ticket is among the options');
+select is((select array_agg(k order by k) from jsonb_object_keys((select r -> 0 from res where tag = 'sq_opts')) k), array['display_name', 'seller_id'], 'J. option keys are exactly seller_id and display_name');
+select is((select r -> 'items' -> 0 -> 'seller_name' from res where tag = 'sq_all') is not null, true, 'J. the staff item has the seller_name key');
+
 select * from finish();
 rollback;
