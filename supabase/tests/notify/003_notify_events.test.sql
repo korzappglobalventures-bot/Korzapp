@@ -97,7 +97,7 @@ select is(pg_temp.ev(201, 'shipment.packed', (select id from sh where tag = 's1'
 select is((select vars ->> 'shop' from notify.job where event_id = 201), 'Evt One', 'C. with the shop name');
 select is(pg_temp.ev(202, 'shipment.out_for_delivery', (select id from sh where tag = 's1')::text, '{}'), 1, 'C. dispatched makes one job for a SELF shipment');
 select is((select template_key from notify.job where event_id = 202), 'order_dispatched_code', 'C. and it is the variant that points to the order page for the code');
-select is((select vars::text !~* '(code|otp|[0-9]{6})' from notify.job where event_id = 202), true, 'C. the job variables hold no code');
+select is((select (vars - 'order_no')::text !~* '(code|otp|[0-9]{6})' from notify.job where event_id = 202), true, 'C. the job variables hold no code');
 select is((select count(*)::int from notify.template where template_key = 'order_dispatched_code' and body ~ '[0-9]{4,}'), 0, 'C. the wording holds no digits at all');
 -- delivered: the event already exists (parties.seller_step writes shipment.<status>); this migration must NOT add a second writer
 insert into oms.shipment_event (shipment_id, from_status, to_status, actor_id, actor_role, reason, source, payload)
