@@ -2,10 +2,12 @@
 // dependency of @korza/ui only).
 export {
   CheckCircle2,
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
   Circle,
   Heart,
+  Menu,
   Minus,
   Plus,
   ShieldCheck,

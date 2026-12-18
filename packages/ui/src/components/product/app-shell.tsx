@@ -14,12 +14,15 @@ export function AppShell({
   navItems = [],
   navLabel,
   renderNavLink,
+  sidebar,
   children,
 }: {
   header: ReactNode;
   navItems?: readonly BottomNavItem[];
   navLabel: string;
   renderNavLink?: RenderNavLink;
+  /** Replaces the flat `SideNav` (for example the admin app's grouped, collapsible sidebar). */
+  sidebar?: ReactNode;
   children: ReactNode;
 }) {
   const hasNav = visibleNavItems(navItems).length > 0;
@@ -28,7 +31,7 @@ export function AppShell({
     <div className="flex min-h-dvh flex-col">
       {header}
       <div className="flex flex-1">
-        <SideNav items={navItems} label={navLabel} {...link} />
+        {sidebar ?? <SideNav items={navItems} label={navLabel} {...link} />}
         {/* Room for the fixed bottom bar on small screens, so it never covers the page's end. */}
         <div className={cn("min-w-0 flex-1", hasNav && "pb-20 md:pb-0")}>{children}</div>
       </div>

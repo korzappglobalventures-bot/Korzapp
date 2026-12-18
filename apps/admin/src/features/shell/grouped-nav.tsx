@@ -1,0 +1,106 @@
+import { ChevronDown, cn } from "@korza/ui";
+import { Link } from "@tanstack/react-router";
+import { useState } from "react";
+import { useTranslations } from "use-intl";
+import { NAV_GROUPS, isActivePath } from "./nav-config";
+
+export type NavBadges = Partial<Record<"kyc" | "moderation" | "support", number>>;
+
+/**
+ * The admin navigation: every real screen, in collapsible groups. Used as the desktop sidebar and,
+ * inside the Menu panel, on small screens. The group that holds the current page starts open; the
+ * others start closed and the person opens what they need.
+ */
+export function GroupedNav({
+  pathname,
+  badges,
+  onNavigate,
+  className,
+}: {
+  pathname: string;
+  badges: NavBadges;
+  /** Called after a link is followed, so the mobile panel can close. */
+  onNavigate?: () => void;
+  className?: string;
+}) {
+  const t = useTranslations("common.adminNav");
+  const [toggled, setToggled] = useState<Record<string, boolean>>({});
+
+  return (
+    <ul className={cn("space-y-1", className)}>
+      {NAV_GROUPS.map((group) => {
+        const holdsCurrent = group.items.some((item) => isActivePath(pathname, item.to));
+        const open = toggled[group.key] ?? holdsCurrent;
+        const panelId = `admin-nav-${group.key}`;
+        const groupName = t(`navGroups.${group.key}`);
+        const pending = group.items.reduce(
+          (sum, item) => sum + (item.badgeKey ? (badges[item.badgeKey] ?? 0) : 0),
+          0,
+        );
+        return (
+          <li key={group.key}>
+            <button
+              type="button"
+              aria-expanded={open}
+              aria-controls={panelId}
+              onClick={() => setToggled((prev) => ({ ...prev, [group.key]: !open }))}
+              className={cn(
+                "flex min-h-12 w-full items-center gap-2 rounded-md px-3 text-left text-sm font-semibold uppercase tracking-wide",
+                "text-muted-foreground hover:bg-accent hover:text-accent-foreground",
+                "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+              )}
+            >
+              <span className="flex-1">{groupName}</span>
+              {!open && pending > 0 ? (
+                <span
+                  aria-label={`${pending}`}
+                  className="min-w-5 rounded-full bg-destructive px-1.5 text-center text-xs font-semibold leading-5 text-destructive-foreground"
+                >
+                  {pending}
+                </span>
+              ) : null}
+              <ChevronDown
+                aria-hidden="true"
+                className={cn("size-4 shrink-0 transition-transform", open ? "rotate-180" : "")}
+              />
+            </button>
+            <ul id={panelId} hidden={!open} className="space-y-1 pb-1">
+              {group.items.map((item) => {
+                const Icon = item.icon;
+                const active = isActivePath(pathname, item.to);
+                const badge = item.badgeKey ? badges[item.badgeKey] : undefined;
+                return (
+                  <li key={item.key}>
+                    <Link
+                      to={item.to}
+                      onClick={onNavigate}
+                      aria-current={active ? "page" : undefined}
+                      className={cn(
+                        "flex min-h-12 items-center gap-3 rounded-md px-3 text-base font-medium",
+                        "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+                        active
+                          ? "bg-accent text-accent-foreground"
+                          : "text-muted-foreground hover:bg-accent hover:text-accent-foreground",
+                      )}
+                    >
+                      <Icon aria-hidden="true" className="size-5 shrink-0" />
+                      <span>{t(`items.${item.key}`)}</span>
+                      {badge ? (
+                        <span
+                          aria-label={`${badge}`}
+                          className="ml-auto min-w-5 rounded-full bg-destructive px-1.5 text-center text-xs font-semibold leading-5 text-destructive-foreground"
+                        >
+                          {badge}
+                        </span>
+                      ) : null}
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
