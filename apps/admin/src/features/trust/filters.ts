@@ -1,23 +1,16 @@
-// Filter state lives in the URL (docs/DESIGN.md section 2.4), same convention as
-// ../grievances/filters and ../catalog-waves/filters.
+// Filter state lives in the URL (docs/DESIGN.md section 2.4).
 
-export const PAGE_SIZE = 5;
+const STATUS_VALUES = ["all", "open", "flagged", "dismissed"] as const;
+export type TrustStatusFilter = (typeof STATUS_VALUES)[number];
+const TYPE_VALUES = ["cod_abuse", "return_abuse", "fake_review", "other"] as const;
+export type TrustTypeFilter = (typeof TYPE_VALUES)[number];
+export const TRUST_TYPES = TYPE_VALUES;
+export const TRUST_STATUSES = STATUS_VALUES;
 
-const TAB_VALUES = ["all", "cod_abuse", "return_abuse", "fake_review", "linked_accounts"] as const;
-export type TrustTabFilter = (typeof TAB_VALUES)[number];
-
-export type TrustSearch = {
-  tab?: TrustTabFilter;
-  page?: number;
-};
+export type TrustSearch = { status?: TrustStatusFilter; type?: TrustTypeFilter };
 
 export function parseTrustSearch(search: Record<string, unknown>): TrustSearch {
-  const tab = TAB_VALUES.find((t) => t === search.tab);
-  const page = Number(search.page);
-  return {
-    ...(tab && tab !== "all" ? { tab } : {}),
-    ...(Number.isInteger(page) && page > 1 ? { page } : {}),
-  };
+  const status = STATUS_VALUES.find((s) => s === search.status);
+  const type = TYPE_VALUES.find((s) => s === search.type);
+  return { ...(status && status !== "all" ? { status } : {}), ...(type ? { type } : {}) };
 }
-
-export const offsetForPage = (page: number | undefined) => ((page ?? 1) - 1) * PAGE_SIZE;

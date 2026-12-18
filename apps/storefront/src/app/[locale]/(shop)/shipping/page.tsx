@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { pageAlternates, socialMeta } from "../../../../lib/seo";
 import { legalT } from "../../../../features/legal/legal-t";
-import { PolicyPlaceholder } from "../../../../features/legal/policy-placeholder";
+import { PublishedPolicy } from "../../../../features/legal/published-policy";
 
 type Params = Promise<{ locale: string }>;
 
@@ -29,5 +29,7 @@ export default async function ShippingPage({ params }: { params: Params }) {
   const { locale } = await params;
   if (!isLocale(locale)) notFound();
   const t = legalT(locale);
-  return <PolicyPlaceholder locale={locale} heading={t("policy.shipping.heading")} />;
+  return (
+    <PublishedPolicy locale={locale} pageKey="shipping" heading={t("policy.shipping.heading")} />
+  );
 }

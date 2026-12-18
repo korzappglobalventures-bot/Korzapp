@@ -246,6 +246,7 @@
     "cart_empty": "Your cart is empty. Add something to your cart first.",
     "price_changed": "A price changed since you opened this page. Check the new total below and place your order again.",
     "cod_not_available": "Cash on delivery is not available for this order. Remove the items that cannot be paid for on delivery, or try again later.",
+    "cod_frozen": "Cash on delivery is not available for your account right now. Please choose online payment, or contact support.",
     "interstate_not_allowed": "One of the sellers cannot deliver to your state. Go back to your cart and remove their items.",
     "commission_rate_missing": "We cannot take this order right now because of a setup problem on our side. Please try again later.",
     "seller_tax_id_missing": "We cannot take an order for one of the items right now because of a setup problem on the seller's side. Please try again later or remove that item.",

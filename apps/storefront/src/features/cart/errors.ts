@@ -16,6 +16,7 @@ export const KNOWN_ERROR_CODES = [
   "price_changed",
   "coupon_unavailable",
   "cod_not_available",
+  "cod_frozen",
   "interstate_not_allowed",
   "commission_rate_missing",
   "seller_tax_id_missing",

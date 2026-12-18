@@ -51,6 +51,49 @@ gateToCore([
 
 const base = adminBase;
 
+// Trust and safety (0206) and Content (0207) read real RPCs now: fake answers in the shape of their zod parsers.
+const trustCase = {
+  id: "tc-0001",
+  case_no: "TC-2026-0001",
+  type: "cod_abuse",
+  risk_level: "high",
+  status: "flagged",
+  cod_frozen: true,
+  reviews_suspended: false,
+  version: 2,
+  opened_at: "2026-12-10T10:00:00Z",
+  customer_id: "00000000-0000-4000-8000-000000010001",
+  customer_name: "Test Customer",
+  customer_phone: "••••••••01",
+};
+const trustFx = {
+  ...base,
+  trust_cases_list: {
+    items: [trustCase],
+    next: null,
+    counts: { open: 0, flagged: 1, dismissed: 0 },
+  },
+  trust_case_detail: {
+    ...trustCase,
+    facts: { orders: 9, cod_orders: 7, failed_cod_deliveries: 4, returns: 1, reviews: 2 },
+    history: [
+      {
+        kind: "opened",
+        note: "Refused three orders",
+        at: "2026-12-10T10:00:00Z",
+        by: "Test Staff",
+      },
+    ],
+  },
+};
+const contentFx = {
+  ...base,
+  page_list: ["terms", "privacy", "returns", "shipping", "seller_agreement", "grievance"].flatMap(
+    (k) => ["en", "hi"].map((l) => ({ page_key: k, locale: l, published: null, draft: null })),
+  ),
+  faq_list: [],
+};
+
 // a same-origin file (a data: frame makes axe wait for a frame it cannot reach)
 const SELLER_DOC_FN = { "fn:kyc-document-url": { url: "/@vite/env" } };
 
@@ -129,7 +172,7 @@ const returnDetailFx = {
 };
 
 const SHEET_SCREENS: ScreenCase[] = [
-  { name: "trust case detail", path: "/trust/tc-0001", fixtures: base },
+  { name: "trust case detail", path: "/trust/tc-0001", fixtures: trustFx },
   {
     name: "return detail",
     path: `/returns/${RETURN_ID}`,
@@ -1111,11 +1154,11 @@ const SMALL: ScreenCase[] = [
       },
     },
   },
-  { name: "trust list", path: "/trust", fixtures: base },
+  { name: "trust list", path: "/trust", fixtures: trustFx },
   { name: "catalog governance", path: "/catalog-governance", fixtures: catalogFx },
   { name: "catalog waves", path: "/catalog-waves", fixtures: catalogFx },
   { name: "catalog wave detail", path: `/catalog-waves/${govCategory.id}`, fixtures: catalogFx },
-  { name: "content", path: "/content", fixtures: base },
+  { name: "content", path: "/content", fixtures: contentFx },
 ];
 for (const vp of ADMIN_VIEWPORTS) {
   for (const c of SMALL) {

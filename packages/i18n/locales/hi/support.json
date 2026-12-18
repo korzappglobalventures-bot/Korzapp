@@ -17,7 +17,8 @@
     "olderTickets": "पुराने टिकट दिखाएँ",
     "ticketRowLabel": "टिकट {ticketNo} खोलें: {subject}",
     "aboutOrder": "ऑर्डर {orderNo} के बारे में",
-    "raisedOn": "{date} को बनाया गया"
+    "raisedOn": "{date} को बनाया गया",
+    "faqTitle": "अक्सर पूछे जाने वाले सवाल"
   },
   "categories": {
     "order": { "name": "कोई ऑर्डर", "hint": "गलत, कम या टूटा सामान, या ऑर्डर में बदलाव।" },

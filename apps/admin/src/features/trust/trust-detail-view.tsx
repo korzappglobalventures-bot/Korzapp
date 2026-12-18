@@ -1,4 +1,5 @@
 import {
+  Alert,
   AlertDialog,
   AlertDialogAction,
   AlertDialogCancel,
@@ -9,357 +10,231 @@ import {
   AlertDialogTitle,
   Button,
   Card,
+  EmptyState,
   Field,
-  Sheet,
-  SheetContent,
-  SheetDescription,
-  SheetFooter,
-  SheetHeader,
-  SheetTitle,
+  Skeleton,
   StatusChip,
   Textarea,
-  buttonVariants,
   formatDateTime,
+  useDelayed,
 } from "@korza/ui";
-import { useState, type ReactNode } from "react";
-import { useTranslations } from "use-intl";
-import { getMockTrustCase, type TrustCase, type TrustHistoryEntry } from "./mock";
+import { useState } from "react";
+import { useLocale, useTranslations } from "use-intl";
+import type { TrustAction } from "./api";
+import { trustErrorKey } from "./errors";
+import { useActOnCase, useTrustCase } from "./hooks";
+import type { TrustDetail } from "./schema";
 
-const LOCALE = "en" as const;
-
-function Section({ heading, children }: { heading: ReactNode; children: ReactNode }) {
+function Row({ label, value }: { label: string; value: string | number }) {
   return (
-    <section className="space-y-2">
-      <h2 className="text-sm font-semibold text-muted-foreground">{heading}</h2>
-      {children}
-    </section>
+    <div className="flex justify-between gap-4 py-1.5 text-sm">
+      <dt className="text-muted-foreground">{label}</dt>
+      <dd className="text-right font-medium tabular-nums">{value}</dd>
+    </div>
   );
 }
 
-/** The mandatory-reason + maker-checker confirmation shared by every desk action (same pattern as
- * ../grievances/grievance-detail-view.tsx's ConfirmActionDialog). */
-function ConfirmActionDialog({
-  open,
-  title,
-  description,
-  onCancel,
-  onConfirm,
-}: {
-  open: boolean;
-  title: ReactNode;
-  description?: ReactNode;
-  onCancel: () => void;
-  onConfirm: (reason: string) => void;
-}) {
-  const t = useTranslations("adminTrust");
-  const [reason, setReason] = useState("");
-  const [showError, setShowError] = useState(false);
-  return (
-    <AlertDialog
-      open={open}
-      onOpenChange={(next) => {
-        if (!next) {
-          onCancel();
-          setReason("");
-          setShowError(false);
-        }
-      }}
-    >
-      <AlertDialogContent>
-        <AlertDialogHeader>
-          <AlertDialogTitle>{title}</AlertDialogTitle>
-          {description ? <AlertDialogDescription>{description}</AlertDialogDescription> : null}
-        </AlertDialogHeader>
-        <Field
-          label={t("detail.reasonLabel")}
-          hint={t("detail.reasonHint")}
-          error={showError ? t("detail.reasonRequired") : undefined}
-          required
-        >
-          {(c) => (
-            <Textarea
-              {...c}
-              value={reason}
-              onChange={(e) => {
-                setReason(e.target.value);
-                setShowError(false);
-              }}
-            />
-          )}
-        </Field>
-        <p className="text-sm text-muted-foreground">{t("detail.makerCheckerNote")}</p>
-        <AlertDialogFooter>
-          <AlertDialogCancel>{t("detail.cancel")}</AlertDialogCancel>
-          <AlertDialogAction
-            onClick={(e) => {
-              const trimmed = reason.trim();
-              if (trimmed === "") {
-                e.preventDefault();
-                setShowError(true);
-                return;
-              }
-              onConfirm(trimmed);
-              setReason("");
-              setShowError(false);
-            }}
-          >
-            {t("detail.confirm")}
-          </AlertDialogAction>
-        </AlertDialogFooter>
-      </AlertDialogContent>
-    </AlertDialog>
-  );
+/** Which actions the case offers now: only what changes something (the database refuses the rest). */
+function actionsFor(c: TrustDetail): TrustAction[] {
+  if (c.status === "dismissed") return [];
+  return [
+    ...(c.status === "open" ? (["flag"] as const) : []),
+    c.cod_frozen ? "lift_cod" : "freeze_cod",
+    c.reviews_suspended ? "lift_reviews" : "suspend_reviews",
+    "dismiss",
+  ];
 }
 
-function HistoryList({ history }: { history: TrustHistoryEntry[] }) {
+function Actions({ c }: { c: TrustDetail }) {
   const t = useTranslations("adminTrust");
-  if (history.length === 0) {
-    return <p className="text-sm text-muted-foreground">{t("detail.historyEmpty")}</p>;
-  }
-  return (
-    <ul className="space-y-2">
-      {history.map((h) => (
-        <li key={h.id} className="rounded-md border border-border p-2 text-sm">
-          <p className="font-medium">{t(`detail.historyKind.${h.kind}`)}</p>
-          <p>{h.note}</p>
-          <p className="text-muted-foreground tabular-nums">
-            {h.by} · {formatDateTime(h.at, LOCALE)}
-          </p>
-        </li>
-      ))}
-    </ul>
-  );
-}
+  const act = useActOnCase();
+  const [asking, setAsking] = useState<TrustAction | null>(null);
+  const [note, setNote] = useState("");
+  const [bad, setBad] = useState(false);
+  const actions = actionsFor(c);
+  if (actions.length === 0) return <Alert variant="info">{t("detail.closed")}</Alert>;
 
-function SignalsList({ c }: { c: TrustCase }) {
-  const t = useTranslations("adminTrust");
+  const open = (a: TrustAction) => {
+    act.reset();
+    setNote("");
+    setBad(false);
+    setAsking(a);
+  };
+  const confirm = async () => {
+    if (!asking || act.isPending) return;
+    if (note.trim().length < 3) {
+      setBad(true);
+      return;
+    }
+    try {
+      await act.mutateAsync({ id: c.id, action: asking, note: note.trim(), version: c.version });
+      setAsking(null);
+    } catch {
+      /* the error shows in the dialog */
+    }
+  };
+
   return (
-    <Card className="space-y-2 p-3 text-sm">
-      <p>
-        {t("detail.contactLabel")}: {c.maskedContact}
-      </p>
-      <p>
-        {t("detail.deviceLabel")}: {c.maskedDevice}
-      </p>
-      {c.orderNo ? (
-        <p>
-          {t("detail.orderLabel")}: {c.orderNo}
-        </p>
-      ) : null}
-      {c.reviewExcerpt ? (
-        <p>
-          {t("detail.reviewLabel")}: {c.reviewExcerpt}
-        </p>
-      ) : null}
-      <ul className="list-disc space-y-1 pl-5">
-        {c.signals.map((s) => (
-          <li key={s.code}>
-            <span className="font-medium">{s.code}</span> — {s.detail}
-          </li>
+    <Card className="space-y-3 p-4">
+      <h2 className="text-base font-semibold">{t("detail.actions")}</h2>
+      <div className="flex flex-wrap gap-2">
+        {actions.map((a) => (
+          <Button key={a} variant={a === "dismiss" ? "outline" : "default"} onClick={() => open(a)}>
+            {t(`actions.${a}.button` as never)}
+          </Button>
         ))}
-      </ul>
+      </div>
+      <AlertDialog
+        open={asking !== null}
+        onOpenChange={(o) => (o || act.isPending ? undefined : setAsking(null))}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>
+              {asking ? t(`actions.${asking}.title` as never) : ""}
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              {asking ? t(`actions.${asking}.body` as never) : ""}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <Field
+            label={t("detail.note")}
+            required
+            {...(bad ? { error: t("errors.note_required") } : {})}
+          >
+            {(control) => (
+              <Textarea
+                {...control}
+                maxLength={500}
+                value={note}
+                onChange={(e) => setNote(e.target.value)}
+              />
+            )}
+          </Field>
+          {act.isError ? (
+            <Alert variant="error">{t(`errors.${trustErrorKey(act.error)}` as never)}</Alert>
+          ) : null}
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={act.isPending}>{t("cancel")}</AlertDialogCancel>
+            <AlertDialogAction
+              disabled={act.isPending}
+              onClick={(e) => {
+                e.preventDefault();
+                void confirm();
+              }}
+            >
+              {act.isPending ? t("working") : t("confirm")}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </Card>
   );
 }
 
-function ActionsPanel({
-  c,
-  onFlag,
-  onFreezeCod,
-  onSuspendReviews,
-  onDismiss,
-}: {
-  c: TrustCase;
-  onFlag: (reason: string) => void;
-  onFreezeCod: (reason: string) => void;
-  onSuspendReviews: (reason: string) => void;
-  onDismiss: (reason: string) => void;
-}) {
-  const t = useTranslations("adminTrust");
-  const [flagOpen, setFlagOpen] = useState(false);
-  const [codOpen, setCodOpen] = useState(false);
-  const [reviewsOpen, setReviewsOpen] = useState(false);
-  const [dismissOpen, setDismissOpen] = useState(false);
-
-  const canDismiss = c.status !== "dismissed";
-
-  return (
-    <>
-      <div className="flex flex-wrap gap-2">
-        <Button variant="outline" onClick={() => setFlagOpen(true)}>
-          {t("detail.flagAction")}
-        </Button>
-        {c.type === "cod_abuse" ? (
-          <Button variant="outline" onClick={() => setCodOpen(true)}>
-            {t("detail.freezeCodAction")}
-          </Button>
-        ) : null}
-        {c.type === "fake_review" ? (
-          <Button variant="outline" onClick={() => setReviewsOpen(true)}>
-            {t("detail.suspendReviewsAction")}
-          </Button>
-        ) : null}
-        {canDismiss ? (
-          <Button variant="outline" onClick={() => setDismissOpen(true)}>
-            {t("detail.dismissAction")}
-          </Button>
-        ) : null}
-      </div>
-
-      <ConfirmActionDialog
-        open={flagOpen}
-        title={t("detail.flagConfirmTitle")}
-        description={t("detail.flagConfirmBody")}
-        onCancel={() => setFlagOpen(false)}
-        onConfirm={(reason) => {
-          onFlag(reason);
-          setFlagOpen(false);
-        }}
-      />
-      <ConfirmActionDialog
-        open={codOpen}
-        title={t("detail.freezeCodConfirmTitle")}
-        description={t("detail.freezeCodConfirmBody")}
-        onCancel={() => setCodOpen(false)}
-        onConfirm={(reason) => {
-          onFreezeCod(reason);
-          setCodOpen(false);
-        }}
-      />
-      <ConfirmActionDialog
-        open={reviewsOpen}
-        title={t("detail.suspendReviewsConfirmTitle")}
-        description={t("detail.suspendReviewsConfirmBody")}
-        onCancel={() => setReviewsOpen(false)}
-        onConfirm={(reason) => {
-          onSuspendReviews(reason);
-          setReviewsOpen(false);
-        }}
-      />
-      <ConfirmActionDialog
-        open={dismissOpen}
-        title={t("detail.dismissConfirmTitle")}
-        description={t("detail.dismissConfirmBody")}
-        onCancel={() => setDismissOpen(false)}
-        onConfirm={(reason) => {
-          onDismiss(reason);
-          setDismissOpen(false);
-        }}
-      />
-    </>
-  );
-}
-
+/** /trust/$caseId: one case with real counts about the customer, what is switched on, the history and the actions (migration 0206). */
 export function TrustDetailView({ caseId, onClose }: { caseId: string; onClose: () => void }) {
   const t = useTranslations("adminTrust");
-  const [c, setC] = useState<TrustCase | null>(() => getMockTrustCase(caseId));
+  const locale = useLocale() === "hi" ? "hi" : "en";
+  const q = useTrustCase(caseId);
+  const showSkeleton = useDelayed(q.isPending);
+  const back = (
+    <Button variant="outline" onClick={onClose}>
+      {t("detail.back")}
+    </Button>
+  );
 
-  const addHistory = (entry: Omit<TrustHistoryEntry, "id">): TrustHistoryEntry => ({
-    id: crypto.randomUUID(),
-    ...entry,
-  });
-
-  const applyStatus =
-    (status: TrustCase["status"], kind: TrustHistoryEntry["kind"]) => (reason: string) => {
-      setC((prev) => {
-        if (!prev) return prev;
-        const now = new Date().toISOString();
-        return {
-          ...prev,
-          status,
-          history: [
-            addHistory({ kind, note: reason, by: "You (Admin)", at: now }),
-            ...prev.history,
-          ],
-        };
-      });
-    };
-
-  const flag = applyStatus("flagged", "flagged");
-  const freezeCod = applyStatus("cod_frozen", "cod_frozen");
-  const suspendReviews = applyStatus("reviews_suspended", "reviews_suspended");
-  const dismiss = applyStatus("dismissed", "dismissed");
-
-  if (!c) {
+  if (q.isError) {
+    const code = q.error.message;
     return (
-      <Sheet open onOpenChange={(next) => !next && onClose()}>
-        <SheetContent side="right" className="sm:max-w-xl">
-          <SheetHeader>
-            <SheetTitle>{t("detail.heading")}</SheetTitle>
-          </SheetHeader>
-          <p className="text-sm text-muted-foreground">{t("errorTitle")}</p>
-          <SheetFooter>
-            <button
-              type="button"
-              className={buttonVariants({ variant: "outline" })}
-              onClick={onClose}
-            >
-              {t("detail.backToList")}
-            </button>
-          </SheetFooter>
-        </SheetContent>
-      </Sheet>
+      <EmptyState
+        role="alert"
+        title={code === "not_found" ? t("detail.notFound") : t("errorTitle")}
+        {...(code === "forbidden" ? { hint: t("errors.forbidden") } : {})}
+        action={back}
+      />
     );
   }
+  if (q.isPending)
+    return showSkeleton ? <Skeleton className="h-40 w-full" aria-busy="true" /> : null;
+  const c = q.data;
 
   return (
-    <Sheet open onOpenChange={(next) => !next && onClose()}>
-      <SheetContent side="right" className="sm:max-w-xl">
-        <SheetHeader>
-          <SheetTitle>{c.caseNo}</SheetTitle>
-          <SheetDescription>{t("mockNote")}</SheetDescription>
-        </SheetHeader>
-
-        <div className="space-y-6">
-          <Section
-            heading={
-              <span className="flex flex-wrap items-center gap-2">
-                <StatusChip
-                  machine="trust_case"
-                  status={c.status}
-                  label={t(`status.trust_case.${c.status}`)}
-                />
-                <StatusChip
-                  machine="trust_risk"
-                  status={c.riskLevel}
-                  label={t(`risk.${c.riskLevel}`)}
-                />
-                <span>{t(`type.${c.type}`)}</span>
-              </span>
-            }
-          >
-            <p className="text-sm text-muted-foreground">{c.customerName ?? c.sellerName}</p>
-          </Section>
-
-          <Section heading={t("detail.headingSignals")}>
-            <SignalsList c={c} />
-          </Section>
-
-          <Section heading={t("detail.headingActions")}>
-            <ActionsPanel
-              c={c}
-              onFlag={flag}
-              onFreezeCod={freezeCod}
-              onSuspendReviews={suspendReviews}
-              onDismiss={dismiss}
-            />
-          </Section>
-
-          <Section heading={t("detail.headingHistory")}>
-            <HistoryList history={c.history} />
-          </Section>
+    <div className="mx-auto w-full max-w-3xl space-y-4 p-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h1 className="text-xl font-semibold">{c.case_no}</h1>
+          <p className="text-sm text-muted-foreground">
+            {t(`type.${c.type}` as never)} · {formatDateTime(c.opened_at, locale)}
+          </p>
         </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <StatusChip
+            machine="trust_risk"
+            status={c.risk_level}
+            label={t(`risk.${c.risk_level}` as never)}
+          />
+          <StatusChip
+            machine="trust_case"
+            status={c.status}
+            label={t(`status.${c.status}` as never)}
+          />
+          {back}
+        </div>
+      </div>
 
-        <SheetFooter>
-          <button
-            type="button"
-            className={buttonVariants({ variant: "outline" })}
-            onClick={onClose}
-          >
-            {t("detail.backToList")}
-          </button>
-        </SheetFooter>
-      </SheetContent>
-    </Sheet>
+      <Card className="p-4">
+        <h2 className="mb-1 text-base font-semibold">{t("detail.customer")}</h2>
+        <dl className="divide-y divide-border">
+          <Row label={t("detail.name")} value={c.customer_name ?? t("open.noName")} />
+          <Row label={t("detail.phone")} value={c.customer_phone ?? "-"} />
+        </dl>
+      </Card>
+
+      <Card className="p-4">
+        <h2 className="mb-1 text-base font-semibold">{t("detail.effects")}</h2>
+        <dl className="divide-y divide-border">
+          <Row
+            label={t("detail.codFrozen")}
+            value={c.cod_frozen ? t("detail.on") : t("detail.off")}
+          />
+          <Row
+            label={t("detail.reviewsSuspended")}
+            value={c.reviews_suspended ? t("detail.on") : t("detail.off")}
+          />
+        </dl>
+        <p className="mt-2 text-sm text-muted-foreground">{t("detail.effectsNote")}</p>
+      </Card>
+
+      <Card className="p-4">
+        <h2 className="mb-1 text-base font-semibold">{t("detail.facts")}</h2>
+        <dl className="divide-y divide-border">
+          <Row label={t("facts.orders")} value={c.facts.orders} />
+          <Row label={t("facts.cod_orders")} value={c.facts.cod_orders} />
+          <Row label={t("facts.failed_cod_deliveries")} value={c.facts.failed_cod_deliveries} />
+          <Row label={t("facts.returns")} value={c.facts.returns} />
+          <Row label={t("facts.reviews")} value={c.facts.reviews} />
+        </dl>
+        <p className="mt-2 text-sm text-muted-foreground">{t("detail.factsNote")}</p>
+      </Card>
+
+      <Actions c={c} />
+
+      <Card className="p-4">
+        <h2 className="mb-2 text-base font-semibold">{t("detail.history")}</h2>
+        <ul className="space-y-2">
+          {c.history.map((h, i) => (
+            <li key={`${h.at}-${i}`} className="rounded-md border border-border p-2 text-sm">
+              <p className="font-medium">{t(`history.${h.kind}` as never)}</p>
+              <p className="text-muted-foreground tabular-nums">
+                {formatDateTime(h.at, locale)}
+                {h.by ? ` · ${h.by}` : ""}
+              </p>
+              <p>{h.note}</p>
+            </li>
+          ))}
+        </ul>
+      </Card>
+    </div>
   );
 }

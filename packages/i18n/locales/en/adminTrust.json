@@ -1,27 +1,29 @@
 {
   "title": "Trust and safety",
-  "intro": "Cash-on-delivery abuse, return abuse, fake review and linked seller account signals awaiting a decision.",
-  "mockNote": "Preview data for this screen. Nothing here is saved yet.",
-  "errorTitle": "Case not found.",
-  "showing": "Showing {shown} of {total}",
-  "pager": {
-    "label": "Pagination",
-    "previous": "Previous",
-    "next": "Next"
-  },
-  "tabFilterLabel": "Filter by case type",
+  "intro": "Cases staff opened against a customer. You can freeze cash on delivery or suspend reviews for that customer. Nothing is flagged automatically.",
+  "errorTitle": "Could not load this",
+  "errorHint": "Check your connection and try again.",
+  "retry": "Try again",
+  "loadMore": "Show more",
+  "working": "Working…",
+  "cancel": "Cancel",
+  "confirm": "Yes, confirm",
+  "tabFilterLabel": "Case status",
+  "typeFilter": "Case type",
+  "allTypes": "All types",
+  "empty": "No cases",
+  "emptyHint": "Open a case above when a customer's behaviour needs a closer look.",
   "tabs": {
     "all": "All",
-    "cod_abuse": "COD abuse",
-    "return_abuse": "Return abuse",
-    "fake_review": "Fake reviews",
-    "linked_accounts": "Linked seller accounts"
+    "open": "Open",
+    "flagged": "Flagged",
+    "dismissed": "Dismissed"
   },
   "type": {
     "cod_abuse": "COD abuse",
     "return_abuse": "Return abuse",
-    "fake_review": "Fake review",
-    "linked_accounts": "Linked seller accounts"
+    "fake_review": "Fake reviews",
+    "other": "Other"
   },
   "risk": {
     "low": "Low risk",
@@ -29,59 +31,105 @@
     "high": "High risk"
   },
   "status": {
-    "trust_case": {
-      "open": "Open",
-      "flagged": "Flagged",
-      "cod_frozen": "COD frozen",
-      "reviews_suspended": "Reviews suspended",
-      "dismissed": "Dismissed"
-    }
+    "open": "Open",
+    "flagged": "Flagged",
+    "dismissed": "Dismissed"
   },
-  "contactMasked": "Contact {contact}",
-  "tableLabel": "Trust and safety cases",
-  "columns": {
-    "caseNo": "Case no.",
-    "type": "Case type",
-    "subject": "Subject",
+  "flags": {
+    "cod": "COD frozen",
+    "reviews": "Reviews suspended"
+  },
+  "open": {
+    "heading": "Open a case",
+    "hint": "Find the customer by their exact mobile number. Each lookup is recorded.",
+    "phone": "Customer mobile number",
+    "find": "Find customer",
+    "finding": "Looking…",
+    "notFound": "No customer has this number.",
+    "noName": "(no name)",
+    "liveCases": "{count, plural, one {# case is} other {# cases are}} already open for this customer.",
+    "type": "Type",
     "risk": "Risk",
-    "status": "Status"
+    "note": "Why are you opening this case?",
+    "noteHint": "3 to 500 characters. Do not write more personal detail than needed.",
+    "submit": "Open case"
   },
-  "empty": "No cases match this filter.",
-  "emptyHint": "Cases appear here as risk signals are detected.",
   "detail": {
-    "heading": "Case",
-    "backToList": "Back to list",
-    "reasonLabel": "Reason for this action",
-    "reasonHint": "Kept with the audit trail.",
-    "reasonRequired": "Write a reason before continuing.",
-    "makerCheckerNote": "This action is logged against your admin account for a second reviewer.",
-    "cancel": "Cancel",
-    "confirm": "Confirm",
-    "contactLabel": "Contact",
-    "deviceLabel": "Device",
-    "orderLabel": "Order",
-    "reviewLabel": "Review excerpt",
-    "headingSignals": "Account, device and order signals",
-    "headingActions": "Actions",
-    "flagAction": "Flag account",
-    "flagConfirmTitle": "Flag this account?",
-    "flagConfirmBody": "Other desks see a flag against this account's orders and content until it is cleared.",
-    "freezeCodAction": "Freeze COD",
-    "freezeCodConfirmTitle": "Freeze Cash on Delivery for this customer?",
-    "freezeCodConfirmBody": "Future orders from this customer must be prepaid until COD is unfrozen.",
-    "suspendReviewsAction": "Suspend reviews",
-    "suspendReviewsConfirmTitle": "Suspend this account's review posting?",
-    "suspendReviewsConfirmBody": "This account cannot post new reviews or questions until reinstated.",
-    "dismissAction": "Dismiss",
-    "dismissConfirmTitle": "Dismiss this case?",
-    "dismissConfirmBody": "The case closes with no account-level action taken.",
-    "headingHistory": "Case history",
-    "historyEmpty": "No history yet.",
-    "historyKind": {
-      "flagged": "Flagged",
-      "cod_frozen": "COD frozen",
-      "reviews_suspended": "Reviews suspended",
-      "dismissed": "Dismissed"
+    "back": "Back to cases",
+    "notFound": "This case was not found",
+    "customer": "Customer",
+    "name": "Name",
+    "phone": "Mobile number",
+    "effects": "What is switched on",
+    "codFrozen": "Cash on delivery frozen",
+    "reviewsSuspended": "Reviews suspended",
+    "on": "On",
+    "off": "Off",
+    "effectsNote": "A frozen customer can still pay online. A customer with suspended reviews cannot write or change a review.",
+    "facts": "What the records show",
+    "factsNote": "Plain counts from real orders, returns and reviews. They are not a score: you decide.",
+    "actions": "Actions",
+    "closed": "This case is dismissed. Open a new case if there is a new problem.",
+    "note": "Note (kept in the case history)",
+    "history": "History"
+  },
+  "facts": {
+    "orders": "Orders placed",
+    "cod_orders": "Cash on delivery orders",
+    "failed_cod_deliveries": "Cash on delivery shipments that failed at the door",
+    "returns": "Return requests",
+    "reviews": "Reviews written"
+  },
+  "history": {
+    "opened": "Case opened",
+    "flagged": "Flagged",
+    "cod_frozen": "Cash on delivery frozen",
+    "cod_lifted": "Cash on delivery unfrozen",
+    "reviews_suspended": "Reviews suspended",
+    "reviews_lifted": "Reviews allowed again",
+    "dismissed": "Dismissed"
+  },
+  "actions": {
+    "flag": {
+      "button": "Flag",
+      "title": "Flag this case?",
+      "body": "The case moves to Flagged. Nothing is blocked for the customer."
+    },
+    "freeze_cod": {
+      "button": "Freeze cash on delivery",
+      "title": "Freeze cash on delivery?",
+      "body": "This customer will only be able to pay online from now on. Orders already placed are not changed."
+    },
+    "lift_cod": {
+      "button": "Unfreeze cash on delivery",
+      "title": "Unfreeze cash on delivery?",
+      "body": "This customer can use cash on delivery again."
+    },
+    "suspend_reviews": {
+      "button": "Suspend reviews",
+      "title": "Suspend reviews?",
+      "body": "This customer cannot write a new review or change a rating or the words of an existing one."
+    },
+    "lift_reviews": {
+      "button": "Allow reviews again",
+      "title": "Allow reviews again?",
+      "body": "This customer can write and change reviews again."
+    },
+    "dismiss": {
+      "button": "Dismiss",
+      "title": "Dismiss this case?",
+      "body": "Any freeze or suspension ends. A dismissed case cannot be reopened; open a new case instead."
     }
+  },
+  "errors": {
+    "forbidden": "You are not allowed to do this.",
+    "not_found": "Not found.",
+    "note_required": "Write a note of at least 3 characters.",
+    "case_exists": "This customer already has an open case of this type.",
+    "invalid_state": "This is already the case, or the case is dismissed.",
+    "stale_version": "The case changed. We reloaded it; check and try again.",
+    "own_account": "You cannot open a case about your own account.",
+    "invalid_input": "Please check the values and try again.",
+    "unknown": "Something went wrong. Please try again."
   }
 }

@@ -17,6 +17,7 @@ const KNOWN_ERRORS = [
   "rate_limited",
   "invalid_state",
   "not_found",
+  "reviews_suspended",
 ];
 /** `code` is a stable string from the server; the `: string` return widens the key so t() takes its runtime-checked path. */
 function errorKey(code: string): string {

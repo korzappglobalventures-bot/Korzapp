@@ -5,6 +5,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { localePath } from "../../../../features/catalog/paths";
+import { getFaqs } from "../../../../features/content/api";
 import { TICKET_CATEGORIES } from "../../../../features/support/categories";
 import { listMyTickets } from "../../../../features/support/api";
 import { supportT, type SupportT } from "../../../../features/support/support-t";
@@ -119,6 +120,27 @@ async function Tickets({
   );
 }
 
+/** The published FAQs from the admin Content desk (migration 0207); nothing is rendered when there are none. */
+async function Faqs({ locale, t }: { locale: Locale; t: SupportT }) {
+  const faqs = await getFaqs(locale);
+  if (faqs.length === 0) return null;
+  return (
+    <section aria-labelledby="help-faq" className="flex flex-col gap-3">
+      <h2 id="help-faq" className="text-lg font-semibold">
+        {t("help.faqTitle")}
+      </h2>
+      <div className="flex flex-col gap-2">
+        {faqs.map((f) => (
+          <details key={f.id} className="rounded-lg border border-border p-3">
+            <summary className="min-h-11 cursor-pointer py-2 font-medium">{f.question}</summary>
+            <p className="whitespace-pre-line pt-1 text-muted-foreground">{f.answer}</p>
+          </details>
+        ))}
+      </div>
+    </section>
+  );
+}
+
 export default async function HelpPage({
   params,
   searchParams,
@@ -135,6 +157,10 @@ export default async function HelpPage({
         <h1 className="text-2xl font-bold md:text-3xl">{t("help.title")}</h1>
         <p className="text-muted-foreground">{t("help.intro")}</p>
       </header>
+
+      <Suspense fallback={null}>
+        <Faqs locale={locale} t={t} />
+      </Suspense>
 
       <section aria-labelledby="help-categories" className="flex flex-col gap-3">
         <h2 id="help-categories" className="text-lg font-semibold">

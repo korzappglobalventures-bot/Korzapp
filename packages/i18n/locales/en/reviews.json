@@ -41,7 +41,8 @@
       "window_closed": "The time to review this purchase has ended.",
       "not_found": "We could not find this purchase on your account.",
       "media_not_supported": "Photos cannot be added to a review yet.",
-      "generic": "Your review could not be sent. Please try again."
+      "generic": "Your review could not be sent. Please try again.",
+      "reviews_suspended": "You cannot write or change reviews right now. Contact support if you think this is a mistake."
     },
     "blocked": {
       "not_purchased": "Only customers who bought this product can review it.",
@@ -119,7 +120,8 @@
       "rate_limited": "You have made too many changes in the last hour. Please try again later.",
       "invalid_state": "This review can no longer be changed.",
       "not_found": "We could not find this review.",
-      "generic": "It could not be saved. Please try again."
+      "generic": "It could not be saved. Please try again.",
+      "reviews_suspended": "You cannot write or change reviews right now. Contact support if you think this is a mistake."
     }
   },
   "report": {

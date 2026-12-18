@@ -16,6 +16,7 @@ const KNOWN_ERRORS = [
   "window_closed",
   "not_found",
   "media_not_supported",
+  "reviews_suspended",
 ];
 
 /** `code` is a stable string from the server, not a literal next-intl knows at compile time; the `: string` return

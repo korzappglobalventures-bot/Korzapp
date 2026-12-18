@@ -17,7 +17,8 @@
     "olderTickets": "Show older tickets",
     "ticketRowLabel": "Open ticket {ticketNo}: {subject}",
     "aboutOrder": "About order {orderNo}",
-    "raisedOn": "Raised {date}"
+    "raisedOn": "Raised {date}",
+    "faqTitle": "Frequently asked questions"
   },
   "categories": {
     "order": {

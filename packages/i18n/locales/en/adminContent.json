@@ -1,85 +1,106 @@
 {
-  "title": "Content, FAQs & templates",
-  "intro": "Static and legal pages, FAQs and notification templates. Mock data for now; no backend wiring yet.",
+  "title": "Content",
+  "intro": "Legal pages and FAQs shown to shoppers. A page needs two people: one writes the draft, a different person publishes it.",
   "cancel": "Cancel",
-  "confirm": "Confirm",
-  "reasonLabel": "Reason",
-  "reasonRequired": "A reason is required.",
+  "confirm": "Yes, confirm",
+  "working": "Working…",
+  "retry": "Try again",
+  "errorTitle": "Could not load this",
+  "errorHint": "Check your connection and try again.",
   "sectionTabsLabel": "Content sections",
   "sectionTabs": {
-    "pages": "Static & legal pages",
-    "faqs": "FAQs",
-    "templates": "Notification templates"
+    "pages": "Legal and static pages",
+    "faqs": "FAQs"
   },
+  "templatesNote": "Notification templates are in Notifications, not here.",
+  "pagesIntro": "Each page has an English and a Hindi text. Until a text is published, shoppers see the draft-notice page. The legal wording comes from the client and their lawyer.",
   "pages": {
-    "columns": {
-      "page": "Page",
-      "version": "Version",
-      "status": "Status",
-      "updatedAt": "Last updated",
-      "actions": "Actions"
+    "terms": "Terms of use",
+    "privacy": "Privacy notice",
+    "returns": "Return and refund policy",
+    "shipping": "Shipping policy",
+    "seller_agreement": "Seller agreement",
+    "grievance": "Grievance page"
+  },
+  "row": {
+    "open": "Open",
+    "published": "Published version {version}, {date}",
+    "notPublished": "Not published",
+    "draft": "draft {version} by {name}"
+  },
+  "editor": {
+    "close": "Close",
+    "legalNote": "Plain text only. Leave a blank line between paragraphs.",
+    "published": "Published: version {version}, {date}.",
+    "notPublished": "Nothing is published for this language yet.",
+    "draftMine": "You edited draft {version} last. A different person must publish it.",
+    "draftOther": "Draft {version}, last edited by {name}. You can publish it after reading it.",
+    "startFromPublished": "The fields hold the published text. Saving starts a new draft.",
+    "title": "Title",
+    "body": "Text",
+    "bodyHint": "Up to 60,000 characters.",
+    "required": "This is required.",
+    "save": "Save draft",
+    "publish": "Publish",
+    "discard": "Discard draft",
+    "needsOther": "You cannot publish a draft you edited last.",
+    "history": "Versions",
+    "historyRow": "Version {version}: {status}",
+    "status": {
+      "draft": "draft",
+      "published": "published",
+      "retired": "replaced"
     },
-    "pageKey": {
-      "terms": "Terms of Use",
-      "privacy": "Privacy Notice",
-      "returns": "Returns Policy",
-      "shipping": "Shipping Policy",
-      "seller_agreement": "Seller Agreement",
-      "grievance": "Grievance Page"
+    "done": {
+      "saved": "Draft saved.",
+      "published": "Published. Shoppers see it within about a minute.",
+      "discarded": "Draft discarded."
     },
+    "confirm": {
+      "publish": {
+        "title": "Publish this text?",
+        "body": "It replaces the published version for shoppers. The old version is kept in the history."
+      },
+      "discard": {
+        "title": "Discard this draft?",
+        "body": "The draft is deleted. The published text is not changed."
+      }
+    }
+  },
+  "faqIntro": "Questions and answers shown on the Help page. English is required; Hindi is optional (shoppers who choose Hindi see English where it is empty).",
+  "faq": {
+    "add": "Add a FAQ",
+    "edit": "Edit",
+    "save": "Save FAQ",
+    "delete": "Delete",
+    "deleteTitle": "Delete this FAQ?",
+    "publish": "Publish",
+    "unpublish": "Unpublish",
+    "up": "Move up",
+    "down": "Move down",
+    "empty": "No FAQs yet",
+    "emptyHint": "Add the questions shoppers ask most.",
+    "noHindi": "No Hindi text",
+    "questionEn": "Question (English)",
+    "answerEn": "Answer (English)",
+    "questionHi": "Question (Hindi)",
+    "answerHi": "Answer (Hindi)",
+    "hindiHint": "Fill both Hindi fields, or neither.",
+    "needEnglish": "Write the question and the answer in English.",
+    "needBothHindi": "Fill both Hindi fields, or leave both empty.",
     "status": {
       "draft": "Draft",
       "published": "Published"
-    },
-    "actions": {
-      "edit": "Edit page",
-      "publish": "Publish version"
-    },
-    "editDialogTitle": "Edit {page}",
-    "bodyLabel": "Page body",
-    "saveDraft": "Save draft",
-    "publishConfirmTitle": "Publish this version?",
-    "publishConfirmBody": "This publishes the current draft of {page}. The page will show the new version to visitors."
+    }
   },
-  "faqs": {
-    "searchLabel": "Search FAQs",
-    "categoryFilterLabel": "Category",
-    "categoryAll": "All categories",
-    "addFaq": "Add FAQ",
-    "editFaq": "Edit",
-    "columns": {
-      "question": "Question",
-      "category": "Category",
-      "actions": "Actions"
-    },
-    "pager": {
-      "label": "FAQ pages",
-      "previous": "Previous",
-      "next": "Next"
-    },
-    "showing": "Showing {shown} of {total}",
-    "addDialogTitle": "Add FAQ",
-    "editDialogTitle": "Edit FAQ",
-    "categoryLabel": "Category",
-    "categoryRequired": "Category is required.",
-    "questionLabel": "Question",
-    "questionRequired": "Question is required.",
-    "answerLabel": "Answer",
-    "answerRequired": "Answer is required.",
-    "save": "Save FAQ"
-  },
-  "templates": {
-    "columns": {
-      "key": "Template",
-      "channel": "Channel",
-      "actions": "Actions"
-    },
-    "channel": {
-      "whatsapp": "WhatsApp",
-      "sms": "SMS"
-    },
-    "preview": "Preview",
-    "bodyEn": "English body",
-    "bodyHi": "Hindi body"
+  "errors": {
+    "forbidden": "You are not allowed to do this.",
+    "not_found": "Not found.",
+    "invalid_input": "Please check the values and try again.",
+    "stale_version": "This changed in the meantime. We reloaded it; check and try again.",
+    "maker_checker": "You edited this draft last. A different person must publish it.",
+    "too_many_faqs": "You can have at most 100 FAQs.",
+    "faq_incomplete": "Write the question and the answer in English.",
+    "unknown": "Something went wrong. Please try again."
   }
 }
