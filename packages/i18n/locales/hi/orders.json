@@ -243,13 +243,14 @@
       "payment": "भुगतान",
       "total": "कुल",
       "fulfilment": "फुलफिलमेंट",
-      "placed": "दिया गया"
+      "placed": "दिया गया",
+      "seller": "विक्रेता"
     },
     "fulfilment": "{shipments, plural, one {# शिपमेंट} other {# शिपमेंट}} · {sellers, plural, one {# विक्रेता} other {# विक्रेता}}",
     "errorTitle": "ऑर्डर लोड नहीं हो सके",
     "errorForbidden": "आपको ऑर्डर देखने की अनुमति नहीं है।",
     "errorHint": "कुछ गड़बड़ हो गई। फिर कोशिश करें।",
-    "emptyFiltered": "इस स्थिति का कोई ऑर्डर नहीं",
+    "emptyFiltered": "इन फ़िल्टर से कोई ऑर्डर नहीं मिला",
     "empty": "अभी कोई ऑर्डर नहीं",
     "emptyHint": "ग्राहकों के ऑर्डर देने पर वे यहाँ दिखेंगे।",
     "showing": "{total} में से {shown} दिख रहे हैं",
@@ -326,7 +327,12 @@
         "appliedOverrideStatus": "स्थिति {status} में बदल दी गई।",
         "historyEntry": "{summary} — कारण: {reason}"
       }
-    }
+    },
+    "sellerFilterLabel": "विक्रेता",
+    "sellerFilterAll": "सभी विक्रेता",
+    "sellerFilterUnknown": "चुना हुआ विक्रेता",
+    "severalSellers": "कई विक्रेता",
+    "notProvided": "उपलब्ध नहीं"
   },
   "cancel": {
     "button": "ऑर्डर रद्द करें",

@@ -1,14 +1,28 @@
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useTranslations } from "use-intl";
-import { fetchAdminOrders } from "./api";
+import { fetchAdminOrders, fetchOrderSellerOptions } from "./api";
 import type { OrderStatusFilter } from "./filters";
 
-export function useAdminOrders(status: OrderStatusFilter | undefined, page: number | undefined) {
+export function useAdminOrders(
+  status: OrderStatusFilter | undefined,
+  page: number | undefined,
+  sellerId?: string,
+) {
   return useQuery({
-    queryKey: ["admin-orders", status ?? "all", page ?? 1],
-    queryFn: () => fetchAdminOrders(status, page),
+    queryKey: ["admin-orders", status ?? "all", sellerId ?? "all", page ?? 1],
+    queryFn: () => fetchAdminOrders(status, page, sellerId),
     placeholderData: keepPreviousData,
     retry: (count, err) => err.message !== "forbidden" && count < 1,
+  });
+}
+
+/** The shops with orders. A failure only hides the dropdown's choices; the list still works. */
+export function useOrderSellerOptions() {
+  return useQuery({
+    queryKey: ["admin-order-seller-options"],
+    queryFn: fetchOrderSellerOptions,
+    staleTime: 5 * 60_000,
+    retry: false,
   });
 }
 

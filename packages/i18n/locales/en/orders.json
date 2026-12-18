@@ -243,13 +243,14 @@
       "payment": "Payment",
       "total": "Total",
       "fulfilment": "Fulfilment",
-      "placed": "Placed"
+      "placed": "Placed",
+      "seller": "Seller"
     },
     "fulfilment": "{shipments, plural, one {# shipment} other {# shipments}} · {sellers, plural, one {# seller} other {# sellers}}",
     "errorTitle": "Could not load orders",
     "errorForbidden": "You do not have permission to view orders.",
     "errorHint": "Something went wrong. Try again.",
-    "emptyFiltered": "No orders with this status",
+    "emptyFiltered": "No orders match these filters",
     "empty": "No orders yet",
     "emptyHint": "Orders will appear here once customers place them.",
     "showing": "Showing {shown} of {total}",
@@ -326,7 +327,12 @@
         "appliedOverrideStatus": "Status changed to {status}.",
         "historyEntry": "{summary} — {reason}"
       }
-    }
+    },
+    "sellerFilterLabel": "Seller",
+    "sellerFilterAll": "All sellers",
+    "sellerFilterUnknown": "Selected seller",
+    "severalSellers": "Several sellers",
+    "notProvided": "Not available"
   },
   "cancel": {
     "button": "Cancel order",

@@ -24,7 +24,14 @@ const ORDER = {
   placed_at: "2026-12-10T10:00:00Z",
   shipment_count: 1,
   seller_count: 1,
+  seller_name: "Rangoli Home Studio",
 };
+const SELLER_A = "51000000-0000-7000-8000-00000000000a";
+const SELLER_B = "51000000-0000-7000-8000-00000000000b";
+const OPTIONS = [
+  { seller_id: SELLER_A, display_name: "Annapurna Pantry" },
+  { seller_id: SELLER_B, display_name: "Rangoli Home Studio" },
+];
 
 beforeEach(() => {
   resetSupabaseMock();
@@ -33,6 +40,7 @@ beforeEach(() => {
   setPermissions(["orders.view"]);
   supabaseMock.rpc.mockImplementation(async (name) => {
     if (name === "holds_permission") return { data: true, error: null };
+    if (name === "admin_order_seller_options") return { data: OPTIONS, error: null };
     if (name === "admin_orders") {
       return { data: { total: 1, limit: 25, offset: 0, items: [ORDER] }, error: null };
     }
@@ -48,5 +56,72 @@ describe("OrdersView", () => {
     for (const link of links) expect(link.getAttribute("href")).toBe(`/orders/${ORDER.order_id}`);
     await userEvent.setup().click(links[0]!);
     await waitFor(() => expect(router.state.location.pathname).toBe(`/orders/${ORDER.order_id}`));
+  });
+
+  it("shows the shop on each row, and says so when an order has several", async () => {
+    supabaseMock.rpc.mockImplementation(async (name) => {
+      if (name === "holds_permission") return { data: true, error: null };
+      if (name === "admin_order_seller_options") return { data: OPTIONS, error: null };
+      return {
+        data: {
+          total: 2,
+          limit: 25,
+          offset: 0,
+          items: [
+            ORDER,
+            {
+              ...ORDER,
+              order_id: "a1000000-0000-7000-8000-000000000002",
+              order_no: "KZ-000002",
+              seller_count: 2,
+              shipment_count: 2,
+              seller_name: null,
+            },
+          ],
+        },
+        error: null,
+      };
+    });
+    renderApp("/orders");
+    await screen.findAllByText("Rangoli Home Studio");
+    expect(screen.getAllByText(/Several sellers/).length).toBeGreaterThan(0);
+  });
+
+  it("lists the shops in a Seller filter and asks the server for the chosen one", async () => {
+    const { router } = renderApp("/orders");
+    const select = await screen.findByLabelText("Seller");
+    await screen.findByRole("option", { name: "Annapurna Pantry" });
+    await userEvent.setup().selectOptions(select, SELLER_A);
+    await waitFor(() => expect(router.state.location.search).toEqual({ seller: SELLER_A }));
+    await waitFor(() =>
+      expect(supabaseMock.rpc).toHaveBeenCalledWith(
+        "admin_orders",
+        expect.objectContaining({ p_seller_id: SELLER_A, p_status: null }),
+      ),
+    );
+  });
+
+  it("keeps the seller when the status changes, and reads the seller from the address", async () => {
+    const { router } = renderApp(`/orders?seller=${SELLER_B}`);
+    const status = await screen.findByLabelText("Status");
+    await waitFor(() =>
+      expect(supabaseMock.rpc).toHaveBeenCalledWith(
+        "admin_orders",
+        expect.objectContaining({ p_seller_id: SELLER_B }),
+      ),
+    );
+    await userEvent.setup().selectOptions(status, "confirmed");
+    await waitFor(() =>
+      expect(router.state.location.search).toEqual({ status: "confirmed", seller: SELLER_B }),
+    );
+  });
+
+  it("ignores a seller value in the address that is not an id", async () => {
+    renderApp("/orders?seller=not-an-id");
+    await screen.findAllByRole("link", { name: "Open order KZ-000001" });
+    expect(supabaseMock.rpc).toHaveBeenCalledWith(
+      "admin_orders",
+      expect.objectContaining({ p_seller_id: null }),
+    );
   });
 });

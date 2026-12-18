@@ -13,37 +13,84 @@ import {
 } from "@korza/ui";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useTranslations } from "use-intl";
-import { ORDER_STATUS_FILTERS, type OrdersSearch, type OrderStatusFilter } from "./filters";
-import { useAdminOrders, useOrderStatusLabel } from "./hooks";
+import {
+  ORDER_STATUS_FILTERS,
+  parseOrdersSearch,
+  type OrdersSearch,
+  type OrderStatusFilter,
+} from "./filters";
+import { useAdminOrders, useOrderSellerOptions, useOrderStatusLabel } from "./hooks";
 import type { AdminOrder } from "./schema";
 
 const LOCALE = "en" as const; // admin is English only (main.tsx)
 
-function StatusFilter({ value }: { value: OrderStatusFilter | undefined }) {
+function Filters({
+  status,
+  seller,
+}: {
+  status: OrderStatusFilter | undefined;
+  seller: string | undefined;
+}) {
   const t = useTranslations("orders");
   const label = useOrderStatusLabel();
   const navigate = useNavigate();
+  const sellers = useOrderSellerOptions();
+  const field =
+    "h-11 rounded-md border border-border bg-background px-3 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
   return (
-    <div className="flex items-center gap-2">
-      <label htmlFor="order-status" className="text-sm font-medium">
-        {t("admin.filterLabel")}
-      </label>
-      <select
-        id="order-status"
-        value={value ?? ""}
-        onChange={(e) => {
-          const status = ORDER_STATUS_FILTERS.find((s) => s === e.target.value);
-          void navigate({ to: "/orders", search: status ? { status } : {} });
-        }}
-        className="h-11 rounded-md border border-border bg-background px-3 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-      >
-        <option value="">{t("admin.filterAll")}</option>
-        {ORDER_STATUS_FILTERS.map((s) => (
-          <option key={s} value={s}>
-            {label(s)}
-          </option>
-        ))}
-      </select>
+    <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
+      <div className="flex items-center gap-2">
+        <label htmlFor="order-status" className="text-sm font-medium">
+          {t("admin.filterLabel")}
+        </label>
+        <select
+          id="order-status"
+          value={status ?? ""}
+          onChange={(e) => {
+            const next = ORDER_STATUS_FILTERS.find((s) => s === e.target.value);
+            void navigate({
+              to: "/orders",
+              search: { ...(next ? { status: next } : {}), ...(seller ? { seller } : {}) },
+            });
+          }}
+          className={field}
+        >
+          <option value="">{t("admin.filterAll")}</option>
+          {ORDER_STATUS_FILTERS.map((s) => (
+            <option key={s} value={s}>
+              {label(s)}
+            </option>
+          ))}
+        </select>
+      </div>
+      <div className="flex items-center gap-2">
+        <label htmlFor="order-seller" className="text-sm font-medium">
+          {t("admin.sellerFilterLabel")}
+        </label>
+        <select
+          id="order-seller"
+          value={seller ?? ""}
+          onChange={(e) => {
+            const next = e.target.value;
+            void navigate({
+              to: "/orders",
+              search: { ...(status ? { status } : {}), ...(next ? { seller: next } : {}) },
+            });
+          }}
+          className={cn(field, "max-w-64")}
+        >
+          <option value="">{t("admin.sellerFilterAll")}</option>
+          {/* A seller picked through the URL stays visible even before the list has loaded. */}
+          {seller && !sellers.data?.some((o) => o.seller_id === seller) ? (
+            <option value={seller}>{t("admin.sellerFilterUnknown")}</option>
+          ) : null}
+          {(sellers.data ?? []).map((o) => (
+            <option key={o.seller_id} value={o.seller_id}>
+              {o.display_name}
+            </option>
+          ))}
+        </select>
+      </div>
     </div>
   );
 }
@@ -51,6 +98,8 @@ function StatusFilter({ value }: { value: OrderStatusFilter | undefined }) {
 function Rows({ items }: { items: AdminOrder[] }) {
   const t = useTranslations("orders");
   const label = useOrderStatusLabel();
+  const sellerLabel = (o: AdminOrder) =>
+    o.seller_name ?? (o.seller_count > 1 ? t("admin.severalSellers") : t("admin.notProvided"));
   const fulfil = (o: AdminOrder) =>
     t("admin.fulfilment", { shipments: o.shipment_count, sellers: o.seller_count });
   return (
@@ -65,6 +114,9 @@ function Rows({ items }: { items: AdminOrder[] }) {
               </th>
               <th scope="col" className="px-3 py-2 font-medium">
                 {t("admin.columns.status")}
+              </th>
+              <th scope="col" className="px-3 py-2 font-medium">
+                {t("admin.columns.seller")}
               </th>
               <th scope="col" className="px-3 py-2 font-medium">
                 {t("admin.columns.payment")}
@@ -96,6 +148,7 @@ function Rows({ items }: { items: AdminOrder[] }) {
                 <td className="px-3 py-2">
                   <StatusChip machine="order" status={o.status} label={label(o.status)} />
                 </td>
+                <td className="px-3 py-2">{sellerLabel(o)}</td>
                 <td className="px-3 py-2">{t(`paymentMethod.${o.payment_method}`)}</td>
                 <td className="px-3 py-2 text-right tabular-nums">
                   {formatPaise(o.grand_total_paise, LOCALE)}
@@ -126,7 +179,9 @@ function Rows({ items }: { items: AdminOrder[] }) {
                 {formatPaise(o.grand_total_paise, LOCALE)} ·{" "}
                 {t(`paymentMethod.${o.payment_method}`)}
               </p>
-              <p className="text-sm text-muted-foreground">{fulfil(o)}</p>
+              <p className="text-sm text-muted-foreground">
+                {sellerLabel(o)} · {fulfil(o)}
+              </p>
               <p className="text-sm text-muted-foreground tabular-nums">
                 {formatDateTime(o.placed_at, LOCALE)}
               </p>
@@ -140,8 +195,9 @@ function Rows({ items }: { items: AdminOrder[] }) {
 
 export function OrdersView({ search }: { search: OrdersSearch }) {
   const t = useTranslations("orders");
-  const { status, page = 1 } = search;
-  const q = useAdminOrders(status, search.page);
+  // The router merges unvalidated address params into `search`; read only what the parser accepts.
+  const { status, seller, page = 1 } = parseOrdersSearch(search);
+  const q = useAdminOrders(status, page, seller);
   const showSkeleton = useDelayed(q.isPending);
 
   let body;
@@ -169,7 +225,7 @@ export function OrdersView({ search }: { search: OrdersSearch }) {
   } else if (q.data.items.length === 0) {
     body = (
       <EmptyState
-        title={status ? t("admin.emptyFiltered") : t("admin.empty")}
+        title={status || seller ? t("admin.emptyFiltered") : t("admin.empty")}
         hint={t("admin.emptyHint")}
       />
     );
@@ -191,7 +247,11 @@ export function OrdersView({ search }: { search: OrdersSearch }) {
             side === "prev" ? (
               <Link
                 to="/orders"
-                search={{ ...(status ? { status } : {}), ...(page > 2 ? { page: page - 1 } : {}) }}
+                search={{
+                  ...(status ? { status } : {}),
+                  ...(seller ? { seller } : {}),
+                  ...(page > 2 ? { page: page - 1 } : {}),
+                }}
                 rel="prev"
                 className={btn(!hasPrev)}
                 aria-hidden={!hasPrev}
@@ -202,7 +262,11 @@ export function OrdersView({ search }: { search: OrdersSearch }) {
             ) : (
               <Link
                 to="/orders"
-                search={{ ...(status ? { status } : {}), page: page + 1 }}
+                search={{
+                  ...(status ? { status } : {}),
+                  ...(seller ? { seller } : {}),
+                  page: page + 1,
+                }}
                 rel="next"
                 className={btn(!hasNext)}
                 aria-hidden={!hasNext}
@@ -219,7 +283,7 @@ export function OrdersView({ search }: { search: OrdersSearch }) {
 
   return (
     <div className="space-y-4">
-      <StatusFilter value={status} />
+      <Filters status={status} seller={seller} />
       <div aria-live="polite" aria-busy={q.isFetching} className="space-y-4">
         {q.isPending ? <p className="sr-only">{t("loading")}</p> : null}
         {body}

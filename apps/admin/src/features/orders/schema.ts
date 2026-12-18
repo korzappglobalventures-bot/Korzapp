@@ -10,6 +10,8 @@ export const adminOrderSchema = z.object({
   placed_at: z.string(),
   shipment_count: z.number().int().nonnegative(),
   seller_count: z.number().int().nonnegative(),
+  /** The shop's name when the order has exactly one seller; null for several. */
+  seller_name: z.string().nullish(),
 });
 export type AdminOrder = z.infer<typeof adminOrderSchema>;
 
@@ -20,3 +22,9 @@ export const adminOrderPageSchema = z.object({
   items: z.array(adminOrderSchema),
 });
 export type AdminOrderPage = z.infer<typeof adminOrderPageSchema>;
+
+// Response parser for api.admin_order_seller_options (migration 0208).
+export const sellerOptionsSchema = z.array(
+  z.object({ seller_id: z.string(), display_name: z.string() }),
+);
+export type SellerOption = z.infer<typeof sellerOptionsSchema>[number];

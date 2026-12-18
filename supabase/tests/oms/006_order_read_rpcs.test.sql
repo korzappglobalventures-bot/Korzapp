@@ -13,7 +13,7 @@ select no_plan();
 select has_function('api'::name, f.n::name, f.a::name[], 'api.' || f.n || ' exists')
   from (values ('my_orders', array['integer','integer']), ('get_my_order', array['uuid']),
                ('seller_orders', array['integer','integer','text']), ('get_seller_order', array['uuid']),
-               ('admin_orders', array['integer','integer','text'])) f(n, a);
+               ('admin_orders', array['integer','integer','text','uuid'])) f(n, a);
 select is(pg_get_userbyid(p.proowner)::text, 'postgres', 'api.' || p.proname || ' is owned by the migrating role')
   from pg_proc p where p.pronamespace = 'api'::regnamespace
    and p.proname in ('my_orders','get_my_order','seller_orders','get_seller_order','admin_orders');
@@ -24,7 +24,7 @@ select ok(p.prosecdef and p.provolatile = 's' and coalesce(p.proconfig @> array[
 select is(has_function_privilege(r.rname, f.fn, 'EXECUTE'), r.expected, r.rname || ' EXECUTE on ' || f.fn)
   from (values ('anon', false), ('authenticated', true), ('service_role', false)) r(rname, expected)
  cross join (values ('api.my_orders(int, int)'), ('api.get_my_order(uuid)'), ('api.seller_orders(int, int, text)'),
-                    ('api.get_seller_order(uuid)'), ('api.admin_orders(int, int, text)')) f(fn);
+                    ('api.get_seller_order(uuid)'), ('api.admin_orders(int, int, text, uuid)')) f(fn);
 select is((select count(*)::int from pg_proc p, aclexplode(p.proacl) a
             where p.pronamespace = 'api'::regnamespace and a.grantee = 0
               and p.proname in ('my_orders','get_my_order','seller_orders','get_seller_order','admin_orders')),
@@ -386,7 +386,7 @@ reset role;
 select is((select array_agg(k order by k) from jsonb_object_keys((select r from res where tag = 'ad_all')) k),
           array['items', 'limit', 'offset', 'total'], 'I. admin_orders top-level keys are exactly total, limit, offset, items');
 select is((select array_agg(k order by k) from jsonb_object_keys((select r -> 'items' -> 0 from res where tag = 'ad_all')) k),
-          array['grand_total_paise', 'order_id', 'order_no', 'payment_method', 'placed_at', 'seller_count', 'shipment_count', 'status'],
+          array['grand_total_paise', 'order_id', 'order_no', 'payment_method', 'placed_at', 'seller_count', 'seller_name', 'shipment_count', 'status'],
           'I. admin_orders item keys are exactly the contract keys');
 select is((select (r ->> 'total')::bigint from res where tag = 'ad_all'), (select count(*) from oms."order"), 'I. total counts every order');
 select is((select count(*)::int from res, jsonb_array_elements(r -> 'items') e where tag = 'ad_all' and (e ->> 'order_id')::uuid in (select id from ord)),
@@ -412,6 +412,57 @@ select is((select r ->> 'limit' from res where tag = 'ad_big'), '50', 'I. limit 
 select is((select count(*)::int from res where tag in ('ad_all', 'ad_conf')
               and (r::text ~* 'Zed Customer|Secret Lane|9936000|ship_to|customer_id|phone|address|c1360000-0000-7000-8000-00000000000[12]')), 0,
           'I. no customer personal data in admin_orders output');
+
+-- ============================================================================
+-- I2. api.admin_orders seller filter and seller_name (0208), api.admin_order_seller_options
+--     Fixtures: A1 = Shop One only, A2 = Shop One + Shop Two, B1 = Shop Two only.
+-- ============================================================================
+set local role authenticated;
+select set_config('request.jwt.claims', '{"sub":"c1360000-0000-7000-8000-0000000000e3","role":"authenticated","aal":"aal2"}', true);
+insert into res select 's1', api.admin_orders(50, 0, null, '51360000-0000-7000-8000-000000000001');
+insert into res select 's2', api.admin_orders(50, 0, null, '51360000-0000-7000-8000-000000000002');
+insert into res select 's1_conf', api.admin_orders(50, 0, 'confirmed', '51360000-0000-7000-8000-000000000001');
+insert into res select 's_none', api.admin_orders(50, 0, null, '99360000-0000-7000-8000-000000000009');
+insert into res select 'opts', api.admin_order_seller_options();
+select set_config('request.jwt.claims', '{"sub":"c1360000-0000-7000-8000-0000000000e4","role":"authenticated","aal":"aal2"}', true);
+select throws_ok($$select api.admin_order_seller_options()$$, 'P0001', 'forbidden', 'I2. options: platform staff without orders.view: forbidden');
+select throws_ok($$select api.admin_orders(10, 0, null, '51360000-0000-7000-8000-000000000001')$$, 'P0001', 'forbidden', 'I2. the filter does not bypass the permission');
+select set_config('request.jwt.claims', '{"sub":"c1360000-0000-7000-8000-0000000000e1","role":"authenticated","aal":"aal2"}', true);
+select throws_ok($$select api.admin_order_seller_options()$$, 'P0001', 'forbidden', 'I2. options: seller staff: forbidden');
+select set_config('request.jwt.claims', '', true);
+select throws_ok($$select api.admin_order_seller_options()$$, 'P0001', 'not_authenticated', 'I2. options: without a subject: not_authenticated');
+reset role;
+set local role anon;
+select throws_ok($$select api.admin_order_seller_options()$$, '42501', null, 'I2. options: anon cannot call it');
+reset role;
+
+select is((select count(*)::int from res, jsonb_array_elements(r -> 'items') e where tag = 's1' and (e ->> 'order_id')::uuid in (select id from ord)),
+          2, 'I2. Shop One filter returns A1 and A2 among the fixtures');
+select is((select count(*)::int from res, jsonb_array_elements(r -> 'items') e where tag = 's1' and (e ->> 'order_id')::uuid in (select id from ord where tag = 'b1')),
+          0, 'I2. Shop One filter does not return B1');
+select is((select count(*)::int from res, jsonb_array_elements(r -> 'items') e where tag = 's2' and (e ->> 'order_id')::uuid in (select id from ord)),
+          2, 'I2. Shop Two filter returns A2 and B1 among the fixtures');
+select is((select (r ->> 'total')::bigint from res where tag = 's1'),
+          (select count(distinct s.order_id) from oms.shipment s where s.seller_id = '51360000-0000-7000-8000-000000000001'),
+          'I2. filtered total counts the orders that have a shipment of that shop');
+select is((select count(*)::int from res, jsonb_array_elements(r -> 'items') e where tag = 's1' and (e ->> 'seller_count')::int = 2), 1,
+          'I2. an order with another shop too still appears under the filter (A2), with its real seller_count 2');
+select is((select e ->> 'seller_name' from res, jsonb_array_elements(r -> 'items') e where tag = 's1' and e ->> 'order_id' = (select id::text from ord where tag = 'a1')),
+          'Shop One', 'I2. a one-shop order carries the shop name');
+select ok((select e -> 'seller_name' from res, jsonb_array_elements(r -> 'items') e where tag = 's1' and e ->> 'order_id' = (select id::text from ord where tag = 'a2')) = 'null'::jsonb,
+          'I2. a two-shop order has seller_name null');
+select is((select count(*)::int from res, jsonb_array_elements(r -> 'items') e where tag = 's1_conf' and (e ->> 'order_id')::uuid in (select id from ord)),
+          1, 'I2. seller and status filters combine (Shop One + confirmed = A1 only)');
+select is((select r -> 'items' from res where tag = 's_none'), '[]'::jsonb, 'I2. an unknown seller id gives an empty page, not an error');
+select is((select (r ->> 'total')::bigint from res where tag = 's_none'), 0::bigint, 'I2. an unknown seller id gives total 0');
+select is((select (r ->> 'total')::bigint from res where tag = 'ad_all'), (select count(*) from oms."order"), 'I2. no seller filter still counts every order');
+select ok((select r @> '[{"display_name":"Shop One"}]'::jsonb and r @> '[{"display_name":"Shop Two"}]'::jsonb from res where tag = 'opts'),
+          'I2. options list both shops that have shipments');
+select is((select array_agg(k order by k) from jsonb_object_keys((select r -> 0 from res where tag = 'opts')) k),
+          array['display_name', 'seller_id'], 'I2. option keys are exactly seller_id and display_name');
+select ok(not exists (select 1 from jsonb_array_elements((select r from res where tag = 'opts')) e
+                       where not exists (select 1 from oms.shipment s where s.seller_id = (e ->> 'seller_id')::uuid)),
+          'I2. every listed shop has at least one shipment');
 
 select * from finish();
 rollback;
