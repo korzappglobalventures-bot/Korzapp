@@ -135,8 +135,8 @@ select throws_ok(format($q$select api.trust_act(%L, 'flag', 'Back again', 5)$q$,
 select lives_ok($$select api.trust_open_case('b2060000-0000-7000-8000-000000000001', 'cod_abuse', 'low', 'A new problem later')$$, 'a new case can be opened after a dismissal');
 reset role;
 
-select is((select count(*)::int from audit.audit_log where action like 'parties.trust_case.%' and target_id in (select id::text from parties.trust_case where customer_id = 'b2060000-0000-7000-8000-000000000001')), 7,
-          'every change and view is audited (open, 4 acts, dismiss, view)');
+select is((select count(*)::int from audit.audit_log where action like 'parties.trust_case.%' and target_id in (select id::text from parties.trust_case where customer_id = 'b2060000-0000-7000-8000-000000000001')), 8,
+          'every change and view is audited (two opens, 4 acts, dismiss, view)');
 select is((select count(*)::int from audit.audit_log where action = 'trust.customer_lookup'), 3, 'each phone lookup is audited');
 select lives_ok($$select parties.strip_trust_personal_data('b2060000-0000-7000-8000-000000000001')$$, 'the erasure step runs');
 select is((select count(*)::int from parties.trust_case_event e join parties.trust_case c on c.id = e.case_id where c.customer_id = 'b2060000-0000-7000-8000-000000000001' and e.note <> '[removed]'), 0,
