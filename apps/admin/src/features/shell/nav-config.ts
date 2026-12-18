@@ -8,6 +8,11 @@ export interface NavEntry {
   key: string;
   to: NonNullable<LinkProps["to"]>;
   icon: NavIcon;
+  /**
+   * Permission keys, any one of which shows the item (the keys the desk's own RPCs check). Empty
+   * means everyone who may enter the admin app. UX only: the server still authorises every call.
+   */
+  any: readonly string[];
   /** Pending-count source, filled in by the shell (a queue size). */
   badgeKey?: "kyc" | "moderation" | "support";
 }
@@ -27,67 +32,134 @@ export const NAV_GROUPS: readonly NavGroup[] = [
   {
     key: "overview",
     items: [
-      { key: "dashboard", to: "/", icon: navIcons.dashboard },
-      { key: "reports", to: "/reports", icon: navIcons.reports },
+      { key: "dashboard", to: "/", icon: navIcons.dashboard, any: [] },
+      { key: "reports", to: "/reports", icon: navIcons.reports, any: ["reports.view"] },
     ],
   },
   {
     key: "orders",
     items: [
-      { key: "orders", to: "/orders", icon: navIcons.orders },
-      { key: "returns", to: "/returns", icon: navIcons.orders },
-      { key: "deliveryExceptions", to: "/delivery-exceptions", icon: navIcons.delivery },
+      { key: "orders", to: "/orders", icon: navIcons.orders, any: ["orders.view"] },
+      {
+        key: "returns",
+        to: "/returns",
+        icon: navIcons.orders,
+        any: ["returns.view", "returns.manage"],
+      },
+      {
+        key: "deliveryExceptions",
+        to: "/delivery-exceptions",
+        icon: navIcons.delivery,
+        any: ["delivery.exceptions"],
+      },
     ],
   },
   {
     key: "sellers",
     items: [
-      { key: "sellers", to: "/sellers", icon: navIcons.catalog },
-      { key: "kyc", to: "/kyc", icon: navIcons.kyc, badgeKey: "kyc" },
-      { key: "maker", to: "/maker-verifications", icon: navIcons.kyc },
-      { key: "moderation", to: "/moderation", icon: navIcons.moderation, badgeKey: "moderation" },
-      { key: "catalogGovernance", to: "/catalog-governance", icon: navIcons.catalog },
-      { key: "catalogWaves", to: "/catalog-waves", icon: navIcons.catalog },
-      { key: "brands", to: "/brands", icon: navIcons.catalog },
+      { key: "sellers", to: "/sellers", icon: navIcons.catalog, any: ["sellers.view"] },
+      { key: "kyc", to: "/kyc", icon: navIcons.kyc, any: ["sellers.kyc.review"], badgeKey: "kyc" },
+      {
+        key: "maker",
+        to: "/maker-verifications",
+        icon: navIcons.kyc,
+        any: ["sellers.verify_maker"],
+      },
+      {
+        key: "moderation",
+        to: "/moderation",
+        icon: navIcons.moderation,
+        any: ["listings.moderate"],
+        badgeKey: "moderation",
+      },
+      {
+        key: "catalogGovernance",
+        to: "/catalog-governance",
+        icon: navIcons.catalog,
+        any: ["catalog.govern", "hsn.edit", "hsn.approve"],
+      },
+      {
+        key: "catalogWaves",
+        to: "/catalog-waves",
+        icon: navIcons.catalog,
+        any: ["catalog.govern"],
+      },
+      { key: "brands", to: "/brands", icon: navIcons.catalog, any: ["catalog.govern"] },
     ],
   },
   {
     key: "finance",
     items: [
-      { key: "finance", to: "/finance", icon: navIcons.payments },
-      { key: "fees", to: "/fees", icon: navIcons.payments },
-      { key: "coupons", to: "/coupons", icon: navIcons.payments },
+      {
+        key: "finance",
+        to: "/finance",
+        icon: navIcons.payments,
+        any: ["settlement.prepare", "settlement.approve", "payments.linked_account.manage"],
+      },
+      { key: "fees", to: "/fees", icon: navIcons.payments, any: ["fees.edit", "fees.approve"] },
+      {
+        key: "coupons",
+        to: "/coupons",
+        icon: navIcons.payments,
+        any: ["coupons.manage", "coupons.approve"],
+      },
     ],
   },
   {
     key: "trust",
     items: [
-      { key: "grievances", to: "/grievances", icon: navIcons.moderation },
-      { key: "compliance", to: "/compliance", icon: navIcons.kyc },
-      { key: "audit", to: "/audit", icon: navIcons.kyc },
-      { key: "flags", to: "/flags", icon: navIcons.moderation },
+      {
+        key: "grievances",
+        to: "/grievances",
+        icon: navIcons.moderation,
+        any: ["grievance.manage"],
+      },
+      {
+        key: "compliance",
+        to: "/compliance",
+        icon: navIcons.kyc,
+        any: ["compliance.view", "compliance.audit_manage"],
+      },
+      { key: "audit", to: "/audit", icon: navIcons.kyc, any: ["audit.view"] },
+      { key: "flags", to: "/flags", icon: navIcons.moderation, any: ["flags.manage"] },
     ],
   },
   {
     key: "people",
     items: [
-      { key: "customers", to: "/customers", icon: navIcons.home },
-      { key: "adminUsers", to: "/admin-users", icon: navIcons.home },
+      { key: "customers", to: "/customers", icon: navIcons.home, any: ["customers.view"] },
+      { key: "adminUsers", to: "/admin-users", icon: navIcons.home, any: ["admins.manage"] },
     ],
   },
   {
     key: "support",
     items: [
-      { key: "support", to: "/support", icon: navIcons.support, badgeKey: "support" },
-      { key: "reviews", to: "/reviews", icon: navIcons.reviews },
+      {
+        key: "support",
+        to: "/support",
+        icon: navIcons.support,
+        any: ["tickets.manage"],
+        badgeKey: "support",
+      },
+      { key: "reviews", to: "/reviews", icon: navIcons.reviews, any: ["listings.moderate"] },
     ],
   },
   {
     key: "content",
     items: [
-      { key: "cms", to: "/cms", icon: navIcons.cms },
-      { key: "searchSynonyms", to: "/search-synonyms", icon: navIcons.cms },
-      { key: "notifications", to: "/notifications", icon: navIcons.bell },
+      { key: "cms", to: "/cms", icon: navIcons.cms, any: ["cms.edit"] },
+      {
+        key: "searchSynonyms",
+        to: "/search-synonyms",
+        icon: navIcons.cms,
+        any: ["search.synonyms.manage"],
+      },
+      {
+        key: "notifications",
+        to: "/notifications",
+        icon: navIcons.bell,
+        any: ["notifications.view"],
+      },
     ],
   },
 ];

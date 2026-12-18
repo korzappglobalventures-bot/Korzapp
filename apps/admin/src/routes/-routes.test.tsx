@@ -106,15 +106,27 @@ describe("admin shell", () => {
     expect(document.getElementById("main-content")?.tagName).toBe("MAIN");
   });
 
-  it("is English only, with the sidebar/bottom nav for Dashboard, Orders, KYC Queue and Moderation", async () => {
-    signedInAdmin();
+  it("is English only, with the sidebar/bottom nav for the screens the person may use", async () => {
+    setSession(fakeSession());
+    setPermissions(["orders.view", "sellers.kyc.review", "listings.moderate"]);
     renderApp("/");
     const navs = await screen.findAllByRole("navigation", { name: "Main navigation" });
     expect(navs.length).toBe(2); // the sidebar and the bottom bar; CSS, not jsdom, hides one
     expect(screen.queryByRole("button", { name: /हिन्दी|Language/ })).toBeNull();
-    for (const label of ["Dashboard", "Orders", "KYC Queue", "Moderation"]) {
-      expect(screen.getAllByText(label).length).toBeGreaterThan(0);
+    for (const label of ["Dashboard", "Orders", "KYC queue", "Moderation"]) {
+      await waitFor(() => expect(screen.getAllByText(label).length).toBeGreaterThan(0));
     }
+  });
+
+  it("hides sidebar screens and whole groups the person holds no permission for", async () => {
+    signedInAdmin(); // orders.view only
+    renderApp("/");
+    await screen.findByRole("link", { name: "Orders" });
+    await waitFor(() => expect(screen.queryByText("Finance & payments")).toBeNull());
+    expect(screen.queryByRole("link", { name: "Fees" })).toBeNull();
+    expect(screen.queryByText("Trust & compliance")).toBeNull();
+    expect(screen.queryByText("People & access")).toBeNull();
+    expect(screen.getByText("Orders & fulfilment")).toBeTruthy();
   });
 
   it("sign-out calls signOut once and returns to /login", async () => {

@@ -2,7 +2,7 @@ import { ChevronDown, cn } from "@korza/ui";
 import { Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { useTranslations } from "use-intl";
-import { NAV_GROUPS, isActivePath } from "./nav-config";
+import { isActivePath, type NavGroup } from "./nav-config";
 
 export type NavBadges = Partial<Record<"kyc" | "moderation" | "support", number>>;
 
@@ -12,11 +12,14 @@ export type NavBadges = Partial<Record<"kyc" | "moderation" | "support", number>
  * others start closed and the person opens what they need.
  */
 export function GroupedNav({
+  groups,
   pathname,
   badges,
   onNavigate,
   className,
 }: {
+  /** Only the groups and items this person may use (see `useNavGroups`). */
+  groups: readonly NavGroup[];
   pathname: string;
   badges: NavBadges;
   /** Called after a link is followed, so the mobile panel can close. */
@@ -28,7 +31,7 @@ export function GroupedNav({
 
   return (
     <ul className={cn("space-y-1", className)}>
-      {NAV_GROUPS.map((group) => {
+      {groups.map((group) => {
         const holdsCurrent = group.items.some((item) => isActivePath(pathname, item.to));
         const open = toggled[group.key] ?? holdsCurrent;
         const panelId = `admin-nav-${group.key}`;

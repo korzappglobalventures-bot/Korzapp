@@ -17,7 +17,7 @@ const messages = getMessages("en", ["common"]);
 async function renderNav(pathname: string, badges = {}) {
   const router = createRouter({
     routeTree: createRootRoute({
-      component: () => <GroupedNav pathname={pathname} badges={badges} />,
+      component: () => <GroupedNav groups={NAV_GROUPS} pathname={pathname} badges={badges} />,
     }),
     history: createMemoryHistory({ initialEntries: ["/"] }),
   });

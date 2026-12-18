@@ -15,6 +15,7 @@ import { useState, type ReactNode } from "react";
 import { useTranslations } from "use-intl";
 import { GroupedNav, type NavBadges } from "./grouped-nav";
 import { isActivePath } from "./nav-config";
+import { useNavGroups } from "./use-nav-access";
 import { RouteFocus } from "./route-focus";
 import { useSession } from "../auth/session";
 import { SignOutButton } from "../auth/sign-out-button";
@@ -44,6 +45,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
   const t = useTranslations("common");
   const pathname = useRouterState({ select: (state) => state.location.pathname });
   const [menuOpen, setMenuOpen] = useState(false);
+  const groups = useNavGroups();
   const kycCount = useKycQueue("kyc_pending").data?.pages[0]?.items.length;
   const moderationCount = useModerationQueue().data?.pages[0]?.total;
   const supportCount = useSupportQueue(null, "unassigned").data?.pages[0]?.items.length;
@@ -98,7 +100,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
       aria-label={t("navigation")}
       className="hidden w-64 shrink-0 overflow-y-auto border-r border-border bg-background p-3 md:sticky md:top-14 md:block md:h-[calc(100dvh-3.5rem)] md:self-start"
     >
-      <GroupedNav pathname={pathname} badges={badges} />
+      <GroupedNav groups={groups} pathname={pathname} badges={badges} />
     </nav>
   );
 
@@ -142,7 +144,12 @@ export function AdminShell({ children }: { children: ReactNode }) {
           className="w-72 max-w-[85vw]"
         >
           <SheetTitle>{t("navigation")}</SheetTitle>
-          <GroupedNav pathname={pathname} badges={badges} onNavigate={() => setMenuOpen(false)} />
+          <GroupedNav
+            groups={groups}
+            pathname={pathname}
+            badges={badges}
+            onNavigate={() => setMenuOpen(false)}
+          />
         </SheetContent>
       </Sheet>
       <RouteFocus />
