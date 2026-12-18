@@ -63,7 +63,7 @@ select throws_ok($$select api.trust_find_customer('123')$$, 'P0001', 'invalid_in
 -- open
 select throws_ok($$select api.trust_open_case('b2060000-0000-7000-8000-000000000001', 'cod_abuse', 'high', 'x')$$, 'P0001', 'note_required', 'a note is required');
 select throws_ok($$select api.trust_open_case('b2060000-0000-7000-8000-000000000001', 'bogus', 'high', 'Refused three orders')$$, 'P0001', 'invalid_input', 'a known type');
-select throws_ok($$select api.trust_open_case('b2060000-0000-7000-8000-0000000000a3', 'cod_abuse', 'high', 'Refused three orders')$, 'P0001', 'not_found', 'only a customer');
+select throws_ok($$select api.trust_open_case('b2060000-0000-7000-8000-0000000000a3', 'cod_abuse', 'high', 'Refused three orders')$$, 'P0001', 'not_found', 'only a customer');
 insert into res select 'c1', api.trust_open_case('b2060000-0000-7000-8000-000000000001', 'cod_abuse', 'high', 'Refused three COD orders');
 select is((select r ->> 'status' from res where tag = 'c1'), 'open', 'case opened');
 select matches((select r ->> 'case_no' from res where tag = 'c1'), '^TC-[0-9]{4}-[0-9]{4}$', 'with a case number');
