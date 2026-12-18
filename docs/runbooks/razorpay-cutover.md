@@ -132,7 +132,7 @@ The step ids (C01 to C16) are the ones the Go-live screen names next to each gat
 
 - **Who:** developer and finance; owner witnesses.
 - **Evidence:** the alert list below sending to a person who is awake (**no notification channel exists today for staff: finance looks at Admin > Finance > Alerts every working day; this is a gap the owner must accept in writing or close with a channel**); one rehearsal per runbook I.1 to I.7 (the chargeback drill is a paper drill, a Razorpay test dispute is [UNVERIFIED]); the date and the person.
-- **Alerts to watch (thresholds are developer config, not business rules):** webhook silent; DLQ age; `signature_ok = false` count; refunds stuck beyond the SLA; reconciliation drift; held transfers older than `payments.hold_alert_days`; Korza balance under the float; dispute `respond_by` approaching; linked accounts in `needs_clarification` for days; `payment.downtime.*` events.
+- **Alerts to watch (thresholds are developer config, not business rules):** webhook silent; DLQ age (the Alerts tab warns when anything was set aside, migration 0205: a dispute notice that cannot be read is exactly what it is for); `signature_ok = false` count; refunds stuck beyond the SLA; reconciliation drift; held transfers older than `payments.hold_alert_days`; Korza balance under the float; dispute `respond_by` approaching; linked accounts in `needs_clarification` for days; `payment.downtime.*` events.
 - **Go-live gate:** `alerts_and_runbooks` (not checkable).
 
 ### C15 Rollback rehearsal
@@ -198,7 +198,7 @@ Each is a half page: detect, decide, act, who, evidence, afterwards. They are th
 
 - **Detect:** the dispute event creates a row in Held and disputes and an alert with `respond_by`; release of that order is blocked automatically.
 - **Decide:** respond or accept. Razorpay's terms are said to allow as little as 3 days [UNVERIFIED]: act the same day.
-- **Act:** gather delivery proof (delivery code and time, GPS evidence, photo, invoice), respond in the Razorpay Dashboard before `respond_by`; the response desk and evidence pack are **not built** (they wait for the first real chargeback). On `lost` the books post once (platform-borne only; the seller-bears leg waits for PHASES section 15 #95).
+- **Act:** gather delivery proof (delivery code and time, GPS evidence, photo, invoice), respond in the Razorpay Dashboard before `respond_by`; open the dispute in admin Finance > Disputes: the evidence pack lists what we hold (delivery code, photo, GPS verdict, invoice, refunds) and a checklist of what is missing; attach the documents in the Razorpay Dashboard yourself, then record the answer there as a note of kind "Answer given in the dashboard" (migration 0204). Nothing is sent to Razorpay from the desk. On `lost` the books post once (platform-borne only; the seller-bears leg waits for PHASES section 15 #95).
 - **Who:** owner decides; finance prepares; counsel for any legal dispute.
 - **Evidence:** the dispute id, what was sent, the outcome, the ledger entry.
 - **Afterwards:** a **paper drill** before go-live: walk one imagined dispute through the screens and write the timings (a real test dispute is [UNVERIFIED]).

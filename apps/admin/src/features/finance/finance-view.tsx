@@ -9,6 +9,7 @@ import {
   useDepositQueue,
   useFinanceAction,
   useManualRefunds,
+  useDeadLetters,
   usePaymentsAlerts,
   usePaymentsOverview,
   useAudit,
@@ -17,6 +18,7 @@ import {
 } from "./hooks";
 import { GoLive } from "./go-live";
 import { LinkedAccounts } from "./linked-accounts";
+import { DisputeDesk, Reconciliation } from "./payments-desks";
 import { hashOf, isUuid, rupeesToPaise, todayIso } from "./money";
 import type {
   ManualRefund,
@@ -1235,10 +1237,19 @@ function DisputeLine({
 function Alerts() {
   const t = useTranslations("adminFinance");
   const q = usePaymentsAlerts();
+  const dl = useDeadLetters().data;
   const a = q.data;
   return (
     <div className="space-y-4">
       <p className="text-sm text-muted-foreground">{t("alerts.intro")}</p>
+      {dl && dl.count > 0 ? (
+        <Alert variant="error">
+          {t("alerts.deadLetters", {
+            count: dl.count,
+            since: dl.oldest_at ? formatDateTime(dl.oldest_at, "en") : "-",
+          })}
+        </Alert>
+      ) : null}
       {q.isError ? (
         <Failed onRetry={() => void q.refetch()} />
       ) : (
@@ -1525,6 +1536,8 @@ type Tab =
   | "refunds"
   | "held"
   | "linked"
+  | "recon"
+  | "disputes"
   | "golive"
   | "audit";
 const TABS: Tab[] = [
@@ -1536,6 +1549,8 @@ const TABS: Tab[] = [
   "refunds",
   "held",
   "linked",
+  "recon",
+  "disputes",
   "golive",
   "audit",
 ];
@@ -1603,6 +1618,8 @@ export function FinanceView() {
         {tab === "banks" ? <Banks /> : null}
         {tab === "refunds" ? <Refunds /> : null}
         {tab === "held" ? <HeldAndDisputes /> : null}
+        {tab === "recon" ? <Reconciliation /> : null}
+        {tab === "disputes" ? <DisputeDesk /> : null}
         {tab === "linked" ? <LinkedAccounts /> : null}
         {tab === "golive" ? <GoLive /> : null}
         {tab === "audit" ? <AuditPanel /> : null}

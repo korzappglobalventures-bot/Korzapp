@@ -70,3 +70,53 @@ export const useLinkedAccounts = (state: string | null) =>
 
 export const useGoLive = () =>
   useQuery({ queryKey: ["admin-finance", "golive"], queryFn: api.fetchGoLive, retry });
+
+export const useReconOverview = () =>
+  useQuery({
+    queryKey: ["admin-finance", "recon-overview"],
+    queryFn: api.fetchReconOverview,
+    retry,
+  });
+export const useReconBreaks = (status: string, severity: string | null) =>
+  useInfiniteQuery({
+    queryKey: ["admin-finance", "recon-breaks", status, severity],
+    queryFn: ({ pageParam }) => api.fetchReconBreaks(status, severity, pageParam),
+    initialPageParam: null as number | null,
+    getNextPageParam: (last) => last.next_after,
+    retry,
+  });
+export const useReconBreak = (id: number | null) =>
+  useQuery({
+    queryKey: ["admin-finance", "recon-break", id],
+    queryFn: () => api.fetchReconBreak(id!),
+    enabled: id !== null,
+    retry: false,
+  });
+export const useReconMarks = (ids: number[]) =>
+  useQuery({
+    queryKey: ["admin-finance", "recon-marks", ids],
+    queryFn: () => api.fetchReconMarks(ids),
+    enabled: ids.length > 0,
+    retry,
+  });
+export const useDisputes = (status: string) =>
+  useQuery({
+    queryKey: ["admin-finance", "disputes", status],
+    queryFn: () => api.fetchDisputes(status),
+    retry,
+  });
+export const useDispute = (id: string | null) =>
+  useQuery({
+    queryKey: ["admin-finance", "dispute", id],
+    queryFn: () => api.fetchDispute(id!),
+    enabled: id !== null,
+    retry: false,
+  });
+
+export const useDeadLetters = () =>
+  useQuery({
+    queryKey: ["admin-finance", "dead-letters"],
+    queryFn: api.fetchDeadLetters,
+    retry,
+    refetchInterval: 60_000,
+  });

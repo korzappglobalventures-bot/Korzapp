@@ -119,7 +119,9 @@ async function handleOne(
     ev = provider.parseWebhook(rawBody, headers);
   } catch (err) {
     if (err instanceof WebhookParseError) {
-      log.warn(
+      // A dispute notice that cannot be read means no dispute row, no release block and no deadline (0205 shows the count to finance): log it loudly.
+      const level = /dispute/i.test(err.message) ? "error" : "warn";
+      log[level](
         { msg_id: row.msg_id, provider: providerName, reason: err.message },
         "payments consumer: unreadable webhook sent to DLQ",
       );

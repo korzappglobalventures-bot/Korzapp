@@ -326,3 +326,161 @@ export const goLiveSchema = z.object({
 });
 export type GoLive = z.infer<typeof goLiveSchema>;
 export type GoLiveGate = GoLive["gates"][number];
+
+export const deadLettersSchema = z.object({ count: z.number(), oldest_at: z.string().nullable() });
+export type DeadLetters = z.infer<typeof deadLettersSchema>;
+
+// ---- 0204: the reconciliation break desk and the dispute response desk (docs/RAZORPAY-PLAN.md S6, S7; DBSCHEMA C-204) ----
+export const reconOverviewSchema = z.object({
+  open_by_severity: z.record(z.string(), z.number()),
+  open_by_type: z.record(z.string(), z.number()),
+  last_runs: z.array(
+    z.object({
+      kind: z.string(),
+      recon_date: z.string().nullable(),
+      status: z.string(),
+      finished_at: z.string().nullable(),
+      rows_seen: z.number().nullable(),
+    }),
+  ),
+  awaiting_settlement: z.object({ payments: z.number(), amount_paise: z.number() }),
+  pollers: z.array(
+    z.object({
+      name: z.string(),
+      last_ok_at: z.string().nullable(),
+      last_error_at: z.string().nullable(),
+      consecutive_failures: z.number(),
+    }),
+  ),
+});
+export type ReconOverview = z.infer<typeof reconOverviewSchema>;
+
+export const reconBreakSchema = z.object({
+  id: z.number(),
+  type: z.string(),
+  severity: z.string(),
+  status: z.string(),
+  amount_paise: z.number().nullable(),
+  expected_paise: z.number().nullable(),
+  actual_paise: z.number().nullable(),
+  subject_type: z.string(),
+  subject_id: z.string(),
+  suggested_fix: z.string(),
+  first_seen_at: z.string(),
+  last_seen_at: z.string(),
+  seen_count: z.number(),
+  cleared_at: z.string().nullable(),
+});
+export type ReconBreak = z.infer<typeof reconBreakSchema>;
+export const reconBreaksSchema = z.object({
+  items: z.array(reconBreakSchema),
+  next_after: z.number().nullable(),
+});
+export type ReconBreaks = z.infer<typeof reconBreaksSchema>;
+
+const noteRow = z.object({
+  id: z.number(),
+  kind: z.string(),
+  body: z.string(),
+  created_at: z.string(),
+  by: z.string(),
+  mine: z.boolean(),
+  reference: z.string().nullable().optional(),
+});
+export const reconBreakDetailSchema = reconBreakSchema.extend({
+  acked_by_me: z.boolean(),
+  notes: z.array(noteRow),
+});
+export type ReconBreakDetail = z.infer<typeof reconBreakDetailSchema>;
+export const reconMarksSchema = z.array(
+  z.object({
+    break_id: z.number(),
+    notes: z.number(),
+    acks: z.number(),
+    last_note_at: z.string().nullable(),
+  }),
+);
+
+export const disputeListSchema = z.array(
+  z.object({
+    id: z.string(),
+    status: z.string(),
+    phase: z.string().nullable(),
+    reason_code: z.string().nullable(),
+    amount_paise: z.number(),
+    respond_by: z.string().nullable(),
+    raised_at: z.string(),
+    needs_review: z.boolean(),
+    order_no: z.string().nullable(),
+    note_count: z.number(),
+    responded: z.boolean(),
+    overdue: z.boolean(),
+  }),
+);
+export type DisputeListItem = z.infer<typeof disputeListSchema>[number];
+
+const proof = z
+  .object({
+    method: z.string(),
+    code_verified: z.boolean(),
+    photo_attached: z.boolean(),
+    gps_verdict: z.string().nullable(),
+    captured_at: z.string(),
+  })
+  .nullable();
+export const disputeDetailSchema = z.object({
+  dispute: z.object({
+    id: z.string(),
+    status: z.string(),
+    phase: z.string().nullable(),
+    reason_code: z.string().nullable(),
+    amount_paise: z.number(),
+    respond_by: z.string().nullable(),
+    needs_review: z.boolean(),
+    pa_dispute_id: z.string(),
+  }),
+  notes: z.array(noteRow),
+  checklist: z.array(z.object({ code: z.string(), present: z.boolean() })),
+  evidence: z
+    .object({
+      order: z.object({
+        order_no: z.string(),
+        status: z.string(),
+        placed_at: z.string(),
+        payment_method: z.string(),
+        grand_total_paise: z.number(),
+        ship_to_city: z.string().nullable(),
+        ship_to_pincode: z.string().nullable(),
+      }),
+      payment: z
+        .object({
+          captured_at: z.string().nullable(),
+          instrument: z.string().nullable(),
+          amount_paise: z.number(),
+        })
+        .nullable(),
+      items: z.array(
+        z.object({
+          title: z.string().nullable(),
+          qty: z.number(),
+          line_total_paise: z.number(),
+          seller_name: z.string().nullable(),
+        }),
+      ),
+      shipments: z.array(
+        z.object({
+          seller_name: z.string().nullable(),
+          delivery_mode: z.string(),
+          status: z.string(),
+          delivered_at: z.string().nullable(),
+          proof,
+          invoice_number: z.string().nullable(),
+        }),
+      ),
+      refunds: z.array(
+        z.object({ amount_paise: z.number(), status: z.string(), reason: z.string() }),
+      ),
+    })
+    .nullable(),
+});
+export type DisputeDetail = z.infer<typeof disputeDetailSchema>;

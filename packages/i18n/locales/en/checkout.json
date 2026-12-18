@@ -139,7 +139,9 @@
     "closed": "Ordering is paused for a short while. Your cart is saved. Please try again later.",
     "codOffAll": "Cash on delivery is not available right now. Please choose another way to pay.",
     "codOffShops": "Cash on delivery is not available right now for: {shops}. Pay online, or remove their items.",
-    "codOffNoOnline": "Cash on delivery is not available right now and online payment is not available yet, so an order cannot be placed right now. Please try again later."
+    "codOffNoOnline": "Cash on delivery is not available right now and online payment is not available yet, so an order cannot be placed right now. Please try again later.",
+    "onlineOffShops": "Online payment is not available right now for: {shops}. Choose cash on delivery if it is offered, or remove their items.",
+    "codOffOnlineShopOff": "Cash on delivery is not available right now and online payment is not open for one of the shops in your cart yet, so an order cannot be placed right now. Please try again later."
   },
   "address": {
     "chooseLegend": "Choose where to deliver this order",
