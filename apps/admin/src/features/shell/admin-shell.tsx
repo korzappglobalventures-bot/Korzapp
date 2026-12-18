@@ -1,8 +1,20 @@
 import { maskIndianMobile } from "@korza/shared";
-import { AppHeader, AppShell, ShieldCheck, navIcons, type BottomNavItem } from "@korza/ui";
+import {
+  AppHeader,
+  AppShell,
+  Menu,
+  Sheet,
+  SheetContent,
+  SheetTitle,
+  ShieldCheck,
+  navIcons,
+  type BottomNavItem,
+} from "@korza/ui";
 import { Link, useRouterState } from "@tanstack/react-router";
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { useTranslations } from "use-intl";
+import { GroupedNav, type NavBadges } from "./grouped-nav";
+import { isActivePath } from "./nav-config";
 import { RouteFocus } from "./route-focus";
 import { useSession } from "../auth/session";
 import { SignOutButton } from "../auth/sign-out-button";
@@ -27,14 +39,22 @@ function TwoFaChip() {
   );
 }
 
-/** Signed-in frame of the admin app: header, sidebar/bottom nav and sign-out. English only. */
+/** Signed-in frame of the admin app: header, grouped sidebar, mobile menu and sign-out. */
 export function AdminShell({ children }: { children: ReactNode }) {
   const t = useTranslations("common");
   const pathname = useRouterState({ select: (state) => state.location.pathname });
+  const [menuOpen, setMenuOpen] = useState(false);
   const kycCount = useKycQueue("kyc_pending").data?.pages[0]?.items.length;
   const moderationCount = useModerationQueue().data?.pages[0]?.total;
   const supportCount = useSupportQueue(null, "unassigned").data?.pages[0]?.items.length;
-  const navItems: BottomNavItem[] = [
+  const badges: NavBadges = {
+    ...(kycCount ? { kyc: kycCount } : {}),
+    ...(moderationCount ? { moderation: moderationCount } : {}),
+    ...(supportCount ? { support: supportCount } : {}),
+  };
+
+  // Small screens: four everyday links and a Menu button that opens the full grouped list.
+  const bottomItems: BottomNavItem[] = [
     {
       key: "dashboard",
       label: t("navDashboard"),
@@ -47,61 +67,40 @@ export function AdminShell({ children }: { children: ReactNode }) {
       label: t("navOrders"),
       icon: navIcons.orders,
       href: "/orders",
-      active: pathname === "/orders",
-    },
-    {
-      key: "kyc",
-      label: t("navKyc"),
-      icon: navIcons.kyc,
-      href: "/kyc",
-      active: pathname === "/kyc" || pathname.startsWith("/kyc/"),
-      ...(kycCount ? { badge: kycCount } : {}),
-    },
-    {
-      key: "maker",
-      label: t("navMaker"),
-      icon: navIcons.kyc,
-      href: "/maker-verifications",
-      active: pathname === "/maker-verifications" || pathname.startsWith("/maker-verifications/"),
-    },
-    {
-      key: "moderation",
-      label: t("navModeration"),
-      icon: navIcons.moderation,
-      href: "/moderation",
-      active: pathname === "/moderation" || pathname.startsWith("/moderation/"),
-      ...(moderationCount ? { badge: moderationCount } : {}),
-    },
-    {
-      key: "finance",
-      label: t("navFinance"),
-      icon: navIcons.payments,
-      href: "/finance",
-      active: pathname === "/finance",
+      active: isActivePath(pathname, "/orders"),
     },
     {
       key: "support",
       label: t("navSupport"),
       icon: navIcons.support,
       href: "/support",
-      active: pathname === "/support" || pathname.startsWith("/support/"),
+      active: isActivePath(pathname, "/support"),
       ...(supportCount ? { badge: supportCount } : {}),
     },
     {
-      key: "reviews",
-      label: t("navReviews"),
-      icon: navIcons.reviews,
-      href: "/reviews",
-      active: pathname === "/reviews",
+      key: "kyc",
+      label: t("navKyc"),
+      icon: navIcons.kyc,
+      href: "/kyc",
+      active: isActivePath(pathname, "/kyc"),
+      ...(kycCount ? { badge: kycCount } : {}),
     },
     {
-      key: "cms",
-      label: t("navCms"),
-      icon: navIcons.cms,
-      href: "/cms",
-      active: pathname === "/cms",
+      key: "menu",
+      label: t("adminNav.menu"),
+      icon: Menu,
+      href: "#",
     },
   ];
+
+  const sidebar = (
+    <nav
+      aria-label={t("navigation")}
+      className="hidden w-64 shrink-0 overflow-y-auto border-r border-border bg-background p-3 md:sticky md:top-14 md:block md:h-[calc(100dvh-3.5rem)] md:self-start"
+    >
+      <GroupedNav pathname={pathname} badges={badges} />
+    </nav>
+  );
 
   return (
     <AppShell
@@ -117,36 +116,35 @@ export function AdminShell({ children }: { children: ReactNode }) {
           }
         />
       }
-      navItems={navItems}
+      navItems={bottomItems}
       navLabel={t("navigation")}
-      renderNavLink={({ item, className, children: content }) => (
-        <Link
-          to={
-            item.key === "orders"
-              ? "/orders"
-              : item.key === "kyc"
-                ? "/kyc"
-                : item.key === "maker"
-                  ? "/maker-verifications"
-                  : item.key === "moderation"
-                    ? "/moderation"
-                    : item.key === "finance"
-                      ? "/finance"
-                      : item.key === "support"
-                        ? "/support"
-                        : item.key === "reviews"
-                          ? "/reviews"
-                          : item.key === "cms"
-                            ? "/cms"
-                            : "/"
-          }
-          className={className}
-          aria-current={item.active ? "page" : undefined}
-        >
-          {content}
-        </Link>
-      )}
+      sidebar={sidebar}
+      renderNavLink={({ item, className, children: content }) =>
+        item.key === "menu" ? (
+          <button type="button" className={className} onClick={() => setMenuOpen(true)}>
+            {content}
+          </button>
+        ) : (
+          <Link
+            to={item.href as "/"}
+            className={className}
+            aria-current={item.active ? "page" : undefined}
+          >
+            {content}
+          </Link>
+        )
+      }
     >
+      <Sheet open={menuOpen} onOpenChange={setMenuOpen}>
+        <SheetContent
+          side="left"
+          closeLabel={t("adminNav.closeMenu")}
+          className="w-72 max-w-[85vw]"
+        >
+          <SheetTitle>{t("navigation")}</SheetTitle>
+          <GroupedNav pathname={pathname} badges={badges} onNavigate={() => setMenuOpen(false)} />
+        </SheetContent>
+      </Sheet>
       <RouteFocus />
       {children}
     </AppShell>

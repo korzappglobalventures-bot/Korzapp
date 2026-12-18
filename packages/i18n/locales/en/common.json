@@ -17,5 +17,49 @@
   "navCms": "Home page",
   "navReviews": "Reviews",
   "navProducts": "Products",
-  "navPayments": "Payments"
+  "navPayments": "Payments",
+  "adminNav": {
+    "navGroups": {
+      "overview": "Overview",
+      "orders": "Orders & fulfilment",
+      "sellers": "Sellers & catalog",
+      "finance": "Finance & payments",
+      "trust": "Trust & compliance",
+      "people": "People & access",
+      "support": "Support & reviews",
+      "content": "Content & communication"
+    },
+    "items": {
+      "dashboard": "Dashboard",
+      "reports": "Reports",
+      "orders": "Orders",
+      "returns": "Returns",
+      "deliveryExceptions": "Delivery exceptions",
+      "sellers": "Sellers",
+      "kyc": "KYC queue",
+      "maker": "Verified Maker",
+      "moderation": "Moderation",
+      "catalogGovernance": "Catalog governance",
+      "catalogWaves": "Catalog waves",
+      "brands": "Brands",
+      "finance": "Finance",
+      "fees": "Fees",
+      "coupons": "Coupons",
+      "grievances": "Grievances",
+      "compliance": "Compliance",
+      "audit": "Audit log",
+      "flags": "Flags and switches",
+      "customers": "Customers",
+      "adminUsers": "Staff access",
+      "support": "Support tickets",
+      "reviews": "Reviews",
+      "cms": "Home page",
+      "searchSynonyms": "Search synonyms",
+      "notifications": "Notifications"
+    },
+    "menu": "Menu",
+    "closeMenu": "Close menu",
+    "groupOpen": "Show {group}",
+    "groupClose": "Hide {group}"
+  }
 }

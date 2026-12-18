@@ -17,5 +17,49 @@
   "navCms": "होम पेज",
   "navReviews": "समीक्षाएँ",
   "navProducts": "प्रोडक्ट",
-  "navPayments": "भुगतान"
+  "navPayments": "भुगतान",
+  "adminNav": {
+    "navGroups": {
+      "overview": "अवलोकन",
+      "orders": "ऑर्डर और डिलीवरी",
+      "sellers": "विक्रेता और कैटलॉग",
+      "finance": "वित्त और भुगतान",
+      "trust": "भरोसा और अनुपालन",
+      "people": "लोग और पहुँच",
+      "support": "सपोर्ट और समीक्षाएँ",
+      "content": "सामग्री और संचार"
+    },
+    "items": {
+      "dashboard": "डैशबोर्ड",
+      "reports": "रिपोर्ट",
+      "orders": "ऑर्डर",
+      "returns": "वापसी",
+      "deliveryExceptions": "डिलीवरी अपवाद",
+      "sellers": "विक्रेता",
+      "kyc": "केवाईसी सूची",
+      "maker": "सत्यापित कारीगर",
+      "moderation": "मॉडरेशन",
+      "catalogGovernance": "कैटलॉग नियंत्रण",
+      "catalogWaves": "कैटलॉग चरण",
+      "brands": "ब्रांड",
+      "finance": "वित्त",
+      "fees": "शुल्क",
+      "coupons": "कूपन",
+      "grievances": "शिकायतें",
+      "compliance": "अनुपालन",
+      "audit": "ऑडिट लॉग",
+      "flags": "फ़्लैग और स्विच",
+      "customers": "ग्राहक",
+      "adminUsers": "स्टाफ़ पहुँच",
+      "support": "सपोर्ट टिकट",
+      "reviews": "समीक्षाएँ",
+      "cms": "होम पेज",
+      "searchSynonyms": "खोज पर्यायवाची",
+      "notifications": "सूचनाएँ"
+    },
+    "menu": "मेन्यू",
+    "closeMenu": "मेन्यू बंद करें",
+    "groupOpen": "{group} दिखाएँ",
+    "groupClose": "{group} छिपाएँ"
+  }
 }

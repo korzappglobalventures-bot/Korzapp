@@ -1,5 +1,6 @@
 import {
   Bell,
+  ChartColumn,
   ClipboardList,
   Ellipsis,
   Gavel,
@@ -55,6 +56,7 @@ export const navIcons = {
   moderation: Gavel,
   support: LifeBuoy,
   reviews: Star,
+  reports: ChartColumn,
   cms: LayoutPanelTop,
 } as const satisfies Record<string, LucideIcon>;
 
