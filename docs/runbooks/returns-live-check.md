@@ -23,6 +23,10 @@ OTP for every test number is `123456`.
 
 The customer buys from Rangoli, not from their own shop (Annapurna).
 
+## Shortcut: a ready return in one SQL run
+
+Instead of Parts A and B1, run `supabase/seed/dev_demo_return.sql` in the SQL Editor (after `dev_demo.sql` and `dev_returns_config.sql`). It places and pays one order from Rangoli for 9999900002 through the real RPCs, marks it delivered two days ago and files a "changed mind" return. Then continue at B2 (seller accepts). It was written without being run; if it errors, send the message.
+
 ## Part A: get a delivered order (about 10 minutes)
 
 1. Storefront, signed in as 9999900002: add **Brass Diya set** (Rangoli) to the cart, add an address, check out with **online payment** and finish the payment with the dev test option. Cash on delivery is not returnable yet (answers "manual refund needed"); do not use it.
