@@ -132,7 +132,7 @@ The step ids (C01 to C16) are the ones the Go-live screen names next to each gat
 
 - **Who:** developer and finance; owner witnesses.
 - **Evidence:** the alert list below sending to a person who is awake (**no notification channel exists today for staff: finance looks at Admin > Finance > Alerts every working day; this is a gap the owner must accept in writing or close with a channel**); one rehearsal per runbook I.1 to I.7 (the chargeback drill is a paper drill, a Razorpay test dispute is [UNVERIFIED]); the date and the person.
-- **Alerts to watch (thresholds are developer config, not business rules):** webhook silent; DLQ age; `signature_ok = false` count; refunds stuck beyond the SLA; reconciliation drift; held transfers older than `payments.hold_alert_days`; Korza balance under the float; dispute `respond_by` approaching; linked accounts in `needs_clarification` for days; `payment.downtime.*` events.
+- **Alerts to watch (thresholds are developer config, not business rules):** webhook silent; DLQ age (the Alerts tab warns when anything was set aside, migration 0205: a dispute notice that cannot be read is exactly what it is for); `signature_ok = false` count; refunds stuck beyond the SLA; reconciliation drift; held transfers older than `payments.hold_alert_days`; Korza balance under the float; dispute `respond_by` approaching; linked accounts in `needs_clarification` for days; `payment.downtime.*` events.
 - **Go-live gate:** `alerts_and_runbooks` (not checkable).
 
 ### C15 Rollback rehearsal

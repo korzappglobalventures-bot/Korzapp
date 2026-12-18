@@ -255,3 +255,35 @@ describe("admin finance: dispute desk", () => {
     expect(await screen.findByText("No disputes here.")).toBeTruthy();
   });
 });
+
+describe("admin finance: unreadable partner messages (migration 0205)", () => {
+  const alerts = {
+    counts: { total: 0, refunds: 0, disputes: 0, invariant_breaks: 0, kyc_decrypt_refusals: 0 },
+    alert_hours: 72,
+    refunds: [],
+    disputes: [],
+    invariant_breaks: [],
+    kyc_decrypt: { count: 0, last_at: null },
+  };
+  it("warns when messages were set aside", async () => {
+    serve({
+      ...base,
+      admin_payments_alerts: () => alerts,
+      admin_payments_dead_letters: () => ({ count: 2, oldest_at: "2026-12-17T10:00:00Z" }),
+    });
+    await openTab("Alerts");
+    expect(
+      await screen.findByText(/2 messages from the payment partner could not be read/),
+    ).toBeTruthy();
+  });
+  it("shows nothing when there are none", async () => {
+    serve({
+      ...base,
+      admin_payments_alerts: () => alerts,
+      admin_payments_dead_letters: () => ({ count: 0, oldest_at: null }),
+    });
+    await openTab("Alerts");
+    await screen.findByText("Nothing needs attention.");
+    expect(screen.queryByText(/could not be read/)).toBeNull();
+  });
+});

@@ -207,6 +207,7 @@
     }
   },
   "alerts": {
+    "deadLetters": "{count} messages from the payment partner could not be read and were set aside (oldest: {since}). One may be a dispute notice, which has a deadline. Ask the developer to look at the worker log today.",
     "intro": "Everything here is waiting for a person and is shown nowhere else. Nothing on this tab moves money.",
     "empty": "Nothing needs attention.",
     "tabWithCount": "Alerts ({count})",

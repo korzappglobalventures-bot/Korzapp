@@ -112,3 +112,11 @@ export const useDispute = (id: string | null) =>
     enabled: id !== null,
     retry: false,
   });
+
+export const useDeadLetters = () =>
+  useQuery({
+    queryKey: ["admin-finance", "dead-letters"],
+    queryFn: api.fetchDeadLetters,
+    retry,
+    refetchInterval: 60_000,
+  });

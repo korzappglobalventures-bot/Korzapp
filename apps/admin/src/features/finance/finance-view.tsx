@@ -9,6 +9,7 @@ import {
   useDepositQueue,
   useFinanceAction,
   useManualRefunds,
+  useDeadLetters,
   usePaymentsAlerts,
   usePaymentsOverview,
   useAudit,
@@ -1236,10 +1237,19 @@ function DisputeLine({
 function Alerts() {
   const t = useTranslations("adminFinance");
   const q = usePaymentsAlerts();
+  const dl = useDeadLetters().data;
   const a = q.data;
   return (
     <div className="space-y-4">
       <p className="text-sm text-muted-foreground">{t("alerts.intro")}</p>
+      {dl && dl.count > 0 ? (
+        <Alert variant="error">
+          {t("alerts.deadLetters", {
+            count: dl.count,
+            since: dl.oldest_at ? formatDateTime(dl.oldest_at, "en") : "-",
+          })}
+        </Alert>
+      ) : null}
       {q.isError ? (
         <Failed onRetry={() => void q.refetch()} />
       ) : (

@@ -3,6 +3,7 @@ import {
   auditSchema,
   codAccountsSchema,
   depositQueueSchema,
+  deadLettersSchema,
   disputeDetailSchema,
   disputeListSchema,
   goLiveSchema,
@@ -18,6 +19,7 @@ import {
   sellerFinanceSchema,
   type Audit,
   type CodAccounts,
+  type DeadLetters,
   type DepositQueue,
   type DisputeDetail,
   type DisputeListItem,
@@ -337,3 +339,6 @@ export const noteDispute = (a: {
   });
 export const reviewDisputeDone = (a: { id: string; note: string }) =>
   call("admin_dispute_review_done", { p_dispute_id: a.id, p_note: a.note });
+
+export const fetchDeadLetters = async (): Promise<DeadLetters> =>
+  deadLettersSchema.parse(await call("admin_payments_dead_letters"));

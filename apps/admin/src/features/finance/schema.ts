@@ -327,6 +327,9 @@ export const goLiveSchema = z.object({
 export type GoLive = z.infer<typeof goLiveSchema>;
 export type GoLiveGate = GoLive["gates"][number];
 
+export const deadLettersSchema = z.object({ count: z.number(), oldest_at: z.string().nullable() });
+export type DeadLetters = z.infer<typeof deadLettersSchema>;
+
 // ---- 0204: the reconciliation break desk and the dispute response desk (docs/RAZORPAY-PLAN.md S6, S7; DBSCHEMA C-204) ----
 export const reconOverviewSchema = z.object({
   open_by_severity: z.record(z.string(), z.number()),
