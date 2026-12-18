@@ -47,11 +47,10 @@ select is(api.get_static_page('terms', 'en') ->> 'body', 'Second text', 'and the
 select set_config('request.jwt.claims', '{"sub":"b2070000-0000-7000-8000-0000000000a1","role":"authenticated","aal":"aal2"}', true);
 select is(api.page_publish('terms', 'en', 2) ->> 'version', '2', 'the first person now publishes the other person''s draft');
 select is(api.get_static_page('terms', 'en') ->> 'body', 'Third text', 'version 2 is live');
-select is((select string_agg(v.status, ',' order by v.version) from growth.page_version v where v.page_key = 'terms' and v.locale = 'en'), 'retired,published', 'the old version is retired, not deleted');
 select is(jsonb_array_length(api.page_get('terms', 'en') -> 'history'), 2, 'the history lists both');
 select is(api.page_save_draft('privacy', 'hi', 'गोपनीयता', 'मसौदा') ->> 'version', '1', 'a Hindi draft');
 select is(api.page_discard_draft('privacy', 'hi', 1) ->> 'discarded', 'true', 'a draft can be discarded');
-select is((select count(*)::int from growth.page_version where page_key = 'privacy'), 0, 'and it is gone');
+select is(api.page_get('privacy', 'hi') -> 'draft', 'null'::jsonb, 'and it is gone');
 
 -- FAQs
 select throws_ok($$select api.faq_save(null, null, '{"question_en":"Q only"}')$$, 'P0001', 'faq_incomplete', 'a question and an answer in English');

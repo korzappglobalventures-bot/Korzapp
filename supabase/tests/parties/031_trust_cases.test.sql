@@ -37,8 +37,8 @@ insert into oms.order_item (id, order_id, line_no, seller_id, product_id, sku_id
                             fee_config_version, stock_type, return_policy, delivery_mode)
 values ('b2060000-0000-7000-8000-000000000101', 'b2060000-0000-7000-8000-000000000031', 1, 'b2060000-0000-7000-8000-000000000011', 'b2060000-0000-7000-8000-0000000000d1',
         gen_random_uuid(), 1, '{}', 'x', 'y', 'A', '6911', 0, '07', 0, 0, 0, 0, 0, 7, 'v1', 'ready', '{}', 'SELF');
-insert into oms.shipment (id, order_id, seller_id, delivery_mode, status, payment_method)
-values ('b2060000-0000-7000-8000-000000000041', 'b2060000-0000-7000-8000-000000000031', 'b2060000-0000-7000-8000-000000000011', 'SELF', 'delivery_failed', 'cod');
+insert into oms.shipment (id, order_id, seller_id, delivery_mode, status, payment_method, cod_amount_paise)
+values ('b2060000-0000-7000-8000-000000000041', 'b2060000-0000-7000-8000-000000000031', 'b2060000-0000-7000-8000-000000000011', 'SELF', 'delivery_failed', 'cod', 10000);
 insert into reviews.review (id, order_item_id, product_id, seller_id, customer_id, rating, title, body, status)
 values ('b2060000-0000-7000-8000-000000000201', 'b2060000-0000-7000-8000-000000000101', 'b2060000-0000-7000-8000-0000000000d1', 'b2060000-0000-7000-8000-000000000011',
         'b2060000-0000-7000-8000-000000000001', 4, 'Good', 'A good lamp', 'published');

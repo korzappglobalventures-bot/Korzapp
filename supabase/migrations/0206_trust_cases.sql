@@ -56,6 +56,8 @@ create table parties.trust_case_event (
 );
 create index trust_case_event_case on parties.trust_case_event (case_id, created_at, id);
 alter table parties.trust_case_event enable row level security;
+alter table parties.trust_case owner to r_parties;
+alter table parties.trust_case_event owner to r_parties;
 
 -- ===== enforcement =====
 create function parties.trust_cod_frozen(p_customer uuid) returns boolean
