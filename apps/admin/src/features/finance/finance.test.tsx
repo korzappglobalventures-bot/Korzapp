@@ -101,6 +101,39 @@ describe("admin finance", () => {
     expect(calls("admin_settlement_decide")).toHaveLength(0);
   });
 
+  it("shows no test payout button unless the database says it is a test system", async () => {
+    serve({ admin_settlement_queue: () => ({ items: [item({ status: "pending" })], next: null }) });
+    renderApp("/finance");
+    await screen.findByRole("button", { name: "Approve" });
+    expect(screen.queryByRole("button", { name: "Pay now (test)" })).toBeNull();
+  });
+
+  it("test system: Pay now completes an open request at once, even a pending one", async () => {
+    serve({
+      admin_settlement_queue: () => ({ items: [item({ status: "pending" })], next: null }),
+      dev_flash_enabled: () => true,
+      dev_flash_settle_request: () => ({ id: "r1", status: "completed" }),
+    });
+    const user = userEvent.setup();
+    renderApp("/finance");
+    await user.click(await screen.findByRole("button", { name: "Pay now (test)" }));
+    await waitFor(() => expect(calls("dev_flash_settle_request")).toHaveLength(1));
+    expect(calls("dev_flash_settle_request")[0]![1]).toMatchObject({ p_request_id: "r1" });
+    expect(calls("admin_record_payout")).toHaveLength(0);
+  });
+
+  it("test system: a refusal is shown in words", async () => {
+    serve({
+      admin_settlement_queue: () => ({ items: [item({ status: "approved" })], next: null }),
+      dev_flash_enabled: () => true,
+      dev_flash_settle_request: () => new Error("dev_only"),
+    });
+    const user = userEvent.setup();
+    renderApp("/finance");
+    await user.click(await screen.findByRole("button", { name: "Pay now (test)" }));
+    expect(await screen.findByText("Test payouts work only on the test system.")).toBeTruthy();
+  });
+
   it("records a payout only with a method, a UTR and a date, and shows a refusal in words", async () => {
     serve({
       admin_settlement_queue: () => ({

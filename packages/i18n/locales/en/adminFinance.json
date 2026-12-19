@@ -37,6 +37,9 @@
     "bank": "Pay to {holder}, {ifsc}, account ending {last4}",
     "payable": "Korza owes this seller {amount}",
     "paid": "Paid by {method}, UTR {utr}, on {date}",
+    "flash": "Pay now (test)",
+    "flashing": "Paying…",
+    "flashHint": "Test system only: completes this request at once with a test reference. No real money moves, and the two-person rule is skipped.",
     "approve": "Approve",
     "reject": "Reject",
     "start": "Mark transfer started",
@@ -135,6 +138,7 @@
     "fileType": "Use a PDF, PNG, JPG or WebP file.",
     "fileSize": "The file is larger than 2 MB.",
     "routeManaged": "This seller's payouts are handled by the payment partner, not by hand.",
+    "devOnly": "Test payouts work only on the test system.",
     "confirmRequired": "Tick the box to confirm that nothing was created at the payment partner.",
     "duplicateAccount": "That account is already tied to another shop."
   },

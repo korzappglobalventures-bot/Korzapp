@@ -15,6 +15,7 @@ import {
   useAudit,
   useQueue,
   useSellerFinance,
+  useFlashEnabled,
 } from "./hooks";
 import { GoLive } from "./go-live";
 import { LinkedAccounts } from "./linked-accounts";
@@ -202,6 +203,8 @@ function SettlementActions({ item }: { item: QueueItem }) {
     api.failSettlement(a.id, a.reason),
   );
   const payout = useFinanceAction(api.recordPayout);
+  const flashOn = useFlashEnabled();
+  const flash = useFinanceAction(api.flashSettle);
   const run = async (fn: () => Promise<unknown>) => {
     setError(null);
     try {
@@ -245,6 +248,16 @@ function SettlementActions({ item }: { item: QueueItem }) {
             onClick={() => void run(() => start.mutateAsync(item.id))}
           >
             {t("settlements.start")}
+          </Button>
+        ) : null}
+        {flashOn.data === true && (s === "pending" || s === "approved" || s === "processing") ? (
+          <Button
+            variant="outline"
+            disabled={flash.isPending}
+            title={t("settlements.flashHint")}
+            onClick={() => void run(() => flash.mutateAsync(item.id))}
+          >
+            {flash.isPending ? t("settlements.flashing") : t("settlements.flash")}
           </Button>
         ) : null}
         {s === "approved" || s === "processing" ? (

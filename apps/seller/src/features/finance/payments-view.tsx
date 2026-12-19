@@ -22,6 +22,8 @@ import {
   useCod,
   useDeposit,
   useRequestDepositRefund,
+  useFlashEnabled,
+  useFlashPayout,
   useRequestSettlement,
   useRequests,
   useStatement,
@@ -69,6 +71,9 @@ function Overview() {
   const q = useSummary();
   const req = useRequestSettlement();
   const cancel = useCancelSettlement();
+  const flashOn = useFlashEnabled();
+  const flash = useFlashPayout();
+  const [flashDone, setFlashDone] = useState(false);
   const [formId] = useState(() => crypto.randomUUID());
   const [amount, setAmount] = useState("");
   const [amountError, setAmountError] = useState(false);
@@ -93,6 +98,23 @@ function Overview() {
                 await req.mutateAsync({ amountPaise: paise, key: `${formId}-${hashOf(paise)}` });
                 setAmount("");
                 setDone(true);
+              } catch (err) {
+                setError(mapFinanceError(err));
+              }
+            };
+            // Test system only: the same request, completed at once with a test transfer reference (no real money).
+            const submitFlash = async () => {
+              setError(null);
+              setDone(false);
+              setFlashDone(false);
+              const paise = rupeesToPaise(amount);
+              const bad = paise === null || paise < 1 || paise > s.available_paise;
+              setAmountError(bad);
+              if (bad || paise === null) return;
+              try {
+                await flash.mutateAsync({ amountPaise: paise, key: `${formId}-f${hashOf(paise)}` });
+                setAmount("");
+                setFlashDone(true);
               } catch (err) {
                 setError(mapFinanceError(err));
               }
@@ -161,6 +183,7 @@ function Overview() {
                         <Alert variant="error">{t(`errors.${error}` as never)}</Alert>
                       ) : null}
                       {done ? <Alert variant="success">{t("request.sent")}</Alert> : null}
+                      {flashDone ? <Alert variant="success">{t("request.flashDone")}</Alert> : null}
                       <Field
                         label={t("request.amount")}
                         hint={t("request.amountHint", {
@@ -188,6 +211,25 @@ function Overview() {
                       >
                         {req.isPending ? t("request.sending") : t("request.send")}
                       </Button>
+                      {flashOn.data === true ? (
+                        <div className="space-y-1">
+                          <Button
+                            type="button"
+                            size="lg"
+                            variant="outline"
+                            disabled={
+                              flash.isPending ||
+                              s.available_paise < 1 ||
+                              !s.bank ||
+                              !!s.bank_pending
+                            }
+                            onClick={() => void submitFlash()}
+                          >
+                            {flash.isPending ? t("request.flashing") : t("request.flash")}
+                          </Button>
+                          <p className="text-sm text-muted-foreground">{t("request.flashHint")}</p>
+                        </div>
+                      ) : null}
                       <p className="text-sm text-muted-foreground">{t("request.manualNote")}</p>
                     </form>
                   )}

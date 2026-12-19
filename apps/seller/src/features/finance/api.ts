@@ -52,6 +52,18 @@ export async function requestSettlement(amountPaise: number, key: string): Promi
     p_idempotency_key: key,
   });
 }
+/** Test system only: true when the database carries the dev marker, so the instant test payout button may show. Any failure means off. */
+export async function fetchFlashEnabled(): Promise<boolean> {
+  try {
+    return (await call("dev_flash_enabled")) === true;
+  } catch {
+    return false;
+  }
+}
+/** Test system only: ask for a payout and have it completed at once (no real transfer). */
+export async function flashPayout(amountPaise: number, key: string): Promise<void> {
+  await call("dev_flash_payout", { p_amount_paise: amountPaise, p_idempotency_key: key });
+}
 export async function cancelSettlement(requestId: string): Promise<void> {
   await call("seller_cancel_settlement", { p_request_id: requestId });
 }

@@ -5,6 +5,8 @@ import {
   fetchActivity,
   fetchCod,
   fetchDeposit,
+  fetchFlashEnabled,
+  flashPayout,
   fetchLinkedNotice,
   fetchRequests,
   fetchStatement,
@@ -52,6 +54,20 @@ export function useRequestSettlement() {
   const refresh = useRefresh();
   return useMutation<void, Error, { amountPaise: number; key: string }>({
     mutationFn: ({ amountPaise, key }) => requestSettlement(amountPaise, key),
+    onSuccess: refresh,
+  });
+}
+export const useFlashEnabled = () =>
+  useQuery({
+    queryKey: ["finance", "flash-enabled"],
+    queryFn: fetchFlashEnabled,
+    staleTime: Infinity,
+    retry: false,
+  });
+export function useFlashPayout() {
+  const refresh = useRefresh();
+  return useMutation<void, Error, { amountPaise: number; key: string }>({
+    mutationFn: ({ amountPaise, key }) => flashPayout(amountPaise, key),
     onSuccess: refresh,
   });
 }

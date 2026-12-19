@@ -85,6 +85,17 @@ export const recordPayout = (a: {
     p_proof_path: a.proofPath ?? null,
   });
 
+/** Test system only: true when the database carries the dev marker. Any failure means off. */
+export const fetchFlashEnabled = async (): Promise<boolean> => {
+  try {
+    return (await call("dev_flash_enabled")) === true;
+  } catch {
+    return false;
+  }
+};
+/** Test system only: complete an open settlement request at once with a test reference (no real transfer). */
+export const flashSettle = (id: string) => call("dev_flash_settle_request", { p_request_id: id });
+
 export const PROOF_MAX_BYTES = 2 * 1024 * 1024;
 const PROOF_EXT: Record<string, string> = {
   "image/webp": "webp",

@@ -36,6 +36,15 @@ export const useSellerFinance = (sellerId: string | null) =>
     retry: false,
   });
 
+/** Test system only: shows the instant test payout button. */
+export const useFlashEnabled = () =>
+  useQuery({
+    queryKey: ["admin-finance", "flash-enabled"],
+    queryFn: api.fetchFlashEnabled,
+    staleTime: Infinity,
+    retry: false,
+  });
+
 /** Any finance write makes every finance read stale. */
 export function useFinanceAction<A>(fn: (a: A) => Promise<unknown>) {
   const qc = useQueryClient();

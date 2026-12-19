@@ -147,6 +147,47 @@ describe("payments screen", () => {
     expect(await screen.findByText(/Request sent/)).toBeTruthy();
   });
 
+  it("shows no test payout button unless the database says it is a test system", async () => {
+    serve({ seller_finance_summary: () => summary(), dev_flash_enabled: () => false });
+    renderApp("/payments");
+    await screen.findByLabelText(/Amount/);
+    expect(screen.queryByRole("button", { name: "Pay me now (test)" })).toBeNull();
+  });
+
+  it("test system: a flash payout sends the amount in paise and says nothing was transferred", async () => {
+    serve({
+      seller_finance_summary: () => summary(),
+      dev_flash_enabled: () => true,
+      dev_flash_payout: () => ({ id: "r1", status: "completed", utr: "FLASHABCDEF1234" }),
+    });
+    const user = userEvent.setup();
+    renderApp("/payments");
+    await user.type(await screen.findByLabelText(/Amount/), "100");
+    await user.click(await screen.findByRole("button", { name: "Pay me now (test)" }));
+    await waitFor(() => expect(calls("dev_flash_payout")).toHaveLength(1));
+    const args = calls("dev_flash_payout")[0]![1] as {
+      p_amount_paise: number;
+      p_idempotency_key: string;
+    };
+    expect(args.p_amount_paise).toBe(10000);
+    expect(args.p_idempotency_key.length).toBeGreaterThan(8);
+    expect(calls("seller_request_settlement")).toHaveLength(0);
+    expect(await screen.findByText(/Test payout done/)).toBeTruthy();
+  });
+
+  it("explains a refused flash payout in words", async () => {
+    serve({
+      seller_finance_summary: () => summary(),
+      dev_flash_enabled: () => true,
+      dev_flash_payout: () => new Error("dev_only"),
+    });
+    const user = userEvent.setup();
+    renderApp("/payments");
+    await user.type(await screen.findByLabelText(/Amount/), "100");
+    await user.click(await screen.findByRole("button", { name: "Pay me now (test)" }));
+    expect(await screen.findByText("Test payouts work only on the test system.")).toBeTruthy();
+  });
+
   it("explains a refusal without raw server text", async () => {
     serve({
       seller_finance_summary: () => summary(),
