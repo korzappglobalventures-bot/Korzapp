@@ -331,7 +331,7 @@ set constraints all deferred;
 select lives_ok($$select pg_temp.ins_shipment('03000000-0000-7000-8000-000000000001', '01000000-0000-7000-8000-000000000001',
   'a1000000-0000-7000-8000-0000000000a1')$$, 'E. a prepaid shipment with defaults is accepted');
 select lives_ok($$select pg_temp.ins_shipment('03000000-0000-7000-8000-000000000002', '01000000-0000-7000-8000-000000000002',
-  'a2000000-0000-7000-8000-0000000000a2', 'COURIER', 'confirmed', 'cod', 96700)$$, 'E. a COD shipment with an amount to collect is accepted');
+  'a2000000-0000-7000-8000-0000000000a2', 'SELF', 'confirmed', 'cod', 96700)$$, 'E. a COD shipment with an amount to collect is accepted');
 select lives_ok($$select pg_temp.ins_shipment('03000000-0000-7000-8000-000000000003', '01000000-0000-7000-8000-000000000002',
   'a2000000-0000-7000-8000-0000000000a2', 'PICKUP', 'ready_for_pickup')$$, 'E. a PICKUP shipment is accepted');
 select is((select status from oms.shipment where id = '03000000-0000-7000-8000-000000000001'), 'pending_payment', 'E. a new shipment defaults to pending_payment');
