@@ -13,6 +13,7 @@ import { OrdersApiError } from "./api";
 import { useOrdersLocale, useSellerOrder, useShipmentStatusLabel } from "./hooks";
 import { detailTotalPaise } from "./schema";
 import { FulfilmentPanel } from "../fulfilment/fulfilment-panel";
+import { CourierPanel } from "../fulfilment/courier-panel";
 import { RiderBooking } from "../fulfilment/rider-booking";
 import { ShipmentActions } from "./shipment-actions";
 
@@ -149,6 +150,7 @@ export function OrderDetail({ shipmentId }: { shipmentId: string }) {
       <ShipmentActions shipmentId={shipmentId} status={d.status} />
       <FulfilmentPanel shipmentId={shipmentId} />
       <RiderBooking shipmentId={shipmentId} mode={d.delivery_mode} />
+      <CourierPanel shipmentId={shipmentId} mode={d.delivery_mode} />
     </div>
   );
 }

@@ -70,7 +70,11 @@ export function FulfilmentPanel({ shipmentId }: { shipmentId: string }) {
       {error ? <Alert variant="error">{t(`errors.${error}` as never)}</Alert> : null}
       {a.status === "packed" && !a.dispatch_supported ? (
         <Alert variant="info">
-          {a.delivery_mode === "HYPERLOCAL" ? t("riderAuto") : t("modeNotSupported")}
+          {a.delivery_mode === "HYPERLOCAL"
+            ? t("riderAuto")
+            : a.delivery_mode === "COURIER"
+              ? t("courierAuto")
+              : t("modeNotSupported")}
         </Alert>
       ) : null}
       {a.status === "out_for_delivery" ? (

@@ -534,5 +534,35 @@
       "delayed": "Running late",
       "unknown": "Update"
     }
+  },
+  "courierTracking": {
+    "heading": "Courier delivery",
+    "waiting": "A courier will be booked once the shop packs your order.",
+    "now": "Courier: {status}",
+    "waybill": "Waybill {code} · {courier}",
+    "link": "Open the courier's tracking page",
+    "failedTitle": "We could not deliver your parcel",
+    "failedHint": "Tell us what to do by {by}. If we hear nothing, the parcel goes back to the shop and you are refunded.",
+    "failedHintNoTime": "Tell us what to do. If we hear nothing, the parcel goes back to the shop and you are refunded.",
+    "tryAgain": "Try delivering again",
+    "sendBack": "Send it back to the shop",
+    "replyError": "We could not save your answer. Please try again.",
+    "step": {
+      "booked": "Courier booked",
+      "pickup_scheduled": "Pickup scheduled",
+      "picked_up": "Picked up from the shop",
+      "in_transit": "On the way",
+      "out_for_delivery": "Out for delivery",
+      "delivery_attempt_failed": "Delivery failed",
+      "delivered": "Delivered",
+      "rto_initiated": "Going back to the shop",
+      "rto_in_transit": "Going back to the shop",
+      "rto_delivered": "Back with the shop",
+      "lost": "Lost",
+      "damaged": "Damaged",
+      "delayed": "Delayed",
+      "pickup_missed": "Pickup missed, will be tried again",
+      "unknown": "Update"
+    }
   }
 }

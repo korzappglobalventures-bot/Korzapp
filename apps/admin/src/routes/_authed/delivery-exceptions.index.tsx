@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useTranslations } from "use-intl";
 import { DeliveryExceptionsView } from "../../features/delivery-exceptions/delivery-exceptions-view";
+import { CourierDesk } from "../../features/delivery-exceptions/courier-desk";
 import { RiderDesk } from "../../features/delivery-exceptions/rider-desk";
 import { parseDeliveryExceptionsSearch } from "../../features/delivery-exceptions/filters";
 
@@ -23,6 +24,7 @@ function DeliveryExceptionsPage() {
         <p className="text-sm text-muted-foreground">{t("intro")}</p>
       </div>
       <DeliveryExceptionsView search={search} />
+      <CourierDesk />
       <RiderDesk />
     </main>
   );

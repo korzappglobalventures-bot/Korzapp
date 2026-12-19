@@ -118,5 +118,49 @@
       "failed": "We could not cancel. The rider may already have the parcel."
     }
   },
-  "riderAuto": "A rider is booked for this order automatically after you mark it packed. There is nothing to send."
+  "riderAuto": "A rider is booked for this order automatically after you mark it packed. There is nothing to send.",
+  "courierAuto": "A courier is booked for this order automatically after you mark it packed. Print the label and keep the parcel ready for pickup.",
+  "courier": {
+    "title": "Courier delivery",
+    "willBook": "A courier is booked for you as soon as the order is packed. You do not need to do anything.",
+    "now": "Courier: {status}",
+    "waybill": "Waybill {code} · {courier}",
+    "weight": "Parcel weight {grams} g",
+    "printLabel": "Print the shipping label",
+    "waitingCustomer": "The delivery failed. We asked the customer whether to try again or send the parcel back to you.",
+    "returning": "The parcel is coming back to you.",
+    "advanceFailed": "Could not move the parcel on. It may be finished already.",
+    "testTitle": "Test tools",
+    "testHint": "Only on the test system. The test courier moves by itself about once a minute; use these to go faster.",
+    "advanceNow": "Advance now (test)",
+    "assumeReattempt": "Customer asks to try again (test)",
+    "assumeReturn": "Customer asks to send it back (test)",
+    "status": {
+      "booked": "Courier booked",
+      "pickup_scheduled": "Pickup scheduled",
+      "picked_up": "Picked up",
+      "in_transit": "On the way",
+      "out_for_delivery": "Out for delivery",
+      "delivery_attempt_failed": "Delivery failed",
+      "delivered": "Delivered",
+      "rto_initiated": "Return started",
+      "rto_in_transit": "Coming back to you",
+      "rto_delivered": "Back with you",
+      "lost": "Lost",
+      "damaged": "Damaged",
+      "delayed": "Delayed",
+      "pickup_missed": "Pickup missed",
+      "unknown": "Update"
+    },
+    "label": {
+      "title": "Shipping label",
+      "back": "Back to the order",
+      "notFound": "No label yet. It appears after the courier is booked.",
+      "testOnly": "Test label from the mock courier. Not valid for a real courier.",
+      "to": "Deliver to",
+      "from": "From",
+      "summary": "{items} item(s) · {grams} g · {payment}",
+      "print": "Print"
+    }
+  }
 }

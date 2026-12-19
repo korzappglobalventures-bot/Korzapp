@@ -22,6 +22,7 @@ import { Route as AuthedCouponsIndexRouteImport } from './routes/_authed/coupons
 import { Route as AuthedCouponsCouponIdRouteImport } from './routes/_authed/coupons.$couponId'
 import { Route as AuthedCouponsNewRouteImport } from './routes/_authed/coupons.new'
 import { Route as AuthedInvoicesShipmentIdRouteImport } from './routes/_authed/invoices.$shipmentId'
+import { Route as AuthedLabelsShipmentIdRouteImport } from './routes/_authed/labels.$shipmentId'
 import { Route as AuthedOnboardingStatusRouteImport } from './routes/_authed/onboarding.status'
 import { Route as AuthedOrdersIndexRouteImport } from './routes/_authed/orders.index'
 import { Route as AuthedOrdersShipmentIdRouteImport } from './routes/_authed/orders.$shipmentId'
@@ -104,6 +105,11 @@ const AuthedInvoicesShipmentIdRoute =
     path: '/invoices/$shipmentId',
     getParentRoute: () => AuthedRoute,
   } as any)
+const AuthedLabelsShipmentIdRoute = AuthedLabelsShipmentIdRouteImport.update({
+  id: '/labels/$shipmentId',
+  path: '/labels/$shipmentId',
+  getParentRoute: () => AuthedRoute,
+} as any)
 const AuthedOnboardingStatusRoute = AuthedOnboardingStatusRouteImport.update({
   id: '/onboarding/status',
   path: '/onboarding/status',
@@ -202,6 +208,7 @@ export interface FileRoutesByFullPath {
   '/coupons/$couponId': typeof AuthedCouponsCouponIdRoute
   '/coupons/new': typeof AuthedCouponsNewRoute
   '/invoices/$shipmentId': typeof AuthedInvoicesShipmentIdRoute
+  '/labels/$shipmentId': typeof AuthedLabelsShipmentIdRoute
   '/onboarding/status': typeof AuthedOnboardingStatusRoute
   '/orders/$shipmentId': typeof AuthedOrdersShipmentIdRoute
   '/products/$productId': typeof AuthedProductsProductIdRoute
@@ -232,6 +239,7 @@ export interface FileRoutesByTo {
   '/coupons/$couponId': typeof AuthedCouponsCouponIdRoute
   '/coupons/new': typeof AuthedCouponsNewRoute
   '/invoices/$shipmentId': typeof AuthedInvoicesShipmentIdRoute
+  '/labels/$shipmentId': typeof AuthedLabelsShipmentIdRoute
   '/onboarding/status': typeof AuthedOnboardingStatusRoute
   '/orders/$shipmentId': typeof AuthedOrdersShipmentIdRoute
   '/products/$productId': typeof AuthedProductsProductIdRoute
@@ -265,6 +273,7 @@ export interface FileRoutesById {
   '/_authed/coupons/$couponId': typeof AuthedCouponsCouponIdRoute
   '/_authed/coupons/new': typeof AuthedCouponsNewRoute
   '/_authed/invoices/$shipmentId': typeof AuthedInvoicesShipmentIdRoute
+  '/_authed/labels/$shipmentId': typeof AuthedLabelsShipmentIdRoute
   '/_authed/onboarding/status': typeof AuthedOnboardingStatusRoute
   '/_authed/orders/$shipmentId': typeof AuthedOrdersShipmentIdRoute
   '/_authed/products/$productId': typeof AuthedProductsProductIdRoute
@@ -297,6 +306,7 @@ export interface FileRouteTypes {
     | '/coupons/$couponId'
     | '/coupons/new'
     | '/invoices/$shipmentId'
+    | '/labels/$shipmentId'
     | '/onboarding/status'
     | '/orders/$shipmentId'
     | '/products/$productId'
@@ -327,6 +337,7 @@ export interface FileRouteTypes {
     | '/coupons/$couponId'
     | '/coupons/new'
     | '/invoices/$shipmentId'
+    | '/labels/$shipmentId'
     | '/onboarding/status'
     | '/orders/$shipmentId'
     | '/products/$productId'
@@ -359,6 +370,7 @@ export interface FileRouteTypes {
     | '/_authed/coupons/$couponId'
     | '/_authed/coupons/new'
     | '/_authed/invoices/$shipmentId'
+    | '/_authed/labels/$shipmentId'
     | '/_authed/onboarding/status'
     | '/_authed/orders/$shipmentId'
     | '/_authed/products/$productId'
@@ -476,6 +488,13 @@ declare module '@tanstack/react-router' {
       path: '/invoices/$shipmentId'
       fullPath: '/invoices/$shipmentId'
       preLoaderRoute: typeof AuthedInvoicesShipmentIdRouteImport
+      parentRoute: typeof AuthedRoute
+    }
+    '/_authed/labels/$shipmentId': {
+      id: '/_authed/labels/$shipmentId'
+      path: '/labels/$shipmentId'
+      fullPath: '/labels/$shipmentId'
+      preLoaderRoute: typeof AuthedLabelsShipmentIdRouteImport
       parentRoute: typeof AuthedRoute
     }
     '/_authed/onboarding/status': {
@@ -610,6 +629,7 @@ interface AuthedRouteChildren {
   AuthedCouponsCouponIdRoute: typeof AuthedCouponsCouponIdRoute
   AuthedCouponsNewRoute: typeof AuthedCouponsNewRoute
   AuthedInvoicesShipmentIdRoute: typeof AuthedInvoicesShipmentIdRoute
+  AuthedLabelsShipmentIdRoute: typeof AuthedLabelsShipmentIdRoute
   AuthedOnboardingStatusRoute: typeof AuthedOnboardingStatusRoute
   AuthedOrdersShipmentIdRoute: typeof AuthedOrdersShipmentIdRoute
   AuthedProductsProductIdRoute: typeof AuthedProductsProductIdRoute
@@ -639,6 +659,7 @@ const AuthedRouteChildren: AuthedRouteChildren = {
   AuthedCouponsCouponIdRoute: AuthedCouponsCouponIdRoute,
   AuthedCouponsNewRoute: AuthedCouponsNewRoute,
   AuthedInvoicesShipmentIdRoute: AuthedInvoicesShipmentIdRoute,
+  AuthedLabelsShipmentIdRoute: AuthedLabelsShipmentIdRoute,
   AuthedOnboardingStatusRoute: AuthedOnboardingStatusRoute,
   AuthedOrdersShipmentIdRoute: AuthedOrdersShipmentIdRoute,
   AuthedProductsProductIdRoute: AuthedProductsProductIdRoute,

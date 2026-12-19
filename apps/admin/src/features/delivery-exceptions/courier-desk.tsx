@@ -1,0 +1,166 @@
+import { Alert, Button, Card, Skeleton, formatDateTime } from "@korza/ui";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useState } from "react";
+import { useLocale, useTranslations } from "use-intl";
+import {
+  COURIER_STATUSES,
+  advanceCourierShipment,
+  fetchCourierList,
+  fetchCourierOverview,
+} from "./courier-api";
+
+/** Courier delivery for staff: is it on, what happened in the last day, every waybill, and (on the test system only) "Advance now". */
+export function CourierDesk() {
+  const t = useTranslations("adminDeliveryExceptions");
+  const locale = useLocale() === "hi" ? "hi" : "en";
+  const qc = useQueryClient();
+  const [status, setStatus] = useState("");
+  const [failed, setFailed] = useState(false);
+  const overview = useQuery({
+    queryKey: ["admin-courier", "overview"],
+    queryFn: fetchCourierOverview,
+    retry: false,
+  });
+  const list = useQuery({
+    queryKey: ["admin-courier", "list", status],
+    queryFn: () => fetchCourierList(status || null),
+    retry: false,
+  });
+  const advance = useMutation<
+    void,
+    Error,
+    { shipmentId: string; assume: "reattempt" | "return" | null }
+  >({
+    mutationFn: (v) => advanceCourierShipment(v.shipmentId, v.assume),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["admin-courier"] }),
+  });
+  const run = async (shipmentId: string, assume: "reattempt" | "return" | null) => {
+    setFailed(false);
+    try {
+      await advance.mutateAsync({ shipmentId, assume });
+    } catch {
+      setFailed(true);
+    }
+  };
+  const o = overview.data;
+  const money = (p: number | null | undefined) =>
+    p == null
+      ? "-"
+      : new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR" }).format(p / 100);
+  const label = (s: string) =>
+    (COURIER_STATUSES as readonly string[]).includes(s)
+      ? t(`courier.status.${s}` as never)
+      : t("courier.status.unknown");
+
+  return (
+    <section aria-labelledby="courier-desk-title" className="space-y-3 pt-4">
+      <div className="space-y-1">
+        <h2 id="courier-desk-title" className="text-lg font-semibold">
+          {t("courier.title")}
+        </h2>
+        <p className="text-sm text-muted-foreground">{t("courier.intro")}</p>
+      </div>
+      {overview.isPending ? <Skeleton className="h-24 w-full" /> : null}
+      {overview.isError ? <Alert variant="error">{t("courier.loadError")}</Alert> : null}
+      {o ? (
+        <Card className="space-y-2 p-4">
+          <p className="font-medium">
+            {o.on
+              ? t("courier.stateOn")
+              : o.kill_switch
+                ? t("courier.stateKill")
+                : t("courier.stateOff")}
+          </p>
+          {!o.bands_ok ? <Alert variant="info">{t("courier.noBands")}</Alert> : null}
+          {o.dev_ok ? <Alert variant="info">{t("courier.testSystem")}</Alert> : null}
+          <ul className="text-sm text-muted-foreground">
+            {o.accounts.map((a) => (
+              <li key={`${a.provider}-${a.status}`}>
+                {t("courier.account", { provider: a.provider, status: a.status })}
+              </li>
+            ))}
+            <li>{t("courier.openQuestions", { count: o.open_ndr })}</li>
+            {Object.entries(o.awb_24h).map(([k, n]) => (
+              <li key={k}>
+                {label(k)}: {n}
+              </li>
+            ))}
+          </ul>
+        </Card>
+      ) : null}
+      <label className="flex items-center gap-2 text-sm">
+        {t("courier.filter")}
+        <select
+          className="h-11 rounded-md border border-border bg-background px-2"
+          value={status}
+          onChange={(e) => setStatus(e.target.value)}
+        >
+          <option value="">{t("courier.all")}</option>
+          {COURIER_STATUSES.map((s) => (
+            <option key={s} value={s}>
+              {label(s)}
+            </option>
+          ))}
+        </select>
+      </label>
+      {failed ? <Alert variant="error">{t("courier.advanceFailed")}</Alert> : null}
+      {list.isPending ? <Skeleton className="h-24 w-full" /> : null}
+      {list.isError ? <Alert variant="error">{t("courier.loadError")}</Alert> : null}
+      {list.data && list.data.length === 0 ? <p className="text-sm">{t("courier.empty")}</p> : null}
+      {list.data && list.data.length > 0 ? (
+        <ul className="space-y-2">
+          {list.data.map((r) => (
+            <li key={r.awb_id}>
+              <Card className="space-y-1 p-3">
+                <p className="font-medium">
+                  {t("courier.row", { order: String(r.order_no), shop: r.seller_name })}
+                </p>
+                <p className="text-sm">
+                  {r.awb_code} · {r.courier_name} · {label(r.status)}
+                  {r.ndr_open ? ` · ${t("courier.questionOpen")}` : ""}
+                </p>
+                <p className="text-sm text-muted-foreground">
+                  {t("courier.rowMeta", {
+                    attempts: r.delivery_attempts,
+                    fare: money(r.fare_paise),
+                    at: formatDateTime(r.created_at, locale),
+                  })}
+                </p>
+                {o?.dev_ok &&
+                !["delivered", "rto_delivered", "lost", "damaged"].includes(r.status) ? (
+                  <div className="flex flex-wrap gap-2 pt-1">
+                    <Button
+                      variant="outline"
+                      disabled={advance.isPending}
+                      onClick={() => void run(r.shipment_id, null)}
+                    >
+                      {t("courier.advanceNow")}
+                    </Button>
+                    {r.ndr_open ? (
+                      <>
+                        <Button
+                          variant="outline"
+                          disabled={advance.isPending}
+                          onClick={() => void run(r.shipment_id, "reattempt")}
+                        >
+                          {t("courier.assumeReattempt")}
+                        </Button>
+                        <Button
+                          variant="outline"
+                          disabled={advance.isPending}
+                          onClick={() => void run(r.shipment_id, "return")}
+                        >
+                          {t("courier.assumeReturn")}
+                        </Button>
+                      </>
+                    ) : null}
+                  </div>
+                ) : null}
+              </Card>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+    </section>
+  );
+}

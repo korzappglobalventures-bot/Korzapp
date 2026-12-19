@@ -4,3 +4,6 @@ export type CancelOrderState = { status: "idle" } | { status: "error"; code: str
 /** State returned by the change-address Server Action to `useActionState`. */
 export type ChangeAddressState =
   { status: "idle" } | { status: "error"; code: string; seq: number };
+
+/** State returned by the courier-question Server Action to `useActionState`. */
+export type CourierReplyState = { status: "idle" } | { status: "error"; code: string; seq: number };

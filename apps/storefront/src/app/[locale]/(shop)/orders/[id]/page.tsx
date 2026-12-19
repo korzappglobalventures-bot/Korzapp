@@ -19,6 +19,8 @@ import { OrderTimelineView } from "../../../../../features/orders/order-timeline
 import { DeliveryCodesView } from "../../../../../features/orders/delivery-codes";
 import { getDeliveryCodes, getOrderTimeline } from "../../../../../features/orders/tracking-api";
 import { getRiderTracking } from "../../../../../features/orders/rider-tracking";
+import { getCourierTracking } from "../../../../../features/orders/courier-tracking";
+import { CourierTrackingView } from "../../../../../features/orders/courier-tracking-view";
 import { RiderTrackingView } from "../../../../../features/orders/rider-tracking-view";
 import { ordersT, statusLabel } from "../../../../../features/orders/orders-t";
 import { getReturnEligibility } from "../../../../../features/returns/api";
@@ -105,6 +107,19 @@ async function OrderBody({ params, searchParams }: { params: Params; searchParam
         .map(async (s) => {
           const tracking = await withSignIn(locale, `/orders/${id}`, () =>
             getRiderTracking(s.shipmentId),
+          );
+          return tracking ? { sellerName: s.sellerName, tracking } : null;
+        }),
+    )
+  ).filter((x): x is NonNullable<typeof x> => x !== null);
+  // Courier delivery (migration 0212): one read per courier shipment; a failed read just hides the block.
+  const courierItems = (
+    await Promise.all(
+      order.shipments
+        .filter((s) => s.deliveryMode === "COURIER")
+        .map(async (s) => {
+          const tracking = await withSignIn(locale, `/orders/${id}`, () =>
+            getCourierTracking(s.shipmentId),
           );
           return tracking ? { sellerName: s.sellerName, tracking } : null;
         }),
@@ -242,6 +257,8 @@ async function OrderBody({ params, searchParams }: { params: Params; searchParam
       <DeliveryCodesView codes={deliveryCodes} t={t} />
 
       <RiderTrackingView items={riderItems} t={t} locale={locale} />
+
+      <CourierTrackingView items={courierItems} orderId={order.orderId} t={t} locale={locale} />
 
       <OrderTimelineView timeline={timeline} t={t} locale={locale} />
 

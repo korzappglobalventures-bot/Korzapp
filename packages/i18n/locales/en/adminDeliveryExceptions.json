@@ -205,5 +205,42 @@
         "stuckNote": "Stuck"
       }
     }
+  },
+  "courier": {
+    "title": "Courier delivery",
+    "intro": "Parcels sent through a courier. On the test system a mock courier moves them on by itself about once a minute.",
+    "loadError": "Could not load the courier desk.",
+    "stateOn": "Courier delivery is on.",
+    "stateKill": "Courier delivery is switched off by the kill switch.",
+    "stateOff": "Courier delivery is off (no approved setting yet).",
+    "noBands": "No approved weight bands yet, so no shop can offer a courier.",
+    "testSystem": "This is the test system: the Advance now tools are available.",
+    "account": "Courier account: {provider} ({status})",
+    "openQuestions": "Failed deliveries waiting for the customer: {count}",
+    "filter": "Parcel status",
+    "all": "All parcels",
+    "empty": "No courier parcels yet.",
+    "row": "Order {order} · {shop}",
+    "rowMeta": "Delivery tries: {attempts} · courier charge {fare} · booked {at}",
+    "questionOpen": "waiting for the customer",
+    "advanceNow": "Advance now (test)",
+    "assumeReattempt": "Customer asks to try again (test)",
+    "assumeReturn": "Customer asks to send it back (test)",
+    "advanceFailed": "Could not move the parcel on.",
+    "status": {
+      "booked": "Booked",
+      "pickup_scheduled": "Pickup scheduled",
+      "picked_up": "Picked up",
+      "in_transit": "On the way",
+      "out_for_delivery": "Out for delivery",
+      "delivery_attempt_failed": "Delivery failed",
+      "delivered": "Delivered",
+      "rto_initiated": "Return started",
+      "rto_in_transit": "Coming back",
+      "rto_delivered": "Back with the shop",
+      "lost": "Lost",
+      "damaged": "Damaged",
+      "unknown": "Update"
+    }
   }
 }
