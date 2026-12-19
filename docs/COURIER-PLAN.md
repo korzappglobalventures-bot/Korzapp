@@ -33,6 +33,6 @@ At checkout the digit 1 is unserviceable. After booking: 0, 8 or 9 normal; 2 the
 | C1 + C2 | `0211` / C-211 | account, waybill, event and failed-delivery tables, kill switch, weight bands, the courier block in the checkout offer and fee, COD refusal, thirteen shipment edges; storefront checkout shows "Courier delivery" (en, hi) | in the repo |
 | C3 + C4 | `0212` / C-212 | booking, label, pickup, tracking, NDR, return to the seller, the mock simulator and "Advance now"; seller, customer and admin screens | DONE: database (0212, pgTAP `logistics/018`, applied to hosted dev) and screens (seller panel and label page, customer order block with the failed-delivery answer, admin Courier delivery desk; en, hi; not run in a browser) |
 | C5 | `0213` / C-213 | the books (fee to the platform, courier charge once), privacy export and erasure, raw-event purge | database and books DONE (0213, pgTAP `logistics/019`, applied to hosted dev); privacy export and erasure of the customer reply note NOT built (the storefront collects no note) |
-| C6 | none | a Shiprocket adapter skeleton with every wire field null | planned |
+| C6 | none | `apps/worker/src/logistics/adapters/shiprocket-contract.ts`: every wire field null, with one test; no adapter, no network call | DONE |
 
 **What not to do:** do not add a courier branch inside the HYPERLOCAL functions; do not store label files or the courier's API key in the database; never offer COURIER with no cart weight.
