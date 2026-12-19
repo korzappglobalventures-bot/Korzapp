@@ -14,7 +14,7 @@ import { VitePWA } from "vite-plugin-pwa";
 //   background_color = --background oklch(0.985 0.004 90) = #FBFAF7
 //   theme_color      = --primary    oklch(0.45 0.16 265)  = #284CAC
 // Update both (and index.html's theme-color) if the palette changes.
-// Icons are placeholders: TODO([TBD] brand name and icons, docs/PHASES.md section 15).
+// Icons are the client's Korzapp logo (masters in packages/ui/assets/brand). The product NAME is still [TBD] (docs/PHASES.md section 15).
 export default defineConfig({
   plugins: [
     tanstackRouter({ target: "react", autoCodeSplitting: true }),

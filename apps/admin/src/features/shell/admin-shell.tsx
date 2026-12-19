@@ -2,6 +2,7 @@ import { maskIndianMobile } from "@korza/shared";
 import {
   AppHeader,
   AppShell,
+  BrandMark,
   Menu,
   Sheet,
   SheetContent,
@@ -114,7 +115,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
     <AppShell
       header={
         <AppHeader
-          appName={t("brand")}
+          appName={<BrandMark name={t("brand")} />}
           appLabel={t("adminApp")}
           actions={
             <>

@@ -1,5 +1,12 @@
 import { OTP_LENGTH, OTP_RESEND_COOLDOWN_SECONDS, safeNextPath } from "@korza/shared";
-import { AuthShell, Button, PhoneOtpForm, buildAuthMessages, type AuthMessages } from "@korza/ui";
+import {
+  AuthShell,
+  BrandMark,
+  Button,
+  PhoneOtpForm,
+  buildAuthMessages,
+  type AuthMessages,
+} from "@korza/ui";
 import { createFileRoute, redirect, useNavigate } from "@tanstack/react-router";
 import { useMemo } from "react";
 import { useTranslations } from "use-intl";
@@ -34,7 +41,7 @@ function LoginPage() {
 
   return (
     <AuthShell
-      brand={<span className="text-xl font-semibold">{tc("brand")}</span>}
+      brand={<BrandMark name={tc("brand")} className="h-14" />}
       footer={
         <Button
           variant="link"

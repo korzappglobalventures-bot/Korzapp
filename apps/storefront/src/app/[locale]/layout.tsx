@@ -33,7 +33,7 @@ export async function generateMetadata({
     title: { default: title, template: `%s | ${SITE_NAME}` },
     description,
     ...socialMeta(locale, { title, description }),
-    icons: { apple: "/apple-touch-icon-180x180.png" },
+    icons: { icon: "/favicon.ico", apple: "/apple-touch-icon-180x180.png" },
     appleWebApp: { capable: true, title: SITE_NAME },
   };
 }

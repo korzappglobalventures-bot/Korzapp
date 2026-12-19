@@ -1,4 +1,4 @@
-import { AppHeader, AppShell, navIcons, type BottomNavItem } from "@korza/ui";
+import { AppHeader, AppShell, BrandMark, navIcons, type BottomNavItem } from "@korza/ui";
 import { Link, useRouterState } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import { useTranslations } from "use-intl";
@@ -66,7 +66,7 @@ export function SellerShell({ children }: { children: ReactNode }) {
     <AppShell
       header={
         <AppHeader
-          appName={t("brand")}
+          appName={<BrandMark name={t("brand")} />}
           appLabel={t("sellerApp")}
           actions={
             <>

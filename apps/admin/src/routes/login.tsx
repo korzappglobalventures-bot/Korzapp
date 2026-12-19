@@ -1,4 +1,4 @@
-import { AuthShell } from "@korza/ui";
+import { AuthShell, BrandMark } from "@korza/ui";
 import { createFileRoute, redirect } from "@tanstack/react-router";
 import { useTranslations } from "use-intl";
 import { LoginForm } from "../features/auth/login-form";
@@ -19,7 +19,14 @@ function LoginPage() {
   const t = useTranslations("common");
   const { next } = Route.useSearch();
   return (
-    <AuthShell brand={<span className="text-xl font-semibold">{t("brand")} Admin</span>}>
+    <AuthShell
+      brand={
+        <span className="flex items-center gap-3 text-xl font-semibold">
+          <BrandMark name={t("brand")} className="h-14" />
+          <span>Admin</span>
+        </span>
+      }
+    >
       <LoginForm next={next} />
     </AuthShell>
   );

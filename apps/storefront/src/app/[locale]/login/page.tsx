@@ -1,5 +1,5 @@
 import { getMessages, isLocale, type Locale } from "@korza/i18n";
-import { AuthShell } from "@korza/ui";
+import { AuthShell, BrandMark } from "@korza/ui";
 import { IntlProvider } from "../../../i18n/intl-provider";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -38,7 +38,7 @@ export default async function LoginPage({
   return (
     <IntlProvider locale={locale} messages={messages}>
       <AuthShell
-        brand={<span className="text-xl font-semibold">{messages.common.brand}</span>}
+        brand={<BrandMark name={messages.common.brand} className="h-14" />}
         footer={
           <Link
             href={other.href}

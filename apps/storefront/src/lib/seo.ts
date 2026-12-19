@@ -21,8 +21,8 @@ export function absoluteUrl(path: string): string {
 }
 
 export const SITE_NAME = "Korza";
-/** Square brand image used when a page has no image of its own (a real share image comes later [TBD] brand assets). */
-const DEFAULT_SHARE_IMAGE = { url: "/pwa-512x512.png", width: 512, height: 512, alt: SITE_NAME };
+/** Brand share image (the Korzapp logo on black, 1200x630) used when a page has no image of its own. */
+const DEFAULT_SHARE_IMAGE = { url: "/og-image.png", width: 1200, height: 630, alt: SITE_NAME };
 
 const OG_LOCALE: Record<Locale, string> = { en: "en_IN", hi: "hi_IN" };
 

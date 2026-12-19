@@ -1,4 +1,4 @@
-import { AuthShell } from "@korza/ui";
+import { AuthShell, BrandMark } from "@korza/ui";
 import type { ReactNode } from "react";
 import { useTranslations } from "use-intl";
 import { SignOutButton } from "../sign-out-button";
@@ -15,7 +15,14 @@ export function MfaPage({
 }) {
   const t = useTranslations("common");
   return (
-    <AuthShell brand={<span className="text-xl font-semibold">{t("brand")} Admin</span>}>
+    <AuthShell
+      brand={
+        <span className="flex items-center gap-3 text-xl font-semibold">
+          <BrandMark name={t("brand")} className="h-14" />
+          <span>Admin</span>
+        </span>
+      }
+    >
       <div className="space-y-4">
         <h1 className="text-xl font-semibold">{title}</h1>
         <p className="text-muted-foreground">{description}</p>

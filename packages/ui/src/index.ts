@@ -22,6 +22,7 @@ export * from "./components/product/bottom-nav";
 export * from "./components/product/side-nav";
 export * from "./components/product/auth-messages";
 export * from "./components/product/auth-shell";
+export * from "./components/product/brand-mark";
 export * from "./components/product/phone-otp-flow";
 export * from "./components/product/phone-otp-form";
 

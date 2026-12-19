@@ -80,7 +80,7 @@ describe("json-ld", () => {
 describe("socialMeta", () => {
   it("falls back to the brand icon and a small card", () => {
     const m = socialMeta("en", { title: "T", description: "D" });
-    expect(m.openGraph.images[0]?.url).toBe("/pwa-512x512.png");
+    expect(m.openGraph.images[0]?.url).toBe("/og-image.png");
     expect(m.twitter.card).toBe("summary");
     expect(m.openGraph.locale).toBe("en_IN");
     expect(m.openGraph.alternateLocale).toEqual(["hi_IN"]);

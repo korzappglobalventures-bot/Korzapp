@@ -23,6 +23,7 @@ const SwPolicy = (() => {
     "/pwa-512x512.png",
     "/maskable-icon-512x512.png",
     "/apple-touch-icon-180x180.png",
+    "/logo.png",
   ];
   const IMAGE_MAX_ENTRIES = 60;
   const IMAGE_MAX_AGE_MS = 30 * 24 * 60 * 60 * 1000;

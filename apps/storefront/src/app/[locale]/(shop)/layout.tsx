@@ -1,4 +1,5 @@
 import { getMessages, isLocale } from "@korza/i18n";
+import { BrandMark } from "@korza/ui";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense, type ReactNode } from "react";
@@ -56,7 +57,7 @@ export default async function ShopLayout({
             aria-label={t("nav.homeLabel")}
             className="inline-flex min-h-11 items-center text-xl font-semibold"
           >
-            {brand}
+            <BrandMark name={brand} />
           </Link>
           <div className="order-last w-full md:order-none md:max-w-md md:flex-1">
             <Suspense fallback={<SearchBoxPlain locale={locale} />}>
