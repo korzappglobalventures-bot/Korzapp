@@ -214,3 +214,21 @@ describe("rider delivery (migration 0173)", () => {
     expect(riderQuotePending(null)).toBe(false);
   });
 });
+
+describe("courier delivery (migration 0211)", () => {
+  const courier = offer({
+    offered: ["COURIER"],
+    recommended: "COURIER",
+    fees: { COURIER: 6000 },
+    courier: { state: "offered", etaDays: 3 },
+  });
+  it("counts the courier fee and knows cash on delivery is off", () => {
+    expect(totalFee(view(courier), {})).toBe(6000);
+    expect(riderChosen(view(courier), {})).toBe(true);
+  });
+  it("only a choice of the courier mode turns cash off when the shop also offers pickup", () => {
+    const both = offer({ offered: ["PICKUP", "COURIER"], recommended: "PICKUP" });
+    expect(riderChosen(view(both), {})).toBe(false);
+    expect(riderChosen(view(both), { s1: { mode: "COURIER" } })).toBe(true);
+  });
+});

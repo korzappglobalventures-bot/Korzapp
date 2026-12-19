@@ -1,0 +1,11 @@
+﻿priority,app,namespace,key,english,hindi,verdict,suggestion
+1,storefront,checkout,checkout.delivery.mode.COURIER,Courier delivery,कूरियर से डिलीवरी,,
+1,storefront,checkout,checkout.delivery.modeHint.COURIER,A courier company delivers your order to your address. Online payment only; the fee is added to your total.,कूरियर कंपनी आपका ऑर्डर आपके पते पर पहुँचाती है। सिर्फ़ ऑनलाइन भुगतान; शुल्क आपके कुल में जुड़ता है।,,
+1,storefront,checkout,checkout.delivery.courierEta,about {days} days,लगभग {days} दिन,,
+1,storefront,checkout,checkout.delivery.reason.courier_only,It has no delivery option that we can offer yet.,इसके पास अभी कोई डिलीवरी विकल्प नहीं है जो हम दे सकें।,,
+1,storefront,checkout,checkout.delivery.reason.courier_no_bands,Courier delivery is not set up yet.,कूरियर डिलीवरी अभी तैयार नहीं है।,,
+1,storefront,checkout,checkout.delivery.reason.courier_weight_missing,Courier delivery cannot be offered because an item has no weight yet.,कूरियर डिलीवरी नहीं दी जा सकती क्योंकि किसी सामान का वज़न अभी दर्ज नहीं है।,,
+1,storefront,checkout,checkout.delivery.reason.courier_too_heavy,These items are too heavy for courier delivery.,ये सामान कूरियर डिलीवरी के लिए बहुत भारी हैं।,,
+1,storefront,checkout,checkout.delivery.reason.courier_unserviceable,Courier delivery does not reach PIN code {pincode}.,कूरियर डिलीवरी पिन कोड {pincode} तक नहीं पहुँचती।,,
+1,storefront,checkout,checkout.delivery.reason.courier_no_pickup_point,It has no pickup point set up yet.,इसका पिकअप पॉइंट अभी तय नहीं है।,,
+1,storefront,checkout,checkout.delivery.reason.courier_provider_not_ready,Courier delivery is not ready yet.,कूरियर डिलीवरी अभी तैयार नहीं है।,,

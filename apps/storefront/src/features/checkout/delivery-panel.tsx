@@ -104,6 +104,9 @@ function ShopOptions({
               {m === "HYPERLOCAL" && offer.hyperlocal?.etaMinutes != null
                 ? ` · ${t("checkout.delivery.riderEta", { minutes: offer.hyperlocal.etaMinutes })}`
                 : ""}
+              {m === "COURIER" && offer.courier?.etaDays != null
+                ? ` · ${t("checkout.delivery.courierEta", { days: offer.courier.etaDays })}`
+                : ""}
               {m === offer.recommended ? (
                 <span className="ml-2 text-sm font-normal text-muted-foreground">
                   ({t("checkout.delivery.recommended")})

@@ -104,12 +104,14 @@
       "mode": {
         "SELF": "Delivered to you by the seller",
         "PICKUP": "Pick up from the seller",
-        "HYPERLOCAL": "Rider delivery"
+        "HYPERLOCAL": "Rider delivery",
+        "COURIER": "Courier delivery"
       },
       "modeHint": {
         "SELF": "The seller brings your order to your address.",
         "PICKUP": "You collect your order from the shop yourself. There is no delivery.",
-        "HYPERLOCAL": "A delivery rider brings your order to your address. Online payment only; the fee is added to your total."
+        "HYPERLOCAL": "A delivery rider brings your order to your address. Online payment only; the fee is added to your total.",
+        "COURIER": "A courier company delivers your order to your address. Online payment only; the fee is added to your total."
       },
       "none": "{shop} cannot deliver to this address",
       "reason": {
@@ -120,7 +122,14 @@
         "switched_off": "This shop has paused its home delivery for now and does not offer pickup.",
         "hyperlocal_quote_pending": "Rider delivery is still being checked.",
         "hyperlocal_unserviceable": "Rider delivery does not reach PIN code {pincode}.",
-        "hyperlocal_no_pickup_point": "It has no pickup point set up yet."
+        "hyperlocal_no_pickup_point": "It has no pickup point set up yet.",
+        "courier_only": "It has no delivery option that we can offer yet.",
+        "courier_no_bands": "Courier delivery is not set up yet.",
+        "courier_weight_missing": "Courier delivery cannot be offered because an item has no weight yet.",
+        "courier_too_heavy": "These items are too heavy for courier delivery.",
+        "courier_unserviceable": "Courier delivery does not reach PIN code {pincode}.",
+        "courier_no_pickup_point": "It has no pickup point set up yet.",
+        "courier_provider_not_ready": "Courier delivery is not ready yet."
       },
       "noneHint": "Choose another delivery address above, or go back to your cart and remove this shop's items.",
       "selfReason": {
@@ -134,7 +143,8 @@
       "cutoffNote": "Orders placed from {time} (India time) onwards can book a slot from the next day.",
       "blocked": "Some shops cannot deliver to this address. Fix them above before you place the order.",
       "riderChecking": "Checking rider delivery for this address…",
-      "riderEta": "about {minutes} min"
+      "riderEta": "about {minutes} min",
+      "courierEta": "about {days} days"
     },
     "closed": "Ordering is paused for a short while. Your cart is saved. Please try again later.",
     "codOffAll": "Cash on delivery is not available right now. Please choose another way to pay.",

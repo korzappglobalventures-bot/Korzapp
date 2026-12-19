@@ -5,7 +5,7 @@ import type { CheckoutSwitches, DeliveryMode, DeliveryOffer, DeliveryView } from
 // The per-shop delivery answer for one address (api.checkout_preview(p_address_id), migration 0109).
 // Never cached: it carries the customer's address. Throws RpcError (not_found for an address that is not theirs).
 
-const MODES: readonly string[] = ["SELF", "PICKUP", "HYPERLOCAL"];
+const MODES: readonly string[] = ["SELF", "PICKUP", "HYPERLOCAL", "COURIER"];
 
 function parseMode(v: unknown): DeliveryMode {
   const s = str(v, "mode");
@@ -34,6 +34,16 @@ function parseHyperlocal(v: unknown): DeliveryOffer["hyperlocal"] {
   return {
     state: str(o["state"], "hyperlocal.state"),
     etaMinutes: eta !== null && Number.isFinite(eta) ? eta : null,
+  };
+}
+
+function parseCourier(v: unknown): DeliveryOffer["courier"] {
+  if (v == null) return null;
+  const o = rec(v, "courier");
+  const days = o["eta_days"] == null ? null : Number(o["eta_days"]);
+  return {
+    state: str(o["state"], "courier.state"),
+    etaDays: days !== null && Number.isFinite(days) ? days : null,
   };
 }
 
@@ -83,6 +93,7 @@ export function parseDelivery(preview: unknown): DeliveryView | null {
       subtotalPaise: s["subtotal_paise"] == null ? null : Number(s["subtotal_paise"]),
       fees: parseFees(s["fee_paise"]),
       hyperlocal: parseHyperlocal(s["hyperlocal"]),
+      courier: parseCourier(s["courier"]),
     };
   });
   const switches = parseSwitches(preview);
