@@ -13,6 +13,7 @@ export const supabaseMock = {
     onAuthStateChange: vi.fn<(listener: AuthListener) => unknown>(),
     signOut: vi.fn(),
     signInWithOtp: vi.fn(),
+    signInWithPassword: vi.fn(),
     verifyOtp: vi.fn(),
   },
   /** `supabase.schema("api").rpc(name, args)`: the access gate's only server call. */
@@ -52,6 +53,7 @@ export function resetSupabaseMock(): void {
   });
   auth.signInWithOtp.mockResolvedValue({ data: {}, error: null });
   auth.verifyOtp.mockResolvedValue({ data: {}, error: null });
+  auth.signInWithPassword.mockResolvedValue({ data: {}, error: null });
   schema.mockReturnValue({ rpc });
   storage.from.mockReturnValue({
     upload: vi.fn(async (path: string) => ({ data: { path }, error: null })),

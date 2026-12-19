@@ -23,6 +23,8 @@ Contract limits (Supabase docs): 5 s total budget, errors must be `application/j
 
 Remove the hosted test numbers before launch. A fixed code is a back door.
 
+**Any number, dev only:** the Supabase list above is finite. For "any phone signs in with 123456" on the dev project use the separate Edge Function `dev-otp-signin` (README there, DBSCHEMA C-216). It does not touch this hook.
+
 ## Settings (Edge Function secrets, never in git)
 
 | Name                    | Required                  | Meaning                                                                                                                       |

@@ -12,4 +12,7 @@ export const env = {
     "VITE_SUPABASE_PUBLISHABLE_KEY",
     import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY,
   ),
+  // DEV ONLY: "1" lets any number sign in with the test code through the Edge Function dev-otp-signin (DBSCHEMA C-216).
+  // Leave it unset in production builds.
+  devOtp: import.meta.env.VITE_DEV_OTP === "1",
 };
