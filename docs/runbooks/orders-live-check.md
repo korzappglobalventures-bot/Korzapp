@@ -146,4 +146,4 @@ Write for each line: OK, DIFFERENT (copy the exact text), or FAIL (message and t
 
 ## Known limits (not bugs)
 
-GST on the invoice is a placeholder (zero) until the CA confirms the rules. The admin override actions are a preview and change nothing. Returns, support tickets and the rider block have their own checks and are off or hidden by default. COD refunds are not built (a cancelled COD order has nothing to refund). Only SELF and PICKUP delivery run in production today; COURIER is not built and rider delivery needs an owner switch.
+GST on the invoice is a placeholder (zero) until the CA confirms the rules. The admin override actions are a preview and change nothing. Returns, support tickets and the rider block have their own checks and are off or hidden by default. COD refunds are not built (a cancelled COD order has nothing to refund). SELF and PICKUP are the delivery modes built for real use. Rider (HYPERLOCAL) and COURIER exist only on mock partners behind owner switches (no real partner account), so no order uses them unless someone has switched them on in dev; they have their own plans and checks (`docs/HYPERLOCAL-PLAN.md`, `docs/COURIER-PLAN.md`).
