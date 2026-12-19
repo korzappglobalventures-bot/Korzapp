@@ -90,11 +90,79 @@ Write for each line: OK, DIFFERENT (copy the exact text), or FAIL (message and t
 | J1 | `/account/privacy`, ask for a data export. | The export includes the recently viewed list. | |
 | J2 | (Only on a throwaway dev account) delete the account. | The history is removed with the account. | |
 
+## K. Performance check
+
+These show the optimizations working (the design is described in the header of migration `0078`: a static page with a private Suspense hole, an idle-time recorder, one row per product, a 60-second bump skip, a cap of 50, an index in rail order, a 12-card rail, no cache for personal data). Nothing here changes data except K6 and K7, which are rolled back. Write the numbers down; there is no benchmark yet, so these first runs are the baseline.
+
+### K-A. In the browser (DevTools)
+
+| # | Do | Expect | Result / numbers |
+|---|---|---|---|
+| K1 | Network tab, hard reload `/` signed OUT. | No call that mentions recently viewed or `recently_viewed_products`. The page HTML does not wait for any history. | |
+| K2 | Same, signed IN with a history. | The page shell (banner, rails) arrives first; the history rail streams in after. Note the time of the HTML response and the time the rail appears (Performance tab, or watch the page). | HTML: ___ ms, rail visible at: ___ ms |
+| K3 | Open a product page, Performance tab, record 5 seconds. | The history write (a POST from the page) happens AFTER the first paint and after the main content, not before. It is one request. | write at ___ ms |
+| K4 | Open the same product again within 60 seconds, watch the Network tab. | The page still sends one write (the page cannot know); then open `/`: the order did not change (the database skipped the bump, K6 shows how to confirm). | |
+| K5 | Lighthouse (mobile, Slow 4G) on `/` signed in, then signed out. | Compare Largest Contentful Paint: signed in should be within about the same range as signed out (the rail must not delay LCP). | LCP in: ___ s, out: ___ s |
+
+### K-B. In the database (SQL Editor, hosted DEV, read-only)
+
+Replace `<USER_ID>` with the customer's id (`select user_id from identity.user_profile where phone_e164 = '+919999900002';` or from the admin Customers screen). Do not use a real customer's id on production.
+
+**K6. How many rows, and does one row per product hold?**
+```sql
+select count(*) as rows_total, count(distinct product_id) as distinct_products
+  from growth.recently_viewed_item where user_id = '<USER_ID>';
+```
+Expect `rows_total = distinct_products` (never a duplicate) and at most 50 (or the `recently_viewed.max_items` row). Then open one product, wait 5 seconds, open it again within 60 seconds and run:
+```sql
+select product_id, viewed_at from growth.recently_viewed_item where user_id = '<USER_ID>' order by viewed_at desc limit 3;
+```
+Expect the second view did not change `viewed_at` (the 60-second skip); after 60 seconds a new view does.
+
+**K7. Does the rail query use the index, and how fast is it? (rolled back)**
+```sql
+begin;
+explain (analyze, buffers)
+  select product_id from growth.recently_viewed_item
+   where user_id = '<USER_ID>' order by viewed_at desc, product_id desc limit 12;
+rollback;
+```
+Expect "Index Scan ... recently_viewed_item_user_recent" (not "Seq Scan" on a table with many rows) and an execution time of a few milliseconds. Write the time down. On a small dev table the planner may still pick a Seq Scan because it is cheaper; to be sure, add `set local enable_seqscan = off;` before the explain and check the index name appears.
+
+**K8. The whole rail function as the customer (rolled back)**
+```sql
+begin;
+select set_config('request.jwt.claims', json_build_object('sub', '<USER_ID>', 'role', 'authenticated')::text, true);
+set local role authenticated;
+explain (analyze) select api.recently_viewed_products(12, null);
+rollback;
+```
+Expect an execution time well under 100 ms on dev. Note it. This includes the live price and stock join (`search.live_rows`), so it is the real cost of the rail.
+
+**K9. Size and growth**
+```sql
+select pg_size_pretty(pg_total_relation_size('growth.recently_viewed_item')) as size,
+       (select count(*) from growth.recently_viewed_item) as rows_all,
+       (select max(c) from (select count(*) c from growth.recently_viewed_item group by user_id) x) as most_for_one_user;
+```
+Expect `most_for_one_user` not above the cap (50 unless the config row says otherwise). If it is above, the pruning on write is not working: report it.
+
+**K10. Cap pruning (needs the dev config row from I1)**
+With `recently_viewed.max_items` = 3, view 5 different products, then run K6. Expect exactly 3 rows left and they are the 3 newest.
+
+### What the numbers tell us
+
+- K2 and K5 far apart (rail slows LCP): the rail should be moved lower or loaded after the page is interactive.
+- K7 shows a Seq Scan with the switch off: the index is wrong; report it.
+- K8 over about 100 ms on a small table: `search.live_rows` is the cost, not the history table; check the search checklist's speed section.
+- K9 above the cap: pruning bug.
+
 ## What to report back
 
 - Any product that was viewed for several seconds but did not appear.
 - Whether the rail ever flashed or moved the page.
 - What G1 showed (it tells us if the idle wait is too eager for fast taps).
+- The numbers from section K (the first runs are the baseline).
 
 ## Known limits (not bugs)
 
