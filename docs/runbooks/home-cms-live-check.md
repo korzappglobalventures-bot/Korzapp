@@ -9,7 +9,8 @@ Source: migration `0092` (DBSCHEMA C-94), `apps/admin/src/features/cms`, `apps/s
 2. Admin account needs `cms.edit` (held by `super_admin` and `catalog_moderator`, NOT `ops_admin`; test number 9999900003 cannot open it) and 2FA. Without the key the sidebar does not show Home page.
 3. Dev demo data exists (`supabase/seed/dev_demo.sql`): 8 live products. A collection shows only products that are live now (published, priced, in stock).
 4. A banner picture: JPG or PNG about 3:1 (e.g. 1600x600). The browser shrinks it to WebP under 1 MiB.
-5. The home page is cached for about a minute. After a change in admin, wait 1 to 2 minutes and reload before calling it a bug.
+5. Migration `0215` (banner picture copies) must be applied first. For an instant refresh after a save, set `VITE_STOREFRONT_URL=http://localhost:3100` in `apps/admin/.env.local` and restart admin; storefront allows the dev admin origin by default (`HOME_REVALIDATE_ORIGINS`).
+6. Without that, the home page is cached for about a minute. After a change in admin, wait 1 to 2 minutes and reload before calling it a bug.
 
 Write for each line: OK, DIFFERENT (copy the exact text), or FAIL (message and time).
 
@@ -19,7 +20,7 @@ Write for each line: OK, DIFFERENT (copy the exact text), or FAIL (message and t
 |---|---|---|---|
 | A1 | Admin, Home page, add a banner: picture, English alt "Diwali sale", label, link `/search`. Save. | It appears in the banner list (not live yet). | |
 | A2 | Make it Active. | Marked active. | |
-| A3 | Storefront `/` (wait up to 2 min). | Banner at the top, label bottom left, no layout jump when the page loads. | |
+| A3 | Storefront `/` (instant when refresh is set up, otherwise wait up to 2 min). | Banner at the top, label bottom left, no layout jump when the page loads. | |
 | A4 | Click the banner. | Goes to `/search`. An `https://` link opens as an external link. | |
 | A5 | Add 2 more banners, activate all. | Arrows appear; each press shows the next banner; swipe works at 360 px width. | |
 | A6 | Wait on the page. | No autoplay: banners do not change by themselves. | |
@@ -29,6 +30,7 @@ Write for each line: OK, DIFFERENT (copy the exact text), or FAIL (message and t
 | A10 | Deactivate all. | No banner, no empty box, no error on `/`. | |
 | A11 | Switch storefront to Hindi. | Hindi alt and label where filled, English otherwise. | |
 | A12 | Try to save: no picture; no English alt; link `abc`; link `javascript:alert(1)`. | Each refused with a clear message. | |
+| A14 | In DevTools Network, look at the banner picture request on a 360 px window and on a wide window. | A picture with variants: about 640 px file on the phone size, larger on desktop. An older banner shows one file. | |
 | A13 | Try to activate more than 10 banners. | A "too many" answer (default limit 10). | |
 
 ## B. Collections and Deals

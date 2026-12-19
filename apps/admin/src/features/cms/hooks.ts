@@ -11,6 +11,7 @@ import {
   setCollectionActive,
   setCollectionItems,
 } from "./api";
+import { refreshStorefrontHome } from "./revalidate";
 
 const HOME = ["admin-cms-home"] as const;
 const retryNetwork = (count: number, err: Error) =>
@@ -46,6 +47,7 @@ function useWrite<A, R>(
     mutationFn: fn,
     onSuccess: (r) => {
       void qc.invalidateQueries({ queryKey: HOME });
+      void refreshStorefrontHome();
       extra?.(qc, r);
     },
     onError: (e) => {

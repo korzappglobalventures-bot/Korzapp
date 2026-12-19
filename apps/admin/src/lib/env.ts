@@ -12,4 +12,6 @@ export const env = {
     "VITE_SUPABASE_PUBLISHABLE_KEY",
     import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY,
   ),
+  /** Optional: the storefront's address, so a saved banner or collection shows there at once (see features/cms/revalidate.ts). */
+  storefrontUrl: (import.meta.env.VITE_STOREFRONT_URL as string | undefined) ?? "",
 };

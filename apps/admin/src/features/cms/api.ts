@@ -1,5 +1,5 @@
 import { supabase } from "../../lib/supabase";
-import { bannerStoragePath } from "./image";
+import { bannerStoragePath, bannerVariantPath, type BannerImage } from "./image";
 import {
   bannerSchema,
   collectionDetailSchema,
@@ -126,14 +126,32 @@ export async function setCollectionItems(a: {
   );
 }
 
-/** Uploads a compressed banner to a fresh path and returns the path (never overwrites). */
-export async function uploadBanner(blob: Blob): Promise<string> {
-  const path = bannerStoragePath(crypto.randomUUID());
-  const { error } = await supabase.storage
-    .from(BANNER_BUCKET)
-    .upload(path, blob, { contentType: "image/webp", upsert: false });
-  if (error) throw new CmsApiError("upload");
-  return path;
+/**
+ * Uploads a compressed banner to fresh paths and returns the original's path (never overwrites). The narrower copies go first and the
+ * original last, so a banner that points at the original never lacks a copy it lists. If one upload fails, the ones already stored are removed.
+ */
+export async function uploadBanner(image: BannerImage): Promise<string> {
+  const uuid = crypto.randomUUID();
+  const bucket = supabase.storage.from(BANNER_BUCKET);
+  const stored: string[] = [];
+  const put = async (path: string, blob: Blob) => {
+    const { error } = await bucket.upload(path, blob, { contentType: "image/webp", upsert: false });
+    if (error) throw new CmsApiError("upload");
+    stored.push(path);
+  };
+  try {
+    for (const v of image.variants) await put(bannerVariantPath(uuid, v.width), v.blob);
+    const path = bannerStoragePath(
+      uuid,
+      image.variants.map((v) => v.width),
+      image.width,
+    );
+    await put(path, image.original);
+    return path;
+  } catch (error) {
+    if (stored.length > 0) await bucket.remove(stored).catch(() => undefined);
+    throw error;
+  }
 }
 
 /** Public URL of a stored banner (the bucket is public). */

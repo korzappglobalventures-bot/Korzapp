@@ -21,11 +21,12 @@ export function imageUrl(path: string | null | undefined): string | null {
 /**
  * Product photos made since migration 0117 are up to three files, and the original's name lists them:
  * `product-media/sellers/{seller}/products/{uuid}_640-1280-1450.webp` = a 640 and a 1280 px copy (`{uuid}-640.webp`, `{uuid}-1280.webp`)
- * and the original, 1450 px wide. An older photo (`{uuid}.webp`), a demo image or a banner has no variants: this returns null and the
+ * and the original, 1450 px wide. Home banners (migration 0215) follow the same rule: `cms-banners/banners/{uuid}_640-1280-1600.webp`, with
+ * `{uuid}-640.webp` and `{uuid}-1280.webp` beside it. An older photo or banner (`{uuid}.webp`) or a demo image has no variants: this returns null and the
  * plain `imageUrl` is the whole story. The `srcset` the browser gets lists only files that exist (the add RPC checks them).
  */
 const VARIANT_NAME =
-  /^(product-media\/sellers\/[0-9a-f-]{36}\/products\/[0-9a-f-]{36})_([0-9]{3,4}(?:-[0-9]{3,4}){1,2})\.webp$/;
+  /^(product-media\/sellers\/[0-9a-f-]{36}\/products\/[0-9a-f-]{36}|cms-banners\/banners\/[0-9a-f-]{36})_([0-9]{3,4}(?:-[0-9]{3,4}){1,2})\.webp$/;
 
 export function imageSrcSet(path: string | null | undefined): string | null {
   if (!path) return null;

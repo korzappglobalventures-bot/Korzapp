@@ -5,7 +5,7 @@ import { clearAccessCache } from "../auth/access";
 import { renderApp } from "../../test/render-app";
 import { fakeSession, resetSupabaseMock, setSession, supabaseMock } from "../../test/supabase-mock";
 import { mapCmsError } from "./errors";
-import { bannerStoragePath, planBannerSize } from "./image";
+import { bannerStoragePath, bannerVariantPath, bannerVariantWidths, planBannerSize } from "./image";
 
 vi.mock("../../lib/supabase", async () => ({
   supabase: (await import("../../test/supabase-mock")).supabaseMock,
@@ -79,6 +79,13 @@ describe("cms helpers", () => {
     expect(planBannerSize(3200, 1200)).toEqual({ width: 1600, height: 600 });
     expect(planBannerSize(800, 300)).toEqual({ width: 800, height: 300 });
     expect(bannerStoragePath("abc")).toBe("banners/abc.webp");
+    expect(bannerStoragePath("abc", [640, 1280], 1600)).toBe("banners/abc_640-1280-1600.webp");
+    expect(bannerStoragePath("abc", [], 500)).toBe("banners/abc.webp");
+    expect(bannerVariantPath("abc", 640)).toBe("banners/abc-640.webp");
+    expect(bannerVariantWidths(1600)).toEqual([640, 1280]);
+    expect(bannerVariantWidths(1000)).toEqual([640]);
+    expect(bannerVariantWidths(640)).toEqual([]);
+    expect(bannerVariantWidths(50)).toEqual([]);
   });
 });
 

@@ -4,9 +4,14 @@ import { useRef } from "react";
 import Link from "next/link";
 import { ChevronLeft, ChevronRight } from "@korza/ui";
 
+/** The banner is as wide as the page content: the window up to the page's maximum width. */
+export const BANNER_SIZES = "(min-width: 1280px) 1280px, 100vw";
+
 export type StripSlide = {
   id: string;
   imageUrl: string;
+  /** Present when the picture has smaller copies (migration 0215); an older banner has only the one file. */
+  srcSet?: string;
   alt: string;
   label: string | null;
   href: string;
@@ -47,6 +52,7 @@ export function BannerStrip({
             <>
               <img
                 src={s.imageUrl}
+                {...(s.srcSet ? { srcSet: s.srcSet, sizes: BANNER_SIZES } : {})}
                 alt={s.alt}
                 width={1200}
                 height={450}

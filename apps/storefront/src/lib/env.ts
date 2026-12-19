@@ -28,3 +28,17 @@ export function sellerAppUrl(): string {
 export function sellerOnboardingUrl(): string {
   return `${sellerAppUrl()}/onboarding`;
 }
+
+/**
+ * Origins (the admin app) allowed to call /api/revalidate-home. Comma separated, in HOME_REVALIDATE_ORIGINS. Outside production the dev admin
+ * address is allowed when the variable is not set; in production an unset variable allows no cross-origin caller.
+ */
+export function homeRevalidateOrigins(): string[] {
+  const raw = process.env["HOME_REVALIDATE_ORIGINS"]?.trim();
+  const list = raw
+    ? raw.split(",")
+    : process.env["NODE_ENV"] === "production"
+      ? []
+      : ["http://localhost:5175"];
+  return list.map((o) => o.trim().replace(/\/+$/, "")).filter(Boolean);
+}

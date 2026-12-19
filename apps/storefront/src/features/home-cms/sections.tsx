@@ -1,9 +1,10 @@
 import type { Locale } from "@korza/i18n";
+import { preload } from "react-dom";
 import { catalogT } from "../catalog/catalog-t";
-import { imageUrl } from "../catalog/image-url";
+import { imageSources } from "../catalog/image-url";
 import { ProductList } from "../catalog/product-list";
 import type { CardRating } from "../reviews/card-rating";
-import { BannerStrip, type StripSlide } from "./banner-strip";
+import { BANNER_SIZES, BannerStrip, type StripSlide } from "./banner-strip";
 import { bannerHref, pick, type HomeContent } from "./parse";
 
 /** The banners at the top of the home page. Renders nothing when there are none. */
@@ -16,13 +17,14 @@ export function HomeBanners({
 }) {
   const t = catalogT(locale);
   const slides = banners.flatMap((b): StripSlide[] => {
-    const url = imageUrl(`cms-banners/${b.imagePath}`);
-    if (!url) return [];
+    const img = imageSources(`cms-banners/${b.imagePath}`);
+    if (!img) return [];
     const { href, external } = bannerHref(locale, b.link);
     return [
       {
         id: b.id,
-        imageUrl: url,
+        imageUrl: img.url,
+        ...(img.srcSet ? { srcSet: img.srcSet } : {}),
         alt: pick(locale, b.altEn, b.altHi),
         label: pick(locale, b.labelEn ?? "", b.labelHi) || null,
         href,
@@ -31,6 +33,13 @@ export function HomeBanners({
     ];
   });
   if (slides.length === 0) return null;
+  // The first banner is the page's largest picture: tell the browser to fetch it (the right size for the screen) before it reaches the markup.
+  const first = slides[0]!;
+  preload(first.imageUrl, {
+    as: "image",
+    fetchPriority: "high",
+    ...(first.srcSet ? { imageSrcSet: first.srcSet, imageSizes: BANNER_SIZES } : {}),
+  });
   return (
     <BannerStrip
       slides={slides}

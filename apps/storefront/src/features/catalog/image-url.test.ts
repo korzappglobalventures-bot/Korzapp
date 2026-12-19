@@ -45,4 +45,15 @@ describe("imageSources", () => {
     expect(got?.srcSet).toContain("640w");
   });
   it("is null when there is nothing to show", () => expect(imageSources(undefined)).toBeNull());
+
+  it("a banner with variants lists them, and an old banner has none", () => {
+    const uuid = "11111111-1111-4111-8111-111111111111";
+    const withVariants = imageSources(`cms-banners/banners/${uuid}_640-1280-1600.webp`);
+    expect(withVariants?.srcSet).toBe(
+      `${BASE}/cms-banners/banners/${uuid}-640.webp 640w, ${BASE}/cms-banners/banners/${uuid}-1280.webp 1280w, ${BASE}/cms-banners/banners/${uuid}_640-1280-1600.webp 1600w`,
+    );
+    expect(imageSources(`cms-banners/banners/${uuid}.webp`)).toEqual({
+      url: `${BASE}/cms-banners/banners/${uuid}.webp`,
+    });
+  });
 });
