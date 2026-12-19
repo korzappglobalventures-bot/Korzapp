@@ -31,7 +31,7 @@ At checkout the digit 1 is unserviceable. After booking: 0, 8 or 9 normal; 2 the
 |---|---|---|---|
 | C0 | none | tester guide `docs/runbooks/delivery-test-journey.md` | see the guide |
 | C1 + C2 | `0211` / C-211 | account, waybill, event and failed-delivery tables, kill switch, weight bands, the courier block in the checkout offer and fee, COD refusal, thirteen shipment edges; storefront checkout shows "Courier delivery" (en, hi) | in the repo |
-| C3 + C4 | `0212` / C-212 | booking, label, pickup, tracking, NDR, return to the seller, the mock simulator and "Advance now"; seller, customer and admin screens | planned next |
+| C3 + C4 | `0212` / C-212 | booking, label, pickup, tracking, NDR, return to the seller, the mock simulator and "Advance now"; seller, customer and admin screens | database part DONE (0212, pgTAP `logistics/018`, applied to hosted dev); screens next |
 | C5 | `0213` / C-213 | the books (fee to the platform, courier charge once), privacy export and erasure, raw-event purge | planned |
 | C6 | none | a Shiprocket adapter skeleton with every wire field null | planned |
 
