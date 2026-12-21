@@ -44,7 +44,7 @@ describe("buildCheckoutOptions", () => {
     razorpayOrderId: "order_ABC123def456",
     timeout: 840,
     locale: "hi" as const,
-    shopName: "Korza",
+    shopName: "Korzapp",
     description: "Order K-1",
     onSuccess: vi.fn(),
     onDismiss: vi.fn(),

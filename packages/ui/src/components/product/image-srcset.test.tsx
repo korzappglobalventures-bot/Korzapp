@@ -23,7 +23,7 @@ describe("ProductCard image", () => {
     expect(img).toContain('sizes="(min-width: 768px) 240px, 50vw"');
     expect(img).toContain('src="https://x.test/a_640-1450.webp"');
     expect(img).toContain('width="400"');
-    expect(img).toContain('height="300"');
+    expect(img).toContain('height="400"');
     expect(img).toContain('loading="lazy"');
   });
   it("keeps fetchPriority high on a priority card", () => {

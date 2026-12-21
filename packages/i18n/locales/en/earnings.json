@@ -8,9 +8,9 @@
   "notAPayout": "This page only shows your numbers. Nothing here is a payout; weekly payouts are not started yet.",
   "balances": {
     "title": "Your account",
-    "owedToYou": "Korza owes you",
-    "youOwe": "You owe Korza",
-    "youOweHint": "Commission on cash you collected yourself. It is settled later against what Korza owes you.",
+    "owedToYou": "Korzapp owes you",
+    "youOwe": "You owe Korzapp",
+    "youOweHint": "Commission on cash you collected yourself. It is settled later against what Korzapp owes you.",
     "pending": "Pending:",
     "reserve": "Held in reserve",
     "deposit": "Deposit held"

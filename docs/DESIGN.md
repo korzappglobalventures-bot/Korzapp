@@ -2,11 +2,9 @@
 
 Companion to `CLAUDE.md` (agent guidance), `03-PRD.md` (product), `ARCHITECTURE.md` (technical), `05-system-design.md` (binding engineering design) and `RULES.md` (always/never rules). This document describes **how the product must look and feel**: tokens, layout, components, iconography, per-surface identity, and the compliance rules the UI has to obey.
 
-**Status: planned design, nothing is built yet.** There is no `src/index.css` or component code to verify against. Every value below is a decision or a proposal. When a part ships, replace the wording "planned" with the real file path and record where the code differs.
+**Status:** the tokens in `packages/ui/src/styles/globals.css` and the shared components in `packages/ui` are built and used by all three apps; screens are being restyled to the brand in `BRAND.md`. Where this document says "planned", check the code first and correct the wording.
 
-**Brand is undecided `[TBD — confirm with client]`** (name, domain, logo, colours). The colour values are **neutral placeholders**. Swapping them for the real brand must be a **token-only change** (Section 1.2), with no component edits.
-
-**Evidence tags:** **[V]** confirmed in an official source (listed in Sources). **[U]** design judgement or standard practice. **[VERIFY]** confirm before it is relied on. **[TBD]** a client decision.
+**Brand: Korzapp.** Brand rules (name, voice, logo, palette, imagery, motion) are in [BRAND.md](BRAND.md). The palette ("Chambal Teal on white", 2026-12-21) is a recommendation the client can still change; swapping it must stay a token-only change (Section 1.2). The logo is the client's existing logo, unchanged.
 
 ---
 
@@ -27,23 +25,25 @@ Source of truth: `packages/ui/src/styles/globals.css`, shared by every app (stor
 - Tailwind v4 uses an **empty `tailwind.config`** in shadcn workspaces, and the shared stylesheet registers other packages with `@source "../../../packages/ui"`; without `@source`, classes silently disappear [V https://tailwindcss.com/docs/detecting-classes-in-source-files].
 - **One colour system only.** **No raw hex, no Tailwind palette colours (`blue-600`, `gray-800`) and no `style={{color}}` in components or pages.** Doctylia ended up with two live colour systems (CSS variables and a hardcoded hex scale) and several status-colour clashes; Korza forbids that from day one. CI lint enforces it [U].
 
-### 1.2 Brand placeholder palette (replace when brand is chosen)
+### 1.2 Brand palette (BRAND.md section 6)
 
-All values `[TBD]`. The point is the **roles**, not the hues.
+Roles and values. Full ramp, contrast figures and usage rules are in `BRAND.md` section 6.
 
-| Role | Light placeholder (OKLCH) | Used for |
+| Role | Light value | Used for |
 |---|---|---|
-| `--primary` | `0.45 0.16 265` (deep indigo-blue) | Primary CTA, links, active nav, focus ring |
-| `--background` | `0.985 0.004 90` (warm off-white) | Page canvas; neutral so maker photos stand out |
-| `--foreground` | near-black, ≥ 4.5:1 on background | Body text |
-| `--card`, `--secondary`, `--muted`, `--border` | neutral tints of the background | Surfaces, soft fills, dividers |
-| `--success` | `0.52 0.12 165` (teal-green) | Paid, delivered, verified, refunded |
-| `--warning` | `0.62 0.14 75` (amber) | Pending, near-cap, expiring |
-| `--info` | `0.50 0.13 245` (blue) | Neutral information, in-progress |
-| `--destructive` | `0.52 0.19 30` (vermilion) | Errors, cancel, delete, failed |
-| `--accent` | `[TBD]` | Maker/craft accent if the brand has one |
+| `--primary` | teal-600 `oklch(0.52 0.10 195)` = #007A7B, 5.2:1 on white | Primary CTA, links, active nav, focus ring |
+| `--background` | white | Page canvas (like Zepto and Blinkit); photos sit on cream tiles |
+| `--foreground` | ink #0B110F, 19:1 | Body text |
+| `--card`, `--secondary`, `--muted`, `--border` | white, Doria cream #F8F5EC, soft grey-green | Surfaces, soft fills, dividers |
+| `--success` | true green hue 150 | Paid, delivered, refunded (kept apart from the teal brand) |
+| `--warning` | dark amber, 6.2:1 on white | Pending, near-cap, expiring (readable as text) |
+| `--info` | blue hue 255 | Neutral information, in-progress |
+| `--destructive` | vermilion hue 28 | Errors, cancel, delete, failed; never discounts |
+| `--maker` / `--maker-foreground` | marigold #EAB532 with ink text | The one accent: Verified Maker seal and similar maker marks, one per card |
+| `--rating` | gold, decorative | Stars, always shown with the number |
+| `--accent` | stays neutral (= `--secondary`) | Hover and selected states everywhere; do not make it a brand colour |
 
-- **Swap test:** changing `globals.css` palette values alone must re-theme every surface. A contrast script in CI checks every foreground/background pair in both themes [U].
+- **Swap test:** changing `globals.css` palette values alone must re-theme every surface (it was run on 2026-12-21: moving from the placeholder to teal needed only the token file plus the Verified Maker badge and the star colour moving to `--maker` and `--rating`). A contrast script in CI checks every foreground/background pair in both themes [U].
 - **Status colours are tuned to differ in lightness as well as hue**, so success and destructive are distinguishable without hue alone. Okabe-Ito is a colour-blind-safe palette for telling *categories* apart, not for encoding meaning [V https://siegal.bio.nyu.edu/color-palette/]. Run a protanopia/deuteranopia simulator pass on badges and charts `[VERIFY]`.
 - **Status never relies on colour alone** (WCAG 1.4.1): every status is **colour + icon + text label** [U].
 - No `--error` alias next to `--destructive` (Doctylia had both); one name per concept.
@@ -124,8 +124,14 @@ Text on a chip is at least 12 px with 4.5:1 contrast.
 
 ### 2.1 Storefront
 
-- **Product grid:** 2 columns at 360, 3 at 768, 4–5 at 1024+. Cards keep a fixed image aspect ratio. Product images carry `srcset` and `sizes` when the photo has smaller copies (640 and 1280 px, DBSCHEMA C-121): `sizes` is `(min-width: 768px) 240px, 50vw` for a card and `(min-width: 768px) 560px, 100vw` for the gallery, so a 360 px phone fetches the 640 px file. If the grid columns change, change `CARD_IMAGE_SIZES` in `packages/ui` with them.
-- **Product page:** gallery → price block → delivery promise → seller block → details. **Sticky bottom buy bar** on mobile (price + Add to cart + Buy now) with `safe-area-inset-bottom` padding and matching `scroll-padding-bottom`.
+- **Header (built 2026-12-21, BRAND.md §8):** sticky, white; logo, "Deliver to" pincode button, search field with a leading icon, language, account and cart (the cart is the one solid teal control). Below 1024 px the search takes its own second row; at 360 px the header is two rows in English and Hindi. Orders shows from 1024 px and "Become a Seller" from 1280 px; both are always in the footer.
+- **Home (built 2026-12-21):** tagline heading, CMS banner (2:1 on a phone, 3:1 from 768 px), a three-item trust strip (only promises that are true today), category tiles (`CategoryTiles`, icon chosen from words in the category name), collection rails and the product grid, each under a `SectionHeader`.
+- **Search and category (built 2026-12-21):** results come first on a phone. Filters and sort sit in a native `<details>` disclosure below 1024 px (with the count of applied filters) and in a sticky sidebar from 1024 px; the same GET form is rendered in both places with different id prefixes. Applied filters show as removable chips (each link drops one filter and returns to page 1). The pincode strip collapses to one line ("Showing delivery for 324001 · Change") once a pincode is known and is hidden on an empty result. Empty states offer category tiles (no search words, no results, an empty category). Category pages show their child categories as chips (one sideways-scrolling row on a phone). Long unbroken queries wrap (`overflow-wrap:anywhere`).
+- **Orders and account (built 2026-12-21):** account sections are one row of chips (sideways scroll on a phone, current one tinted). Order cards put the order number and total on one line, then the status and the two outline buttons. Order detail is two columns from 1024 px: tracking, progress, items, deliveries and returns on the left; price details (one row per line), delivery address, invoices and All orders in a sticky right column. **Routing rule:** every page under `app/[locale]` needs an English rewrite in `next.config.ts` (English is unprefixed); `src/lib/locale-rewrites.test.ts` fails when one is missing.
+- **Reviews, Q&A and shop page (built 2026-12-21):** reviews and Q&A sit in their own `<Suspense>` on the product page (the photo, price and Add to cart stream first; the first page of reviews is still read up front for the structured data). Phone order: rating summary, reviews, then "Write a review"; from 1024 px the summary and the form share the left column and the reviews the right, by grid placement only. Review and question cards are rounded-2xl; seller replies and answers have a teal left edge. The shop page has a header card (logo or a round initial, name, city, maker mark, description), the maker story as a card, sort chips in one scrolling row, and product cards without the shop name or maker mark (`showSeller={false}`, which also skips the maker-mark read).
+- **Product grid:** 2 columns at 360, 3 at 768, 4–5 at 1024+. Cards keep a fixed **square** image (1:1, changed from 4:3 on 2026-12-21) and say only the exception about stock ("Out of stock"), never "In stock". Product images carry `srcset` and `sizes` when the photo has smaller copies (640 and 1280 px, DBSCHEMA C-121): `sizes` is `(min-width: 768px) 240px, 50vw` for a card and `(min-width: 768px) 560px, 100vw` for the gallery, so a 360 px phone fetches the 640 px file. If the grid columns change, change `CARD_IMAGE_SIZES` in `packages/ui` with them.
+- **Product page:** gallery → price block → delivery promise → seller block → details. **Built 2026-12-21:** square gallery, sticky beside the details from 768 px; above the title a "Sold by {shop}" link with the Verified Maker mark (the only place the mark shows on this page); a rating line linking to the reviews only when published reviews exist; price with the stock badge; options, quantity, Add to cart and Save in one bordered card; then the delivery card (with the pincode check), the seller card with "Visit shop", "About this product" (description, "Made by the seller", brand and origin), and the returns card. A sold-out option says "Out of stock" on the button. The shop and reviews reads run in parallel. **Sticky bottom buy bar** on mobile (price + Add to cart + Buy now) with `safe-area-inset-bottom` padding and matching `scroll-padding-bottom`.
+- **Cart and checkout (built 2026-12-21):** below 1024 px a fixed bottom bar carries the total and the next step (Proceed to checkout, Sign in to checkout, or Place order); from 1024 px that step sits in the sticky summary or the review step instead, so exactly one copy is displayed at any width (e2e specs click these by name). Place order is one render function drawn in both places, submitting the form by id with the same disabled reasons. Summaries are one row per line, sticky at `top-20` below the header. Checkout shows only the chosen saved address plus "Choose another address (n more)" (never auto-collapses: arrow keys move a radio selection). Selected address, delivery and payment options are highlighted with `has-checked:` (CSS only). The review step uses the real shop names from the delivery read. Cart lines show a photo, a product link and the shop name from `api.cart_line_cards` (0217, DBSCHEMA C-217); until that migration is applied, or if the read fails, the cart shows a bag placeholder and "Shop n".
 - **Checkout:** one scrolling page with numbered sections (Address → Delivery per shop → Payment → Review). **Full price break-up visible from the first screen**, delivery fee per shop, COD fee, platform fee and taxes; **no pre-ticked add-ons** (PRD 4.1, dark-pattern rules in Section 6). A mixed cart shows one delivery card per shop.
 - Pincode is set early and persists; every listing shows deliverability and promise for it.
 

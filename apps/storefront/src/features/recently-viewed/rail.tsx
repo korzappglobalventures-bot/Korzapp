@@ -1,4 +1,5 @@
 import type { Locale } from "@korza/i18n";
+import { SectionHeader } from "@korza/ui";
 import { catalogT } from "../catalog/catalog-t";
 import { RatedProductList } from "../catalog/rated-product-list";
 import { clearRecentlyViewed } from "./actions";
@@ -22,24 +23,22 @@ export async function RecentlyViewedRail({
   const onProduct = excludeProductId !== undefined;
   return (
     <section aria-labelledby="recently-viewed" className="flex flex-col gap-4">
-      <div className="flex items-baseline justify-between gap-4">
-        <h2
-          id="recently-viewed"
-          className={onProduct ? "text-lg font-semibold" : "text-xl font-semibold"}
-        >
-          {onProduct ? t("recentlyViewed.headingProduct") : t("recentlyViewed.heading")}
-        </h2>
-        <form action={clearRecentlyViewed}>
-          <button
-            type="submit"
-            aria-label={t("recentlyViewed.clearLabel")}
-            title={t("recentlyViewed.note")}
-            className="inline-flex min-h-11 items-center px-2 text-sm text-muted-foreground underline underline-offset-2 hover:text-foreground"
-          >
-            {t("recentlyViewed.clear")}
-          </button>
-        </form>
-      </div>
+      <SectionHeader
+        id="recently-viewed"
+        title={onProduct ? t("recentlyViewed.headingProduct") : t("recentlyViewed.heading")}
+        action={
+          <form action={clearRecentlyViewed}>
+            <button
+              type="submit"
+              aria-label={t("recentlyViewed.clearLabel")}
+              title={t("recentlyViewed.note")}
+              className="inline-flex min-h-11 items-center px-2 text-sm text-muted-foreground underline underline-offset-2 hover:text-foreground"
+            >
+              {t("recentlyViewed.clear")}
+            </button>
+          </form>
+        }
+      />
       <RatedProductList items={items} locale={locale} t={t} />
     </section>
   );

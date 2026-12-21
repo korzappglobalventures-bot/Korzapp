@@ -12,7 +12,7 @@
   "item": {
     "verified": "Verified purchase",
     "by": "by {name}",
-    "anonymous": "Korza customer",
+    "anonymous": "Korzapp customer",
     "sellerReply": "Reply from the seller",
     "untitled": "Review"
   },
@@ -76,7 +76,7 @@
     "answerSignIn": "Sign in to answer.",
     "answerBy": {
       "seller": "Seller",
-      "staff": "Korza team",
+      "staff": "Korzapp team",
       "customer": "Customer"
     },
     "more": "Show more questions",

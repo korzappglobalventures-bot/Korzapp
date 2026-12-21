@@ -17,32 +17,32 @@
     "lastUpdated": "Last updated {date, date, long}",
     "back": "Back to home",
     "terms": {
-      "seo": { "title": "Terms of use", "description": "Korza's terms of use (coming soon)." },
+      "seo": { "title": "Terms of use", "description": "Korzapp's terms of use (coming soon)." },
       "heading": "Terms of use"
     },
     "privacy": {
       "seo": {
         "title": "Privacy policy",
-        "description": "How Korza collects, uses and protects your data (coming soon)."
+        "description": "How Korzapp collects, uses and protects your data (coming soon)."
       },
       "heading": "Privacy policy"
     },
     "shipping": {
       "seo": {
         "title": "Shipping policy",
-        "description": "Korza's shipping policy (coming soon)."
+        "description": "Korzapp's shipping policy (coming soon)."
       },
       "heading": "Shipping policy"
     },
     "about": {
       "seo": {
-        "title": "About Korza",
-        "description": "About Korza, a marketplace for local sellers and makers across India."
+        "title": "About Korzapp",
+        "description": "About Korzapp, a marketplace for local sellers and makers across India."
       },
-      "heading": "About Korza"
+      "heading": "About Korzapp"
     },
     "contact": {
-      "seo": { "title": "Contact us", "description": "How to reach Korza (coming soon)." },
+      "seo": { "title": "Contact us", "description": "How to reach Korzapp (coming soon)." },
       "heading": "Contact us",
       "intro": "A dedicated contact page is coming soon. For a grievance about an order, a seller or this platform, use the grievance form."
     }
@@ -50,7 +50,7 @@
   "grievance": {
     "seo": {
       "title": "Grievance officer",
-      "description": "Raise a formal grievance with Korza, or check the status of one you already raised."
+      "description": "Raise a formal grievance with Korzapp, or check the status of one you already raised."
     },
     "heading": "Raise a grievance",
     "intro": "If something has gone wrong with an order, a seller or this platform, tell us here. We acknowledge every grievance within 48 hours and aim to resolve it within one month.",
@@ -66,7 +66,7 @@
       "category": "What is this about?",
       "categoryOptions": {
         "seller": "A seller",
-        "platform": "Korza (the platform)",
+        "platform": "Korzapp (the platform)",
         "delivery": "Delivery",
         "listing": "A product listing",
         "other": "Something else"
@@ -92,7 +92,7 @@
     "status": {
       "seo": {
         "title": "Check grievance status",
-        "description": "Check the status of a grievance you raised with Korza."
+        "description": "Check the status of a grievance you raised with Korzapp."
       },
       "heading": "Check grievance status",
       "intro": "Enter the reference number you were given and the phone number or email you used.",

@@ -109,7 +109,7 @@ describe("PhoneOtpForm (first render)", () => {
 describe("AuthShell", () => {
   it("provides one main landmark that the skip link can target", () => {
     const out = renderToStaticMarkup(
-      <AuthShell brand={<span>Korza</span>}>
+      <AuthShell brand={<span>Korzapp</span>}>
         <p>content</p>
       </AuthShell>,
     );

@@ -234,7 +234,7 @@ describe("seller return detail", () => {
     renderApp(`/returns/${RET}`);
     expect(
       await screen.findByText(
-        "Staff decided to refund the customer. Korza bears the cost, so you are not charged.",
+        "Staff decided to refund the customer. Korzapp bears the cost, so you are not charged.",
       ),
     ).toBeTruthy();
     expect(screen.getByText("Reason given: Photo shows damage")).toBeTruthy();

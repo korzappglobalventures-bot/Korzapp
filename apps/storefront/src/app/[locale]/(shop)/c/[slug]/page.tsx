@@ -1,9 +1,12 @@
 import { isLocale, type Locale } from "@korza/i18n";
 import {
   Breadcrumb,
+  ChipLink,
   EmptyState,
+  ShoppingBag,
   PaginationNav,
   ProductGridSkeleton,
+  Skeleton,
   buttonVariants,
 } from "@korza/ui";
 import type { Metadata } from "next";
@@ -15,6 +18,7 @@ import { catalogT } from "../../../../../features/catalog/catalog-t";
 import { categoryPath, localePath, parsePage } from "../../../../../features/catalog/paths";
 import { RatedProductList } from "../../../../../features/catalog/rated-product-list";
 import { getListDelivery, ListPincode } from "../../../../../features/search/list-delivery";
+import { BrowseCategories } from "../../../../../features/home/browse-categories";
 import { JsonLd } from "../../../../../lib/json-ld";
 import { breadcrumbJsonLd, pageAlternates, socialMeta } from "../../../../../lib/seo";
 
@@ -83,6 +87,11 @@ async function CategoryBody({
   // The visitor's own pincode and one availability read for this page of cards (none without a pincode).
   const { known, delivery } = await getListDelivery(locale, products.items);
 
+  // Direct children, in the order staff set; the visitor can narrow down without the search page.
+  const children = categories
+    .filter((c) => c.parentId === category.id)
+    .sort((a, b) => a.sortOrder - b.sortOrder || a.name.localeCompare(b.name));
+
   const hasPrev = page > 1;
   const hasNext = products.offset + products.items.length < products.total;
 
@@ -95,21 +104,42 @@ async function CategoryBody({
       />
       <Breadcrumb label={t("breadcrumb.label")} items={crumbs} />
       <header className="flex flex-col gap-1">
-        <h1 className="text-3xl font-bold">{category.name}</h1>
-        <p className="text-muted-foreground">
+        <h1 className="text-2xl font-bold [overflow-wrap:anywhere] sm:text-3xl">{category.name}</h1>
+        <p className="text-sm text-muted-foreground sm:text-base">
           {t("category.resultCount", { total: products.total })}
         </p>
       </header>
+      {children.length > 0 ? (
+        <nav aria-label={t("category.subcategoriesLabel", { name: category.name })}>
+          {/* One row that scrolls sideways on a phone; wraps from 768 px. */}
+          <ul className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] md:mx-0 md:flex-wrap md:overflow-visible md:px-0">
+            {children.map((c) => (
+              <li key={c.id}>
+                <ChipLink href={categoryPath(locale, c.slug)}>{c.name}</ChipLink>
+              </li>
+            ))}
+          </ul>
+        </nav>
+      ) : null}
       {products.items.length === 0 ? (
-        <EmptyState
-          title={t("category.emptyTitle")}
-          hint={t("category.emptyHint")}
-          action={
-            <Link href={localePath(locale, "/")} className={buttonVariants()}>
-              {t("category.emptyAction")}
-            </Link>
-          }
-        />
+        <>
+          <EmptyState
+            icon={<ShoppingBag />}
+            title={t("category.emptyTitle")}
+            hint={t("category.emptyHint")}
+            action={
+              <Link href={localePath(locale, "/")} className={buttonVariants()}>
+                {t("category.emptyAction")}
+              </Link>
+            }
+          />
+          <BrowseCategories
+            locale={locale}
+            heading={t("category.otherCategories")}
+            exclude={slug}
+            headingId="category-browse"
+          />
+        </>
       ) : (
         <>
           <ListPincode
@@ -148,6 +178,19 @@ async function CategoryBody({
   );
 }
 
+function CategorySkeleton() {
+  return (
+    <div aria-busy="true" className="flex flex-col gap-5 sm:gap-6">
+      <div className="flex flex-col gap-2">
+        <Skeleton className="h-4 w-40" />
+        <Skeleton className="h-8 w-56" />
+        <Skeleton className="h-4 w-24" />
+      </div>
+      <ProductGridSkeleton />
+    </div>
+  );
+}
+
 // The page itself is a static shell. Slug and ?page= are runtime data, so they are read inside
 // <Suspense>; the catalogue reads are `use cache` (tags: catalog, category:{slug}) and shared.
 export default function CategoryPage({
@@ -158,8 +201,8 @@ export default function CategoryPage({
   searchParams: SearchParams;
 }) {
   return (
-    <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 py-8">
-      <Suspense fallback={<ProductGridSkeleton />}>
+    <div className="mx-auto flex w-full max-w-6xl flex-col gap-5 px-4 py-5 sm:gap-6 sm:py-8">
+      <Suspense fallback={<CategorySkeleton />}>
         <CategoryBody params={params} searchParams={searchParams} />
       </Suspense>
     </div>

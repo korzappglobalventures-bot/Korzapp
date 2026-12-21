@@ -207,7 +207,7 @@
     "bearerRequired": "Choose who pays for the refund.",
     "bearer": {
       "seller": "The seller",
-      "platform": "Korza (the platform)"
+      "platform": "Korzapp (the platform)"
     },
     "reason": "Reason:",
     "at": "Decided",
@@ -219,7 +219,7 @@
     "confirmBody": {
       "refund": {
         "seller": "The customer is refunded and the seller bears the cost. This cannot be changed afterwards.",
-        "platform": "The customer is refunded and Korza bears the cost, so the seller is not charged. This cannot be changed afterwards."
+        "platform": "The customer is refunded and Korzapp bears the cost, so the seller is not charged. This cannot be changed afterwards."
       },
       "deny": "The customer is not refunded. They see your reason. This cannot be changed afterwards."
     },

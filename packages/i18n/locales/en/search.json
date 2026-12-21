@@ -14,7 +14,7 @@
   "seo": {
     "title": "Search",
     "titleWithQuery": "Search results for {query}",
-    "description": "Search products from local sellers and makers on Korza."
+    "description": "Search products from local sellers and makers on Korzapp."
   },
   "page": {
     "heading": "Search",
@@ -34,7 +34,8 @@
     "errorHint": "Something went wrong on our side, not with your search. Please try again in a moment.",
     "errorRetry": "Try again",
     "loading": "Loading search results",
-    "howWeRank": "How we rank search results"
+    "howWeRank": "How we rank search results",
+    "browseHeading": "Browse a category"
   },
   "filters": {
     "heading": "Filters and sort",
@@ -67,7 +68,17 @@
     "apply": "Apply",
     "clear": "Clear filters",
     "active": "{count, plural, one {# filter applied} other {# filters applied}}",
-    "deliverable": "Only products that can be delivered to {pincode}"
+    "deliverable": "Only products that can be delivered to {pincode}",
+    "appliedLabel": "Applied filters",
+    "chipPrice": "{min} to {max}",
+    "chipPriceFrom": "From {min}",
+    "chipPriceTo": "Up to {max}",
+    "chipInStock": "In stock",
+    "chipDeliverable": "Delivers to {pincode}",
+    "chipDeliverableAny": "Can be delivered",
+    "removeChip": "Remove filter: {label}",
+    "clearAll": "Clear all",
+    "toggle": "Filters and sort"
   },
   "pagination": {
     "label": "Search results pages",
@@ -77,9 +88,9 @@
   },
   "rank": {
     "title": "How we rank search results",
-    "description": "How Korza orders the products you see in search.",
+    "description": "How Korzapp orders the products you see in search.",
     "heading": "How we rank search results",
-    "intro": "This page explains, in plain words, how Korza orders the products you see when you search.",
+    "intro": "This page explains, in plain words, how Korzapp orders the products you see when you search.",
     "matchHeading": "1. How well a product matches your words",
     "matchBody": "Products are ordered first by how well they match what you typed: the title, brand, category and description. English, Hindi and Hinglish spellings of a word are treated alike, and small typing mistakes are forgiven.",
     "boostHeading": "2. What can move a product up",
@@ -96,7 +107,7 @@
     "sortHeading": "3. Other ways to sort",
     "sortBody": "You can sort by price or by newest first instead. Then only that sort decides the order.",
     "payHeading": "4. What does not decide the order",
-    "payBody": "Korza does not sell positions in search results, so no shop can pay to rank higher. If paid positions are ever introduced, they will be clearly labelled “Sponsored”.",
+    "payBody": "Korzapp does not sell positions in search results, so no shop can pay to rank higher. If paid positions are ever introduced, they will be clearly labelled “Sponsored”.",
     "back": "Back to search"
   },
   "help": {
@@ -112,14 +123,15 @@
   },
   "pincode": {
     "label": "Deliver to pincode",
-    "placeholder": "e.g. 560001",
+    "placeholder": "e.g. 324001",
     "submit": "Check",
     "remove": "Remove",
     "hint": "Enter your pincode to see which shops can deliver to you.",
     "current": "Showing delivery for {pincode}.",
     "fromAddress": "Showing delivery for {pincode}, from your default address.",
     "hintProduct": "Enter your pincode to see if this shop delivers to you.",
-    "invalid": "Enter a 6-digit pincode, for example 560001."
+    "invalid": "Enter a 6-digit pincode, for example 324001.",
+    "change": "Change"
   },
   "delivery": {
     "delivers": "Delivers to {pincode}",

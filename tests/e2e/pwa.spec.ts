@@ -36,8 +36,8 @@ test.describe("seller PWA basics", () => {
     const manifest = await (await request.get(new URL(href!, baseURL).toString())).json();
 
     expect(manifest).toMatchObject({
-      name: "Korza Seller",
-      short_name: "Korza",
+      name: "Korzapp Seller",
+      short_name: "Korzapp",
       display: "standalone",
       start_url: "/",
       background_color: "#FBFAF7",

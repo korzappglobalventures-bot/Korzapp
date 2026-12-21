@@ -1,44 +1,54 @@
-/* Korza design tokens. Source of truth per docs/DESIGN.md section 1.
+/* Korzapp design tokens. Source of truth per docs/DESIGN.md section 1; the brand rules are docs/BRAND.md.
  * Three layers: primitive (--k-*, never used in components) -> semantic (--background,
  * --primary, ...; components use ONLY these) -> component (narrow, e.g. --price-sale).
  *
- * BRAND IS UNDECIDED [TBD -- confirm with client]. Every colour value below is a neutral
- * placeholder (docs/DESIGN.md section 1.2). Swapping the brand must be a token-only change:
- * never hardcode a hex value or a Tailwind palette colour (blue-600, gray-800) in a component.
+ * Palette: "Chambal Teal on white" (docs/BRAND.md section 6), a recommendation the client can still change.
+ * The brand colour is --primary and its ramp below; swapping the brand stays a token-only change: never
+ * hardcode a hex value or a Tailwind palette colour (blue-600, gray-800) in a component.
+ * Contrast (WCAG 2.x, on white): primary 5.2:1, foreground 19:1, muted-foreground 6.0:1, warning 6.2:1,
+ * success 5.2:1, destructive 6.1:1, info 6.1:1.
  */
 @import "tailwindcss";
 @import "tw-animate-css";
 @custom-variant dark (&:where(.dark, .dark *));
 
 :root {
-  /* ---- semantic: light (placeholder palette, docs/DESIGN.md 1.2) ---- */
-  --background: oklch(0.985 0.004 90);
-  --foreground: oklch(0.18 0.01 265);
-  --card: oklch(0.99 0.002 90);
+  /* ---- semantic: light (docs/BRAND.md 6.2, docs/DESIGN.md 1.2) ---- */
+  --background: oklch(1 0 0); /* white canvas, like the quick-commerce references */
+  --foreground: oklch(0.17 0.01 170); /* ink #0B110F */
+  --card: oklch(1 0 0);
   --card-foreground: var(--foreground);
-  --secondary: oklch(0.95 0.006 90);
+  --secondary: oklch(0.965 0.012 90); /* Doria cream: tiles, soft fills */
   --secondary-foreground: var(--foreground);
-  --muted: oklch(0.93 0.006 90);
-  --muted-foreground: oklch(0.45 0.01 265);
-  --border: oklch(0.88 0.006 90);
+  --muted: oklch(0.965 0.012 90);
+  --muted-foreground: oklch(0.5 0.01 170); /* #5E6562, 6.0:1 on white, 5.5:1 on cream */
+  --border: oklch(0.91 0.006 100);
   --input: var(--border);
   --ring: var(--primary);
 
-  --primary: oklch(0.45 0.16 265); /* deep indigo-blue */
-  --primary-foreground: oklch(0.98 0.004 90);
+  --primary: oklch(0.52 0.1 195); /* teal-600 #007A7B: primary action, links, focus ring */
+  --primary-foreground: oklch(1 0 0);
 
-  --success: oklch(0.52 0.12 165); /* teal-green: paid, delivered, verified, refunded */
-  --success-foreground: oklch(0.98 0.004 90);
-  --warning: oklch(0.62 0.14 75); /* amber: pending, near-cap, expiring */
-  --warning-foreground: oklch(0.18 0.01 265);
-  --info: oklch(0.5 0.13 245); /* blue: neutral info, in-progress */
-  --info-foreground: oklch(0.98 0.004 90);
-  --destructive: oklch(0.52 0.19 30); /* vermilion: errors, cancel, delete, failed */
-  --destructive-foreground: oklch(0.98 0.004 90);
+  --success: oklch(
+    0.52 0.12 150
+  ); /* true green (hue 150), kept apart from the teal brand: paid, delivered, refunded */
+  --success-foreground: oklch(1 0 0);
+  --warning: oklch(0.5 0.11 62); /* dark amber, readable as text: pending, near-cap, expiring */
+  --warning-foreground: oklch(1 0 0);
+  --info: oklch(0.5 0.13 255); /* blue: neutral info, in-progress */
+  --info-foreground: oklch(1 0 0);
+  --destructive: oklch(0.52 0.19 28); /* errors, cancel, delete, failed; never used for discounts */
+  --destructive-foreground: oklch(1 0 0);
 
-  /* accent: brand/craft accent, no value assigned until brand is chosen */
+  /* accent stays neutral on purpose: shadcn-style hover states use it everywhere. The gold is --maker. */
   --accent: var(--secondary);
   --accent-foreground: var(--foreground);
+
+  /* The one gold accent (docs/BRAND.md 6.3): the Verified Maker seal and similar maker trust marks.
+   * Always carries ink text, never used as text colour. --rating colours stars, always shown with the number. */
+  --maker: oklch(0.8 0.15 85); /* marigold #EAB532 */
+  --maker-foreground: oklch(0.17 0.01 170);
+  --rating: oklch(0.72 0.15 85);
 
   /* component-level: only where one component needs its own token (docs/DESIGN.md 1.1) */
   --price-sale: var(--destructive);
@@ -48,40 +58,44 @@
 
   /* Modal/sheet scrim: deliberately theme-invariant (dims page content behind an overlay,
    * not page content itself), so it is defined once here rather than inverted like --foreground. */
-  --overlay: oklch(0.15 0.01 265 / 50%);
+  --overlay: oklch(0.15 0.01 170 / 50%);
 
-  --radius: 0.625rem;
+  --radius: 0.75rem; /* 12 px cards; controls use --radius-md (10 px), see docs/DESIGN.md 1.7 */
 }
 
 .dark {
   /* Designed alongside the light values, not inverted (docs/DESIGN.md 1.4). Admin-only at
    * launch -- storefront and seller stay light-only / light-default per the same section. */
-  --background: oklch(0.19 0.01 265);
+  --background: oklch(0.19 0.01 170);
   --foreground: oklch(0.96 0.004 90);
-  --card: oklch(0.23 0.012 265);
+  --card: oklch(0.23 0.012 170);
   --card-foreground: var(--foreground);
-  --secondary: oklch(0.27 0.012 265);
+  --secondary: oklch(0.27 0.012 170);
   --secondary-foreground: var(--foreground);
-  --muted: oklch(0.27 0.012 265);
-  --muted-foreground: oklch(0.7 0.01 265);
-  --border: oklch(0.32 0.012 265);
+  --muted: oklch(0.27 0.012 170);
+  --muted-foreground: oklch(0.7 0.01 170);
+  --border: oklch(0.32 0.012 170);
   --input: var(--border);
   --ring: var(--primary);
 
-  --primary: oklch(0.62 0.14 265);
-  --primary-foreground: oklch(0.15 0.01 265);
+  --primary: oklch(0.7 0.1 195);
+  --primary-foreground: oklch(0.15 0.01 170);
 
-  --success: oklch(0.6 0.11 165);
-  --success-foreground: oklch(0.15 0.01 265);
-  --warning: oklch(0.68 0.13 75);
-  --warning-foreground: oklch(0.15 0.01 265);
-  --info: oklch(0.6 0.12 245);
-  --info-foreground: oklch(0.15 0.01 265);
-  --destructive: oklch(0.6 0.17 30);
-  --destructive-foreground: oklch(0.15 0.01 265);
+  --success: oklch(0.68 0.12 150);
+  --success-foreground: oklch(0.15 0.01 170);
+  --warning: oklch(0.76 0.12 70);
+  --warning-foreground: oklch(0.15 0.01 170);
+  --info: oklch(0.7 0.12 255);
+  --info-foreground: oklch(0.15 0.01 170);
+  --destructive: oklch(0.66 0.17 28);
+  --destructive-foreground: oklch(0.15 0.01 170);
 
   --accent: var(--secondary);
   --accent-foreground: var(--foreground);
+
+  --maker: oklch(0.8 0.15 85);
+  --maker-foreground: oklch(0.17 0.01 170);
+  --rating: oklch(0.78 0.14 85);
 
   --price-sale: var(--destructive);
   --promise-fast: var(--success);
@@ -100,11 +114,11 @@
   --border: oklch(0.3 0 0);
   --muted: oklch(0.94 0 0);
   --muted-foreground: oklch(0.25 0 0);
-  --primary: oklch(0.32 0.18 265);
+  --primary: oklch(0.44 0.085 195); /* teal-700 and a little darker: 7:1 on white */
   --primary-foreground: oklch(1 0 0);
-  --success: oklch(0.38 0.14 165);
-  --warning: oklch(0.45 0.16 75);
-  --destructive: oklch(0.4 0.2 30);
+  --success: oklch(0.38 0.12 150);
+  --warning: oklch(0.42 0.11 62);
+  --destructive: oklch(0.4 0.2 28);
 }
 
 @theme inline {
@@ -132,6 +146,9 @@
   --color-destructive-foreground: var(--destructive-foreground);
   --color-accent: var(--accent);
   --color-accent-foreground: var(--accent-foreground);
+  --color-maker: var(--maker);
+  --color-maker-foreground: var(--maker-foreground);
+  --color-rating: var(--rating);
 
   --color-price-sale: var(--price-sale);
   --color-promise-fast: var(--promise-fast);

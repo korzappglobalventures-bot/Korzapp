@@ -4,6 +4,8 @@ import { createClient } from "../../lib/supabase/server";
 import { parseCoupon } from "./coupon";
 import { parseChoices } from "./customisation";
 import { readGuestToken } from "./guest";
+import { imageSources } from "../catalog/image-url";
+import { parseLineCards, skuIdsOf, type RawLineCard } from "./line-cards";
 import type { CartLine, CartView, SellerGroup } from "./types";
 
 // Signed-in cart reads. NEVER cached (`use cache` is for the public catalogue only): they carry
@@ -119,11 +121,61 @@ function buildView(
   };
 }
 
+/**
+ * Photo, product link and shop name for these lines (api.cart_line_cards, 0217): ONE read per cart, none for an empty one. A display
+ * extra: any failure (including the function not being applied yet) gives an empty map and the cart renders exactly as without it.
+ */
+async function readLineCards(
+  lines: readonly { skuId: string }[],
+): Promise<Map<string, RawLineCard>> {
+  const ids = skuIdsOf(lines);
+  if (ids.length === 0) return new Map();
+  try {
+    return parseLineCards(await callRpc("cart_line_cards", { p_sku_ids: ids }));
+  } catch {
+    return new Map();
+  }
+}
+
+/** Attach the cards to a built view (lines get a photo and link, groups a shop name). Pure apart from the URL helper. */
+function withCards(view: CartView, cards: Map<string, RawLineCard>): CartView {
+  if (cards.size === 0) return view;
+  return {
+    ...view,
+    groups: view.groups.map((g) => {
+      const named = g.lines
+        .map((l) => cards.get(l.skuId))
+        .find((c) => c && c.sellerId === g.sellerId);
+      return {
+        ...g,
+        ...(named ? { sellerName: named.sellerName, sellerSlug: named.sellerSlug } : {}),
+        lines: g.lines.map((l) => {
+          const c = cards.get(l.skuId);
+          if (!c) return l;
+          const img = imageSources(c.imagePath);
+          return {
+            ...l,
+            card: {
+              imageUrl: img?.url ?? null,
+              ...(img?.srcSet ? { imageSrcSet: img.srcSet } : {}),
+              imageAlt: c.imageAlt ?? l.title,
+              productSlug: c.productSlug,
+            },
+          };
+        }),
+      };
+    }),
+  };
+}
+
 /** The signed-in cart with live problems and totals: get_cart (what is in it) merged with checkout_preview. */
 export async function getCartView(): Promise<CartView> {
-  const [cartData, previewData] = await Promise.all([
-    callRpc("get_cart"),
+  // The cards need only the SKU ids from get_cart, so they start as soon as it answers, in parallel with checkout_preview: no extra wait.
+  const cartRead = callRpc("get_cart");
+  const [cartData, previewData, cards] = await Promise.all([
+    cartRead,
     callRpc("checkout_preview"),
+    cartRead.then((d) => readLineCards(parseCart(d))).catch(() => new Map<string, RawLineCard>()),
   ]);
   const rows = parseCart(cartData);
   const preview = parsePreview(previewData);
@@ -145,7 +197,7 @@ export async function getCartView(): Promise<CartView> {
       }
     );
   });
-  return buildView(lines, preview, true);
+  return withCards(buildView(lines, preview, true), cards);
 }
 
 /** The guest cart of this browser (live price and stock from guest_cart_preview); empty without a token. */
@@ -153,7 +205,8 @@ export async function getGuestCartView(): Promise<CartView> {
   const token = await readGuestToken();
   if (!token) return buildView([], parsePreview(emptyPreview), false);
   const preview = parsePreview(await callRpc("guest_cart_preview", { p_token: token }));
-  return buildView(preview.lines, preview, false);
+  // A guest preview already names the SKUs, so the cards follow it (one more round trip, only for a non-empty cart).
+  return withCards(buildView(preview.lines, preview, false), await readLineCards(preview.lines));
 }
 
 const emptyPreview = {

@@ -39,7 +39,7 @@ export async function generateMetadata({
 }
 
 // Same value as theme_color in src/app/manifest.ts (--primary as sRGB).
-export const viewport: Viewport = { themeColor: "#284CAC" };
+export const viewport: Viewport = { themeColor: "#007A7B" };
 
 export default async function LocaleLayout({
   children,

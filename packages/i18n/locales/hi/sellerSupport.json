@@ -1,6 +1,6 @@
 {
   "title": "सपोर्ट टिकट",
-  "more": { "title": "सपोर्ट टिकट", "hint": "Korza से मदद माँगें और जवाब देखें" },
+  "more": { "title": "सपोर्ट टिकट", "hint": "Korzapp से मदद माँगें और जवाब देखें" },
   "errorTitle": "यह लोड नहीं हो सका। दोबारा कोशिश करें।",
   "notFound": "आपके स्टोर पर वह टिकट नहीं मिला।",
   "retry": "दोबारा कोशिश करें",
@@ -44,10 +44,10 @@
     "title": "बातचीत",
     "you": "आप",
     "author": {
-      "staff": "Korza सपोर्ट",
+      "staff": "Korzapp सपोर्ट",
       "customer": "ग्राहक",
       "seller": "आपके स्टोर की टीम",
-      "other": "Korza टीम"
+      "other": "Korzapp टीम"
     },
     "nextMessages": "अगले संदेश दिखाएँ",
     "replyLabel": "आपका जवाब",

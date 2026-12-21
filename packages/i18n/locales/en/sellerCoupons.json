@@ -6,7 +6,7 @@
   "retry": "Try again",
   "new": "Make a coupon",
   "explain": "A coupon is a discount you give your customers. You pay for all of it: the amount comes out of your earnings on those orders, and the platform adds nothing. It stops by itself when its budget is used up or its end date comes.",
-  "needsApproval": "A coupon you send for review goes live after a Korza staff member approves it.",
+  "needsApproval": "A coupon you send for review goes live after a Korzapp staff member approves it.",
   "agentNote": "Coupons are managed by the shop owner.",
   "empty": "You have no coupons yet.",
   "newestOnly": "Showing the newest 100 coupons.",
@@ -19,7 +19,7 @@
     "expired": "Ended",
     "scheduled": "Starts later",
     "unknown": "Unknown",
-    "held": "held by Korza"
+    "held": "held by Korzapp"
   },
   "offer": {
     "percent": "{value}% off",
@@ -78,9 +78,9 @@
     "product_invalid": "your own products"
   },
   "limits": {
-    "percent_over_limit": "The percentage is above what Korza allows for shop coupons.",
-    "budget_over_limit": "The budget is above what Korza allows for shop coupons.",
-    "duration_over_limit": "The coupon runs longer than Korza allows.",
+    "percent_over_limit": "The percentage is above what Korzapp allows for shop coupons.",
+    "budget_over_limit": "The budget is above what Korzapp allows for shop coupons.",
+    "duration_over_limit": "The coupon runs longer than Korzapp allows.",
     "too_many_auto": "You already have the most automatic coupons allowed."
   },
   "detail": {
@@ -93,13 +93,13 @@
     "usedCounts": "{held} waiting, {applied} used, {released} cancelled",
     "missing": "Still needed before you can send it: {list}.",
     "waiting": "Sent for review. You can take it back until it is approved.",
-    "held": "Korza paused this coupon. You can resume it after they lift the hold.",
+    "held": "Korzapp paused this coupon. You can resume it after they lift the hold.",
     "redemptions": "Orders that used it",
     "noRedemptions": "Nobody has used it yet.",
     "redemptionsError": "The orders could not be loaded.",
     "redemptionLine": "Order {order}: {amount} off ({status})",
     "history": "Steps so far",
-    "byStaff": "by Korza"
+    "byStaff": "by Korzapp"
   },
   "redemptionStatus": {
     "held": "order placed",
@@ -140,7 +140,7 @@
     "end": "End {code} for good? It cannot be started again. To run a similar offer, copy it.",
     "delete": "Delete the draft {code}?",
     "reason": "Reason (optional)",
-    "reasonHint": "Only you and Korza staff see this.",
+    "reasonHint": "Only you and Korzapp staff see this.",
     "yes": "Yes, continue",
     "no": "Cancel"
   },
@@ -154,8 +154,8 @@
     "versionConflict": "This coupon changed. We have reloaded it; try again.",
     "invalidState": "That cannot be done in the coupon's current state.",
     "notComplete": "The coupon is not complete yet. Fill in what is missing.",
-    "overLimit": "The coupon is above a limit Korza set for shop coupons.",
-    "heldByStaff": "Korza paused this coupon. You can resume it after they lift the hold.",
+    "overLimit": "The coupon is above a limit Korzapp set for shop coupons.",
+    "heldByStaff": "Korzapp paused this coupon. You can resume it after they lift the hold.",
     "tooMany": "You have the most open coupons allowed. End or delete one first.",
     "selectShop": "Choose which shop first.",
     "unknown": "Something went wrong. Try again."

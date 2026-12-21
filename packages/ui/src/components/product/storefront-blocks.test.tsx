@@ -85,7 +85,7 @@ describe("ProductCard", () => {
     expect(out).toContain('fetchPriority="high"');
     expect(out).not.toContain('loading="lazy"');
     expect(out).toContain('width="400"');
-    expect(out).toContain('height="300"');
+    expect(out).toContain('height="400"');
   });
   it("shows a placeholder and no img without an image", () => {
     const out = renderToStaticMarkup(

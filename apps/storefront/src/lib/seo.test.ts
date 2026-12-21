@@ -68,7 +68,7 @@ describe("json-ld", () => {
   });
   it("describes the organization and a search action", () => {
     process.env["SITE_URL"] = "https://shop.example.test";
-    const data = JSON.parse(siteJsonLd({ name: "Korza", description: "d", locale: "hi" }));
+    const data = JSON.parse(siteJsonLd({ name: "Korzapp", description: "d", locale: "hi" }));
     const types = data["@graph"].map((n: { "@type": string }) => n["@type"]);
     expect(types).toEqual(["Organization", "WebSite"]);
     expect(data["@graph"][1].potentialAction.target.urlTemplate).toBe(

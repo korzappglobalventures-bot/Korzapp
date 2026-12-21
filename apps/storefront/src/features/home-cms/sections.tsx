@@ -6,6 +6,7 @@ import { ProductList } from "../catalog/product-list";
 import type { CardRating } from "../reviews/card-rating";
 import { BANNER_SIZES, BannerStrip, type StripSlide } from "./banner-strip";
 import { bannerHref, pick, type HomeContent } from "./parse";
+import { SectionHeader } from "@korza/ui";
 
 /** The banners at the top of the home page. Renders nothing when there are none. */
 export function HomeBanners({
@@ -74,14 +75,11 @@ export function HomeCollections({
         const id = `home-collection-${c.id}`;
         return (
           <section key={c.id} aria-labelledby={id} className="flex flex-col gap-4">
-            <h2 id={id} className="flex items-center gap-2 text-xl font-semibold">
-              {pick(locale, c.titleEn, c.titleHi)}
-              {c.kind === "deals" ? (
-                <span className="rounded-full border border-border bg-muted px-2 py-0.5 text-xs font-medium">
-                  {t("home.dealsBadge")}
-                </span>
-              ) : null}
-            </h2>
+            <SectionHeader
+              id={id}
+              title={pick(locale, c.titleEn, c.titleHi)}
+              {...(c.kind === "deals" ? { badge: t("home.dealsBadge") } : {})}
+            />
             <ProductList
               items={c.items}
               locale={locale}

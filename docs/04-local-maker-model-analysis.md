@@ -4,7 +4,7 @@
 
 **Decisions given by the client (7 Dec 2026)**
 - Product scope: every kind of category, Flipkart-like breadth.
-- Reach: one city first (Jaipur assumed), then all-India shipping.
+- Reach: one city first (Kota, confirmed 2026-12-21), then all-India shipping.
 - Sellers: mixed — GST-registered shops plus many small unregistered makers.
 - COD on seller-delivered orders: platform commission netted from the seller's prepaid payouts.
 
@@ -206,15 +206,15 @@ Consumer-law note: sellers cannot refuse refunds for defects, not-as-described o
 
 ## 9. Seller enablement methodology
 
-1. **Field-first onboarding by cluster** (Jaipur: Sanganer and Bagru block print, blue pottery, Johari and Tripolia bazaars). One visit: Aadhaar e-KYC via vendor, PAN, GSTIN or enrolment number, bank penny-drop, geo-tagged shop/workshop photos, first 5-10 listings, 60-second maker video [method from Samarth/Karigar] [V].
+1. **Field-first onboarding by cluster** (Kota: Kaithoon Kota Doria weavers, Kota stone and stone craft, miniature painting, pottery, the main bazaars; the cluster list is a draft for field staff to confirm). One visit: Aadhaar e-KYC via vendor, PAN, GSTIN or enrolment number, bank penny-drop, geo-tagged shop/workshop photos, first 5-10 listings, 60-second maker video [method from Samarth/Karigar] [V].
 2. **WhatsApp-first afterwards:** photo + Hindi voice note → AI draft → seller replies "हाँ" to approve. Voice-first bot messages.
 3. **Cohorts of 20-30 sellers** with a launch workshop and a cohort WhatsApp group.
 4. **Order operations:** WhatsApp alert with Accept/Reject buttons; IVR call if no response in ~2 h; dispatch countdown; pack-proof photo.
 5. **Pricing helper:** cost-plus calculator (materials + hours × wage + packaging + fee + delivery) with a suggested range from similar listings.
-6. **First-sale programme:** "New Makers of Jaipur" collection, platform-funded launch discount, seed test orders.
+6. **First-sale programme:** "New Makers of Kota" collection, platform-funded launch discount, seed test orders.
 7. **Seller Academy:** 2-3 minute Hindi videos on WhatsApp (photography, packing, pricing, custom orders).
 8. **Coaching:** weekly WhatsApp scorecard; account manager for top 20%.
-9. **Partnerships:** Rajasthan ODOP (Jaipur's ODOP includes blue pottery; ODOP policy reportedly reimburses part of e-commerce costs [U]), RUDA, trade associations, NGOs, Rajasthan Haat and Shilpgram events.
+9. **Partnerships:** Rajasthan ODOP (Kota's ODOP product is Kota Doria [V india.gov.in ODOP]; ODOP policy reportedly reimburses part of e-commerce costs [U]), RUDA, trade associations, NGOs, Rajasthan Haat and Shilpgram events.
 
 **Metrics:** leads → KYC → first listing → live with ≥5 products; time to first listing; share self-served vs assisted; first sale within 7 and 30 days; acceptance rate; on-time dispatch; lead-time accuracy; capacity hits; not-as-described and breakage rates; active sellers at 30/60/90 days; seller GMV retention by cohort; cost per active seller.
 
@@ -223,12 +223,12 @@ Consumer-law note: sellers cannot refuse refunds for defects, not-as-described o
 ## 10. Strategy and go-to-market
 
 ### 10.1 Positioning
-"**Made in Jaipur, by the maker. Delivered today, or shipped anywhere.**" Compete on what Amazon, Flipkart and quick commerce cannot copy easily: the maker's face and story, custom and made-to-order work, the city's craft identity, visiting or trying in the shop. Do not compete on speed or price. Etsy's exit from domestic India leaves the handmade and gifting segment open [V].
+"**Made in Kota, by the maker. Delivered today, or shipped anywhere.**" Compete on what Amazon, Flipkart and quick commerce cannot copy easily: the maker's face and story, custom and made-to-order work, the city's craft identity, visiting or trying in the shop. Do not compete on speed or price. Etsy's exit from domestic India leaves the handmade and gifting segment open [V].
 
 ### 10.2 Cold start (supply and demand together)
 1. Validate demand first: a waitlist and a pre-launch Instagram and WhatsApp campaign; 3-4 hero categories.
 2. Supply: 50-100 hand-picked makers, then about 300 before adding categories.
-3. Demand: makers' Google Business Profiles linked to Korza; Instagram Reels of making; Jaipur influencers; QR stand-ups in shops ("order online, we deliver"); neighbourhood WhatsApp communities; hotel and tourist partnerships (buy in Jaipur, shipped home); wedding, festival and corporate gifting (raises order value).
+3. Demand: makers' Google Business Profiles linked to Korza; Instagram Reels of making; Kota influencers; QR stand-ups in shops ("order online, we deliver"); neighbourhood WhatsApp communities; hotel and tourist partnerships (buy in Kota, shipped home); wedding, festival and corporate gifting (raises order value).
 4. Avoid subsidy-led growth (Paytm Mall, ONDC lesson); spend on retention and repeat purchases.
 
 ### 10.3 Monetisation (recommended hybrid)

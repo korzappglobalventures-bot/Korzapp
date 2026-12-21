@@ -1,7 +1,7 @@
 "use client";
 
 import type { Locale } from "@korza/i18n";
-import { buttonVariants, cn, Input } from "@korza/ui";
+import { buttonVariants, cn, Input, Search } from "@korza/ui";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useId, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import { localePath } from "../catalog/paths";
@@ -41,14 +41,24 @@ export function SearchBoxPlain({ locale }: { locale: Locale }) {
       <label htmlFor="search-plain-input" className="sr-only">
         {t("box.label")}
       </label>
-      <Input
-        id="search-plain-input"
-        name="q"
-        type="search"
-        placeholder={t("box.placeholder")}
-        autoComplete="off"
-      />
-      <button type="submit" className={cn(buttonVariants({ variant: "secondary" }), "shrink-0")}>
+      <div className="relative min-w-0 flex-1">
+        <Search
+          aria-hidden="true"
+          className="pointer-events-none absolute left-3 top-1/2 size-5 -translate-y-1/2 text-muted-foreground"
+        />
+        <Input
+          className="rounded-xl bg-muted pl-10 focus-visible:bg-background"
+          id="search-plain-input"
+          name="q"
+          type="search"
+          placeholder={t("box.placeholder")}
+          autoComplete="off"
+        />
+      </div>
+      <button
+        type="submit"
+        className={cn(buttonVariants({ variant: "outline" }), "shrink-0 rounded-xl")}
+      >
         {t("box.submit")}
       </button>
     </form>
@@ -164,30 +174,40 @@ function SearchBoxInner({ locale, initial }: { locale: Locale; initial: string }
       <label htmlFor={inputId} className="sr-only">
         {t("box.label")}
       </label>
-      <Input
-        id={inputId}
-        name="q"
-        type="search"
-        role="combobox"
-        value={value}
-        placeholder={t("box.placeholder")}
-        autoComplete="off"
-        enterKeyHint="search"
-        maxLength={200}
-        aria-expanded={showList}
-        aria-controls={listId}
-        aria-autocomplete="list"
-        {...(showList && active >= 0 ? { "aria-activedescendant": `${uid}-opt-${active}` } : {})}
-        onChange={(e) => {
-          setValue(e.target.value);
-          schedule(e.target.value);
-        }}
-        onKeyDown={onKeyDown}
-        onFocus={() => {
-          if (suggestions.length > 0) setOpen(true);
-        }}
-      />
-      <button type="submit" className={cn(buttonVariants({ variant: "secondary" }), "shrink-0")}>
+      <div className="relative min-w-0 flex-1">
+        <Search
+          aria-hidden="true"
+          className="pointer-events-none absolute left-3 top-1/2 size-5 -translate-y-1/2 text-muted-foreground"
+        />
+        <Input
+          className="rounded-xl bg-muted pl-10 focus-visible:bg-background"
+          id={inputId}
+          name="q"
+          type="search"
+          role="combobox"
+          value={value}
+          placeholder={t("box.placeholder")}
+          autoComplete="off"
+          enterKeyHint="search"
+          maxLength={200}
+          aria-expanded={showList}
+          aria-controls={listId}
+          aria-autocomplete="list"
+          {...(showList && active >= 0 ? { "aria-activedescendant": `${uid}-opt-${active}` } : {})}
+          onChange={(e) => {
+            setValue(e.target.value);
+            schedule(e.target.value);
+          }}
+          onKeyDown={onKeyDown}
+          onFocus={() => {
+            if (suggestions.length > 0) setOpen(true);
+          }}
+        />
+      </div>
+      <button
+        type="submit"
+        className={cn(buttonVariants({ variant: "outline" }), "shrink-0 rounded-xl")}
+      >
         {t("box.submit")}
       </button>
       <ul

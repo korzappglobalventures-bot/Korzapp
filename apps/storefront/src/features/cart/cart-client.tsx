@@ -2,11 +2,21 @@
 
 import type { Locale } from "@korza/i18n";
 import { formatPaise } from "@korza/shared";
-import { Alert, Button, buttonVariants, Card, Minus, Plus } from "@korza/ui";
+import {
+  Alert,
+  Button,
+  buttonVariants,
+  Card,
+  Minus,
+  Plus,
+  ShoppingBag,
+  ShoppingCart,
+} from "@korza/ui";
 import { useTranslations } from "next-intl";
 import Link from "next/link";
 import { useActionState } from "react";
-import { localePath } from "../catalog/paths";
+import { localePath, productPath } from "../catalog/paths";
+import { shopPath } from "../shop/params";
 import type { CartActionState } from "./action-types";
 import { ActionMessage } from "./action-message";
 import { cartAction } from "./actions";
@@ -69,8 +79,48 @@ function LineProblems({ line, locale, t }: { line: CartLine; locale: Locale; t: 
   );
 }
 
+/**
+ * The line's photo (api.cart_line_cards). Decorative: the title next to it names the product, so the image has empty alt and the
+ * link (when the product page is public) is hidden from the tab order and screen readers; the title link is the real one.
+ */
+function LineThumb({ line, locale }: { line: CartLine; locale: Locale }) {
+  const box =
+    "flex size-20 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-muted sm:size-24";
+  const img = line.card?.imageUrl ? (
+    <img
+      src={line.card.imageUrl}
+      {...(line.card.imageSrcSet ? { srcSet: line.card.imageSrcSet, sizes: "96px" } : {})}
+      alt=""
+      width={96}
+      height={96}
+      loading="lazy"
+      decoding="async"
+      className="size-full object-cover"
+    />
+  ) : (
+    <ShoppingBag aria-hidden="true" className="size-8 text-muted-foreground" />
+  );
+  if (line.card?.productSlug) {
+    return (
+      <Link
+        href={productPath(locale, line.card.productSlug)}
+        tabIndex={-1}
+        aria-hidden="true"
+        className={box}
+      >
+        {img}
+      </Link>
+    );
+  }
+  return (
+    <div aria-hidden="true" className={box}>
+      {img}
+    </div>
+  );
+}
+
 const stepClass =
-  "inline-flex size-11 items-center justify-center rounded-md border border-border bg-background hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring aria-disabled:pointer-events-none aria-disabled:opacity-60";
+  "inline-flex size-11 items-center justify-center rounded-full text-primary hover:bg-primary/10 aria-disabled:text-muted-foreground aria-disabled:hover:bg-transparent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring aria-disabled:pointer-events-none aria-disabled:opacity-60";
 
 function Line({
   line,
@@ -88,98 +138,112 @@ function Line({
   const canDec = line.qty > 1;
   const canInc = line.qty < MAX_QTY;
   return (
-    <li className="py-4">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="min-w-0 flex-1">
-          <p className="font-medium">{line.title}</p>
-          {line.customisation.length > 0 ? (
-            <ul className="text-sm text-muted-foreground">
-              {line.customisation.map((c) => (
-                <li key={c.code}>
-                  {c.label}: {c.valueLabel}
-                  {c.priceDeltaPaise > 0 ? ` (+${formatPaise(c.priceDeltaPaise, locale)})` : ""}
-                </li>
-              ))}
-            </ul>
-          ) : null}
-          {line.unitPricePaise !== null ? (
-            <p className="text-sm text-muted-foreground">
-              {t("cart.unitPrice", { price: formatPaise(line.unitPricePaise, locale) })}
+    <li className="flex gap-3 py-4">
+      <LineThumb line={line} locale={locale} />
+      <div className="min-w-0 flex-1">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div className="min-w-0 flex-1">
+            <p className="font-medium [overflow-wrap:anywhere]">
+              {line.card?.productSlug ? (
+                <Link
+                  href={productPath(locale, line.card.productSlug)}
+                  className="underline-offset-4 hover:underline"
+                >
+                  {line.title}
+                </Link>
+              ) : (
+                line.title
+              )}
             </p>
-          ) : null}
-          {line.discountPaise > 0 ? (
-            <p className="text-sm text-muted-foreground">
-              {t("coupon.itemOff", { amount: formatPaise(line.discountPaise, locale) })}
+            {line.customisation.length > 0 ? (
+              <ul className="text-sm text-muted-foreground">
+                {line.customisation.map((c) => (
+                  <li key={c.code}>
+                    {c.label}: {c.valueLabel}
+                    {c.priceDeltaPaise > 0 ? ` (+${formatPaise(c.priceDeltaPaise, locale)})` : ""}
+                  </li>
+                ))}
+              </ul>
+            ) : null}
+            {line.unitPricePaise !== null ? (
+              <p className="text-sm text-muted-foreground">
+                {t("cart.unitPrice", { price: formatPaise(line.unitPricePaise, locale) })}
+              </p>
+            ) : null}
+            {line.discountPaise > 0 ? (
+              <p className="text-sm text-muted-foreground">
+                {t("coupon.itemOff", { amount: formatPaise(line.discountPaise, locale) })}
+              </p>
+            ) : null}
+          </div>
+          {line.lineTotalPaise !== null && !line.blocking ? (
+            <p className="text-lg font-bold tabular-nums">
+              <span className="sr-only">{t("cart.lineTotal")}: </span>
+              {formatPaise(line.lineTotalPaise, locale)}
             </p>
           ) : null}
         </div>
-        {line.lineTotalPaise !== null && !line.blocking ? (
-          <p className="font-semibold tabular-nums">
-            <span className="sr-only">{t("cart.lineTotal")}: </span>
-            {formatPaise(line.lineTotalPaise, locale)}
-          </p>
-        ) : null}
-      </div>
 
-      <div className="mt-2 flex flex-wrap items-center gap-3">
-        <div
-          className="flex items-center gap-2"
-          role="group"
-          aria-label={t("cart.qtyLabel", { title: line.title })}
-        >
+        <div className="mt-2 flex flex-wrap items-center gap-3">
+          <div
+            className="flex items-center rounded-full border border-border bg-background"
+            role="group"
+            aria-label={t("cart.qtyLabel", { title: line.title })}
+          >
+            <form action={submit}>
+              <input type="hidden" name="intent" value="set" />
+              <input type="hidden" name="item" value={line.itemId} />
+              <input type="hidden" name="qty" value={Math.max(1, line.qty - 1)} />
+              <button
+                type="submit"
+                className={stepClass}
+                aria-label={t("cart.decrease", { title: line.title })}
+                aria-disabled={!canDec || pending || undefined}
+                onClick={(e) => {
+                  if (!canDec || pending) e.preventDefault();
+                }}
+              >
+                <Minus aria-hidden="true" className="size-4" />
+              </button>
+            </form>
+            <span className="min-w-8 text-center font-semibold tabular-nums" aria-live="polite">
+              {line.qty}
+            </span>
+            <form action={submit}>
+              <input type="hidden" name="intent" value="set" />
+              <input type="hidden" name="item" value={line.itemId} />
+              <input type="hidden" name="qty" value={Math.min(MAX_QTY, line.qty + 1)} />
+              <button
+                type="submit"
+                className={stepClass}
+                aria-label={t("cart.increase", { title: line.title })}
+                aria-disabled={!canInc || pending || undefined}
+                onClick={(e) => {
+                  if (!canInc || pending) e.preventDefault();
+                }}
+              >
+                <Plus aria-hidden="true" className="size-4" />
+              </button>
+            </form>
+          </div>
           <form action={submit}>
-            <input type="hidden" name="intent" value="set" />
+            <input type="hidden" name="intent" value="remove" />
             <input type="hidden" name="item" value={line.itemId} />
-            <input type="hidden" name="qty" value={Math.max(1, line.qty - 1)} />
             <button
               type="submit"
-              className={stepClass}
-              aria-label={t("cart.decrease", { title: line.title })}
-              aria-disabled={!canDec || pending || undefined}
+              aria-label={t("cart.removeLabel", { title: line.title })}
+              aria-disabled={pending || undefined}
               onClick={(e) => {
-                if (!canDec || pending) e.preventDefault();
+                if (pending) e.preventDefault();
               }}
+              className="inline-flex min-h-11 items-center px-2 text-sm text-muted-foreground underline underline-offset-4 hover:text-destructive focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring aria-disabled:opacity-60"
             >
-              <Minus aria-hidden="true" className="size-4" />
-            </button>
-          </form>
-          <span className="min-w-8 text-center font-medium tabular-nums" aria-live="polite">
-            {line.qty}
-          </span>
-          <form action={submit}>
-            <input type="hidden" name="intent" value="set" />
-            <input type="hidden" name="item" value={line.itemId} />
-            <input type="hidden" name="qty" value={Math.min(MAX_QTY, line.qty + 1)} />
-            <button
-              type="submit"
-              className={stepClass}
-              aria-label={t("cart.increase", { title: line.title })}
-              aria-disabled={!canInc || pending || undefined}
-              onClick={(e) => {
-                if (!canInc || pending) e.preventDefault();
-              }}
-            >
-              <Plus aria-hidden="true" className="size-4" />
+              {t("cart.remove")}
             </button>
           </form>
         </div>
-        <form action={submit}>
-          <input type="hidden" name="intent" value="remove" />
-          <input type="hidden" name="item" value={line.itemId} />
-          <button
-            type="submit"
-            aria-label={t("cart.removeLabel", { title: line.title })}
-            aria-disabled={pending || undefined}
-            onClick={(e) => {
-              if (pending) e.preventDefault();
-            }}
-            className="inline-flex min-h-11 items-center px-2 text-sm underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring aria-disabled:opacity-60"
-          >
-            {t("cart.remove")}
-          </button>
-        </form>
+        <LineProblems line={line} locale={locale} t={t} />
       </div>
-      <LineProblems line={line} locale={locale} t={t} />
     </li>
   );
 }
@@ -201,12 +265,21 @@ export function CartClient({ locale, cart }: { locale: Locale; cart: CartView })
       </ActionMessage>
     ) : null;
 
+  const totalSoFar =
+    cart.discountPaise > 0 ? cart.totalPaise - cart.deliveryFeePaise : cart.subtotalPaise;
+
   if (cart.lineCount === 0) {
     return (
       <div className="flex flex-col gap-4">
         {message}
         <div role="status" className="flex flex-col items-center gap-2 px-4 py-12 text-center">
-          <p className="text-lg font-medium">{t("cart.empty")}</p>
+          <span
+            aria-hidden="true"
+            className="mb-1 flex size-14 items-center justify-center rounded-full bg-secondary text-primary"
+          >
+            <ShoppingCart className="size-7" />
+          </span>
+          <p className="text-lg font-semibold">{t("cart.empty")}</p>
           <p className="max-w-prose text-muted-foreground">{t("cart.emptyHint")}</p>
           <Link href={localePath(locale, "/")} className={buttonVariants({ className: "mt-2" })}>
             {t("cart.emptyAction")}
@@ -227,8 +300,19 @@ export function CartClient({ locale, cart }: { locale: Locale; cart: CartView })
       <div className="grid gap-6 lg:grid-cols-[1fr_22rem]">
         <div className="flex flex-col gap-4">
           {cart.groups.map((g, i) => (
-            <Card key={g.sellerId} className="p-4">
-              <h2 className="text-lg font-semibold">{t("cart.shopHeading", { n: i + 1 })}</h2>
+            <Card key={g.sellerId} className="rounded-2xl p-4">
+              <h2 className="text-lg font-semibold [overflow-wrap:anywhere]">
+                {g.sellerName && g.sellerSlug ? (
+                  <Link
+                    href={shopPath(locale, g.sellerSlug)}
+                    className="underline-offset-4 hover:underline"
+                  >
+                    {g.sellerName}
+                  </Link>
+                ) : (
+                  (g.sellerName ?? t("cart.shopHeading", { n: i + 1 }))
+                )}
+              </h2>
               <ul className="divide-y divide-border">
                 {g.lines.map((line) => (
                   <Line
@@ -251,43 +335,48 @@ export function CartClient({ locale, cart }: { locale: Locale; cart: CartView })
           ))}
           <form action={submit}>
             <input type="hidden" name="intent" value="clear" />
-            <Button type="submit" variant="outline" loading={pending}>
+            <Button
+              type="submit"
+              variant="ghost"
+              size="sm"
+              loading={pending}
+              className="text-muted-foreground hover:text-destructive"
+            >
               {t("cart.clear")}
             </Button>
           </form>
         </div>
 
-        <aside aria-labelledby="summary-heading" className="h-fit lg:sticky lg:top-4">
-          <Card className="flex flex-col gap-3 p-4">
+        <aside aria-labelledby="summary-heading" className="h-fit lg:sticky lg:top-20">
+          <Card className="flex flex-col gap-3 rounded-2xl p-4">
             <h2 id="summary-heading" className="text-lg font-semibold">
               {t("cart.summaryHeading")}
             </h2>
-            <dl className="grid grid-cols-[1fr_auto] gap-x-4 gap-y-2 text-sm">
-              <dt>{t("cart.subtotal")}</dt>
-              <dd className="text-right tabular-nums">{formatPaise(cart.subtotalPaise, locale)}</dd>
+            <dl className="flex flex-col gap-2 text-sm">
+              <div className="flex justify-between gap-4">
+                <dt>{t("cart.subtotal")}</dt>
+                <dd className="tabular-nums">{formatPaise(cart.subtotalPaise, locale)}</dd>
+              </div>
               {cart.discountPaise > 0 && cart.coupon ? (
-                <>
+                <div className="flex justify-between gap-4 text-success">
                   <dt>{t("coupon.line", { code: cart.coupon.code })}</dt>
-                  <dd className="text-right tabular-nums">
-                    {"\u2212"}
+                  <dd className="tabular-nums">
+                    {"−"}
                     {formatPaise(cart.discountPaise, locale)}
                   </dd>
-                </>
+                </div>
               ) : null}
-              <dt>{t("cart.delivery")}</dt>
-              <dd className="text-right text-muted-foreground">{t("cart.deliveryLater")}</dd>
-              <dt className="border-t border-border pt-2 text-base font-semibold">
-                {t("cart.total")}
-              </dt>
-              <dd className="border-t border-border pt-2 text-right text-base font-semibold tabular-nums">
-                {/* Items minus the server's discount; the cart has no delivery fee yet. */}
-                {formatPaise(
-                  cart.discountPaise > 0
-                    ? cart.totalPaise - cart.deliveryFeePaise
-                    : cart.subtotalPaise,
-                  locale,
-                )}
-              </dd>
+              <div className="flex justify-between gap-4">
+                <dt>{t("cart.delivery")}</dt>
+                <dd className="text-right text-muted-foreground">{t("cart.deliveryLater")}</dd>
+              </div>
+              <div className="flex justify-between gap-4 border-t border-border pt-2 text-base font-bold">
+                <dt>{t("cart.total")}</dt>
+                <dd className="tabular-nums">
+                  {/* Items minus the server's discount; the cart has no delivery fee yet. */}
+                  {formatPaise(totalSoFar, locale)}
+                </dd>
+              </div>
             </dl>
             {cart.discountPaise > 0 ? (
               <p className="text-sm font-medium">
@@ -295,19 +384,62 @@ export function CartClient({ locale, cart }: { locale: Locale; cart: CartView })
               </p>
             ) : null}
             <CouponBox locale={locale} coupon={cart.coupon} signedIn={cart.signedIn} />
-            {!cart.signedIn ? (
-              <>
+            {/* From 1024 px the next step lives here; below that the bottom bar carries it (one copy per screen size). */}
+            <div className="hidden flex-col gap-3 lg:flex">
+              {!cart.signedIn ? (
+                <>
+                  <Link
+                    href={`${localePath(locale, "/login")}?next=${encodeURIComponent(localePath(locale, "/checkout"))}`}
+                    className={buttonVariants({ size: "lg", block: true })}
+                    aria-describedby="guest-hint"
+                  >
+                    {t("cart.signInToCheckout")}
+                  </Link>
+                  <p id="guest-hint" className="text-sm text-muted-foreground">
+                    {t("cart.signInHint")}
+                  </p>
+                </>
+              ) : cart.ok ? (
                 <Link
-                  href={`${localePath(locale, "/login")}?next=${encodeURIComponent(localePath(locale, "/checkout"))}`}
+                  href={localePath(locale, "/checkout")}
                   className={buttonVariants({ size: "lg", block: true })}
-                  aria-describedby="guest-hint"
                 >
-                  {t("cart.signInToCheckout")}
+                  {t("cart.proceed")}
                 </Link>
-                <p id="guest-hint" className="text-sm text-muted-foreground">
-                  {t("cart.signInHint")}
-                </p>
-              </>
+              ) : (
+                <>
+                  <Button size="lg" block disabled aria-describedby="blocked-hint">
+                    {t("cart.proceed")}
+                  </Button>
+                  <p id="blocked-hint" className="text-sm text-muted-foreground">
+                    {t("cart.blockedHint")}
+                  </p>
+                </>
+              )}
+            </div>
+          </Card>
+        </aside>
+      </div>
+
+      {/* Phone and tablet: the total and the next step stay in reach while the lines scroll (hidden from 1024 px, where the
+          summary is a sticky sidebar). A blocked cart shows no button here; the reason is in the summary. */}
+      <div aria-hidden="true" className="h-20 lg:hidden" />
+      <div className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-background px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] lg:hidden">
+        <div className="mx-auto flex max-w-6xl items-center gap-3">
+          <p className="flex flex-col">
+            <span className="text-xs text-muted-foreground">{t("cart.total")}</span>
+            <span className="text-lg font-bold tabular-nums">
+              {formatPaise(totalSoFar, locale)}
+            </span>
+          </p>
+          <div className="flex-1">
+            {!cart.signedIn ? (
+              <Link
+                href={`${localePath(locale, "/login")}?next=${encodeURIComponent(localePath(locale, "/checkout"))}`}
+                className={buttonVariants({ size: "lg", block: true })}
+              >
+                {t("cart.signInToCheckout")}
+              </Link>
             ) : cart.ok ? (
               <Link
                 href={localePath(locale, "/checkout")}
@@ -316,17 +448,10 @@ export function CartClient({ locale, cart }: { locale: Locale; cart: CartView })
                 {t("cart.proceed")}
               </Link>
             ) : (
-              <>
-                <Button size="lg" block disabled aria-describedby="blocked-hint">
-                  {t("cart.proceed")}
-                </Button>
-                <p id="blocked-hint" className="text-sm text-muted-foreground">
-                  {t("cart.blockedHint")}
-                </p>
-              </>
+              <p className="text-sm text-muted-foreground">{t("cart.blockedHint")}</p>
             )}
-          </Card>
-        </aside>
+          </div>
+        </div>
       </div>
     </div>
   );

@@ -1,6 +1,6 @@
 // Banner image handling: shrink on the device (WebP, longest side 1600 px) before upload, and also make a 640 px and a 1280 px copy
 // (only the ones narrower than the original) so a phone does not download the large picture. The bucket `cms-banners` accepts only
-// image/webp up to 1 MiB (migrations 0092 and 0215). The file names carry the variant list (same rule as product photos, 0117):
+// image/webp up to 1 MiB (migrations 0092 and 0218). The file names carry the variant list (same rule as product photos, 0117):
 //   original, no variants   banners/{uuid}.webp
 //   original with variants  banners/{uuid}_640-1280-1600.webp   (variant widths, then the original's width)
 //   a variant file          banners/{uuid}-640.webp

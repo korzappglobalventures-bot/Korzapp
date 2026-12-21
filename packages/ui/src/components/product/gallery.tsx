@@ -1,4 +1,5 @@
 import { cn } from "../../lib/cn";
+import { ImageOff } from "../ui/icons";
 
 /** The product page puts the gallery in the left half from 768 px (about 560 px at most) and full width below. */
 export const GALLERY_IMAGE_SIZES = "(min-width: 768px) 560px, 100vw";
@@ -19,23 +20,24 @@ export function Gallery({
     return (
       <div
         className={cn(
-          "flex aspect-[4/3] w-full items-center justify-center rounded-xl bg-muted p-4 text-center text-muted-foreground",
+          "flex aspect-square w-full flex-col items-center justify-center gap-2 rounded-2xl bg-muted p-4 text-center text-muted-foreground",
           className,
         )}
       >
+        <ImageOff aria-hidden="true" className="size-10" />
         {emptyLabel}
       </div>
     );
   }
   return (
     <div className={cn("flex flex-col gap-3", className)}>
-      <div className="aspect-[4/3] w-full overflow-hidden rounded-xl bg-muted">
+      <div className="aspect-square w-full overflow-hidden rounded-2xl bg-muted">
         <img
           src={first.url}
           {...(first.srcSet ? { srcSet: first.srcSet, sizes: GALLERY_IMAGE_SIZES } : {})}
           alt={first.alt}
           width={800}
-          height={600}
+          height={800}
           decoding="async"
           fetchPriority="high"
           className="size-full object-cover"
@@ -47,7 +49,7 @@ export function Gallery({
             <li key={img.url}>
               <a
                 href={img.url}
-                className="block size-16 overflow-hidden rounded-md border border-border focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                className="block size-16 overflow-hidden rounded-lg border border-border bg-muted hover:border-primary/40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
               >
                 <img
                   src={img.url}

@@ -34,8 +34,8 @@ test.describe("storefront PWA basics", () => {
     expect(res.ok()).toBe(true);
     const manifest = await res.json();
     expect(manifest).toMatchObject({
-      name: "Korza",
-      short_name: "Korza",
+      name: "Korzapp",
+      short_name: "Korzapp",
       display: "standalone",
       start_url: "/",
       scope: "/",

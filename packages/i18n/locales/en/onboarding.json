@@ -106,7 +106,7 @@
       }
     },
     "closedTitle": "This store is closed",
-    "closedHint": "You can no longer sell. Orders already placed can still be finished. Contact Korza if you think this is a mistake."
+    "closedHint": "You can no longer sell. Orders already placed can still be finished. Contact Korzapp if you think this is a mistake."
   },
   "kyc": {
     "title": "Seller applications",
@@ -167,7 +167,7 @@
     "uploaded": "Document uploaded.",
     "required": "Required for your segment: {types}",
     "submitTitle": "Submit for review",
-    "consent": "I confirm that the details and documents I have given are true and complete, and I agree that Korza may verify them.",
+    "consent": "I confirm that the details and documents I have given are true and complete, and I agree that Korzapp may verify them.",
     "submit": "Submit application",
     "submitting": "Submitting…",
     "missingTitle": "Still needed before you can submit",

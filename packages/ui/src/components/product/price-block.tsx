@@ -23,7 +23,7 @@ export function PriceBlock({
     <div className={cn("flex flex-col gap-0.5 tabular-nums", className)}>
       <div className="flex flex-wrap items-baseline gap-x-2">
         {fromLabel ? <span className="text-sm text-muted-foreground">{fromLabel}</span> : null}
-        <span className="text-2xl font-bold">{priceLabel}</span>
+        <span className="text-3xl font-bold">{priceLabel}</span>
         {mrpLabel ? <s className="text-base text-muted-foreground">{mrpLabel}</s> : null}
       </div>
       {priorLabel ? <span className="text-sm text-muted-foreground">{priorLabel}</span> : null}

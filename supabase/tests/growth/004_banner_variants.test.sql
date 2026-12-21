@@ -1,4 +1,4 @@
--- pgTAP: banner picture names with variants (migration 0215, DBSCHEMA C-215). The CHECK on growth.home_banner.image_path and the two storage policies.
+-- pgTAP: banner picture names with variants (migration 0218, renumbered from 0215; DBSCHEMA C-215). The CHECK on growth.home_banner.image_path and the two storage policies.
 -- Fixture ids use the prefix 'b2150000'. All rolled back.
 begin;
 set local search_path to extensions, public;

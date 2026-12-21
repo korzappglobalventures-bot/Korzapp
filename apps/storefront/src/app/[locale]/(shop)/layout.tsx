@@ -1,5 +1,5 @@
 import { getMessages, isLocale } from "@korza/i18n";
-import { BrandMark } from "@korza/ui";
+import { BrandMark, cn, Package, Store, User } from "@korza/ui";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense, type ReactNode } from "react";
@@ -14,6 +14,11 @@ import { SiteNotice } from "../../../features/site-notice/site-notice";
 import { DeliveryProvider } from "../../../features/search/delivery-live";
 import { WishlistProvider } from "../../../features/wishlist/provider";
 import { sellerOnboardingUrl } from "../../../lib/env";
+
+const headerLink =
+  "inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-md px-1.5 text-sm font-medium hover:bg-accent sm:px-2";
+const footerLink =
+  "inline-flex min-h-11 items-center text-muted-foreground hover:text-foreground hover:underline underline-offset-4";
 
 // Chrome for the public shop pages (home, category, product). Login and account keep their own
 // AuthShell and sit outside this route group. Static: it reads nothing per request.
@@ -30,16 +35,37 @@ export default async function ShopLayout({
   const tLegal = legalT(locale);
   const brand = getMessages(locale, ["common"]).common.brand;
   const other = locale === "hi" ? "en" : "hi";
-  const footerLinks: { href: string; label: string }[] = [
-    { href: "/terms", label: tLegal("footer.terms") },
-    { href: "/privacy", label: tLegal("footer.privacy") },
-    { href: "/returns", label: tLegal("footer.returns") },
-    { href: "/shipping", label: tLegal("footer.shipping") },
-    { href: "/grievance", label: tLegal("footer.grievance") },
-    { href: "/how-we-rank", label: tLegal("footer.rank") },
-    { href: "/help", label: tLegal("footer.help") },
-    { href: "/contact", label: tLegal("footer.contact") },
-    { href: "/about", label: tLegal("footer.about") },
+  const footerGroups: {
+    heading: string;
+    links: { href: string; label: string; external?: boolean }[];
+  }[] = [
+    {
+      heading: t("footer.shopHeading"),
+      links: [
+        { href: "/orders", label: t("nav.orders") },
+        { href: "/account", label: t("nav.account") },
+        { href: "/help", label: tLegal("footer.help") },
+        { href: sellerOnboardingUrl(), label: tLegal("footer.sell"), external: true },
+      ],
+    },
+    {
+      heading: t("footer.policiesHeading"),
+      links: [
+        { href: "/terms", label: tLegal("footer.terms") },
+        { href: "/privacy", label: tLegal("footer.privacy") },
+        { href: "/returns", label: tLegal("footer.returns") },
+        { href: "/shipping", label: tLegal("footer.shipping") },
+        { href: "/how-we-rank", label: tLegal("footer.rank") },
+      ],
+    },
+    {
+      heading: t("footer.companyHeading"),
+      links: [
+        { href: "/about", label: tLegal("footer.about") },
+        { href: "/contact", label: tLegal("footer.contact") },
+        { href: "/grievance", label: tLegal("footer.grievance") },
+      ],
+    },
   ];
 
   return (
@@ -47,34 +73,34 @@ export default async function ShopLayout({
       <Suspense fallback={null}>
         <SiteNotice locale={locale} />
       </Suspense>
-      <header className="border-b border-border bg-background print:hidden">
+      <header className="sticky top-0 z-10 border-b border-border bg-background print:hidden">
         <nav
           aria-label={t("nav.primary")}
-          className="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-x-3 gap-y-1 px-4 py-2"
+          className="mx-auto flex w-full max-w-6xl flex-wrap items-center gap-x-0.5 gap-y-2 px-4 py-2 sm:gap-x-4"
         >
           <Link
             href={localePath(locale, "/")}
             aria-label={t("nav.homeLabel")}
-            className="inline-flex min-h-11 items-center text-xl font-semibold"
+            className="inline-flex min-h-11 shrink-0 items-center"
           >
-            <BrandMark name={brand} />
+            <BrandMark name={brand} className="h-9 sm:h-10" />
           </Link>
-          <div className="order-last w-full md:order-none md:max-w-md md:flex-1">
+          <Suspense fallback={null}>
+            <HeaderPincode locale={locale} />
+          </Suspense>
+          <div className="order-last w-full lg:order-none lg:flex-1">
             <Suspense fallback={<SearchBoxPlain locale={locale} />}>
               <SearchBox locale={locale} />
             </Suspense>
           </div>
-          <Suspense fallback={null}>
-            <HeaderPincode locale={locale} />
-          </Suspense>
-          <div className="flex items-center gap-2">
+          <div className="ml-auto flex items-center gap-0.5 sm:gap-1 lg:ml-0">
             <Suspense
               fallback={
                 <Link
                   href={localePath(other, "/")}
                   lang={other}
                   hrefLang={other}
-                  className="inline-flex min-h-11 items-center px-2 underline underline-offset-4"
+                  className={headerLink}
                 >
                   {other === "hi" ? "हिन्दी" : "English"}
                 </Link>
@@ -82,30 +108,26 @@ export default async function ShopLayout({
             >
               <LanguageSwitch locale={locale} label={t("nav.language")} />
             </Suspense>
-            <Suspense fallback={<CartLinkPlain locale={locale} />}>
-              <CartLink locale={locale} />
-            </Suspense>
             {/* /orders and /account are behind the proxy: signed-out visitors are sent on to sign in. */}
             <Link
               href={localePath(locale, "/orders")}
-              className="inline-flex min-h-11 items-center px-2 underline underline-offset-4"
+              className={cn(headerLink, "hidden lg:inline-flex")}
             >
+              <Package aria-hidden="true" className="size-5" />
               {t("nav.orders")}
             </Link>
-            {/* /account is behind the proxy: signed-out visitors are sent on to sign in. */}
-            <Link
-              href={localePath(locale, "/account")}
-              className="inline-flex min-h-11 items-center px-2 underline underline-offset-4"
-            >
-              {t("nav.account")}
-            </Link>
-            {/* apps/seller is a separate app (SELLER_APP_URL, apps/storefront/.env.example): a plain cross-origin link, not next/link. */}
-            <a
-              href={sellerOnboardingUrl()}
-              className="inline-flex min-h-11 items-center px-2 underline underline-offset-4"
-            >
+            {/* apps/seller is a separate app (SELLER_APP_URL): a plain cross-origin link, not next/link. */}
+            <a href={sellerOnboardingUrl()} className={cn(headerLink, "hidden xl:inline-flex")}>
+              <Store aria-hidden="true" className="size-5" />
               {t("nav.sell")}
             </a>
+            <Link href={localePath(locale, "/account")} className={headerLink}>
+              <User aria-hidden="true" className="size-5" />
+              <span className="sr-only sm:not-sr-only">{t("nav.account")}</span>
+            </Link>
+            <Suspense fallback={<CartLinkPlain locale={locale} />}>
+              <CartLink locale={locale} />
+            </Suspense>
           </div>
         </nav>
       </header>
@@ -115,32 +137,39 @@ export default async function ShopLayout({
           <DeliveryProvider locale={locale}>{children}</DeliveryProvider>
         </WishlistProvider>
       </main>
-      <footer className="border-t border-border bg-background print:hidden">
-        <div className="mx-auto flex w-full max-w-6xl flex-col gap-3 px-4 py-6 text-sm text-muted-foreground">
-          <nav aria-label={tLegal("footer.landmarkLabel")}>
-            <ul className="flex flex-wrap gap-x-4 gap-y-2">
-              {footerLinks.map((link) => (
-                <li key={link.href}>
-                  <Link
-                    href={localePath(locale, link.href)}
-                    className="inline-flex min-h-11 items-center underline underline-offset-4"
-                  >
-                    {link.label}
-                  </Link>
-                </li>
-              ))}
-              <li>
-                {/* apps/seller is a separate app (SELLER_APP_URL, apps/storefront/.env.example): a plain cross-origin link. */}
-                <a
-                  href={sellerOnboardingUrl()}
-                  className="inline-flex min-h-11 items-center underline underline-offset-4"
-                >
-                  {tLegal("footer.sell")}
-                </a>
-              </li>
-            </ul>
+      <footer className="mt-8 border-t border-border bg-secondary print:hidden">
+        <div className="mx-auto grid w-full max-w-6xl gap-8 px-4 py-8 text-sm lg:grid-cols-4">
+          <div className="flex flex-col gap-3">
+            <BrandMark name={brand} className="h-12" />
+            <p className="font-semibold">{t("footer.brandLine")}</p>
+            <p className="text-muted-foreground">{t("footer.tagline")}</p>
+          </div>
+          <nav
+            aria-label={tLegal("footer.landmarkLabel")}
+            className="grid grid-cols-2 gap-6 sm:grid-cols-3 lg:col-span-3"
+          >
+            {footerGroups.map((group) => (
+              <div key={group.heading} className="flex flex-col gap-1">
+                <h2 className="font-semibold">{group.heading}</h2>
+                <ul className="flex flex-col">
+                  {group.links.map((link) => (
+                    <li key={link.href}>
+                      {link.external ? (
+                        // apps/seller is a separate app (SELLER_APP_URL, apps/storefront/.env.example): a plain cross-origin link.
+                        <a href={link.href} className={footerLink}>
+                          {link.label}
+                        </a>
+                      ) : (
+                        <Link href={localePath(locale, link.href)} className={footerLink}>
+                          {link.label}
+                        </Link>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))}
           </nav>
-          <p>{t("footer.tagline")}</p>
         </div>
       </footer>
     </div>

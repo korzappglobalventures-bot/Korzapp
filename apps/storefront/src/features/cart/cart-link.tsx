@@ -6,15 +6,16 @@ import { catalogT } from "../catalog/catalog-t";
 import { localePath } from "../catalog/paths";
 import { getCartItemCount, getGuestCartItemCount } from "./api";
 
-const linkClass = "inline-flex min-h-11 items-center gap-1.5 px-2 underline underline-offset-4";
+const linkClass =
+  "inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-md bg-primary px-2.5 text-sm font-semibold text-primary-foreground hover:bg-primary/90 sm:px-3";
 
 /** Plain link used as the Suspense fallback and when the cart is empty or the count is unavailable. */
 export function CartLinkPlain({ locale }: { locale: Locale }) {
   const t = catalogT(locale);
   return (
     <Link href={localePath(locale, "/cart")} className={linkClass}>
-      <ShoppingCart aria-hidden="true" className="size-4" />
-      {t("nav.cart")}
+      <ShoppingCart aria-hidden="true" className="size-5" />
+      <span className="sr-only sm:not-sr-only">{t("nav.cart")}</span>
     </Link>
   );
 }
@@ -27,14 +28,18 @@ export async function CartLink({ locale }: { locale: Locale }) {
   if (!count) return <CartLinkPlain locale={locale} />;
   const t = catalogT(locale);
   return (
-    <Link
-      href={localePath(locale, "/cart")}
-      aria-label={t("nav.cartWithCount", { count })}
-      className={linkClass}
-    >
-      <ShoppingCart aria-hidden="true" className="size-4" />
-      {t("nav.cart")}
-      <span className="rounded-full bg-primary px-2 text-sm font-semibold text-primary-foreground tabular-nums">
+    <Link href={localePath(locale, "/cart")} className={linkClass}>
+      <ShoppingCart aria-hidden="true" className="size-5" />
+      {/* Spoken name "Cart, 2 items" starts with the visible word "Cart", so voice users can still say it (WCAG 2.5.3); the
+          visible word and badge are hidden from the accessibility tree so the name is read once, not "Cart 2 Cart, 2 items". */}
+      <span className="sr-only">{t("nav.cartWithCount", { count })}</span>
+      <span aria-hidden="true" className="hidden sm:inline">
+        {t("nav.cart")}
+      </span>
+      <span
+        aria-hidden="true"
+        className="rounded-full bg-primary-foreground px-2 text-sm font-bold text-primary tabular-nums"
+      >
         {count}
       </span>
     </Link>

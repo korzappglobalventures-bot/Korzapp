@@ -11,7 +11,7 @@
   },
   "request": {
     "title": "Ask for a lower rate",
-    "hint": "Your rate today is {current}%. You can ask for a lower rate. A person at Korza decides.",
+    "hint": "Your rate today is {current}%. You can ask for a lower rate. A person at Korzapp decides.",
     "rateLabel": "Rate you ask for (%)",
     "rateHint": "For example 1.5. Use a number with at most two decimals.",
     "notPercent": "Type a percent like 1.5, using digits and a dot only.",
@@ -28,14 +28,14 @@
   "requests": {
     "title": "Commission requests",
     "back": "Back to More",
-    "explain": "You can ask for a lower rate on a product. A person at Korza decides. A higher rate cannot be requested.",
+    "explain": "You can ask for a lower rate on a product. A person at Korzapp decides. A higher rate cannot be requested.",
     "empty": "You have not asked for a lower rate yet. Open a live product to ask.",
     "errorTitle": "We could not load your requests.",
     "retry": "Try again",
     "untitled": "Product",
     "agentNote": "This page is not available for your role.",
     "rates": "Asked for {proposed}% (rate at the time: {current}%)",
-    "decisionReason": "Reply from Korza: {reason}",
+    "decisionReason": "Reply from Korzapp: {reason}",
     "asked": "Asked on {date}",
     "decided": "Decided on {date}",
     "status": {

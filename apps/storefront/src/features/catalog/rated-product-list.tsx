@@ -16,10 +16,14 @@ export async function RatedProductList(props: {
   delivery?: ReadonlyMap<string, ProductDelivery>;
   /** Static pages: fill the delivery words in on the client. */
   liveDelivery?: boolean;
+  /** False on a shop page: no shop name or maker mark on the cards, so the maker-mark read is skipped too. */
+  showSeller?: boolean;
 }) {
   const [ratings, makers] = await Promise.all([
     getCardRatings(props.items.map((p) => p.productId)),
-    getCardMarks(props.items.map((p) => p.seller.slug)),
+    props.showSeller === false
+      ? Promise.resolve(new Set<string>())
+      : getCardMarks(props.items.map((p) => p.seller.slug)),
   ]);
   return <ProductList {...props} ratings={ratings} makers={makers} />;
 }

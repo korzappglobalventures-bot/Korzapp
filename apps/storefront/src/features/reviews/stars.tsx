@@ -16,7 +16,7 @@ export function Stars({
   const full = Math.max(0, Math.min(5, Math.round(rating)));
   return (
     <span role="img" aria-label={label} className={`inline-flex text-lg leading-none ${className}`}>
-      <span aria-hidden="true" className="text-warning">
+      <span aria-hidden="true" className="text-rating">
         {"★".repeat(full)}
       </span>
       <span aria-hidden="true" className="text-muted-foreground/50">

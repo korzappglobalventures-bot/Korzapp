@@ -54,19 +54,23 @@ export function ReviewList({
     <div className="flex flex-col gap-4">
       <ul className="flex flex-col gap-4" aria-label={t("heading")}>
         {items.map((r) => (
-          <li key={r.id} className="flex flex-col gap-2 rounded-lg border border-border p-4">
+          <li key={r.id} className="flex flex-col gap-2 rounded-2xl border border-border p-4">
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
               <Stars rating={r.rating} label={t("summary.stars", { rating: r.rating })} />
               <span className="font-semibold">{r.title ?? t("item.untitled")}</span>
             </div>
-            {r.body ? <p className="whitespace-pre-line">{r.body}</p> : null}
+            {r.body ? (
+              <p className="whitespace-pre-line leading-relaxed [overflow-wrap:anywhere]">
+                {r.body}
+              </p>
+            ) : null}
             <p className="text-sm text-muted-foreground">
               {r.verifiedPurchase ? `${t("item.verified")} · ` : ""}
               {t("item.by", { name: r.reviewer ?? t("item.anonymous") })} ·{" "}
               {formatDate(r.createdAt, locale)}
             </p>
             {r.sellerReply ? (
-              <div className="rounded-md bg-muted p-3 text-sm">
+              <div className="rounded-xl border-l-4 border-primary bg-secondary p-3 text-sm">
                 <p className="font-semibold">{t("item.sellerReply")}</p>
                 <p className="whitespace-pre-line">{r.sellerReply}</p>
               </div>

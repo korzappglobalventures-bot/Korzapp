@@ -1,6 +1,6 @@
 {
   "title": "Coupons",
-  "intro": "Create and approve discount codes paid for by Korza. Nothing here changes a price yet: a coupon cannot be used by customers until the pricing step ships.",
+  "intro": "Create and approve discount codes paid for by Korzapp. Nothing here changes a price yet: a coupon cannot be used by customers until the pricing step ships.",
   "cancel": "Cancel",
   "confirm": "Confirm",
   "loading": "Loading",
@@ -103,7 +103,7 @@
     "minOrder": "Smallest order (rupees)",
     "minOrderHint": "Leave empty for no minimum.",
     "budget": "Total budget (rupees)",
-    "budgetHint": "The most Korza will pay across all orders. Required before it can start.",
+    "budgetHint": "The most Korzapp will pay across all orders. Required before it can start.",
     "perUser": "Times one customer can use it",
     "perUserHint": "Required before it can start.",
     "from": "Starts",
@@ -117,7 +117,7 @@
     "sellerId": "Shop id",
     "categories": "Category ids",
     "products": "Product ids",
-    "funding": "Korza pays for every coupon made here. A shop pays only for discounts it creates itself.",
+    "funding": "Korzapp pays for every coupon made here. A shop pays only for discounts it creates itself.",
     "save": "Save draft",
     "bad": {
       "code": "Use 4 to 20 letters and digits.",

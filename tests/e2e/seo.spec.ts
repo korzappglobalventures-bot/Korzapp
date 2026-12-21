@@ -136,11 +136,11 @@ test.describe("head tags", () => {
   test("titles use the site template, except the home page", async ({ page, request }) => {
     const product = (await sitemapPaths(request)).find((p) => p.startsWith("/p/"))!;
     await page.goto(product, { waitUntil: "domcontentloaded" });
-    expect(await page.title()).toMatch(/ \| Korza$/);
+    expect(await page.title()).toMatch(/ \| Korzapp$/);
     await page.goto("/terms", { waitUntil: "domcontentloaded" });
-    expect(await page.title()).toMatch(/ \| Korza$/);
+    expect(await page.title()).toMatch(/ \| Korzapp$/);
     await page.goto("/", { waitUntil: "domcontentloaded" });
-    expect(await page.title()).not.toMatch(/\| Korza$/);
+    expect(await page.title()).not.toMatch(/\| Korzapp$/);
   });
 
   test("structured data: site-wide Organization and WebSite, one Product, a BreadcrumbList", async ({

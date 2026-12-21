@@ -78,15 +78,11 @@ test.describe.serial("account and privacy centre, end to end", () => {
     await expect(page.getByRole("heading", { name: "Saved addresses", level: 1 })).toBeVisible();
     await ensureAddress(page, "AC Home", "1 Test Road");
     await ensureAddress(page, "AC Spare", "2 Test Road");
-    const spare = page.getByRole("button", { name: "Make AC Spare your default address" });
+    const spare = page.getByRole("button", { name: "Make default address: AC Spare" });
     if (await spare.count()) await spare.click();
-    await expect(
-      page.getByRole("button", { name: "Make AC Home your default address" }),
-    ).toBeVisible();
+    await expect(page.getByRole("button", { name: "Make default address: AC Home" })).toBeVisible();
     await page.reload();
-    await expect(
-      page.getByRole("button", { name: "Make AC Home your default address" }),
-    ).toBeVisible();
+    await expect(page.getByRole("button", { name: "Make default address: AC Home" })).toBeVisible();
     await expectNoRawKeys(page);
   });
 

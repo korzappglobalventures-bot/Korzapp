@@ -18,18 +18,18 @@ const items = (n: number) => Array.from({ length: n }, (_, i) => item(i === 0 ? 
 describe("AppHeader", () => {
   it("renders a header landmark with the app name and the actions", () => {
     const out = renderToStaticMarkup(
-      <AppHeader appName="Korza" appLabel="Seller" actions={<button>Sign out</button>} />,
+      <AppHeader appName="Korzapp" appLabel="Seller" actions={<button>Sign out</button>} />,
     );
     expect(out).toContain("<header");
-    expect(out).toContain("Korza");
+    expect(out).toContain("Korzapp");
     expect(out).toContain("Seller");
     expect(out).toContain("Sign out");
     expect(out).toContain("h-14");
   });
 
   it("renders without actions or a label", () => {
-    const out = renderToStaticMarkup(<AppHeader appName="Korza" />);
-    expect(out).toContain("Korza");
+    const out = renderToStaticMarkup(<AppHeader appName="Korzapp" />);
+    expect(out).toContain("Korzapp");
     expect(out).not.toContain("sm:inline");
   });
 });

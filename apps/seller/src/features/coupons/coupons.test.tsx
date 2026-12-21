@@ -140,7 +140,7 @@ describe("coupons list", () => {
     expect(screen.getByText("Draft")).toBeTruthy();
     expect(screen.getAllByText(/10% off/).length).toBeGreaterThan(0);
     expect(screen.getAllByText(/You pay for all of it/).length).toBe(1);
-    expect(screen.getByText(/goes live after a Korza staff member approves/)).toBeTruthy();
+    expect(screen.getByText(/goes live after a Korzapp staff member approves/)).toBeTruthy();
   });
 
   it("shows an empty state and a retry on a failed load", async () => {
@@ -209,11 +209,11 @@ describe("coupon detail", () => {
     });
   });
 
-  it("does not offer Resume while Korza holds the coupon, and says why", async () => {
+  it("does not offer Resume while Korzapp holds the coupon, and says why", async () => {
     one = coupon({ status: "paused", state: "paused", held_by_staff: true });
     serve();
     renderApp(`/coupons/${ID}`);
-    expect(await screen.findByText(/Korza paused this coupon/)).toBeTruthy();
+    expect(await screen.findByText(/Korzapp paused this coupon/)).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Resume" })).toBeNull();
   });
 

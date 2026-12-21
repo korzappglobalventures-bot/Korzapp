@@ -10,7 +10,7 @@ export const BANNER_SIZES = "(min-width: 1280px) 1280px, 100vw";
 export type StripSlide = {
   id: string;
   imageUrl: string;
-  /** Present when the picture has smaller copies (migration 0215); an older banner has only the one file. */
+  /** Present when the picture has smaller copies (migration 0218); an older banner has only the one file. */
   srcSet?: string;
   alt: string;
   label: string | null;
@@ -57,7 +57,7 @@ export function BannerStrip({
                 width={1200}
                 height={450}
                 decoding="async"
-                className="aspect-[16/6] w-full rounded-lg bg-muted object-cover"
+                className="aspect-[2/1] w-full rounded-2xl bg-muted object-cover md:aspect-[3/1]"
                 {...(i === 0 ? { fetchPriority: "high" as const } : { loading: "lazy" as const })}
               />
               {s.label ? (

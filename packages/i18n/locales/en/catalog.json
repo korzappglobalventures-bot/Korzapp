@@ -1,26 +1,36 @@
 {
   "nav": {
-    "homeLabel": "Korza home",
+    "homeLabel": "Korzapp home",
     "account": "Account",
     "language": "Language",
     "primary": "Main",
     "cart": "Cart",
     "cartWithCount": "Cart, {count, plural, one {# item} other {# items}}",
     "orders": "Orders",
-    "sell": "Become a Seller"
+    "sell": "Become a Seller",
+    "deliveryPrompt": "Delivery in Kota"
   },
   "footer": {
-    "tagline": "Korza is a marketplace for local sellers and makers across India."
+    "tagline": "Korzapp is a marketplace for local sellers and makers across India.",
+    "shopHeading": "Shop",
+    "policiesHeading": "Policies",
+    "companyHeading": "Company",
+    "brandLine": "Kota's shops, at your door."
   },
   "home": {
-    "heroTitle": "Local makers, near you",
-    "heroSubtitle": "Shop handmade and homegrown products straight from sellers in your city.",
-    "categoriesHeading": "Browse by category",
+    "heroTitle": "Kota's shops, at your door",
+    "heroSubtitle": "Handmade and everyday goods from local shops and makers, with every charge shown before you pay.",
+    "categoriesHeading": "Shop by category",
     "productsHeading": "Fresh from local makers",
     "bannersLabel": "Featured",
     "bannerPrev": "Previous banner",
     "bannerNext": "Next banner",
-    "dealsBadge": "Deals"
+    "dealsBadge": "Deals",
+    "seeAll": "See all",
+    "trustLabel": "Why shop with Korzapp",
+    "trustLocal": "Shops and makers from your city",
+    "trustPrices": "Every charge shown before you pay",
+    "trustMakers": "Verified Makers, checked by our team"
   },
   "breadcrumb": {
     "label": "Breadcrumb",
@@ -43,7 +53,9 @@
     "resultCount": "{total, plural, one {# product} other {# products}}",
     "emptyTitle": "No products here yet",
     "emptyHint": "Sellers have not listed anything in this category. Try another category or come back soon.",
-    "emptyAction": "Browse all products"
+    "emptyAction": "Browse all products",
+    "subcategoriesLabel": "Sub-categories of {name}",
+    "otherCategories": "Browse other categories"
   },
   "list": {
     "emptyTitle": "No products yet",
@@ -56,7 +68,7 @@
   },
   "notFound": {
     "title": "We could not find that page",
-    "hint": "The product may have been removed, or the link may be wrong. Browse our products to find something similar.",
+    "hint": "The page may have moved, or the link may be wrong. Search or browse our shops to find something similar.",
     "action": "Go to home"
   },
   "product": {
@@ -84,15 +96,17 @@
     "returnsMadeToOrder": "Made-to-order items cannot be returned for change of mind.",
     "returnsCovered": "If an item is faulty, not as described, or arrives late, you are still covered.",
     "returnsWindowTbd": "The return window is to be confirmed.",
-    "returnsReadPolicy": "Read the full returns policy"
+    "returnsReadPolicy": "Read the full returns policy",
+    "visitShop": "Visit shop",
+    "reviewsLink": "See reviews"
   },
   "seo": {
-    "siteTitle": "Korza: local sellers and makers across India",
-    "siteDescription": "Shop handmade and homegrown products from local sellers across India on Korza.",
+    "siteTitle": "Korzapp: local sellers and makers across India",
+    "siteDescription": "Shop handmade and homegrown products from local sellers across India on Korzapp.",
     "categoryTitle": "{name} from local sellers",
-    "categoryDescription": "Shop {name} from local sellers and makers on Korza.",
-    "productFallbackDescription": "Buy {title} from {seller} on Korza.",
-    "shopDescriptionFallback": "Shop products from {name} on Korza."
+    "categoryDescription": "Shop {name} from local sellers and makers on Korzapp.",
+    "productFallbackDescription": "Buy {title} from {seller} on Korzapp.",
+    "shopDescriptionFallback": "Shop products from {name} on Korzapp."
   },
   "recentlyViewed": {
     "heading": "Recently viewed",

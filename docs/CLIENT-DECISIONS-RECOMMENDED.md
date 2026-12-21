@@ -15,7 +15,7 @@
 | 1c | Commission notice period for rate increases | 30 days | Standard marketplace practice (Amazon/Flipkart use 30–45 days); keeps seller trust | |
 | 1d | Commission base (excludes GST?) | Yes, exclude GST from commission base | Charging commission on tax collected on the government's behalf is non-standard and looks exploitative to sellers | |
 | 1e | 0% introductory commission for new sellers | Yes, 0% for first 30 days or first 20 orders, whichever comes first | Classic acquisition lever; low cost at launch volumes, easy to remove later | |
-| 2 | COD fee (charged to customer) | ₹0 at launch; introduce ₹15–25 flat fee only if COD return/RTO rates become a problem | Charging a COD fee before proving demand risks killing conversion in a cash-preferring market like Jaipur | |
+| 2 | COD fee (charged to customer) | ₹0 at launch; introduce ₹15–25 flat fee only if COD return/RTO rates become a problem | Charging a COD fee before proving demand risks killing conversion in a cash-preferring market like Kota | |
 | 3 | Customer platform fee | ₹0 — do not introduce at launch | Platform fees are a trust-eroding surprise at checkout; add only once there's a clear value prop to point to | |
 | 4a | Security deposit amount per seller | ₹2,000–5,000 flat at launch, independent of tier | Simple to communicate; avoids building a tier system before there are enough sellers to tier | |
 | 4b | COD limit cap tied to deposit | COD limit = 10× deposit amount (e.g. ₹5,000 deposit → ₹50,000 cumulative outstanding COD) | Simple ratio ties risk exposure to skin-in-the-game without a bespoke underwriting model | |
@@ -51,7 +51,7 @@
 | 17c | Monthly budget | Start with ₹10,000/month pilot budget, reviewed after 2 months of real data | Small enough to not be a real financial risk, large enough to be meaningful marketing | |
 | 17d | Who funds it | Platform (not sellers) at launch | Removes a reason for sellers to resist the guarantee; revisit cost-sharing once volume is known | |
 | 18 | Grievance officer's name/contact | Appoint the incorporation signatory as interim grievance officer until a dedicated hire exists | Legally required before any real customer complaint needs a contact; a placeholder is a compliance risk today | |
-| 19 | Support model | In-house, WhatsApp + ticket system, Hindi + English, 10am–7pm IST at launch | Matches target market (Jaipur) and keeps cost low until support volume justifies outsourcing | |
+| 19 | Support model | In-house, WhatsApp + ticket system, Hindi + English, 10am–7pm IST at launch | Matches target market (Kota) and keeps cost low until support volume justifies outsourcing | |
 
 ## Part 4 — Scope / open questions
 
@@ -60,7 +60,7 @@
 | 20 | Product customisation fields in scope now? | Defer to post-launch (Wave 1) | Needs a CA ruling on tax treatment of price adjustments plus new seller screens — not worth blocking M1 launch | Owner decided to build this now (2026-12-14), ahead of the standing recommendation to defer — the CA tax-treatment question on the price delta remains open regardless. (Not a client decision; this column was never filled in by the client.) |
 | 21 | Guest wishlist needed? | No, keep signed-in-only | No stated demand yet; adds engineering cost for an unconfirmed need | |
 | 22 | North-star metric | "Orders delivered on promise with no complaint, per week" (PRD's suggestion) | Ties directly to the trust-promise feature and is simple to report weekly | |
-| 23 | Launch city and hero categories | Confirm Jaipur; suggest groceries, home essentials, and local snacks/sweets as the 3 hero categories | Jaipur is already assumed throughout the docs; these categories have reliably high repeat-purchase frequency for local marketplaces | |
+| 23 | Launch city and hero categories | Launch city confirmed as Kota (2026-12-21); suggest groceries, home essentials, and local snacks/sweets as the 3 hero categories | Kota is the confirmed launch city; these categories have reliably high repeat-purchase frequency for local marketplaces | |
 | 24 | Brand name, domain, legal entity name | **No recommendation — this is a pure identity choice only the client can make** | Blocks trademark filing, PA/DLT/WhatsApp applications and app-store accounts; needs client's own naming, not an engineering guess | |
 | 25 | Field-team budget (2–4 seller-success agents) | Budget for 2 agents at launch, scale to 4 once seller count exceeds 50 | Matches the ≥50 seller launch target without overstaffing before there's demand | |
 | 26 | Year-one volume / cost / demand-gen budget | **No recommendation — needs the client's own financial model** | This is a business planning input, not something engineering can safely guess at | |

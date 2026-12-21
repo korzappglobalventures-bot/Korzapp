@@ -1,4 +1,5 @@
--- 0215_home_banner_variants
+-- 0218_home_banner_variants (renumbered from 0215 on 2026-12-21: hosted dev already recorded 0215 as cms_banner_profile_fk, which was applied
+-- there first; this file had not been applied anywhere. DBSCHEMA C-215 still describes it.)
 -- Source: docs/DBSCHEMA.md 29.1 (C-215), docs/runbooks/home-cms-live-check.md, migration 0117 (the same idea for product photos). Depends on 0092 (growth.home_banner, bucket cms-banners).
 --
 -- A home banner is now up to three files made in the staff member's browser: the original (longest side 1600 px) and a 640 px and a 1280 px copy, so a phone does

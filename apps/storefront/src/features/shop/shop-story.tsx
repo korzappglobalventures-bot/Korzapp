@@ -14,8 +14,11 @@ export function ShopStory({
   story: string | null;
 }) {
   return (
-    <section aria-labelledby="shop-story" className="flex flex-col gap-2">
-      <h2 id="shop-story" className="text-xl font-semibold">
+    <section
+      aria-labelledby="shop-story"
+      className="flex flex-col gap-2 rounded-2xl border border-border p-4 sm:p-6"
+    >
+      <h2 id="shop-story" className="text-lg font-semibold">
         {heading}
       </h2>
       {story ? (

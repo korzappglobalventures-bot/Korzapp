@@ -352,7 +352,7 @@ describe("payments screen", () => {
     const user = userEvent.setup();
     renderApp("/payments");
     await user.click(await screen.findByRole("tab", { name: "Deposit" }));
-    expect(await screen.findByText("Held by Korza")).toBeTruthy();
+    expect(await screen.findByText("Held by Korzapp")).toBeTruthy();
     await user.click(screen.getByRole("button", { name: "Send refund request" }));
     expect(await screen.findByText(/Write a few words/)).toBeTruthy();
     expect(calls("seller_request_deposit_refund")).toHaveLength(0);

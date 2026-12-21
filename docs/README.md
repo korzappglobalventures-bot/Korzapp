@@ -1,6 +1,6 @@
 # Korza documentation index
 
-Korza is a local multi-vendor marketplace for India (Jaipur assumed). These files are the complete plan. No code exists yet.
+Korza is a local multi-vendor marketplace for India (launch city Kota). These files are the complete plan. No code exists yet.
 
 | File | What it answers | Wins on |
 |---|---|---|

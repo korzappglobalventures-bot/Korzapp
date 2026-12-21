@@ -76,7 +76,7 @@ Zoho Books (APIs; journal exports for settlement/commission/TCS/TDS) or Tally (X
 | --- | --- | --- | --- |
 | 3PL aggregator | Shiprocket or NimbusPost day 1; Delhivery direct later; ClickPost later for orchestration/NDR | Own courier-adapter layer; canonical statuses (created, picked_up, in_transit, out_for_delivery, ndr, delivered, rto_initiated, rto_delivered, lost); store raw payloads; dedupe (awb,status,timestamp); poll fallback for dropped webhooks. Indicative INR 20-25/500 g (aggregators) vs 40-55+ (direct); COD fee ~INR 26-30 or ~2%; COD remit D+2. Rates conflict: get written cards | [U] vendor-authored |
 | Hyperlocal overflow | Shadowfax / Porter | No pricing found | [U] |
-| Maps | Hybrid: Google Places/Geocoding on checkout path; self-hosted OSM (Valhalla or OSRM + Photon) for routing/ETA/rider maps; Ola Maps pilot | Google replaced the USD 200 credit with per-SKU free caps (1 Mar 2025); Ola tiered pricing from 1 Sep 2026 (100k free events reported, prepaid credits). **Run a 2-week geocode bake-off on real Jaipur addresses** | [V] partly |
+| Maps | Hybrid: Google Places/Geocoding on checkout path; self-hosted OSM (Valhalla or OSRM + Photon) for routing/ETA/rider maps; Ola Maps pilot | Google replaced the USD 200 credit with per-SKU free caps (1 Mar 2025); Ola tiered pricing from 1 Sep 2026 (100k free events reported, prepaid credits). **Run a 2-week geocode bake-off on real Kota addresses** | [V] partly |
 | Mappls | Contact sales | DIGIPIN partner | [U] |
 | DIGIPIN | Capture pin-drop lat/lng, store derived DIGIPIN, optional field only | Official India Post repo (open algorithm, ~4 m cells); community libs digipinjs, digipinpy; no confirmation couriers accept it | [V] repo |
 | Address quality | Parse (open models: Shiprocket TinyBERT NER micro-F1 0.94; MuRIL NER), then score: field completeness, geocode confidence, distance to pin-drop, pincode-locality match, landmark present, COD risk. Low score -> WhatsApp/IVR confirmation before dispatch | Biggest COD RTO lever | [V] models, scoring [suggestion] |
@@ -216,7 +216,7 @@ Unverified: all [U] prices and lead times; Mumbai availability of Aurora PG18, s
 
 1. Start in parallel: company/GST, DLT, Meta verification, PA application, D-U-N-S for app stores, trademark filing.
 2. Send the Section 12 questions; collect written rate cards (3PL, KYC, GSP, telephony, WhatsApp BSP, SMS).
-3. Run the 2-week build-vs-adopt PoC (Medusa+Mercur vs custom) and the Jaipur geocode bake-off.
+3. Run the 2-week build-vs-adopt PoC (Medusa+Mercur vs custom) and the Kota geocode bake-off.
 4. Build the Hinglish eval set (search, assistant, speech) before LLM/embedding selection.
 5. Resolve legal items: seller GST eligibility, wallet/PPI scope, rider classification, FDI status.
 6. Build the unit-economics model (baseline Section 8) using the real quotes.

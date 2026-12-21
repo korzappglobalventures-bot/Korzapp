@@ -74,7 +74,7 @@
     "by": {
       "customer": "Customer",
       "seller": "Your store",
-      "staff": "Korza team",
+      "staff": "Korzapp team",
       "system": "System"
     }
   },
@@ -196,15 +196,15 @@
       "initiated": "Started.",
       "pending": "On its way to the customer.",
       "processed": "Done. The refund reached the payment provider.",
-      "failed": "The refund did not go through. Korza staff will look at it.",
-      "manual": "Korza staff are sending it by hand.",
+      "failed": "The refund did not go through. Korzapp staff will look at it.",
+      "manual": "Korzapp staff are sending it by hand.",
       "unknown": "Status not known."
     }
   },
   "claim": {
     "heading": "Staff decision on the check",
     "refundSeller": "Staff decided to refund the customer. The cost is charged to you.",
-    "refundPlatform": "Staff decided to refund the customer. Korza bears the cost, so you are not charged.",
+    "refundPlatform": "Staff decided to refund the customer. Korzapp bears the cost, so you are not charged.",
     "deny": "Staff decided not to refund the customer.",
     "reason": "Reason given: {reason}",
     "at": "Decided {date}"

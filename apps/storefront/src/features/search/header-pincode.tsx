@@ -1,7 +1,7 @@
 "use client";
 
 import type { Locale } from "@korza/i18n";
-import { buttonVariants, inputClassName, Label } from "@korza/ui";
+import { buttonVariants, ChevronDown, inputClassName, Label, MapPin } from "@korza/ui";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
 import { clearPincodeAction, setPincodeAction } from "./pincode-actions";
@@ -80,9 +80,24 @@ export function HeaderPincode({ locale }: { locale: Locale }) {
         aria-expanded={showing}
         aria-controls={panelId}
         onClick={() => (showing ? close() : setOpenedWith({ pin }))}
-        className="inline-flex min-h-11 items-center px-2 underline underline-offset-4"
+        className="inline-flex min-h-11 max-w-[9.5rem] items-center gap-1 rounded-md px-1.5 text-left text-sm font-semibold hover:bg-accent sm:max-w-none"
       >
-        {pin ? t("header.deliverTo", { pincode: pin }) : t("header.add")}
+        <MapPin aria-hidden="true" className="size-5 shrink-0 text-primary" />
+        {pin ? (
+          <>
+            {/* Narrow screens show only the digits (the part that matters); the full words stay the accessible name. */}
+            <span className="sr-only">{t("header.deliverTo", { pincode: pin })}</span>
+            <span aria-hidden="true" className="tabular-nums sm:hidden">
+              {pin}
+            </span>
+            <span aria-hidden="true" className="hidden truncate sm:inline">
+              {t("header.deliverTo", { pincode: pin })}
+            </span>
+          </>
+        ) : (
+          <span className="truncate">{t("header.add")}</span>
+        )}
+        <ChevronDown aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
       </button>
       {showing ? (
         <div id={panelId} className="order-last w-full">

@@ -225,47 +225,87 @@ export function CheckoutClient({
 
   const money = (p: number) => formatPaise(p, locale);
 
+  // One definition, drawn in two places: inside the review step from 1024 px, and in the phone bottom bar below that.
+  // Exactly one copy is displayed at any width (the other is display:none), and both submit the same form by id.
+  const placeButton = (className: string) => (
+    <Button
+      type="submit"
+      form="checkout-form"
+      size="lg"
+      block
+      loading={pending}
+      disabled={!addressId || cannotPay || cannotDeliver || closed}
+      aria-describedby={
+        !addressId
+          ? "place-needs-address"
+          : closed
+            ? "place-closed"
+            : cannotPay
+              ? "place-needs-online"
+              : blocked
+                ? "place-needs-delivery"
+                : undefined
+      }
+      className={className}
+    >
+      {pending
+        ? online
+          ? t("checkout.placingAndPay")
+          : t("checkout.placing")
+        : priceChanged
+          ? t("checkout.confirmPlace")
+          : online
+            ? t("checkout.placeAndPay")
+            : t("checkout.place")}
+    </Button>
+  );
+
   return (
     <div className="grid gap-6 lg:grid-cols-[1fr_22rem]">
       {/* Full price break-up from the first screen (docs/DESIGN.md 2.1, 6.2). First on mobile. */}
       <aside
         aria-labelledby="breakup-heading"
-        className="order-first h-fit lg:order-last lg:sticky lg:top-4"
+        className="order-first h-fit lg:order-last lg:sticky lg:top-20"
       >
-        <Card className="flex flex-col gap-3 p-4">
+        <Card className="flex flex-col gap-3 rounded-2xl p-4">
           <h2 id="breakup-heading" className="text-lg font-semibold">
             {t("cart.summaryHeading")}
           </h2>
-          <dl className="grid grid-cols-[1fr_auto] gap-x-4 gap-y-2 text-sm">
-            <dt>{t("checkout.items")}</dt>
-            <dd className="text-right tabular-nums">{money(cart.subtotalPaise)}</dd>
+          {/* One row per line so a long note never squeezes the labels (the old two-column grid wrapped "Delivery fee"). */}
+          <dl className="flex flex-col gap-2 text-sm">
+            <div className="flex justify-between gap-4">
+              <dt>{t("checkout.items")}</dt>
+              <dd className="tabular-nums">{money(cart.subtotalPaise)}</dd>
+            </div>
             {cart.discountPaise > 0 && cart.coupon ? (
-              <>
+              <div className="flex justify-between gap-4 text-success">
                 <dt>{t("coupon.line", { code: cart.coupon.code })}</dt>
-                <dd className="text-right tabular-nums">
+                <dd className="tabular-nums">
                   {"\u2212"}
                   {money(cart.discountPaise)}
                 </dd>
-              </>
+              </div>
             ) : null}
-            <dt>{t("checkout.deliveryFee")}</dt>
-            <dd className="text-right tabular-nums">{money(cart.deliveryFeePaise + chosenFee)}</dd>
+            <div className="flex justify-between gap-4">
+              <dt>{t("checkout.deliveryFee")}</dt>
+              <dd className="tabular-nums">{money(cart.deliveryFeePaise + chosenFee)}</dd>
+            </div>
             {online ? null : (
-              <>
+              <div className="flex justify-between gap-4">
                 <dt>{t("checkout.codFee")}</dt>
-                <dd className="text-right tabular-nums">{money(cart.codFeePaise)}</dd>
-              </>
+                <dd className="tabular-nums">{money(cart.codFeePaise)}</dd>
+              </div>
             )}
-            <dt>{t("checkout.taxes")}</dt>
-            {/* PLACEHOLDER [VERIFY - CA]: tax_mode is 'placeholder_no_gst'. Do NOT print
-                "inclusive of GST" until the CA confirms the tax treatment. */}
-            <dd className="text-right text-muted-foreground">{t("checkout.taxesNote")}</dd>
-            <dt className="border-t border-border pt-2 text-base font-semibold">
-              {t("checkout.total")}
-            </dt>
-            <dd className="border-t border-border pt-2 text-right text-base font-semibold tabular-nums">
-              {money(orderTotal)}
-            </dd>
+            <div className="flex flex-col gap-0.5">
+              <dt>{t("checkout.taxes")}</dt>
+              {/* PLACEHOLDER [VERIFY - CA]: tax_mode is 'placeholder_no_gst'. Do NOT print
+                  "inclusive of GST" until the CA confirms the tax treatment. */}
+              <dd className="text-xs text-muted-foreground">{t("checkout.taxesNote")}</dd>
+            </div>
+            <div className="flex justify-between gap-4 border-t border-border pt-2 text-base font-bold">
+              <dt>{t("checkout.total")}</dt>
+              <dd className="tabular-nums">{money(orderTotal)}</dd>
+            </div>
           </dl>
           {cart.discountPaise > 0 ? (
             <p className="text-sm font-medium">
@@ -321,9 +361,9 @@ export function CheckoutClient({
           <StepHeading n={3} id="step-payment">
             {t("checkout.step3")}
           </StepHeading>
-          <fieldset className="rounded-md border border-border p-3">
+          <fieldset className="flex flex-col gap-2">
             <legend className="sr-only">{t("checkout.step3")}</legend>
-            <div className="flex min-h-11 items-start gap-3">
+            <div className="flex min-h-11 items-start gap-3 rounded-xl border border-border p-3 has-checked:border-primary has-checked:bg-primary/5">
               <input
                 id="pay-cod"
                 type="radio"
@@ -350,7 +390,7 @@ export function CheckoutClient({
               </label>
             </div>
             {onlineAvailable ? (
-              <div className="mt-2 flex min-h-11 items-start gap-3">
+              <div className="flex min-h-11 items-start gap-3 rounded-xl border border-border p-3 has-checked:border-primary has-checked:bg-primary/5">
                 <input
                   id="pay-online"
                   type="radio"
@@ -395,14 +435,23 @@ export function CheckoutClient({
           )}
         </section>
 
-        <form action={submit} aria-labelledby="step-review" className="flex flex-col gap-3">
+        <form
+          id="checkout-form"
+          action={submit}
+          aria-labelledby="step-review"
+          className="flex flex-col gap-3"
+        >
           <input type="hidden" name="locale" value={locale} />
           <StepHeading n={4} id="step-review">
             {t("checkout.step4")}
           </StepHeading>
           {cart.groups.map((g, i) => (
-            <div key={g.sellerId} className="rounded-md border border-border p-3">
-              <p className="mb-1 font-medium">{t("checkout.step2Shop", { n: i + 1 })}</p>
+            <div key={g.sellerId} className="rounded-xl border border-border p-3">
+              <p className="mb-1 font-medium">
+                {g.sellerName ||
+                  current?.sellers.find((o) => o.sellerId === g.sellerId)?.sellerName ||
+                  t("checkout.step2Shop", { n: i + 1 })}
+              </p>
               <ul className="divide-y divide-border">
                 {g.lines.map((l) => (
                   <li key={l.itemId} className="flex justify-between gap-3 py-2 text-sm">
@@ -468,34 +517,7 @@ export function CheckoutClient({
               {t("checkout.delivery.blocked")}
             </p>
           ) : null}
-          <Button
-            type="submit"
-            size="lg"
-            block
-            loading={pending}
-            disabled={!addressId || cannotPay || cannotDeliver || closed}
-            aria-describedby={
-              !addressId
-                ? "place-needs-address"
-                : closed
-                  ? "place-closed"
-                  : cannotPay
-                    ? "place-needs-online"
-                    : blocked
-                      ? "place-needs-delivery"
-                      : undefined
-            }
-          >
-            {pending
-              ? online
-                ? t("checkout.placingAndPay")
-                : t("checkout.placing")
-              : priceChanged
-                ? t("checkout.confirmPlace")
-                : online
-                  ? t("checkout.placeAndPay")
-                  : t("checkout.place")}
-          </Button>
+          {placeButton("hidden lg:inline-flex")}
           <Link
             href={localePath(locale, "/cart")}
             className="inline-flex min-h-11 items-center self-start underline underline-offset-4"
@@ -503,6 +525,18 @@ export function CheckoutClient({
             {t("checkout.backToCart")}
           </Link>
         </form>
+      </div>
+
+      {/* Phone and tablet: the total and Place order stay in reach while the steps scroll. */}
+      <div aria-hidden="true" className="h-20 lg:hidden" />
+      <div className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-background px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] lg:hidden">
+        <div className="mx-auto flex max-w-6xl items-center gap-3">
+          <p className="flex flex-col">
+            <span className="text-xs text-muted-foreground">{t("checkout.total")}</span>
+            <span className="text-lg font-bold tabular-nums">{money(expected)}</span>
+          </p>
+          <div className="flex-1">{placeButton("")}</div>
+        </div>
       </div>
     </div>
   );

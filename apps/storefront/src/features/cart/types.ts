@@ -19,6 +19,16 @@ export type CartLine = {
   customisation: CustomisationChoice[];
   /** This line's share of the coupon discount, as the server computed it (0 when none). */
   discountPaise: number;
+  /** Photo and product link (api.cart_line_cards, 0217). Absent when that read failed or knows nothing of the SKU. */
+  card?: LineCard;
+};
+
+export type LineCard = {
+  imageUrl: string | null;
+  imageSrcSet?: string;
+  imageAlt: string;
+  /** Only when the product page is public now. */
+  productSlug: string | null;
 };
 
 export type SellerGroup = {
@@ -28,6 +38,9 @@ export type SellerGroup = {
   deliveryFeePaise: number;
   /** This shop's share of the coupon discount (server number, 0 when none). */
   discountPaise: number;
+  /** The shop's name and, when its page exists, its slug (api.cart_line_cards). Absent = show "Shop n". */
+  sellerName?: string | null;
+  sellerSlug?: string | null;
 };
 
 export type CartView = {

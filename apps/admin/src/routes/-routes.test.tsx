@@ -63,7 +63,7 @@ describe("authed layout", () => {
     signedInAdmin();
     renderApp("/");
     const header = await screen.findByRole("banner");
-    expect(within(header).getByText("Korza")).toBeTruthy();
+    expect(within(header).getByText("Korzapp")).toBeTruthy();
     expect(within(header).getByText("Admin")).toBeTruthy();
     expect(screen.getByRole("main")).toBeTruthy();
     expect(within(header).getByText("2FA Verified")).toBeTruthy();

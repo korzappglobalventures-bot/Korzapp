@@ -21,7 +21,7 @@ export function imageUrl(path: string | null | undefined): string | null {
 /**
  * Product photos made since migration 0117 are up to three files, and the original's name lists them:
  * `product-media/sellers/{seller}/products/{uuid}_640-1280-1450.webp` = a 640 and a 1280 px copy (`{uuid}-640.webp`, `{uuid}-1280.webp`)
- * and the original, 1450 px wide. Home banners (migration 0215) follow the same rule: `cms-banners/banners/{uuid}_640-1280-1600.webp`, with
+ * and the original, 1450 px wide. Home banners (migration 0218) follow the same rule: `cms-banners/banners/{uuid}_640-1280-1600.webp`, with
  * `{uuid}-640.webp` and `{uuid}-1280.webp` beside it. An older photo or banner (`{uuid}.webp`) or a demo image has no variants: this returns null and the
  * plain `imageUrl` is the whole story. The `srcset` the browser gets lists only files that exist (the add RPC checks them).
  */

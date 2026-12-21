@@ -105,7 +105,8 @@ export function AddToCartPanel({
       aria-describedby={!canAdd ? `${formId}-unavailable` : undefined}
       className={extra}
     >
-      {pending ? t("add.adding") : t("add.button")}
+      {/* A sold-out option says so on the button itself, not only as a faded "Add to cart". */}
+      {pending ? t("add.adding") : canAdd ? t("add.button") : t("add.soldOut")}
     </Button>
   );
 
@@ -253,7 +254,7 @@ export function AddToCartPanel({
 
       {/* Mobile sticky bar: same form, same state. The message above the button is hidden at md+
           (display:none is not announced), so exactly one copy is read out per viewport. */}
-      <div className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-background p-3 md:hidden">
+      <div className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-background px-3 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] md:hidden">
         <div className="mx-auto flex max-w-6xl flex-col gap-2">
           {message}
           <div className="flex items-center gap-3">

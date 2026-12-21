@@ -57,26 +57,28 @@ async function OrdersBody({ locale, searchParams }: { locale: Locale; searchPara
       <ul className="flex flex-col gap-3">
         {data.items.map((o) => (
           <li key={o.orderId}>
-            <Card className="flex flex-wrap items-center justify-between gap-3 p-4">
-              <div className="flex flex-col gap-1">
-                <p className="font-semibold">{t("orderNo", { orderNo: o.orderNo })}</p>
-                <p className="text-sm text-muted-foreground">
-                  {t("placedOn", { date: formatDate(o.placedAt, locale) })} ·{" "}
-                  {t("itemCount", { count: o.itemCount })}
-                </p>
-                <div>
-                  <StatusChip
-                    machine="order"
-                    status={o.status}
-                    label={statusLabel(t, "status", o.status)}
-                  />
+            <Card className="flex flex-col gap-3 rounded-2xl p-4">
+              <div className="flex items-start justify-between gap-3">
+                <div className="flex min-w-0 flex-col gap-0.5">
+                  <p className="font-semibold [overflow-wrap:anywhere]">
+                    {t("orderNo", { orderNo: o.orderNo })}
+                  </p>
+                  <p className="text-sm text-muted-foreground">
+                    {t("placedOn", { date: formatDate(o.placedAt, locale) })} ·{" "}
+                    {t("itemCount", { count: o.itemCount })}
+                  </p>
                 </div>
-              </div>
-              <div className="flex flex-col items-end gap-2">
-                <p className="font-semibold tabular-nums">
+                <p className="shrink-0 text-right font-bold tabular-nums">
                   {t("total", { total: formatPaise(o.grandTotalPaise, locale) })}
                 </p>
-                <div className="flex flex-wrap justify-end gap-2">
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <StatusChip
+                  machine="order"
+                  status={o.status}
+                  label={statusLabel(t, "status", o.status)}
+                />
+                <div className="ml-auto flex flex-wrap justify-end gap-2">
                   <BuyAgainForm locale={locale} orderId={o.orderId} orderNo={o.orderNo} t={t} />
                   <Link
                     href={localePath(locale, `/orders/${o.orderId}`)}
@@ -111,7 +113,7 @@ export default async function OrdersPage({
   const { locale } = await params;
   if (!isLocale(locale)) notFound();
   return (
-    <div className="mx-auto flex w-full max-w-3xl flex-col gap-6 px-4 pb-8 pt-8">
+    <div className="mx-auto flex w-full max-w-3xl flex-col gap-5 px-4 pb-8 pt-5 sm:gap-6 sm:pt-8">
       <h1 className="text-2xl font-bold md:text-3xl">{ordersT(locale)("title")}</h1>
       <Suspense fallback={<Skeleton className="h-64 w-full" />}>
         <OrdersBody locale={locale} searchParams={searchParams} />

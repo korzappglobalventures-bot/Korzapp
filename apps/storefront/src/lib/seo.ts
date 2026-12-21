@@ -20,7 +20,7 @@ export function absoluteUrl(path: string): string {
   return `${siteUrl()}${path.startsWith("/") ? path : `/${path}`}`;
 }
 
-export const SITE_NAME = "Korza";
+export const SITE_NAME = "Korzapp";
 /** Brand share image (the Korzapp logo on black, 1200x630) used when a page has no image of its own. */
 const DEFAULT_SHARE_IMAGE = { url: "/og-image.png", width: 1200, height: 630, alt: SITE_NAME };
 

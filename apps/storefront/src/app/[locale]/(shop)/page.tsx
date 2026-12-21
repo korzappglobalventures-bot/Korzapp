@@ -7,13 +7,16 @@ import { getCategories, getProducts } from "../../../features/catalog/api";
 import { catalogT } from "../../../features/catalog/catalog-t";
 import { categoryPath } from "../../../features/catalog/paths";
 import { RatedProductList } from "../../../features/catalog/rated-product-list";
-import { EmptyState } from "@korza/ui";
+import { CategoryTile, CategoryTiles, EmptyState, SectionHeader } from "@korza/ui";
 import { Suspense } from "react";
 import { getHomeContent } from "../../../features/home-cms/api";
 import { HomeBanners, HomeCollections } from "../../../features/home-cms/sections";
 import { getCardMarks } from "../../../features/catalog/card-marks";
 import { getCardRatings } from "../../../features/reviews/card-ratings";
 import { RecentlyViewedRail } from "../../../features/recently-viewed/rail";
+import { categoryIcon } from "../../../features/home/category-icon";
+import { TrustStrip } from "../../../features/home/trust-strip";
+import { localePath } from "../../../features/catalog/paths";
 
 export async function generateMetadata({
   params,
@@ -55,31 +58,34 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
   ]);
 
   return (
-    <div className="mx-auto flex w-full max-w-6xl flex-col gap-10 px-4 py-8">
-      <HomeBanners locale={locale} banners={home.banners} />
-
-      <section className="flex flex-col gap-2">
-        <h1 className="text-3xl font-bold">{t("home.heroTitle")}</h1>
-        <p className="max-w-2xl text-lg text-muted-foreground">{t("home.heroSubtitle")}</p>
+    <div className="mx-auto flex w-full max-w-6xl flex-col gap-8 px-4 py-5 sm:gap-10 sm:py-8">
+      <section className="flex flex-col gap-1">
+        <h1 className="text-2xl font-bold sm:text-3xl">{t("home.heroTitle")}</h1>
+        <p className="max-w-2xl text-sm text-muted-foreground sm:text-base">
+          {t("home.heroSubtitle")}
+        </p>
       </section>
 
+      <HomeBanners locale={locale} banners={home.banners} />
+
+      <TrustStrip t={t} />
+
       {topLevel.length > 0 ? (
-        <section aria-labelledby="home-categories" className="flex flex-col gap-3">
-          <h2 id="home-categories" className="text-xl font-semibold">
-            {t("home.categoriesHeading")}
-          </h2>
-          <ul className="flex flex-wrap gap-2">
-            {topLevel.map((c) => (
-              <li key={c.id}>
-                <Link
+        <section aria-labelledby="home-categories" className="flex flex-col gap-4">
+          <SectionHeader id="home-categories" title={t("home.categoriesHeading")} />
+          <CategoryTiles>
+            {topLevel.map((c) => {
+              const Icon = categoryIcon(c.slug, c.name);
+              return (
+                <CategoryTile
+                  key={c.id}
                   href={categoryPath(locale, c.slug)}
-                  className="inline-flex min-h-11 items-center rounded-md border border-border px-4 hover:bg-accent"
-                >
-                  {c.name}
-                </Link>
-              </li>
-            ))}
-          </ul>
+                  label={c.name}
+                  icon={<Icon />}
+                />
+              );
+            })}
+          </CategoryTiles>
         </section>
       ) : null}
 
@@ -97,9 +103,18 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
       </Suspense>
 
       <section aria-labelledby="home-products" className="flex flex-col gap-4">
-        <h2 id="home-products" className="text-xl font-semibold">
-          {t("home.productsHeading")}
-        </h2>
+        <SectionHeader
+          id="home-products"
+          title={t("home.productsHeading")}
+          action={
+            <Link
+              href={localePath(locale, "/search")}
+              className="inline-flex min-h-11 items-center hover:underline"
+            >
+              {t("home.seeAll")}
+            </Link>
+          }
+        />
         {products && products.items.length > 0 ? (
           <RatedProductList
             items={products.items}

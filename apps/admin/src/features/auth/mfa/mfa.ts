@@ -4,7 +4,7 @@
 import { supabase } from "../../../lib/supabase";
 
 export const MFA_CODE_LENGTH = 6;
-const ISSUER = "Korza Admin";
+const ISSUER = "Korzapp Admin";
 
 export type MfaStep = "ok" | "enroll" | "verify";
 export type MfaErrorCode =

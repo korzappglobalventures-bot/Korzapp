@@ -29,6 +29,7 @@ export function ProductList({
   priorityCount = 0,
   delivery,
   liveDelivery = false,
+  showSeller = true,
 }: {
   items: ProductSummary[];
   locale: Locale;
@@ -42,6 +43,8 @@ export function ProductList({
   delivery?: ReadonlyMap<string, ProductDelivery>;
   /** For static pages: the delivery words are filled in on the client (needs <DeliveryProvider> above). Ignored when `delivery` is given. */
   liveDelivery?: boolean;
+  /** False on a shop page: every card is the same shop, which the page header already names (with its maker mark). */
+  showSeller?: boolean;
 }) {
   const rt = reviewsT(locale);
   return (
@@ -51,6 +54,7 @@ export function ProductList({
         const heart = heartLabels(locale, p.title);
         const rating = toCardRatingProps(rt, ratings?.get(p.productId));
         const deliv = delivery?.get(p.seller.id);
+        // A card states only the exception (docs/BRAND.md section 8, no badge pile-up): "in stock" is the normal case.
         const makerLabel = markLabelFor(makers, p.seller.slug, t("shop.verifiedMaker"));
         return (
           <ProductGridItem key={p.listingId}>
@@ -66,11 +70,12 @@ export function ProductList({
                   }
                 : {})}
               priority={index < priorityCount}
-              sellerName={p.seller.displayName}
-              stockLabel={p.inStock ? t("stock.inStock") : t("stock.outOfStock")}
-              stockTone={p.inStock ? "ok" : "muted"}
+              {...(showSeller ? { sellerName: p.seller.displayName } : {})}
+              {...(p.inStock
+                ? {}
+                : { stockLabel: t("stock.outOfStock"), stockTone: "muted" as const })}
               {...(rating ? { rating } : {})}
-              {...(makerLabel ? { verifiedMakerLabel: makerLabel } : {})}
+              {...(showSeller && makerLabel ? { verifiedMakerLabel: makerLabel } : {})}
               {...(deliv
                 ? { deliveryLabel: deliv.label, deliveryTone: deliv.tone }
                 : liveDelivery

@@ -1,5 +1,5 @@
 import type { Locale } from "@korza/i18n";
-import Link from "next/link";
+import { ChipLink } from "@korza/ui";
 import { categoryPath } from "../catalog/paths";
 import { clearedFilters, searchHref, suggestionState, type SearchState } from "./params";
 import type { SearchT } from "./search-t";
@@ -8,7 +8,7 @@ import type { SearchHelp } from "./types";
 /**
  * What to offer under the "no products found" state (api.search_help). Either the filters are the problem
  * (the query finds products without them) or the spelling may be, in which case only suggestions that
- * find a live product are shown. Plain links, no script.
+ * find a live product are shown. Plain links (chips), no script.
  */
 export function SearchHelpBlock({
   help,
@@ -23,9 +23,11 @@ export function SearchHelpBlock({
 }) {
   const { withoutFilters, suggestions, categories } = help;
   if (!withoutFilters && suggestions.length === 0 && categories.length === 0) return null;
-  const linkClass = "underline underline-offset-4";
   return (
-    <section aria-label={t("help.label")} className="flex flex-col items-center gap-3 text-center">
+    <section
+      aria-label={t("help.label")}
+      className="flex flex-col items-center gap-4 text-center [overflow-wrap:anywhere]"
+    >
       {withoutFilters ? (
         <p>
           {t("help.withoutFilters", {
@@ -33,34 +35,33 @@ export function SearchHelpBlock({
             atLeast: String(withoutFilters.atLeast),
             query: state.q,
           })}{" "}
-          <a href={searchHref(locale, clearedFilters(state))} className={linkClass}>
+          <a
+            href={searchHref(locale, clearedFilters(state))}
+            className="font-semibold text-primary underline underline-offset-4"
+          >
             {t("page.clearFiltersAction")}
           </a>
         </p>
       ) : null}
       {suggestions.length > 0 ? (
-        <div>
-          <p>{t("help.didYouMean")}</p>
-          <ul className="mt-1 flex flex-wrap justify-center gap-x-4 gap-y-1">
+        <div className="flex flex-col items-center gap-2">
+          <p className="font-medium">{t("help.didYouMean")}</p>
+          <ul className="flex flex-wrap justify-center gap-2">
             {suggestions.map((s) => (
               <li key={s}>
-                <a href={searchHref(locale, suggestionState(state, s))} className={linkClass}>
-                  {s}
-                </a>
+                <ChipLink href={searchHref(locale, suggestionState(state, s))}>{s}</ChipLink>
               </li>
             ))}
           </ul>
         </div>
       ) : null}
       {categories.length > 0 ? (
-        <div>
-          <p>{t("help.browse")}</p>
-          <ul className="mt-1 flex flex-wrap justify-center gap-x-4 gap-y-1">
+        <div className="flex flex-col items-center gap-2">
+          <p className="font-medium">{t("help.browse")}</p>
+          <ul className="flex flex-wrap justify-center gap-2">
             {categories.map((c) => (
               <li key={c.slug}>
-                <Link href={categoryPath(locale, c.slug)} className={linkClass}>
-                  {c.name}
-                </Link>
+                <ChipLink href={categoryPath(locale, c.slug)}>{c.name}</ChipLink>
               </li>
             ))}
           </ul>

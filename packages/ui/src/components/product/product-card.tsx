@@ -75,19 +75,21 @@ export function ProductCard({
     <a
       href={href}
       className={cn(
-        "flex min-h-11 flex-col overflow-hidden rounded-xl border border-border bg-card text-card-foreground",
+        "group flex min-h-11 flex-col overflow-hidden rounded-xl border border-border bg-card text-card-foreground",
+        "transition-colors hover:border-primary/40 motion-reduce:transition-none",
         "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
-        action ? "h-full" : className,
+        "h-full",
+        action ? undefined : className,
       )}
     >
-      <div className="aspect-[4/3] w-full bg-muted">
+      <div className="aspect-square w-full overflow-hidden bg-muted">
         {imageUrl ? (
           <img
             src={imageUrl}
             {...(imageSrcSet ? { srcSet: imageSrcSet, sizes: imageSizes } : {})}
             alt={imageAlt ?? ""}
             width={400}
-            height={300}
+            height={400}
             decoding="async"
             className="size-full object-cover"
             {...(priority ? { fetchPriority: "high" as const } : { loading: "lazy" as const })}
@@ -96,17 +98,17 @@ export function ProductCard({
           <div data-testid="image-placeholder" aria-hidden="true" className="size-full bg-muted" />
         )}
       </div>
-      <div className="flex flex-col gap-1 p-3">
-        <span className="line-clamp-2 text-base font-medium">{title}</span>
+      <div className="flex flex-1 flex-col gap-1 p-2.5 sm:p-3">
+        <span className="line-clamp-2 text-sm font-medium leading-snug sm:text-base">{title}</span>
         {sellerName ? (
-          <span className="truncate text-sm text-muted-foreground">{sellerName}</span>
+          <span className="truncate text-xs text-muted-foreground sm:text-sm">{sellerName}</span>
         ) : null}
         {verifiedMakerLabel ? (
           <VerifiedMakerBadge label={verifiedMakerLabel} className="self-start" />
         ) : null}
         {rating ? (
           <span role="img" aria-label={rating.label} className="flex items-center gap-1 text-sm">
-            <span aria-hidden="true" className="text-warning">
+            <span aria-hidden="true" className="text-rating">
               ★
             </span>
             <span aria-hidden="true" className="font-medium tabular-nums">
@@ -117,7 +119,9 @@ export function ProductCard({
             </span>
           </span>
         ) : null}
-        <span className="text-lg font-bold tabular-nums">{priceLabel}</span>
+        <span className="mt-auto pt-1 text-base font-bold tabular-nums sm:text-lg">
+          {priceLabel}
+        </span>
         {stockLabel ? (
           <span className={cn("text-sm font-medium", stockClass[stockTone])}>{stockLabel}</span>
         ) : null}
@@ -131,7 +135,7 @@ export function ProductCard({
   );
   if (!action) return link;
   return (
-    <div className={cn("relative", className)}>
+    <div className={cn("relative h-full", className)}>
       {link}
       <div className="absolute right-1 top-1">{action}</div>
     </div>

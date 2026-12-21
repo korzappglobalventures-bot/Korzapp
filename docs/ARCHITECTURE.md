@@ -271,7 +271,7 @@ KYC vendor (Surepass or Signzy) for GSTIN, PAN, bank penny-drop, Aadhaar via the
 
 ### 4.6 Maps, call masking, support
 
-Google Places/Geocoding on the checkout path, self-hosted OSM routing for ETA later; Exotel for masked calls and IVR; Freshdesk or Chatwoot for support. Jaipur geocode bake-off before committing (`02-tech-research.md` §4).
+Google Places/Geocoding on the checkout path, self-hosted OSM routing for ETA later; Exotel for masked calls and IVR; Freshdesk or Chatwoot for support. Kota geocode bake-off before committing (`02-tech-research.md` §4).
 
 ### 4.7 AI (listing assistant at launch)
 

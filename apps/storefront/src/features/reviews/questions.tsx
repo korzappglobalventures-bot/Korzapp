@@ -175,7 +175,7 @@ export function Questions({
       {items.length === 0 ? <p className="text-muted-foreground">{t("qa.none")}</p> : null}
       <ul className="flex flex-col gap-4" aria-label={t("qa.heading")}>
         {items.map((q) => (
-          <li key={q.id} className="flex flex-col gap-3 rounded-lg border border-border p-4">
+          <li key={q.id} className="flex flex-col gap-3 rounded-2xl border border-border p-4">
             <div>
               <p className="font-semibold">
                 <span className="sr-only">{t("qa.question")}: </span>
@@ -191,7 +191,10 @@ export function Questions({
             ) : (
               <ul className="flex flex-col gap-2">
                 {q.answers.map((a) => (
-                  <li key={a.id} className="rounded-md bg-muted p-3 text-sm">
+                  <li
+                    key={a.id}
+                    className="rounded-xl border-l-4 border-primary bg-secondary p-3 text-sm"
+                  >
                     <p className="font-semibold">{t(`qa.answerBy.${a.answererType}`)}</p>
                     <p className="whitespace-pre-line">{a.body}</p>
                   </li>
@@ -214,7 +217,10 @@ export function Questions({
           </Button>
         </div>
       ) : null}
-      <section aria-labelledby="ask-heading" className="flex flex-col gap-3">
+      <section
+        aria-labelledby="ask-heading"
+        className="flex flex-col gap-3 rounded-2xl border border-border p-4 lg:max-w-xl"
+      >
         <h3 id="ask-heading" className="text-base font-semibold">
           {t("qa.askHeading")}
         </h3>

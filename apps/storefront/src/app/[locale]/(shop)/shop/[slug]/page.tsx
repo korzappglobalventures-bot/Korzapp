@@ -1,5 +1,8 @@
 import { isLocale, type Locale } from "@korza/i18n";
 import {
+  ChipLink,
+  MapPin,
+  SectionHeader,
   Breadcrumb,
   EmptyState,
   PaginationNav,
@@ -114,7 +117,8 @@ async function ShopBody({ params, searchParams }: { params: Params; searchParams
       />
       <Breadcrumb label={t("breadcrumb.label")} items={crumbs} />
 
-      <header className="flex flex-col gap-4 sm:flex-row sm:items-center">
+      {/* The shop's own header card: its logo (or a round initial when it has none), name, city, maker mark and description. */}
+      <header className="flex flex-col gap-4 rounded-2xl bg-secondary p-4 sm:flex-row sm:items-center sm:gap-6 sm:p-6">
         {logo ? (
           <img
             src={logo}
@@ -123,18 +127,32 @@ async function ShopBody({ params, searchParams }: { params: Params; searchParams
             height={96}
             decoding="async"
             fetchPriority="high"
-            className="size-24 shrink-0 rounded-lg border border-border bg-muted object-cover"
+            className="size-20 shrink-0 rounded-2xl border border-border bg-background object-cover sm:size-24"
           />
-        ) : null}
-        <div className="flex flex-col gap-2">
-          <h1 className="text-3xl font-bold">{shop.displayName}</h1>
+        ) : (
+          <span
+            aria-hidden="true"
+            className="flex size-20 shrink-0 items-center justify-center rounded-2xl bg-background text-3xl font-bold text-primary sm:size-24"
+          >
+            {[...shop.displayName.trim()][0]?.toLocaleUpperCase() ?? ""}
+          </span>
+        )}
+        <div className="flex min-w-0 flex-col gap-2">
+          <h1 className="text-2xl font-bold [overflow-wrap:anywhere] sm:text-3xl">
+            {shop.displayName}
+          </h1>
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
             {shop.city ? (
-              <p className="text-muted-foreground">{t("shop.cityLine", { city: shop.city })}</p>
+              <p className="inline-flex items-center gap-1 text-muted-foreground">
+                <MapPin aria-hidden="true" className="size-4 text-primary" />
+                {t("shop.cityLine", { city: shop.city })}
+              </p>
             ) : null}
             {shop.verifiedMaker ? <VerifiedMakerBadge label={t("shop.verifiedMaker")} /> : null}
           </div>
-          {shop.description ? <p className="max-w-prose">{shop.description}</p> : null}
+          {shop.description ? (
+            <p className="max-w-prose [overflow-wrap:anywhere]">{shop.description}</p>
+          ) : null}
         </div>
       </header>
 
@@ -146,27 +164,22 @@ async function ShopBody({ params, searchParams }: { params: Params; searchParams
       />
 
       <section aria-labelledby="shop-products" className="flex flex-col gap-4">
-        <h2 id="shop-products" className="text-xl font-semibold">
-          {t("shop.productsHeading", { name: shop.displayName })}
-        </h2>
+        <SectionHeader
+          id="shop-products"
+          title={t("shop.productsHeading", { name: shop.displayName })}
+        />
         {products.items.length === 0 ? (
           <EmptyState title={t("shop.productsEmptyTitle")} hint={t("shop.productsEmptyHint")} />
         ) : (
           <>
-            <nav aria-label={t("shop.sortLabel")} className="flex flex-wrap gap-2 text-sm">
+            <nav
+              aria-label={t("shop.sortLabel")}
+              className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] md:mx-0 md:flex-wrap md:overflow-visible md:px-0"
+            >
               {SHOP_SORTS.map((s) => (
-                <Link
-                  key={s}
-                  href={shopPath(locale, slug, { sort: s })}
-                  aria-current={s === sort ? "true" : undefined}
-                  className={
-                    s === sort
-                      ? "rounded-md bg-primary px-3 py-1.5 font-medium text-primary-foreground"
-                      : "rounded-md border border-border px-3 py-1.5 hover:bg-muted"
-                  }
-                >
+                <ChipLink key={s} href={shopPath(locale, slug, { sort: s })} current={s === sort}>
                   {t(`shop.sortOptions.${s}`)}
-                </Link>
+                </ChipLink>
               ))}
             </nav>
             <ListPincode
@@ -182,6 +195,7 @@ async function ShopBody({ params, searchParams }: { params: Params; searchParams
               t={t}
               priorityCount={2}
               delivery={delivery}
+              showSeller={false}
             />
             <PaginationNav
               label={t("pagination.label")}
@@ -221,7 +235,7 @@ export default function ShopPage({
   searchParams: SearchParams;
 }) {
   return (
-    <div className="mx-auto flex w-full max-w-6xl flex-col gap-8 px-4 py-8">
+    <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 py-5 sm:gap-8 sm:py-8">
       <Suspense fallback={<ProductGridSkeleton />}>
         <ShopBody params={params} searchParams={searchParams} />
       </Suspense>

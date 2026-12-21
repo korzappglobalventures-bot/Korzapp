@@ -24,7 +24,7 @@ test.describe("shop page", () => {
     await expect(page.getByRole("heading", { name: "The maker's story" })).toBeVisible();
     await expect(page.getByText("This shop has not shared its story yet.")).toBeVisible();
     await expect(page.locator("a[href^='/p/']").first()).toBeVisible();
-    expect(await page.title()).toBe("Rangoli Home Studio - Jaipur | Korza");
+    expect(await page.title()).toBe("Rangoli Home Studio - Jaipur | Korzapp");
     const description = await page
       .locator('meta[name="description"]')
       .first()

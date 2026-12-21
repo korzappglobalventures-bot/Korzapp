@@ -19,7 +19,7 @@ export function LanguageSwitch({ locale, label }: { locale: Locale; label: strin
       hrefLang={target}
       lang={target}
       aria-label={`${target === "hi" ? "हिन्दी" : "English"} (${label})`}
-      className="inline-flex min-h-11 items-center px-2 underline underline-offset-4"
+      className="inline-flex min-h-11 items-center rounded-md px-1.5 text-sm font-medium hover:bg-accent"
     >
       {target === "hi" ? "हिन्दी" : "English"}
     </Link>

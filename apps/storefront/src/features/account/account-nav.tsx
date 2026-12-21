@@ -19,13 +19,14 @@ export function AccountNav({ locale, current }: { locale: Locale; current: Secti
   ];
   return (
     <nav aria-label={t("nav.label")}>
-      <ul className="flex flex-wrap gap-x-4 gap-y-1">
+      {/* One row of chips that scrolls sideways on a phone (7 links used to wrap into 3 rows); wraps from 768 px. */}
+      <ul className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] md:mx-0 md:flex-wrap md:overflow-visible md:px-0">
         {items.map((i) => (
           <li key={i.key}>
             <Link
               href={localePath(locale, i.href)}
               aria-current={i.key === current ? "page" : undefined}
-              className={`inline-flex min-h-11 items-center underline-offset-4 ${i.key === current ? "font-semibold underline" : "hover:underline"}`}
+              className={`inline-flex min-h-11 shrink-0 items-center rounded-full border px-4 text-sm font-medium whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring ${i.key === current ? "border-primary bg-primary/10 text-primary" : "border-border bg-background hover:border-primary/40 hover:bg-secondary"}`}
             >
               {i.label}
             </Link>

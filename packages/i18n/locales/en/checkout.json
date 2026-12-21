@@ -7,7 +7,8 @@
     "unavailable": "This option is out of stock, so it cannot be added.",
     "added": "Added to cart. You now have {qty} of this item in your cart.",
     "viewCart": "View cart",
-    "paymentNote": "Payment options are shown at checkout."
+    "paymentNote": "Payment options are shown at checkout.",
+    "soldOut": "Out of stock"
   },
   "cart": {
     "title": "Your cart",
@@ -50,7 +51,8 @@
       "capped": "We lowered the quantity because of stock or the limit per item: {titles}.",
       "dropped": "These items are no longer available and were left out: {titles}.",
       "dismiss": "Dismiss this message"
-    }
+    },
+    "browseHeading": "Browse a category"
   },
   "checkout": {
     "title": "Checkout",
@@ -232,7 +234,9 @@
       "timeout": "Finding your location took too long. Try again or skip this step.",
       "unsupported": "This browser cannot share its location. You can skip this step.",
       "invalid": "That location does not look like a place in India. You can skip this step."
-    }
+    },
+    "showAll": "Choose another address ({count} more)",
+    "showFewer": "Show only the chosen address"
   },
   "errors": {
     "provider_unavailable": "The payment service did not answer. Nothing was charged. Please try again in a moment.",

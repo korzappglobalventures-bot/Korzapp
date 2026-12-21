@@ -20,7 +20,7 @@ Korza is a **local multi-vendor marketplace for India**. The sellers are **local
 
 **Delivery:** each order is fulfilled in one of four modes: the **seller delivers it** (own person), a **hyperlocal partner** booked by Korza delivers it (Porter, Shadowfax), a **courier** ships it (out of city, after all-India launch), or the **customer picks it up** at the shop. Korza does **not** run its own rider fleet in any phase. The **customer pays the delivery fee**, shown at checkout.
 
-**Target market at launch:** one launch city and its surrounding pincodes (Jaipur assumed, `[TBD — confirm with client]`), then all-India shipping. Hindi and English. The category engine supports every category; categories are switched on in compliance waves (Section 10), and the 3-4 hero categories for launch are `[TBD — confirm with client]`.
+**Target market at launch:** one launch city and its surrounding pincodes (Kota, confirmed by the owner on 2026-12-21), then all-India shipping. Hindi and English. The category engine supports every category; categories are switched on in compliance waves (Section 10), and the 3-4 hero categories for launch are `[TBD — confirm with client]`.
 
 **Positioning (the wedge):** Korza cannot beat Amazon and Flipkart on national selection or price. It competes on **local and trust**:
 
@@ -714,7 +714,7 @@ Durations are estimates to validate in sprint planning `[TBD — confirm with cl
 
 **Still open** `[TBD — confirm with client]`:
 
-1. Launch city (Jaipur assumed) and the **3-4 hero categories** for launch.
+1. Launch city (Kota, confirmed 2026-12-21) and the **3-4 hero categories** for launch.
 2. **Commission details:** default rate per category, min/max range, notice period for increases, commission base (excluding GST assumed), whether new sellers get a 0% introductory period; COD fee; customer platform fee.
 3. **Field team:** budget for 2-4 field agents (seller success) in the launch city.
 4. Security deposit amounts and tiers; COD limit cap; forfeit period.

@@ -418,6 +418,14 @@ export function AddressSection({
   const t = useTranslations("checkout");
   const [adding, setAdding] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
+  // With a chosen address only that one is shown, plus a toggle for the rest. It never collapses by itself: arrow keys move
+  // a radio selection, so hiding the list on change would yank it from under a keyboard user.
+  const [showAll, setShowAll] = useState(false);
+  const collapsible = addresses.length > 1 && addresses.some((a) => a.addressId === selectedId);
+  const visible =
+    collapsible && !showAll
+      ? addresses.filter((a) => a.addressId === selectedId || a.addressId === editingId)
+      : addresses;
   const showForm = (adding || addresses.length === 0) && editingId === null;
   const editingAddress = addresses.find((a) => a.addressId === editingId);
   const returnFocusTo = useRef<string | null>(null);
@@ -447,7 +455,7 @@ export function AddressSection({
           <legend className="mb-1 text-sm text-muted-foreground">
             {t("address.chooseLegend")}
           </legend>
-          {addresses.map((a) => {
+          {visible.map((a) => {
             const id = `addr-${a.addressId}`;
             if (a.addressId === editingId && editingAddress) {
               return (
@@ -464,7 +472,7 @@ export function AddressSection({
             return (
               <div
                 key={a.addressId}
-                className="flex flex-col gap-3 rounded-md border border-border p-3 sm:flex-row sm:items-start sm:justify-between"
+                className="flex flex-col gap-3 rounded-xl border border-border p-3 has-checked:border-primary has-checked:bg-primary/5 sm:flex-row sm:items-start sm:justify-between"
               >
                 <div className="flex min-h-11 items-start gap-3">
                   <input
@@ -518,6 +526,18 @@ export function AddressSection({
           {t("address.none")}
         </p>
       )}
+
+      {collapsible && editingId === null ? (
+        <Button
+          type="button"
+          variant="link"
+          className="self-start"
+          aria-expanded={showAll}
+          onClick={() => setShowAll((v) => !v)}
+        >
+          {showAll ? t("address.showFewer") : t("address.showAll", { count: addresses.length - 1 })}
+        </Button>
+      ) : null}
 
       {showForm ? (
         <AddressForm

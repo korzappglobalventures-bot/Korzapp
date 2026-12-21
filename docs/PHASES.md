@@ -90,7 +90,7 @@ flowchart LR
 
 **Critical path (longest chain to launch):** company → GST → PA onboarding and production approval → money core (M2) → settlement and returns (M4) → hardening and pen test (M5) → go/no-go (M6). If PA production approval is later than W16, M2 cannot be tested end to end and launch slips week for week.
 
-**Parallel lanes that must run from W0:** (1) legal and approvals, (2) platform gates and hosting PoC, (3) demand validation and unit economics, (4) Hinglish eval set and Jaipur geocode bake-off (`02` §13), (5) hiring/contracting of field team and support.
+**Parallel lanes that must run from W0:** (1) legal and approvals, (2) platform gates and hosting PoC, (3) demand validation and unit economics, (4) Hinglish eval set and Kota geocode bake-off (`02` §13), (5) hiring/contracting of field team and support.
 
 ---
 
@@ -124,7 +124,7 @@ flowchart LR
 | P0-12 | Hire or contract seller-success team and support | Founder | Names/contracts (PRD §11 items 3, 10) |
 | P0-13 | Platform gates G1–G5 (§4.4) | Tech lead + backend | Recorded decision in `05` §39 and `ARCHITECTURE.md` §5.1 |
 | P0-14 | Storefront hosting PoC, 2 weeks (§4.5) | Tech lead + frontend | Recorded decision in `05` §39 |
-| P0-15 | Hinglish eval set (search, assistant, speech) and Jaipur geocode bake-off | Product + backend | Eval set committed; geocoder chosen. Eval set is the prerequisite for any Wave 1 AI choice |
+| P0-15 | Hinglish eval set (search, assistant, speech) and Kota geocode bake-off | Product + backend | Eval set committed; geocoder chosen. Eval set is the prerequisite for any Wave 1 AI choice |
 | P0-16 | Repo scaffold: Turborepo + pnpm, CI skeleton, dependency-cruiser, branch rules | Tech lead | Repo green on empty modules (starts W2) |
 | P0-17 | Name owners: grievance officer, privacy lead, finance compliance, incident on-call; NCH Convergence application started; CERT-In contact | Founder | Names in a table (PRD §10.1 last item) |
 
@@ -429,7 +429,7 @@ Courier tables are created only in Phase 4. Wallet, rewards, Q&A: Wave 1. Ads, p
 
 ### 10.4 Phase 5 — Later (months 6–12+)
 - **Scope in (candidates, not commitments):** second city, membership, B2B, ONDC (catalog and logistics), live commerce, gated categories when verification exists.
-- **Entry:** network runs without founders in the loop (PRD §10); second-city playbook written from Jaipur data.
+- **Entry:** network runs without founders in the loop (PRD §10); second-city playbook written from Kota data.
 - **Plan:** each item gets its own mini-plan at entry; no detailed work packages now.
 
 ---
@@ -524,7 +524,7 @@ Decision meeting at W24. All items must be Yes. Any No needs a dated fix or a de
 
 | # | Decision / verification | Source | Needed by | Owner |
 |---|---|---|---|---|
-| 1 | Launch city (Jaipur assumed) and 3–4 hero categories | PRD §11 #1 | Phase 0 exit (W4) | Client |
+| 1 | Launch city (Kota, confirmed 2026-12-21) and 3–4 hero categories | PRD §11 #1 | Phase 0 exit (W4) | Client |
 | 2 | Commission defaults per category, min/max, notice period, base, 0% intro period, COD fee, customer platform fee | PRD §11 #2 | before M2 fee engine (W8) | Client |
 |  | ↳ **Partly decided 2026-12-10 (client):** platform default commission **1% for everything**, editable by the super admin. Still open: per-category rates, min/max, notice period, commission base, intro period, COD fee, customer platform fee. | | before M2 fee engine (W8) | Client |
 | 3 | Field team budget (2–4 agents) | PRD §11 #3 | Phase 0 exit | Client |

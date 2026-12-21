@@ -119,7 +119,7 @@ test.describe.serial("order tracking, end to end", () => {
     await expectNoRawKeys(page);
   });
 
-  test("the invoice names the seller as prominently as Korza and prints cleanly", async ({
+  test("the invoice names the seller as prominently as Korzapp and prints cleanly", async ({
     page,
   }) => {
     test.skip(orderUrl === "", "no order was placed");

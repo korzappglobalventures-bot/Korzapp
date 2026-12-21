@@ -1,5 +1,5 @@
 import type { Locale } from "@korza/i18n";
-import { buttonVariants, EmptyState, PaginationNav } from "@korza/ui";
+import { buttonVariants, EmptyState, PaginationNav, Search, SlidersHorizontal } from "@korza/ui";
 import Link from "next/link";
 import { catalogT } from "../catalog/catalog-t";
 import { localePath } from "../catalog/paths";
@@ -7,6 +7,8 @@ import { RatedProductList } from "../catalog/rated-product-list";
 import { searchHelp, searchProducts } from "./api";
 import { getCardDelivery } from "./card-delivery";
 import { deliveryFor, type CardDelivery } from "./delivery-state";
+import { BrowseCategories } from "../home/browse-categories";
+import { AppliedFilters } from "./applied-filters";
 import { FilterPanel } from "./filter-panel";
 import {
   activeFilterCount,
@@ -41,15 +43,12 @@ export async function ResultsView({
   if (!state.q) {
     return (
       <>
-        <h1 className="text-3xl font-bold">{t("page.heading")}</h1>
-        <EmptyState
-          title={t("page.promptTitle")}
-          hint={t("page.promptHint")}
-          action={
-            <Link href={localePath(locale, "/")} className={buttonVariants()}>
-              {t("page.promptAction")}
-            </Link>
-          }
+        <h1 className="text-2xl font-bold sm:text-3xl">{t("page.heading")}</h1>
+        <EmptyState icon={<Search />} title={t("page.promptTitle")} hint={t("page.promptHint")} />
+        <BrowseCategories
+          locale={locale}
+          heading={t("page.browseHeading")}
+          headingId="search-browse"
         />
       </>
     );
@@ -59,7 +58,9 @@ export async function ResultsView({
   const pin = known?.pincode ?? null;
   const outcome = await searchProducts(state, pin);
   const heading = (
-    <h1 className="text-3xl font-bold">{t("page.headingWithQuery", { query: state.q })}</h1>
+    <h1 className="text-2xl font-bold [overflow-wrap:anywhere] sm:text-3xl">
+      {t("page.headingWithQuery", { query: state.q })}
+    </h1>
   );
 
   if (outcome.status === "error") {
@@ -118,12 +119,21 @@ export async function ResultsView({
   // Only a first page with no items: spelling, "without your filters" and categories (an extra; null when it fails).
   const help = result.items.length === 0 && !state.after ? await searchHelp(state, pin) : null;
 
+  const activeCount = activeFilterCount(state);
+  const empty = result.items.length === 0;
+  // Category tiles under an unfiltered empty result when the search help had none to offer.
+  const browseInstead = empty && !filtered && !state.after && !(help && help.categories.length > 0);
+
   return (
     <>
       <header className="flex flex-col gap-1">
         {heading}
         {/* Announced politely when results change; no total counts, only this page and has_more. */}
-        <p role="status" aria-live="polite" className="text-muted-foreground">
+        <p
+          role="status"
+          aria-live="polite"
+          className="text-sm text-muted-foreground sm:text-base [overflow-wrap:anywhere]"
+        >
           {t("page.status", {
             count: result.items.length,
             query: state.q,
@@ -132,39 +142,77 @@ export async function ResultsView({
         </p>
       </header>
       <div className="flex flex-col gap-6 lg:flex-row lg:items-start">
-        <aside className="lg:w-72 lg:shrink-0">
-          <PincodeBox
-            returnTo={searchHref(locale, state)}
-            pincode={known}
-            invalid={pincodeInvalid}
-            t={t}
-          />
-          <div className="mt-4">
-            <FilterPanel state={state} facets={result.facets} locale={locale} t={t} pincode={pin} />
-          </div>
+        {/* Desktop: the filters in a sidebar that stays in view (and scrolls on its own when taller than the screen). */}
+        <aside className="hidden lg:sticky lg:top-20 lg:block lg:max-h-[calc(100dvh-6rem)] lg:w-72 lg:shrink-0 lg:overflow-y-auto">
+          <FilterPanel state={state} facets={result.facets} locale={locale} t={t} pincode={pin} />
         </aside>
-        <div className="flex min-w-0 flex-1 flex-col gap-6">
-          {result.items.length === 0 ? (
+        <div className="flex min-w-0 flex-1 flex-col gap-5">
+          {/* Phone and tablet: results come first; the same GET form sits in a native disclosure (no script needed). */}
+          <details className="group rounded-xl border border-border lg:hidden">
+            <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 px-4 py-2 font-semibold [&::-webkit-details-marker]:hidden">
+              <SlidersHorizontal aria-hidden="true" className="size-5 text-primary" />
+              {t("filters.toggle")}
+              {activeCount > 0 ? (
+                <span className="rounded-full bg-primary px-2 text-sm text-primary-foreground tabular-nums">
+                  {activeCount}
+                </span>
+              ) : null}
+            </summary>
+            <div className="border-t border-border p-4">
+              <FilterPanel
+                state={state}
+                facets={result.facets}
+                locale={locale}
+                t={t}
+                pincode={pin}
+                idPrefix="m"
+                bare
+              />
+            </div>
+          </details>
+          <AppliedFilters
+            state={state}
+            facets={result.facets}
+            locale={locale}
+            t={t}
+            pincode={pin}
+          />
+          {/* Delivery words matter only next to products; an invalid pincode is still answered where it was typed. */}
+          {!empty || pincodeInvalid ? (
+            <PincodeBox
+              returnTo={searchHref(locale, state)}
+              pincode={known}
+              invalid={pincodeInvalid}
+              t={t}
+            />
+          ) : null}
+          {empty ? (
             <>
               <EmptyState
+                icon={<Search />}
                 title={t("page.emptyTitle", { query: state.q })}
                 hint={filtered ? t("page.emptyFilteredHint") : t("page.emptyHint")}
+                className="[overflow-wrap:anywhere]"
                 action={
-                  filtered ? (
+                  // The help line below repeats this action with a count, so the button is only shown without it.
+                  filtered && !help?.withoutFilters ? (
                     <a
                       href={searchHref(locale, clearedFilters(state))}
                       className={buttonVariants()}
                     >
                       {t("page.clearFiltersAction")}
                     </a>
-                  ) : (
-                    <Link href={localePath(locale, "/")} className={buttonVariants()}>
-                      {t("page.emptyAction")}
-                    </Link>
-                  )
+                  ) : null
                 }
               />
               {help ? <SearchHelpBlock help={help} state={state} locale={locale} t={t} /> : null}
+              {browseInstead ? (
+                <BrowseCategories
+                  locale={locale}
+                  heading={t("page.browseHeading")}
+                  headingId="search-browse"
+                />
+              ) : null}
             </>
           ) : (
             <RatedProductList
@@ -188,7 +236,7 @@ export async function ResultsView({
           <p className="text-sm">
             <Link
               href={localePath(locale, "/how-we-rank")}
-              className="underline underline-offset-4"
+              className="inline-flex min-h-11 items-center text-muted-foreground underline underline-offset-4 hover:text-foreground"
             >
               {t("page.howWeRank")}
             </Link>

@@ -112,7 +112,7 @@ describe("delivery settings", () => {
     expect(calls("set_delivery_settings")).toHaveLength(0);
   });
 
-  it("shows the Korza fee cap when one is configured, and explains a refusal", async () => {
+  it("shows the Korzapp fee cap when one is configured, and explains a refusal", async () => {
     serve({
       get_delivery_settings: () =>
         settings({
@@ -125,12 +125,12 @@ describe("delivery settings", () => {
     });
     const user = userEvent.setup();
     renderApp("/settings/delivery");
-    expect(await screen.findByText(/Korza allows up to/)).toBeTruthy();
+    expect(await screen.findByText(/Korzapp allows up to/)).toBeTruthy();
     const fee = screen.getByLabelText(/Delivery fee/);
     await user.clear(fee);
     await user.type(fee, "60");
     await user.click(screen.getByRole("button", { name: "Save settings" }));
-    expect(await screen.findByText("This fee is above what Korza allows.")).toBeTruthy();
+    expect(await screen.findByText("This fee is above what Korzapp allows.")).toBeTruthy();
   });
 
   it("shows no cap text while the client has not set one", async () => {
@@ -139,7 +139,7 @@ describe("delivery settings", () => {
     });
     renderApp("/settings/delivery");
     expect(await screen.findByText(/Enter 0 for free delivery/)).toBeTruthy();
-    expect(screen.queryByText(/Korza allows up to/)).toBeNull();
+    expect(screen.queryByText(/Korzapp allows up to/)).toBeNull();
   });
 
   it("saves pickup hours for the days that are ticked", async () => {
@@ -212,7 +212,7 @@ describe("zones, cut-off and slots", () => {
   it("says the fee cap is [TBD] while no cap is set", async () => {
     serve({ get_delivery_settings: () => settings() });
     renderApp("/settings/delivery");
-    expect(await screen.findByText(/\[TBD\] Korza has not set a limit/)).toBeTruthy();
+    expect(await screen.findByText(/\[TBD\] Korzapp has not set a limit/)).toBeTruthy();
   });
 
   it("adds a zone with its pincodes and fee in paise", async () => {

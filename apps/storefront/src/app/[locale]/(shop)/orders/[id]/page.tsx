@@ -254,256 +254,276 @@ async function OrderBody({ params, searchParams }: { params: Params; searchParam
         </IntlProvider>
       ) : null}
 
-      <DeliveryCodesView codes={deliveryCodes} t={t} />
+      {/* From 1024 px: progress, items and returns on the left; what the customer checks most (price, address, invoice) in a sticky
+          column on the right. Below that, one column in the same order. */}
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start">
+        <div className="flex min-w-0 flex-col gap-6">
+          <DeliveryCodesView codes={deliveryCodes} t={t} />
 
-      <RiderTrackingView items={riderItems} t={t} locale={locale} />
+          <RiderTrackingView items={riderItems} t={t} locale={locale} />
 
-      <CourierTrackingView items={courierItems} orderId={order.orderId} t={t} locale={locale} />
+          <CourierTrackingView items={courierItems} orderId={order.orderId} t={t} locale={locale} />
 
-      <OrderTimelineView timeline={timeline} t={t} locale={locale} />
+          <OrderTimelineView timeline={timeline} t={t} locale={locale} />
 
-      <section aria-labelledby="address-section-heading" className="flex flex-col gap-2">
-        <h2 id="address-section-heading" className="text-lg font-semibold">
-          {t("address.heading")}
-        </h2>
-        <Card className="flex flex-col gap-1 p-4">
-          <p className="font-medium">{timeline.shipTo.name}</p>
-          <p className="text-sm text-muted-foreground">
-            {[timeline.shipTo.line1, timeline.shipTo.line2, timeline.shipTo.landmark]
-              .filter(Boolean)
-              .join(", ")}
-          </p>
-          <p className="text-sm text-muted-foreground">
-            {timeline.shipTo.city}, {stateName(timeline.shipTo.stateCode, locale)}{" "}
-            {timeline.shipTo.pincode}
-          </p>
-          {timeline.addressChangedAt ? (
-            <p className="text-sm text-muted-foreground">
-              {t("address.changedNote", { date: formatDate(timeline.addressChangedAt, locale) })}
-            </p>
-          ) : null}
-        </Card>
-        {timeline.canChangeAddress ? (
-          <IntlProvider locale={locale} messages={getMessages(locale, ["orders"])}>
-            <ChangeAddress locale={locale} orderId={order.orderId} choices={choices} />
-          </IntlProvider>
-        ) : null}
-      </section>
+          <section
+            aria-labelledby={order.refunds.length > 0 ? "refunds-heading" : undefined}
+            aria-live="polite"
+            className="flex flex-col gap-2"
+          >
+            {order.refunds.length > 0 ? (
+              <>
+                <h2 id="refunds-heading" className="text-lg font-semibold">
+                  {t("refunds.heading")}
+                </h2>
+                <ul className="flex flex-col gap-2">
+                  {order.refunds.map((r) => {
+                    const done = r.status === "processed";
+                    const attention = r.status === "failed" || r.status === "manual";
+                    return (
+                      <li key={r.refundId}>
+                        <Card className="flex flex-col gap-1 p-4">
+                          <div className="flex flex-wrap items-center justify-between gap-3">
+                            <p className="font-medium tabular-nums">
+                              {t("refunds.amount", { amount: money(r.amountPaise) })}
+                            </p>
+                            <StatusChip
+                              machine="payment"
+                              status={done ? "captured" : attention ? "failed" : "pending"}
+                              label={t(`refunds.status.${r.status}`)}
+                            />
+                          </div>
+                          <p className="text-sm text-muted-foreground">
+                            {refundReason(t, r.reason)}
+                          </p>
+                          <p className="text-sm text-muted-foreground">
+                            {done && r.processedAt
+                              ? t("refunds.processedOn", {
+                                  date: formatDate(r.processedAt, locale),
+                                })
+                              : t("refunds.startedOn", { date: formatDate(r.initiatedAt, locale) })}
+                          </p>
+                          {attention ? <p className="text-sm">{t("refunds.attention")}</p> : null}
+                        </Card>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </>
+            ) : null}
+          </section>
+          <RefundAutoRefresh active={refundsInProgress} />
 
-      <section
-        aria-labelledby={order.refunds.length > 0 ? "refunds-heading" : undefined}
-        aria-live="polite"
-        className="flex flex-col gap-2"
-      >
-        {order.refunds.length > 0 ? (
-          <>
-            <h2 id="refunds-heading" className="text-lg font-semibold">
-              {t("refunds.heading")}
+          <section aria-labelledby="items-heading" className="flex flex-col gap-2">
+            <h2 id="items-heading" className="text-lg font-semibold">
+              {t("detail.itemsHeading")}
             </h2>
-            <ul className="flex flex-col gap-2">
-              {order.refunds.map((r) => {
-                const done = r.status === "processed";
-                const attention = r.status === "failed" || r.status === "manual";
-                return (
-                  <li key={r.refundId}>
-                    <Card className="flex flex-col gap-1 p-4">
-                      <div className="flex flex-wrap items-center justify-between gap-3">
-                        <p className="font-medium tabular-nums">
-                          {t("refunds.amount", { amount: money(r.amountPaise) })}
+            <Card className="px-4">
+              <ul className="divide-y divide-border">
+                {order.items.map((i, n) => (
+                  <li key={n} className="flex flex-wrap justify-between gap-3 py-3">
+                    <div>
+                      <p className="font-medium">{i.title}</p>
+                      {i.variant ? (
+                        <p className="text-sm text-muted-foreground">{i.variant}</p>
+                      ) : null}
+                      {i.customisation.length > 0 ? (
+                        <ul className="text-sm text-muted-foreground">
+                          {i.customisation.map((c) => (
+                            <li key={c.code}>
+                              {c.label}: {c.valueLabel}
+                            </li>
+                          ))}
+                        </ul>
+                      ) : null}
+                      <p className="text-sm text-muted-foreground">
+                        {t("detail.qty", { qty: i.qty })} ·{" "}
+                        {t("detail.each", { price: money(i.unitPricePaise) })}
+                      </p>
+                      {i.discountPaise > 0 ? (
+                        <p className="text-sm text-muted-foreground">
+                          {t("detail.itemOff", { amount: money(i.discountPaise) })}
                         </p>
-                        <StatusChip
-                          machine="payment"
-                          status={done ? "captured" : attention ? "failed" : "pending"}
-                          label={t(`refunds.status.${r.status}`)}
-                        />
-                      </div>
-                      <p className="text-sm text-muted-foreground">{refundReason(t, r.reason)}</p>
-                      <p className="text-sm text-muted-foreground">
-                        {done && r.processedAt
-                          ? t("refunds.processedOn", { date: formatDate(r.processedAt, locale) })
-                          : t("refunds.startedOn", { date: formatDate(r.initiatedAt, locale) })}
-                      </p>
-                      {attention ? <p className="text-sm">{t("refunds.attention")}</p> : null}
-                    </Card>
-                  </li>
-                );
-              })}
-            </ul>
-          </>
-        ) : null}
-      </section>
-      <RefundAutoRefresh active={refundsInProgress} />
-
-      <section aria-labelledby="items-heading" className="flex flex-col gap-2">
-        <h2 id="items-heading" className="text-lg font-semibold">
-          {t("detail.itemsHeading")}
-        </h2>
-        <Card className="px-4">
-          <ul className="divide-y divide-border">
-            {order.items.map((i, n) => (
-              <li key={n} className="flex flex-wrap justify-between gap-3 py-3">
-                <div>
-                  <p className="font-medium">{i.title}</p>
-                  {i.variant ? <p className="text-sm text-muted-foreground">{i.variant}</p> : null}
-                  {i.customisation.length > 0 ? (
-                    <ul className="text-sm text-muted-foreground">
-                      {i.customisation.map((c) => (
-                        <li key={c.code}>
-                          {c.label}: {c.valueLabel}
-                        </li>
-                      ))}
-                    </ul>
-                  ) : null}
-                  <p className="text-sm text-muted-foreground">
-                    {t("detail.qty", { qty: i.qty })} ·{" "}
-                    {t("detail.each", { price: money(i.unitPricePaise) })}
-                  </p>
-                  {i.discountPaise > 0 ? (
-                    <p className="text-sm text-muted-foreground">
-                      {t("detail.itemOff", { amount: money(i.discountPaise) })}
-                    </p>
-                  ) : null}
-                </div>
-                <p className="font-semibold tabular-nums">{money(i.lineTotalPaise)}</p>
-              </li>
-            ))}
-          </ul>
-        </Card>
-      </section>
-
-      {order.shipments.length > 0 ? (
-        <section aria-labelledby="ship-heading" className="flex flex-col gap-2">
-          <h2 id="ship-heading" className="text-lg font-semibold">
-            {t("detail.shipmentsHeading")}
-          </h2>
-          <ul className="flex flex-col gap-2">
-            {order.shipments.map((s) => (
-              <li key={s.shipmentId}>
-                <Card className="flex flex-wrap items-center justify-between gap-3 p-4">
-                  <div>
-                    <p className="font-medium">
-                      {t("detail.shipmentFrom", { seller: s.sellerName })}
-                    </p>
-                    <p className="text-sm text-muted-foreground">
-                      {statusLabel(t, "deliveryMode", s.deliveryMode ?? "unknown")}
-                    </p>
-                    {s.slot ? (
-                      <p className="text-sm text-muted-foreground">
-                        {t("detail.slot", {
-                          label: s.slot.label ?? "",
-                          day: formatSlotDay(s.slot.day, locale),
-                          from: s.slot.from,
-                          to: s.slot.to,
-                        })}
-                      </p>
-                    ) : null}
-                  </div>
-                  <StatusChip
-                    machine="shipment"
-                    status={s.status}
-                    label={statusLabel(t, "shipmentStatus", s.status)}
-                  />
-                </Card>
-              </li>
-            ))}
-          </ul>
-        </section>
-      ) : null}
-
-      <ReturnSection locale={locale} eligibility={returnEligibility} t={returnsT(locale)} />
-
-      {hasInvoice || invoicePending ? (
-        <section aria-labelledby="inv-heading" className="flex flex-col gap-2">
-          <h2 id="inv-heading" className="text-lg font-semibold">
-            {t("detail.invoicesHeading")}
-          </h2>
-          {hasInvoice ? (
-            <>
-              <ul className="flex flex-col gap-1 text-sm">
-                {order.invoices.map((v) => (
-                  <li key={v.number}>
-                    {t("detail.invoiceLine", { number: v.number })} ·{" "}
-                    {t("detail.invoiceStatus", {
-                      status: statusLabel(t, "invoiceStatus", v.status),
-                    })}
+                      ) : null}
+                    </div>
+                    <p className="font-semibold tabular-nums">{money(i.lineTotalPaise)}</p>
                   </li>
                 ))}
               </ul>
-              <Link
-                href={localePath(locale, `/orders/${order.orderId}/invoice`)}
-                className={buttonVariants({ variant: "outline", className: "self-start" })}
-              >
-                {t("invoice.view")}
-              </Link>
-            </>
-          ) : (
-            <p className="text-sm text-muted-foreground">{t("invoice.unavailable")}</p>
-          )}
-        </section>
-      ) : null}
+            </Card>
+          </section>
 
-      <section aria-labelledby="totals-heading" className="flex flex-col gap-2">
-        <h2 id="totals-heading" className="text-lg font-semibold">
-          {t("detail.totalsHeading")}
-        </h2>
-        <Card className="p-4">
-          <dl className="grid grid-cols-[1fr_auto] gap-x-4 gap-y-2 text-sm">
-            <dt>{t("detail.items")}</dt>
-            <dd className="text-right tabular-nums">{money(order.totals.itemsPaise)}</dd>
-            {order.totals.discountPaise > 0 ? (
-              <>
-                <dt>
-                  {order.couponCode
-                    ? t("detail.discountLine", { code: order.couponCode })
-                    : t("detail.discount")}
-                </dt>
-                <dd className="text-right tabular-nums">
-                  {"\u2212"}
-                  {money(order.totals.discountPaise)}
-                </dd>
-              </>
-            ) : null}
-            <dt>{t("detail.deliveryFee")}</dt>
-            <dd className="text-right tabular-nums">{money(order.totals.deliveryFeePaise)}</dd>
-            <dt>{t("detail.codFee")}</dt>
-            <dd className="text-right tabular-nums">{money(order.totals.codFeePaise)}</dd>
-            {order.totals.roundOffPaise !== 0 ? (
-              <>
-                <dt>{t("detail.roundOff")}</dt>
-                <dd className="text-right tabular-nums">
-                  {order.totals.roundOffPaise < 0 ? "\u2212" : ""}
-                  {money(Math.abs(order.totals.roundOffPaise))}
-                </dd>
-              </>
-            ) : null}
-            <dt>{t("detail.taxes")}</dt>
-            {/* PLACEHOLDER [VERIFY - CA]: tax_mode 'placeholder_no_gst'; no GST wording until confirmed. */}
-            <dd className="text-right text-muted-foreground">{t("detail.taxesNote")}</dd>
-            <dt className="border-t border-border pt-2 text-base font-semibold">
-              {t("detail.grandTotal")}
-            </dt>
-            <dd className="border-t border-border pt-2 text-right text-base font-semibold tabular-nums">
-              {money(order.totals.grandTotalPaise)}
-            </dd>
-            <dt>{t("detail.paymentMethod")}</dt>
-            <dd className="text-right">
-              {order.paymentMethod === "cod" ? t("payCod") : t("payPrepaid")}
-            </dd>
-          </dl>
-          {order.totals.discountPaise > 0 ? (
-            <p className="mt-3 text-sm font-medium">
-              {t("detail.youSaved", { amount: money(order.totals.discountPaise) })}
-            </p>
+          {order.shipments.length > 0 ? (
+            <section aria-labelledby="ship-heading" className="flex flex-col gap-2">
+              <h2 id="ship-heading" className="text-lg font-semibold">
+                {t("detail.shipmentsHeading")}
+              </h2>
+              <ul className="flex flex-col gap-2">
+                {order.shipments.map((s) => (
+                  <li key={s.shipmentId}>
+                    <Card className="flex flex-wrap items-center justify-between gap-3 p-4">
+                      <div>
+                        <p className="font-medium">
+                          {t("detail.shipmentFrom", { seller: s.sellerName })}
+                        </p>
+                        <p className="text-sm text-muted-foreground">
+                          {statusLabel(t, "deliveryMode", s.deliveryMode ?? "unknown")}
+                        </p>
+                        {s.slot ? (
+                          <p className="text-sm text-muted-foreground">
+                            {t("detail.slot", {
+                              label: s.slot.label ?? "",
+                              day: formatSlotDay(s.slot.day, locale),
+                              from: s.slot.from,
+                              to: s.slot.to,
+                            })}
+                          </p>
+                        ) : null}
+                      </div>
+                      <StatusChip
+                        machine="shipment"
+                        status={s.status}
+                        label={statusLabel(t, "shipmentStatus", s.status)}
+                      />
+                    </Card>
+                  </li>
+                ))}
+              </ul>
+            </section>
           ) : null}
-        </Card>
-      </section>
 
-      <Link
-        href={localePath(locale, "/orders")}
-        className={buttonVariants({ variant: "outline", className: "self-start" })}
-      >
-        {t("detail.back")}
-      </Link>
+          <ReturnSection locale={locale} eligibility={returnEligibility} t={returnsT(locale)} />
+        </div>
+        <aside className="flex flex-col gap-6 lg:sticky lg:top-20">
+          <section aria-labelledby="totals-heading" className="flex flex-col gap-2">
+            <h2 id="totals-heading" className="text-lg font-semibold">
+              {t("detail.totalsHeading")}
+            </h2>
+            <Card className="p-4">
+              <dl className="flex flex-col gap-2 text-sm">
+                <div className="flex justify-between gap-4">
+                  <dt>{t("detail.items")}</dt>
+                  <dd className="tabular-nums">{money(order.totals.itemsPaise)}</dd>
+                </div>
+                {order.totals.discountPaise > 0 ? (
+                  <div className="flex justify-between gap-4 text-success">
+                    <dt>
+                      {order.couponCode
+                        ? t("detail.discountLine", { code: order.couponCode })
+                        : t("detail.discount")}
+                    </dt>
+                    <dd className="tabular-nums">
+                      {"−"}
+                      {money(order.totals.discountPaise)}
+                    </dd>
+                  </div>
+                ) : null}
+                <div className="flex justify-between gap-4">
+                  <dt>{t("detail.deliveryFee")}</dt>
+                  <dd className="tabular-nums">{money(order.totals.deliveryFeePaise)}</dd>
+                </div>
+                <div className="flex justify-between gap-4">
+                  <dt>{t("detail.codFee")}</dt>
+                  <dd className="tabular-nums">{money(order.totals.codFeePaise)}</dd>
+                </div>
+                {order.totals.roundOffPaise !== 0 ? (
+                  <div className="flex justify-between gap-4">
+                    <dt>{t("detail.roundOff")}</dt>
+                    <dd className="tabular-nums">
+                      {order.totals.roundOffPaise < 0 ? "−" : ""}
+                      {money(Math.abs(order.totals.roundOffPaise))}
+                    </dd>
+                  </div>
+                ) : null}
+                <div className="flex flex-col gap-0.5">
+                  <dt>{t("detail.taxes")}</dt>
+                  {/* PLACEHOLDER [VERIFY - CA]: tax_mode 'placeholder_no_gst'; no GST wording until confirmed. */}
+                  <dd className="text-xs text-muted-foreground">{t("detail.taxesNote")}</dd>
+                </div>
+                <div className="flex justify-between gap-4 border-t border-border pt-2 text-base font-bold">
+                  <dt>{t("detail.grandTotal")}</dt>
+                  <dd className="tabular-nums">{money(order.totals.grandTotalPaise)}</dd>
+                </div>
+                <div className="flex justify-between gap-4">
+                  <dt>{t("detail.paymentMethod")}</dt>
+                  <dd className="text-right">
+                    {order.paymentMethod === "cod" ? t("payCod") : t("payPrepaid")}
+                  </dd>
+                </div>
+              </dl>
+              {order.totals.discountPaise > 0 ? (
+                <p className="mt-3 text-sm font-medium">
+                  {t("detail.youSaved", { amount: money(order.totals.discountPaise) })}
+                </p>
+              ) : null}
+            </Card>
+          </section>
+          <section aria-labelledby="address-section-heading" className="flex flex-col gap-2">
+            <h2 id="address-section-heading" className="text-lg font-semibold">
+              {t("address.heading")}
+            </h2>
+            <Card className="flex flex-col gap-1 p-4">
+              <p className="font-medium">{timeline.shipTo.name}</p>
+              <p className="text-sm text-muted-foreground">
+                {[timeline.shipTo.line1, timeline.shipTo.line2, timeline.shipTo.landmark]
+                  .filter(Boolean)
+                  .join(", ")}
+              </p>
+              <p className="text-sm text-muted-foreground">
+                {timeline.shipTo.city}, {stateName(timeline.shipTo.stateCode, locale)}{" "}
+                {timeline.shipTo.pincode}
+              </p>
+              {timeline.addressChangedAt ? (
+                <p className="text-sm text-muted-foreground">
+                  {t("address.changedNote", {
+                    date: formatDate(timeline.addressChangedAt, locale),
+                  })}
+                </p>
+              ) : null}
+            </Card>
+            {timeline.canChangeAddress ? (
+              <IntlProvider locale={locale} messages={getMessages(locale, ["orders"])}>
+                <ChangeAddress locale={locale} orderId={order.orderId} choices={choices} />
+              </IntlProvider>
+            ) : null}
+          </section>
+          {hasInvoice || invoicePending ? (
+            <section aria-labelledby="inv-heading" className="flex flex-col gap-2">
+              <h2 id="inv-heading" className="text-lg font-semibold">
+                {t("detail.invoicesHeading")}
+              </h2>
+              {hasInvoice ? (
+                <>
+                  <ul className="flex flex-col gap-1 text-sm">
+                    {order.invoices.map((v) => (
+                      <li key={v.number}>
+                        {t("detail.invoiceLine", { number: v.number })} ·{" "}
+                        {t("detail.invoiceStatus", {
+                          status: statusLabel(t, "invoiceStatus", v.status),
+                        })}
+                      </li>
+                    ))}
+                  </ul>
+                  <Link
+                    href={localePath(locale, `/orders/${order.orderId}/invoice`)}
+                    className={buttonVariants({ variant: "outline", className: "self-start" })}
+                  >
+                    {t("invoice.view")}
+                  </Link>
+                </>
+              ) : (
+                <p className="text-sm text-muted-foreground">{t("invoice.unavailable")}</p>
+              )}
+            </section>
+          ) : null}
+          <Link
+            href={localePath(locale, "/orders")}
+            className={buttonVariants({ variant: "outline", className: "self-start" })}
+          >
+            {t("detail.back")}
+          </Link>
+        </aside>
+      </div>
     </>
   );
 }
@@ -516,7 +536,7 @@ export default function OrderPage({
   searchParams: Search;
 }) {
   return (
-    <div className="mx-auto flex w-full max-w-3xl flex-col gap-6 px-4 pb-8 pt-8">
+    <div className="mx-auto flex w-full max-w-6xl flex-col gap-5 px-4 pb-8 pt-5 sm:gap-6 sm:pt-8">
       <Suspense fallback={<Skeleton className="h-96 w-full" />}>
         <OrderBody params={params} searchParams={searchParams} />
       </Suspense>

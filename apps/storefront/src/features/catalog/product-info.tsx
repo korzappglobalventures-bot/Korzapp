@@ -1,4 +1,4 @@
-import { Alert } from "@korza/ui";
+import { Alert, RotateCcw, Truck } from "@korza/ui";
 import type { ReactNode } from "react";
 import type { Locale } from "@korza/i18n";
 import Link from "next/link";
@@ -26,17 +26,21 @@ export function DeliveryOptions({
 }) {
   const t = catalogT(locale);
   return (
-    <section aria-labelledby="delivery-heading" className="flex flex-col gap-2">
-      <h2 id="delivery-heading" className="text-lg font-semibold">
+    <section
+      aria-labelledby="delivery-heading"
+      className="flex flex-col gap-3 rounded-2xl border border-border p-4"
+    >
+      <h2 id="delivery-heading" className="flex items-center gap-2 text-base font-semibold">
+        <Truck aria-hidden="true" className="size-5 text-primary" />
         {t("product.deliveryHeading")}
       </h2>
       {delivery.self || delivery.pickup ? (
-        <ul className="list-disc pl-5">
+        <ul className="list-disc pl-5 text-sm leading-relaxed">
           {delivery.self ? <li>{t("product.deliverySelf")}</li> : null}
           {delivery.pickup ? <li>{t("product.deliveryPickup")}</li> : null}
         </ul>
       ) : (
-        <p>{t("product.deliveryNone")}</p>
+        <p className="text-sm">{t("product.deliveryNone")}</p>
       )}
       {children}
       <p className="text-sm text-muted-foreground">{t("product.deliveryTimingUnknown")}</p>
@@ -50,11 +54,15 @@ export function ReturnTerms({ locale, skus }: { locale: Locale; skus: Sku[] }) {
   const perishable = skus.some((s) => s.perishable);
   const madeToOrder = skus.some((s) => s.stockType === "made_to_order");
   return (
-    <section aria-labelledby="returns-heading" className="flex flex-col gap-2">
-      <h2 id="returns-heading" className="text-lg font-semibold">
+    <section
+      aria-labelledby="returns-heading"
+      className="flex flex-col gap-3 rounded-2xl border border-border p-4"
+    >
+      <h2 id="returns-heading" className="flex items-center gap-2 text-base font-semibold">
+        <RotateCcw aria-hidden="true" className="size-5 text-primary" />
         {t("product.returnsHeading")}
       </h2>
-      <ul className="list-disc pl-5">
+      <ul className="list-disc pl-5 text-sm leading-relaxed">
         {perishable ? <li>{t("product.returnsPerishable")}</li> : null}
         {madeToOrder ? <li>{t("product.returnsMadeToOrder")}</li> : null}
         <li>{t("product.returnsCovered")}</li>
@@ -63,7 +71,7 @@ export function ReturnTerms({ locale, skus }: { locale: Locale; skus: Sku[] }) {
       <p>
         <Link
           href={localePath(locale, "/returns")}
-          className="inline-flex min-h-11 items-center underline underline-offset-4"
+          className="inline-flex min-h-11 items-center text-sm font-semibold text-primary underline underline-offset-4"
         >
           {t("product.returnsReadPolicy")}
         </Link>

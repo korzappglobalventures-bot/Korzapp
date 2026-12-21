@@ -71,7 +71,7 @@ describe("authed layout", () => {
     signedInSeller();
     renderApp("/");
     const header = await screen.findByRole("banner");
-    expect(within(header).getByText("Korza")).toBeTruthy();
+    expect(within(header).getByText("Korzapp")).toBeTruthy();
     expect(within(header).getByText("Seller")).toBeTruthy();
     expect(screen.getByRole("main")).toBeTruthy();
     expect(screen.getByText("Signed in as +91 ******3210")).toBeTruthy();

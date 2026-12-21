@@ -13,7 +13,7 @@
     "hint": "Customers near you can choose your own delivery. You hand the order over and enter the customer's OTP.",
     "fee": "Delivery fee (₹)",
     "feeHint": "A flat fee per order. Enter 0 for free delivery.",
-    "capHint": "A flat fee per order. Korza allows up to {cap}.",
+    "capHint": "A flat fee per order. Korzapp allows up to {cap}.",
     "freeAbove": "Free delivery above (₹)",
     "freeAboveHint": "Optional. Orders above this amount ship free.",
     "noZone": "Your delivery area is not set yet. Add a delivery area below."
@@ -44,7 +44,7 @@
     "stale": "These settings changed. We reloaded them; check and try again.",
     "invalid": "Please check the values and try again.",
     "hours": "Choose at least one open day, and make sure each closing time is after the opening time.",
-    "feeAboveCap": "This fee is above what Korza allows.",
+    "feeAboveCap": "This fee is above what Korzapp allows.",
     "feeRequired": "Enter a delivery fee (0 for free).",
     "hoursRequired": "Set your pickup hours first.",
     "noWarehouse": "Add a pickup address in your store settings first.",
@@ -72,7 +72,7 @@
   "zones": {
     "title": "Delivery areas",
     "hint": "Add the pincodes you deliver to. You can set a different fee for each area.",
-    "capTbd": "[TBD] Korza has not set a limit on delivery fees yet, so any fee is accepted for now.",
+    "capTbd": "[TBD] Korzapp has not set a limit on delivery fees yet, so any fee is accepted for now.",
     "empty": "No delivery area yet.",
     "add": "Add a delivery area",
     "name": "Area name",

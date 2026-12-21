@@ -1,26 +1,36 @@
 {
   "nav": {
-    "homeLabel": "Korza होम",
+    "homeLabel": "Korzapp होम",
     "account": "खाता",
     "language": "भाषा",
     "primary": "मुख्य मेनू",
     "cart": "कार्ट",
     "cartWithCount": "कार्ट, {count, plural, one {# सामान} other {# सामान}}",
     "orders": "ऑर्डर",
-    "sell": "विक्रेता बनें"
+    "sell": "विक्रेता बनें",
+    "deliveryPrompt": "कोटा में डिलीवरी"
   },
   "footer": {
-    "tagline": "Korza पूरे भारत के स्थानीय विक्रेताओं और कारीगरों का बाज़ार है।"
+    "tagline": "Korzapp पूरे भारत के स्थानीय विक्रेताओं और कारीगरों का बाज़ार है।",
+    "shopHeading": "खरीदारी",
+    "policiesHeading": "नीतियाँ",
+    "companyHeading": "कंपनी",
+    "brandLine": "कोटा की दुकानें, आपके दरवाज़े पर।"
   },
   "home": {
-    "heroTitle": "आपके पास के स्थानीय कारीगर",
-    "heroSubtitle": "अपने शहर के विक्रेताओं से सीधे हस्तनिर्मित और देसी उत्पाद खरीदें।",
-    "categoriesHeading": "श्रेणी के अनुसार देखें",
+    "heroTitle": "कोटा की दुकानें, आपके दरवाज़े पर",
+    "heroSubtitle": "स्थानीय दुकानों और कारीगरों का हस्तनिर्मित और रोज़मर्रा का सामान, हर शुल्क भुगतान से पहले दिखता है।",
+    "categoriesHeading": "श्रेणी के अनुसार खरीदें",
     "productsHeading": "स्थानीय कारीगरों से ताज़ा",
     "bannersLabel": "खास",
     "bannerPrev": "पिछला बैनर",
     "bannerNext": "अगला बैनर",
-    "dealsBadge": "ऑफ़र"
+    "dealsBadge": "ऑफ़र",
+    "seeAll": "सभी देखें",
+    "trustLabel": "Korzapp से क्यों खरीदें",
+    "trustLocal": "आपके शहर की दुकानें और कारीगर",
+    "trustPrices": "हर शुल्क भुगतान से पहले दिखता है",
+    "trustMakers": "सत्यापित कारीगर, हमारी टीम द्वारा जाँचे गए"
   },
   "breadcrumb": {
     "label": "ब्रेडक्रम्ब",
@@ -43,7 +53,9 @@
     "resultCount": "{total, plural, one {# उत्पाद} other {# उत्पाद}}",
     "emptyTitle": "यहाँ अभी कोई उत्पाद नहीं है",
     "emptyHint": "विक्रेताओं ने इस श्रेणी में अभी कुछ नहीं जोड़ा है। कोई दूसरी श्रेणी देखें या जल्दी लौटकर आएँ।",
-    "emptyAction": "सभी उत्पाद देखें"
+    "emptyAction": "सभी उत्पाद देखें",
+    "subcategoriesLabel": "{name} की उप-श्रेणियाँ",
+    "otherCategories": "दूसरी श्रेणियाँ देखें"
   },
   "list": {
     "emptyTitle": "अभी कोई उत्पाद नहीं है",
@@ -56,7 +68,7 @@
   },
   "notFound": {
     "title": "यह पेज नहीं मिला",
-    "hint": "हो सकता है यह उत्पाद हटा दिया गया हो, या लिंक ग़लत हो। मिलता-जुलता कुछ ढूँढने के लिए हमारे उत्पाद देखें।",
+    "hint": "हो सकता है यह पेज हटा दिया गया हो, या लिंक ग़लत हो। मिलता-जुलता कुछ ढूँढने के लिए खोजें या हमारी दुकानें देखें।",
     "action": "होम पर जाएँ"
   },
   "product": {
@@ -84,15 +96,17 @@
     "returnsMadeToOrder": "ऑर्डर पर बनी चीज़ें मन बदलने पर वापस नहीं की जा सकतीं।",
     "returnsCovered": "अगर सामान खराब है, वर्णन से अलग है, या देर से पहुँचता है, तो आप फिर भी सुरक्षित हैं।",
     "returnsWindowTbd": "रिटर्न की अवधि अभी तय होनी है।",
-    "returnsReadPolicy": "पूरी रिटर्न नीति पढ़ें"
+    "returnsReadPolicy": "पूरी रिटर्न नीति पढ़ें",
+    "visitShop": "दुकान देखें",
+    "reviewsLink": "समीक्षाएँ देखें"
   },
   "seo": {
-    "siteTitle": "Korza: पूरे भारत के स्थानीय विक्रेता और कारीगर",
-    "siteDescription": "Korza पर पूरे भारत के स्थानीय विक्रेताओं से हस्तनिर्मित और देसी उत्पाद खरीदें।",
+    "siteTitle": "Korzapp: पूरे भारत के स्थानीय विक्रेता और कारीगर",
+    "siteDescription": "Korzapp पर पूरे भारत के स्थानीय विक्रेताओं से हस्तनिर्मित और देसी उत्पाद खरीदें।",
     "categoryTitle": "स्थानीय विक्रेताओं से {name}",
-    "categoryDescription": "Korza पर स्थानीय विक्रेताओं और कारीगरों से {name} खरीदें।",
-    "productFallbackDescription": "{seller} से {title} Korza पर खरीदें।",
-    "shopDescriptionFallback": "Korza पर {name} के प्रोडक्ट खरीदें।"
+    "categoryDescription": "Korzapp पर स्थानीय विक्रेताओं और कारीगरों से {name} खरीदें।",
+    "productFallbackDescription": "{seller} से {title} Korzapp पर खरीदें।",
+    "shopDescriptionFallback": "Korzapp पर {name} के प्रोडक्ट खरीदें।"
   },
   "recentlyViewed": {
     "heading": "हाल ही में देखे गए",

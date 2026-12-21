@@ -1,6 +1,6 @@
 {
   "title": "Support tickets",
-  "more": { "title": "Support tickets", "hint": "Ask Korza for help and follow the answer" },
+  "more": { "title": "Support tickets", "hint": "Ask Korzapp for help and follow the answer" },
   "errorTitle": "We could not load this. Try again.",
   "notFound": "That ticket was not found on your store.",
   "retry": "Try again",
@@ -44,10 +44,10 @@
     "title": "Conversation",
     "you": "You",
     "author": {
-      "staff": "Korza support",
+      "staff": "Korzapp support",
       "customer": "Customer",
       "seller": "Your store team",
-      "other": "Korza"
+      "other": "Korzapp"
     },
     "nextMessages": "Show the next messages",
     "replyLabel": "Your reply",

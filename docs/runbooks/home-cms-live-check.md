@@ -9,7 +9,7 @@ Source: migration `0092` (DBSCHEMA C-94), `apps/admin/src/features/cms`, `apps/s
 2. Admin account needs `cms.edit` (held by `super_admin` and `catalog_moderator`, NOT `ops_admin`; test number 9999900003 cannot open it) and 2FA. Without the key the sidebar does not show Home page.
 3. Dev demo data exists (`supabase/seed/dev_demo.sql`): 8 live products. A collection shows only products that are live now (published, priced, in stock).
 4. A banner picture: JPG or PNG about 3:1 (e.g. 1600x600). The browser shrinks it to WebP under 1 MiB.
-5. Migration `0215` (banner picture copies) must be applied first. For an instant refresh after a save, set `VITE_STOREFRONT_URL=http://localhost:3100` in `apps/admin/.env.local` and restart admin; storefront allows the dev admin origin by default (`HOME_REVALIDATE_ORIGINS`).
+5. Migration `0218` (banner picture copies; renumbered from 0215) must be applied first. For an instant refresh after a save, set `VITE_STOREFRONT_URL=http://localhost:3100` in `apps/admin/.env.local` and restart admin; storefront allows the dev admin origin by default (`HOME_REVALIDATE_ORIGINS`).
 6. Without that, the home page is cached for about a minute. After a change in admin, wait 1 to 2 minutes and reload before calling it a bug.
 
 Write for each line: OK, DIFFERENT (copy the exact text), or FAIL (message and time).

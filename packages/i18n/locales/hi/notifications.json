@@ -103,7 +103,7 @@
       "titleRejected": "{rate}% का आपका अनुरोध स्वीकार नहीं हुआ",
       "bodyApproved": "नई दर देखने के लिए उत्पाद खोलें।",
       "bodyApprovedFrom": "नई दर {date} से लागू होगी।",
-      "bodyRejected": "Korza का जवाब देखने के लिए अपने अनुरोध खोलें।"
+      "bodyRejected": "Korzapp का जवाब देखने के लिए अपने अनुरोध खोलें।"
     },
     "coupon_decided": {
       "title": "कूपन की जानकारी",

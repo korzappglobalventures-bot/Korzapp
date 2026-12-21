@@ -71,13 +71,13 @@ describe("earnings", () => {
     expect(await screen.findByText(/Nothing here is a payout/)).toBeTruthy();
   });
 
-  it("shows what Korza owes the seller and what the seller owes Korza", async () => {
+  it("shows what Korzapp owes the seller and what the seller owes Korzapp", async () => {
     serve(() => earnings());
     renderApp("/earnings");
-    const owed = (await screen.findByText("Korza owes you")).closest("div")!;
+    const owed = (await screen.findByText("Korzapp owes you")).closest("div")!;
     expect(within(owed).getByText(/1,500/)).toBeTruthy();
     expect(within(owed).getByText(/200/)).toBeTruthy(); // pending
-    const owe = screen.getByText("You owe Korza").closest("div")!;
+    const owe = screen.getByText("You owe Korzapp").closest("div")!;
     expect(within(owe).getByText(/12/)).toBeTruthy();
     expect(screen.getByText(/Commission on cash you collected yourself/)).toBeTruthy();
     expect(calls()[0]![1]).toEqual({ p_limit: 25, p_after: null });
@@ -115,7 +115,7 @@ describe("earnings", () => {
   it("hides reserve and deposit when they are zero, shows them when held", async () => {
     serve(() => earnings());
     const { unmount } = renderApp("/earnings");
-    await screen.findByText("Korza owes you");
+    await screen.findByText("Korzapp owes you");
     expect(screen.queryByText("Held in reserve")).toBeNull();
     expect(screen.queryByText("Deposit held")).toBeNull();
     unmount();
@@ -161,7 +161,7 @@ describe("earnings", () => {
       await screen.findByText("Could not load your earnings", {}, { timeout: 4000 }),
     ).toBeTruthy();
     expect(screen.getByRole("button", { name: "Try again" })).toBeTruthy();
-    expect(screen.queryByText("Korza owes you")).toBeNull();
+    expect(screen.queryByText("Korzapp owes you")).toBeNull();
   });
 
   it("says so when the user has no store", async () => {

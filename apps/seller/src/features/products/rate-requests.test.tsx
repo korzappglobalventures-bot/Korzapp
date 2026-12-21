@@ -219,7 +219,7 @@ describe("/settings/commission", () => {
     expect(screen.getByText("Approved")).toBeTruthy();
     expect(screen.getByText("Withdrawn")).toBeTruthy();
     expect(screen.getByText(/Asked for 0\.5% \(rate at the time: 2%\)/)).toBeTruthy();
-    expect(screen.getByText(/Reply from Korza: Too low for this category/)).toBeTruthy();
+    expect(screen.getByText(/Reply from Korzapp: Too low for this category/)).toBeTruthy();
     // Only the pending one can be withdrawn.
     const buttons = screen.getAllByRole("button", { name: "Withdraw request" });
     expect(buttons).toHaveLength(1);

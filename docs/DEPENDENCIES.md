@@ -142,7 +142,7 @@ The health endpoint uses `node:http`; no web framework. The worker connects with
 | Razorpay | Do not install. The research found Razorpay Route unsafe as a fallback (`ARCHITECTURE.md` §5). | Decision on fallback |
 | Expo customer app | `pnpm dlx create-expo-app@latest apps/customer-app` (SDK 58 currently: `expo` 58.1.2, `react-native` 0.88.2, `expo-router` 58.0.35, `expo-sqlite` 58.0.18) | Wave 1 start |
 | Sentry | `@sentry/nextjs`, `@sentry/react`, `@sentry/node` all 11.24.0 | DPDP / residency check; PII scrubbing |
-| Maps | Google Places or Ola Maps are HTTP APIs. A map-rendering library (MapLibre or similar) | Jaipur geocode bake-off (`02`, maps row) |
+| Maps | Google Places or Ola Maps are HTTP APIs. A map-rendering library (MapLibre or similar) | Kota geocode bake-off (`02`, maps row) |
 | LLM gateway and embeddings | An Anthropic or other SDK, plus BGE-M3 hosting | Wave 1 (natural-language search, AI summaries) |
 | Email | `@aws-sdk/client-sesv2` (already in adapters); `@react-email/components` 1.0.12 for templates | Email vendor choice (`02` email row: SES, Resend or Postmark) |
 | Support desk, IVR, masked calls | Vendor dashboards, no package | Vendor choice |

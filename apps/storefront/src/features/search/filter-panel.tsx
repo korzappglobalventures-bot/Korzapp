@@ -14,7 +14,7 @@ import type { SearchState } from "./params";
 import type { SearchT } from "./search-t";
 import type { SearchFacets } from "./types";
 
-function regionName(code: string, locale: Locale): string {
+export function regionName(code: string, locale: Locale): string {
   try {
     return new Intl.DisplayNames([locale], { type: "region" }).of(code) ?? code;
   } catch {
@@ -34,6 +34,8 @@ export function FilterPanel({
   locale,
   t,
   pincode = null,
+  idPrefix = "f",
+  bare = false,
 }: {
   state: SearchState;
   facets: SearchFacets | null;
@@ -41,6 +43,10 @@ export function FilterPanel({
   t: SearchT;
   /** The visitor's pincode; the "deliverable" choice is offered only with one. */
   pincode?: string | null;
+  /** Prefix for every id in the form, so two copies (phone disclosure and desktop sidebar) can be on one page. */
+  idPrefix?: string;
+  /** No frame and a visually hidden heading: used inside the phone disclosure, whose summary already names it. */
+  bare?: boolean;
 }) {
   const categories = facets?.categories ?? [];
   const origins = facets?.origin ?? [];
@@ -57,11 +63,11 @@ export function FilterPanel({
     <form
       method="get"
       action={localePath(locale, "/search")}
-      aria-labelledby="search-filters-heading"
-      className="flex flex-col gap-4 rounded-xl border border-border p-4"
+      aria-labelledby={`${idPrefix}-filters-heading`}
+      className={cn("flex flex-col gap-4", bare ? "" : "rounded-xl border border-border p-4")}
     >
-      <div className="flex items-baseline justify-between gap-2">
-        <h2 id="search-filters-heading" className="text-lg font-semibold">
+      <div className={cn("flex items-baseline justify-between gap-2", bare && "sr-only")}>
+        <h2 id={`${idPrefix}-filters-heading`} className="text-lg font-semibold">
           {t("filters.heading")}
         </h2>
         {activeCount > 0 ? (
@@ -73,8 +79,13 @@ export function FilterPanel({
       <input type="hidden" name="q" value={state.q} />
 
       <div>
-        <Label htmlFor="f-sort">{t("filters.sort")}</Label>
-        <select id="f-sort" name="sort" defaultValue={state.sort} className={fieldClass}>
+        <Label htmlFor={`${idPrefix}-sort`}>{t("filters.sort")}</Label>
+        <select
+          id={`${idPrefix}-sort`}
+          name="sort"
+          defaultValue={state.sort}
+          className={fieldClass}
+        >
           {SORTS.map((s) => (
             <option key={s} value={s}>
               {t(`filters.sortOptions.${s}`)}
@@ -84,9 +95,9 @@ export function FilterPanel({
       </div>
 
       <div>
-        <Label htmlFor="f-category">{t("filters.category")}</Label>
+        <Label htmlFor={`${idPrefix}-category`}>{t("filters.category")}</Label>
         <select
-          id="f-category"
+          id={`${idPrefix}-category`}
           name="category"
           defaultValue={state.category ?? ""}
           className={fieldClass}
@@ -107,9 +118,9 @@ export function FilterPanel({
         <legend className="text-sm font-medium">{t("filters.priceHeading")}</legend>
         <div className="grid grid-cols-2 gap-2">
           <div>
-            <Label htmlFor="f-min">{t("filters.priceMin")}</Label>
+            <Label htmlFor={`${idPrefix}-min`}>{t("filters.priceMin")}</Label>
             <input
-              id="f-min"
+              id={`${idPrefix}-min`}
               name="min"
               type="text"
               inputMode="decimal"
@@ -120,9 +131,9 @@ export function FilterPanel({
             />
           </div>
           <div>
-            <Label htmlFor="f-max">{t("filters.priceMax")}</Label>
+            <Label htmlFor={`${idPrefix}-max`}>{t("filters.priceMax")}</Label>
             <input
-              id="f-max"
+              id={`${idPrefix}-max`}
               name="max"
               type="text"
               inputMode="decimal"
@@ -144,9 +155,9 @@ export function FilterPanel({
       </fieldset>
 
       <div>
-        <Label htmlFor="f-origin">{t("filters.origin")}</Label>
+        <Label htmlFor={`${idPrefix}-origin`}>{t("filters.origin")}</Label>
         <select
-          id="f-origin"
+          id={`${idPrefix}-origin`}
           name="origin"
           defaultValue={state.origin ?? ""}
           className={fieldClass}
@@ -165,8 +176,13 @@ export function FilterPanel({
 
       {brands.length > 0 || state.brand ? (
         <div>
-          <Label htmlFor="f-brand">{t("filters.brand")}</Label>
-          <select id="f-brand" name="brand" defaultValue={state.brand ?? ""} className={fieldClass}>
+          <Label htmlFor={`${idPrefix}-brand`}>{t("filters.brand")}</Label>
+          <select
+            id={`${idPrefix}-brand`}
+            name="brand"
+            defaultValue={state.brand ?? ""}
+            className={fieldClass}
+          >
             <option value="">{t("filters.brandAny")}</option>
             {!selectedBrandKnown && state.brand ? (
               <option value={state.brand}>{state.brand}</option>
@@ -181,9 +197,9 @@ export function FilterPanel({
       ) : null}
 
       <div>
-        <Label htmlFor="f-rating">{t("filters.rating")}</Label>
+        <Label htmlFor={`${idPrefix}-rating`}>{t("filters.rating")}</Label>
         <select
-          id="f-rating"
+          id={`${idPrefix}-rating`}
           name="rating"
           defaultValue={state.minRating !== null ? String(state.minRating) : ""}
           className={fieldClass}
@@ -200,14 +216,14 @@ export function FilterPanel({
 
       <div className="flex min-h-11 items-center gap-3">
         <input
-          id="f-stock"
+          id={`${idPrefix}-stock`}
           name="stock"
           type="checkbox"
           value="1"
           defaultChecked={state.inStockOnly}
           className="size-5 accent-primary"
         />
-        <Label htmlFor="f-stock" className="text-base font-normal leading-normal">
+        <Label htmlFor={`${idPrefix}-stock`} className="text-base font-normal leading-normal">
           {t("filters.inStockOnly")}
         </Label>
       </div>
@@ -215,14 +231,14 @@ export function FilterPanel({
       {pincode ? (
         <div className="flex min-h-11 items-center gap-3">
           <input
-            id="f-deliver"
+            id={`${idPrefix}-deliver`}
             name="deliver"
             type="checkbox"
             value="1"
             defaultChecked={state.deliverable}
             className="size-5 accent-primary"
           />
-          <Label htmlFor="f-deliver" className="text-base font-normal leading-normal">
+          <Label htmlFor={`${idPrefix}-deliver`} className="text-base font-normal leading-normal">
             {t("filters.deliverable", { pincode })}
           </Label>
         </div>

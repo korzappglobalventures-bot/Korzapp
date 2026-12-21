@@ -35,7 +35,7 @@
     "empty": "No requests with this status.",
     "requestedAt": "Requested {when}",
     "bank": "Pay to {holder}, {ifsc}, account ending {last4}",
-    "payable": "Korza owes this seller {amount}",
+    "payable": "Korzapp owes this seller {amount}",
     "paid": "Paid by {method}, UTR {utr}, on {date}",
     "flash": "Pay now (test)",
     "flashing": "Paying…",
@@ -57,7 +57,7 @@
   "cod": {
     "owing": "Sellers who owe commission",
     "none": "No seller owes anything.",
-    "row": "{count} open orders, oldest {since}. Korza owes them {payable}.",
+    "row": "{count} open orders, oldest {since}. Korzapp owes them {payable}.",
     "record": "Record payment",
     "net": "Net against payable",
     "amount": "Amount (₹)",
@@ -111,7 +111,7 @@
   "banks": {
     "sellerId": "Seller ID",
     "load": "Load",
-    "payable": "Korza owes",
+    "payable": "Korzapp owes",
     "receivable": "Seller owes",
     "available": "Can be requested",
     "verified": "Verified account",
@@ -279,7 +279,7 @@
       "unknown": "Outcome not known, a person must check"
     },
     "transferAttention": {
-      "converse_guard": "The payment partner shows this money as moved although Korza holds it. Nothing was reversed. Check the partner dashboard first.",
+      "converse_guard": "The payment partner shows this money as moved although Korzapp holds it. Nothing was reversed. Check the partner dashboard first.",
       "parity_mismatch": "The amount planned at order time differs from the seller's net now. Release is stopped.",
       "release_failed": "The release call failed three times.",
       "transfer_failed": "The payment partner reports this transfer failed.",
@@ -287,8 +287,8 @@
       "destination_mismatch": "The partner transfer goes to another account than planned.",
       "destination_changed": "The seller's linked account changed since the order. Release is stopped.",
       "hold_reverted": "Released here, but the partner shows it on hold again.",
-      "reversal_outside": "Money was taken back at the partner outside Korza.",
-      "reversal_impossible": "The partner refused to take the money back (not enough balance). The customer was refunded from Korza's balance; recover it from the seller.",
+      "reversal_outside": "Money was taken back at the partner outside Korzapp.",
+      "reversal_impossible": "The partner refused to take the money back (not enough balance). The customer was refunded from Korzapp's balance; recover it from the seller.",
       "reversal_drift": "The partner's reversed amount differs from our record.",
       "restore_needs_finance": "A refund failed after money was taken back. Restoring it needs a decision.",
       "unknown_outcome": "The outcome is not known."
@@ -498,7 +498,7 @@
       "malformed_row": "Unreadable report row",
       "other": "Other finding"
     },
-    "disputesIntro": "Disputes opened by customers' banks. Answer in the payment partner's dashboard, then record it here. Korza does not send anything to the partner from this screen.",
+    "disputesIntro": "Disputes opened by customers' banks. Answer in the payment partner's dashboard, then record it here. Korzapp does not send anything to the partner from this screen.",
     "disputeIntro": "The facts below come from our own records. Attach the documents yourself in the partner's dashboard.",
     "disputeFilter": {
       "action": "Needs action",

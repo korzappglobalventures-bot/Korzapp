@@ -88,7 +88,10 @@ function ShopOptions({
     <fieldset className="mt-2 flex flex-col gap-1">
       <legend className="sr-only">{t("checkout.delivery.optionsFor", { shop: shopName })}</legend>
       {offer.offered.map((m: DeliveryMode) => (
-        <div key={m} className="flex min-h-11 items-start gap-3">
+        <div
+          key={m}
+          className="flex min-h-11 items-start gap-3 rounded-lg p-2 has-checked:bg-primary/5"
+        >
           <input
             id={`delivery-${offer.sellerId}-${m}`}
             type="radio"
@@ -202,7 +205,7 @@ export function DeliveryPanel({
             : undefined;
           const name = offer?.sellerName || t("checkout.step2Shop", { n: shop.ordinal });
           return (
-            <li key={shop.sellerId} className="rounded-md border border-border p-3">
+            <li key={shop.sellerId} className="rounded-xl border border-border p-3">
               <p className="font-medium">
                 {name}
                 <span className="font-normal text-muted-foreground">

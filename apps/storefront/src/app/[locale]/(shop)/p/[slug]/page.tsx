@@ -6,7 +6,9 @@ import {
   PriceBlock,
   SellerBlock,
   Skeleton,
+  Star,
   StockBadge,
+  Store,
   VerifiedMakerBadge,
 } from "@korza/ui";
 import type { Metadata } from "next";
@@ -24,6 +26,8 @@ import { ReviewsSection } from "../../../../../features/reviews/reviews-section"
 import { RecordProductView } from "../../../../../features/recently-viewed/record-view";
 import { RecentlyViewedRail } from "../../../../../features/recently-viewed/rail";
 import type { ReviewSummary } from "../../../../../features/reviews/types";
+import { toCardRatingProps } from "../../../../../features/reviews/card-rating";
+import { reviewsT } from "../../../../../features/reviews/reviews-t";
 import { imageSources } from "../../../../../features/catalog/image-url";
 import { categoryPath, localePath, productPath } from "../../../../../features/catalog/paths";
 import { ProductPincode } from "../../../../../features/search/product-delivery";
@@ -159,9 +163,12 @@ async function ProductBody({
   const t = catalogT(locale);
   // The Verified Maker flag comes from the cached shop read (the same one the shop page uses). A failed
   // read only leaves the badge off; it never breaks the product page.
-  const shop = await getShop(product.seller.slug).catch(() => null);
   // A failed reviews read never breaks the product page: the section shows a notice instead.
-  const reviewsPage = await getReviews(product.id, null).catch(() => null);
+  // Both reads need only the product, so they run side by side (one round trip instead of two).
+  const [shop, reviewsPage] = await Promise.all([
+    getShop(product.seller.slug).catch(() => null),
+    getReviews(product.id, null).catch(() => null),
+  ]);
 
   const skus = product.skus; // ordered by price ascending
   const lowest = skus[0]!;
@@ -194,6 +201,21 @@ async function ProductBody({
     };
   });
   const fromProps = differ ? { fromLabel: t("product.from") } : {};
+  // Only real, published reviews give a rating line (never "0 stars"); a failed read gives none.
+  const summary = reviewsPage?.summary;
+  const rating = toCardRatingProps(
+    reviewsT(locale),
+    summary && summary.average !== null
+      ? { average: summary.average, count: summary.count }
+      : undefined,
+  );
+  // Facts shown under "About this product"; empty values are left out, never shown as blanks.
+  const facts: { label: string; value: string }[] = [
+    ...(product.brand ? [{ label: t("product.brand"), value: product.brand }] : []),
+    ...(product.originCountry
+      ? [{ label: t("product.origin"), value: countryName(product.originCountry, locale) }]
+      : []),
+  ];
   // PLACEHOLDER [VERIFY - CA]: the GST label ("inclusive of GST" or similar) goes here once the
   // CA confirms tax_mode; the RPC currently returns 'placeholder_no_gst', so no tax wording is shown.
   const mrpProps = mrpLabel ? { mrpLabel } : {};
@@ -229,59 +251,69 @@ async function ProductBody({
       />
       <Breadcrumb label={t("breadcrumb.label")} items={crumbs} />
 
-      <div className="grid gap-8 md:grid-cols-2">
-        <Gallery images={images} emptyLabel={t("product.noImage")} />
+      <div className="grid gap-6 md:grid-cols-2 md:gap-10">
+        {/* The photo stays in view while the details scroll past on a wide screen. */}
+        <div className="md:sticky md:top-20 md:self-start">
+          <Gallery images={images} emptyLabel={t("product.noImage")} />
+        </div>
 
-        <div className="flex flex-col gap-5">
-          <h1 className="text-2xl font-bold md:text-3xl">{product.title}</h1>
-          <PriceBlock priceLabel={priceLabel} {...mrpProps} {...fromProps} {...priorProps} />
-          <div>
-            <StockBadge label={stock.label} tone={stock.tone} />
+        <div className="flex min-w-0 flex-col gap-5">
+          <div className="flex flex-col gap-2">
+            <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
+              <Store aria-hidden="true" className="size-4 text-primary" />
+              <span className="text-muted-foreground">{t("product.soldBy")}</span>
+              <a
+                href={shopPath(locale, product.seller.slug)}
+                className="font-semibold text-primary underline-offset-4 hover:underline"
+              >
+                {product.seller.displayName}
+              </a>
+              {shop?.verifiedMaker ? <VerifiedMakerBadge label={t("shop.verifiedMaker")} /> : null}
+            </p>
+            <h1 className="text-2xl font-bold leading-tight [overflow-wrap:anywhere] md:text-3xl">
+              {product.title}
+            </h1>
+            {rating ? (
+              <a
+                href="#reviews-heading"
+                aria-label={rating.label}
+                className="inline-flex min-h-11 items-center gap-1 self-start text-sm hover:underline"
+              >
+                <Star aria-hidden="true" className="size-4 fill-rating text-rating" />
+                <span aria-hidden="true" className="font-semibold tabular-nums">
+                  {rating.average}
+                </span>
+                <span aria-hidden="true" className="text-muted-foreground tabular-nums">
+                  ({rating.count})
+                </span>
+              </a>
+            ) : null}
           </div>
 
-          <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
-            {product.brand ? (
-              <>
-                <dt className="text-muted-foreground">{t("product.brand")}</dt>
-                <dd>{product.brand}</dd>
-              </>
-            ) : null}
-            {product.originCountry ? (
-              <>
-                <dt className="text-muted-foreground">{t("product.origin")}</dt>
-                <dd>{countryName(product.originCountry, locale)}</dd>
-              </>
-            ) : null}
-          </dl>
-          {product.isMakerMade ? <p className="text-sm">{t("product.makerMade")}</p> : null}
-
-          <IntlProvider locale={locale} messages={getMessages(locale, ["checkout"])}>
-            <AddToCartPanel
-              locale={locale}
-              slug={slug}
-              skus={panelSkus}
-              fields={product.customisationFields}
-              showOptions={showVariants}
-              optionsHeading={t("product.variantsHeading")}
-            />
-          </IntlProvider>
-
-          <div>
-            <WishlistHeart
-              productId={product.id}
-              variant="inline"
-              {...heartLabels(locale, product.title)}
-            />
+          <div className="flex flex-wrap items-end justify-between gap-3">
+            <PriceBlock priceLabel={priceLabel} {...mrpProps} {...fromProps} {...priorProps} />
+            <StockBadge label={stock.label} tone={stock.tone} className="text-sm" />
           </div>
 
-          {product.description ? (
-            <section aria-labelledby="description-heading" className="flex flex-col gap-2">
-              <h2 id="description-heading" className="text-lg font-semibold">
-                {t("product.descriptionHeading")}
-              </h2>
-              <p className="whitespace-pre-line">{product.description}</p>
-            </section>
-          ) : null}
+          <div className="flex flex-col gap-4 rounded-2xl border border-border p-4">
+            <IntlProvider locale={locale} messages={getMessages(locale, ["checkout"])}>
+              <AddToCartPanel
+                locale={locale}
+                slug={slug}
+                skus={panelSkus}
+                fields={product.customisationFields}
+                showOptions={showVariants}
+                optionsHeading={t("product.variantsHeading")}
+              />
+            </IntlProvider>
+            <div>
+              <WishlistHeart
+                productId={product.id}
+                variant="inline"
+                {...heartLabels(locale, product.title)}
+              />
+            </div>
+          </div>
 
           <DeliveryOptions locale={locale} delivery={product.delivery}>
             {/* The visitor's own pincode lives in its own hole so the page stays cached and shared. */}
@@ -294,22 +326,56 @@ async function ProductBody({
               />
             </Suspense>
           </DeliveryOptions>
-          <ReturnTerms locale={locale} skus={skus} />
 
           <SellerBlock
             heading={t("product.soldBy")}
             name={product.seller.displayName}
             details={[]}
             href={shopPath(locale, product.seller.slug)}
-            badge={
-              shop?.verifiedMaker ? <VerifiedMakerBadge label={t("shop.verifiedMaker")} /> : null
-            }
+            actionLabel={t("product.visitShop")}
           />
+
+          {product.description || facts.length > 0 || product.isMakerMade ? (
+            <section aria-labelledby="description-heading" className="flex flex-col gap-3">
+              <h2 id="description-heading" className="text-lg font-semibold">
+                {t("product.descriptionHeading")}
+              </h2>
+              {product.description ? (
+                <p className="whitespace-pre-line leading-relaxed [overflow-wrap:anywhere]">
+                  {product.description}
+                </p>
+              ) : null}
+              {product.isMakerMade ? (
+                <p className="text-sm font-medium">{t("product.makerMade")}</p>
+              ) : null}
+              {facts.length > 0 ? (
+                <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-2 rounded-xl bg-secondary p-4 text-sm">
+                  {facts.map((f) => (
+                    <div key={f.label} className="contents">
+                      <dt className="text-muted-foreground">{f.label}</dt>
+                      <dd className="font-medium [overflow-wrap:anywhere]">{f.value}</dd>
+                    </div>
+                  ))}
+                </dl>
+              ) : null}
+            </section>
+          ) : null}
+
+          <ReturnTerms locale={locale} skus={skus} />
         </div>
       </div>
 
       <div className="mt-8 flex flex-col gap-8">
-        <ReviewsSection productId={product.id} slug={slug} locale={locale} reviews={reviewsPage} />
+        {/* Its own boundary: eligibility, sign-in, Q&A and the customer's own reviews are read here, so the photo, price and
+            Add to cart above stream first instead of waiting for them (the first page of reviews is already read above). */}
+        <Suspense fallback={<ReviewsSkeleton />}>
+          <ReviewsSection
+            productId={product.id}
+            slug={slug}
+            locale={locale}
+            reviews={reviewsPage}
+          />
+        </Suspense>
       </div>
 
       <RecordProductView productId={product.id} />
@@ -344,6 +410,33 @@ async function PincodeHole({
   );
 }
 
+/** Placeholder for the reviews and Q&A while their reads finish (reserves the space, so nothing below jumps). */
+function ReviewsSkeleton() {
+  return (
+    <div aria-busy="true" className="flex flex-col gap-4 border-t border-border pt-8">
+      <Skeleton className="h-7 w-48" />
+      <Skeleton className="h-28 w-full rounded-2xl" />
+      <Skeleton className="h-28 w-full rounded-2xl" />
+    </div>
+  );
+}
+
+/** Same shape as the page (photo, title, price, buy card) so nothing jumps when it arrives. */
+function ProductSkeleton() {
+  return (
+    <div aria-busy="true" className="grid gap-6 md:grid-cols-2 md:gap-10">
+      <Skeleton className="aspect-square w-full rounded-2xl" />
+      <div className="flex flex-col gap-4">
+        <Skeleton className="h-4 w-1/3" />
+        <Skeleton className="h-8 w-3/4" />
+        <Skeleton className="h-9 w-1/4" />
+        <Skeleton className="h-40 w-full rounded-2xl" />
+        <Skeleton className="h-28 w-full rounded-2xl" />
+      </div>
+    </div>
+  );
+}
+
 // Static shell; the slug is runtime data so it is read inside <Suspense>. getProduct is
 // `use cache` (tags: catalog, product:{slug}) so the data is shared between visitors.
 export default function ProductPage({
@@ -354,8 +447,8 @@ export default function ProductPage({
   searchParams: SearchParams;
 }) {
   return (
-    <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 pb-40 pt-8 md:pb-8">
-      <Suspense fallback={<Skeleton className="min-h-dvh w-full" />}>
+    <div className="mx-auto flex w-full max-w-6xl flex-col gap-5 px-4 pb-40 pt-5 sm:gap-6 sm:pt-8 md:pb-8">
+      <Suspense fallback={<ProductSkeleton />}>
         <ProductBody params={params} searchParams={searchParams} />
       </Suspense>
     </div>

@@ -31,13 +31,15 @@ export async function ReviewsSection({
   const here = `/p/${encodeURIComponent(slug)}`;
   const loginHref = `${localePath(locale, "/login")}?next=${encodeURIComponent(localePath(locale, here))}`;
 
-  const [eligibility, signedIn, questions] = await Promise.all([
+  // The customer's own reviews of this product (a product bought twice can have two; nothing for a signed-out visitor) need
+  // only the sign-in answer, so they chain off it and run alongside the other reads instead of after all of them.
+  const signedInRead = isSignedIn();
+  const [eligibility, signedIn, questions, mine] = await Promise.all([
     getEligibility(productId),
-    isSignedIn(),
+    signedInRead,
     getQuestions(productId, null).catch((): QuestionsPage | null => null),
+    signedInRead.then((yes) => (yes ? getMyReviews(productId) : [])),
   ]);
-  // the customer's own reviews of this product (a product bought twice can have two); nothing for a signed-out visitor
-  const mine = signedIn ? await getMyReviews(productId) : [];
 
   return (
     <IntlProvider locale={locale} messages={getMessages(locale, ["reviews"])}>
@@ -49,16 +51,18 @@ export async function ReviewsSection({
           {t("heading")}
         </h2>
 
-        {reviews === null ? (
-          <p role="status">{t("list.unavailable")}</p>
-        ) : (
-          <>
-            {reviews.summary.count === 0 ? (
+        {/* Phone: summary, then the reviews, then "Write a review" (an open form must not push the reviews a screen down).
+            From 1024 px: summary and the form in the left column, the reviews on the right, by grid placement only. */}
+        <div className="grid gap-6 lg:grid-cols-[20rem_minmax(0,1fr)] lg:items-start">
+          <div className="flex flex-col gap-4 lg:col-start-1 lg:row-start-1">
+            {reviews === null ? (
+              <p role="status">{t("list.unavailable")}</p>
+            ) : reviews.summary.count === 0 ? (
               <p className="text-muted-foreground">{t("summary.none")}</p>
             ) : (
-              <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:gap-10">
+              <div className="flex flex-col gap-4 rounded-2xl bg-secondary p-5">
                 <div className="flex flex-col gap-1">
-                  <p className="text-3xl font-bold">
+                  <p className="text-4xl font-bold tabular-nums">
                     {t("summary.average", { average: formatAverage(reviews.summary.average ?? 0) })}
                   </p>
                   <Stars
@@ -71,14 +75,14 @@ export async function ReviewsSection({
                     {t("summary.count", { count: reviews.summary.count })}
                   </p>
                 </div>
-                <div className="flex-1">
+                <div>
                   <h3 className="sr-only">{t("summary.histogramHeading")}</h3>
-                  <ul className="flex flex-col gap-1">
+                  <ul className="flex flex-col gap-1.5">
                     {[5, 4, 3, 2, 1].map((stars) => {
                       const count = reviews.summary.histogram[stars - 1] ?? 0;
                       return (
                         <li key={stars} className="flex items-center gap-3 text-sm">
-                          <span className="w-16 shrink-0">
+                          <span className="w-10 shrink-0">
                             <span className="sr-only">
                               {t("summary.histogramRow", { stars, count })}
                             </span>
@@ -86,10 +90,10 @@ export async function ReviewsSection({
                           </span>
                           <span
                             aria-hidden="true"
-                            className="h-2 flex-1 overflow-hidden rounded-full bg-muted"
+                            className="h-2 flex-1 overflow-hidden rounded-full bg-background"
                           >
                             <span
-                              className="block h-full rounded-full bg-warning"
+                              className="block h-full rounded-full bg-rating"
                               style={{ width: `${barPercent(count, reviews.summary.histogram)}%` }}
                             />
                           </span>
@@ -100,27 +104,31 @@ export async function ReviewsSection({
                       );
                     })}
                   </ul>
-                  <p className="mt-2 text-sm text-muted-foreground">{t("summary.honest")}</p>
+                  <p className="mt-3 text-xs text-muted-foreground">{t("summary.honest")}</p>
                 </div>
               </div>
             )}
-            <ReviewList
-              productId={productId}
-              locale={locale}
-              initialItems={reviews.items}
-              initialNext={reviews.next}
-              ownReviewIds={mine.map((m) => m.id)}
-              signedIn={signedIn}
-              loginHref={loginHref}
-            />
-          </>
-        )}
+          </div>
 
-        <MyReviews reviews={mine} locale={locale} />
+          <div className="flex min-w-0 flex-col gap-4 lg:col-start-2 lg:row-span-2 lg:row-start-1">
+            {reviews === null ? null : (
+              <ReviewList
+                productId={productId}
+                locale={locale}
+                initialItems={reviews.items}
+                initialNext={reviews.next}
+                ownReviewIds={mine.map((m) => m.id)}
+                signedIn={signedIn}
+                loginHref={loginHref}
+              />
+            )}
+            <MyReviews reviews={mine} locale={locale} />
+          </div>
 
-        <div className="flex flex-col gap-3">
-          <h3 className="text-base font-semibold">{t("write.heading")}</h3>
-          <WriteReview locale={locale} eligibility={eligibility} loginHref={loginHref} />
+          <div className="flex flex-col gap-3 rounded-2xl border border-border p-4 lg:col-start-1 lg:row-start-2">
+            <h3 className="text-base font-semibold">{t("write.heading")}</h3>
+            <WriteReview locale={locale} eligibility={eligibility} loginHref={loginHref} />
+          </div>
         </div>
       </section>
 

@@ -10,7 +10,7 @@ export function VerifiedMakerBadge({ label, className }: { label: string; classN
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1 rounded-md bg-success/10 px-2 py-0.5 text-xs font-medium text-success",
+        "inline-flex items-center gap-1 rounded-md bg-maker px-2 py-0.5 text-xs font-medium text-maker-foreground",
         className,
       )}
     >

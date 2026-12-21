@@ -1,6 +1,6 @@
 {
   "title": "Message settings",
-  "intro": "Choose how Korza reaches you about your orders and your account. Order, delivery and legal messages are always sent. You only choose where, and in which order.",
+  "intro": "Choose how Korzapp reaches you about your orders and your account. Order, delivery and legal messages are always sent. You only choose where, and in which order.",
   "heading": "Where should we message you?",
   "hint": "We try the first channel that is ticked. If it fails, we try the next one.",
   "channel": {

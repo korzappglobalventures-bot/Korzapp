@@ -1,5 +1,6 @@
 import "server-only";
 import { arr, bool, callRpc, isAuthError, num, optStr, rec, RpcError, str } from "../../lib/rpc";
+import { snapshotTitle } from "./title";
 import type {
   BlockCode,
   PhotosRule,
@@ -62,7 +63,7 @@ export async function getReturnEligibility(orderId: string): Promise<ReturnEligi
           const y = rec(l, "line");
           return {
             orderItemId: str(y["order_item_id"], "order_item_id"),
-            title: str(y["title"], "title"),
+            title: snapshotTitle(y["title"]),
             qtyDelivered: num(y["qty_delivered"], "qty_delivered"),
             qtyAvailable: num(y["qty_available"], "qty_available"),
             windowEndsAt: optStr(y["window_ends_at"], "window_ends_at"),
@@ -179,7 +180,7 @@ export async function getMyReturn(id: string): Promise<ReturnDetail | null> {
       const rr = r == null ? null : rec(r, "reason");
       return {
         orderItemId: str(y["order_item_id"], "order_item_id"),
-        title: str(y["title"], "title"),
+        title: snapshotTitle(y["title"]),
         qty: num(y["qty"], "qty"),
         reasonCode: str(y["reason_code"], "reason_code"),
         reasonKind: str(y["reason_kind"], "reason_kind") === "fault" ? "fault" : "change_of_mind",

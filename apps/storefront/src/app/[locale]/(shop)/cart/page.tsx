@@ -9,6 +9,7 @@ import { BuyAgainNotice } from "../../../../features/orders/buy-again-notice";
 import { MergeNotice } from "../../../../features/cart/merge-notice";
 import { checkoutT } from "../../../../features/cart/t";
 import { IntlProvider } from "../../../../i18n/intl-provider";
+import { BrowseCategories } from "../../../../features/home/browse-categories";
 
 type Params = Promise<{ locale: string }>;
 
@@ -26,6 +27,14 @@ async function CartBody({ locale }: { locale: Locale }) {
       <BuyAgainNotice locale={locale} />
       <MergeNotice locale={locale} />
       <CartClient locale={locale} cart={cart} />
+      {/* An empty cart is a dead end without this: one cached category read, the same one the home page uses. */}
+      {cart.lineCount === 0 ? (
+        <BrowseCategories
+          locale={locale}
+          heading={checkoutT(locale)("cart.browseHeading")}
+          headingId="cart-browse"
+        />
+      ) : null}
     </IntlProvider>
   );
 }
@@ -35,7 +44,7 @@ export default async function CartPage({ params }: { params: Params }) {
   if (!isLocale(locale)) notFound();
   const t = checkoutT(locale);
   return (
-    <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 pb-8 pt-8">
+    <div className="mx-auto flex w-full max-w-6xl flex-col gap-5 px-4 pb-8 pt-5 sm:gap-6 sm:pt-8">
       <h1 className="text-2xl font-bold md:text-3xl">{t("cart.title")}</h1>
       <Suspense fallback={<Skeleton className="h-64 w-full" />}>
         <CartBody locale={locale} />

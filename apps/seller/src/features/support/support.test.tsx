@@ -120,7 +120,7 @@ describe("seller support", () => {
     const user = userEvent.setup();
     renderApp(`/support/${TICKET}`);
     expect(await screen.findByText("Where is my payout?")).toBeTruthy();
-    expect(screen.getByText("Korza support")).toBeTruthy();
+    expect(screen.getByText("Korzapp support")).toBeTruthy();
     await user.type(screen.getByLabelText("Your reply"), "UTR is 123456");
     await user.click(screen.getByRole("button", { name: "Send reply" }));
     await waitFor(() => expect(calls("post_ticket_message")).toHaveLength(1));

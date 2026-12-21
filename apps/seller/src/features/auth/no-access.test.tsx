@@ -54,13 +54,13 @@ describe("seller NoAccess: denied (no seller account)", () => {
 
   it("hides the contact action while the contact details are [TBD]", () => {
     show("denied");
-    expect(screen.queryByRole("link", { name: "Contact Korza" })).toBeNull();
+    expect(screen.queryByRole("link", { name: "Contact Korzapp" })).toBeNull();
   });
 
   it("shows the contact action as a 48 px link once a contact is configured", () => {
     contact.value = { href: "mailto:team@example.invalid" };
     show("denied");
-    const link = screen.getByRole("link", { name: "Contact Korza" });
+    const link = screen.getByRole("link", { name: "Contact Korzapp" });
     expect(link.getAttribute("href")).toBe("mailto:team@example.invalid");
     expect(link.className).toMatch(/h-12|max\(3rem/);
   });
@@ -85,7 +85,7 @@ describe("seller NoAccess: error (the check failed)", () => {
   it("never shows the contact action", () => {
     contact.value = { href: "mailto:team@example.invalid" };
     show("error");
-    expect(screen.queryByRole("link", { name: "Contact Korza" })).toBeNull();
+    expect(screen.queryByRole("link", { name: "Contact Korzapp" })).toBeNull();
   });
 });
 

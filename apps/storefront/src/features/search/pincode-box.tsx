@@ -1,4 +1,4 @@
-import { buttonVariants, inputClassName, Label } from "@korza/ui";
+import { buttonVariants, cn, inputClassName, Label, MapPin } from "@korza/ui";
 import { clearPincodeAction, setPincodeAction } from "./pincode-actions";
 import type { KnownPincode } from "./pincode-server";
 import type { SearchT } from "./search-t";
@@ -23,15 +23,25 @@ export function PincodeBox({
   hint?: string;
 }) {
   const errorId = "pincode-error";
-  return (
+  // A known pincode (and no error) is said in one line; the form opens behind "Change" (native disclosure, no script).
+  const collapsed = pincode !== null && !invalid;
+  const status = pincode
+    ? pincode.source === "address"
+      ? t("pincode.fromAddress", { pincode: pincode.pincode })
+      : t("pincode.current", { pincode: pincode.pincode })
+    : null;
+  const form = (
     <form
       action={setPincodeAction}
       aria-label={t("pincode.label")}
-      className="flex flex-col gap-2 rounded-xl border border-border p-3"
+      className={cn("flex flex-col gap-2", !collapsed && "rounded-xl bg-secondary px-3 py-2.5")}
     >
       <input type="hidden" name="returnTo" value={returnTo} />
-      <Label htmlFor="pincode-input">{t("pincode.label")}</Label>
       <div className="flex flex-wrap items-center gap-2">
+        <Label htmlFor="pincode-input" className="inline-flex items-center gap-1.5 font-semibold">
+          {collapsed ? null : <MapPin aria-hidden="true" className="size-5 text-primary" />}
+          {t("pincode.label")}
+        </Label>
         <input
           id="pincode-input"
           name="pincode"
@@ -44,7 +54,7 @@ export function PincodeBox({
           placeholder={t("pincode.placeholder")}
           aria-invalid={invalid ? true : undefined}
           aria-describedby={invalid ? errorId : undefined}
-          className={`${inputClassName} w-40`}
+          className={cn(inputClassName, "w-32 bg-background tabular-nums")}
         />
         <button type="submit" className={buttonVariants()}>
           {t("pincode.submit")}
@@ -64,15 +74,22 @@ export function PincodeBox({
         <p id={errorId} role="alert" className="text-sm text-destructive">
           {t("pincode.invalid")}
         </p>
-      ) : pincode ? (
-        <p className="text-sm text-muted-foreground">
-          {pincode.source === "address"
-            ? t("pincode.fromAddress", { pincode: pincode.pincode })
-            : t("pincode.current", { pincode: pincode.pincode })}
-        </p>
-      ) : (
+      ) : collapsed ? null : (
         <p className="text-sm text-muted-foreground">{hint ?? t("pincode.hint")}</p>
       )}
     </form>
+  );
+  if (!collapsed) return form;
+  return (
+    <details className="rounded-xl bg-secondary">
+      <summary className="flex min-h-11 cursor-pointer list-none flex-wrap items-center gap-x-2 gap-y-1 px-3 py-2 text-sm [&::-webkit-details-marker]:hidden">
+        <MapPin aria-hidden="true" className="size-5 shrink-0 text-primary" />
+        <span>{status}</span>
+        <span className="font-semibold text-primary underline-offset-4 hover:underline">
+          {t("pincode.change")}
+        </span>
+      </summary>
+      <div className="px-3 pb-3">{form}</div>
+    </details>
   );
 }
