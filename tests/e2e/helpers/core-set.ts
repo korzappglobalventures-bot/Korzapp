@@ -9,7 +9,10 @@ import { test } from "@playwright/test";
  * `core`: the end of the full test title (describe names and title, joined with " › ") for each case that runs.
  */
 export function gateToCore(core: readonly string[]) {
-  test.beforeEach((_fixtures, info) => {
+  // Playwright requires the first hook argument to be an object pattern (a plain name throws "First argument must use the
+  // object destructuring pattern" before any test runs). No fixture is needed here, hence the empty pattern.
+  // eslint-disable-next-line no-empty-pattern
+  test.beforeEach(({}, info) => {
     if (process.env["E2E_SIGNED_IN_FULL"] === "1") return;
     const full = info.titlePath.slice(1).join(" › ");
     test.skip(

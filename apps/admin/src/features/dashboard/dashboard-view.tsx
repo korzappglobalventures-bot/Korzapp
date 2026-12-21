@@ -36,7 +36,14 @@ function CardHeading({ icon: Icon, children }: { icon: IconComponent; children: 
 
 function CtaLink({ to, children }: { to: "/kyc" | "/moderation" | "/orders"; children: string }) {
   return (
-    <Link to={to} className={cn(buttonVariants({ size: "sm", block: true }), "mt-auto min-h-11")}>
+    <Link
+      to={to}
+      // Three cards each with a shortcut: outline, so no one of them shouts over the others (one primary action per screen).
+      className={cn(
+        buttonVariants({ variant: "outline", size: "sm", block: true }),
+        "mt-auto min-h-11",
+      )}
+    >
       {children}
     </Link>
   );
@@ -455,11 +462,12 @@ function OperationsLinks() {
   return (
     <Card className="space-y-3 p-4">
       <CardHeading icon={navIcons.delivery}>{t("operations.title")}</CardHeading>
-      <ul className="space-y-2">
+      {/* A compact grid (it lists every desk the sidebar also has): about a third of the height of one long column. */}
+      <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
         <li>
           <Link
             to="/delivery-exceptions"
-            className="flex min-h-11 items-center justify-between rounded-md border border-border px-3 text-sm font-medium hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+            className="flex h-full min-h-11 items-center justify-between rounded-xl border border-border px-3 text-sm font-medium hover:border-primary/40 hover:bg-secondary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
           >
             {t("operations.deliveryExceptions")}
           </Link>
@@ -467,7 +475,7 @@ function OperationsLinks() {
         <li>
           <Link
             to="/returns"
-            className="flex min-h-11 items-center justify-between rounded-md border border-border px-3 text-sm font-medium hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+            className="flex h-full min-h-11 items-center justify-between rounded-xl border border-border px-3 text-sm font-medium hover:border-primary/40 hover:bg-secondary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
           >
             {t("operations.returns")}
           </Link>
@@ -475,7 +483,7 @@ function OperationsLinks() {
         <li>
           <Link
             to="/coupons"
-            className="flex min-h-11 items-center justify-between rounded-md border border-border px-3 text-sm font-medium hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+            className="flex h-full min-h-11 items-center justify-between rounded-xl border border-border px-3 text-sm font-medium hover:border-primary/40 hover:bg-secondary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
           >
             {t("operations.coupons")}
           </Link>
@@ -483,7 +491,7 @@ function OperationsLinks() {
         <li>
           <Link
             to="/fees"
-            className="flex min-h-11 items-center justify-between rounded-md border border-border px-3 text-sm font-medium hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+            className="flex h-full min-h-11 items-center justify-between rounded-xl border border-border px-3 text-sm font-medium hover:border-primary/40 hover:bg-secondary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
           >
             {t("operations.fees")}
           </Link>
@@ -491,7 +499,7 @@ function OperationsLinks() {
         <li>
           <Link
             to="/sellers"
-            className="flex min-h-11 items-center justify-between rounded-md border border-border px-3 text-sm font-medium hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+            className="flex h-full min-h-11 items-center justify-between rounded-xl border border-border px-3 text-sm font-medium hover:border-primary/40 hover:bg-secondary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
           >
             {t("operations.sellers")}
           </Link>
@@ -499,7 +507,7 @@ function OperationsLinks() {
         <li>
           <Link
             to="/catalog-governance"
-            className="flex min-h-11 items-center justify-between rounded-md border border-border px-3 text-sm font-medium hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+            className="flex h-full min-h-11 items-center justify-between rounded-xl border border-border px-3 text-sm font-medium hover:border-primary/40 hover:bg-secondary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
           >
             {t("operations.catalogGovernance")}
           </Link>
@@ -507,7 +515,7 @@ function OperationsLinks() {
         <li>
           <Link
             to="/catalog-waves"
-            className="flex min-h-11 items-center justify-between rounded-md border border-border px-3 text-sm font-medium hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+            className="flex h-full min-h-11 items-center justify-between rounded-xl border border-border px-3 text-sm font-medium hover:border-primary/40 hover:bg-secondary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
           >
             {t("operations.catalogWaves")}
           </Link>
@@ -515,7 +523,7 @@ function OperationsLinks() {
         <li>
           <Link
             to="/grievances"
-            className="flex min-h-11 items-center justify-between rounded-md border border-border px-3 text-sm font-medium hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+            className="flex h-full min-h-11 items-center justify-between rounded-xl border border-border px-3 text-sm font-medium hover:border-primary/40 hover:bg-secondary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
           >
             {t("operations.grievances")}
           </Link>
@@ -523,7 +531,7 @@ function OperationsLinks() {
         <li>
           <Link
             to="/trust"
-            className="flex min-h-11 items-center justify-between rounded-md border border-border px-3 text-sm font-medium hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+            className="flex h-full min-h-11 items-center justify-between rounded-xl border border-border px-3 text-sm font-medium hover:border-primary/40 hover:bg-secondary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
           >
             {t("operations.trust")}
           </Link>
@@ -531,7 +539,7 @@ function OperationsLinks() {
         <li>
           <Link
             to="/compliance"
-            className="flex min-h-11 items-center justify-between rounded-md border border-border px-3 text-sm font-medium hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+            className="flex h-full min-h-11 items-center justify-between rounded-xl border border-border px-3 text-sm font-medium hover:border-primary/40 hover:bg-secondary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
           >
             {t("operations.compliance")}
           </Link>
@@ -539,7 +547,7 @@ function OperationsLinks() {
         <li>
           <Link
             to="/notifications"
-            className="flex min-h-11 items-center justify-between rounded-md border border-border px-3 text-sm font-medium hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+            className="flex h-full min-h-11 items-center justify-between rounded-xl border border-border px-3 text-sm font-medium hover:border-primary/40 hover:bg-secondary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
           >
             {t("operations.notifications")}
           </Link>
@@ -547,7 +555,7 @@ function OperationsLinks() {
         <li>
           <Link
             to="/search-synonyms"
-            className="flex min-h-11 items-center justify-between rounded-md border border-border px-3 text-sm font-medium hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+            className="flex h-full min-h-11 items-center justify-between rounded-xl border border-border px-3 text-sm font-medium hover:border-primary/40 hover:bg-secondary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
           >
             {t("operations.searchSynonyms")}
           </Link>
@@ -555,7 +563,7 @@ function OperationsLinks() {
         <li>
           <Link
             to="/brands"
-            className="flex min-h-11 items-center justify-between rounded-md border border-border px-3 text-sm font-medium hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+            className="flex h-full min-h-11 items-center justify-between rounded-xl border border-border px-3 text-sm font-medium hover:border-primary/40 hover:bg-secondary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
           >
             {t("operations.brands")}
           </Link>
@@ -563,7 +571,7 @@ function OperationsLinks() {
         <li>
           <Link
             to="/flags"
-            className="flex min-h-11 items-center justify-between rounded-md border border-border px-3 text-sm font-medium hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+            className="flex h-full min-h-11 items-center justify-between rounded-xl border border-border px-3 text-sm font-medium hover:border-primary/40 hover:bg-secondary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
           >
             {t("operations.flags")}
           </Link>
@@ -571,7 +579,7 @@ function OperationsLinks() {
         <li>
           <Link
             to="/admin-users"
-            className="flex min-h-11 items-center justify-between rounded-md border border-border px-3 text-sm font-medium hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+            className="flex h-full min-h-11 items-center justify-between rounded-xl border border-border px-3 text-sm font-medium hover:border-primary/40 hover:bg-secondary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
           >
             {t("operations.adminUsers")}
           </Link>
@@ -579,7 +587,7 @@ function OperationsLinks() {
         <li>
           <Link
             to="/customers"
-            className="flex min-h-11 items-center justify-between rounded-md border border-border px-3 text-sm font-medium hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+            className="flex h-full min-h-11 items-center justify-between rounded-xl border border-border px-3 text-sm font-medium hover:border-primary/40 hover:bg-secondary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
           >
             {t("operations.customers")}
           </Link>
@@ -587,7 +595,7 @@ function OperationsLinks() {
         <li>
           <Link
             to="/audit"
-            className="flex min-h-11 items-center justify-between rounded-md border border-border px-3 text-sm font-medium hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+            className="flex h-full min-h-11 items-center justify-between rounded-xl border border-border px-3 text-sm font-medium hover:border-primary/40 hover:bg-secondary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
           >
             {t("operations.audit")}
           </Link>
@@ -595,7 +603,7 @@ function OperationsLinks() {
         <li>
           <Link
             to="/cms"
-            className="flex min-h-11 items-center justify-between rounded-md border border-border px-3 text-sm font-medium hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+            className="flex h-full min-h-11 items-center justify-between rounded-xl border border-border px-3 text-sm font-medium hover:border-primary/40 hover:bg-secondary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
           >
             {t("operations.cms")}
           </Link>
@@ -603,7 +611,7 @@ function OperationsLinks() {
         <li>
           <Link
             to="/reports"
-            className="flex min-h-11 items-center justify-between rounded-md border border-border px-3 text-sm font-medium hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+            className="flex h-full min-h-11 items-center justify-between rounded-xl border border-border px-3 text-sm font-medium hover:border-primary/40 hover:bg-secondary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
           >
             {t("operations.reports")}
           </Link>
@@ -611,7 +619,7 @@ function OperationsLinks() {
         <li>
           <Link
             to="/content"
-            className="flex min-h-11 items-center justify-between rounded-md border border-border px-3 text-sm font-medium hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+            className="flex h-full min-h-11 items-center justify-between rounded-xl border border-border px-3 text-sm font-medium hover:border-primary/40 hover:bg-secondary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
           >
             {t("operations.content")}
           </Link>

@@ -31,6 +31,25 @@ export const sellerBase: Record<string, MockFixture> = {
   has_permission: true,
   my_seller_access: { seller_count: 1, agent_only: false },
   my_notifications: { items: [], next: null, unread_count: 0 },
+  // Reads that later features added to these screens (payments 0197 and 0214, commission 0130/0131, brands 0177). Every
+  // screen calls them; the "nothing to report" answer keeps each case about its own state.
+  seller_linked_account_notice: { applies: false },
+  dev_flash_enabled: false,
+  seller_commission_rates: { items: [] },
+  seller_brands: [],
+  // A 1% platform rate on whatever price is asked about (floor rounding, as the server does today).
+  commission_quote: (args: Record<string, unknown>) => {
+    const base = typeof args["p_price_paise"] === "number" ? (args["p_price_paise"] as number) : 0;
+    const commission = Math.floor(base / 100);
+    return {
+      rate_bps: 100,
+      rate_scope: "platform",
+      qty: 1,
+      base_paise: base,
+      commission_paise: commission,
+      take_home_paise: base - commission,
+    };
+  },
 };
 
 export const emptyTrend = {

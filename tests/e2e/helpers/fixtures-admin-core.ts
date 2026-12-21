@@ -19,6 +19,19 @@ export const adminBase: Record<string, MockFixture> = {
   kyc_queue: { items: [], next: null },
   moderation_queue: { items: [], next: null, total: 0 },
   support_queue: { items: [], next: null },
+  // Reads that later features added to these screens (rider pickups 0198, orders seller filter, payments alerts 0205,
+  // test payouts 0214): the "nothing to report" answer keeps each case about its own state.
+  admin_return_pickup_stuck: { count: 0, items: [] },
+  admin_order_seller_options: [],
+  admin_payments_alerts: {
+    counts: { refunds: 0, invariant_breaks: 0, kyc_decrypt_refusals: 0, disputes: 0, total: 0 },
+    alert_hours: 72,
+    refunds: [],
+    invariant_breaks: [],
+    kyc_decrypt: { count: 0, last_at: null },
+    disputes: [],
+  },
+  dev_flash_enabled: false,
 };
 
 // ---------- KYC ----------
