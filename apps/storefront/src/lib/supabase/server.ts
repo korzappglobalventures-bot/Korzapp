@@ -1,5 +1,6 @@
 import "server-only";
 import { createServerClient } from "@supabase/ssr";
+import { io } from "next/cache";
 import { cookies } from "next/headers";
 import { supabaseEnv } from "../env";
 
@@ -10,6 +11,9 @@ import { supabaseEnv } from "../env";
  */
 export async function createClient() {
   const cookieStore = await cookies();
+  // supabase-js reads the clock (Date.now) to check the session token's expiry. That is
+  // per-request data: io() marks it so for prerendering. It resolves at once at request time.
+  await io();
   const { url, publishableKey } = supabaseEnv();
 
   return createServerClient(url, publishableKey, {
