@@ -18,7 +18,11 @@
     "title": "More",
     "storeProfile": "Store profile",
     "storeProfileHint": "Name, logo, story and contact shown to customers",
-    "agentNote": "Your account is for deliveries. Orders to deliver are under Orders."
+    "agentNote": "Your account is for deliveries. Orders to deliver are under Orders.",
+    "groupShop": "Your store",
+    "groupMoney": "Sales and money",
+    "groupCustomers": "Customers",
+    "groupSettings": "Settings"
   },
   "fields": {
     "name": "Store name",

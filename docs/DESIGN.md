@@ -137,6 +137,8 @@ Text on a chip is at least 12 px with 4.5:1 contrast.
 
 ### 2.2 Seller panel
 
+**Built 2026-12-21 (brand pass):** the sidebar's current item is tinted teal like the bottom bar (shared `SideNav`, also the admin grouped nav); Sign out is a quiet 48 px icon button with its words from 640 px (the words stay the accessible name); the dashboard is one column on a phone and, from 768 px, three summary cards in a row with the sales and orders chart spanning the row below; catalog counts are three tiles; an order card puts its status under the number below 640 px; More is four groups (your store, sales and money, customers, settings), each a list of icon rows. Dates and times always go through `formatDateTime` / `formatRelative` with the app locale, never a bare `toLocaleString()` (the courier and rider panels printed US-style "12/19/2026, 12:06:23 PM"). A stored path with a leading slash is a demo file only the storefront serves: the seller app shows a no-photo tile for it.
+
 Mobile-first, bottom navigation of at most five items (Orders, Catalog, Delivery, Payments, More). One large primary action per screen. Accept/Reject buttons are full width, 56 px high. Desktop adds a sidebar; the same routes and components.
 
 ### 2.3 Delivery mode (one-handed, sunlight, low-end Android)

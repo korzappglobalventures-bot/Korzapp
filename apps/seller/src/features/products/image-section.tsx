@@ -1,4 +1,4 @@
-import { Alert, Button, Card, Field, Input } from "@korza/ui";
+import { Alert, Button, Card, Field, Input, ImageOff } from "@korza/ui";
 import { useState, type FormEvent } from "react";
 import { useTranslations } from "use-intl";
 import { env } from "../../lib/env";
@@ -149,11 +149,22 @@ export function ImageSection({ product }: { product: ProductDetail }) {
         <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">
           {product.images.map((m, i) => (
             <li key={m.id} className="space-y-1">
-              <img
-                src={`${env.supabaseUrl}/storage/v1/object/public/${m.path}`}
-                alt={m.alt ?? product.title}
-                className="aspect-square w-full rounded-md object-cover"
-              />
+              {/* A leading slash is a demo file the storefront serves, not this app (same rule as the product list): show a tile, not a broken image. */}
+              {m.path.startsWith("/") ? (
+                <div
+                  role="img"
+                  aria-label={m.alt ?? product.title}
+                  className="flex aspect-square w-full items-center justify-center rounded-xl bg-muted text-muted-foreground"
+                >
+                  <ImageOff aria-hidden="true" className="size-8" />
+                </div>
+              ) : (
+                <img
+                  src={`${env.supabaseUrl}/storage/v1/object/public/${m.path}`}
+                  alt={m.alt ?? product.title}
+                  className="aspect-square w-full rounded-xl object-cover"
+                />
+              )}
               {i === 0 ? (
                 <p className="text-xs font-medium text-primary">{t("images.main")}</p>
               ) : null}

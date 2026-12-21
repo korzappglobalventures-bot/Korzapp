@@ -30,7 +30,7 @@ function CardSkeleton() {
 function CardHeading({ icon: Icon, children }: { icon: IconComponent; children: string }) {
   return (
     <h2 className="flex items-center gap-2 text-base font-semibold">
-      <Icon aria-hidden="true" className="size-5 text-muted-foreground" />
+      <Icon aria-hidden="true" className="size-5 text-primary" />
       {children}
     </h2>
   );
@@ -45,7 +45,7 @@ function ActionNeededCard() {
   if (q.isPending) return showSkeleton ? <CardSkeleton /> : null;
 
   return (
-    <Card className="space-y-3 p-4">
+    <Card className="space-y-3 rounded-2xl p-4">
       <CardHeading icon={navIcons.orders}>{t("actionNeeded.title")}</CardHeading>
       {q.isError ? (
         <p className="text-sm text-muted-foreground">{t("actionNeeded.errorTitle")}</p>
@@ -88,12 +88,21 @@ function CatalogBody({ counts }: { counts: Record<string, number> }) {
 
   return (
     <>
-      <ul className="space-y-1 text-sm">
-        <li>{t("catalog.live", { count: published })}</li>
-        <li>{t("catalog.inReview", { count: inReview })}</li>
-        <li>{t("catalog.draft", { count: draft })}</li>
+      {/* One row of tiles instead of a list of lines: the counts are the point of this card. */}
+      <ul className="grid grid-cols-3 gap-2 text-center text-sm">
+        <li className="rounded-xl bg-secondary px-2 py-3 font-medium">
+          {t("catalog.live", { count: published })}
+        </li>
+        <li className="rounded-xl bg-secondary px-2 py-3 font-medium">
+          {t("catalog.inReview", { count: inReview })}
+        </li>
+        <li className="rounded-xl bg-secondary px-2 py-3 font-medium">
+          {t("catalog.draft", { count: draft })}
+        </li>
         {rejected > 0 ? (
-          <li className="text-warning">{t("catalog.rejected", { count: rejected })}</li>
+          <li className="col-span-3 rounded-xl bg-warning/10 px-2 py-2 font-medium text-warning">
+            {t("catalog.rejected", { count: rejected })}
+          </li>
         ) : null}
       </ul>
       <Link
@@ -115,7 +124,7 @@ function CatalogCard() {
   if (q.isPending) return showSkeleton ? <CardSkeleton /> : null;
 
   return (
-    <Card className="space-y-3 p-4">
+    <Card className="space-y-3 rounded-2xl p-4">
       <CardHeading icon={navIcons.catalog}>{t("catalog.title")}</CardHeading>
       {q.isError ? (
         <p className="text-sm text-muted-foreground">{t("catalog.errorTitle")}</p>
@@ -162,7 +171,7 @@ function EarningsCard() {
   if (q.isPending) return showSkeleton ? <CardSkeleton /> : null;
 
   return (
-    <Card className="space-y-3 p-4">
+    <Card className="space-y-3 rounded-2xl p-4">
       <CardHeading icon={navIcons.payments}>{t("earnings.title")}</CardHeading>
       {q.isError ? (
         <p className="text-sm text-muted-foreground">
@@ -185,7 +194,7 @@ function DeliveriesCard() {
   if (packed.isPending || out.isPending) return showSkeleton ? <CardSkeleton /> : null;
 
   return (
-    <Card className="space-y-3 p-4">
+    <Card className="space-y-3 rounded-2xl p-4">
       <CardHeading icon={navIcons.orders}>{t("deliveries.title")}</CardHeading>
       {packed.isError || out.isError ? (
         <p className="text-sm text-muted-foreground">{t("deliveries.errorTitle")}</p>
@@ -213,12 +222,15 @@ export function DashboardView() {
       </div>
     );
   }
+  // Phone: one column. From 768 px the three summary cards share a row and the trend chart spans it below.
   return (
-    <div className="space-y-4">
+    <div className="grid gap-4 md:grid-cols-3">
       <ActionNeededCard />
       <CatalogCard />
       <EarningsCard />
-      <TrendCard />
+      <div className="md:col-span-3">
+        <TrendCard />
+      </div>
     </div>
   );
 }

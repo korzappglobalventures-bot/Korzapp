@@ -14,7 +14,7 @@ function Home() {
     <main
       id="main-content"
       tabIndex={-1}
-      className="mx-auto w-full max-w-md space-y-4 p-4 outline-none"
+      className="mx-auto w-full max-w-md space-y-4 p-4 outline-none md:max-w-5xl md:p-6"
     >
       <div>
         <h1 className="text-xl font-semibold">{t("title")}</h1>

@@ -15,10 +15,13 @@ export function OrderCard({ order }: { order: SellerOrderSummary }) {
     <Link
       to="/orders/$shipmentId"
       params={{ shipmentId: order.shipment_id }}
-      className="block min-h-14 rounded-xl border border-border bg-card p-4 text-card-foreground hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+      className="block min-h-14 rounded-2xl border border-border bg-card p-4 text-card-foreground hover:border-primary/40 hover:bg-secondary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
     >
-      <div className="flex items-start justify-between gap-3">
-        <p className="text-lg font-semibold">{t("seller.orderNo", { no: order.order_no })}</p>
+      {/* Below 640 px the status goes under the number, so a long status never splits the order number in two. */}
+      <div className="flex flex-col items-start gap-2 sm:flex-row sm:justify-between sm:gap-3">
+        <p className="text-lg font-semibold [overflow-wrap:anywhere]">
+          {t("seller.orderNo", { no: order.order_no })}
+        </p>
         <StatusChip machine="shipment" status={order.status} label={label(order.status)} />
       </div>
       <p className="mt-1 text-base text-muted-foreground">

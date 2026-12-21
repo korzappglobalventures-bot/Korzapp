@@ -1,8 +1,8 @@
-import { Alert, Button, Card } from "@korza/ui";
+import { Alert, Button, Card, formatDateTime } from "@korza/ui";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { useState } from "react";
-import { useTranslations } from "use-intl";
+import { useLocale, useTranslations } from "use-intl";
 import { advanceCourier, fetchCourier } from "./courier-api";
 
 const KNOWN = [
@@ -31,6 +31,8 @@ export function CourierPanel({
   mode: string | null | undefined;
 }) {
   const t = useTranslations("fulfilment");
+  // Event times in the app's own locale ("19 Dec 2026, 12:06 pm"), not the browser default (it printed "12/19/2026, 12:06:23 PM").
+  const dateLocale = useLocale() === "hi" ? "hi" : "en";
   const qc = useQueryClient();
   const enabled = mode === "COURIER";
   const q = useQuery({
@@ -134,7 +136,7 @@ export function CourierPanel({
           {d.events.map((e, i) => (
             <li key={`${e.status}-${e.at}-${i}`}>
               {label(e.status)}{" "}
-              <span className="text-muted-foreground">· {new Date(e.at).toLocaleString()}</span>
+              <span className="text-muted-foreground">· {formatDateTime(e.at, dateLocale)}</span>
             </li>
           ))}
         </ol>

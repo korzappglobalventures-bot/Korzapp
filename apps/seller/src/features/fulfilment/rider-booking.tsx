@@ -1,7 +1,7 @@
-import { Alert, Button, Card, Field } from "@korza/ui";
+import { Alert, Button, Card, Field, formatDateTime } from "@korza/ui";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
-import { useTranslations } from "use-intl";
+import { useLocale, useTranslations } from "use-intl";
 import { cancelRiderBooking, fetchRiderBooking, type RiderBookingData } from "./rider-api";
 
 const KNOWN = [
@@ -24,6 +24,8 @@ export function RiderBooking({
   mode: string | null | undefined;
 }) {
   const t = useTranslations("fulfilment");
+  // Event times in the app's own locale ("19 Dec 2026, 12:06 pm"), not the browser default (it printed "12/19/2026, 12:06:23 PM").
+  const dateLocale = useLocale() === "hi" ? "hi" : "en";
   const qc = useQueryClient();
   const enabled = mode === "HYPERLOCAL";
   const q = useQuery({
@@ -133,7 +135,7 @@ export function RiderBooking({
           {d.events.map((e, i) => (
             <li key={`${e.status}-${e.at}-${i}`}>
               {label(e.status)}{" "}
-              <span className="text-muted-foreground">· {new Date(e.at).toLocaleString()}</span>
+              <span className="text-muted-foreground">· {formatDateTime(e.at, dateLocale)}</span>
             </li>
           ))}
         </ol>

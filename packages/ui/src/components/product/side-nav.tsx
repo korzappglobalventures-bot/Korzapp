@@ -43,10 +43,10 @@ export function SideNav({
               {renderLink({
                 item,
                 className: cn(
-                  "flex min-h-12 items-center gap-3 rounded-md px-3 text-base font-medium",
+                  "flex min-h-12 items-center gap-3 rounded-lg px-3 text-base font-medium",
                   "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
                   item.active
-                    ? "bg-accent text-accent-foreground"
+                    ? "bg-primary/10 font-semibold text-primary"
                     : "text-muted-foreground hover:bg-accent hover:text-accent-foreground",
                 ),
                 children: (
