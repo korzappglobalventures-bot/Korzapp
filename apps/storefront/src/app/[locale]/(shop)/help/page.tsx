@@ -1,12 +1,33 @@
 import { getMessages, isLocale, type Locale } from "@korza/i18n";
-import { buttonVariants, Card, Skeleton } from "@korza/ui";
+import {
+  buttonVariants,
+  Card,
+  LifeBuoy,
+  Package,
+  ShoppingBag,
+  Skeleton,
+  Truck,
+  User,
+  Wallet,
+} from "@korza/ui";
+import type { ComponentType, SVGProps } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { localePath } from "../../../../features/catalog/paths";
 import { getFaqs } from "../../../../features/content/api";
-import { TICKET_CATEGORIES } from "../../../../features/support/categories";
+import { TICKET_CATEGORIES, type TicketCategory } from "../../../../features/support/categories";
+
+// One icon per help topic (decorative: the name is the text). A new category without an entry gets the help ring.
+const CATEGORY_ICON: Partial<Record<TicketCategory, ComponentType<SVGProps<SVGSVGElement>>>> = {
+  order: Package,
+  delivery: Truck,
+  payment_refund: Wallet,
+  product: ShoppingBag,
+  account: User,
+  other: LifeBuoy,
+};
 import { listMyTickets } from "../../../../features/support/api";
 import { supportT, type SupportT } from "../../../../features/support/support-t";
 import { StatusPill } from "../../../../features/support/status-pill";
@@ -91,8 +112,8 @@ async function Tickets({
           <li key={tk.id}>
             <Link
               href={localePath(locale, `/help/tickets/${tk.id}`)}
-              aria-label={t("help.ticketRowLabel", { ticketNo: tk.ticketNo, subject: tk.subject })}
-              className="flex min-h-11 flex-col gap-1 rounded-lg border border-border p-3 hover:bg-muted"
+              // No aria-label: the visible subject, status, number and date are the name (WCAG 2.5.3, label in name).
+              className="flex min-h-11 flex-col gap-1 rounded-2xl border border-border p-3 hover:border-primary/40 hover:bg-secondary"
             >
               <span className="flex flex-wrap items-center justify-between gap-2">
                 <span className="font-medium">{tk.subject}</span>
@@ -131,7 +152,7 @@ async function Faqs({ locale, t }: { locale: Locale; t: SupportT }) {
       </h2>
       <div className="flex flex-col gap-2">
         {faqs.map((f) => (
-          <details key={f.id} className="rounded-lg border border-border p-3">
+          <details key={f.id} className="rounded-2xl border border-border px-4 py-2">
             <summary className="min-h-11 cursor-pointer py-2 font-medium">{f.question}</summary>
             <p className="whitespace-pre-line pt-1 text-muted-foreground">{f.answer}</p>
           </details>
@@ -166,18 +187,30 @@ export default async function HelpPage({
         <h2 id="help-categories" className="text-lg font-semibold">
           {t("help.categoriesTitle")}
         </h2>
-        <ul className="grid gap-3 sm:grid-cols-2">
-          {TICKET_CATEGORIES.map((key) => (
-            <li key={key}>
-              <Link
-                href={`${localePath(locale, "/help/new")}?category=${key}`}
-                className="flex h-full min-h-11 flex-col gap-1 rounded-lg border border-border p-3 hover:bg-muted"
-              >
-                <span className="font-medium">{t(`categories.${key}.name`)}</span>
-                <span className="text-sm text-muted-foreground">{t(`categories.${key}.hint`)}</span>
-              </Link>
-            </li>
-          ))}
+        {/* Two per row on a phone, three from 768 px: a topic is picked at a glance by its icon and name. */}
+        <ul className="grid grid-cols-2 gap-3 md:grid-cols-3">
+          {TICKET_CATEGORIES.map((key) => {
+            const Icon = CATEGORY_ICON[key] ?? LifeBuoy;
+            return (
+              <li key={key}>
+                <Link
+                  href={`${localePath(locale, "/help/new")}?category=${key}`}
+                  className="flex h-full min-h-11 flex-col gap-2 rounded-2xl border border-border p-3 hover:border-primary/40 hover:bg-secondary"
+                >
+                  <span
+                    aria-hidden="true"
+                    className="flex size-10 items-center justify-center rounded-full bg-secondary text-primary"
+                  >
+                    <Icon className="size-5" />
+                  </span>
+                  <span className="font-semibold">{t(`categories.${key}.name`)}</span>
+                  <span className="text-sm text-muted-foreground">
+                    {t(`categories.${key}.hint`)}
+                  </span>
+                </Link>
+              </li>
+            );
+          })}
         </ul>
       </section>
 
@@ -195,7 +228,7 @@ export default async function HelpPage({
         </Suspense>
       </section>
 
-      <Card className="flex flex-col gap-2 p-4">
+      <Card className="flex flex-col gap-2 rounded-2xl bg-secondary p-4">
         <h2 className="text-lg font-semibold">{t("help.contactTitle")}</h2>
         <p>{t("help.contactBody")}</p>
         <p className="flex flex-wrap gap-x-6 gap-y-1">

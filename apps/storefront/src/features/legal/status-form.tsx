@@ -1,7 +1,8 @@
 "use client";
 
 import { Button, Field, Input } from "@korza/ui";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
+import { legalDate } from "./legal-date";
 import { useActionState } from "react";
 import { ActionMessage } from "../cart/action-message";
 import type { GrievanceStatusState } from "./action-types";
@@ -35,6 +36,7 @@ function statusLabelKey(status: string): string {
 /** Reference number + the contact used at submission -> status and the four timestamps, nothing else. */
 export function StatusForm() {
   const t = useTranslations("legal");
+  const locale = useLocale();
   const [state, submit, pending] = useActionState<GrievanceStatusState, FormData>(
     checkGrievanceStatus,
     { status: "idle" },
@@ -72,31 +74,33 @@ export function StatusForm() {
             <p className="font-semibold">{t("grievance.status.result.heading")}</p>
             <p>{t(statusLabelKey(state.result.status))}</p>
             <p>
-              {t("grievance.status.result.receivedAt", { date: new Date(state.result.receivedAt) })}
+              {t("grievance.status.result.receivedAt", {
+                date: legalDate(state.result.receivedAt, locale),
+              })}
             </p>
             {state.result.acknowledgedAt ? (
               <p>
                 {t("grievance.status.result.acknowledgedAt", {
-                  date: new Date(state.result.acknowledgedAt),
+                  date: legalDate(state.result.acknowledgedAt, locale),
                 })}
               </p>
             ) : (
               <p>
                 {t("grievance.status.result.acknowledgeDue", {
-                  date: new Date(state.result.acknowledgeDueAt),
+                  date: legalDate(state.result.acknowledgeDueAt, locale),
                 })}
               </p>
             )}
             {state.result.resolvedAt ? (
               <p>
                 {t("grievance.status.result.resolvedAt", {
-                  date: new Date(state.result.resolvedAt),
+                  date: legalDate(state.result.resolvedAt, locale),
                 })}
               </p>
             ) : (
               <p>
                 {t("grievance.status.result.resolveDue", {
-                  date: new Date(state.result.resolveDueAt),
+                  date: legalDate(state.result.resolveDueAt, locale),
                 })}
               </p>
             )}

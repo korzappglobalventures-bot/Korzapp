@@ -90,7 +90,8 @@ async function InvoiceBody({ params }: { params: Params }) {
               <p className="text-sm">{t("invoice.platformRole")}</p>
             </header>
 
-            <dl className="grid grid-cols-1 gap-x-6 gap-y-1 text-sm sm:grid-cols-2">
+            {/* Four sentences, not term and description pairs: a plain block, not a <dl> (axe definition-list). */}
+            <div className="grid grid-cols-1 gap-x-6 gap-y-1 text-sm sm:grid-cols-2">
               <div>{t("invoice.number", { number: v.number })}</div>
               <div>{t("invoice.issuedOn", { date: formatDate(v.issuedAt, locale) })}</div>
               <div>{t("invoice.orderNo", { orderNo: data.orderNo })}</div>
@@ -99,7 +100,7 @@ async function InvoiceBody({ params }: { params: Params }) {
                   state: `${stateName(v.placeOfSupplyState, locale)} (${v.placeOfSupplyState})`,
                 })}
               </div>
-            </dl>
+            </div>
 
             <section aria-label={t("invoice.billTo")} className="text-sm">
               <p className="font-medium">{t("invoice.billTo")}</p>

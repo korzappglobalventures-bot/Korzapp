@@ -14,7 +14,7 @@
   },
   "policy": {
     "draftBanner": "Draft: this page is a placeholder. The legal text has not been written yet, and will be published here once the client and a lawyer have approved it.",
-    "lastUpdated": "Last updated {date, date, long}",
+    "lastUpdated": "Last updated {date}",
     "back": "Back to home",
     "terms": {
       "seo": { "title": "Terms of use", "description": "Korzapp's terms of use (coming soon)." },
@@ -85,8 +85,8 @@
     "success": {
       "heading": "Grievance received",
       "reference": "Your reference number is {number}. Keep it to check the status later.",
-      "acknowledgeBy": "We will acknowledge this by {date, date, long}.",
-      "resolveBy": "We aim to resolve it by {date, date, long}.",
+      "acknowledgeBy": "We will acknowledge this by {date}.",
+      "resolveBy": "We aim to resolve it by {date}.",
       "checkStatusLink": "Check the status of a grievance"
     },
     "status": {
@@ -117,11 +117,11 @@
           "rejected": "Rejected",
           "escalated": "Escalated"
         },
-        "receivedAt": "Received on {date, date, long}",
-        "acknowledgedAt": "Acknowledged on {date, date, long}",
-        "acknowledgeDue": "Acknowledgement due by {date, date, long}",
-        "resolvedAt": "Resolved on {date, date, long}",
-        "resolveDue": "Resolution due by {date, date, long}"
+        "receivedAt": "Received on {date}",
+        "acknowledgedAt": "Acknowledged on {date}",
+        "acknowledgeDue": "Acknowledgement due by {date}",
+        "resolvedAt": "Resolved on {date}",
+        "resolveDue": "Resolution due by {date}"
       }
     }
   }

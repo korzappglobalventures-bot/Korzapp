@@ -7,6 +7,7 @@ import Link from "next/link";
 import { useActionState } from "react";
 import { ActionMessage } from "../cart/action-message";
 import { localePath } from "../catalog/paths";
+import { legalDate } from "./legal-date";
 import type { SubmitGrievanceState } from "./action-types";
 import { submitGrievance } from "./actions";
 
@@ -48,8 +49,12 @@ export function GrievanceForm({
         <div className="flex flex-col gap-2">
           <p className="font-semibold">{t("grievance.success.heading")}</p>
           <p>{t("grievance.success.reference", { number: state.grievanceNo })}</p>
-          <p>{t("grievance.success.acknowledgeBy", { date: new Date(state.acknowledgeDueAt) })}</p>
-          <p>{t("grievance.success.resolveBy", { date: new Date(state.resolveDueAt) })}</p>
+          <p>
+            {t("grievance.success.acknowledgeBy", {
+              date: legalDate(state.acknowledgeDueAt, locale),
+            })}
+          </p>
+          <p>{t("grievance.success.resolveBy", { date: legalDate(state.resolveDueAt, locale) })}</p>
           <p>
             <Link
               href={localePath(locale, "/grievance/status")}

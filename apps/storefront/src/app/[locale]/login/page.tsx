@@ -6,6 +6,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import { LoginClient } from "../../../features/auth/login-client";
+import { catalogT } from "../../../features/catalog/catalog-t";
 
 // Sign-in has no search value and often carries ?next=: keep it out of the index.
 export const metadata: Metadata = { robots: { index: false } };
@@ -38,7 +39,20 @@ export default async function LoginPage({
   return (
     <IntlProvider locale={locale} messages={messages}>
       <AuthShell
-        brand={<BrandMark name={messages.common.brand} className="h-14" />}
+        brand={
+          // The logo centred with the tagline under it: sign-in is the first screen many customers see.
+          <div className="flex flex-col items-center gap-2 text-center">
+            <Link
+              href={locale === "hi" ? "/hi" : "/"}
+              aria-label={catalogT(locale)("nav.homeLabel")}
+            >
+              <BrandMark name={messages.common.brand} className="h-16" />
+            </Link>
+            <p className="text-sm font-medium text-muted-foreground">
+              {catalogT(locale)("footer.brandLine")}
+            </p>
+          </div>
+        }
         footer={
           <Link
             href={other.href}

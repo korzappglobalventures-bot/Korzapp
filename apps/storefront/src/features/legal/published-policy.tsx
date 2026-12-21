@@ -1,6 +1,7 @@
 import type { Locale } from "@korza/i18n";
 import Link from "next/link";
 import { localePath } from "../catalog/paths";
+import { legalDate } from "./legal-date";
 import { getPublishedPage } from "../content/api";
 import { splitParagraphs } from "../content/parse";
 import { legalT } from "./legal-t";
@@ -32,7 +33,7 @@ export async function PublishedPolicy({
       ))}
       {page.publishedAt ? (
         <p className="text-sm text-muted-foreground">
-          {t("policy.lastUpdated", { date: new Date(page.publishedAt) })}
+          {t("policy.lastUpdated", { date: legalDate(page.publishedAt, locale) })}
         </p>
       ) : null}
       <p>

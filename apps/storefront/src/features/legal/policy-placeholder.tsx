@@ -3,6 +3,7 @@ import type { Locale } from "@korza/i18n";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { localePath } from "../catalog/paths";
+import { legalDate } from "./legal-date";
 import { legalT } from "./legal-t";
 import { LEGAL_VERSION_DATE } from "./version";
 
@@ -29,7 +30,7 @@ export function PolicyPlaceholder({
       {children}
       <Alert variant="info">{t("policy.draftBanner")}</Alert>
       <p className="text-sm text-muted-foreground">
-        {t("policy.lastUpdated", { date: new Date(LEGAL_VERSION_DATE) })}
+        {t("policy.lastUpdated", { date: legalDate(LEGAL_VERSION_DATE, locale) })}
       </p>
       <p>
         <Link href={localePath(locale, "/")} className="underline underline-offset-4">

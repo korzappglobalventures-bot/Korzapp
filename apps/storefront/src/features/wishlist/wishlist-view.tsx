@@ -1,6 +1,13 @@
 import type { Locale } from "@korza/i18n";
 import { formatPaise } from "@korza/shared";
-import { buttonVariants, EmptyState, ProductCard, ProductGrid, ProductGridItem } from "@korza/ui";
+import {
+  buttonVariants,
+  EmptyState,
+  Heart,
+  ProductCard,
+  ProductGrid,
+  ProductGridItem,
+} from "@korza/ui";
 import Link from "next/link";
 import { catalogT } from "../catalog/catalog-t";
 import { imageSources } from "../catalog/image-url";
@@ -42,6 +49,7 @@ export async function WishlistView({
   if (page.items.length === 0) {
     return (
       <EmptyState
+        icon={<Heart />}
         title={t("page.emptyTitle")}
         hint={t("page.emptyHint")}
         action={

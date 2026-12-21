@@ -14,7 +14,7 @@
   },
   "policy": {
     "draftBanner": "ड्राफ्ट: यह पेज अभी एक प्लेसहोल्डर है। कानूनी पाठ अभी नहीं लिखा गया है, और क्लाइंट तथा वकील की स्वीकृति के बाद यहाँ प्रकाशित किया जाएगा।",
-    "lastUpdated": "अंतिम बार अपडेट किया गया {date, date, long}",
+    "lastUpdated": "अंतिम बार अपडेट किया गया {date}",
     "back": "होम पर वापस जाएँ",
     "terms": {
       "seo": { "title": "उपयोग की शर्तें", "description": "Korzapp की उपयोग की शर्तें (जल्द आ रहा है)।" },
@@ -82,8 +82,8 @@
     "success": {
       "heading": "शिकायत प्राप्त हुई",
       "reference": "आपका संदर्भ नंबर {number} है। स्थिति जानने के लिए इसे सुरक्षित रखें।",
-      "acknowledgeBy": "हम इसे {date, date, long} तक स्वीकार कर लेंगे।",
-      "resolveBy": "हम इसे {date, date, long} तक सुलझाने का प्रयास करेंगे।",
+      "acknowledgeBy": "हम इसे {date} तक स्वीकार कर लेंगे।",
+      "resolveBy": "हम इसे {date} तक सुलझाने का प्रयास करेंगे।",
       "checkStatusLink": "शिकायत की स्थिति जानें"
     },
     "status": {
@@ -114,11 +114,11 @@
           "rejected": "अस्वीकृत",
           "escalated": "आगे भेजी गई"
         },
-        "receivedAt": "{date, date, long} को प्राप्त हुई",
-        "acknowledgedAt": "{date, date, long} को स्वीकार की गई",
-        "acknowledgeDue": "{date, date, long} तक स्वीकार होनी है",
-        "resolvedAt": "{date, date, long} को सुलझाई गई",
-        "resolveDue": "{date, date, long} तक सुलझनी है"
+        "receivedAt": "{date} को प्राप्त हुई",
+        "acknowledgedAt": "{date} को स्वीकार की गई",
+        "acknowledgeDue": "{date} तक स्वीकार होनी है",
+        "resolvedAt": "{date} को सुलझाई गई",
+        "resolveDue": "{date} तक सुलझनी है"
       }
     }
   }

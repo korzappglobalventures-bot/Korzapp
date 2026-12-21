@@ -1,5 +1,5 @@
 import { isLocale, type Locale } from "@korza/i18n";
-import { Skeleton } from "@korza/ui";
+import { EmptyState, RotateCcw, Skeleton } from "@korza/ui";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -40,7 +40,9 @@ async function List({
   const sp = await searchParams;
   const cursor = parseCursor(Array.isArray(sp.after) ? sp.after[0] : sp.after);
   const page = await withSignIn(locale, "/account/returns", () => listMyReturns(cursor));
-  if (page.items.length === 0 && !cursor) return <p>{t("list.empty")}</p>;
+  if (page.items.length === 0 && !cursor) {
+    return <EmptyState icon={<RotateCcw />} title={t("list.empty")} />;
+  }
   return (
     <>
       <ul className="flex flex-col gap-3">
