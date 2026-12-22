@@ -84,12 +84,7 @@ export async function checkScreen(page: Page, env: Env, c: ScreenCase) {
   const blocking = results.violations.filter(
     (v) => BLOCKING.has(v.impact ?? "") && !known.includes(v.id),
   );
-  expect(
-    blocking.map(
-      (v) => `${v.id} [${v.impact}] ${v.nodes.map((n) => n.target.join(" ")).join(" | ")}`,
-    ),
-    `axe violations on ${where}`,
-  ).toEqual([]);
+  expect(blocking.map(violationLine), `axe violations on ${where}`).toEqual([]);
 
   // 2. structure: one h1, no skipped levels
   if (!c.headingNote) expect(await headingProblems(page), `headings on ${where}`).toEqual([]);
@@ -108,6 +103,30 @@ export async function checkScreen(page: Page, env: Env, c: ScreenCase) {
     `RPCs with no fixture on ${where}`,
   ).toEqual([]);
   return mock;
+}
+
+/** One axe violation as one line: rule, impact, and each node (with the measured colours for contrast). */
+export function violationLine(v: {
+  id: string;
+  impact?: string | null | undefined;
+  nodes: { target: unknown[]; any: { id: string; data?: unknown }[]; failureSummary?: string }[];
+}): string {
+  return `${v.id} [${v.impact}] ${v.nodes.map((n) => n.target.join(" ") + contrastDetail(n)).join(" | ")}`;
+}
+
+/** For a colour-contrast node: the colours and ratio axe measured, so a failure says what to change. */
+function contrastDetail(n: {
+  any: { id: string; data?: unknown }[];
+  failureSummary?: string | undefined;
+}): string {
+  const d = n.any.find((c) => c.id === "color-contrast")?.data as
+    | { fgColor?: string; bgColor?: string; contrastRatio?: number; expectedContrastRatio?: string }
+    | undefined;
+  return d?.fgColor
+    ? ` (${d.fgColor} on ${d.bgColor} = ${d.contrastRatio}, needs ${d.expectedContrastRatio})`
+    : n.any.some((c) => c.id === "color-contrast") && n.failureSummary
+      ? ` (${n.failureSummary.replace(/\s+/g, " ").slice(0, 160)})`
+      : "";
 }
 
 /** Waits for the network to go quiet and for skeletons and spinners to leave. */

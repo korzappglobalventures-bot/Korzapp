@@ -8,6 +8,7 @@ import {
   MIN_TARGET,
   settle,
   smallTargets,
+  violationLine,
   type Env,
   type ScreenCase,
 } from "./helpers/a11y-signed-in";
@@ -154,12 +155,7 @@ async function runOpen(page: Page, env: Env, c: DeskCase) {
   const blocking = results.violations.filter(
     (v) => BLOCKING.has(v.impact ?? "") && !known.includes(v.id),
   );
-  expect(
-    blocking.map(
-      (v) => `${v.id} [${v.impact}] ${v.nodes.map((n) => n.target.join(" ")).join(" | ")}`,
-    ),
-    `axe violations on ${where}`,
-  ).toEqual([]);
+  expect(blocking.map(violationLine), `axe violations on ${where}`).toEqual([]);
   expect(await headingProblems(page), `headings on ${where}`).toEqual([]);
   expect(
     await smallTargets(page, MIN_TARGET.admin, c.targetExempt ?? []),
@@ -201,7 +197,7 @@ async function runLoading(page: Page, env: Env, c: DeskCase) {
   expect(
     results.violations
       .filter((v) => BLOCKING.has(v.impact ?? "") && !known.includes(v.id))
-      .map((v) => `${v.id} [${v.impact}] ${v.nodes.map((n) => n.target.join(" ")).join(" | ")}`),
+      .map(violationLine),
     `axe violations while loading ${c.path}`,
   ).toEqual([]);
   gate.release();
