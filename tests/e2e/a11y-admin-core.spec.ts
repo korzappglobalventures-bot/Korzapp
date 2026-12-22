@@ -15,9 +15,13 @@ import {
   adminBase,
   adminOrders,
   codAccounts,
+  complianceReads,
+  customersReads,
   depositQueue,
   emptyOpsTrend,
+  feesReads,
   financeAudit,
+  flagsReads,
   funnel,
   sellerDetail,
   sellerFinance,
@@ -1042,8 +1046,8 @@ for (const vp of ADMIN_VIEWPORTS) {
 }
 
 // =====================================================================================================
-// Smaller routes. All but /audit draw built-in sample data (UI mocks), so one default-state check each;
-// /audit reads two RPCs, so it gets data, empty and error.
+// Smaller routes, one default-state check each (compliance, customers, fees and flags read real RPCs now, answered
+// by the *Reads fixtures); /audit reads two RPCs, so it gets data, empty and error.
 // =====================================================================================================
 const auditRow = (n: number) => ({
   id: n,
@@ -1091,10 +1095,10 @@ const SMALL: ScreenCase[] = [
       audit_log_filters: failWith(500, "boom"),
     },
   },
-  { name: "compliance", path: "/compliance", fixtures: base },
-  { name: "customers list", path: "/customers", fixtures: base },
-  { name: "fees", path: "/fees", fixtures: base },
-  { name: "flags", path: "/flags", fixtures: base },
+  { name: "compliance", path: "/compliance", fixtures: { ...base, ...complianceReads } },
+  { name: "customers list", path: "/customers", fixtures: { ...base, ...customersReads } },
+  { name: "fees", path: "/fees", fixtures: { ...base, ...feesReads } },
+  { name: "flags", path: "/flags", fixtures: { ...base, ...flagsReads } },
   {
     name: "reports",
     path: "/reports",
@@ -1131,6 +1135,8 @@ const SMALL: ScreenCase[] = [
     // api.admin_returns_queue (migrations 0121 and 0135): rows with the refund-overdue fields, a count so the filter shows
     fixtures: {
       ...base,
+      // api.admin_return_seller_options: the shop filter lists the one shop with a return
+      admin_return_seller_options: [{ seller_id: SELLER_A, display_name: "Shop 1" }],
       admin_returns_queue: {
         items: [
           {

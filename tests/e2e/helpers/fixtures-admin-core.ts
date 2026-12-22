@@ -23,6 +23,8 @@ export const adminBase: Record<string, MockFixture> = {
   // test payouts 0214): the "nothing to report" answer keeps each case about its own state.
   admin_return_pickup_stuck: { count: 0, items: [] },
   admin_order_seller_options: [],
+  // the returns queue's shop filter (api.admin_return_seller_options): no shop has a return
+  admin_return_seller_options: [],
   admin_payments_alerts: {
     counts: { refunds: 0, invariant_breaks: 0, kyc_decrypt_refusals: 0, disputes: 0, total: 0 },
     alert_hours: 72,
@@ -417,4 +419,107 @@ export const sellerDetail = {
       badge_valid_to: "2027-12-10T00:00:00Z",
     },
   ],
+};
+
+// ---------- desks that were UI mocks and now read real RPCs ----------
+// api.compliance_overview and api.compliance_erasure_list (migration 0116; parsers in features/compliance/schema.ts).
+// The phone is eight stars and two digits; the other tabs (exports, consent, audits) load only when opened.
+export const complianceReads: Record<string, MockFixture> = {
+  compliance_overview: {
+    cooling_off: { days: 7, source: "dev_default" },
+    erasure: { pending: 1, completed: 1 },
+    erasure_pending_blocked: 0,
+    exports: { ready: 1 },
+    sla_breaches: [],
+    audit: { count: 0, latest_year: null },
+  },
+  compliance_erasure_list: {
+    items: [
+      {
+        request_id: id(1, 9),
+        status: "pending",
+        requested_at: ISO,
+        due_at: "2026-12-17T10:00:00Z",
+        attempts: 0,
+        last_error: null,
+        block_reasons: [],
+        completed_at: null,
+        cancelled_at: null,
+        phone_masked: "********01",
+      },
+    ],
+    next: null,
+    total: 1,
+    total_capped: false,
+  },
+};
+
+// api.admin_customers_list (migration 0127; features/customers/schema.ts): masked phone, city, no street or email.
+export const customersReads: Record<string, MockFixture> = {
+  admin_customers_list: {
+    items: [1, 2].map((n) => ({
+      customer_id: id(n, 2),
+      display_name: n === 2 ? null : `Test Customer ${n}`,
+      phone_masked: `********0${n}`,
+      city: "Kota",
+      state_code: "08",
+      orders: n,
+      status: "active",
+      created_at: ISO,
+    })),
+    next: null,
+    total: 2,
+    total_capped: false,
+  },
+};
+
+// api.fees_list_rates (migration 0130; features/fees/schema.ts): the one rate in force today, the 1% platform default.
+export const feesReads: Record<string, MockFixture> = {
+  fees_list_rates: {
+    items: [
+      {
+        id: 1,
+        scope: "platform",
+        scope_id: null,
+        scope_label: null,
+        category_id: null,
+        band_min_paise: null,
+        band_max_paise: null,
+        rate_bps: 100,
+        valid_from: "2026-01-01T00:00:00Z",
+        valid_to: null,
+        status: "active",
+        reason: "Launch default",
+        made_by: "system",
+        approved_by_you: null,
+      },
+    ],
+    next: null,
+  },
+};
+
+// api.flags_list (migrations 0119, 0164, 0184; features/flags/schema.ts): the switches the desk offers, all off, as seeded.
+const flag = (key: string, description: string, kind = "kill_switch") => ({
+  key,
+  description,
+  kind,
+  enabled: false,
+  version: 0,
+  payload: null,
+  updated_at: null,
+  changed_by_me: false,
+});
+export const flagsReads: Record<string, MockFixture> = {
+  flags_list: {
+    flags: [
+      flag("checkout.disabled", "Maintenance mode: stops every new order."),
+      flag("cod.disabled", "Stops cash on delivery for every shop."),
+      flag("prepaid.disabled", "Stops new online payments (prepaid)."),
+      flag("coupons.disabled", "Stops every coupon."),
+      flag("banner.maintenance", "A notice at the top of every storefront page.", "release"),
+    ],
+    seller_switches: { cod: 0, self_delivery: 0 },
+  },
+  // api.seller_switch_list (0120): no shop has cash on delivery or own delivery switched off
+  seller_switch_list: { items: [] },
 };

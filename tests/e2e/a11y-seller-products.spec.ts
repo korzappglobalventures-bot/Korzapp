@@ -399,8 +399,12 @@ add((lang) => ({
   ready: (p) => button(p, tr(lang, "sku.add")),
   act: async (page) => {
     await button(page, tr(lang, "sku.add")).click();
-    await page.locator("form select").selectOption("made_to_order");
-    await expect(page.locator("form input[inputmode=numeric]").first()).toBeVisible();
+    // the variant form (the one with the Save variant button); the product form above it has its own selects
+    const skuForm = page
+      .locator("form")
+      .filter({ has: page.getByRole("button", { name: tr(lang, "sku.save"), exact: true }) });
+    await skuForm.getByLabel(tr(lang, "sku.type")).selectOption("made_to_order");
+    await expect(skuForm.getByLabel(tr(lang, "sku.leadTime"))).toBeVisible();
     await expectControlsNamed(page);
   },
 }));
