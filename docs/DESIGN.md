@@ -32,6 +32,7 @@ Roles and values. Full ramp, contrast figures and usage rules are in `BRAND.md` 
 | Role | Light value | Used for |
 |---|---|---|
 | `--primary` | teal-600 `oklch(0.52 0.10 195)` = #007A7B, 5.2:1 on white | Primary CTA, links, active nav, focus ring |
+| `--primary-hover` | `oklch(0.46 0.09 195)` = #006768, 6.7:1 with white text (dark theme `oklch(0.76 0.1 195)`, outdoor `oklch(0.38 0.075 195)`) | Hover of a solid primary fill (`hover:bg-primary-hover`). Hover darkens, never lightens: `bg-primary/90` gives #198788, 4.3:1, which fails AA while the pointer is on the button |
 | `--background` | white | Page canvas (like Zepto and Blinkit); photos sit on cream tiles |
 | `--foreground` | ink #0B110F, 19:1 | Body text |
 | `--card`, `--secondary`, `--muted`, `--border` | white, Doria cream #F8F5EC, soft grey-green | Surfaces, soft fills, dividers |
@@ -39,6 +40,7 @@ Roles and values. Full ramp, contrast figures and usage rules are in `BRAND.md` 
 | `--warning` | dark amber, 6.2:1 on white | Pending, near-cap, expiring (readable as text) |
 | `--info` | blue hue 255 | Neutral information, in-progress |
 | `--destructive` | vermilion hue 28 | Errors, cancel, delete, failed; never discounts |
+| `--destructive-hover` | `oklch(0.46 0.18 28)` = #A50F11, 7.9:1 with white text (dark `oklch(0.72 0.15 28)`, outdoor `oklch(0.35 0.17 28)`) | Hover of a solid destructive fill (`hover:bg-destructive-hover`) |
 | `--maker` / `--maker-foreground` | marigold #EAB532 with ink text | The one accent: Verified Maker seal and similar maker marks, one per card |
 | `--rating` | gold, decorative | Stars, always shown with the number |
 | `--accent` | stays neutral (= `--secondary`) | Hover and selected states everywhere; do not make it a brand colour |

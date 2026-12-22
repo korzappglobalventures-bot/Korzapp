@@ -78,7 +78,10 @@ export function CreateStoreForm() {
         <Alert variant="error">
           <p>{t(`create.saveErrors.${saveError}` as never)}</p>
           {saveError === "alreadyHasStore" ? (
-            <Link to="/onboarding/status" className="font-medium underline">
+            <Link
+              to="/onboarding/status"
+              className="inline-flex min-h-12 items-center font-medium underline"
+            >
               {t("create.viewApplication")}
             </Link>
           ) : null}

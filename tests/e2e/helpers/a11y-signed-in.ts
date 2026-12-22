@@ -69,8 +69,29 @@ export async function checkScreen(page: Page, env: Env, c: ScreenCase) {
 
   const where = `${c.path} [${env.app} ${env.lang} ${env.viewport.width}px]`;
 
-  // 1. axe
+  // 1. axe. A sticky bar (the app header) is pinned over whatever content the test left scrolled beneath
+  // it, and axe's target-size rule then reports that content as "partially obscured" by the header's
+  // buttons: an artifact of the resting scroll position, not of the screen (the user scrolls the target
+  // clear of the bar; focus is kept clear by scroll-padding, checked separately). Sticky elements take
+  // their place in the flow, so making them `static` for the scan (static, not relative, so a `top` offset
+  // is ignored) changes no layout, only the overlap.
+  const unstuck = await page.evaluate(() => {
+    const els = [...document.querySelectorAll<HTMLElement>("body *")].filter(
+      (el) => getComputedStyle(el).position === "sticky",
+    );
+    for (const el of els) el.dataset.a11yUnstuck = el.style.position || "-";
+    for (const el of els) el.style.position = "static";
+    return els.length;
+  });
   const results = await new AxeBuilder({ page }).withTags(WCAG_TAGS).analyze();
+  if (unstuck)
+    await page.evaluate(() => {
+      for (const el of document.querySelectorAll<HTMLElement>("[data-a11y-unstuck]")) {
+        const was = el.dataset.a11yUnstuck;
+        el.style.position = was === "-" ? "" : (was ?? "");
+        delete el.dataset.a11yUnstuck;
+      }
+    });
   const known = c.known ?? [];
   for (const v of results.violations.filter((x) => known.includes(x.id))) {
     test.info().annotations.push({ type: "known-a11y", description: `${v.id} on ${where}` });

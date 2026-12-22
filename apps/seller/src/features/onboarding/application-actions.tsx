@@ -1,5 +1,5 @@
 import { Alert, Button, Card, Field, Input, inputClassName } from "@korza/ui";
-import { useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent, type Ref } from "react";
 import { useTranslations } from "use-intl";
 import { encryptPan, type DetailsPatch } from "./api";
 import { BankForm, PickupForm } from "./bank-pickup-forms";
@@ -369,15 +369,21 @@ function StepIndicator({
   done,
   current,
   onGo,
+  progressRef,
 }: {
   done: Record<StepKey, boolean>;
   current: number;
   onGo: (i: number) => void;
+  progressRef: Ref<HTMLParagraphElement>;
 }) {
   const t = useTranslations("onboarding");
   return (
     <nav aria-label={t("actions.steps.label")}>
-      <p className="mb-2 text-sm text-muted-foreground">
+      <p
+        ref={progressRef}
+        tabIndex={-1}
+        className="mb-2 text-sm text-muted-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+      >
         {t("actions.steps.progress", { n: current + 1, total: STEP_KEYS.length })}
       </p>
       <ol className="grid grid-cols-5 gap-1">
@@ -416,9 +422,26 @@ export function ApplicationActions({ app }: { app: Application }) {
   });
   const go = (i: number) => setStep(Math.max(0, Math.min(STEP_KEYS.length - 1, i)));
   const key = STEP_KEYS[step]!;
+  // On a step change (not the first render), bring the step list back into view and move focus to the
+  // "Step n of 5" line, so the new step is read out and is not left half under the sticky header with the
+  // page still scrolled to where the previous step's Continue button was. scrollIntoView honours the
+  // html scroll-padding-top that clears the header (index.css).
+  const progressRef = useRef<HTMLParagraphElement>(null);
+  const firstStep = useRef(true);
+  useEffect(() => {
+    if (firstStep.current) {
+      firstStep.current = false;
+      return;
+    }
+    const el = progressRef.current;
+    if (!el) return;
+    el.scrollIntoView?.({ block: "start" });
+    // A step button in the list keeps focus (the list is already in view); Continue, Back and a save move it here.
+    if (!el.parentElement?.contains(document.activeElement)) el.focus({ preventScroll: true });
+  }, [step]);
   return (
     <div className="space-y-4">
-      <StepIndicator done={done} current={step} onGo={go} />
+      <StepIndicator done={done} current={step} onGo={go} progressRef={progressRef} />
       {key === "details" ? <DetailsForm app={app} onSaved={() => go(step + 1)} /> : null}
       {key === "bank" ? <BankForm app={app} onSaved={() => go(step + 1)} /> : null}
       {key === "pickup" ? <PickupForm app={app} onSaved={() => go(step + 1)} /> : null}

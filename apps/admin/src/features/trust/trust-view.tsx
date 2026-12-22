@@ -245,24 +245,25 @@ export function TrustView({ search }: { search: TrustSearch }) {
   return (
     <div className="space-y-4">
       <OpenCase />
-      <div
-        className="flex flex-wrap items-center gap-2"
-        role="tablist"
-        aria-label={t("tabFilterLabel")}
-      >
-        {TRUST_STATUSES.map((s) => (
-          <button
-            key={s}
-            type="button"
-            role="tab"
-            aria-selected={status === s}
-            className={pill(status === s)}
-            onClick={() => go({ ...(s !== "all" ? { status: s } : {}), ...(type ? { type } : {}) })}
-          >
-            {t(`tabs.${s}` as never)}
-            {counts && s !== "all" ? ` (${counts[s]})` : ""}
-          </button>
-        ))}
+      <div className="flex flex-wrap items-center gap-2">
+        {/* The tablist holds only the tabs; the type filter is a sibling (a tablist may own only role="tab"). */}
+        <div className="flex flex-wrap gap-2" role="tablist" aria-label={t("tabFilterLabel")}>
+          {TRUST_STATUSES.map((s) => (
+            <button
+              key={s}
+              type="button"
+              role="tab"
+              aria-selected={status === s}
+              className={pill(status === s)}
+              onClick={() =>
+                go({ ...(s !== "all" ? { status: s } : {}), ...(type ? { type } : {}) })
+              }
+            >
+              {t(`tabs.${s}` as never)}
+              {counts && s !== "all" ? ` (${counts[s]})` : ""}
+            </button>
+          ))}
+        </div>
         <select
           aria-label={t("typeFilter")}
           className={`${inputClassName} h-11 w-auto`}

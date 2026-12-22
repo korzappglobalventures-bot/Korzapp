@@ -1,8 +1,9 @@
 import { formatPaise } from "@korza/shared";
 import { Alert, Button, Card, Field, Input, inputClassName } from "@korza/ui";
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 import { useLocale, useTranslations } from "use-intl";
 import { CommissionLine } from "./commission-line";
+import { useFocusFirstField, useReturnFocus } from "./form-focus";
 import type { ProductDetail, Sku } from "./detail-schema";
 import {
   hashOf,
@@ -43,6 +44,8 @@ function SkuForm({
   const [active, setActive] = useState(sku?.active ?? true);
   const [error, setError] = useState<ProductErrorKey | null>(null);
   const [bad, setBad] = useState(false);
+  const formRef = useRef<HTMLFormElement>(null);
+  useFocusFirstField(formRef);
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
@@ -85,6 +88,7 @@ function SkuForm({
 
   return (
     <form
+      ref={formRef}
       onSubmit={(e) => void submit(e)}
       noValidate
       className="space-y-3 rounded-md border border-border p-3"
@@ -330,6 +334,11 @@ export function SkuSection({ product }: { product: ProductDetail }) {
   const t = useTranslations("products");
   const locale = useLocale() === "hi" ? "hi" : "en";
   const [editing, setEditing] = useState<string | "new" | null>(null);
+  const opened = useReturnFocus(editing);
+  const open = (key: string) => {
+    opened(`sku:${key}`);
+    setEditing(key);
+  };
   const archived = product.status === "archived";
   return (
     <Card className="space-y-3 p-4">
@@ -363,7 +372,8 @@ export function SkuSection({ product }: { product: ProductDetail }) {
               {product.can_edit && editing !== s.sku_id ? (
                 <Button
                   variant="outline"
-                  onClick={() => setEditing(s.sku_id)}
+                  data-opener={`sku:${s.sku_id}`}
+                  onClick={() => open(s.sku_id)}
                   aria-label={`${t("sku.edit")} ${s.seller_sku}`}
                 >
                   {t("sku.edit")}
@@ -381,7 +391,7 @@ export function SkuSection({ product }: { product: ProductDetail }) {
         editing === "new" ? (
           <SkuForm product={product} onDone={() => setEditing(null)} />
         ) : (
-          <Button variant="outline" size="lg" onClick={() => setEditing("new")}>
+          <Button variant="outline" size="lg" data-opener="sku:new" onClick={() => open("new")}>
             {t("sku.add")}
           </Button>
         )

@@ -319,7 +319,10 @@ export function CustomerDetailView({ customerId }: { customerId: string }) {
   return (
     <div className="space-y-4">
       <div className="space-y-1">
-        <Link to="/customers" className="text-sm underline underline-offset-2">
+        <Link
+          to="/customers"
+          className="inline-flex min-h-11 items-center text-sm underline underline-offset-2"
+        >
           {t("detail.backToList")}
         </Link>
         <h1 className="text-xl font-semibold">{heading}</h1>

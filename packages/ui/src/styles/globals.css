@@ -6,7 +6,9 @@
  * The brand colour is --primary and its ramp below; swapping the brand stays a token-only change: never
  * hardcode a hex value or a Tailwind palette colour (blue-600, gray-800) in a component.
  * Contrast (WCAG 2.x, on white): primary 5.2:1, foreground 19:1, muted-foreground 6.0:1, warning 6.2:1,
- * success 5.2:1, destructive 6.1:1, info 6.1:1.
+ * success 5.2:1, destructive 6.1:1, info 6.1:1. Hover on a solid primary or destructive fill DARKENS
+ * (--primary-hover 6.7:1, --destructive-hover 7.9:1 with white text); never use bg-primary/90, which
+ * lightens the fill to 4.3:1 and fails WCAG AA under the pointer.
  */
 @import "tailwindcss";
 @import "tw-animate-css";
@@ -28,6 +30,7 @@
 
   --primary: oklch(0.52 0.1 195); /* teal-600 #007A7B: primary action, links, focus ring */
   --primary-foreground: oklch(1 0 0);
+  --primary-hover: oklch(0.46 0.09 195); /* #006768, darker than --primary: 6.7:1 with white text */
 
   --success: oklch(
     0.52 0.12 150
@@ -39,6 +42,8 @@
   --info-foreground: oklch(1 0 0);
   --destructive: oklch(0.52 0.19 28); /* errors, cancel, delete, failed; never used for discounts */
   --destructive-foreground: oklch(1 0 0);
+  /* #A50F11, darker than --destructive: 7.9:1 with white text */
+  --destructive-hover: oklch(0.46 0.18 28);
 
   /* accent stays neutral on purpose: shadcn-style hover states use it everywhere. The gold is --maker. */
   --accent: var(--secondary);
@@ -80,6 +85,8 @@
 
   --primary: oklch(0.7 0.1 195);
   --primary-foreground: oklch(0.15 0.01 170);
+  /* dark text on a light fill: hover LIGHTENS here so contrast rises (9.5:1, 7.4:1) */
+  --primary-hover: oklch(0.76 0.1 195);
 
   --success: oklch(0.68 0.12 150);
   --success-foreground: oklch(0.15 0.01 170);
@@ -89,6 +96,7 @@
   --info-foreground: oklch(0.15 0.01 170);
   --destructive: oklch(0.66 0.17 28);
   --destructive-foreground: oklch(0.15 0.01 170);
+  --destructive-hover: oklch(0.72 0.15 28);
 
   --accent: var(--secondary);
   --accent-foreground: var(--foreground);
@@ -116,9 +124,11 @@
   --muted-foreground: oklch(0.25 0 0);
   --primary: oklch(0.44 0.085 195); /* teal-700 and a little darker: 7:1 on white */
   --primary-foreground: oklch(1 0 0);
+  --primary-hover: oklch(0.38 0.075 195); /* 9.5:1 with white */
   --success: oklch(0.38 0.12 150);
   --warning: oklch(0.42 0.11 62);
   --destructive: oklch(0.4 0.2 28);
+  --destructive-hover: oklch(0.35 0.17 28); /* 11.3:1 with white */
 }
 
 @theme inline {
@@ -136,6 +146,7 @@
 
   --color-primary: var(--primary);
   --color-primary-foreground: var(--primary-foreground);
+  --color-primary-hover: var(--primary-hover);
   --color-success: var(--success);
   --color-success-foreground: var(--success-foreground);
   --color-warning: var(--warning);
@@ -144,6 +155,7 @@
   --color-info-foreground: var(--info-foreground);
   --color-destructive: var(--destructive);
   --color-destructive-foreground: var(--destructive-foreground);
+  --color-destructive-hover: var(--destructive-hover);
   --color-accent: var(--accent);
   --color-accent-foreground: var(--accent-foreground);
   --color-maker: var(--maker);

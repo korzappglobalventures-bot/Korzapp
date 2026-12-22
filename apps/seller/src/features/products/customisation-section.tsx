@@ -1,6 +1,6 @@
 import { formatPaise } from "@korza/shared";
 import { Alert, Button, Card, Field, Input, inputClassName } from "@korza/ui";
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 import { useLocale, useTranslations } from "use-intl";
 import {
   buildFieldPayload,
@@ -10,6 +10,7 @@ import {
   type FieldDraftError,
 } from "./customisation";
 import type { CustomisationField, ProductDetail } from "./detail-schema";
+import { useFocusFirstField, useReturnFocus } from "./form-focus";
 import { hashOf, mapProductError, paiseToRupees, type ProductErrorKey } from "./errors";
 import { useDeleteCustomisationField, useSaveCustomisationField } from "./hooks";
 
@@ -53,6 +54,8 @@ function FieldForm({
   const [draft, setDraft] = useState<FieldDraft>(() => (field ? toDraft(field) : emptyDraft()));
   const [error, setError] = useState<ProductErrorKey | null>(null);
   const [bad, setBad] = useState<FieldDraftError | null>(null);
+  const formRef = useRef<HTMLFormElement>(null);
+  useFocusFirstField(formRef);
   const patch = (p: Partial<FieldDraft>) => setDraft((d) => ({ ...d, ...p }));
 
   const submit = async (e: FormEvent) => {
@@ -84,6 +87,7 @@ function FieldForm({
 
   return (
     <form
+      ref={formRef}
       onSubmit={(e) => void submit(e)}
       noValidate
       aria-label={t("customisation.formLabel")}
@@ -237,6 +241,11 @@ export function CustomisationSection({ product }: { product: ProductDetail }) {
   const del = useDeleteCustomisationField();
   const summary = useSummary();
   const [editing, setEditing] = useState<string | "new" | null>(null);
+  const opened = useReturnFocus(editing);
+  const open = (key: string) => {
+    opened(`field:${key}`);
+    setEditing(key);
+  };
   const [error, setError] = useState<ProductErrorKey | null>(null);
   const fields = product.customisation_fields;
   const hasFields = fields.length > 0;
@@ -276,7 +285,8 @@ export function CustomisationSection({ product }: { product: ProductDetail }) {
                 <div className="flex gap-2">
                   <Button
                     variant="outline"
-                    onClick={() => setEditing(f.code)}
+                    data-opener={`field:${f.code}`}
+                    onClick={() => open(f.code)}
                     aria-label={`${t("customisation.edit")} ${f.label}`}
                   >
                     {t("customisation.edit")}
@@ -302,7 +312,7 @@ export function CustomisationSection({ product }: { product: ProductDetail }) {
         editing === "new" ? (
           <FieldForm product={product} onDone={() => setEditing(null)} />
         ) : fields.length < CUSTOMISATION_LIMITS.maxFields ? (
-          <Button variant="outline" size="lg" onClick={() => setEditing("new")}>
+          <Button variant="outline" size="lg" data-opener="field:new" onClick={() => open("new")}>
             {t("customisation.add")}
           </Button>
         ) : (

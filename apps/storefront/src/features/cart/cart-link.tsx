@@ -7,7 +7,7 @@ import { localePath } from "../catalog/paths";
 import { getCartItemCount, getGuestCartItemCount } from "./api";
 
 const linkClass =
-  "inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-md bg-primary px-2.5 text-sm font-semibold text-primary-foreground hover:bg-primary/90 sm:px-3";
+  "inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-md bg-primary px-2.5 text-sm font-semibold text-primary-foreground hover:bg-primary-hover sm:px-3";
 
 /** Plain link used as the Suspense fallback and when the cart is empty or the count is unavailable. */
 export function CartLinkPlain({ locale }: { locale: Locale }) {

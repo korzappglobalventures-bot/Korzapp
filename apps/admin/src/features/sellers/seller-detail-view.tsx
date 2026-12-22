@@ -268,7 +268,10 @@ export function SellerDetailView({ sellerId }: { sellerId: string }) {
   return (
     <div className="space-y-4">
       <div className="space-y-1">
-        <Link to="/sellers" className="text-sm underline underline-offset-2">
+        <Link
+          to="/sellers"
+          className="inline-flex min-h-11 items-center text-sm underline underline-offset-2"
+        >
           {t("detail.backToList")}
         </Link>
         <h1 className="text-xl font-semibold">{q.data?.display_name ?? t("detail.heading")}</h1>
