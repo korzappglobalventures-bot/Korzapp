@@ -1,19 +1,16 @@
 "use client";
 
-import { Button, Field, inputClassName } from "@korza/ui";
+import { Button } from "@korza/ui";
 import { useTranslations } from "next-intl";
 import Link from "next/link";
-import { useActionState, useState, useTransition } from "react";
-import { ActionMessage } from "../cart/action-message";
-import { answerQuestion, askQuestion, loadMoreQuestions } from "./actions";
-import { LIMITS, formatDate } from "./core";
-import type { Cursor, QuestionItem, WriteState } from "./types";
+import { useState, useTransition } from "react";
+import { loadMoreQuestions } from "./actions";
+import { formatDate } from "./core";
+import { AnswerForm, AskForm, FormSlot } from "./lazy-forms";
+import type { Cursor, QuestionItem } from "./types";
 
-function errorKey(code: string): string {
-  return ["invalid_input", "not_found"].includes(code) ? `qa.errors.${code}` : "qa.errors.generic";
-}
-
-function AskForm({
+/** Ask a question: a sign-in link when signed out; the form itself loads on first use (lazy-forms.tsx). */
+function AskArea({
   productId,
   signedIn,
   loginHref,
@@ -23,10 +20,7 @@ function AskForm({
   loginHref: string;
 }) {
   const t = useTranslations("reviews");
-  const [state, submit, pending] = useActionState<WriteState, FormData>(askQuestion, {
-    status: "idle",
-  });
-  if (!signedIn || state.status === "signed_out") {
+  if (!signedIn) {
     return (
       <p>
         <Link
@@ -38,39 +32,15 @@ function AskForm({
       </p>
     );
   }
-  if (state.status === "ok")
-    return <ActionMessage variant="success">{t("qa.askSuccess")}</ActionMessage>;
   return (
-    <form action={submit} className="flex flex-col gap-3">
-      <input type="hidden" name="productId" value={productId} />
-      <Field label={t("qa.askLabel")} hint={t("qa.askHint")} required>
-        {(c) => (
-          <textarea
-            {...c}
-            name="body"
-            required
-            minLength={LIMITS.questionMin}
-            maxLength={LIMITS.questionMax}
-            rows={3}
-            className={`${inputClassName} h-auto min-h-20 py-2`}
-          />
-        )}
-      </Field>
-      {state.status === "error" ? (
-        <ActionMessage key={state.seq} variant="error">
-          {t(errorKey(state.code))}
-        </ActionMessage>
-      ) : null}
-      <div>
-        <Button type="submit" loading={pending}>
-          {t("qa.askSubmit")}
-        </Button>
-      </div>
-    </form>
+    <FormSlot height="h-40">
+      <AskForm productId={productId} loginHref={loginHref} />
+    </FormSlot>
   );
 }
 
-function AnswerForm({
+/** "Answer this question": a button; once pressed, a sign-in link or the form (loaded then). */
+function AnswerToggle({
   questionId,
   signedIn,
   loginHref,
@@ -81,11 +51,6 @@ function AnswerForm({
 }) {
   const t = useTranslations("reviews");
   const [open, setOpen] = useState(false);
-  const [state, submit, pending] = useActionState<WriteState, FormData>(answerQuestion, {
-    status: "idle",
-  });
-  if (state.status === "ok")
-    return <ActionMessage variant="success">{t("qa.answerSuccess")}</ActionMessage>;
   if (!open) {
     return (
       <div>
@@ -95,7 +60,7 @@ function AnswerForm({
       </div>
     );
   }
-  if (!signedIn || state.status === "signed_out") {
+  if (!signedIn) {
     return (
       <p>
         <Link href={loginHref} className="underline underline-offset-4">
@@ -105,32 +70,9 @@ function AnswerForm({
     );
   }
   return (
-    <form action={submit} className="flex flex-col gap-3">
-      <input type="hidden" name="questionId" value={questionId} />
-      <Field label={t("qa.answerLabel")} required>
-        {(c) => (
-          <textarea
-            {...c}
-            name="body"
-            required
-            minLength={LIMITS.answerMin}
-            maxLength={LIMITS.answerMax}
-            rows={3}
-            className={`${inputClassName} h-auto min-h-20 py-2`}
-          />
-        )}
-      </Field>
-      {state.status === "error" ? (
-        <ActionMessage key={state.seq} variant="error">
-          {t(errorKey(state.code))}
-        </ActionMessage>
-      ) : null}
-      <div>
-        <Button type="submit" loading={pending}>
-          {t("qa.answerSubmit")}
-        </Button>
-      </div>
-    </form>
+    <FormSlot height="h-40">
+      <AnswerForm questionId={questionId} loginHref={loginHref} />
+    </FormSlot>
   );
 }
 
@@ -201,7 +143,7 @@ export function Questions({
                 ))}
               </ul>
             )}
-            <AnswerForm questionId={q.id} signedIn={signedIn} loginHref={loginHref} />
+            <AnswerToggle questionId={q.id} signedIn={signedIn} loginHref={loginHref} />
           </li>
         ))}
       </ul>
@@ -224,7 +166,7 @@ export function Questions({
         <h3 id="ask-heading" className="text-base font-semibold">
           {t("qa.askHeading")}
         </h3>
-        <AskForm productId={productId} signedIn={signedIn} loginHref={loginHref} />
+        <AskArea productId={productId} signedIn={signedIn} loginHref={loginHref} />
       </section>
     </div>
   );

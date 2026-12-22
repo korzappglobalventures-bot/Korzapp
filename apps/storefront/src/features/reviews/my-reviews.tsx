@@ -1,155 +1,14 @@
 "use client";
 
-import { Button, Field, Input, inputClassName } from "@korza/ui";
-import { useRouter } from "next/navigation";
+import { Button } from "@korza/ui";
 import { useTranslations } from "next-intl";
-import { useActionState, useEffect, useState } from "react";
-import { ActionMessage } from "../cart/action-message";
-import { deleteReview, editReview } from "./actions";
-import { LIMITS, REVIEW_LANGUAGES, formatDate } from "./core";
+import { useState } from "react";
+import { formatDate } from "./core";
+import { DeleteForm, EditForm, FormSlot } from "./lazy-forms";
 import { Stars } from "./stars";
-import type { MyReview, WriteState } from "./types";
-
-const KNOWN_ERRORS = [
-  "invalid_input",
-  "stale_version",
-  "window_closed",
-  "rate_limited",
-  "invalid_state",
-  "not_found",
-  "reviews_suspended",
-];
-/** `code` is a stable string from the server; the `: string` return widens the key so t() takes its runtime-checked path. */
-function errorKey(code: string): string {
-  return KNOWN_ERRORS.includes(code) ? `mine.errors.${code}` : "mine.errors.generic";
-}
+import type { MyReview } from "./types";
 
 type Mode = "view" | "edit" | "delete";
-
-/** After a successful write the server data is read again, so the status and version shown are the stored ones. */
-function useRefreshOnOk(state: WriteState) {
-  const router = useRouter();
-  useEffect(() => {
-    if (state.status === "ok") router.refresh();
-  }, [state, router]);
-}
-
-function EditForm({ review, onClose }: { review: MyReview; onClose: () => void }) {
-  const t = useTranslations("reviews");
-  const [state, submit, pending] = useActionState<WriteState, FormData>(editReview, {
-    status: "idle",
-  });
-  useRefreshOnOk(state);
-
-  if (state.status === "ok") {
-    return (
-      <ActionMessage variant={state.info === "unchanged" ? "info" : "success"}>
-        {state.info === "unchanged" ? t("mine.unchanged") : t("mine.saved")}
-      </ActionMessage>
-    );
-  }
-  return (
-    <form action={submit} className="flex flex-col gap-4">
-      <h4 className="font-medium">{t("mine.editHeading")}</h4>
-      <input type="hidden" name="reviewId" value={review.id} />
-      <input type="hidden" name="version" value={review.version} />
-      <fieldset className="flex flex-col gap-2">
-        <legend className="font-medium">{t("write.rating")}</legend>
-        <div className="flex flex-wrap gap-2">
-          {[1, 2, 3, 4, 5].map((n) => (
-            <label key={n} className="relative">
-              <input
-                type="radio"
-                name="rating"
-                value={n}
-                required
-                defaultChecked={n === review.rating}
-                aria-label={t("write.ratingOption", { rating: n })}
-                className="peer absolute inset-0 size-full cursor-pointer opacity-0"
-              />
-              <span className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-md border border-border px-3 peer-checked:border-primary peer-checked:bg-accent peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-ring">
-                {n}★
-              </span>
-            </label>
-          ))}
-        </div>
-      </fieldset>
-      <Field label={t("write.title")}>
-        {(c) => (
-          <Input {...c} name="title" maxLength={LIMITS.title} defaultValue={review.title ?? ""} />
-        )}
-      </Field>
-      <Field label={t("write.body")}>
-        {(c) => (
-          <textarea
-            {...c}
-            name="body"
-            maxLength={LIMITS.reviewBody}
-            rows={5}
-            defaultValue={review.body ?? ""}
-            className={`${inputClassName} h-auto min-h-28 py-2`}
-          />
-        )}
-      </Field>
-      <Field label={t("write.language")}>
-        {(c) => (
-          <select {...c} name="language" defaultValue={review.language} className={inputClassName}>
-            {REVIEW_LANGUAGES.map((l) => (
-              <option key={l} value={l}>
-                {t(`write.languages.${l}`)}
-              </option>
-            ))}
-          </select>
-        )}
-      </Field>
-      <p className="text-sm text-muted-foreground">{t("mine.hideNotice")}</p>
-      {state.status === "error" ? (
-        <ActionMessage key={state.seq} variant="error">
-          {t(errorKey(state.code))}
-        </ActionMessage>
-      ) : null}
-      <div className="flex flex-wrap gap-2">
-        <Button type="submit" loading={pending}>
-          {t("mine.save")}
-        </Button>
-        <Button type="button" variant="outline" onClick={onClose}>
-          {t("mine.cancel")}
-        </Button>
-      </div>
-    </form>
-  );
-}
-
-function DeleteForm({ review, onClose }: { review: MyReview; onClose: () => void }) {
-  const t = useTranslations("reviews");
-  const [state, submit, pending] = useActionState<WriteState, FormData>(deleteReview, {
-    status: "idle",
-  });
-  useRefreshOnOk(state);
-
-  if (state.status === "ok")
-    return <ActionMessage variant="success">{t("mine.deleted")}</ActionMessage>;
-  return (
-    <form action={submit} className="flex flex-col gap-3">
-      <input type="hidden" name="reviewId" value={review.id} />
-      <input type="hidden" name="version" value={review.version} />
-      <p>{t("mine.deleteConfirm")}</p>
-      {state.status === "error" ? (
-        <ActionMessage key={state.seq} variant="error">
-          {t(errorKey(state.code))}
-        </ActionMessage>
-      ) : null}
-      <div className="flex flex-wrap gap-2">
-        <Button type="submit" variant="destructive" loading={pending}>
-          {t("mine.deleteYes")}
-        </Button>
-        <Button type="button" variant="outline" onClick={onClose}>
-          {t("mine.cancel")}
-        </Button>
-      </div>
-    </form>
-  );
-}
 
 function MyReviewItem({ review, locale }: { review: MyReview; locale: string }) {
   const t = useTranslations("reviews");
@@ -170,9 +29,13 @@ function MyReviewItem({ review, locale }: { review: MyReview; locale: string }) 
       {review.body && !gone ? <p className="whitespace-pre-line">{review.body}</p> : null}
       <p className="text-sm font-medium">{t(`mine.status.${statusKey}`)}</p>
       {mode === "edit" ? (
-        <EditForm review={review} onClose={() => setMode("view")} />
+        <FormSlot height="h-96">
+          <EditForm review={review} onClose={() => setMode("view")} />
+        </FormSlot>
       ) : mode === "delete" ? (
-        <DeleteForm review={review} onClose={() => setMode("view")} />
+        <FormSlot height="h-24">
+          <DeleteForm review={review} onClose={() => setMode("view")} />
+        </FormSlot>
       ) : gone ? null : (
         <>
           {!review.editable ? (

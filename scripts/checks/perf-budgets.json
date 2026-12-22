@@ -1,5 +1,5 @@
 {
-  "note": "Report-only ceilings (docs/05-system-design.md section 8.2): the first-load numbers measured from a local production build plus 15% (a ratchet: lower them when a measurement improves, never raise them to make a run pass); JS last lowered 2026-12-22. KB gzip for JS and CSS, raw KB for preloaded fonts; noModule scripts are not counted (no supported browser downloads them). The 170 KB JS target of 05 section 8.2 is met on home, category, search, shop, login and cart (157 to 167 KB); the product page is 170.1 KB, about 100 bytes over.",
+  "note": "Report-only ceilings (docs/05-system-design.md section 8.2): the first-load numbers measured from a local production build plus 15% (a ratchet: lower them when a measurement improves, never raise them to make a run pass); JS last lowered 2026-12-22. KB gzip for JS and CSS, raw KB for preloaded fonts; noModule scripts are not counted (no supported browser downloads them). The 170 KB JS target of 05 section 8.2 is met on every page measured here (157 to 168 KB; product 168.3 KB since the review forms load on first use).",
   "pages": [
     {
       "name": "login",
@@ -46,7 +46,7 @@
     {
       "name": "product",
       "path": "/p/demo-brass-diya-set",
-      "jsKb": 196,
+      "jsKb": 194,
       "cssKb": 12,
       "fontKb": 176
     },

@@ -10,12 +10,16 @@ vi.mock("./actions", () => ({
   editReview: vi.fn(),
   deleteReview: vi.fn(),
   reportReview: vi.fn(),
+  submitReview: vi.fn(),
+  askQuestion: vi.fn(),
+  answerQuestion: vi.fn(),
   loadMoreReviews: vi.fn(),
 }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
 
 import { MyReviews } from "./my-reviews";
 import { ReportReview } from "./report-review";
+import { ReportForm } from "./review-forms";
 
 const base: MyReview = {
   id: "b7700000-0000-7000-8000-000000000011",
@@ -93,13 +97,20 @@ describe("MyReviews", () => {
 });
 
 describe("ReportReview", () => {
-  it("signed in: a disclosure with the fixed reasons, a note up to 300 characters and no way to skip the reason", () => {
+  it("signed in: a closed disclosure whose form is not loaded until it opens", () => {
     const html = render(
       "en",
       createElement(ReportReview, { reviewId: base.id, signedIn: true, loginHref: "/login" }),
     );
     expect(html).toContain("<details");
     expect(html).toContain("Report this review");
+    expect(html).not.toContain("<form");
+  });
+  it("the form: the fixed reasons, a note up to 300 characters and no way to skip the reason", () => {
+    const html = render(
+      "en",
+      createElement(ReportForm, { reviewId: base.id, loginHref: "/login" }),
+    );
     for (const r of [
       "Looks fake or paid",
       "Abusive or offensive",
