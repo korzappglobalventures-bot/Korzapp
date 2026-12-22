@@ -241,6 +241,30 @@ describe("application actions", () => {
     expect(await screen.findByText("Some required items are still missing.")).toBeTruthy();
   });
 
+  it("keeps the refusal on screen when the first submit records consent and is then refused", async () => {
+    // Recording consent changes the application's version and missing list; the panel must not be rebuilt by that,
+    // or the error of the refused submit is set on a copy that is already gone.
+    const user = userEvent.setup();
+    serve(
+      {
+        record_consent: () =>
+          draft({
+            version: 3,
+            missing: [],
+            consent: { recorded: true, at: "2026-12-11T10:00:00Z" },
+          }),
+        submit_kyc: () => new Error("incomplete"),
+      },
+      draft({ missing: ["consent"] }),
+    );
+    renderApp("/onboarding/status");
+    await go(user, /Submit/);
+    await user.click(screen.getByRole("checkbox"));
+    await user.click(await screen.findByRole("button", { name: "Submit application" }));
+    await waitFor(() => expect(calls("submit_kyc")).toHaveLength(1));
+    expect(await screen.findByText("Some required items are still missing.")).toBeTruthy();
+  });
+
   it("shows the five steps and opens on the first one that is not done", async () => {
     serve({}, draft({ missing: ["consent"] }));
     renderApp("/onboarding/status");

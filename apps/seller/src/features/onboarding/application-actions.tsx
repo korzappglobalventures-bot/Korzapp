@@ -448,7 +448,9 @@ export function ApplicationActions({ app }: { app: Application }) {
       {key === "documents" ? <UploadForm app={app} /> : null}
       {key === "submit" ? (
         <SubmitPanel
-          key={`${app.seller_id}-${app.version}-${app.missing.join()}`}
+          // Keyed by the seller only: recording consent changes the version and the missing list, and a key that
+          // followed them would rebuild the panel and lose the error of a refused submit (the error lives here).
+          key={app.seller_id}
           app={app}
           optional={{ bank: !done.bank, pickup: !done.pickup }}
         />
