@@ -823,7 +823,9 @@ export function PaymentsView() {
   const [tab, setTab] = useState<Tab>("overview");
   const base = useId();
   const tabId = (k: Tab) => `${base}-tab-${k}`;
-  const panelId = (k: Tab) => `${base}-panel-${k}`;
+  // One panel draws the selected tab's content, so every tab controls that one panel (a per-tab id would point
+  // five of the six tabs at an element that is not in the page).
+  const panelId = `${base}-panel`;
   const refs = useRef<Partial<Record<Tab, HTMLButtonElement | null>>>({});
 
   // Arrow keys, Home and End move between the tabs (WAI-ARIA tabs pattern); only the selected tab is a tab stop.
@@ -855,7 +857,7 @@ export function PaymentsView() {
             type="button"
             role="tab"
             aria-selected={tab === k}
-            aria-controls={panelId(k)}
+            aria-controls={panelId}
             tabIndex={tab === k ? 0 : -1}
             onClick={() => setTab(k)}
             onKeyDown={onKeyDown}
@@ -869,7 +871,7 @@ export function PaymentsView() {
           </button>
         ))}
       </div>
-      <div role="tabpanel" id={panelId(tab)} aria-labelledby={tabId(tab)} className="space-y-4">
+      <div role="tabpanel" id={panelId} aria-labelledby={tabId(tab)} className="space-y-4">
         {tab === "overview" ? <Overview /> : null}
         {tab === "statement" ? <Statement /> : null}
         {tab === "settlements" ? <Settlements /> : null}

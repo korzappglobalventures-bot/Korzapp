@@ -129,9 +129,14 @@ function contrastDetail(n: {
       : "";
 }
 
-/** Waits for the network to go quiet and for skeletons and spinners to leave. */
+/**
+ * Waits for the network to go quiet and for skeletons and spinners to leave. Bounded: a loading-state case holds
+ * one answer open on purpose (`never()` in mock-backend.ts), so "networkidle" can never fire there, and
+ * waitForLoadState has no timeout of its own (navigationTimeout is unset), which hung such a test until the
+ * test timeout.
+ */
 export async function settle(page: Page) {
-  await page.waitForLoadState("networkidle").catch(() => {});
+  await page.waitForLoadState("networkidle", { timeout: 5_000 }).catch(() => {});
   await page.waitForTimeout(400);
 }
 

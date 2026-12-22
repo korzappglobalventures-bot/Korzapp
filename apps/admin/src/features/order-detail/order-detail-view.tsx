@@ -32,7 +32,7 @@ import {
   formatDateTime,
   useDelayed,
 } from "@korza/ui";
-import { useState, type ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import { useTranslations } from "use-intl";
 import { useOrderStatusLabel, useShipmentStatusLabel } from "../orders/hooks";
 import { useAdminOrderDetail } from "./hooks";
@@ -96,7 +96,10 @@ function PriceRow({ label, amount }: { label: ReactNode; amount: number }) {
   return (
     <div className="flex items-center justify-between text-sm">
       <dt className="text-muted-foreground">{label}</dt>
-      <dd className="tabular-nums">{formatPaise(amount, LOCALE)}</dd>
+      {/* a round-off is signed (oms.order.round_off_paise); formatPaise takes no negative amount */}
+      <dd className="tabular-nums">
+        {amount < 0 ? `\u2212${formatPaise(-amount, LOCALE)}` : formatPaise(amount, LOCALE)}
+      </dd>
     </div>
   );
 }
@@ -185,12 +188,14 @@ function ConfirmOverrideDialog({
   description,
   onCancel,
   onConfirm,
+  onCloseAutoFocus,
 }: {
   open: boolean;
   title: ReactNode;
   description?: ReactNode;
   onCancel: () => void;
   onConfirm: (reason: string) => void;
+  onCloseAutoFocus: (e: Event) => void;
 }) {
   const t = useTranslations("orders");
   const [reason, setReason] = useState("");
@@ -206,7 +211,7 @@ function ConfirmOverrideDialog({
         }
       }}
     >
-      <AlertDialogContent>
+      <AlertDialogContent onCloseAutoFocus={onCloseAutoFocus}>
         <AlertDialogHeader>
           <AlertDialogTitle>{title}</AlertDialogTitle>
           {description ? <AlertDialogDescription>{description}</AlertDialogDescription> : null}
@@ -271,8 +276,26 @@ function OverridesPanel({
   const t = useTranslations("orders");
   const label = useOrderStatusLabel();
   const [flow, setFlow] = useState<OverrideFlow | null>(null);
+  // These dialogs have no Radix Trigger, so Radix has nothing to return focus to on close (it lands on <body>).
+  // Remember the button that opened the flow and give focus back to it once the whole flow has ended
+  // (DESIGN 3.7); a step change (form to confirm) moves focus into the next dialog instead.
+  const opener = useRef<HTMLElement | null>(null);
+  const ended = useRef(false);
+  const start = (e: { currentTarget: HTMLElement }, next: OverrideFlow) => {
+    opener.current = e.currentTarget;
+    ended.current = false;
+    setFlow(next);
+  };
+  const returnFocus = (e: Event) => {
+    e.preventDefault();
+    if (ended.current) opener.current?.focus();
+  };
 
-  const closeFlow = () => setFlow(null);
+  // Every way out of a flow (cancel, Escape, confirm) ends here.
+  const closeFlow = () => {
+    ended.current = true;
+    setFlow(null);
+  };
   const currentStatus = view.status ?? order.status;
   const currentDeliveryMode = view.deliveryMode ?? order.shipments[0]?.delivery_mode ?? "SELF";
   const currentAddress = view.address ?? addressFromShipTo(order);
@@ -280,29 +303,33 @@ function OverridesPanel({
   return (
     <>
       <div className="flex flex-wrap gap-2">
-        <Button variant="outline" onClick={() => setFlow({ kind: "force_cancel" })}>
+        <Button variant="outline" onClick={(e) => start(e, { kind: "force_cancel" })}>
           {t("admin.detail.overrides.forceCancel")}
         </Button>
         <Button
           variant="outline"
-          onClick={() =>
-            setFlow({ kind: "fix_address", step: "form", draft: { ...currentAddress } })
+          onClick={(e) =>
+            start(e, { kind: "fix_address", step: "form", draft: { ...currentAddress } })
           }
         >
           {t("admin.detail.overrides.fixAddress")}
         </Button>
         <Button
           variant="outline"
-          onClick={() =>
-            setFlow({ kind: "override_delivery_mode", step: "form", draft: currentDeliveryMode })
+          onClick={(e) =>
+            start(e, {
+              kind: "override_delivery_mode",
+              step: "form",
+              draft: currentDeliveryMode,
+            })
           }
         >
           {t("admin.detail.overrides.overrideDeliveryMode")}
         </Button>
         <Button
           variant="outline"
-          onClick={() =>
-            setFlow({
+          onClick={(e) =>
+            start(e, {
               kind: "override_status",
               step: "form",
               draft: (OVERRIDE_STATUSES.find((s) => s === currentStatus) ??
@@ -319,7 +346,7 @@ function OverridesPanel({
         open={flow?.kind === "fix_address" && flow.step === "form"}
         onOpenChange={(next) => !next && closeFlow()}
       >
-        <DialogContent>
+        <DialogContent onCloseAutoFocus={returnFocus}>
           <DialogHeader>
             <DialogTitle>{t("admin.detail.overrides.fixAddressTitle")}</DialogTitle>
           </DialogHeader>
@@ -400,6 +427,7 @@ function OverridesPanel({
       </Dialog>
       {flow?.kind === "fix_address" ? (
         <ConfirmOverrideDialog
+          onCloseAutoFocus={returnFocus}
           open={flow.step === "confirm"}
           title={t("admin.detail.overrides.fixAddressConfirmTitle")}
           onCancel={closeFlow}
@@ -417,7 +445,7 @@ function OverridesPanel({
         open={flow?.kind === "override_delivery_mode" && flow.step === "form"}
         onOpenChange={(next) => !next && closeFlow()}
       >
-        <DialogContent>
+        <DialogContent onCloseAutoFocus={returnFocus}>
           <DialogHeader>
             <DialogTitle>{t("admin.detail.overrides.overrideDeliveryModeTitle")}</DialogTitle>
           </DialogHeader>
@@ -456,6 +484,7 @@ function OverridesPanel({
       </Dialog>
       {flow?.kind === "override_delivery_mode" ? (
         <ConfirmOverrideDialog
+          onCloseAutoFocus={returnFocus}
           open={flow.step === "confirm"}
           title={t("admin.detail.overrides.overrideDeliveryModeConfirmTitle", {
             mode: t(`admin.detail.deliveryMode.${flow.draft}` as never),
@@ -479,7 +508,7 @@ function OverridesPanel({
         open={flow?.kind === "override_status" && flow.step === "form"}
         onOpenChange={(next) => !next && closeFlow()}
       >
-        <DialogContent>
+        <DialogContent onCloseAutoFocus={returnFocus}>
           <DialogHeader>
             <DialogTitle>{t("admin.detail.overrides.overrideStatusTitle")}</DialogTitle>
           </DialogHeader>
@@ -516,6 +545,7 @@ function OverridesPanel({
       </Dialog>
       {flow?.kind === "override_status" ? (
         <ConfirmOverrideDialog
+          onCloseAutoFocus={returnFocus}
           open={flow.step === "confirm"}
           title={t("admin.detail.overrides.overrideStatusConfirmTitle", {
             status: label(flow.draft),
@@ -536,6 +566,7 @@ function OverridesPanel({
 
       {/* Force cancel: no extra data to collect, straight to the reason confirmation. */}
       <ConfirmOverrideDialog
+        onCloseAutoFocus={returnFocus}
         open={flow?.kind === "force_cancel"}
         title={t("admin.detail.overrides.forceCancelTitle")}
         description={t("admin.detail.overrides.forceCancelBody")}

@@ -243,7 +243,9 @@ add((lang) => ({
     await expect(page.locator("fieldset")).toBeVisible();
     await page.locator("fieldset input").nth(1).fill("abc"); // number attribute, not a number
     await submitOf(page, tr(lang, "form.create")).click();
-    await expectFieldErrorsTied(page, 5);
+    // name and HSN (the category is chosen), the empty required "Material" and the non-number "Height in cm"
+    await expect(page.locator("[aria-invalid=true]")).toHaveCount(4);
+    await expectFieldErrorsTied(page, 4);
   },
 }));
 add(() => ({
@@ -278,7 +280,8 @@ add(() => ({
   name: "detail: draft ready to send for review, no photos, no variants, no customisation",
   path: D(),
   fixtures: detailFixtures({ skus: [], images: [], customisation_fields: [] }),
-  ready: (p) => p.locator("form"),
+  // the details form; with no photo the photo upload form is drawn too, so take the first
+  ready: (p) => p.locator("form").first(),
 }));
 add((lang) => ({
   name: "detail: published (read only, pause)",

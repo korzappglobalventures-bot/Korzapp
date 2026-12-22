@@ -527,7 +527,9 @@ const PAYMENTS: ScreenCase[] = [
     act: async (page) => {
       await bankCardButton(page).click();
       await page.locator("form").first().locator("button[type=submit]").click();
-      await expectFieldErrors(page, 4);
+      // holder, IFSC and account number; the confirm field is not flagged while both numbers are empty (they match)
+      await expect(page.locator("[aria-invalid=true]")).toHaveCount(3);
+      await expectFieldErrors(page, 3);
       await noNativeRequired(page);
     },
   },

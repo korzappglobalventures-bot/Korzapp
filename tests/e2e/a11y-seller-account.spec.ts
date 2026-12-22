@@ -470,8 +470,10 @@ function cases(lang: Lang): ScreenCase[] {
       path: "/settings/delivery",
       fixtures: deliveryFix,
       act: async (page) => {
+        // Inside the zone list: in Hindi the cut-off's "Clear" button has the same words ("हटाएँ") and comes first.
         await page
-          .getByRole("button", { name: m("delivery", "zones.delete") })
+          .locator("main li")
+          .getByRole("button", { name: m("delivery", "zones.delete"), exact: true })
           .first()
           .click();
         await expect(
