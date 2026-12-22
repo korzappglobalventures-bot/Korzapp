@@ -1,18 +1,10 @@
 "use client";
 
-import type { Locale } from "@korza/i18n";
-import { error as enCheckoutError } from "@korza/i18n/locales/en/checkout.json";
-import { error as hiCheckoutError } from "@korza/i18n/locales/hi/checkout.json";
-import { error as enOrdersError } from "@korza/i18n/locales/en/orders.json";
-import { error as hiOrdersError } from "@korza/i18n/locales/hi/orders.json";
 import { buttonVariants, EmptyState } from "@korza/ui";
-import { usePathname } from "next/navigation";
+import { useStatusStrings } from "../catalog/status-strings";
 
-// Direct JSON imports, not the `@korza/i18n` barrel, which would put every app's messages in the browser.
-const errors = {
-  en: { checkout: enCheckoutError, orders: enOrdersError },
-  hi: { checkout: hiCheckoutError, orders: hiOrdersError },
-} as const;
+// The words come from the shop layout (status-strings.tsx), never from a message file: a client
+// import of a message file ships both languages, and precompiled messages are not plain text.
 
 /** Route error UI for cart, checkout and orders: says what happened and what to do next. */
 export function SignedInErrorView({
@@ -22,9 +14,7 @@ export function SignedInErrorView({
   namespace: "checkout" | "orders";
   reset: () => void;
 }) {
-  const pathname = usePathname() ?? "/";
-  const locale: Locale = pathname === "/hi" || pathname.startsWith("/hi/") ? "hi" : "en";
-  const m = errors[locale][namespace];
+  const m = useStatusStrings().signedIn[namespace];
   return (
     <div className="mx-auto max-w-2xl px-4 py-12">
       <EmptyState

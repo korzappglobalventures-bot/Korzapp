@@ -1,6 +1,7 @@
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
+import nextConfig from "../../next.config";
 
 // Bundle guard (docs/05 section 8.2). `@korza/i18n` imports every namespace of every app (storefront,
 // seller, admin: about 60 KB gzip) and `@korza/shared` re-exports zod schemas. A client component
@@ -114,6 +115,19 @@ describe("client bundle", () => {
     // The root layout must not wrap every page in a translation provider either.
     const root = readFileSync(join(SRC, "app/[locale]/layout.tsx"), "utf8");
     expect(root).not.toMatch(/<IntlProvider|import\s*{[^}]*IntlProvider/);
+  });
+
+  // Precompiled messages (next.config.ts): without them next-intl's ICU parser (about 10 KB gzip)
+  // is back on every page that translates in the browser.
+  it("keeps the messages precompiled and the parser-free formatter", () => {
+    const alias = nextConfig.turbopack?.resolveAlias?.["use-intl/format-message"];
+    expect(String(alias)).toMatch(
+      /use-intl\/dist\/(esm|cjs)\/(production|development)\/format-message\/format-only\.js$/,
+    );
+    const rule = nextConfig.turbopack?.rules?.["*.json"] as
+      { loaders: { loader: string; options: { messages: { precompile: boolean } } }[] } | undefined;
+    expect(rule?.loaders[0]?.loader).toBe("next-intl/extractor/catalogLoader");
+    expect(rule?.loaders[0]?.options.messages.precompile).toBe(true);
   });
 
   // Without this flag every client import from @korza/ui pulled the whole package (dialogs, the OTP

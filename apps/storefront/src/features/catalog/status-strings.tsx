@@ -2,9 +2,12 @@
 
 import { createContext, useContext, type ReactNode } from "react";
 
-// The six words of the shop error and not-found views, picked on the server by the shop layout.
-// error.tsx must be a client component, and importing the catalogue messages there put both whole
-// `catalog` files (en and hi) and next-intl's translator into every shop page's first load.
+// The words of the shop error and not-found views, picked on the server by the shop layout.
+// error.tsx must be a client component, and importing the message files there put both languages'
+// files (and, for the catalogue, next-intl's translator) into the first load. Reading a message
+// file directly in the browser also breaks once messages are precompiled (next.config.ts).
+export type SignedInErrorStrings = { title: string; hint: string; retry: string };
+
 export type StatusStrings = {
   errorTitle: string;
   errorHint: string;
@@ -12,6 +15,8 @@ export type StatusStrings = {
   notFoundTitle: string;
   notFoundHint: string;
   notFoundAction: string;
+  /** The cart, checkout and account error views (features/cart/route-error.tsx). */
+  signedIn: { checkout: SignedInErrorStrings; orders: SignedInErrorStrings };
 };
 
 const StatusStringsContext = createContext<StatusStrings | null>(null);

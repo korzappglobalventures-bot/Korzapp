@@ -1,5 +1,6 @@
 import { getMessages, isLocale } from "@korza/i18n";
 import { BrandMark, cn, Package, Store, User } from "@korza/ui";
+import { createTranslator } from "next-intl";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense, type ReactNode } from "react";
@@ -9,6 +10,7 @@ import { LanguageSwitch } from "../../../features/catalog/language-switch";
 import { StatusStringsProvider } from "../../../features/catalog/status-strings";
 import { localePath } from "../../../features/catalog/paths";
 import { legalT } from "../../../features/legal/legal-t";
+import { ordersT } from "../../../features/orders/orders-t";
 import { HeaderPincode } from "../../../features/search/header-pincode";
 import { headerStrings } from "../../../features/search/header-strings-server";
 import { SearchBox, SearchBoxPlain } from "../../../features/search/search-box";
@@ -37,6 +39,12 @@ export default async function ShopLayout({
   const tLegal = legalT(locale);
   // Plain strings for the header's client controls (no translator in the browser bundle).
   const searchStrings = headerStrings(locale);
+  const tCheckout = createTranslator({
+    locale,
+    messages: getMessages(locale, ["checkout"]),
+    namespace: "checkout",
+  });
+  const tOrders = ordersT(locale);
   const brand = getMessages(locale, ["common"]).common.brand;
   const other = locale === "hi" ? "en" : "hi";
   const footerGroups: {
@@ -146,6 +154,18 @@ export default async function ShopLayout({
               notFoundTitle: t("notFound.title"),
               notFoundHint: t("notFound.hint"),
               notFoundAction: t("notFound.action"),
+              signedIn: {
+                checkout: {
+                  title: tCheckout("error.title"),
+                  hint: tCheckout("error.hint"),
+                  retry: tCheckout("error.retry"),
+                },
+                orders: {
+                  title: tOrders("error.title"),
+                  hint: tOrders("error.hint"),
+                  retry: tOrders("error.retry"),
+                },
+              },
             }}
           >
             <DeliveryProvider locale={locale}>{children}</DeliveryProvider>
