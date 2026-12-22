@@ -175,14 +175,54 @@ const returnDetailFx = {
   photos: [],
 };
 
+// api.admin_customer_detail (0127), a live account; the shape is the app's customerDetailSchema.
+const customerDetailFx = {
+  customer_id: "cus-0001",
+  display_name: "Test Customer",
+  phone_masked: "********01",
+  status: "active",
+  created_at: "2026-11-01T10:00:00Z",
+  marketing_consent: false,
+  consents: [{ purpose: "marketing", granted: false, at: "2026-11-01T10:00:00Z" }],
+  default_address: { city: "Kota", state_code: "RJ" },
+  counts: {
+    orders: 2,
+    delivered: 1,
+    cancelled: 0,
+    tickets_open: 1,
+    grievances_open: 0,
+    reviews: 1,
+    wishlist: 3,
+  },
+  recent_orders: [
+    {
+      order_id: ORDER_A,
+      order_no: "KZ-2026-000001",
+      placed_at: "2026-12-10T10:00:00Z",
+      status: "delivered",
+      total_paise: 129900,
+    },
+  ],
+  recent_tickets: [
+    {
+      ticket_id: "00000000-0000-4000-8000-0000000007a1",
+      ticket_no: "TK-2026-0001",
+      category: "order",
+      status: "open",
+      created_at: "2026-12-11T10:00:00Z",
+    },
+  ],
+  erasure: { state: "none", requested_at: null, runs_at: null, completed_at: null },
+};
+
+// The trust case and the customer used to open as side sheets over their lists; since 0206 and 0127 each is
+// its own page (main landmark, h1), so they are checked with checkScreen in SCREENS below.
 const SHEET_SCREENS: ScreenCase[] = [
-  { name: "trust case detail", path: "/trust/tc-0001", fixtures: trustFx },
   {
     name: "return detail",
     path: `/returns/${RETURN_ID}`,
     fixtures: { ...base, admin_return_detail: returnDetailFx },
   },
-  { name: "customer detail", path: "/customers/cus-0001", fixtures: base },
   {
     name: "order detail",
     path: `/orders/${ORDER_A}`,
@@ -214,6 +254,12 @@ const SHEET_SCREENS: ScreenCase[] = [
 ];
 
 const SCREENS: ScreenCase[] = [
+  { name: "trust case detail", path: "/trust/tc-0001", fixtures: trustFx },
+  {
+    name: "customer detail",
+    path: "/customers/cus-0001",
+    fixtures: { ...base, admin_customer_detail: customerDetailFx },
+  },
   { name: "dashboard with data", path: "/", fixtures: dashData },
   {
     name: "dashboard empty",
@@ -1034,10 +1080,21 @@ for (const vp of ADMIN_VIEWPORTS) {
     test.slow();
     await open(page, vp, "/finance", FIN);
     const tabs = page.getByRole("tab");
-    await expect(tabs.first()).toHaveAttribute("aria-selected", "true");
-    await tabs.first().focus();
+    // The desk opens on Settlements, which is not the first tab (Alerts sits first since slice S7). Exactly one
+    // tab is selected, and it is the only tab stop.
+    const selected = page.locator("[role=tab][aria-selected=true]");
+    await expect(selected).toHaveCount(1);
+    await expect(selected).toHaveAttribute("tabindex", "0");
+    expect(await page.locator("[role=tab][tabindex='0']").count()).toBe(1);
+    const names = await tabs.allTextContents();
+    const at = names.indexOf((await selected.textContent()) ?? "");
+    expect(at).toBeGreaterThanOrEqual(0);
+    await selected.focus();
     await page.keyboard.press("ArrowRight");
-    await expect(tabs.nth(1)).toBeFocused();
+    await expect(tabs.nth(at + 1)).toBeFocused();
+    await expect(tabs.nth(at + 1)).toHaveAttribute("aria-selected", "true");
+    await page.keyboard.press("ArrowLeft");
+    await expect(tabs.nth(at)).toBeFocused();
     await page.keyboard.press("End");
     await expect(tabs.last()).toBeFocused();
     await page.keyboard.press("Home");

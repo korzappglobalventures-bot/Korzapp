@@ -24,8 +24,9 @@ function useLabel() {
       : key.replaceAll("_", " ");
 }
 
+// 44 px high like every admin control (DESIGN 1.5), the same as the back link on a support ticket
 const linkClass =
-  "rounded-sm underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
+  "inline-flex min-h-11 items-center rounded-sm underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
 
 function ErasurePanel({ d }: { d: { erasure: LiveCustomerDetail["erasure"] } }) {
   const t = useTranslations("adminCustomers");

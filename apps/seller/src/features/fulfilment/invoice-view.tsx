@@ -51,6 +51,8 @@ export function InvoiceView({ shipmentId }: { shipmentId: string }) {
 
   const v = q.data;
   const money = (n: number) => formatPaise(n, locale);
+  // The round-off is signed (0013: the only residual field); formatPaise takes no negative amount.
+  const signedMoney = (n: number) => (n < 0 ? `\u2212${money(-n)}` : money(n));
   return (
     <div className="space-y-4">
       <Card className="space-y-4 p-4 print:border-0 print:shadow-none">
@@ -146,7 +148,7 @@ export function InvoiceView({ shipmentId }: { shipmentId: string }) {
           {v.round_off_paise !== 0 ? (
             <div className="flex justify-between">
               <dt>{t("invoice.roundOff")}</dt>
-              <dd className="tabular-nums">{money(v.round_off_paise)}</dd>
+              <dd className="tabular-nums">{signedMoney(v.round_off_paise)}</dd>
             </div>
           ) : null}
           <div className="flex justify-between border-t border-border pt-1 text-base font-semibold">

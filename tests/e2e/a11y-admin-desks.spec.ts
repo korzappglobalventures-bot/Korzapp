@@ -376,20 +376,37 @@ const USERS_RAW: DeskCase[] = [
       await expect(p.getByText("Confirmed on a call")).toBeVisible();
     },
   },
-  ...(["Approve", "Reject"] as const).map((decision): DeskCase => ({
-    name: `users ${decision.toLowerCase()} request dialog with empty reason`,
+  // Since 0112 the decision dialog's own button says the decision ("Approve" / "Reject"), and only a rejection
+  // needs a reason (an approval's reason is optional), so the empty-reason error exists for Reject only.
+  {
+    name: "users approve request dialog, reason optional",
     path: "/admin-users",
     fixtures: usersFx,
     ready: (p) => p.getByRole("table"),
     act: async (p) => {
       await toRequests(p);
-      await btn(p, decision).first().click();
-      const d = p.getByRole("dialog", { name: new RegExp(`${decision} this request`) });
+      await btn(p, "Approve").first().click();
+      const d = p.getByRole("dialog", { name: /Approve this request/ });
       await expect(d).toBeVisible();
-      await d.getByRole("button", { name: "Confirm" }).click();
-      await expect(d.getByText("Write a reason before continuing.")).toBeVisible();
+      await expect(d.getByLabel("Reason (optional)")).toBeVisible();
+      await expect(d.getByRole("button", { name: "Approve", exact: true })).toBeEnabled();
     },
-  })),
+  },
+  {
+    name: "users reject request dialog with empty reason",
+    path: "/admin-users",
+    fixtures: usersFx,
+    ready: (p) => p.getByRole("table"),
+    act: async (p) => {
+      await toRequests(p);
+      await btn(p, "Reject").first().click();
+      const d = p.getByRole("dialog", { name: /Reject this request/ });
+      await expect(d).toBeVisible();
+      await d.getByRole("button", { name: "Reject", exact: true }).click();
+      await expect(d.getByText("Write a reason before continuing.")).toBeVisible();
+      await expect(d.getByLabel(/^Reason for this action/)).toHaveAttribute("aria-invalid", "true");
+    },
+  },
   {
     name: "users role matrix",
     path: "/admin-users",
