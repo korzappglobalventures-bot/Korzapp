@@ -6,7 +6,7 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useId, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import { localePath } from "../catalog/paths";
 import { MIN_SUGGEST_LENGTH, normalizeQuery, searchHref } from "./params";
-import { searchT } from "./search-t";
+import { headerT, MAX_SUGGESTIONS, type HeaderStrings } from "./header-strings";
 import type { Suggestion } from "./types";
 
 const DEBOUNCE_MS = 250;
@@ -18,19 +18,19 @@ const DEBOUNCE_MS = 250;
  * Keys: ArrowDown/ArrowUp move, Enter opens the highlighted option or submits the typed text,
  * Escape closes the list. Suggestions are an extra: a failed fetch just shows none.
  */
-export function SearchBox({ locale }: { locale: Locale }) {
+export function SearchBox({ locale, strings }: { locale: Locale; strings: HeaderStrings }) {
   // Prefill with the current query on the results page. The key re-mounts the box when the
   // URL's query changes (back/forward, a suggestion click) so the field always matches the URL.
   const pathname = usePathname() ?? "/";
   const params = useSearchParams();
   const onSearchPage = pathname === localePath(locale, "/search");
   const urlQuery = onSearchPage ? (params.get("q") ?? "") : "";
-  return <SearchBoxInner key={urlQuery} locale={locale} initial={urlQuery} />;
+  return <SearchBoxInner key={urlQuery} locale={locale} strings={strings} initial={urlQuery} />;
 }
 
 /** Static stand-in while the box hydrates: the same GET form, no suggestions. */
-export function SearchBoxPlain({ locale }: { locale: Locale }) {
-  const t = searchT(locale);
+export function SearchBoxPlain({ locale, strings }: { locale: Locale; strings: HeaderStrings }) {
+  const t = headerT(strings);
   return (
     <form
       role="search"
@@ -65,8 +65,16 @@ export function SearchBoxPlain({ locale }: { locale: Locale }) {
   );
 }
 
-function SearchBoxInner({ locale, initial }: { locale: Locale; initial: string }) {
-  const t = searchT(locale);
+function SearchBoxInner({
+  locale,
+  strings,
+  initial,
+}: {
+  locale: Locale;
+  strings: HeaderStrings;
+  initial: string;
+}) {
+  const t = headerT(strings);
   const router = useRouter();
   const uid = useId();
   const listId = `${uid}-list`;
@@ -112,7 +120,9 @@ function SearchBoxInner({ locale, initial }: { locale: Locale; initial: string }
       fetch(`/api/search/suggest?q=${encodeURIComponent(q)}`, { signal: ctl.signal })
         .then((res) => (res.ok ? res.json() : { suggestions: [] }))
         .then((body: { suggestions?: Suggestion[] }) => {
-          const list = Array.isArray(body.suggestions) ? body.suggestions.slice(0, 8) : [];
+          const list = Array.isArray(body.suggestions)
+            ? body.suggestions.slice(0, MAX_SUGGESTIONS)
+            : [];
           setSuggestions(list);
           setActive(-1);
           setOpen(list.length > 0);

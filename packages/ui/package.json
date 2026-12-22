@@ -4,6 +4,9 @@
   "private": true,
   "description": "shadcn/ui + Tailwind v4 tokens, statusMap, product components",
   "type": "module",
+  "sideEffects": [
+    "**/*.css"
+  ],
   "exports": {
     ".": "./src/index.ts",
     "./styles/globals.css": "./src/styles/globals.css"

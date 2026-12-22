@@ -1,66 +1,66 @@
 {
-  "note": "Report-only ceilings (docs/05-system-design.md section 8.2): the first-load numbers measured on 2026-12-14 from a local production build, plus 15% (a ratchet: lower them when a measurement improves, never raise them to make a run pass). KB gzip for JS and CSS, raw KB for preloaded fonts. The 170 KB JS target of 05 section 8.2 is NOT met yet (measured 220 to 257 KB).",
+  "note": "Report-only ceilings (docs/05-system-design.md section 8.2): the first-load numbers measured from a local production build plus 15% (a ratchet: lower them when a measurement improves, never raise them to make a run pass); JS last lowered 2026-12-22. KB gzip for JS and CSS, raw KB for preloaded fonts; noModule scripts are not counted (no supported browser downloads them). The 170 KB JS target of 05 section 8.2 is met on home, category, search and shop (157 to 159 KB) but NOT on the product page (179 KB) or the cart (202 KB).",
   "pages": [
     {
       "name": "login",
       "path": "/login",
-      "jsKb": 255,
+      "jsKb": 192,
       "cssKb": 12,
       "fontKb": 176
     },
     {
       "name": "login-hi",
       "path": "/hi/login",
-      "jsKb": 255,
+      "jsKb": 192,
       "cssKb": 12,
       "fontKb": 176
     },
     {
       "name": "terms",
       "path": "/terms",
-      "jsKb": 270,
+      "jsKb": 181,
       "cssKb": 12,
       "fontKb": 176
     },
     {
       "name": "home",
       "path": "/",
-      "jsKb": 272,
+      "jsKb": 183,
       "cssKb": 12,
       "fontKb": 176
     },
     {
       "name": "category",
       "path": "/c/home-decor",
-      "jsKb": 270,
+      "jsKb": 182,
       "cssKb": 12,
       "fontKb": 176
     },
     {
       "name": "search",
       "path": "/search?q=diya",
-      "jsKb": 270,
+      "jsKb": 182,
       "cssKb": 12,
       "fontKb": 176
     },
     {
       "name": "product",
       "path": "/p/demo-brass-diya-set",
-      "jsKb": 276,
+      "jsKb": 206,
       "cssKb": 12,
       "fontKb": 176
     },
     {
       "name": "shop",
       "path": "/shop/demo-rangoli-home-studio",
-      "jsKb": 270,
+      "jsKb": 182,
       "cssKb": 12,
       "fontKb": 176
     },
     {
       "name": "cart",
       "path": "/cart",
-      "jsKb": 296,
+      "jsKb": 233,
       "cssKb": 12,
       "fontKb": 176
     }

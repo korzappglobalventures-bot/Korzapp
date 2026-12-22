@@ -6,9 +6,11 @@ import { Suspense, type ReactNode } from "react";
 import { CartLink, CartLinkPlain } from "../../../features/cart/cart-link";
 import { catalogT } from "../../../features/catalog/catalog-t";
 import { LanguageSwitch } from "../../../features/catalog/language-switch";
+import { StatusStringsProvider } from "../../../features/catalog/status-strings";
 import { localePath } from "../../../features/catalog/paths";
 import { legalT } from "../../../features/legal/legal-t";
 import { HeaderPincode } from "../../../features/search/header-pincode";
+import { headerStrings } from "../../../features/search/header-strings-server";
 import { SearchBox, SearchBoxPlain } from "../../../features/search/search-box";
 import { SiteNotice } from "../../../features/site-notice/site-notice";
 import { DeliveryProvider } from "../../../features/search/delivery-live";
@@ -33,6 +35,8 @@ export default async function ShopLayout({
   if (!isLocale(locale)) notFound();
   const t = catalogT(locale);
   const tLegal = legalT(locale);
+  // Plain strings for the header's client controls (no translator in the browser bundle).
+  const searchStrings = headerStrings(locale);
   const brand = getMessages(locale, ["common"]).common.brand;
   const other = locale === "hi" ? "en" : "hi";
   const footerGroups: {
@@ -86,11 +90,11 @@ export default async function ShopLayout({
             <BrandMark name={brand} className="h-9 sm:h-10" />
           </Link>
           <Suspense fallback={null}>
-            <HeaderPincode locale={locale} />
+            <HeaderPincode strings={searchStrings} />
           </Suspense>
           <div className="order-last w-full lg:order-none lg:flex-1">
-            <Suspense fallback={<SearchBoxPlain locale={locale} />}>
-              <SearchBox locale={locale} />
+            <Suspense fallback={<SearchBoxPlain locale={locale} strings={searchStrings} />}>
+              <SearchBox locale={locale} strings={searchStrings} />
             </Suspense>
           </div>
           <div className="ml-auto flex items-center gap-0.5 sm:gap-1 lg:ml-0">
@@ -134,7 +138,18 @@ export default async function ShopLayout({
       <main id="main-content" className="flex-1">
         {/* The saved-items state for the hearts: client-side, loaded on first use, so the pages stay static. */}
         <WishlistProvider>
-          <DeliveryProvider locale={locale}>{children}</DeliveryProvider>
+          <StatusStringsProvider
+            strings={{
+              errorTitle: t("error.title"),
+              errorHint: t("error.hint"),
+              errorRetry: t("error.retry"),
+              notFoundTitle: t("notFound.title"),
+              notFoundHint: t("notFound.hint"),
+              notFoundAction: t("notFound.action"),
+            }}
+          >
+            <DeliveryProvider locale={locale}>{children}</DeliveryProvider>
+          </StatusStringsProvider>
         </WishlistProvider>
       </main>
       <footer className="mt-8 border-t border-border bg-secondary print:hidden">

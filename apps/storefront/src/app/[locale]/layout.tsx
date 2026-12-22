@@ -1,6 +1,5 @@
 import { getMessages, isLocale, locales, type Locale } from "@korza/i18n";
 import type { Metadata, Viewport } from "next";
-import { IntlProvider } from "../../i18n/intl-provider";
 import { catalogT } from "../../features/catalog/catalog-t";
 import { JsonLd } from "../../lib/json-ld";
 import { SITE_NAME, siteJsonLd, siteUrl, socialMeta } from "../../lib/seo";
@@ -68,14 +67,22 @@ export default async function LocaleLayout({
         >
           {messages.common.skipToContent}
         </a>
-        <IntlProvider locale={locale} messages={messages}>
-          {children}
-          {/* usePathname() is runtime data: it streams in so every page stays prerendered. */}
-          <Suspense fallback={null}>
-            <InstallBanner />
-          </Suspense>
-          <PwaRegister />
-        </IntlProvider>
+        {/* No site-wide IntlProvider: it put next-intl's message parser into every page's first
+            load. Pages whose client components translate wrap them in their own IntlProvider. */}
+        {children}
+        {/* usePathname() is runtime data: it streams in so every page stays prerendered. */}
+        <Suspense fallback={null}>
+          <InstallBanner
+            strings={{
+              installTitle: messages.pwa.installTitle,
+              installBody: messages.pwa.installBody,
+              iosHint: messages.pwa.iosHint,
+              install: messages.pwa.install,
+              notNow: messages.pwa.notNow,
+            }}
+          />
+        </Suspense>
+        <PwaRegister />
       </body>
     </html>
   );

@@ -5,7 +5,7 @@
 //
 //   node scripts/checks/first-load-js.mjs --base http://localhost:3102 [--only login,terms] [--strict]
 //
-// What it measures, per page: every <script src> and preloaded script the HTML names (JS), every
+// What it measures, per page: every <script src> (except noModule) and preloaded script the HTML names (JS), every
 // stylesheet (CSS), and every font the response `Link` header preloads (raw woff2 size, already
 // compressed). JS and CSS are gzipped here, which is close to what a CDN sends. Images are not
 // counted: they depend on the data. Why not size-limit per route: it measures files, and a route's
@@ -39,7 +39,11 @@ async function measure(path) {
   const html = await res.text();
   const scripts = new Set();
   const styles = new Set();
-  for (const m of html.matchAll(/<script[^>]*\ssrc="([^"]+)"/g)) scripts.add(m[1]);
+  // A noModule script (Next's legacy polyfills, about 38 KB) is skipped by every browser that runs
+  // modules, which is every browser we support, so it is not part of the first load.
+  for (const m of html.matchAll(/<script([^>]*)\ssrc="([^"]+)"[^>]*>/g)) {
+    if (!/\snomodule/i.test(m[0])) scripts.add(m[2]);
+  }
   for (const m of html.matchAll(/<link[^>]*rel="preload"[^>]*as="script"[^>]*href="([^"]+)"/g))
     scripts.add(m[1]);
   for (const m of html.matchAll(/<link[^>]*rel="stylesheet"[^>]*href="([^"]+)"/g)) styles.add(m[1]);

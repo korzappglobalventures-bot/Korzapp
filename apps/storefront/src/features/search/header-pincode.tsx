@@ -1,12 +1,11 @@
 "use client";
 
-import type { Locale } from "@korza/i18n";
 import { buttonVariants, ChevronDown, inputClassName, Label, MapPin } from "@korza/ui";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
 import { clearPincodeAction, setPincodeAction } from "./pincode-actions";
 import { pageHasPincodeBox, readPincodeFlag } from "./pincode";
-import { searchT } from "./search-t";
+import { headerT, type HeaderStrings } from "./header-strings";
 
 // The "Deliver to" control in the header of every shop page. The header is static, so the chosen pincode is read on the client from
 // its readable copy (korza_pin): no request. The form is the same server action as the boxes on search, product, category, shop and
@@ -27,8 +26,8 @@ function subscribe(onChange: () => void): () => void {
 const readClient = () => readPincodeFlag(document.cookie);
 const readServer = () => null;
 
-export function HeaderPincode({ locale }: { locale: Locale }) {
-  const t = searchT(locale);
+export function HeaderPincode({ strings }: { strings: HeaderStrings }) {
+  const t = headerT(strings);
   const pathname = usePathname() ?? "/";
   const params = useSearchParams();
   const pin = useSyncExternalStore(subscribe, readClient, readServer);

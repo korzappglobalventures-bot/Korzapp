@@ -1,7 +1,6 @@
 "use client";
 
 import { Button } from "@korza/ui";
-import { useTranslations } from "next-intl";
 import { usePathname } from "next/navigation";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { DISMISS_KEY, isDismissed, isIos, isQuietPath } from "./install-policy";
@@ -28,8 +27,18 @@ function readEnv(): Env {
   return isIos(navigator.userAgent) ? "ios" : "other";
 }
 
-export function InstallBanner() {
-  const t = useTranslations("pwa");
+/** The banner's words (`pwa` messages), picked on the server by the locale layout: a client
+ *  translator here put next-intl's message parser into every page's first load. */
+export type InstallStrings = {
+  installTitle: string;
+  installBody: string;
+  iosHint: string;
+  install: string;
+  notNow: string;
+};
+
+export function InstallBanner({ strings }: { strings: InstallStrings }) {
+  const t = (key: keyof InstallStrings) => strings[key];
   const pathname = usePathname();
   const env = useSyncExternalStore<Env>(noSubscribe, readEnv, () => "ssr");
   const [prompt, setPrompt] = useState<InstallPromptEvent | null>(null);
