@@ -125,7 +125,7 @@ The reference project shipped real bugs because the same list lived in two place
 - **ALWAYS treat every Server Action as a public HTTP endpoint:** authenticate, authorize and zod-validate inside the action; page-level auth does not extend to it [V https://nextjs.org/docs/app/guides/data-security]. Check: a lint rule requires an auth + schema call at the top of each action.
 - **ALWAYS invalidate with `revalidateTag(tag, 'max')` plus an explicit CDN purge in the same step;** `updateTag` only inside Server Actions. `revalidateTag` clears only the Next.js server cache [V https://nextjs.org/docs/app/guides/cdn-caching].
 - **ALWAYS give every instance the same build, the same `NEXT_SERVER_ACTIONS_ENCRYPTION_KEY` and a `deploymentId`,** and a shared cache handler; mismatched keys break Server Actions across instances and during rolling deploys [V https://nextjs.org/docs/app/guides/self-hosting].
-- **ALWAYS keep the `proxy.ts` matcher limited to paths that need a session** (`/account`, `/checkout`, `/orders`, `/cart`) and never do heavy work in it.
+- **ALWAYS keep the `proxy.ts` matcher limited to paths that need a session** (`/account`, `/checkout`, `/orders`, `/cart`) **plus the category check on `/c/{slug}`** (a real 404 for an unknown category, DBSCHEMA C-220), and never do heavy work in it: no session work on a category path, and the category list is held in memory (at most one read a minute per server, plus at most one every 10 seconds on a miss), never read per request.
 - **NEVER ship a page whose first-load JS exceeds the budget** (170 KB gzip on PDP and category; CSS + fonts ≤ 100 KB) (`DESIGN.md`, `05` §8.2).
 - **NEVER let panel themes leak `dark` onto the storefront;** the theme hook removes the class on unmount.
 

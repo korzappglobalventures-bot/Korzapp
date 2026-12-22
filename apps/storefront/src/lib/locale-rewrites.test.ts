@@ -8,6 +8,10 @@ import nextConfig from "../../next.config";
 
 const appDir = join(import.meta.dirname, "..", "app", "[locale]");
 
+// Pages no visitor asks for by URL, so they need no English rewrite. /missing is the proxy's rewrite target for an unknown
+// category (src/proxy.ts, DBSCHEMA C-220); the proxy names /en/missing itself.
+const INTERNAL_ONLY = new Set(["/missing"]);
+
 /** Route patterns ("/orders/:id") of every page.tsx below app/[locale]; route groups like (shop) are dropped. */
 function localeRoutes(dir: string, out: string[] = []): string[] {
   for (const name of readdirSync(dir)) {
@@ -29,7 +33,9 @@ describe("English locale rewrites", () => {
     const rewrites = await nextConfig.rewrites!();
     const list = (Array.isArray(rewrites) ? rewrites : rewrites.beforeFiles) ?? [];
     const sources = new Set(list.map((r) => r.source));
-    const missing = localeRoutes(appDir).filter((route) => !sources.has(route));
+    const missing = localeRoutes(appDir).filter(
+      (route) => !sources.has(route) && !INTERNAL_ONLY.has(route),
+    );
     expect(missing).toEqual([]);
   });
 });

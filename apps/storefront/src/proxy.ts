@@ -1,12 +1,35 @@
-// Next.js 16 proxy (formerly middleware). Its ONLY job: refresh the Supabase session cookie and
-// send signed-out visitors away from pages that need a session (all but /cart). The matcher is limited to those
-// paths so catalogue pages never pay for it (docs/05-system-design.md 8.1, docs/RULES.md section 7).
-// Keep it light: no database calls, no heavy work.
+// Next.js 16 proxy (formerly middleware). Two jobs, nothing else (docs/05-system-design.md 8.1,
+// docs/RULES.md section 7):
+// 1. Session pages: refresh the Supabase session cookie and send signed-out visitors away from
+//    pages that need a session (all but /cart).
+// 2. Category pages: answer a real 404 for an unknown /c/{slug} (DBSCHEMA C-220). No session work
+//    there; the slug list is held in memory (lib/category-guard.ts), never read per request.
+// The matcher lists only these paths, so other catalogue pages never pay for the proxy.
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import { categorySlugFromPath, createSlugGuard, restCategorySlugs } from "./lib/category-guard";
 import { supabaseEnv } from "./lib/env";
 
+let categoryGuard: ReturnType<typeof createSlugGuard> | null = null;
+
 export async function proxy(request: NextRequest) {
+  const categorySlug = categorySlugFromPath(request.nextUrl.pathname);
+  if (categorySlug !== null) {
+    if (!categoryGuard) {
+      const { url, publishableKey } = supabaseEnv();
+      categoryGuard = createSlugGuard({ fetchSlugs: restCategorySlugs(url, publishableKey) });
+    }
+    // false only when the slug is surely unknown; null (list unreadable) lets the page answer.
+    if ((await categoryGuard.isKnown(categorySlug)) === false) {
+      // A static page that 404s (app/[locale]/(shop)/missing): the URL stays, the status is real.
+      const target = request.nextUrl.clone();
+      target.pathname = request.nextUrl.pathname.startsWith("/hi/") ? "/hi/missing" : "/en/missing";
+      target.search = "";
+      return NextResponse.rewrite(target);
+    }
+    return NextResponse.next();
+  }
+
   let response = NextResponse.next({ request });
   const { url, publishableKey } = supabaseEnv();
 
@@ -52,9 +75,11 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  // Paths that need a session, with and without the Hindi prefix. The proxy runs BEFORE the
+  // Category pages (job 2), then paths that need a session (job 1), with and without the Hindi prefix. The proxy runs BEFORE the
   // locale rewrite in next.config.ts, so it sees the URL the browser asked for.
   matcher: [
+    "/c/:slug",
+    "/hi/c/:slug",
     "/account/:path*",
     "/checkout/:path*",
     "/orders/:path*",
