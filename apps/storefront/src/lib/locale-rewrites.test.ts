@@ -9,7 +9,7 @@ import nextConfig from "../../next.config";
 const appDir = join(import.meta.dirname, "..", "app", "[locale]");
 
 // Pages no visitor asks for by URL, so they need no English rewrite. /missing is the proxy's rewrite target for an unknown
-// category (src/proxy.ts, DBSCHEMA C-220); the proxy names /en/missing itself.
+// category, shop or product (src/proxy.ts, DBSCHEMA C-220, C-221); the proxy names /en/missing itself.
 const INTERNAL_ONLY = new Set(["/missing"]);
 
 /** Route patterns ("/orders/:id") of every page.tsx below app/[locale]; route groups like (shop) are dropped. */

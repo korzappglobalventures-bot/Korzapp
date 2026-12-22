@@ -2,25 +2,49 @@
 // docs/RULES.md section 7):
 // 1. Session pages: refresh the Supabase session cookie and send signed-out visitors away from
 //    pages that need a session (all but /cart).
-// 2. Category pages: answer a real 404 for an unknown /c/{slug} (DBSCHEMA C-220). No session work
-//    there; the slug list is held in memory (lib/category-guard.ts), never read per request.
-// The matcher lists only these paths, so other catalogue pages never pay for the proxy.
+// 2. Category, shop and product pages: answer a real 404 for an unknown /c/{slug}, /shop/{slug}
+//    or /p/{slug} (DBSCHEMA C-220, C-221). No session work there; answers are remembered in memory
+//    (lib/catalog-404.ts), so the database is not read on every request.
+// The matcher lists only these paths, so other pages never pay for the proxy.
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
-import { categorySlugFromPath, createSlugGuard, restCategorySlugs } from "./lib/category-guard";
+import { isShopSlug } from "./features/shop/params";
+import {
+  catalogSlugFromPath,
+  createLookupGuard,
+  createSlugGuard,
+  restCategorySlugs,
+  restSlugLookup,
+  type CatalogKind,
+  type SlugGuard,
+} from "./lib/catalog-404";
 import { supabaseEnv } from "./lib/env";
 
-let categoryGuard: ReturnType<typeof createSlugGuard> | null = null;
+let guards: Record<CatalogKind, SlugGuard> | null = null;
+
+function catalogGuards(): Record<CatalogKind, SlugGuard> {
+  if (!guards) {
+    const { url, publishableKey } = supabaseEnv();
+    guards = {
+      category: createSlugGuard({ fetchSlugs: restCategorySlugs(url, publishableKey) }),
+      shop: createLookupGuard({ lookup: restSlugLookup(url, publishableKey, "get_shop") }),
+      product: createLookupGuard({
+        lookup: restSlugLookup(url, publishableKey, "get_product_by_slug"),
+      }),
+    };
+  }
+  return guards;
+}
 
 export async function proxy(request: NextRequest) {
-  const categorySlug = categorySlugFromPath(request.nextUrl.pathname);
-  if (categorySlug !== null) {
-    if (!categoryGuard) {
-      const { url, publishableKey } = supabaseEnv();
-      categoryGuard = createSlugGuard({ fetchSlugs: restCategorySlugs(url, publishableKey) });
-    }
-    // false only when the slug is surely unknown; null (list unreadable) lets the page answer.
-    if ((await categoryGuard.isKnown(categorySlug)) === false) {
+  const catalog = catalogSlugFromPath(request.nextUrl.pathname);
+  if (catalog !== null) {
+    // A shop slug of the wrong shape is a 404 without a lookup, as on the page. Otherwise false
+    // only when the slug is surely unknown; null (lookup failed) lets the page answer.
+    const unknown =
+      (catalog.kind === "shop" && !isShopSlug(catalog.slug)) ||
+      (await catalogGuards()[catalog.kind].isKnown(catalog.slug)) === false;
+    if (unknown) {
       // A static page that 404s (app/[locale]/(shop)/missing): the URL stays, the status is real.
       const target = request.nextUrl.clone();
       target.pathname = request.nextUrl.pathname.startsWith("/hi/") ? "/hi/missing" : "/en/missing";
@@ -75,11 +99,15 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  // Category pages (job 2), then paths that need a session (job 1), with and without the Hindi prefix. The proxy runs BEFORE the
+  // Category, shop and product pages (job 2), then paths that need a session (job 1), with and without the Hindi prefix. The proxy runs BEFORE the
   // locale rewrite in next.config.ts, so it sees the URL the browser asked for.
   matcher: [
     "/c/:slug",
     "/hi/c/:slug",
+    "/shop/:slug",
+    "/hi/shop/:slug",
+    "/p/:slug",
+    "/hi/p/:slug",
     "/account/:path*",
     "/checkout/:path*",
     "/orders/:path*",
