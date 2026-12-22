@@ -37,6 +37,18 @@ export const sellerBase: Record<string, MockFixture> = {
   dev_flash_enabled: false,
   seller_commission_rates: { items: [] },
   seller_brands: [],
+  // api.seller_rate_requests (0131): the product page lists the shop's lower-rate requests; none open.
+  seller_rate_requests: { items: [] },
+  // api.seller_courier (0212): only a COURIER shipment asks. A packed shipment the mock courier has not booked yet
+  // ("we will book it"), no tester buttons, so the panel draws in its quietest state.
+  seller_courier: (args: Record<string, unknown>) => ({
+    shipment_id: String(args["p_shipment_id"] ?? ""),
+    status: "packed",
+    can_advance: false,
+    awb: null,
+    ndr: null,
+    events: [],
+  }),
   // A 1% platform rate on whatever price is asked about (floor rounding, as the server does today).
   commission_quote: (args: Record<string, unknown>) => {
     const base = typeof args["p_price_paise"] === "number" ? (args["p_price_paise"] as number) : 0;

@@ -20,7 +20,55 @@ export const adminDesksBase: Record<string, MockFixture> = {
   support_queue: { items: [], next: null },
   // the invitation lookup only runs when the gate says no; harmless otherwise
   my_staff_invitation: { pending: false },
+  // the support queue's shop filter (api.support_seller_options): no shop has a ticket
+  support_seller_options: [],
+  ...deliveryDesksQuiet(),
 };
+
+/**
+ * The courier (0212) and rider (0182, 0191, 0195, 0198) desks under the delivery-exceptions queue, as hosted dev is
+ * today: switched off, no partner account, nothing booked, nothing stuck. Shapes follow
+ * apps/admin/src/features/delivery-exceptions/{courier,rider}-api.ts.
+ */
+function deliveryDesksQuiet(): Record<string, MockFixture> {
+  return {
+    admin_courier_overview: {
+      on: false,
+      enabled_row: false,
+      kill_switch: false,
+      bands_ok: false,
+      dev_ok: false,
+      accounts: [],
+      awb_24h: {},
+      open_ndr: 0,
+      config: {},
+    },
+    admin_courier_list: [],
+    admin_hl_overview: {
+      on: false,
+      enabled_row: false,
+      kill_switch: false,
+      fee_model_ok: false,
+      accounts: [],
+      bookings_24h: {},
+      quotes_1h: { serviceable: 0, unserviceable: 0 },
+      unavailable_shipments: 0,
+      config: {},
+    },
+    admin_hl_readiness: {
+      ready: false,
+      offered_now: false,
+      checks: [
+        { key: "provider_account", level: "required", ok: false, count: 0 },
+        { key: "enabled_row", level: "required", ok: false },
+        { key: "kill_switch_off", level: "required", ok: true },
+      ],
+    },
+    admin_hl_bookings: [],
+    admin_return_pickups: [],
+    admin_return_pickup_stuck: { count: 0, items: [] },
+  };
+}
 
 // ---------------------------------------------------------------- admin users
 export const staffRole = (over: Record<string, unknown> = {}) => ({

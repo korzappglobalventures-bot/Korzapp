@@ -1125,7 +1125,10 @@ function cases(lang: Lang): ScreenCase[] {
       }),
       act: async (page) => {
         await page.locator("main input[type=checkbox]").check();
-        await page.locator("main button.w-full").click();
+        await page
+          .locator("main")
+          .getByRole("button", { name: m("onboarding", "actions.submit"), exact: true })
+          .click();
         await expectAlert(page);
       },
     },
