@@ -52,10 +52,20 @@ for (const entry of MANIFEST) {
         const res = await page.goto(localised(entry.app, entry.path, lang), {
           waitUntil: "domcontentloaded",
         });
-        await expect(page.locator("main, [role='main']").first()).toBeVisible({ timeout: 45_000 });
-        await page.waitForLoadState("networkidle", { timeout: 8_000 }).catch(() => {});
-        await page.evaluate(() => document.fonts.ready);
-        await page.waitForTimeout(600);
+        await expect(page.locator(entry.ready ?? "main, [role='main']").first()).toBeVisible({
+          timeout: 45_000,
+        });
+        if (entry.holdLoading) {
+          // A held request (`hold()` in pass2/shared.ts) never answers: the network never goes idle, so wait for the
+          // shell and the skeleton to draw and capture the screen WHILE it is still loading.
+          await page.waitForTimeout(1_500);
+          await page.evaluate(() => document.fonts.ready);
+          await page.waitForTimeout(300);
+        } else {
+          await page.waitForLoadState("networkidle", { timeout: 8_000 }).catch(() => {});
+          await page.evaluate(() => document.fonts.ready);
+          await page.waitForTimeout(600);
+        }
 
         const facts = await page.evaluate(collectFacts);
         const dir = join(OUT, entry.app, entry.id);
@@ -66,7 +76,13 @@ for (const entry of MANIFEST) {
           `${base}.json`,
           JSON.stringify(
             {
-              entry: { id: entry.id, app: entry.app, path: entry.path, note: entry.note },
+              entry: {
+                id: entry.id,
+                app: entry.app,
+                path: entry.path,
+                note: entry.note,
+                ...(entry.holdLoading ? { holdLoading: true } : {}),
+              },
               lang,
               viewport: vp,
               minTarget: MIN_TARGET[entry.app],
