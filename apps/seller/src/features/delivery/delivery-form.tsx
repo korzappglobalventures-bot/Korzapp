@@ -129,8 +129,10 @@ function Form({ settings }: { settings: DeliverySettings }) {
 
   const cap = settings.self_fee_cap_paise;
   // A time field's focus sits in its inner hour/minute parts, where :focus-visible does not reach the field itself in
-  // Chromium: show the ring on :focus so a keyboard user always sees where they are.
-  const timeClass = "h-12 w-full min-w-0 focus:outline-2 focus:outline-offset-2 focus:outline-ring";
+  // Chromium: show the ring on :focus. Its small clock button is hidden: it takes a Tab stop that shows no ring
+  // at all; typing works with the keyboard and a phone opens its own time picker on tap.
+  const timeClass =
+    "h-12 w-full min-w-0 focus:outline-2 focus:outline-offset-2 focus:outline-ring focus:ring-2 focus:ring-ring [&::-webkit-calendar-picker-indicator]:hidden";
   return (
     <div className="space-y-4">
       <form
@@ -263,7 +265,7 @@ function Form({ settings }: { settings: DeliverySettings }) {
                 <Input
                   type="time"
                   {...control}
-                  className="h-12 w-40 focus:outline-2 focus:outline-offset-2 focus:outline-ring"
+                  className={`${timeClass} w-40`}
                   value={cutoff}
                   disabled={readOnly}
                   onChange={(e) => setCutoff(e.target.value)}

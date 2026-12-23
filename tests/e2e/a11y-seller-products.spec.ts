@@ -68,7 +68,13 @@ function tr(lang: Lang, key: string, params: Record<string, string | number> = {
   let v: unknown = messages[lang];
   for (const part of key.split(".")) v = (v as Record<string, unknown> | undefined)?.[part];
   if (typeof v !== "string") throw new Error(`no message ${lang}:${key}`);
-  return v.replace(/\{(\w+)\}/g, (_, k: string) => String(params[k] ?? `{${k}}`));
+  // ICU plurals ({count, plural, one {# row} other {# rows}}, wave 1 T5): pick the branch, then fill # and {x}.
+  const plural = v.replace(
+    /\{(\w+), plural, one \{([^{}]*(?:\{\w+\}[^{}]*)*)\} other \{([^{}]*(?:\{\w+\}[^{}]*)*)\}\}/g,
+    (_, k: string, one: string, other: string) =>
+      (Number(params[k]) === 1 ? one : other).replace(/#/g, String(params[k])),
+  );
+  return plural.replace(/\{(\w+)\}/g, (_, k: string) => String(params[k] ?? `{${k}}`));
 }
 const button = (page: Page, name: string) =>
   page.getByRole("button", { name, exact: true }).first();
