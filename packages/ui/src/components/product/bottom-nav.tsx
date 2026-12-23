@@ -93,6 +93,7 @@ export function BottomNav({
   if (shown.length === 0) return null;
   return (
     <nav
+      data-print="hide"
       aria-label={label}
       className={cn(
         "fixed inset-x-0 bottom-0 z-40 border-t border-border bg-background pb-[env(safe-area-inset-bottom)] md:hidden",

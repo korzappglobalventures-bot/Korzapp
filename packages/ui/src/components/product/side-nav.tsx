@@ -29,6 +29,7 @@ export function SideNav({
   if (shown.length === 0) return null;
   return (
     <nav
+      data-print="hide"
       aria-label={label}
       className={cn(
         "hidden w-56 shrink-0 border-r border-border bg-background p-3 md:sticky md:top-14 md:block md:h-[calc(100dvh-3.5rem)] md:self-start",

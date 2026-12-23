@@ -20,17 +20,56 @@ export function statusAppearance(machine: Machine, status: string): StatusEntry 
   return statusMap[machine]?.[status] ?? fallback;
 }
 
-/** Status chip: icon + visible label from the shared status map. `label` is already translated. */
+/**
+ * True when a "label" is really a code or a message key that leaked through a missing translation:
+ * `kyc_pending`, `status.seller.kyc_pending`, `adminFinance.tabs.x`. Real words in any language return false.
+ */
+export function isRawCode(label: string): boolean {
+  const s = label.trim();
+  if (!s) return true;
+  if (/^[a-z][\w-]*(\.[\w-]+)+$/i.test(s)) return true; // message key with dots
+  return /^[a-z0-9]+(_[a-z0-9]+)+$/.test(s); // snake_case code
+}
+
+/**
+ * Last-resort words for a code: the last segment of a dotted key, underscores to spaces, first letter capital.
+ * "kyc_pending" -> "Kyc pending", "status.seller.on_hold" -> "On hold". Prefer a translated label or fallback.
+ */
+export function humaniseCode(code: string): string {
+  const last = code.trim().split(".").pop() ?? "";
+  const words = last.replace(/[_-]+/g, " ").replace(/\s+/g, " ").trim().toLowerCase();
+  return words ? words.charAt(0).toUpperCase() + words.slice(1) : "";
+}
+
+/** The words a chip shows: the label when it is real text, else the fallback, else the humanised status. */
+export function statusChipText(status: string, label?: string, fallbackLabel?: string): string {
+  if (label && !isRawCode(label) && label !== status) return label;
+  if (fallbackLabel && !isRawCode(fallbackLabel)) return fallbackLabel;
+  return humaniseCode(status);
+}
+
+/**
+ * Status chip: icon + visible label from the shared status map (docs/DESIGN.md 1.3). It never prints a raw code:
+ * when `label` is missing, equals the status, or looks like a code or a message key, it shows `fallbackLabel`
+ * (translated by the app, e.g. "Other status"), and only as a last resort a humanised status ("Kyc pending").
+ * An unknown status gets the neutral look. Waiting states use a clock icon, never a spinner.
+ *
+ * @example <StatusChip machine="seller" status={s.status} label={t(`status.seller.${s.status}`)} fallbackLabel={t("status.unknown")} />
+ */
 export function StatusChip({
   machine,
   status,
   label,
+  fallbackLabel,
   className,
 }: {
   machine: Machine;
   status: string;
-  label: string;
-  className?: string;
+  /** Already translated. */
+  label?: string | undefined;
+  /** Already translated words for an unknown status or a missing translation. */
+  fallbackLabel?: string | undefined;
+  className?: string | undefined;
 }) {
   const { token, icon: Icon } = statusAppearance(machine, status);
   const c = tokenClass[token];
@@ -43,7 +82,7 @@ export function StatusChip({
       )}
     >
       <Icon aria-hidden="true" className={cn("size-4 shrink-0", c.icon)} />
-      {label}
+      {statusChipText(status, label, fallbackLabel)}
     </span>
   );
 }
