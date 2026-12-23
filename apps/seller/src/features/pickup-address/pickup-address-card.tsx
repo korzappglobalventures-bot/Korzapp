@@ -174,7 +174,14 @@ function AddressForm({ current }: { current: PickupAddress }) {
                   ? t("pickupAddress.done")
                   : null}
             </FormMessage>
-            <Button type="submit" size="lg" className="w-full" disabled={save.isPending}>
+            {/* Outline: the page's one filled button is "Save settings" (one primary per view, DESIGN 3.5). */}
+            <Button
+              type="submit"
+              variant="outline"
+              size="lg"
+              className="w-full"
+              disabled={save.isPending}
+            >
               {save.isPending ? t("saving") : t("pickupAddress.save")}
             </Button>
           </div>

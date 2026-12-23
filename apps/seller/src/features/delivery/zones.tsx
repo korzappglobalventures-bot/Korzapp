@@ -138,7 +138,7 @@ function ZoneForm({
       />
       <FormMessage tone="error">{error ? t(`errors.${error}` as never) : null}</FormMessage>
       <div className="flex flex-wrap gap-2">
-        <Button type="submit" size="lg" disabled={upsert.isPending}>
+        <Button type="submit" variant="outline" size="lg" disabled={upsert.isPending}>
           {upsert.isPending ? t("saving") : t("zones.save")}
         </Button>
         <Button type="button" size="lg" variant="outline" onClick={onClose}>

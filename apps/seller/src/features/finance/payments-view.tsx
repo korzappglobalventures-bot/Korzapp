@@ -447,7 +447,8 @@ function BankCard({ summary: s }: { summary: import("./schema").Summary }) {
           </Field>
           <FormMessage tone="error">{error ? t(`errors.${error}` as never) : null}</FormMessage>
           <div className="flex flex-wrap gap-2">
-            <Button type="submit" size="lg" disabled={change.isPending}>
+            {/* Outline: the payout request keeps the one filled button of the overview. */}
+            <Button type="submit" variant="outline" size="lg" disabled={change.isPending}>
               {change.isPending ? t("request.sending") : t("bank.changeSend")}
             </Button>
             <Button type="button" variant="ghost" size="lg" onClick={() => setOpen(false)}>
