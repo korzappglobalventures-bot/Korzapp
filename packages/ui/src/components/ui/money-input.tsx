@@ -1,3 +1,5 @@
+"use client";
+
 import { useState, type Ref } from "react";
 import { cn } from "../../lib/cn";
 import { groupRupees, parseRupeesToPaise, plainRupees, sanitizeRupees } from "../../lib/money";
