@@ -3,6 +3,18 @@
   "language": "भाषा",
   "skipToContent": "मुख्य सामग्री पर जाएँ",
   "sellerApp": "विक्रेता",
+  "sellerUi": {
+    "toastRegion": "सूचनाएँ",
+    "toastDismiss": "हटाएँ",
+    "backToMore": "और पर वापस जाएँ",
+    "tryAgain": "फिर कोशिश करें",
+    "checkConnection": "कनेक्शन जाँचकर फिर कोशिश करें।",
+    "showMore": "और दिखाएँ",
+    "loadMoreFailed": "और नहीं दिखा सके। जो पहले से दिख रहा है, वह यहीं है।",
+    "statusUnknown": "दूसरी स्थिति",
+    "saved": "सेव हो गया।",
+    "saving": "सेव हो रहा है…"
+  },
   "adminApp": "एडमिन",
   "navigation": "मुख्य नेविगेशन",
   "navHome": "डैशबोर्ड",
