@@ -10,7 +10,7 @@ function DeliveryPage() {
     <main
       id="main-content"
       tabIndex={-1}
-      className="mx-auto w-full max-w-2xl space-y-4 p-4 outline-none"
+      className="mx-auto w-full max-w-5xl space-y-4 p-4 outline-none md:p-6"
     >
       <Link
         to="/more"
@@ -18,7 +18,7 @@ function DeliveryPage() {
       >
         {t("back")}
       </Link>
-      <h1 className="text-xl font-semibold">{t("title")}</h1>
+      <h1 className="text-2xl font-semibold">{t("title")}</h1>
       <DeliverySettingsPage />
     </main>
   );

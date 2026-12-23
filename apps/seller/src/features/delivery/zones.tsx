@@ -154,7 +154,7 @@ export function ZonesCard({ settings }: { settings: DeliverySettings }) {
   };
 
   return (
-    <Card className="space-y-3 p-4">
+    <Card className="space-y-3 rounded-2xl p-5">
       <h2 className="font-medium">{t("zones.title")}</h2>
       <p className="text-sm text-muted-foreground">{t("zones.hint")}</p>
       {settings.fee_cap_is_tbd ? <Alert variant="info">{t("zones.capTbd")}</Alert> : null}
@@ -169,7 +169,7 @@ export function ZonesCard({ settings }: { settings: DeliverySettings }) {
               <ZoneForm settings={settings} zone={z} onClose={() => setEditing(null)} />
             </li>
           ) : (
-            <li key={z.id} className="rounded-md border p-3">
+            <li key={z.id} className="rounded-xl border p-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <p className="font-medium">
                   {z.name}
