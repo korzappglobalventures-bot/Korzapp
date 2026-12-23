@@ -1,6 +1,16 @@
-import { Alert, Button, Card, Field, buttonVariants } from "@korza/ui";
+import {
+  Alert,
+  Button,
+  Card,
+  Field,
+  FileInput,
+  FormMessage,
+  buttonVariants,
+  focusFirstInvalid,
+} from "@korza/ui";
 import { Link } from "@tanstack/react-router";
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
+import { PanelError, PanelLoading } from "./panel-state";
 import { useTranslations } from "use-intl";
 import { ImageError } from "../products/product-image";
 import { useSellerId } from "../products/hooks";
@@ -18,8 +28,20 @@ export function FulfilmentPanel({ shipmentId }: { shipmentId: string }) {
   const sellerId = useSellerId();
   const [file, setFile] = useState<File | null>(null);
   const [error, setError] = useState<FulfilmentErrorKey | "fileMissing" | null>(null);
+  const formRef = useRef<HTMLFormElement>(null);
 
-  if (q.isPending || q.isError) return null; // before acceptance there is nothing to show; errors surface in the order detail
+  if (q.isPending) return <PanelLoading />;
+  if (q.isError) {
+    // nothing to show for this order yet; any other failure says so, with Try again (wave 1 T7)
+    if (q.error.message === "not_found") return null;
+    return (
+      <PanelError
+        title={t("panelError")}
+        onRetry={() => void q.refetch()}
+        retrying={q.isFetching}
+      />
+    );
+  }
   const a = q.data;
   if (
     !["seller_accepted", "in_production", "ready", "packed"].includes(a.status) &&
@@ -45,6 +67,7 @@ export function FulfilmentPanel({ shipmentId }: { shipmentId: string }) {
     setError(null);
     if (!file) {
       setError("fileMissing");
+      requestAnimationFrame(() => focusFirstInvalid(formRef.current));
       return;
     }
     try {
@@ -67,15 +90,12 @@ export function FulfilmentPanel({ shipmentId }: { shipmentId: string }) {
   return (
     <Card className="space-y-3 p-4">
       <h2 className="text-lg font-semibold">{t("title")}</h2>
-      {error ? <Alert variant="error">{t(`errors.${error}` as never)}</Alert> : null}
-      {a.status === "packed" && !a.dispatch_supported ? (
-        <Alert variant="info">
-          {a.delivery_mode === "HYPERLOCAL"
-            ? t("riderAuto")
-            : a.delivery_mode === "COURIER"
-              ? t("courierAuto")
-              : t("modeNotSupported")}
-        </Alert>
+      {/* Rider and courier orders: the booking card below carries the one sentence about who books the partner. */}
+      {a.status === "packed" &&
+      !a.dispatch_supported &&
+      a.delivery_mode !== "HYPERLOCAL" &&
+      a.delivery_mode !== "COURIER" ? (
+        <Alert variant="info">{t("modeNotSupported")}</Alert>
       ) : null}
       {a.status === "out_for_delivery" ? (
         <Alert variant="success">{t("outForDelivery")}</Alert>
@@ -86,18 +106,25 @@ export function FulfilmentPanel({ shipmentId }: { shipmentId: string }) {
       <DeliveryConfirm shipmentId={shipmentId} a={a} />
 
       {a.next.includes("add_pack_proof") ? (
-        <form onSubmit={(e) => void upload(e)} noValidate className="space-y-2">
+        <form ref={formRef} onSubmit={(e) => void upload(e)} noValidate className="space-y-2">
           <Field
             label={t("proof.label")}
             hint={a.has_pack_proof ? t("proof.added") : t("proof.hint")}
+            error={error === "fileMissing" ? t("errors.fileMissing") : undefined}
           >
             {(control) => (
-              <input
-                type="file"
-                accept="image/*"
-                className="h-12 w-full rounded-md border border-border bg-background py-2"
+              <FileInput
                 {...control}
-                onChange={(e) => setFile(e.target.files?.[0] ?? null)}
+                size="lg"
+                buttonLabel={t("proof.choose")}
+                noFileLabel={t("proof.noFile")}
+                fileName={file?.name ?? ""}
+                accept="image/*"
+                capture="environment"
+                onFilesChange={(files) => {
+                  setFile(files[0] ?? null);
+                  setError(null);
+                }}
               />
             )}
           </Field>
@@ -111,6 +138,10 @@ export function FulfilmentPanel({ shipmentId }: { shipmentId: string }) {
         </form>
       ) : null}
 
+      {/* The result of a step or an upload sits right above the step buttons (wave 1 T1). */}
+      <FormMessage tone="error">
+        {error && error !== "fileMissing" ? t(`errors.${error}` as never) : null}
+      </FormMessage>
       <div className="flex flex-wrap gap-2">
         {a.next.includes("start_production") ? (
           <Button size="lg" disabled={busy} onClick={() => void run("start_production")}>

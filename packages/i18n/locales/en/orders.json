@@ -203,7 +203,7 @@
     "notFoundHint": "This order may not be yours, or the link is wrong.",
     "detailError": "Could not load this order",
     "errorTitle": "Could not load your orders",
-    "errorHint": "Something went wrong. Please try again.",
+    "errorHint": "Check your connection and try again.",
     "emptyFiltered": "No orders with this status",
     "empty": "No orders yet",
     "emptyHint": "New orders will show up here.",
@@ -229,7 +229,10 @@
       "errorSignedOut": "You are signed out. Sign in again and try once more.",
       "errorGeneric": "Something went wrong and nothing was changed. Please try again."
     },
-    "slot": "Delivery slot"
+    "slot": "Delivery slot",
+    "codOnDelivery": "Cash on delivery: {amount}",
+    "codPaidLabel": "Cash on delivery",
+    "allOrders": "All orders"
   },
   "admin": {
     "title": "Orders",

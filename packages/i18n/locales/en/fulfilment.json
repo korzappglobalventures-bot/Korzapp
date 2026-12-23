@@ -15,7 +15,9 @@
     "upload": "Save pack photo",
     "replace": "Replace pack photo",
     "uploading": "Uploading…",
-    "needed": "Add a pack photo to mark the order as packed."
+    "needed": "Add a pack photo to mark the order as packed.",
+    "choose": "Take or choose a photo",
+    "noFile": "No photo chosen yet"
   },
   "outForDelivery": "This order is out for delivery.",
   "readyForPickup": "This order is ready for the customer to collect.",
@@ -40,7 +42,8 @@
     "print": "Print invoice",
     "notFound": "No invoice for this order yet",
     "loadError": "Could not load the invoice",
-    "placeholderNote": "GST amounts on this invoice follow Korzapp's current tax setting."
+    "placeholderNote": "GST amounts on this invoice follow Korzapp's current tax setting.",
+    "notFoundHint": "The invoice appears here once the order is confirmed."
   },
   "errors": {
     "network": "Could not reach the server. Try again.",
@@ -73,21 +76,24 @@
     "confirmPickup": "Confirm pickup",
     "confirming": "Checking…",
     "locating": "Getting your location…",
-    "wrong": "That code is not right. {left} tries left.",
+    "wrong": "{left, plural, one {That code is not right. # try left.} other {That code is not right. # tries left.}}",
     "locked": "Too many wrong codes. Try again after {when}.",
     "noGpsNote": "Delivered. We could not get your location, so none was saved.",
     "report": "Could not deliver",
     "reasonLabel": "What happened?",
     "reasonInvalid": "Write a few words (3 to 500 characters).",
-    "reportConfirm": "Save",
-    "cancel": "Cancel",
+    "reportConfirm": "Save failed delivery",
+    "cancel": "Go back",
     "failedInfo": "This delivery did not go through. When you try again, the customer gets a new code.",
     "retry": "Try delivery again",
     "photoYes": "A delivery photo is saved.",
     "photoNo": "No delivery photo.",
     "photoLabel": "Delivery photo (optional)",
     "photoHint": "A photo of the parcel at the door or handed over. It is kept as proof.",
-    "photoKept": "The photo is already uploaded. Enter the code again."
+    "photoKept": "The photo is already uploaded. Enter the code again.",
+    "choosePhoto": "Take or choose a photo",
+    "noPhoto": "No photo chosen yet",
+    "optional": "(optional)"
   },
   "rider": {
     "title": "Rider delivery",
@@ -159,8 +165,19 @@
       "testOnly": "Test label from the mock courier. Not valid for a real courier.",
       "to": "Deliver to",
       "from": "From",
-      "summary": "{items} item(s) · {grams} g · {payment}",
-      "print": "Print"
+      "summary": "{items, plural, one {# item} other {# items}} · {grams} g · {payment}",
+      "print": "Print",
+      "order": "Order {no}",
+      "payment": {
+        "PREPAID": "Paid online",
+        "COD": "Cash on delivery",
+        "other": "Payment: see the order"
+      },
+      "loadError": "Could not load the label"
     }
-  }
+  },
+  "panelError": "Could not load the delivery steps for this order",
+  "riderError": "Could not load the rider booking",
+  "courierError": "Could not load the courier details",
+  "errorHint": "Check your connection and try again."
 }

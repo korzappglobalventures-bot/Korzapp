@@ -4,6 +4,7 @@ import { Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { useLocale, useTranslations } from "use-intl";
 import { advanceCourier, fetchCourier } from "./courier-api";
+import { PanelError, PanelLoading } from "./panel-state";
 
 const KNOWN = [
   "booked",
@@ -50,7 +51,19 @@ export function CourierPanel({
     },
   });
   const [failed, setFailed] = useState(false);
-  if (!enabled || q.isPending || q.isError) return null;
+  if (!enabled) return null;
+  if (q.isPending) return <PanelLoading />;
+  if (q.isError) {
+    // a failed read says so with Try again instead of hiding the card (wave 1 T7)
+    if (q.error.message === "not_found") return null;
+    return (
+      <PanelError
+        title={t("courierError")}
+        onRetry={() => void q.refetch()}
+        retrying={q.isFetching}
+      />
+    );
+  }
   const d = q.data;
   const a = d.awb;
   const label = (s: string) => t(`courier.status.${KNOWN.includes(s) ? s : "unknown"}` as never);
@@ -84,7 +97,7 @@ export function CourierPanel({
           <Link
             to="/labels/$shipmentId"
             params={{ shipmentId }}
-            className="inline-flex min-h-11 items-center text-primary underline"
+            className="inline-flex min-h-12 items-center text-primary underline"
           >
             {t("courier.printLabel")}
           </Link>
