@@ -40,7 +40,7 @@
     "logoNone": "No logo yet",
     "logoAlt": "Your store logo",
     "grievanceTitle": "Grievance contact",
-    "grievancePublic": "This contact is shown publicly to customers. [TBD: confirm with client + DPDP wording]",
+    "grievancePublic": "This contact is shown publicly to customers.",
     "grievanceName": "Contact name (optional)",
     "grievancePhone": "Contact phone (optional)",
     "grievancePhoneHint": "10-digit mobile number",

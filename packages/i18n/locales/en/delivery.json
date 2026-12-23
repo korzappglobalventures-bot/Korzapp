@@ -10,12 +10,12 @@
   "saved": "Settings saved.",
   "self": {
     "toggle": "I deliver orders myself",
-    "hint": "Customers near you can choose your own delivery. You hand the order over and enter the customer's OTP.",
+    "hint": "Customers near you can choose your own delivery. You hand the order over and enter the customer's delivery code.",
     "fee": "Delivery fee (₹)",
     "feeHint": "A flat fee per order. Enter 0 for free delivery.",
     "capHint": "A flat fee per order. Korzapp allows up to {cap}.",
     "freeAbove": "Free delivery above (₹)",
-    "freeAboveHint": "Optional. Orders above this amount ship free.",
+    "freeAboveHint": "Orders above this amount ship free.",
     "noZone": "Your delivery area is not set yet. Add a delivery area below."
   },
   "pickup": {
@@ -53,11 +53,12 @@
     "duplicateZone": "You already have an area with this name.",
     "pincodeInOtherZone": "One of these pincodes is already in another active area.",
     "tooManyZones": "You can have up to 20 delivery areas.",
-    "zoneGone": "This area no longer exists. Reload and try again."
+    "zoneGone": "This area no longer exists. Reload and try again.",
+    "checkFields": "Some fields need a change. The first one is selected."
   },
   "timing": {
     "title": "Order cut-off and delivery slots",
-    "hint": "Optional. Customers will see these once checkout uses them.",
+    "hint": "Optional. Customers choose from these at checkout.",
     "cutoff": "Order cut-off time",
     "cutoffHint": "Orders placed after this time are delivered the next day.",
     "clear": "Clear",
@@ -72,7 +73,6 @@
   "zones": {
     "title": "Delivery areas",
     "hint": "Add the pincodes you deliver to. You can set a different fee for each area.",
-    "capTbd": "[TBD] Korzapp has not set a limit on delivery fees yet, so any fee is accepted for now.",
     "empty": "No delivery area yet.",
     "add": "Add a delivery area",
     "name": "Area name",
@@ -81,15 +81,22 @@
     "pincodesHint": "Six-digit pincodes separated by commas or spaces. Up to 50.",
     "pincodesInvalid": "Enter valid six-digit pincodes.",
     "fee": "Fee for this area (₹)",
-    "feeHint": "Optional. Leave empty to use your delivery fee above.",
+    "feeHint": "Leave empty to use your delivery fee above.",
     "active": "Deliver to this area",
     "save": "Save area",
     "cancel": "Cancel",
     "edit": "Edit",
     "delete": "Delete",
-    "confirmDelete": "Yes, delete this area",
+    "confirmDelete": "Delete area",
     "inactive": "(paused)",
-    "defaultFee": "Your delivery fee"
+    "defaultFee": "Uses your delivery fee",
+    "confirmTitle": "Delete the area {name}?",
+    "confirmBody": "Customers in these pincodes can no longer choose your delivery. This cannot be undone.",
+    "keep": "Keep area",
+    "deleting": "Deleting…",
+    "saved": "Area saved.",
+    "deleted": "Area deleted.",
+    "feeInvalid": "Enter the fee in rupees, like 30 or 30.50."
   },
   "pickupAddress": {
     "title": "Pickup address",
@@ -118,5 +125,6 @@
       "notActive": "Your store is not approved yet.",
       "unknown": "Something went wrong. Try again."
     }
-  }
+  },
+  "optional": "(optional)"
 }

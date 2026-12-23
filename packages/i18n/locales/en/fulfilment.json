@@ -40,7 +40,7 @@
     "print": "Print invoice",
     "notFound": "No invoice for this order yet",
     "loadError": "Could not load the invoice",
-    "placeholderNote": "GST amounts follow the platform's current setting and are being finalised with the client's CA."
+    "placeholderNote": "GST amounts on this invoice follow Korzapp's current tax setting."
   },
   "errors": {
     "network": "Could not reach the server. Try again.",

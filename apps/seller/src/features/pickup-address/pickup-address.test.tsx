@@ -89,10 +89,10 @@ describe("pickup address card", () => {
     const user = userEvent.setup();
     renderApp("/settings/delivery");
     expect(await screen.findByText(/have not added a pickup address yet/)).toBeTruthy();
-    await user.type(screen.getByLabelText("Address line 1"), "  12 Market Rd ");
-    await user.type(screen.getByLabelText("City"), "Jaipur");
-    await user.selectOptions(screen.getByLabelText("State"), "08");
-    await user.type(screen.getByLabelText("PIN code"), "302001");
+    await user.type(screen.getByLabelText(/^Address line 1/), "  12 Market Rd ");
+    await user.type(screen.getByLabelText(/^City/), "Jaipur");
+    await user.selectOptions(screen.getByLabelText(/^State/), "08");
+    await user.type(screen.getByLabelText(/^PIN code/), "302001");
     await user.click(screen.getByRole("button", { name: "Save pickup address" }));
     await waitFor(() => expect(calls("set_pickup_address")).toHaveLength(1));
     expect(calls("set_pickup_address")[0]![1]).toMatchObject({
@@ -102,15 +102,15 @@ describe("pickup address card", () => {
       p_address: { line1: "12 Market Rd", city: "Jaipur", state_code: "08", state: "Rajasthan" },
       p_pincode: "302001",
     });
-    expect(await screen.findByText("Pickup address saved.")).toBeTruthy();
+    expect((await screen.findAllByText("Pickup address saved.")).length).toBeGreaterThan(0);
   });
 
   it("will not save a short address, an empty state or a bad PIN code", async () => {
     serve({ get_pickup_address: () => none() });
     const user = userEvent.setup();
     renderApp("/settings/delivery");
-    await user.type(await screen.findByLabelText("Address line 1"), "ab");
-    await user.type(screen.getByLabelText("PIN code"), "012345");
+    await user.type(await screen.findByLabelText(/^Address line 1/), "ab");
+    await user.type(screen.getByLabelText(/^PIN code/), "012345");
     await user.click(screen.getByRole("button", { name: "Save pickup address" }));
     expect(await screen.findByText("Enter the address (3 to 120 characters).")).toBeTruthy();
     expect(screen.getByText("Enter the city.")).toBeTruthy();
@@ -140,7 +140,7 @@ describe("pickup address card", () => {
       p_label: "Main pickup",
       p_address: { line1: "99 New St" },
     });
-    expect(await screen.findByText("Pickup address saved.")).toBeTruthy();
+    expect((await screen.findAllByText("Pickup address saved.")).length).toBeGreaterThan(0);
   });
 
   it("shows a plain message, not raw server text, when the save fails", async () => {
@@ -161,7 +161,7 @@ describe("pickup address card", () => {
     renderApp("/settings/delivery");
     expect(await screen.findByText(/once your store is approved/)).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Save pickup address" })).toBeNull();
-    expect((screen.getByLabelText("Address line 1") as HTMLInputElement).disabled).toBe(true);
+    expect((screen.getByLabelText(/^Address line 1/) as HTMLInputElement).disabled).toBe(true);
   });
 
   it("shows an error with retry when the address cannot be loaded", async () => {
