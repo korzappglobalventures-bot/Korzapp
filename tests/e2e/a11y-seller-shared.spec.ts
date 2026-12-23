@@ -59,12 +59,14 @@ for (const lang of ["en", "hi"] as const) {
     test("each dashboard chart has a data table as its text alternative", async ({ page }) => {
       await installMockBackend(page, { fixtures: FIXTURES, lang });
       await page.goto("/");
+      // The redesigned dashboard (commit 3be3a95f) has two charts: sales overview and orders per day.
+      const CHARTS = 2;
       const toggles = page.locator("summary");
-      await expect(toggles).toHaveCount(3, { timeout: 30_000 });
-      for (let i = 0; i < 3; i++) await toggles.nth(i).click();
+      await expect(toggles).toHaveCount(CHARTS, { timeout: 30_000 });
+      for (let i = 0; i < CHARTS; i++) await toggles.nth(i).click();
       const tables = page.locator("details table");
-      await expect(tables).toHaveCount(3);
-      for (let i = 0; i < 3; i++) {
+      await expect(tables).toHaveCount(CHARTS);
+      for (let i = 0; i < CHARTS; i++) {
         const t = tables.nth(i);
         await expect(t.locator("caption")).not.toBeEmpty();
         expect(await t.locator("thead th[scope=col]").count()).toBeGreaterThanOrEqual(2);
