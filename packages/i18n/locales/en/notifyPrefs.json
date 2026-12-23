@@ -26,5 +26,6 @@
     "generic": "Something went wrong. Please try again."
   },
   "back": "Back to More",
-  "moreHint": "Where we message you: WhatsApp, SMS or email"
+  "moreHint": "Where we message you: WhatsApp, SMS or email",
+  "retry": "Try again"
 }

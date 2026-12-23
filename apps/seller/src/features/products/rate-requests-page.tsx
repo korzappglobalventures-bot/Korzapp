@@ -26,7 +26,7 @@ function RequestCard({
         <Link
           to="/products/$productId"
           params={{ productId: r.product_id }}
-          className="text-base font-medium text-primary underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+          className="inline-flex min-h-12 items-center text-base font-medium text-primary underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
         >
           {r.product_title || t("requests.untitled")}
         </Link>

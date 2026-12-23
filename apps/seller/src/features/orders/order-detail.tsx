@@ -1,12 +1,16 @@
 import {
   Card,
-  EmptyState,
+  ErrorState,
+  NotFoundState,
   Skeleton,
   StatusChip,
+  buttonVariants,
   formatDateTime,
+  formatSlot,
   useDelayed,
-  Button,
 } from "@korza/ui";
+import { Link } from "@tanstack/react-router";
+import { codLine } from "./cod";
 import { formatPaise } from "@korza/shared";
 import { useTranslations } from "use-intl";
 import { OrdersApiError } from "./api";
@@ -31,17 +35,22 @@ export function OrderDetail({ shipmentId }: { shipmentId: string }) {
         {/* the page keeps its one h1 when the order itself could not be shown */}
         <h1 className="sr-only">{t("seller.title")}</h1>
         {notFound ? (
-          <EmptyState title={t("seller.notFoundTitle")} hint={t("seller.notFoundHint")} />
+          <NotFoundState
+            title={t("seller.notFoundTitle")}
+            hint={t("seller.notFoundHint")}
+            back={
+              <Link to="/orders" className={buttonVariants({ variant: "outline", size: "lg" })}>
+                {t("seller.allOrders")}
+              </Link>
+            }
+          />
         ) : (
-          <EmptyState
-            role="alert"
+          <ErrorState
             title={t("seller.detailError")}
             hint={t("seller.errorHint")}
-            action={
-              <Button size="lg" onClick={() => void q.refetch()}>
-                {t("retry")}
-              </Button>
-            }
+            retryLabel={t("retry")}
+            onRetry={() => void q.refetch()}
+            retrying={q.isFetching}
           />
         )}
       </>
@@ -52,17 +61,27 @@ export function OrderDetail({ shipmentId }: { shipmentId: string }) {
       <div aria-live="polite" aria-busy="true">
         <h1 className="sr-only">{t("seller.title")}</h1>
         <p className="sr-only">{t("loading")}</p>
-        {showSkeleton ? <Skeleton className="h-64 w-full rounded-xl" /> : null}
+        {showSkeleton ? (
+          <div className="space-y-4">
+            <Skeleton className="h-16 w-full rounded-xl" />
+            <Skeleton className="h-48 w-full rounded-xl" />
+            <Skeleton className="h-56 w-full rounded-xl" />
+            <Skeleton className="h-40 w-full rounded-xl" />
+          </div>
+        ) : null}
       </div>
     );
   }
 
   const d = q.data;
-  const cod = d.payment_method === "cod";
+  const cash = codLine(d.payment_method, d.cod_amount_paise, d.status);
   return (
     <div className="space-y-4">
-      <div className="flex items-start justify-between gap-3">
-        <h1 className="text-xl font-semibold">{t("seller.orderNo", { no: d.order_no })}</h1>
+      {/* Below 640 px the chip goes under the number, so neither squeezes the other (same as the list card). */}
+      <div className="flex flex-col items-start gap-2 sm:flex-row sm:justify-between sm:gap-3">
+        <h1 className="text-2xl font-semibold [overflow-wrap:anywhere]">
+          {t("seller.orderNo", { no: d.order_no })}
+        </h1>
         <StatusChip machine="shipment" status={d.status} label={label(d.status)} />
       </div>
       <p className="text-sm text-muted-foreground">
@@ -112,11 +131,12 @@ export function OrderDetail({ shipmentId }: { shipmentId: string }) {
             </div>
           ) : null}
           {d.slot ? (
-            <div className="flex justify-between gap-3">
+            <div className="space-y-0.5">
               <dt className="text-muted-foreground">{t("seller.slot")}</dt>
-              <dd className="text-right">
+              <dd>
                 {d.slot.label ? `${d.slot.label}, ` : ""}
-                {d.slot.day}, {d.slot.from}–{d.slot.to}
+                {formatSlot(d.slot.day, d.slot.from, d.slot.to, locale) ||
+                  `${d.slot.day}, ${d.slot.from}–${d.slot.to}`}
               </dd>
             </div>
           ) : null}
@@ -124,9 +144,13 @@ export function OrderDetail({ shipmentId }: { shipmentId: string }) {
             <dt className="text-muted-foreground">{t("seller.payment")}</dt>
             <dd>{t(`paymentMethod.${d.payment_method}`)}</dd>
           </div>
-          {cod && d.cod_amount_paise > 0 ? (
-            <div className="flex justify-between gap-3 font-medium">
-              <dt>{t("seller.codLabel")}</dt>
+          {cash ? (
+            <div
+              className={`flex justify-between gap-3 ${cash === "collect" ? "font-medium" : ""}`}
+            >
+              <dt className={cash === "collect" ? "" : "text-muted-foreground"}>
+                {cash === "collect" ? t("seller.codLabel") : t("seller.codPaidLabel")}
+              </dt>
               <dd className="tabular-nums">{formatPaise(d.cod_amount_paise, locale)}</dd>
             </div>
           ) : null}

@@ -1,4 +1,17 @@
-import { Alert, Button, Card, EmptyState, Skeleton, buttonVariants, useDelayed } from "@korza/ui";
+import {
+  Alert,
+  Button,
+  Card,
+  ConfirmDialog,
+  ErrorState,
+  FormMessage,
+  NotFoundState,
+  Skeleton,
+  StatusChip,
+  buttonVariants,
+  useDelayed,
+} from "@korza/ui";
+import { useSellerToast } from "../shell/seller-page";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { useTranslations } from "use-intl";
@@ -17,9 +30,17 @@ import { CustomisationSection } from "./customisation-section";
 import { SkuSection } from "./sku-section";
 import { CommissionPanel } from "./commission-panel";
 
-function missingLabel(key: string, t: ReturnType<typeof useTranslations>): string {
+function missingLabel(
+  key: string,
+  t: ReturnType<typeof useTranslations>,
+  attributeLabel: (code: string) => string | undefined,
+): string {
   if (key === "image") return t("actions.missing.image");
-  if (key.startsWith("attribute:")) return t("actions.missing.attribute", { name: key.slice(10) });
+  if (key.startsWith("attribute:")) {
+    // the category's label for the attribute, never its code
+    const name = attributeLabel(key.slice(10));
+    return name ? t("actions.missing.attribute", { name }) : t("actions.missing.attributeUnknown");
+  }
   if (key.startsWith("price:")) return t("actions.missing.price", { sku: key.slice(6) });
   return t.has(`actions.missing.${key}` as never) ? t(`actions.missing.${key}` as never) : key;
 }
@@ -56,34 +77,51 @@ function Actions({ product }: { product: ProductDetail }) {
   const change = useChangeProductStatus();
   const del = useDeleteProduct();
   const navigate = useNavigate();
-  const [confirmDelete, setConfirmDelete] = useState(false);
+  const { toast } = useSellerToast();
+  const defs = useCategoryAttributes(product.category.id);
+  const attributeLabel = (code: string) => defs.data?.find((d) => d.code === code)?.label;
   const [formId] = useState(() => crypto.randomUUID());
   const [error, setError] = useState<ProductErrorKey | null>(null);
   const busy = submit.isPending || change.isPending || del.isPending;
   const canDelete = product.status === "draft" || product.status === "rejected";
 
-  const run = async (fn: () => Promise<unknown>) => {
+  const run = async (fn: () => Promise<unknown>, done?: string) => {
     setError(null);
     try {
       await fn();
+      if (done) toast({ message: done, tone: "success" });
     } catch (err) {
       setError(mapProductError(err));
     }
   };
-  const doChange = (action: "pause" | "resume" | "archive") =>
-    run(() =>
-      change.mutateAsync({
-        productId: product.product_id,
-        action,
-        expectedVersion: product.version,
-        idempotencyKey: `${formId}-${action}-${product.version}`,
-      }),
+  /** For a confirmation dialog: rethrows so the dialog stays open and shows the error. */
+  const runInDialog = async (fn: () => Promise<unknown>, done?: string) => {
+    setError(null);
+    try {
+      await fn();
+      if (done) toast({ message: done, tone: "success" });
+    } catch (err) {
+      setError(mapProductError(err));
+      throw err;
+    }
+  };
+  const changeArgs = (action: "pause" | "resume" | "archive") => ({
+    productId: product.product_id,
+    action,
+    expectedVersion: product.version,
+    idempotencyKey: `${formId}-${action}-${product.version}`,
+  });
+  const doChange = (action: "pause" | "resume") =>
+    run(
+      () => change.mutateAsync(changeArgs(action)),
+      action === "pause" ? t("actions.pausedToast") : t("actions.sent"),
     );
+  const canArchive = ["draft", "rejected", "paused"].includes(product.status);
+  const errorText = error ? t(`errors.${error}` as never) : null;
 
   return (
     <Card className="space-y-3 p-4">
       <h2 className="text-base font-semibold">{t("actions.title")}</h2>
-      {error ? <Alert variant="error">{t(`errors.${error}` as never)}</Alert> : null}
       {product.status === "rejected" && product.review_reason ? (
         <Alert variant="error">{t("actions.rejected", { reason: product.review_reason })}</Alert>
       ) : null}
@@ -99,7 +137,7 @@ function Actions({ product }: { product: ProductDetail }) {
           <p className="text-sm font-medium">{t("actions.missingTitle")}</p>
           <ul className="list-disc pl-5 text-sm text-muted-foreground">
             {product.missing.map((m) => (
-              <li key={m}>{missingLabel(m, t)}</li>
+              <li key={m}>{missingLabel(m, t, attributeLabel)}</li>
             ))}
           </ul>
         </div>
@@ -110,12 +148,14 @@ function Actions({ product }: { product: ProductDetail }) {
             size="lg"
             disabled={busy || !product.can_submit}
             onClick={() =>
-              void run(() =>
-                submit.mutateAsync({
-                  productId: product.product_id,
-                  expectedVersion: product.version,
-                  idempotencyKey: `${formId}-submit-${product.version}-${hashOf(product.skus.length)}`,
-                }),
+              void run(
+                () =>
+                  submit.mutateAsync({
+                    productId: product.product_id,
+                    expectedVersion: product.version,
+                    idempotencyKey: `${formId}-submit-${product.version}-${hashOf(product.skus.length)}`,
+                  }),
+                t("actions.sent"),
               )
             }
           >
@@ -142,52 +182,63 @@ function Actions({ product }: { product: ProductDetail }) {
             {t("actions.resume")}
           </Button>
         ) : null}
-        {canDelete ? (
-          <Button
-            size="lg"
-            variant="outline"
-            disabled={busy}
-            onClick={() => setConfirmDelete(true)}
-          >
-            {t("actions.delete")}
-          </Button>
-        ) : null}
-        {["draft", "rejected", "paused"].includes(product.status) ? (
-          <Button
-            size="lg"
-            variant="outline"
-            disabled={busy}
-            onClick={() => void doChange("archive")}
-          >
-            {t("actions.archive")}
-          </Button>
-        ) : null}
       </div>
-      {canDelete && confirmDelete ? (
-        <Alert variant="error">
-          <p className="font-medium">{t("actions.deleteConfirm")}</p>
-          <p className="text-sm">{t("actions.deleteHint")}</p>
-          <div className="mt-2 flex gap-2">
-            <Button
-              disabled={busy}
-              onClick={() =>
-                void run(async () => {
-                  await del.mutateAsync({
-                    productId: product.product_id,
-                    expectedVersion: product.version,
-                    idempotencyKey: `${formId}-del-${product.version}`,
-                  });
-                  await navigate({ to: "/products" });
-                })
-              }
-            >
-              {del.isPending ? t("actions.deleting") : t("actions.deleteYes")}
-            </Button>
-            <Button variant="outline" disabled={busy} onClick={() => setConfirmDelete(false)}>
-              {t("actions.deleteNo")}
-            </Button>
+      <FormMessage tone="error">{errorText}</FormMessage>
+      {canDelete || canArchive ? (
+        // A quiet area of its own, apart from the publish action (DESIGN 2.4, 3.5); each act asks first.
+        <div className="space-y-2 border-t border-border pt-3">
+          <h3 className="text-sm font-medium text-muted-foreground">{t("actions.removeTitle")}</h3>
+          <div className="flex flex-wrap gap-2">
+            {canArchive ? (
+              <ConfirmDialog
+                trigger={
+                  <Button size="lg" variant="outline" disabled={busy}>
+                    {t("actions.archive")}
+                  </Button>
+                }
+                title={t("actions.archiveConfirm")}
+                description={t("actions.archiveHint")}
+                confirmLabel={t("actions.archiveYes")}
+                pendingLabel={t("actions.archiving")}
+                cancelLabel={t("actions.deleteNo")}
+                tone="destructive"
+                onConfirm={() =>
+                  runInDialog(
+                    () => change.mutateAsync(changeArgs("archive")),
+                    t("actions.archivedToast"),
+                  )
+                }
+                error={errorText}
+              />
+            ) : null}
+            {canDelete ? (
+              <ConfirmDialog
+                trigger={
+                  <Button size="lg" variant="outline" disabled={busy}>
+                    {t("actions.delete")}
+                  </Button>
+                }
+                title={t("actions.deleteConfirm")}
+                description={t("actions.deleteHint")}
+                confirmLabel={t("actions.deleteYes")}
+                pendingLabel={t("actions.deleting")}
+                cancelLabel={t("actions.deleteNo")}
+                tone="destructive"
+                onConfirm={() =>
+                  runInDialog(async () => {
+                    await del.mutateAsync({
+                      productId: product.product_id,
+                      expectedVersion: product.version,
+                      idempotencyKey: `${formId}-del-${product.version}`,
+                    });
+                    await navigate({ to: "/products" });
+                  })
+                }
+                error={errorText}
+              />
+            ) : null}
           </div>
-        </Alert>
+        </div>
       ) : null}
     </Card>
   );
@@ -200,41 +251,56 @@ export function ProductDetailView({ productId }: { productId: string }) {
   const showSkeleton = useDelayed(q.isPending);
 
   if (q.isError) {
-    const notFound = q.error.message === "not_found";
-    return (
-      <EmptyState
-        role="alert"
-        title={notFound ? t("errors.notFound") : t("errorTitle")}
-        action={
-          notFound ? (
-            <Link to="/products" className={buttonVariants({ size: "lg" })}>
+    if (q.error.message === "not_found") {
+      return (
+        <NotFoundState
+          headingLevel={1}
+          title={t("errors.notFound")}
+          back={
+            <Link to="/products" className={buttonVariants({ variant: "outline", size: "lg" })}>
               {t("back")}
             </Link>
-          ) : (
-            <Button size="lg" onClick={() => void q.refetch()}>
-              {t("retry")}
-            </Button>
-          )
-        }
+          }
+        />
+      );
+    }
+    return (
+      <ErrorState
+        headingLevel={1}
+        title={t("errors.productLoadTitle")}
+        hint={t("errorHint")}
+        retryLabel={t("retry")}
+        onRetry={() => void q.refetch()}
+        retrying={q.isFetching}
       />
     );
   }
   if (q.isPending) {
-    return showSkeleton ? (
+    return (
       <div className="space-y-3" aria-busy="true">
-        <Skeleton className="h-10 w-full" />
-        <Skeleton className="h-48 w-full" />
+        <h1 className="sr-only">{t("pageTitle")}</h1>
+        {showSkeleton ? (
+          <>
+            <Skeleton className="h-10 w-full" />
+            <Skeleton className="h-48 w-full" />
+          </>
+        ) : null}
       </div>
-    ) : null;
+    );
   }
   const product = q.data;
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between gap-3">
-        <p className="text-lg font-semibold">{product.title}</p>
-        <span className="rounded-full border border-border bg-muted px-3 py-1 text-sm font-medium">
-          {t(`status.${product.status}` as never)}
-        </span>
+      {/* The product's name is the page heading (one h1 per screen). */}
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+        <h1 className="text-2xl font-semibold break-words">{product.title}</h1>
+        <StatusChip
+          machine="product"
+          status={product.status}
+          label={t(`status.${product.status}` as never)}
+          fallbackLabel={t("statusUnknown")}
+          className="self-start"
+        />
       </div>
       <Actions product={product} />
       {product.can_edit ? (

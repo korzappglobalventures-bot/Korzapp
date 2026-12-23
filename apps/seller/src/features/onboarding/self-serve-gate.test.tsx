@@ -35,7 +35,9 @@ describe("self-serve onboarding gate", () => {
     async (path) => {
       renderApp(path);
       expect(await screen.findByText("No seller account yet")).toBeTruthy();
-      expect(screen.queryByText("Create your store")).toBeNull();
+      // The no-seller screen offers a "Create your store" link (commit b6b9049c), but never the form itself.
+      expect(screen.queryByRole("heading", { name: "Create your store" })).toBeNull();
+      expect(screen.queryByRole("textbox")).toBeNull();
     },
   );
 

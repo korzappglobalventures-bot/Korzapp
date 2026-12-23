@@ -1,5 +1,15 @@
-import { Alert, Button, Field, Input } from "@korza/ui";
-import { useState, type FormEvent } from "react";
+import {
+  Alert,
+  Button,
+  Field,
+  FileInput,
+  FormMessage,
+  Input,
+  Textarea,
+  focusFirstInvalid,
+  formatDateTime,
+} from "@korza/ui";
+import { useRef, useState, type FormEvent } from "react";
 import { useLocale, useTranslations } from "use-intl";
 import { ImageError } from "../products/product-image";
 import { useSellerId } from "../products/hooks";
@@ -27,15 +37,7 @@ export function currentPosition(): Promise<GpsFix | null> {
   });
 }
 
-function fmt(iso: string, locale: string) {
-  const d = new Date(iso);
-  return Number.isNaN(d.getTime())
-    ? ""
-    : d.toLocaleString(locale === "hi" ? "hi-IN" : "en-IN", {
-        dateStyle: "medium",
-        timeStyle: "short",
-      });
-}
+const fmt = (iso: string, locale: string) => formatDateTime(iso, locale === "hi" ? "hi" : "en");
 
 /**
  * Delivery step of a SELF or PICKUP shipment (migration 0071): type the customer's 6-digit code at the door, report a failed attempt, retry,
@@ -61,9 +63,15 @@ export function DeliveryConfirm({ shipmentId, a }: { shipmentId: string; a: Ship
   // kept across a wrong code, so the photo is uploaded once
   const [photoPath, setPhotoPath] = useState<string | null>(null);
   const [uploading, setUploading] = useState(false);
+  const codeForm = useRef<HTMLFormElement>(null);
+  const reportForm = useRef<HTMLFormElement>(null);
+  const codeInput = useRef<HTMLInputElement>(null);
 
   const pickup = a.delivery_mode === "PICKUP";
   const d = a.delivery;
+  const lockedUntil = confirm.data?.locked_until ?? d?.locked_until ?? null;
+  // Locked: the server refuses codes until the time passes, so Confirm is off meanwhile.
+  const locked = outcome === "locked" || (outcome === null && !!d?.locked_until);
   const busy = confirm.isPending || failed.isPending || retry.isPending || locating || uploading;
 
   const submit = async (e: FormEvent) => {
@@ -73,7 +81,10 @@ export function DeliveryConfirm({ shipmentId, a }: { shipmentId: string; a: Ship
     const clean = code.trim();
     const bad = !/^[0-9]{6}$/.test(clean);
     setCodeError(bad);
-    if (bad) return;
+    if (bad) {
+      requestAnimationFrame(() => focusFirstInvalid(codeForm.current));
+      return;
+    }
     let path = photoPath;
     if (photo && !path) {
       setUploading(true);
@@ -105,8 +116,14 @@ export function DeliveryConfirm({ shipmentId, a }: { shipmentId: string; a: Ship
         capturedAt: new Date().toISOString(),
         photoPath: path,
       });
-      if (!r.ok) setOutcome(r.error === "code_locked" ? "locked" : "invalid");
-      else {
+      if (!r.ok) {
+        setOutcome(r.error === "code_locked" ? "locked" : "invalid");
+        // the message sits under the code field: select the digits so the next code replaces them
+        requestAnimationFrame(() => {
+          codeInput.current?.focus();
+          codeInput.current?.select();
+        });
+      } else {
         setCode("");
         setPhoto(null);
         setPhotoPath(null);
@@ -122,7 +139,10 @@ export function DeliveryConfirm({ shipmentId, a }: { shipmentId: string; a: Ship
     setError(null);
     const r = reason.trim();
     setReasonError(r.length < 3 || r.length > 500);
-    if (r.length < 3 || r.length > 500) return;
+    if (r.length < 3 || r.length > 500) {
+      requestAnimationFrame(() => focusFirstInvalid(reportForm.current));
+      return;
+    }
     try {
       await failed.mutateAsync(r);
       setReporting(false);
@@ -141,10 +161,17 @@ export function DeliveryConfirm({ shipmentId, a }: { shipmentId: string; a: Ship
     }
   };
 
+  // The code's message is the field's own error (wave 1 T1, T3): format, wrong code, or locked.
+  const codeMessage = codeError
+    ? t("delivery.codeInvalid")
+    : outcome === "invalid"
+      ? t("delivery.wrong", { left: confirm.data?.attempts_left ?? d?.attempts_left ?? 0 })
+      : locked && lockedUntil
+        ? t("delivery.locked", { when: fmt(lockedUntil, locale) })
+        : undefined;
+
   return (
     <div className="space-y-3">
-      {error ? <Alert variant="error">{t(`errors.${error}` as never)}</Alert> : null}
-
       {d?.confirmed_at ? (
         <Alert variant="success">
           <p className="font-medium">{pickup ? t("delivery.pickedUp") : t("delivery.delivered")}</p>
@@ -157,8 +184,9 @@ export function DeliveryConfirm({ shipmentId, a }: { shipmentId: string; a: Ship
         </Alert>
       ) : null}
 
-      {a.next.includes("confirm_delivery") ? (
-        <form onSubmit={(e) => void submit(e)} noValidate className="space-y-2">
+      {/* While a failed delivery is being reported the code form is hidden: one task, one set of buttons. */}
+      {a.next.includes("confirm_delivery") && !reporting ? (
+        <form ref={codeForm} onSubmit={(e) => void submit(e)} noValidate className="space-y-2">
           <p className="text-sm text-muted-foreground">
             {pickup ? t("delivery.askPickup") : t("delivery.askDelivery")}
           </p>
@@ -166,11 +194,13 @@ export function DeliveryConfirm({ shipmentId, a }: { shipmentId: string; a: Ship
             label={pickup ? t("delivery.pickupCode") : t("delivery.code")}
             hint={t("delivery.codeHint")}
             required
-            {...(codeError ? { error: t("delivery.codeInvalid") } : {})}
+            error={codeMessage}
           >
             {(control) => (
               <Input
+                ref={codeInput}
                 size="lg"
+                className="w-40 tracking-widest"
                 inputMode="numeric"
                 autoComplete="one-time-code"
                 maxLength={6}
@@ -181,7 +211,11 @@ export function DeliveryConfirm({ shipmentId, a }: { shipmentId: string; a: Ship
             )}
           </Field>
           {!pickup ? (
-            <Field label={t("delivery.handedToLabel")} hint={t("delivery.handedToHint")}>
+            <Field
+              label={t("delivery.handedToLabel")}
+              hint={t("delivery.handedToHint")}
+              optionalLabel={t("delivery.optional")}
+            >
               {(control) => (
                 <Input
                   size="lg"
@@ -196,35 +230,27 @@ export function DeliveryConfirm({ shipmentId, a }: { shipmentId: string; a: Ship
           <Field
             label={t("delivery.photoLabel")}
             hint={photoPath ? t("delivery.photoKept") : t("delivery.photoHint")}
+            optionalLabel={t("delivery.optional")}
           >
             {(control) => (
-              <input
-                type="file"
+              <FileInput
+                {...control}
+                size="lg"
+                buttonLabel={t("delivery.choosePhoto")}
+                noFileLabel={t("delivery.noPhoto")}
+                fileName={photo?.name ?? ""}
                 accept="image/*"
                 capture="environment"
-                className="h-12 w-full rounded-md border border-border bg-background py-2"
-                {...control}
-                onChange={(e) => {
-                  setPhoto(e.target.files?.[0] ?? null);
+                onFilesChange={(files) => {
+                  setPhoto(files[0] ?? null);
                   setPhotoPath(null);
                 }}
               />
             )}
           </Field>
-          {outcome === "invalid" ? (
-            <Alert variant="error">
-              {t("delivery.wrong", { left: confirm.data?.attempts_left ?? d?.attempts_left ?? 0 })}
-            </Alert>
-          ) : null}
-          {outcome === "locked" || (d?.locked_until && outcome === null) ? (
-            <Alert variant="error">
-              {t("delivery.locked", {
-                when: fmt(confirm.data?.locked_until ?? d?.locked_until ?? "", locale),
-              })}
-            </Alert>
-          ) : null}
           {outcome === "noGps" ? <Alert variant="info">{t("delivery.noGpsNote")}</Alert> : null}
-          <Button type="submit" size="lg" disabled={busy}>
+          <FormMessage tone="error">{error ? t(`errors.${error}` as never) : null}</FormMessage>
+          <Button type="submit" size="lg" disabled={busy || locked}>
             {uploading
               ? t("proof.uploading")
               : locating
@@ -240,15 +266,15 @@ export function DeliveryConfirm({ shipmentId, a }: { shipmentId: string; a: Ship
 
       {a.next.includes("report_delivery_failed") ? (
         reporting ? (
-          <form onSubmit={(e) => void report(e)} noValidate className="space-y-2">
+          <form ref={reportForm} onSubmit={(e) => void report(e)} noValidate className="space-y-2">
             <Field
               label={t("delivery.reasonLabel")}
               required
               {...(reasonError ? { error: t("delivery.reasonInvalid") } : {})}
             >
               {(control) => (
-                <Input
-                  size="lg"
+                <Textarea
+                  rows={3}
                   maxLength={500}
                   {...control}
                   value={reason}
@@ -256,11 +282,18 @@ export function DeliveryConfirm({ shipmentId, a }: { shipmentId: string; a: Ship
                 />
               )}
             </Field>
-            <div className="flex gap-2">
-              <Button type="submit" variant="outline" size="lg" disabled={busy}>
+            <FormMessage tone="error">{error ? t(`errors.${error}` as never) : null}</FormMessage>
+            <div className="flex flex-col gap-2">
+              <Button type="submit" size="lg" block disabled={busy}>
                 {t("delivery.reportConfirm")}
               </Button>
-              <Button type="button" variant="ghost" size="lg" onClick={() => setReporting(false)}>
+              <Button
+                type="button"
+                variant="ghost"
+                size="lg"
+                block
+                onClick={() => setReporting(false)}
+              >
                 {t("delivery.cancel")}
               </Button>
             </div>
@@ -275,6 +308,9 @@ export function DeliveryConfirm({ shipmentId, a }: { shipmentId: string; a: Ship
       {a.next.includes("retry_delivery") ? (
         <>
           <Alert variant="info">{t("delivery.failedInfo")}</Alert>
+          {!a.next.includes("confirm_delivery") ? (
+            <FormMessage tone="error">{error ? t(`errors.${error}` as never) : null}</FormMessage>
+          ) : null}
           <Button size="lg" disabled={busy} onClick={() => void doRetry()}>
             {t("delivery.retry")}
           </Button>

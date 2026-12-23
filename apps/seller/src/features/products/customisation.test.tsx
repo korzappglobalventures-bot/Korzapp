@@ -247,7 +247,7 @@ describe("customisation section", () => {
     renderApp(`/products/${PID}`);
     await user.click(await screen.findByRole("button", { name: "Add an option" }));
     await user.type(screen.getByLabelText(/What the customer sees/), "Colour");
-    await user.selectOptions(screen.getByLabelText("Kind"), "choice");
+    await user.selectOptions(screen.getByLabelText(/^Kind/), "choice");
     await user.type(screen.getByLabelText("Choice 1"), "Red");
     await user.type(screen.getByLabelText("Choice 2"), "Gold");
     await user.type(screen.getByLabelText("Extra ₹ for choice 2"), "100");
@@ -284,7 +284,7 @@ describe("customisation section", () => {
     renderApp(`/products/${PID}`);
     await user.click(await screen.findByRole("button", { name: "Edit Name to engrave" }));
     const form = screen.getByRole("form", { name: "Customisation option" });
-    expect(within(form).queryByLabelText("Kind")).toBeNull();
+    expect(within(form).queryByLabelText(/^Kind/)).toBeNull();
     await user.clear(within(form).getByLabelText(/Longest text allowed/));
     await user.type(within(form).getByLabelText(/Longest text allowed/), "15");
     await user.click(within(form).getByRole("button", { name: "Save option" }));
@@ -302,6 +302,7 @@ describe("customisation section", () => {
     const user = userEvent.setup();
     renderApp(`/products/${PID}`);
     await user.click(await screen.findByRole("button", { name: "Remove Name to engrave" }));
+    await user.click(await screen.findByRole("button", { name: "Remove option" }));
     await waitFor(() => expect(calls("seller_delete_customisation_field")).toHaveLength(1));
     expect(calls("seller_delete_customisation_field")[0]![1]).toMatchObject({
       p_product_id: PID,

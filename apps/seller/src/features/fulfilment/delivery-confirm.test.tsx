@@ -168,7 +168,7 @@ describe("delivery confirmation", () => {
     renderApp(`/orders/${SHIP}`);
     await user.type(await screen.findByLabelText(/Delivery code/), "123456");
     await user.upload(
-      screen.getByLabelText(/Delivery photo/),
+      screen.getByLabelText(/Delivery photo/).parentElement!.querySelector("input[type=file]")!,
       new File(["x"], "door.jpg", { type: "image/jpeg" }),
     );
     await user.click(screen.getByRole("button", { name: "Confirm delivery" }));
@@ -286,11 +286,11 @@ describe("delivery confirmation", () => {
     const user = userEvent.setup();
     renderApp(`/orders/${SHIP}`);
     await user.click(await screen.findByRole("button", { name: "Could not deliver" }));
-    await user.click(screen.getByRole("button", { name: "Save" }));
+    await user.click(screen.getByRole("button", { name: "Save failed delivery" }));
     expect(await screen.findByText(/Write a few words/)).toBeTruthy();
     expect(calls("seller_report_delivery_failed")).toHaveLength(0);
     await user.type(screen.getByLabelText(/What happened/), "Customer not at home");
-    await user.click(screen.getByRole("button", { name: "Save" }));
+    await user.click(screen.getByRole("button", { name: "Save failed delivery" }));
     await waitFor(() => expect(calls("seller_report_delivery_failed")).toHaveLength(1));
     expect(calls("seller_report_delivery_failed")[0]![1]).toEqual({
       p_shipment_id: SHIP,

@@ -3,6 +3,7 @@
   "newTitle": "New coupon",
   "detailTitle": "Coupon",
   "back": "Back",
+  "allCoupons": "All coupons",
   "retry": "Try again",
   "new": "Make a coupon",
   "explain": "A coupon is a discount you give your customers. You pay for all of it: the amount comes out of your earnings on those orders, and the platform adds nothing. It stops by itself when its budget is used up or its end date comes.",
@@ -108,18 +109,18 @@
     "other": "other"
   },
   "history": {
-    "coupon.create": "Created",
-    "coupon.update": "Edited",
-    "coupon.request_approval": "Sent for review",
-    "coupon.activate": "Went live",
-    "coupon.approve": "Approved",
-    "coupon.reject": "Not approved",
-    "coupon.withdraw": "Taken back",
-    "coupon.pause": "Paused",
-    "coupon.resume": "Resumed",
-    "coupon.end": "Ended",
-    "coupon.release_hold": "Hold lifted",
-    "coupon.duplicate": "Copied",
+    "coupon_create": "Created",
+    "coupon_update": "Edited",
+    "coupon_request_approval": "Sent for review",
+    "coupon_activate": "Went live",
+    "coupon_approve": "Approved",
+    "coupon_reject": "Not approved",
+    "coupon_withdraw": "Taken back",
+    "coupon_pause": "Paused",
+    "coupon_resume": "Resumed",
+    "coupon_end": "Ended",
+    "coupon_release_hold": "Hold lifted",
+    "coupon_duplicate": "Copied",
     "other": "Changed"
   },
   "actions": {
@@ -142,7 +143,14 @@
     "reason": "Reason (optional)",
     "reasonHint": "Only you and Korzapp staff see this.",
     "yes": "Yes, continue",
-    "no": "Cancel"
+    "no": "Go back",
+    "withdraw": "Take back {code}? It is no longer waiting for review.",
+    "yesSubmit": "Send for review",
+    "yesPause": "Pause coupon",
+    "yesEnd": "End coupon",
+    "yesDelete": "Delete draft",
+    "yesWithdraw": "Take back",
+    "working": "Working…"
   },
   "errors": {
     "network": "We could not reach the server. Check your connection and try again.",
@@ -163,5 +171,7 @@
   "more": {
     "title": "Coupons",
     "hint": "Discounts you give your customers, paid by you"
-  }
+  },
+  "budgetLineNoLimit": "Used {used}, no budget limit",
+  "noBudget": "No limit"
 }

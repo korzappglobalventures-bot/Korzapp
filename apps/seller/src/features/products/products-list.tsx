@@ -3,14 +3,18 @@ import {
   Button,
   Card,
   EmptyState,
+  ErrorState,
+  ImageOff,
   Input,
   Skeleton,
+  StatusChip,
   buttonVariants,
   cn,
   useDelayed,
 } from "@korza/ui";
 import { Link, useNavigate } from "@tanstack/react-router";
-import { useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
+import { failedBeforeData, LoadMore } from "../shell/load-more";
 import { useLocale, useTranslations } from "use-intl";
 import { env } from "../../lib/env";
 import { PRODUCT_STATUSES, type ProductsSearch } from "./filters";
@@ -37,9 +41,15 @@ function Chips({
     cn(buttonVariants({ variant: selected ? "default" : "outline", size: "default" }), "shrink-0");
   const base = search.q ? { q: search.q } : {};
   const total = counts ? Object.values(counts).reduce((a, b) => a + b, 0) : null;
+  const listRef = useRef<HTMLUListElement>(null);
+  // A later chip that is selected (after a reload or Back) is scrolled into view, so the choice is visible.
+  useEffect(() => {
+    const el = listRef.current?.querySelector<HTMLElement>("[aria-current=page]");
+    el?.scrollIntoView?.({ block: "nearest", inline: "nearest" });
+  }, [search.status]);
   return (
     <nav aria-label={t("filterLabel")}>
-      <ul className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-2">
+      <ul ref={listRef} className="-mx-4 flex gap-2 overflow-x-auto px-4 py-1">
         <li className="shrink-0">
           <Link
             to="/products"
@@ -90,17 +100,23 @@ function ProductCard({ item, rateBps }: { item: ProductItem; rateBps?: number | 
         : t("stock", { count: item.stock_available });
   return (
     <Card className="flex gap-3 p-3">
-      <div className="size-16 shrink-0 overflow-hidden rounded-md bg-muted">
+      <div className="flex size-16 shrink-0 items-center justify-center overflow-hidden rounded-md bg-muted text-muted-foreground">
         {src ? (
           <img src={src} alt={item.image?.alt ?? item.title} className="size-full object-cover" />
-        ) : null}
+        ) : (
+          <ImageOff aria-hidden="true" className="size-6" />
+        )}
       </div>
       <div className="min-w-0 flex-1 space-y-1">
         <div className="flex items-start justify-between gap-2">
           <p className="font-medium">{item.title}</p>
-          <span className="shrink-0 rounded-full border border-border bg-muted px-2.5 py-0.5 text-xs font-medium">
-            {t(`status.${item.status}` as never)}
-          </span>
+          <StatusChip
+            machine="product"
+            status={item.status}
+            label={t(`status.${item.status}` as never)}
+            fallbackLabel={t("statusUnknown")}
+            className="shrink-0"
+          />
         </div>
         <p className="text-sm text-muted-foreground">{item.category.name}</p>
         <p className="text-sm tabular-nums">{price}</p>
@@ -159,24 +175,22 @@ export function ProductsList({ search }: { search: ProductsSearch }) {
   const rateOf = new Map((rates.data?.items ?? []).map((r) => [r.product_id, r.rate_bps]));
 
   let body;
-  if (q.isError) {
+  // A failed next page keeps the rows already shown (wave 1 T9): the full-page error is only for a first load.
+  if (failedBeforeData(q)) {
     body = (
-      <EmptyState
-        role="alert"
+      <ErrorState
         title={t("errorTitle")}
         hint={t("errorHint")}
-        action={
-          <Button size="lg" onClick={() => void q.refetch()}>
-            {t("retry")}
-          </Button>
-        }
+        retryLabel={t("retry")}
+        onRetry={() => void q.refetch()}
+        retrying={q.isFetching}
       />
     );
-  } else if (q.isPending) {
+  } else if (!q.data) {
     body = showSkeleton ? (
       <div className="space-y-3" aria-busy="true">
         {[0, 1, 2].map((i) => (
-          <Skeleton key={i} className="h-24 w-full rounded-xl" />
+          <Skeleton key={i} className="h-30 w-full rounded-xl" />
         ))}
       </div>
     ) : null;
@@ -184,10 +198,19 @@ export function ProductsList({ search }: { search: ProductsSearch }) {
     const items = q.data.pages.flatMap((p) => p.items);
     body =
       items.length === 0 ? (
-        <EmptyState
-          title={search.q || search.status ? t("emptyFiltered") : t("empty")}
-          {...(search.q || search.status ? {} : { hint: t("emptyHint") })}
-        />
+        search.q || search.status ? (
+          <EmptyState
+            title={t("emptyFiltered")}
+            hint={t("emptyFilteredHint")}
+            action={
+              <Link to="/products" className={buttonVariants({ variant: "outline", size: "lg" })}>
+                {t("clearFilters")}
+              </Link>
+            }
+          />
+        ) : (
+          <EmptyState title={t("empty")} hint={t("emptyHint")} />
+        )
       ) : (
         <>
           <ul className="space-y-3">
@@ -203,33 +226,30 @@ export function ProductsList({ search }: { search: ProductsSearch }) {
               </li>
             ))}
           </ul>
-          {q.hasNextPage ? (
-            <div className="flex justify-center">
-              <Button
-                variant="outline"
-                size="lg"
-                disabled={q.isFetchingNextPage}
-                onClick={() => void q.fetchNextPage()}
-              >
-                {q.isFetchingNextPage ? t("loadingMore") : t("loadMore")}
-              </Button>
-            </div>
-          ) : null}
+          <LoadMore
+            hasNextPage={q.hasNextPage}
+            isFetchingNextPage={q.isFetchingNextPage}
+            isFetchNextPageError={q.isFetchNextPageError}
+            fetchNextPage={() => q.fetchNextPage()}
+          />
         </>
       );
   }
 
   return (
     <div className="space-y-4">
-      <Link to="/products/new" className={buttonVariants({ size: "lg" }) + " w-full"}>
-        {t("addProduct")}
-      </Link>
-      <Link
-        to="/products/import"
-        className={buttonVariants({ variant: "outline", size: "lg" }) + " w-full"}
-      >
-        {t("import.link")}
-      </Link>
+      {/* One primary action; bulk upload is a quieter text link beside it, so the list starts higher. */}
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+        <Link to="/products/new" className={buttonVariants({ size: "lg" })}>
+          {t("addProduct")}
+        </Link>
+        <Link
+          to="/products/import"
+          className="inline-flex min-h-12 items-center font-medium text-primary underline underline-offset-4"
+        >
+          {t("import.link")}
+        </Link>
+      </div>
       <SearchBox key={search.q ?? ""} search={search} />
       <Chips search={search} counts={counts} />
       {body}

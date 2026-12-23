@@ -106,7 +106,12 @@
       }
     },
     "closedTitle": "This store is closed",
-    "closedHint": "You can no longer sell. Orders already placed can still be finished. Contact Korzapp if you think this is a mistake."
+    "closedHint": "You can no longer sell. Orders already placed can still be finished. Contact Korzapp if you think this is a mistake.",
+    "summaryToggle": "What you have added",
+    "addFirstProduct": "Add your first product",
+    "deliverySettings": "Delivery settings",
+    "contactSupport": "Contact support",
+    "statusUnknown": "Other status"
   },
   "kyc": {
     "title": "Seller applications",
@@ -173,7 +178,7 @@
     "docType": "Document type",
     "file": "File",
     "fileHint": "PDF, JPG, PNG or WebP, up to 5 MB.",
-    "upload": "Upload",
+    "upload": "Upload document",
     "uploading": "Uploading…",
     "uploaded": "Document uploaded.",
     "required": "Required for your segment: {types}",
@@ -205,8 +210,9 @@
       "panInvalid": "Enter a valid PAN, for example ABCDE1234F.",
       "gstinInvalid": "Enter a valid 15-character GSTIN.",
       "unavailable": "This is not available yet. Please try again later.",
-      "unknown": "Something went wrong. Please try again.",
-      "accountInvalid": "Enter a valid account number (9 to 18 digits)."
+      "unknown": "We could not save this step. Nothing was changed; try again in a minute.",
+      "accountInvalid": "Enter a valid account number (9 to 18 digits).",
+      "uploadUnknown": "We could not upload this document. Nothing was saved; try again in a minute."
     },
     "steps": {
       "label": "Application steps",
@@ -216,8 +222,9 @@
       "pickup": "Pickup",
       "documents": "Documents",
       "submit": "Submit",
-      "back": "Back",
-      "next": "Continue"
+      "back": "Previous step",
+      "next": "Skip for now",
+      "nextStep": "Next step"
     },
     "bank": {
       "title": "Bank account",
@@ -242,7 +249,7 @@
       "defaultLabel": "Main pickup",
       "line1": "Address line 1",
       "line1Invalid": "Enter the address (3 to 120 characters).",
-      "line2": "Address line 2 (optional)",
+      "line2": "Address line 2",
       "city": "City",
       "cityInvalid": "Enter the city.",
       "state": "State",
@@ -253,7 +260,12 @@
     },
     "optionalBank": "You have not added a bank account yet. You can submit without it, but you need one before your first payout.",
     "optionalPickup": "You have not added a pickup address yet. You can submit without it, but you need one before orders can be collected.",
-    "optionalBoth": "You have not added a bank account or a pickup address yet. You can submit without them, but you need both before payouts and pickups."
+    "optionalBoth": "You have not added a bank account or a pickup address yet. You can submit without them, but you need both before payouts and pickups.",
+    "saveAndContinue": "Save and continue",
+    "chooseFile": "Choose file",
+    "noFile": "No file chosen yet",
+    "checkFields": "Some fields need a change. The first one is selected.",
+    "optional": "(optional)"
   },
   "review": {
     "back": "All applications",

@@ -1,23 +1,28 @@
 import {
-  Alert,
   Button,
   Card,
+  Checkbox,
   EmptyState,
+  ErrorState,
   Field,
+  FormMessage,
+  Select,
   Skeleton,
+  StatusChip,
+  Tabs,
   Textarea,
   formatDateTime,
   useDelayed,
 } from "@korza/ui";
 import { Link } from "@tanstack/react-router";
-import { useState, type FormEvent, type KeyboardEvent } from "react";
+import { useState, type FormEvent } from "react";
+import { failedBeforeData, LoadMore } from "../shell/load-more";
+import { useSellerToast } from "../shell/seller-page";
 import { useLocale, useTranslations } from "use-intl";
 import { mapReviewsError, type ReviewsErrorKey } from "./errors";
 import { useAnswer, useReply, useSellerQuestions, useSellerReviews } from "./hooks";
 import { REVIEW_STATUSES, type Question, type Review, type ReviewStatus } from "./schema";
 
-const selectClass =
-  "h-12 rounded-md border border-border bg-background px-3 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
 const MIN = 2;
 const MAX = 2000;
 
@@ -36,6 +41,7 @@ function TextForm({
   const [bad, setBad] = useState(false);
   const [error, setError] = useState<ReviewsErrorKey | null>(null);
   const [busy, setBusy] = useState(false);
+  const { toast } = useSellerToast();
   const go = async (e: FormEvent) => {
     e.preventDefault();
     setError(null);
@@ -49,6 +55,7 @@ function TextForm({
     try {
       await onSend(v);
       setText("");
+      toast({ message: t("sent"), tone: "success" });
     } catch (err) {
       setError(mapReviewsError(err));
     } finally {
@@ -57,7 +64,6 @@ function TextForm({
   };
   return (
     <form onSubmit={(e) => void go(e)} noValidate className="space-y-2">
-      {error ? <Alert variant="error">{t(`errors.${error}` as never)}</Alert> : null}
       <Field label={label} error={bad ? t("invalidText", { min: MIN, max: MAX }) : undefined}>
         {(control) => (
           <Textarea
@@ -68,7 +74,9 @@ function TextForm({
           />
         )}
       </Field>
-      <Button type="submit" disabled={busy}>
+      <FormMessage tone="error">{error ? t(`errors.${error}` as never) : null}</FormMessage>
+      {/* Outline: a list can hold many of these forms, and none is the page's one main action. */}
+      <Button type="submit" variant="outline" disabled={busy}>
         {busy ? t("working") : submit}
       </Button>
     </form>
@@ -102,9 +110,12 @@ function ReviewCard({ review }: { review: Review }) {
         <p className="flex flex-wrap items-center gap-2 text-base font-medium">
           {t("reviews.rating", { rating: review.rating })}
           {review.title ? ` · ${review.title}` : ""}
-          <span className="rounded-full bg-muted px-2 py-0.5 text-xs font-normal">
-            {t(`status.${review.status}` as never)}
-          </span>
+          <StatusChip
+            machine="review"
+            status={review.status}
+            label={t(`status.${review.status}` as never)}
+            fallbackLabel={t("statusUnknown")}
+          />
         </p>
         {review.body ? <p className="whitespace-pre-wrap text-sm">{review.body}</p> : null}
         {review.seller_reply ? (
@@ -161,9 +172,11 @@ function List<T extends { id: string }>({
   q: {
     isError: boolean;
     isPending: boolean;
+    isFetching: boolean;
     data?: { pages: { items: T[] }[] } | undefined;
     hasNextPage: boolean;
     isFetchingNextPage: boolean;
+    isFetchNextPageError: boolean;
     fetchNextPage: () => unknown;
     refetch: () => unknown;
   };
@@ -175,13 +188,16 @@ function List<T extends { id: string }>({
   const items = q.data?.pages.flatMap((p) => p.items) ?? [];
   return (
     <>
-      {q.isError ? (
-        <EmptyState
-          role="alert"
+      {failedBeforeData(q) ? (
+        <ErrorState
+          headingLevel={2}
           title={t("errorTitle")}
-          action={<Button onClick={() => void q.refetch()}>{t("retry")}</Button>}
+          hint={t("errorHint")}
+          retryLabel={t("retry")}
+          onRetry={() => void q.refetch()}
+          retrying={q.isFetching}
         />
-      ) : q.isPending ? (
+      ) : !q.data ? (
         showSkeleton ? (
           <div className="space-y-3" aria-busy="true">
             <Skeleton className="h-28 w-full" />
@@ -193,16 +209,12 @@ function List<T extends { id: string }>({
       ) : (
         <ul className="space-y-3">{items.map((i) => render(i))}</ul>
       )}
-      {q.hasNextPage ? (
-        <Button
-          variant="outline"
-          className="w-full"
-          disabled={q.isFetchingNextPage}
-          onClick={() => void q.fetchNextPage()}
-        >
-          {q.isFetchingNextPage ? t("loading") : t("loadMore")}
-        </Button>
-      ) : null}
+      <LoadMore
+        hasNextPage={q.hasNextPage}
+        isFetchingNextPage={q.isFetchingNextPage}
+        isFetchNextPageError={q.isFetchNextPageError}
+        fetchNextPage={() => q.fetchNextPage()}
+      />
     </>
   );
 }
@@ -213,21 +225,24 @@ function ReviewsTab() {
   const q = useSellerReviews(status === "" ? null : status);
   return (
     <div className="space-y-4">
-      <label className="block space-y-1 text-sm">
-        <span className="block font-medium">{t("reviews.filter")}</span>
-        <select
-          className={selectClass}
-          value={status}
-          onChange={(e) => setStatus(e.target.value as ReviewStatus | "")}
-        >
-          <option value="">{t("reviews.allStatuses")}</option>
-          {REVIEW_STATUSES.map((s) => (
-            <option key={s} value={s}>
-              {t(`status.${s}` as never)}
-            </option>
-          ))}
-        </select>
-      </label>
+      <Field label={t("reviews.filter")}>
+        {(control) => (
+          <Select
+            size="lg"
+            wrapperClassName="sm:max-w-xs"
+            {...control}
+            value={status}
+            onChange={(e) => setStatus(e.target.value as ReviewStatus | "")}
+          >
+            <option value="">{t("reviews.allStatuses")}</option>
+            {REVIEW_STATUSES.map((s) => (
+              <option key={s} value={s}>
+                {t(`status.${s}` as never)}
+              </option>
+            ))}
+          </Select>
+        )}
+      </Field>
       <List q={q} empty={t("reviews.empty")} render={(r) => <ReviewCard key={r.id} review={r} />} />
     </div>
   );
@@ -239,15 +254,11 @@ function QuestionsTab() {
   const q = useSellerQuestions(unanswered);
   return (
     <div className="space-y-4">
-      <label className="flex min-h-12 cursor-pointer items-center gap-2 text-sm">
-        <input
-          type="checkbox"
-          className="size-5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-          checked={unanswered}
-          onChange={(e) => setUnanswered(e.target.checked)}
-        />
-        {t("questions.unansweredOnly")}
-      </label>
+      <Checkbox
+        label={t("questions.unansweredOnly")}
+        checked={unanswered}
+        onChange={(e) => setUnanswered(e.target.checked)}
+      />
       <List
         q={q}
         empty={t("questions.empty")}
@@ -261,48 +272,14 @@ function QuestionsTab() {
 export function ReviewsView() {
   const t = useTranslations("sellerReviews");
   const [tab, setTab] = useState<"reviews" | "questions">("reviews");
-  const keys = ["reviews", "questions"] as const;
-  const move = (e: KeyboardEvent<HTMLButtonElement>, i: number) => {
-    const next =
-      e.key === "ArrowRight" || e.key === "ArrowDown"
-        ? (i + 1) % keys.length
-        : e.key === "ArrowLeft" || e.key === "ArrowUp"
-          ? (i + keys.length - 1) % keys.length
-          : e.key === "Home"
-            ? 0
-            : e.key === "End"
-              ? keys.length - 1
-              : -1;
-    if (next < 0) return;
-    e.preventDefault();
-    setTab(keys[next]!);
-    document.getElementById(`reviews-tab-${keys[next]}`)?.focus();
-  };
   return (
-    <div className="space-y-4">
-      <div role="tablist" aria-label={t("tabsLabel")} className="flex gap-2">
-        {keys.map((k, i) => (
-          <button
-            key={k}
-            id={`reviews-tab-${k}`}
-            type="button"
-            role="tab"
-            aria-selected={tab === k}
-            aria-controls="reviews-panel"
-            tabIndex={tab === k ? 0 : -1}
-            onClick={() => setTab(k)}
-            onKeyDown={(e) => move(e, i)}
-            className={`inline-flex min-h-12 items-center rounded-md border px-3 text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring ${
-              tab === k ? "border-primary bg-primary/10" : "border-border hover:bg-muted"
-            }`}
-          >
-            {t(`tabs.${k}`)}
-          </button>
-        ))}
-      </div>
-      <div role="tabpanel" id="reviews-panel" aria-labelledby={`reviews-tab-${tab}`}>
-        {tab === "reviews" ? <ReviewsTab /> : <QuestionsTab />}
-      </div>
-    </div>
+    <Tabs
+      label={t("tabsLabel")}
+      tabs={(["reviews", "questions"] as const).map((k) => ({ value: k, label: t(`tabs.${k}`) }))}
+      value={tab}
+      onValueChange={setTab}
+    >
+      {tab === "reviews" ? <ReviewsTab /> : <QuestionsTab />}
+    </Tabs>
   );
 }

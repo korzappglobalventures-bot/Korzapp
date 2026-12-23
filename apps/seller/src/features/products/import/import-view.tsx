@@ -1,4 +1,4 @@
-import { Alert, Button, Card, Skeleton } from "@korza/ui";
+import { Alert, Button, Card, Field, FileInput, Skeleton, buttonVariants } from "@korza/ui";
 import { Link } from "@tanstack/react-router";
 import { useRef, useState } from "react";
 import { useTranslations } from "use-intl";
@@ -136,17 +136,19 @@ export function ImportView() {
 
       {stage === "pick" || stage === "checking" ? (
         <Card className="space-y-2 p-4">
-          <label className="block space-y-1">
-            <span className="text-sm font-medium">{t("import.file")}</span>
-            <input
-              type="file"
-              accept=".csv,text/csv"
-              disabled={stage === "checking" || categories.isPending}
-              className="h-12 w-full rounded-md border border-border bg-background py-2"
-              onChange={(e) => void onFile(e.target.files?.[0])}
-            />
-          </label>
-          <p className="text-sm text-muted-foreground">{t("import.limits")}</p>
+          <Field label={t("import.file")} hint={t("import.limits")} required>
+            {(control) => (
+              <FileInput
+                {...control}
+                size="lg"
+                buttonLabel={t("import.chooseFile")}
+                noFileLabel={t("import.noFile")}
+                accept=".csv,text/csv"
+                disabled={stage === "checking" || categories.isPending}
+                onChange={(e) => void onFile(e.target.files?.[0])}
+              />
+            )}
+          </Field>
           {stage === "checking" ? <Skeleton className="h-10 w-full" /> : null}
         </Card>
       ) : null}
@@ -156,9 +158,27 @@ export function ImportView() {
           <h2 className="text-base font-semibold">{t("import.preview")}</h2>
           <p>{t("import.counts", { valid: validCount, invalid: rows.length - validCount })}</p>
           {validCount === 0 ? <Alert variant="error">{t("import.nothingValid")}</Alert> : null}
-          {rows.length - validCount > 0 ? (
+          {validCount > 0 && rows.length - validCount > 0 ? (
             <Alert variant="info">{t("import.partial")}</Alert>
           ) : null}
+          {/* The counts and the action come before the row list, so they are not below hundreds of rows. */}
+          <div className="flex flex-wrap gap-2">
+            {validCount > 0 ? (
+              <Button size="lg" disabled={!sellerId.data} onClick={() => void start()}>
+                {t("import.start", { count: validCount })}
+              </Button>
+            ) : null}
+            <Button
+              size="lg"
+              variant="outline"
+              onClick={() => {
+                setRows([]);
+                setStage("pick");
+              }}
+            >
+              {t("import.choose")}
+            </Button>
+          </div>
           <ul className="space-y-2">
             {rows.map((r) => (
               <li
@@ -180,25 +200,6 @@ export function ImportView() {
               </li>
             ))}
           </ul>
-          <div className="flex flex-wrap gap-2">
-            <Button
-              size="lg"
-              disabled={validCount === 0 || !sellerId.data}
-              onClick={() => void start()}
-            >
-              {t("import.start", { count: validCount })}
-            </Button>
-            <Button
-              size="lg"
-              variant="outline"
-              onClick={() => {
-                setRows([]);
-                setStage("pick");
-              }}
-            >
-              {t("import.choose")}
-            </Button>
-          </div>
         </Card>
       ) : null}
 
@@ -251,7 +252,10 @@ export function ImportView() {
           <div className="flex flex-wrap gap-2">
             <Link
               to="/products"
-              className="inline-flex min-h-12 items-center rounded-md bg-primary px-4 font-medium text-primary-foreground"
+              className={buttonVariants({
+                variant: summary.imported > 0 ? "default" : "outline",
+                size: "lg",
+              })}
             >
               {t("import.toProducts")}
             </Link>

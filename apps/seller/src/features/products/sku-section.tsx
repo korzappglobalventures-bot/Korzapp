@@ -1,26 +1,38 @@
 import { formatPaise } from "@korza/shared";
-import { Alert, Button, Card, Field, Input, inputClassName } from "@korza/ui";
+import {
+  Button,
+  Card,
+  Checkbox,
+  Field,
+  FormMessage,
+  Input,
+  MoneyInput,
+  Select,
+  focusFirstInvalid,
+} from "@korza/ui";
+import { useSellerToast } from "../shell/seller-page";
 import { useRef, useState, type FormEvent } from "react";
 import { useLocale, useTranslations } from "use-intl";
 import { CommissionLine } from "./commission-line";
 import { useFocusFirstField, useReturnFocus } from "./form-focus";
 import type { ProductDetail, Sku } from "./detail-schema";
-import {
-  hashOf,
-  mapProductError,
-  paiseToRupees,
-  rupeesToPaise,
-  type ProductErrorKey,
-} from "./errors";
+import { hashOf, mapProductError, type ProductErrorKey } from "./errors";
 import { useSaveSku, useSetPrice, useSetStock } from "./hooks";
 
 const STOCK_TYPES = ["ready", "one_of_a_kind", "made_to_order"] as const;
 const FLAGS = ["fragile", "perishable", "liquid", "hazardous", "oversize"] as const;
 
-function Err({ error }: { error: ProductErrorKey | null }) {
+/** A form's result next to its button (wave 1 T1): the server error, else the success line. Always rendered. */
+function Result({ error, saved }: { error: ProductErrorKey | null; saved: string | null }) {
   const t = useTranslations("products");
-  return error ? <Alert variant="error">{t(`errors.${error}` as never)}</Alert> : null;
+  return (
+    <FormMessage tone={error ? "error" : "success"}>
+      {error ? t(`errors.${error}` as never) : saved}
+    </FormMessage>
+  );
 }
+
+type SkuFieldErrors = { code?: boolean; lead?: boolean; mrp?: boolean; weight?: boolean };
 
 /** Add a variant (sku = undefined) or edit one. The stock type and the MRP are fixed after creation: price changes go through the price form. */
 function SkuForm({
@@ -38,29 +50,35 @@ function SkuForm({
   const [code, setCode] = useState(sku?.seller_sku ?? "");
   const [type, setType] = useState<string>(sku?.stock_type ?? "ready");
   const [lead, setLead] = useState(sku?.lead_time_days ? String(sku.lead_time_days) : "");
-  const [mrp, setMrp] = useState("");
+  const [mrpPaise, setMrpPaise] = useState<number | null>(null);
   const [weight, setWeight] = useState(sku?.weight_g ? String(sku.weight_g) : "");
   const [flags, setFlags] = useState<string[]>(sku?.handling_flags ?? []);
   const [active, setActive] = useState(sku?.active ?? true);
   const [error, setError] = useState<ProductErrorKey | null>(null);
-  const [bad, setBad] = useState(false);
+  const [bad, setBad] = useState<SkuFieldErrors>({});
   const formRef = useRef<HTMLFormElement>(null);
+  const { toast } = useSellerToast();
   useFocusFirstField(formRef);
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     setError(null);
-    const mrpPaise = rupeesToPaise(mrp);
     const leadDays = lead.trim() === "" ? null : Number(lead);
     const weightG = weight.trim() === "" ? null : Number(weight);
-    const invalid =
-      !/^[A-Za-z0-9._ -]{1,40}$/.test(code.trim()) ||
-      (!sku && (mrpPaise === null || mrpPaise < 1)) ||
-      (type === "made_to_order" &&
-        (leadDays === null || !Number.isInteger(leadDays) || leadDays < 1 || leadDays > 21)) ||
-      (weightG !== null && (!Number.isInteger(weightG) || weightG < 1));
-    setBad(invalid);
-    if (invalid) return;
+    const next: SkuFieldErrors = {};
+    if (!/^[A-Za-z0-9._ -]{1,40}$/.test(code.trim())) next.code = true;
+    if (!sku && (mrpPaise === null || mrpPaise < 1)) next.mrp = true;
+    if (
+      type === "made_to_order" &&
+      (leadDays === null || !Number.isInteger(leadDays) || leadDays < 1 || leadDays > 21)
+    )
+      next.lead = true;
+    if (weightG !== null && (!Number.isInteger(weightG) || weightG < 1)) next.weight = true;
+    setBad(next);
+    if (Object.keys(next).length > 0) {
+      requestAnimationFrame(() => focusFirstInvalid(formRef.current));
+      return;
+    }
     const payload: Record<string, unknown> = {
       seller_sku: code.trim(),
       lead_time_days: type === "made_to_order" ? leadDays : null,
@@ -80,6 +98,7 @@ function SkuForm({
         sku: payload,
         idempotencyKey: `${formId}-${sku?.version ?? 0}-${hashOf(payload)}`,
       });
+      toast({ message: t("sku.saved"), tone: "success" });
       onDone();
     } catch (err) {
       setError(mapProductError(err));
@@ -93,33 +112,34 @@ function SkuForm({
       noValidate
       className="space-y-3 rounded-md border border-border p-3"
     >
-      <Err error={error} />
-      {bad ? <Alert variant="error">{t("errors.invalid")}</Alert> : null}
-      <Field label={t("sku.code")} required>
-        {(control) => <Input {...control} value={code} onChange={(e) => setCode(e.target.value)} />}
+      <Field label={t("sku.code")} required error={bad.code ? t("sku.errors.code") : undefined}>
+        {(control) => (
+          <Input size="lg" {...control} value={code} onChange={(e) => setCode(e.target.value)} />
+        )}
       </Field>
       {!sku ? (
-        <Field label={t("sku.type")}>
+        <Field label={t("sku.type")} required>
           {(control) => (
-            <select
-              className={`${inputClassName} h-12`}
-              {...control}
-              value={type}
-              onChange={(e) => setType(e.target.value)}
-            >
+            <Select size="lg" {...control} value={type} onChange={(e) => setType(e.target.value)}>
               {STOCK_TYPES.map((s) => (
                 <option key={s} value={s}>
                   {t(`sku.types.${s}` as never)}
                 </option>
               ))}
-            </select>
+            </Select>
           )}
         </Field>
       ) : null}
       {type === "made_to_order" ? (
-        <Field label={t("sku.leadTime")} required>
+        <Field
+          label={t("sku.leadTime")}
+          required
+          error={bad.lead ? t("sku.errors.lead") : undefined}
+        >
           {(control) => (
             <Input
+              size="lg"
+              className="w-32"
               inputMode="numeric"
               {...control}
               value={lead}
@@ -129,23 +149,27 @@ function SkuForm({
         </Field>
       ) : null}
       {!sku ? (
-        <Field label={t("sku.mrp")} required>
+        <Field label={t("sku.mrp")} required error={bad.mrp ? t("sku.errors.mrp") : undefined}>
           {(control) => (
-            <Input
-              inputMode="decimal"
+            <MoneyInput
+              size="lg"
               {...control}
-              value={mrp}
-              onChange={(e) => setMrp(e.target.value)}
+              valuePaise={mrpPaise}
+              onValuePaiseChange={setMrpPaise}
             />
           )}
         </Field>
       ) : null}
-      {!sku ? (
-        <CommissionLine productId={product.product_id} pricePaise={rupeesToPaise(mrp)} />
-      ) : null}
-      <Field label={t("sku.weight")}>
+      {!sku ? <CommissionLine productId={product.product_id} pricePaise={mrpPaise} /> : null}
+      <Field
+        label={t("sku.weight")}
+        optionalLabel={t("sku.optional")}
+        error={bad.weight ? t("sku.errors.weight") : undefined}
+      >
         {(control) => (
           <Input
+            size="lg"
+            className="w-40"
             inputMode="numeric"
             {...control}
             value={weight}
@@ -156,29 +180,23 @@ function SkuForm({
       <fieldset className="space-y-1">
         <legend className="text-sm font-medium">{t("sku.flags")}</legend>
         {FLAGS.map((f) => (
-          <label key={f} className="flex min-h-12 items-center gap-3">
-            <input
-              type="checkbox"
-              className="size-5"
-              checked={flags.includes(f)}
-              onChange={(e) =>
-                setFlags(e.target.checked ? [...flags, f] : flags.filter((x) => x !== f))
-              }
-            />
-            <span>{t(`sku.flag.${f}` as never)}</span>
-          </label>
+          <Checkbox
+            key={f}
+            label={t(`sku.flag.${f}` as never)}
+            checked={flags.includes(f)}
+            onChange={(e) =>
+              setFlags(e.target.checked ? [...flags, f] : flags.filter((x) => x !== f))
+            }
+          />
         ))}
       </fieldset>
-      <label className="flex min-h-12 items-center gap-3">
-        <input
-          type="checkbox"
-          className="size-5"
-          checked={active}
-          onChange={(e) => setActive(e.target.checked)}
-        />
-        <span>{t("sku.active")}</span>
-      </label>
-      <div className="flex gap-2">
+      <Checkbox
+        label={t("sku.active")}
+        checked={active}
+        onChange={(e) => setActive(e.target.checked)}
+      />
+      <Result error={error} saved={null} />
+      <div className="flex flex-wrap gap-2">
         <Button type="submit" size="lg" disabled={save.isPending}>
           {save.isPending ? t("sku.saving") : t("sku.save")}
         </Button>
@@ -205,43 +223,62 @@ function PriceStock({
   const setStock = useSetStock();
   const [priceId] = useState(() => crypto.randomUUID());
   const [stockId] = useState(() => crypto.randomUUID());
-  const [selling, setSelling] = useState(sku.selling_paise ? paiseToRupees(sku.selling_paise) : "");
-  const [mrp, setMrp] = useState(paiseToRupees(sku.mrp_paise));
+  const [selling, setSelling] = useState<number | null>(sku.selling_paise ?? null);
+  const [mrp, setMrp] = useState<number | null>(sku.mrp_paise);
   const [qty, setQty] = useState(sku.stock ? String(sku.stock.on_hand) : "");
   const [threshold, setThreshold] = useState(
     sku.stock?.low_stock_threshold != null ? String(sku.stock.low_stock_threshold) : "",
   );
-  const [error, setError] = useState<ProductErrorKey | null>(null);
-  const [bad, setBad] = useState(false);
+  // Price and stock each have their own errors and result, next to their own button (wave 1 T1).
+  const [priceError, setPriceError] = useState<ProductErrorKey | null>(null);
+  const [stockError, setStockError] = useState<ProductErrorKey | null>(null);
+  const [priceBad, setPriceBad] = useState<{ selling?: string; mrp?: string }>({});
+  const [stockBad, setStockBad] = useState<{ qty?: boolean; threshold?: boolean }>({});
+  const [priceSaved, setPriceSaved] = useState(false);
+  const [stockSaved, setStockSaved] = useState(false);
+  const priceRef = useRef<HTMLFormElement>(null);
+  const stockRef = useRef<HTMLFormElement>(null);
 
   const savePrice = async (e: FormEvent) => {
     e.preventDefault();
-    setError(null);
-    const s = rupeesToPaise(selling);
-    const m = rupeesToPaise(mrp);
-    const invalid = s === null || m === null || s < 1 || m < s;
-    setBad(invalid);
-    if (invalid) return;
+    setPriceError(null);
+    setPriceSaved(false);
+    const next: { selling?: string; mrp?: string } = {};
+    if (selling === null || selling < 1) next.selling = t("money.errors.selling");
+    if (mrp === null || mrp < 1) next.mrp = t("money.errors.mrp");
+    if (!next.selling && !next.mrp && selling! > mrp!) next.selling = t("money.errors.aboveMrp");
+    setPriceBad(next);
+    if (next.selling || next.mrp) {
+      requestAnimationFrame(() => focusFirstInvalid(priceRef.current));
+      return;
+    }
     try {
       await setPrice.mutateAsync({
         skuId: sku.sku_id,
-        sellingPaise: s,
-        mrpPaise: m,
-        idempotencyKey: `${priceId}-${s}-${m}`,
+        sellingPaise: selling!,
+        mrpPaise: mrp!,
+        idempotencyKey: `${priceId}-${selling}-${mrp}`,
       });
+      setPriceSaved(true);
     } catch (err) {
-      setError(mapProductError(err));
+      setPriceError(mapProductError(err));
     }
   };
   const saveStock = async (e: FormEvent) => {
     e.preventDefault();
-    setError(null);
+    setStockError(null);
+    setStockSaved(false);
     const q = qty.trim() === "" ? NaN : Number(qty);
     const th = threshold.trim() === "" ? null : Number(threshold);
-    const invalid =
-      !Number.isInteger(q) || q < 0 || (th !== null && (!Number.isInteger(th) || th < 0));
-    setBad(invalid);
-    if (invalid) return;
+    const next = {
+      ...(!Number.isInteger(q) || q < 0 ? { qty: true } : {}),
+      ...(th !== null && (!Number.isInteger(th) || th < 0) ? { threshold: true } : {}),
+    };
+    setStockBad(next);
+    if (next.qty || next.threshold) {
+      requestAnimationFrame(() => focusFirstInvalid(stockRef.current));
+      return;
+    }
     try {
       await setStock.mutateAsync({
         skuId: sku.sku_id,
@@ -249,81 +286,106 @@ function PriceStock({
         threshold: th,
         idempotencyKey: `${stockId}-${q}-${th}`,
       });
+      setStockSaved(true);
     } catch (err) {
-      setError(mapProductError(err));
+      setStockError(mapProductError(err));
     }
   };
 
   if (archived) return null;
   return (
     <div className="space-y-3">
-      <Err error={error} />
-      {bad ? <Alert variant="error">{t("errors.invalid")}</Alert> : null}
-      <form onSubmit={(e) => void savePrice(e)} noValidate className="grid grid-cols-2 gap-2">
-        <Field label={t("money.selling")}>
+      <form
+        ref={priceRef}
+        onSubmit={(e) => void savePrice(e)}
+        noValidate
+        className="grid grid-cols-2 gap-2"
+      >
+        <Field label={t("money.selling")} error={priceBad.selling}>
           {(control) => (
-            <Input
-              inputMode="decimal"
+            <MoneyInput
+              size="lg"
               {...control}
-              value={selling}
-              onChange={(e) => setSelling(e.target.value)}
+              valuePaise={selling}
+              onValuePaiseChange={(v) => {
+                setSelling(v);
+                setPriceSaved(false);
+              }}
             />
           )}
         </Field>
-        <Field label={t("money.mrpLabel")}>
+        <Field label={t("money.mrpLabel")} error={priceBad.mrp}>
           {(control) => (
-            <Input
-              inputMode="decimal"
+            <MoneyInput
+              size="lg"
               {...control}
-              value={mrp}
-              onChange={(e) => setMrp(e.target.value)}
+              valuePaise={mrp}
+              onValuePaiseChange={(v) => {
+                setMrp(v);
+                setPriceSaved(false);
+              }}
             />
           )}
         </Field>
-        <Button
-          type="submit"
-          variant="outline"
-          className="col-span-2"
-          disabled={setPrice.isPending}
-        >
-          {t("money.savePrice")}
-        </Button>
         <div className="col-span-2">
-          <CommissionLine productId={productId} pricePaise={rupeesToPaise(selling)} />
+          <CommissionLine productId={productId} pricePaise={selling} />
+        </div>
+        <div className="col-span-2 space-y-2">
+          <Result error={priceError} saved={priceSaved ? t("money.saved") : null} />
+          <Button type="submit" variant="outline" className="w-full" loading={setPrice.isPending}>
+            {setPrice.isPending ? t("money.saving") : t("money.savePrice")}
+          </Button>
         </div>
       </form>
       {sku.stock_type === "made_to_order" ? (
         <p className="text-sm text-muted-foreground">{t("stockForm.madeToOrder")}</p>
       ) : (
-        <form onSubmit={(e) => void saveStock(e)} noValidate className="grid grid-cols-2 gap-2">
-          <Field label={t("stockForm.onHand")}>
+        <form
+          ref={stockRef}
+          onSubmit={(e) => void saveStock(e)}
+          noValidate
+          className="grid grid-cols-2 gap-2"
+        >
+          <Field
+            label={t("stockForm.onHand")}
+            error={stockBad.qty ? t("stockForm.errors.qty") : undefined}
+          >
             {(control) => (
               <Input
+                size="lg"
                 inputMode="numeric"
                 {...control}
                 value={qty}
-                onChange={(e) => setQty(e.target.value)}
+                onChange={(e) => {
+                  setQty(e.target.value);
+                  setStockSaved(false);
+                }}
               />
             )}
           </Field>
-          <Field label={t("stockForm.threshold")}>
+          <Field
+            label={t("stockForm.threshold")}
+            error={stockBad.threshold ? t("stockForm.errors.threshold") : undefined}
+          >
             {(control) => (
               <Input
+                size="lg"
                 inputMode="numeric"
                 {...control}
                 value={threshold}
-                onChange={(e) => setThreshold(e.target.value)}
+                onChange={(e) => {
+                  setThreshold(e.target.value);
+                  setStockSaved(false);
+                }}
               />
             )}
           </Field>
-          <Button
-            type="submit"
-            variant="outline"
-            className="col-span-2"
-            disabled={setStock.isPending}
-          >
-            {t("stockForm.save")}
-          </Button>
+          <div className="col-span-2 space-y-2">
+            <Result error={stockError} saved={stockSaved ? t("stockForm.saved") : null} />
+            <Button type="submit" variant="outline" className="w-full" loading={setStock.isPending}>
+              {setStock.isPending ? t("stockForm.saving") : t("stockForm.save")}
+            </Button>
+          </div>
         </form>
       )}
     </div>

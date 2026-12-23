@@ -5,14 +5,17 @@
     "hint": "Reply to reviews, answer customer questions"
   },
   "tabsLabel": "Reviews or questions",
-  "tabs": { "reviews": "Reviews", "questions": "Questions" },
+  "tabs": {
+    "reviews": "Reviews",
+    "questions": "Questions"
+  },
   "status": {
     "pending": "Waiting for approval",
     "published": "Published",
     "rejected": "Not published",
     "removed": "Removed"
   },
-  "errorTitle": "We could not load this. Try again.",
+  "errorTitle": "Could not load this list",
   "retry": "Try again",
   "loading": "Loading…",
   "loadMore": "Show more",
@@ -45,5 +48,8 @@
     "notPublished": "You can reply only to a published review.",
     "alreadyReplied": "You have already replied to this review.",
     "unknown": "Something went wrong. Please try again."
-  }
+  },
+  "errorHint": "Check your connection and try again.",
+  "statusUnknown": "Other status",
+  "sent": "Sent."
 }

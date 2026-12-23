@@ -93,6 +93,12 @@ const invoice = {
 };
 
 type Handler = (args: Record<string, unknown>) => unknown;
+/** The shared FileInput hides the native input beside its labelled button: reach the input through the button. */
+async function fileInputOf(label: string): Promise<HTMLInputElement> {
+  const button = await screen.findByLabelText(label);
+  return button.parentElement!.querySelector("input[type=file]") as HTMLInputElement;
+}
+
 function serve(handlers: Record<string, Handler>, status = "seller_accepted") {
   supabaseMock.rpc.mockImplementation(async (name, args) => {
     if (name === "current_seller_ids") return { data: [SELLER], error: null };
@@ -143,7 +149,7 @@ describe("fulfilment panel", () => {
     const user = userEvent.setup();
     renderApp(`/orders/${SHIP}`);
     await user.upload(
-      await screen.findByLabelText("Pack photo"),
+      await fileInputOf("Pack photo"),
       new File(["x"], "pack.jpg", { type: "image/jpeg" }),
     );
     await user.click(screen.getByRole("button", { name: "Save pack photo" }));
@@ -169,7 +175,7 @@ describe("fulfilment panel", () => {
     const user = userEvent.setup({ applyAccept: false });
     renderApp(`/orders/${SHIP}`);
     await user.upload(
-      await screen.findByLabelText("Pack photo"),
+      await fileInputOf("Pack photo"),
       new File(["x"], "a.pdf", { type: "application/pdf" }),
     );
     await user.click(screen.getByRole("button", { name: "Save pack photo" }));
@@ -215,7 +221,8 @@ describe("fulfilment panel", () => {
     expect(await screen.findByRole("button", { name: "Ready for pickup" })).toBeTruthy();
   });
 
-  it("tells a rider-delivery seller the booking is automatic, with no dispatch button", async () => {
+  // The steps card no longer repeats "booked automatically": the rider card says it once (rider-booking tests).
+  it("gives a rider-delivery seller no dispatch button and no repeated booking sentence", async () => {
     serve(
       {
         seller_shipment_actions: () =>
@@ -230,7 +237,8 @@ describe("fulfilment panel", () => {
       "packed",
     );
     renderApp(`/orders/${SHIP}`);
-    expect(await screen.findByText(/booked for this order automatically/)).toBeTruthy();
+    expect(await screen.findByText("Pack photo")).toBeTruthy();
+    expect(screen.queryByText(/booked for this order automatically/)).toBeNull();
     expect(screen.queryByRole("button", { name: "Out for delivery" })).toBeNull();
   });
 

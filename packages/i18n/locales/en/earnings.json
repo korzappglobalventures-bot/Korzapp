@@ -5,15 +5,15 @@
   "noStore": "No store found",
   "errorTitle": "Could not load your earnings",
   "errorHint": "Check your connection and try again.",
-  "notAPayout": "This page only shows your numbers. Nothing here is a payout; weekly payouts are not started yet.",
+  "notAPayout": "These are your sales numbers; nothing is paid from this page. To ask for a payout, go to Payments.",
   "balances": {
     "title": "Your account",
     "owedToYou": "Korzapp owes you",
     "youOwe": "You owe Korzapp",
     "youOweHint": "Commission on cash you collected yourself. It is settled later against what Korzapp owes you.",
-    "pending": "Pending:",
     "reserve": "Held in reserve",
-    "deposit": "Deposit held"
+    "deposit": "Deposit held",
+    "pendingAmount": "Pending: {amount}"
   },
   "totals": {
     "title": "From your orders",
@@ -34,9 +34,10 @@
   "empty": "No orders yet",
   "loadMore": "Load more",
   "loadingMore": "Loading…",
-  "estimateNote": "The commission shown is an estimate. GST on the commission and tax deducted at source are not included yet; they are being finalised with the client's CA.",
+  "estimateNote": "The commission shown is an estimate. GST on the commission and tax deducted at source are not included yet.",
   "more": {
     "title": "Earnings",
     "hint": "What you earn, what you owe, order by order"
-  }
+  },
+  "goToPayments": "Go to Payments"
 }

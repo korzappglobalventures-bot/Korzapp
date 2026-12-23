@@ -1,5 +1,15 @@
-import { Alert, Button, Card, EmptyState, Skeleton, useDelayed } from "@korza/ui";
-import { useState } from "react";
+import {
+  Alert,
+  Button,
+  Card,
+  ErrorState,
+  NotFoundState,
+  Skeleton,
+  buttonVariants,
+  useDelayed,
+} from "@korza/ui";
+import { Link } from "@tanstack/react-router";
+import { useEffect, useRef, useState } from "react";
 import { useTranslations } from "use-intl";
 import { logoUrl, StoreApiError } from "./api";
 import { useStore } from "./hooks";
@@ -29,9 +39,22 @@ function StoreView({
 }) {
   const t = useTranslations("store");
   const editable = !["rejected", "on_hold", "suspended", "closed"].includes(store.status);
+  const savedRef = useRef<HTMLDivElement>(null);
+  // The form was long; bring the saved message into view where the person is looking (wave 1 T1).
+  useEffect(() => {
+    if (saved) savedRef.current?.focus();
+  }, [saved]);
   return (
     <div className="space-y-4">
-      {saved ? <Alert variant="success">{t("saved")}</Alert> : null}
+      {/* The read-only reason comes first, not under both cards (where the bottom nav hides it). */}
+      {store.can_edit ? null : (
+        <Alert variant="info">{editable ? t("readOnlyNote") : t("notEditableNote")}</Alert>
+      )}
+      {saved ? (
+        <div ref={savedRef} tabIndex={-1} className="outline-none">
+          <Alert variant="success">{t("saved")}</Alert>
+        </div>
+      ) : null}
       <Card className="space-y-5 p-4">
         <div className="flex items-center gap-4">
           {store.logo_path ? (
@@ -64,9 +87,7 @@ function StoreView({
         <Button size="lg" block onClick={onEdit}>
           {t("edit")}
         </Button>
-      ) : (
-        <Alert variant="info">{editable ? t("readOnlyNote") : t("notEditableNote")}</Alert>
-      )}
+      ) : null}
     </div>
   );
 }
@@ -74,6 +95,7 @@ function StoreView({
 /** /settings/store: skeleton, error and not-found states, then the read-only view, then the edit form. */
 export function StorePage() {
   const t = useTranslations("store");
+  const c = useTranslations("common");
   const q = useStore();
   const showSkeleton = useDelayed(q.isPending);
   const [editing, setEditing] = useState(false);
@@ -82,17 +104,22 @@ export function StorePage() {
   if (q.isError) {
     const notFound = q.error instanceof StoreApiError && q.error.message === "not_found";
     return notFound ? (
-      <EmptyState title={t("notFoundTitle")} hint={t("notFoundHint")} />
+      <NotFoundState
+        title={t("notFoundTitle")}
+        hint={t("notFoundHint")}
+        back={
+          <Link to="/more" className={buttonVariants({ variant: "outline", size: "lg" })}>
+            {c("sellerUi.backToMore")}
+          </Link>
+        }
+      />
     ) : (
-      <EmptyState
-        role="alert"
+      <ErrorState
         title={t("loadError")}
         hint={t("loadErrorHint")}
-        action={
-          <Button size="lg" onClick={() => void q.refetch()}>
-            {t("retry")}
-          </Button>
-        }
+        retryLabel={t("retry")}
+        onRetry={() => void q.refetch()}
+        retrying={q.isFetching}
       />
     );
   }

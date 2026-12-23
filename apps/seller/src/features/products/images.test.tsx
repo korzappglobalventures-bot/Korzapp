@@ -79,6 +79,16 @@ beforeEach(() => {
   variantPlan.variants = [640];
 });
 
+// The shared FileInput hides the native input beside its button: find the inputs through the buttons.
+async function photoInput(): Promise<HTMLInputElement> {
+  await screen.findByText("Choose photos");
+  return document.querySelector("input[type=file][multiple]") as HTMLInputElement;
+}
+async function replaceInput(n: number): Promise<HTMLInputElement> {
+  const button = await screen.findByRole("button", { name: `Replace photo ${n}` });
+  return button.parentElement!.querySelector("input[type=file]") as HTMLInputElement;
+}
+
 describe("product photos", () => {
   it("shows the photos with a public URL and marks the first as main", async () => {
     serve({ seller_get_product: () => product({ images: [image(0), image(1)] }) });
@@ -110,10 +120,7 @@ describe("product photos", () => {
     });
     const user = userEvent.setup();
     renderApp(`/products/${PID}`);
-    await user.upload(
-      await screen.findByLabelText("Photo"),
-      new File(["x"], "pot.jpg", { type: "image/jpeg" }),
-    );
+    await user.upload(await photoInput(), new File(["x"], "pot.jpg", { type: "image/jpeg" }));
     await user.type(screen.getByLabelText(/What the photo shows/), "A blue pot");
     await user.click(screen.getByRole("button", { name: "Add photo" }));
     await waitFor(() => expect(calls("seller_add_product_image")).toHaveLength(1));
@@ -144,10 +151,7 @@ describe("product photos", () => {
     serve({ seller_get_product: () => product() });
     const user = userEvent.setup({ applyAccept: false });
     renderApp(`/products/${PID}`);
-    await user.upload(
-      await screen.findByLabelText("Photo"),
-      new File(["x"], "a.pdf", { type: "application/pdf" }),
-    );
+    await user.upload(await photoInput(), new File(["x"], "a.pdf", { type: "application/pdf" }));
     await user.click(screen.getByRole("button", { name: "Add photo" }));
     expect(await screen.findByText("Choose a photo (JPG, PNG or WebP).")).toBeTruthy();
     expect(upload).not.toHaveBeenCalled();
@@ -161,6 +165,7 @@ describe("product photos", () => {
     const user = userEvent.setup();
     renderApp(`/products/${PID}`);
     await user.click(await screen.findByRole("button", { name: "Remove 1" }));
+    await user.click(await screen.findByRole("button", { name: "Remove photo" }));
     await waitFor(() => expect(calls("seller_remove_product_image")).toHaveLength(1));
     expect(calls("seller_remove_product_image")[0]![1]).toMatchObject({ p_media_id: "m-0" });
     expect(await screen.findByText("No photos yet. Add at least one clear photo.")).toBeTruthy();
@@ -231,6 +236,7 @@ describe("product photos", () => {
       const user = userEvent.setup();
       renderApp(`/products/${PID}`);
       await user.click(await screen.findByRole("button", { name: "Remove 2" }));
+      await user.click(await screen.findByRole("button", { name: "Remove photo" }));
       await waitFor(() => expect(remove).toHaveBeenCalledTimes(1));
       expect(remove.mock.calls[0]![0]).toEqual([`sellers/${SELLER}/products/img-1.webp`]);
     });
@@ -252,6 +258,7 @@ describe("product photos", () => {
       const user = userEvent.setup();
       renderApp(`/products/${PID}`);
       await user.click(await screen.findByRole("button", { name: "Remove 2" }));
+      await user.click(await screen.findByRole("button", { name: "Remove photo" }));
       await waitFor(() => expect(remove).toHaveBeenCalledTimes(1));
       expect(remove.mock.calls[0]![0]).toEqual([
         `sellers/${SELLER}/products/${uuid}_640-1280-1450.webp`,
@@ -270,7 +277,10 @@ describe("product photos", () => {
       const user = userEvent.setup();
       renderApp(`/products/${PID}`);
       await user.click(await screen.findByRole("button", { name: "Remove 2" }));
-      expect(await screen.findByText("Photos cannot be changed in this status.")).toBeTruthy();
+      await user.click(await screen.findByRole("button", { name: "Remove photo" }));
+      expect(
+        (await screen.findAllByText("Photos cannot be changed in this status.")).length,
+      ).toBeGreaterThan(0);
       expect(remove).not.toHaveBeenCalled();
     });
 
@@ -284,10 +294,7 @@ describe("product photos", () => {
       });
       const user = userEvent.setup();
       renderApp(`/products/${PID}`);
-      await user.upload(
-        await screen.findByLabelText("Photo"),
-        new File(["x"], "pot.jpg", { type: "image/jpeg" }),
-      );
+      await user.upload(await photoInput(), new File(["x"], "pot.jpg", { type: "image/jpeg" }));
       await user.click(screen.getByRole("button", { name: "Add photo" }));
       await waitFor(() => expect(remove).toHaveBeenCalledTimes(1));
       // the original and its variant are both deleted
@@ -310,10 +317,7 @@ describe("product photos", () => {
       });
       const user = userEvent.setup();
       renderApp(`/products/${PID}`);
-      await user.upload(
-        await screen.findByLabelText("Photo"),
-        new File(["x"], "pot.jpg", { type: "image/jpeg" }),
-      );
+      await user.upload(await photoInput(), new File(["x"], "pot.jpg", { type: "image/jpeg" }));
       await user.click(screen.getByRole("button", { name: "Add photo" }));
       await waitFor(() => expect(calls("seller_add_product_image")).toHaveLength(1));
       // the name lists no variant: a plain original
@@ -336,10 +340,7 @@ describe("product photos", () => {
       serve({ seller_get_product: () => product() });
       const user = userEvent.setup();
       renderApp(`/products/${PID}`);
-      await user.upload(
-        await screen.findByLabelText("Photo"),
-        new File(["x"], "pot.jpg", { type: "image/jpeg" }),
-      );
+      await user.upload(await photoInput(), new File(["x"], "pot.jpg", { type: "image/jpeg" }));
       await user.click(screen.getByRole("button", { name: "Add photo" }));
       await waitFor(() => expect(remove).toHaveBeenCalledTimes(1));
       expect(remove.mock.calls[0]![0]).toEqual([upload.mock.calls[0]![0]]);
@@ -355,7 +356,7 @@ describe("product photos", () => {
       });
       const user = userEvent.setup();
       renderApp(`/products/${PID}`);
-      await user.upload(await screen.findByLabelText("Photo"), [
+      await user.upload(await photoInput(), [
         new File(["x"], "a.jpg", { type: "image/jpeg" }),
         new File(["y"], "b.jpg", { type: "image/jpeg" }),
       ]);
@@ -383,10 +384,7 @@ describe("product photos", () => {
       });
       const user = userEvent.setup();
       renderApp(`/products/${PID}`);
-      await user.upload(
-        await screen.findByLabelText("Replace photo 1"),
-        new File(["x"], "new.jpg", { type: "image/jpeg" }),
-      );
+      await user.upload(await replaceInput(1), new File(["x"], "new.jpg", { type: "image/jpeg" }));
       await waitFor(() => expect(calls("seller_reorder_product_images")).toHaveLength(1));
       expect(calls("seller_remove_product_image")[0]![1]).toMatchObject({ p_media_id: "m-0" });
       expect(calls("seller_reorder_product_images")[0]![1]).toMatchObject({

@@ -97,10 +97,14 @@ async function expectErrorsTied(page: Page, min = 1) {
   expect(r.bad, "invalid controls with no announced message").toEqual([]);
 }
 
-/** A visible error message that screen readers hear at once. */
+/**
+ * A visible error message that screen readers hear at once. Forms now keep an empty error region next to their
+ * button (FormMessage, wave 1 T1) so it exists before a message arrives; the check looks at the regions with words.
+ */
 async function expectAlert(page: Page) {
-  await expect(page.locator("main [role=alert]:visible").first()).toBeVisible();
-  expect(await page.locator("main [role=alert]:visible").first().textContent()).toMatch(/\S/);
+  const alert = page.locator("main [role=alert]:visible").filter({ hasText: /\S/ }).first();
+  await expect(alert).toBeVisible();
+  expect(await alert.textContent()).toMatch(/\S/);
 }
 
 /** Every visible form control inside main has an accessible name. */

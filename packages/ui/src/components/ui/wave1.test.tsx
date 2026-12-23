@@ -147,6 +147,9 @@ describe("form controls", () => {
     );
     const group = screen.getByRole("group", { name: /Who delivers/ });
     expect(group.getAttribute("aria-invalid")).toBe("true");
+    // aria-required is not allowed on a group (axe aria-allowed-attr, critical): the radios say it instead
+    expect(group.hasAttribute("aria-required")).toBe(false);
+    expect((screen.getByLabelText("I deliver") as HTMLInputElement).required).toBe(true);
     expect(screen.getByRole("alert").textContent).toContain("Choose who delivers");
     await user.click(screen.getByLabelText("Customer picks up"));
     expect(onValueChange).toHaveBeenCalledWith("pickup");

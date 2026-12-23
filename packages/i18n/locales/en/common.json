@@ -3,6 +3,18 @@
   "language": "Language",
   "skipToContent": "Skip to main content",
   "sellerApp": "Seller",
+  "sellerUi": {
+    "toastRegion": "Notifications",
+    "toastDismiss": "Dismiss",
+    "backToMore": "Back to More",
+    "tryAgain": "Try again",
+    "checkConnection": "Check your connection and try again.",
+    "showMore": "Show more",
+    "loadMoreFailed": "Could not load more. What is already shown is still here.",
+    "statusUnknown": "Other status",
+    "saved": "Saved.",
+    "saving": "Saving…"
+  },
   "adminApp": "Admin",
   "navigation": "Main navigation",
   "navHome": "Dashboard",

@@ -1,4 +1,4 @@
-import { Alert, Field, Input, Skeleton, inputClassName } from "@korza/ui";
+import { Alert, Button, Field, Input, Select, Skeleton } from "@korza/ui";
 import { useTranslations } from "use-intl";
 import type { AttributeErrors, RawAttributes } from "./attributes";
 import type { CategoryAttribute } from "./detail-schema";
@@ -8,6 +8,7 @@ export function AttributeFields({
   defs,
   loading,
   failed,
+  onRetry,
   raw,
   errors,
   onChange,
@@ -16,6 +17,8 @@ export function AttributeFields({
   defs: CategoryAttribute[];
   loading: boolean;
   failed: boolean;
+  /** Reads the category's details again after a failed read. */
+  onRetry?: () => void;
   raw: RawAttributes;
   errors: AttributeErrors;
   onChange: (code: string, value: string) => void;
@@ -24,7 +27,17 @@ export function AttributeFields({
 }) {
   const t = useTranslations("products");
   if (loading) return <Skeleton className="h-12 w-full" />;
-  if (failed) return <Alert variant="error">{t("attributes.loadError")}</Alert>;
+  if (failed)
+    return (
+      <Alert variant="error">
+        <p>{t("attributes.loadError")}</p>
+        {onRetry ? (
+          <Button type="button" variant="outline" className="mt-2" onClick={onRetry}>
+            {t("retry")}
+          </Button>
+        ) : null}
+      </Alert>
+    );
   if (defs.length === 0) return null;
 
   return (
@@ -44,8 +57,8 @@ export function AttributeFields({
           >
             {(control) =>
               d.type === "enum" || d.type === "bool" ? (
-                <select
-                  className={`${inputClassName} h-12`}
+                <Select
+                  size="lg"
                   {...control}
                   value={value}
                   onChange={(e) => onChange(d.code, e.target.value)}
@@ -63,7 +76,7 @@ export function AttributeFields({
                       </option>
                     ))
                   )}
-                </select>
+                </Select>
               ) : (
                 <Input
                   size="lg"

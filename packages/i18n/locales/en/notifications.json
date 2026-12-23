@@ -116,5 +116,6 @@
         "other": "Your coupon {code} changed."
       }
     }
-  }
+  },
+  "errorHint": "Check your connection and try again."
 }

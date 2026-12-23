@@ -1,10 +1,26 @@
 import { formatPaise } from "@korza/shared";
-import { Alert, Button, Card, EmptyState, Field, Input, Skeleton, useDelayed } from "@korza/ui";
-import { useState, type FormEvent } from "react";
+import {
+  Alert,
+  Button,
+  Card,
+  Checkbox,
+  ErrorState,
+  Field,
+  FieldErrorRow,
+  FormMessage,
+  Input,
+  MoneyInput,
+  Skeleton,
+  focusFirstInvalid,
+  useDelayed,
+} from "@korza/ui";
+import { useRef, useState, type FormEvent } from "react";
 import { useLocale, useTranslations } from "use-intl";
 import { PickupAddressCard } from "../pickup-address/pickup-address-card";
-import { hashOf, paiseToRupees, rupeesToPaise } from "../products/errors";
-import { mapDeliveryError, type DeliveryErrorKey } from "./errors";
+import { usePickupAddress } from "../pickup-address/hooks";
+import { hashOf } from "../products/errors";
+import { useSellerToast } from "../shell/seller-page";
+import { mapDeliveryError } from "./errors";
 import { useDeliverySettings, useSaveDeliverySettings } from "./hooks";
 import { ZonesCard } from "./zones";
 import {
@@ -37,42 +53,34 @@ function Form({ settings }: { settings: DeliverySettings }) {
   const t = useTranslations("delivery");
   const locale = useLocale() === "hi" ? "hi" : "en";
   const save = useSaveDeliverySettings();
+  const { toast } = useSellerToast();
+  const formRef = useRef<HTMLFormElement>(null);
   const [formId] = useState(() => crypto.randomUUID());
   const formDomId = `delivery-settings-${formId}`;
   const [selfOn, setSelfOn] = useState(settings.self_enabled);
-  const [fee, setFee] = useState(
-    settings.self_fee_paise !== null ? paiseToRupees(settings.self_fee_paise) : "",
-  );
-  const [freeAbove, setFreeAbove] = useState(
-    settings.self_free_above_paise !== null ? paiseToRupees(settings.self_free_above_paise) : "",
-  );
+  const [feePaise, setFeePaise] = useState<number | null>(settings.self_fee_paise);
+  const [freePaise, setFreePaise] = useState<number | null>(settings.self_free_above_paise);
   const [pickupOn, setPickupOn] = useState(settings.pickup_enabled);
   const [days, setDays] = useState(initialDays(settings.pickup_hours));
   const [cutoff, setCutoff] = useState(settings.cutoff_time ?? "");
   const [slots, setSlots] = useState<Slot[]>(settings.slots ?? []);
-  const [error, setError] = useState<DeliveryErrorKey | null>(null);
+  const [result, setResult] = useState<{ tone: "success" | "error"; text: string } | null>(null);
   const [fieldError, setFieldError] = useState<{
     fee?: boolean;
-    free?: boolean;
     hours?: boolean;
     slots?: boolean;
   }>({});
-  const [done, setDone] = useState(false);
   const readOnly = !settings.can_edit;
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
-    setError(null);
-    setDone(false);
-    const feePaise = fee.trim() === "" ? null : rupeesToPaise(fee);
-    const freePaise = freeAbove.trim() === "" ? null : rupeesToPaise(freeAbove);
+    setResult(null);
     const hours: PickupHours = {};
     for (const d of DAYS)
       hours[d] = days[d].open ? { open: days[d].from, close: days[d].to } : null;
     const openDays = DAYS.filter((d) => days[d].open);
     const bad = {
-      fee: (fee.trim() !== "" && feePaise === null) || (selfOn && feePaise === null),
-      free: freeAbove.trim() !== "" && freePaise === null,
+      fee: selfOn && feePaise === null,
       hours:
         pickupOn &&
         (openDays.length === 0 ||
@@ -80,7 +88,12 @@ function Form({ settings }: { settings: DeliverySettings }) {
     };
     const slotsBad = slotsInvalid(slots);
     setFieldError({ ...bad, ...(slotsBad ? { slots: true } : {}) });
-    if (bad.fee || bad.free || bad.hours || slotsBad) return;
+    if (bad.fee || bad.hours || slotsBad) {
+      setResult({ tone: "error", text: t("errors.checkFields") });
+      // Focus the first field that needs a change once the errors have rendered (DESIGN 3.6).
+      requestAnimationFrame(() => focusFirstInvalid(formRef.current));
+      return;
+    }
 
     const patch: SettingsPatch = {};
     if (selfOn !== settings.self_enabled) patch.self_enabled = selfOn;
@@ -97,7 +110,7 @@ function Form({ settings }: { settings: DeliverySettings }) {
       patch.slots = sortedSlots.length === 0 ? null : sortedSlots;
     }
     if (Object.keys(patch).length === 0) {
-      setDone(true);
+      setResult({ tone: "success", text: t("saved") });
       return;
     }
     try {
@@ -107,67 +120,72 @@ function Form({ settings }: { settings: DeliverySettings }) {
         patch,
         idempotencyKey: `${formId}-${settings.version}-${hashOf(patch)}`,
       });
-      setDone(true);
+      setResult({ tone: "success", text: t("saved") });
+      toast({ message: t("saved"), tone: "success" });
     } catch (err) {
-      setError(mapDeliveryError(err));
+      setResult({ tone: "error", text: t(`errors.${mapDeliveryError(err)}` as never) });
     }
   };
 
   const cap = settings.self_fee_cap_paise;
+  // A time field's focus sits in its inner hour/minute parts, where :focus-visible does not reach the field itself in
+  // Chromium: show the ring on :focus. Its small clock button is hidden: it takes a Tab stop that shows no ring
+  // at all; typing works with the keyboard and a phone opens its own time picker on tap.
+  const timeClass =
+    "h-12 w-full min-w-0 focus:outline-2 focus:outline-offset-2 focus:outline-ring focus:ring-2 focus:ring-ring [&::-webkit-calendar-picker-indicator]:hidden";
   return (
     <div className="space-y-4">
-      <form id={formDomId} onSubmit={(e) => void submit(e)} noValidate className="space-y-4">
+      <form
+        ref={formRef}
+        id={formDomId}
+        onSubmit={(e) => void submit(e)}
+        noValidate
+        className="space-y-4"
+      >
         {readOnly ? <Alert variant="info">{t("readOnly")}</Alert> : null}
-        {error ? <Alert variant="error">{t(`errors.${error}` as never)}</Alert> : null}
-        {done ? <Alert variant="success">{t("saved")}</Alert> : null}
 
         <Card className="space-y-3 p-4">
-          <label className="flex min-h-12 cursor-pointer items-center gap-3">
-            <input
-              type="checkbox"
-              className="size-5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-              checked={selfOn}
-              disabled={readOnly}
-              onChange={(e) => setSelfOn(e.target.checked)}
-            />
-            <span className="font-medium">{t("self.toggle")}</span>
-          </label>
-          <p className="text-sm text-muted-foreground">{t("self.hint")}</p>
+          <Checkbox
+            label={<span className="font-medium">{t("self.toggle")}</span>}
+            hint={t("self.hint")}
+            checked={selfOn}
+            disabled={readOnly}
+            onChange={(e) => setSelfOn(e.target.checked)}
+          />
           {selfOn ? (
             <>
               <Field
                 label={t("self.fee")}
+                required
                 hint={
                   cap !== null
                     ? t("self.capHint", { cap: formatPaise(cap, locale) })
                     : t("self.feeHint")
                 }
-                {...(fieldError.fee ? { error: t("errors.invalid") } : {})}
+                {...(fieldError.fee ? { error: t("errors.feeRequired") } : {})}
               >
                 {(control) => (
-                  <Input
+                  <MoneyInput
                     size="lg"
-                    inputMode="decimal"
                     disabled={readOnly}
                     {...control}
-                    value={fee}
-                    onChange={(e) => setFee(e.target.value)}
+                    valuePaise={feePaise}
+                    onValuePaiseChange={setFeePaise}
                   />
                 )}
               </Field>
               <Field
                 label={t("self.freeAbove")}
+                optionalLabel={t("optional")}
                 hint={t("self.freeAboveHint")}
-                {...(fieldError.free ? { error: t("errors.invalid") } : {})}
               >
                 {(control) => (
-                  <Input
+                  <MoneyInput
                     size="lg"
-                    inputMode="decimal"
                     disabled={readOnly}
                     {...control}
-                    value={freeAbove}
-                    onChange={(e) => setFreeAbove(e.target.value)}
+                    valuePaise={freePaise}
+                    onValuePaiseChange={setFreePaise}
                   />
                 )}
               </Field>
@@ -177,64 +195,63 @@ function Form({ settings }: { settings: DeliverySettings }) {
         </Card>
 
         <Card className="space-y-3 p-4">
-          <label className="flex min-h-12 cursor-pointer items-center gap-3">
-            <input
-              type="checkbox"
-              className="size-5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-              checked={pickupOn}
-              disabled={readOnly}
-              onChange={(e) => setPickupOn(e.target.checked)}
-            />
-            <span className="font-medium">{t("pickup.toggle")}</span>
-          </label>
-          <p className="text-sm text-muted-foreground">{t("pickup.hint")}</p>
+          <Checkbox
+            label={<span className="font-medium">{t("pickup.toggle")}</span>}
+            hint={t("pickup.hint")}
+            checked={pickupOn}
+            disabled={readOnly}
+            onChange={(e) => setPickupOn(e.target.checked)}
+          />
           {pickupOn ? (
-            <fieldset className="space-y-2">
+            <fieldset
+              className="space-y-2"
+              aria-invalid={fieldError.hours ? true : undefined}
+              aria-describedby={fieldError.hours ? `${formDomId}-hours-error` : undefined}
+            >
               <legend className="text-sm font-medium">{t("pickup.hours")}</legend>
-              {fieldError.hours ? <Alert variant="error">{t("errors.hours")}</Alert> : null}
               {DAYS.map((d) => (
-                <div key={d} className="flex min-h-12 flex-wrap items-center gap-2">
-                  <label className="flex min-h-12 w-28 items-center gap-2">
-                    <input
-                      type="checkbox"
-                      className="size-5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-                      checked={days[d].open}
-                      disabled={readOnly}
-                      onChange={(e) =>
-                        setDays({ ...days, [d]: { ...days[d], open: e.target.checked } })
-                      }
-                    />
-                    <span>{t(`days.${d}`)}</span>
-                  </label>
+                <div key={d} className="space-y-1">
+                  <Checkbox
+                    label={t(`days.${d}`)}
+                    checked={days[d].open}
+                    disabled={readOnly}
+                    onChange={(e) =>
+                      setDays({ ...days, [d]: { ...days[d], open: e.target.checked } })
+                    }
+                  />
                   {days[d].open ? (
-                    <>
-                      <input
+                    <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2 pl-8">
+                      <Input
                         type="time"
                         aria-label={`${t(`days.${d}`)} ${t("pickup.from")}`}
-                        className="h-12 rounded-md border border-border bg-background px-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                        className={timeClass}
                         value={days[d].from}
                         disabled={readOnly}
+                        aria-invalid={fieldError.hours ? true : undefined}
                         onChange={(e) =>
                           setDays({ ...days, [d]: { ...days[d], from: e.target.value } })
                         }
                       />
                       <span aria-hidden="true">–</span>
-                      <input
+                      <Input
                         type="time"
                         aria-label={`${t(`days.${d}`)} ${t("pickup.to")}`}
-                        className="h-12 rounded-md border border-border bg-background px-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                        className={timeClass}
                         value={days[d].to}
                         disabled={readOnly}
                         onChange={(e) =>
                           setDays({ ...days, [d]: { ...days[d], to: e.target.value } })
                         }
                       />
-                    </>
+                    </div>
                   ) : (
-                    <span className="text-sm text-muted-foreground">{t("pickup.closed")}</span>
+                    <p className="pl-8 text-sm text-muted-foreground">{t("pickup.closed")}</p>
                   )}
                 </div>
               ))}
+              {fieldError.hours ? (
+                <FieldErrorRow id={`${formDomId}-hours-error`}>{t("errors.hours")}</FieldErrorRow>
+              ) : null}
             </fieldset>
           ) : null}
         </Card>
@@ -242,63 +259,71 @@ function Form({ settings }: { settings: DeliverySettings }) {
         <Card className="space-y-3 p-4">
           <h2 className="font-medium">{t("timing.title")}</h2>
           <p className="text-sm text-muted-foreground">{t("timing.hint")}</p>
-          <label className="flex flex-wrap items-center gap-2">
-            <span className="w-40">{t("timing.cutoff")}</span>
-            <input
-              type="time"
-              aria-label={t("timing.cutoff")}
-              className="h-12 rounded-md border border-border bg-background px-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-              value={cutoff}
-              disabled={readOnly}
-              onChange={(e) => setCutoff(e.target.value)}
-            />
-            {cutoff !== "" && !readOnly ? (
-              <Button type="button" size="sm" variant="ghost" onClick={() => setCutoff("")}>
-                {t("timing.clear")}
-              </Button>
-            ) : null}
-          </label>
-          <p className="text-sm text-muted-foreground">{t("timing.cutoffHint")}</p>
-          <fieldset className="space-y-2">
+          <Field label={t("timing.cutoff")} hint={t("timing.cutoffHint")}>
+            {(control) => (
+              <div className="flex items-center gap-2">
+                <Input
+                  type="time"
+                  {...control}
+                  className={`${timeClass} w-40`}
+                  value={cutoff}
+                  disabled={readOnly}
+                  onChange={(e) => setCutoff(e.target.value)}
+                />
+                {cutoff !== "" && !readOnly ? (
+                  <Button type="button" variant="ghost" onClick={() => setCutoff("")}>
+                    {t("timing.clear")}
+                  </Button>
+                ) : null}
+              </div>
+            )}
+          </Field>
+          <fieldset
+            className="space-y-3"
+            aria-invalid={fieldError.slots ? true : undefined}
+            aria-describedby={fieldError.slots ? `${formDomId}-slots-error` : undefined}
+          >
             <legend className="text-sm font-medium">{t("timing.slots")}</legend>
-            {fieldError.slots ? <Alert variant="error">{t("timing.slotsInvalid")}</Alert> : null}
             {slots.map((s, i) => (
-              <div key={i} className="flex flex-wrap items-center gap-2">
-                <input
+              <div key={i} className="space-y-2 rounded-md border p-3">
+                <Input
                   aria-label={t("timing.slotLabel", { n: i + 1 })}
-                  className="h-12 w-36 rounded-md border border-border bg-background px-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                  placeholder={t("timing.slotLabel", { n: i + 1 })}
+                  className="h-12"
                   value={s.label}
                   maxLength={40}
                   disabled={readOnly}
+                  aria-invalid={fieldError.slots && s.label.trim() === "" ? true : undefined}
                   onChange={(e) =>
                     setSlots(slots.map((x, j) => (j === i ? { ...x, label: e.target.value } : x)))
                   }
                 />
-                <input
-                  type="time"
-                  aria-label={t("timing.slotFrom", { n: i + 1 })}
-                  className="h-12 rounded-md border border-border bg-background px-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-                  value={s.from}
-                  disabled={readOnly}
-                  onChange={(e) =>
-                    setSlots(slots.map((x, j) => (j === i ? { ...x, from: e.target.value } : x)))
-                  }
-                />
-                <span aria-hidden="true">–</span>
-                <input
-                  type="time"
-                  aria-label={t("timing.slotTo", { n: i + 1 })}
-                  className="h-12 rounded-md border border-border bg-background px-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-                  value={s.to}
-                  disabled={readOnly}
-                  onChange={(e) =>
-                    setSlots(slots.map((x, j) => (j === i ? { ...x, to: e.target.value } : x)))
-                  }
-                />
+                <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2">
+                  <Input
+                    type="time"
+                    aria-label={t("timing.slotFrom", { n: i + 1 })}
+                    className={timeClass}
+                    value={s.from}
+                    disabled={readOnly}
+                    onChange={(e) =>
+                      setSlots(slots.map((x, j) => (j === i ? { ...x, from: e.target.value } : x)))
+                    }
+                  />
+                  <span aria-hidden="true">–</span>
+                  <Input
+                    type="time"
+                    aria-label={t("timing.slotTo", { n: i + 1 })}
+                    className={timeClass}
+                    value={s.to}
+                    disabled={readOnly}
+                    onChange={(e) =>
+                      setSlots(slots.map((x, j) => (j === i ? { ...x, to: e.target.value } : x)))
+                    }
+                  />
+                </div>
                 {!readOnly ? (
                   <Button
                     type="button"
-                    size="sm"
                     variant="ghost"
                     onClick={() => setSlots(slots.filter((_, j) => j !== i))}
                   >
@@ -307,6 +332,11 @@ function Form({ settings }: { settings: DeliverySettings }) {
                 ) : null}
               </div>
             ))}
+            {fieldError.slots ? (
+              <FieldErrorRow id={`${formDomId}-slots-error`}>
+                {t("timing.slotsInvalid")}
+              </FieldErrorRow>
+            ) : null}
             {!readOnly && slots.length < 6 ? (
               <Button
                 type="button"
@@ -325,15 +355,19 @@ function Form({ settings }: { settings: DeliverySettings }) {
       <ZonesCard settings={settings} />
 
       {!readOnly ? (
-        <Button
-          type="submit"
-          form={formDomId}
-          size="lg"
-          className="w-full"
-          disabled={save.isPending}
-        >
-          {save.isPending ? t("saving") : t("save")}
-        </Button>
+        <div className="space-y-2">
+          {/* The result sits right by the button that was pressed (wave 1 T1). */}
+          <FormMessage tone={result?.tone ?? "success"}>{result?.text ?? null}</FormMessage>
+          <Button
+            type="submit"
+            form={formDomId}
+            size="lg"
+            className="w-full"
+            disabled={save.isPending}
+          >
+            {save.isPending ? t("saving") : t("save")}
+          </Button>
+        </div>
       ) : null}
     </div>
   );
@@ -358,32 +392,40 @@ function normalise(hours: DeliverySettings["pickup_hours"]): PickupHours {
 export function DeliverySettingsPage() {
   const t = useTranslations("delivery");
   const q = useDeliverySettings();
-  const showSkeleton = useDelayed(q.isPending);
+  // Read the pickup address here too, so one skeleton covers both cards and the page does not jump when the
+  // address card arrives after the settings (layout shift); the card reads the same cached query.
+  const address = usePickupAddress();
+  const pending = q.isPending || address.isPending;
+  const showSkeleton = useDelayed(pending);
   if (q.isError) {
     return (
-      <EmptyState
-        role="alert"
+      <ErrorState
         title={t("loadError")}
         hint={t("loadErrorHint")}
-        action={
-          <Button size="lg" onClick={() => void q.refetch()}>
-            {t("retry")}
-          </Button>
-        }
+        retryLabel={t("retry")}
+        onRetry={() => void q.refetch()}
+        retrying={q.isFetching}
       />
     );
   }
-  if (q.isPending) {
-    return showSkeleton ? (
-      <div className="space-y-3" aria-busy="true">
-        <Skeleton className="h-40 w-full" />
-        <Skeleton className="h-40 w-full" />
+  if (pending) {
+    return (
+      <div className="space-y-4" aria-busy="true">
+        {showSkeleton ? (
+          <>
+            <Skeleton className="h-[42rem] w-full" />
+            <Skeleton className="h-40 w-full" />
+            <Skeleton className="h-64 w-full" />
+          </>
+        ) : (
+          <div className="h-[42rem]" />
+        )}
       </div>
-    ) : null;
+    );
   }
   return (
     <div className="space-y-4">
-      <PickupAddressCard />
+      <PickupAddressCard query={address} />
       <Form settings={q.data} />
     </div>
   );

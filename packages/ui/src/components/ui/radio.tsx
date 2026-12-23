@@ -69,7 +69,8 @@ export interface RadioGroupProps<T extends string> {
 
 /**
  * A labelled set of radios as a `<fieldset>` with a `<legend>` (docs/DESIGN.md 3.6). Required is marked the same
- * way as Field (a `*` hidden from screen readers plus aria-required); the error row matches Field's.
+ * way as Field (a `*` hidden from screen readers); the radios carry `required` (aria-required is not allowed on a
+ * fieldset's group role, axe aria-allowed-attr); the error row matches Field's.
  *
  * @example <RadioGroup legend="Who delivers?" name="mode" options={[{ value: "self", label: "I deliver" }]} value={mode} onValueChange={setMode} />
  */
@@ -96,7 +97,6 @@ export function RadioGroup<T extends string>({
       className={cn("space-y-2", className)}
       aria-describedby={describedBy || undefined}
       aria-invalid={error ? true : undefined}
-      aria-required={required ? true : undefined}
       disabled={disabled}
     >
       <legend className="mb-1 text-sm font-medium">

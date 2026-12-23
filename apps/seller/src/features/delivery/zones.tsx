@@ -1,8 +1,19 @@
 import { formatPaise } from "@korza/shared";
-import { Alert, Button, Card, Field, Input } from "@korza/ui";
-import { useState, type FormEvent } from "react";
+import {
+  Button,
+  Card,
+  Checkbox,
+  ConfirmDialog,
+  Field,
+  FormMessage,
+  Input,
+  MoneyInput,
+  focusFirstInvalid,
+} from "@korza/ui";
+import { useRef, useState, type FormEvent } from "react";
 import { useLocale, useTranslations } from "use-intl";
-import { hashOf, paiseToRupees, rupeesToPaise } from "../products/errors";
+import { hashOf } from "../products/errors";
+import { useSellerToast } from "../shell/seller-page";
 import { mapDeliveryError, type DeliveryErrorKey } from "./errors";
 import { useDeleteZone, useUpsertZone } from "./hooks";
 import type { DeliverySettings, Zone } from "./schema";
@@ -28,31 +39,34 @@ function ZoneForm({
   onClose: () => void;
 }) {
   const t = useTranslations("delivery");
+  const locale = useLocale() === "hi" ? "hi" : "en";
   const upsert = useUpsertZone();
+  const { toast } = useSellerToast();
+  const formRef = useRef<HTMLFormElement>(null);
   const [formId] = useState(() => crypto.randomUUID());
   const [name, setName] = useState(zone?.name ?? "");
   const [pins, setPins] = useState(zone?.pincodes.join(", ") ?? "");
-  const [fee, setFee] = useState(zone?.fee_paise != null ? paiseToRupees(zone.fee_paise) : "");
+  const [feePaise, setFeePaise] = useState<number | null>(zone?.fee_paise ?? null);
   const [active, setActive] = useState(zone?.active ?? true);
-  const [bad, setBad] = useState<{ name?: boolean; pins?: boolean; fee?: boolean }>({});
+  const [bad, setBad] = useState<{ name?: boolean; pins?: boolean }>({});
   const [error, setError] = useState<DeliveryErrorKey | null>(null);
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     setError(null);
     const pincodes = parsePincodes(pins);
-    const feePaise = fee.trim() === "" ? null : rupeesToPaise(fee);
     const next = {
       name: name.trim().length < 2 || name.trim().length > 60,
       pins: pincodes === null,
-      fee: fee.trim() !== "" && feePaise === null,
     };
     setBad({
       ...(next.name ? { name: true } : {}),
       ...(next.pins ? { pins: true } : {}),
-      ...(next.fee ? { fee: true } : {}),
     });
-    if (next.name || next.pins || next.fee || pincodes === null) return;
+    if (next.name || next.pins || pincodes === null) {
+      requestAnimationFrame(() => focusFirstInvalid(formRef.current));
+      return;
+    }
     const args = {
       sellerId: settings.seller_id,
       zoneId: zone?.id ?? null,
@@ -66,6 +80,7 @@ function ZoneForm({
         ...args,
         idempotencyKey: `${formId}-${hashOf(args)}`,
       });
+      toast({ message: t("zones.saved"), tone: "success" });
       onClose();
     } catch (err) {
       setError(mapDeliveryError(err));
@@ -73,15 +88,24 @@ function ZoneForm({
   };
 
   return (
-    <form onSubmit={(e) => void submit(e)} noValidate className="space-y-3 rounded-md border p-3">
-      {error ? <Alert variant="error">{t(`errors.${error}` as never)}</Alert> : null}
-      <Field label={t("zones.name")} {...(bad.name ? { error: t("zones.nameInvalid") } : {})}>
+    <form
+      ref={formRef}
+      onSubmit={(e) => void submit(e)}
+      noValidate
+      className="space-y-3 rounded-md border p-3"
+    >
+      <Field
+        label={t("zones.name")}
+        required
+        {...(bad.name ? { error: t("zones.nameInvalid") } : {})}
+      >
         {(control) => (
           <Input size="lg" {...control} value={name} onChange={(e) => setName(e.target.value)} />
         )}
       </Field>
       <Field
         label={t("zones.pincodes")}
+        required
         hint={t("zones.pincodesHint")}
         {...(bad.pins ? { error: t("zones.pincodesInvalid") } : {})}
       >
@@ -93,32 +117,28 @@ function ZoneForm({
         label={t("zones.fee")}
         hint={
           settings.self_fee_cap_paise !== null
-            ? t("self.capHint", { cap: formatPaise(settings.self_fee_cap_paise, "en") })
+            ? t("self.capHint", { cap: formatPaise(settings.self_fee_cap_paise, locale) })
             : t("zones.feeHint")
         }
-        {...(bad.fee ? { error: t("errors.invalid") } : {})}
+        optionalLabel={t("optional")}
       >
         {(control) => (
-          <Input
+          <MoneyInput
             size="lg"
-            inputMode="decimal"
             {...control}
-            value={fee}
-            onChange={(e) => setFee(e.target.value)}
+            valuePaise={feePaise}
+            onValuePaiseChange={setFeePaise}
           />
         )}
       </Field>
-      <label className="flex min-h-12 cursor-pointer items-center gap-3">
-        <input
-          type="checkbox"
-          className="size-5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-          checked={active}
-          onChange={(e) => setActive(e.target.checked)}
-        />
-        <span>{t("zones.active")}</span>
-      </label>
-      <div className="flex gap-2">
-        <Button type="submit" size="lg" disabled={upsert.isPending}>
+      <Checkbox
+        label={t("zones.active")}
+        checked={active}
+        onChange={(e) => setActive(e.target.checked)}
+      />
+      <FormMessage tone="error">{error ? t(`errors.${error}` as never) : null}</FormMessage>
+      <div className="flex flex-wrap gap-2">
+        <Button type="submit" variant="outline" size="lg" disabled={upsert.isPending}>
           {upsert.isPending ? t("saving") : t("zones.save")}
         </Button>
         <Button type="button" size="lg" variant="outline" onClick={onClose}>
@@ -134,11 +154,12 @@ export function ZonesCard({ settings }: { settings: DeliverySettings }) {
   const t = useTranslations("delivery");
   const locale = useLocale() === "hi" ? "hi" : "en";
   const del = useDeleteZone();
+  const { toast } = useSellerToast();
   const [editing, setEditing] = useState<Zone | "new" | null>(null);
-  const [confirming, setConfirming] = useState<string | null>(null);
   const [error, setError] = useState<DeliveryErrorKey | null>(null);
   const readOnly = !settings.can_edit;
 
+  // Returns the promise so the dialog stays open and busy until the delete settles, and stays open on failure.
   const remove = async (zone: Zone) => {
     setError(null);
     try {
@@ -147,9 +168,10 @@ export function ZonesCard({ settings }: { settings: DeliverySettings }) {
         zoneId: zone.id,
         idempotencyKey: `del-${zone.id}`,
       });
-      setConfirming(null);
+      toast({ message: t("zones.deleted"), tone: "success" });
     } catch (err) {
       setError(mapDeliveryError(err));
+      throw err;
     }
   };
 
@@ -157,8 +179,6 @@ export function ZonesCard({ settings }: { settings: DeliverySettings }) {
     <Card className="space-y-3 p-4">
       <h2 className="font-medium">{t("zones.title")}</h2>
       <p className="text-sm text-muted-foreground">{t("zones.hint")}</p>
-      {settings.fee_cap_is_tbd ? <Alert variant="info">{t("zones.capTbd")}</Alert> : null}
-      {error ? <Alert variant="error">{t(`errors.${error}` as never)}</Alert> : null}
       {settings.zones.length === 0 && editing === null ? (
         <p className="text-sm text-muted-foreground">{t("zones.empty")}</p>
       ) : null}
@@ -189,20 +209,21 @@ export function ZonesCard({ settings }: { settings: DeliverySettings }) {
                   <Button size="sm" variant="outline" onClick={() => setEditing(z)}>
                     {t("zones.edit")}
                   </Button>
-                  {confirming === z.id ? (
-                    <Button
-                      size="sm"
-                      variant="destructive"
-                      disabled={del.isPending}
-                      onClick={() => void remove(z)}
-                    >
-                      {t("zones.confirmDelete")}
-                    </Button>
-                  ) : (
-                    <Button size="sm" variant="outline" onClick={() => setConfirming(z.id)}>
-                      {t("zones.delete")}
-                    </Button>
-                  )}
+                  <ConfirmDialog
+                    trigger={
+                      <Button size="sm" variant="outline" onClick={() => setError(null)}>
+                        {t("zones.delete")}
+                      </Button>
+                    }
+                    title={t("zones.confirmTitle", { name: z.name })}
+                    description={t("zones.confirmBody")}
+                    confirmLabel={t("zones.confirmDelete")}
+                    pendingLabel={t("zones.deleting")}
+                    cancelLabel={t("zones.keep")}
+                    tone="destructive"
+                    onConfirm={() => remove(z)}
+                    error={error ? t(`errors.${error}` as never) : null}
+                  />
                 </div>
               ) : null}
             </li>

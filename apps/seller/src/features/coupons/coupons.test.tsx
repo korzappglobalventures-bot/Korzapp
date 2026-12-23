@@ -1,4 +1,4 @@
-import { screen, waitFor } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { clearAccessCache } from "../auth/access";
@@ -199,8 +199,9 @@ describe("coupon detail", () => {
     expect(await screen.findByText(/Order 77: .* off \(order delivered\)/)).toBeTruthy();
     await user.click(screen.getByRole("button", { name: "Pause" }));
     expect(calls("seller_coupon_pause")).toHaveLength(0);
-    await user.type(screen.getByLabelText(/Reason/), "out of stock");
-    await user.click(screen.getByRole("button", { name: "Yes, continue" }));
+    await user.type(await screen.findByLabelText(/Reason/), "out of stock");
+    // the confirmation names the act
+    await user.click(screen.getByRole("button", { name: "Pause coupon" }));
     await waitFor(() => expect(calls("seller_coupon_pause")).toHaveLength(1));
     expect(calls("seller_coupon_pause")[0]![1]).toMatchObject({
       p_id: ID,
@@ -224,8 +225,10 @@ describe("coupon detail", () => {
     renderApp(`/coupons/${ID}`);
     await user.click(await screen.findByRole("button", { name: "Send for review" }));
     expect(calls("seller_coupon_submit")).toHaveLength(0);
-    expect(screen.getByText(/You cannot edit it after this/)).toBeTruthy();
-    await user.click(screen.getByRole("button", { name: "Yes, continue" }));
+    expect(await screen.findByText(/You cannot edit it after this/)).toBeTruthy();
+    await user.click(
+      within(screen.getByRole("alertdialog")).getByRole("button", { name: "Send for review" }),
+    );
     await waitFor(() => expect(calls("seller_coupon_submit")).toHaveLength(1));
   });
 });

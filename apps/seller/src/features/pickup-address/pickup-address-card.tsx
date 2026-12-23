@@ -3,14 +3,17 @@ import {
   Alert,
   Button,
   Card,
-  EmptyState,
+  ErrorState,
   Field,
+  FormMessage,
   Input,
+  Select,
   Skeleton,
-  inputClassName,
+  focusFirstInvalid,
   useDelayed,
 } from "@korza/ui";
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
+import { useSellerToast } from "../shell/seller-page";
 import { useTranslations } from "use-intl";
 import { hashOf } from "../products/errors";
 import { mapPickupAddressError, type PickupAddressErrorKey } from "./errors";
@@ -22,6 +25,8 @@ const PINCODE = /^[1-9][0-9]{5}$/;
 function AddressForm({ current }: { current: PickupAddress }) {
   const t = useTranslations("delivery");
   const save = useSavePickupAddress();
+  const { toast } = useSellerToast();
+  const formRef = useRef<HTMLFormElement>(null);
   const [formId] = useState(() => crypto.randomUUID());
   const a = current.address ?? {};
   const [line1, setLine1] = useState(a["line1"] ?? "");
@@ -53,7 +58,10 @@ function AddressForm({ current }: { current: PickupAddress }) {
     if (!GST_STATES.some((s) => s.code === stateCode)) next.state = t("pickupAddress.stateInvalid");
     if (!PINCODE.test(pincode.trim())) next.pincode = t("pickupAddress.pincodeInvalid");
     setErrors(next);
-    if (Object.keys(next).length > 0) return;
+    if (Object.keys(next).length > 0) {
+      requestAnimationFrame(() => focusFirstInvalid(formRef.current));
+      return;
+    }
 
     const stateName = GST_STATES.find((s) => s.code === stateCode)?.name ?? stateCode;
     const address: Record<string, string> = {
@@ -74,6 +82,7 @@ function AddressForm({ current }: { current: PickupAddress }) {
         idempotencyKey: `${formId}-${current.version}-${hashOf({ label, address, p: pincode.trim() })}`,
       });
       setDone(true);
+      toast({ message: t("pickupAddress.done"), tone: "success" });
     } catch (err) {
       setError(mapPickupAddressError(err));
     }
@@ -83,16 +92,12 @@ function AddressForm({ current }: { current: PickupAddress }) {
     <Card className="p-4">
       <h2 className="mb-1 text-base font-semibold">{t("pickupAddress.title")}</h2>
       <p className="mb-3 text-sm text-muted-foreground">{t("pickupAddress.hint")}</p>
-      <form onSubmit={(e) => void submit(e)} noValidate className="space-y-4">
+      <form ref={formRef} onSubmit={(e) => void submit(e)} noValidate className="space-y-4">
         {readOnly ? <Alert variant="info">{t("pickupAddress.readOnly")}</Alert> : null}
         {!current.has_address && !readOnly ? (
           <Alert variant="info">{t("pickupAddress.none")}</Alert>
         ) : null}
-        {error ? (
-          <Alert variant="error">{t(`pickupAddress.errors.${error}` as never)}</Alert>
-        ) : null}
-        {done ? <Alert variant="success">{t("pickupAddress.done")}</Alert> : null}
-        <Field label={t("pickupAddress.line1")} error={errors.line1}>
+        <Field label={t("pickupAddress.line1")} required error={errors.line1}>
           {(control) => (
             <Input
               size="lg"
@@ -116,7 +121,7 @@ function AddressForm({ current }: { current: PickupAddress }) {
             />
           )}
         </Field>
-        <Field label={t("pickupAddress.city")} error={errors.city}>
+        <Field label={t("pickupAddress.city")} required error={errors.city}>
           {(control) => (
             <Input
               size="lg"
@@ -128,10 +133,10 @@ function AddressForm({ current }: { current: PickupAddress }) {
             />
           )}
         </Field>
-        <Field label={t("pickupAddress.state")} error={errors.state}>
+        <Field label={t("pickupAddress.state")} required error={errors.state}>
           {(control) => (
-            <select
-              className={`${inputClassName} h-12`}
+            <Select
+              size="lg"
               disabled={readOnly}
               {...control}
               value={stateCode}
@@ -143,10 +148,10 @@ function AddressForm({ current }: { current: PickupAddress }) {
                   {s.name}
                 </option>
               ))}
-            </select>
+            </Select>
           )}
         </Field>
-        <Field label={t("pickupAddress.pincode")} error={errors.pincode}>
+        <Field label={t("pickupAddress.pincode")} required error={errors.pincode}>
           {(control) => (
             <Input
               size="lg"
@@ -161,9 +166,25 @@ function AddressForm({ current }: { current: PickupAddress }) {
           )}
         </Field>
         {!readOnly ? (
-          <Button type="submit" size="lg" className="w-full" disabled={save.isPending}>
-            {save.isPending ? t("saving") : t("pickupAddress.save")}
-          </Button>
+          <div className="space-y-2">
+            <FormMessage tone={error ? "error" : "success"}>
+              {error
+                ? t(`pickupAddress.errors.${error}` as never)
+                : done
+                  ? t("pickupAddress.done")
+                  : null}
+            </FormMessage>
+            {/* Outline: the page's one filled button is "Save settings" (one primary per view, DESIGN 3.5). */}
+            <Button
+              type="submit"
+              variant="outline"
+              size="lg"
+              className="w-full"
+              disabled={save.isPending}
+            >
+              {save.isPending ? t("saving") : t("pickupAddress.save")}
+            </Button>
+          </div>
         ) : null}
       </form>
     </Card>
@@ -171,21 +192,22 @@ function AddressForm({ current }: { current: PickupAddress }) {
 }
 
 /** Settings → Delivery: add or change the one pickup address (api.get_pickup_address / set_pickup_address, 0110). */
-export function PickupAddressCard() {
+export function PickupAddressCard({ query }: { query?: ReturnType<typeof usePickupAddress> } = {}) {
   const t = useTranslations("delivery");
-  const q = usePickupAddress();
+  // The delivery page reads the address itself (one skeleton for the whole page) and hands the query in, so the
+  // card does not mount a second observer that would refetch a failed read.
+  const own = usePickupAddress({ enabled: query === undefined });
+  const q = query ?? own;
   const showSkeleton = useDelayed(q.isPending);
   if (q.isError) {
     return (
-      <EmptyState
-        role="alert"
+      <ErrorState
+        headingLevel={2}
         title={t("pickupAddress.loadError")}
         hint={t("loadErrorHint")}
-        action={
-          <Button size="lg" onClick={() => void q.refetch()}>
-            {t("retry")}
-          </Button>
-        }
+        retryLabel={t("retry")}
+        onRetry={() => void q.refetch()}
+        retrying={q.isFetching}
       />
     );
   }
