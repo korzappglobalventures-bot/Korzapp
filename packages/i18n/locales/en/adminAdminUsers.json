@@ -1,7 +1,7 @@
 {
   "title": "Staff access",
   "intro": "Who holds which platform role. A new role needs a second person to approve it, and the person must finish two-step sign-in before it takes effect.",
-  "sectionTabsLabel": "Admin users sections",
+  "sectionTabsLabel": "Staff access sections",
   "sectionTabs": {
     "staff": "Staff",
     "requests": "Pending approvals",
@@ -83,7 +83,8 @@
     "mfaNo": "Not set up",
     "openRequest": "Request waiting",
     "open": "Open",
-    "legacy": "set by hand"
+    "legacy": "set by hand",
+    "loadError": "Could not load the staff list"
   },
   "detail": {
     "title": "Staff member",
@@ -96,7 +97,8 @@
     "inviteUntil": "invitation open until {date}",
     "requests": "Requests",
     "history": "Recent changes",
-    "removalNote": "Suspending or removing takes effect on the person's very next action. A screen they already have open stays open, but every action in it is refused."
+    "removalNote": "Suspending or removing takes effect on the person's very next action. A screen they already have open stays open, but every action in it is refused.",
+    "loadError": "Could not load this staff member"
   },
   "actions": {
     "suspend": "Suspend",
@@ -104,18 +106,20 @@
     "remove": "Remove"
   },
   "confirm": {
-    "confirm": "Confirm",
     "suspend": {
       "title": "Suspend this role?",
-      "body": "The {role} role stops working at once. If this is a super admin, a second super admin has to approve it."
+      "body": "The {role} role stops working at once. If this is a super admin, a second super admin has to approve it.",
+      "action": "Suspend role"
     },
     "restore": {
       "title": "Request to restore this role?",
-      "body": "A second person has to approve before the {role} role works again."
+      "body": "A second person has to approve before the {role} role works again.",
+      "action": "Request restore"
     },
     "remove": {
       "title": "Remove this role?",
-      "body": "The {role} role is removed. If this is an active super admin, a second super admin has to approve it."
+      "body": "The {role} role is removed. If this is an active super admin, a second super admin has to approve it.",
+      "action": "Remove role"
     }
   },
   "request": {
@@ -136,12 +140,11 @@
   "requests": {
     "heading": "Pending approvals",
     "intro": "Requests wait here for a second person. You cannot decide a request you made, or one about you.",
-    "viewLabel": "Request lists",
+    "viewLabel": "Show",
     "view": {
       "open": "Waiting",
       "closed": "Decided"
     },
-    "empty": "Nothing here.",
     "by": "Asked by {name}",
     "until": "open until {date}",
     "approve": "Approve",
@@ -152,18 +155,33 @@
       "approve": "Approve this request?",
       "reject": "Reject this request?"
     },
-    "outOfBand": "Confirm in person or on a trusted call that this is the right person. The invitation lasts {days} days."
+    "outOfBand": "Confirm in person or on a trusted call that this is the right person. The invitation lasts {days} days.",
+    "loadError": "Could not load the requests",
+    "approveAction": "Approve request",
+    "rejectAction": "Reject request",
+    "withdrawDialog": {
+      "title": "Withdraw this request?",
+      "action": "Withdraw request"
+    },
+    "empty": {
+      "open": "Nothing is waiting for approval",
+      "closed": "No decided requests yet"
+    },
+    "emptyHint": {
+      "open": "Requests sent with Request access wait here until a second person decides them.",
+      "closed": "Approved, rejected, withdrawn and expired requests are listed here."
+    }
   },
   "matrix": {
     "heading": "Role and permission matrix",
-    "intro": "Which permission keys each platform role holds, read from the database. This screen only shows it.",
-    "draft": "This mapping is a draft and has not been confirmed by the client yet.",
+    "intro": "Which permissions each platform role holds. This list is read only.",
     "tableLabel": "Role and permission matrix",
     "columns": {
-      "permission": "Permission key"
+      "permission": "Permission"
     },
     "holders": "{n} active",
-    "granted": "Granted"
+    "granted": "Granted",
+    "loadError": "Could not load the role list"
   },
   "audit": {
     "identity": {
@@ -179,5 +197,49 @@
         "lookup": "Looked up"
       }
     }
+  },
+  "permission": {
+    "admins_manage": "Manage staff access",
+    "audit_view": "See the audit log",
+    "catalog_govern": "Manage categories, attributes and brands",
+    "claims_decide": "Decide claims after a failed return check",
+    "cms_edit": "Edit the home page, pages and FAQs",
+    "cod_limit_edit": "Change cash on delivery limits",
+    "compliance_audit_manage": "Record dark-pattern audits",
+    "compliance_view": "See the compliance desk",
+    "config_edit": "Change platform settings",
+    "coupons_approve": "Approve coupons",
+    "coupons_manage": "Create and run coupons",
+    "customers_view": "See customers",
+    "delivery_exceptions": "Handle delivery problems",
+    "delivery_mode_override": "Change a shipment's delivery mode",
+    "deposits_manage": "Record security deposits",
+    "deposits_refund_approve": "Approve deposit refunds",
+    "fees_approve": "Approve commission changes",
+    "fees_edit": "Prepare commission changes",
+    "flags_manage": "Use switches and the site notice",
+    "fraud_review": "Open and handle trust cases",
+    "grievance_manage": "Handle grievances",
+    "hsn_approve": "Approve HSN tax rates",
+    "hsn_edit": "Prepare HSN tax rates",
+    "listings_moderate": "Review listings, reviews and questions",
+    "notifications_view": "See sent messages",
+    "orders_override_status": "Change an order's status by hand",
+    "orders_view": "See orders",
+    "payments_linked_account_manage": "Manage sellers' linked payment accounts",
+    "payments_payout_mode_manage": "Change how a seller is paid",
+    "reports_view": "See reports",
+    "returns_manage": "Decide returns and refunds",
+    "returns_view": "See returns",
+    "search_synonyms_manage": "Edit search synonyms",
+    "sellers_kyc_review": "Review seller applications",
+    "sellers_onboard_assisted": "Create a store for a seller",
+    "sellers_suspend": "Close or delete a seller",
+    "sellers_verify_maker": "Decide Verified Maker requests",
+    "sellers_view": "See sellers",
+    "settlement_approve": "Approve seller payouts",
+    "settlement_prepare": "Prepare seller payouts",
+    "tickets_manage": "Answer support tickets",
+    "wallet_adjust": "Adjust a wallet balance"
   }
 }

@@ -82,10 +82,12 @@ describe("Notifications desk", () => {
     renderApp("/notifications");
     expect(await screen.findByText(/Sending is OFF/)).toBeTruthy();
     expect(screen.getByText("Overdue (more than 5 minutes)")).toBeTruthy();
-    expect(screen.getByText("420 s")).toBeTruthy();
+    expect(screen.getByText("7 minutes")).toBeTruthy();
     expect(screen.getByText("Sending is off for that channel")).toBeTruthy();
     expect(screen.getByText("Other reason")).toBeTruthy();
-    expect(screen.getByText("order_placed")).toBeTruthy();
+    // Message names read as words, never the template code.
+    expect(screen.getByRole("rowheader", { name: "Order placed" })).toBeTruthy();
+    expect(screen.queryByText("order_placed")).toBeNull();
   });
 
   it("lists dead jobs with a masked recipient and no message text, and switches status", async () => {
@@ -112,7 +114,7 @@ describe("Notifications desk", () => {
     FORBIDDEN = true;
     serve();
     renderApp("/notifications");
-    expect(await screen.findByText(/second sign-in step/)).toBeTruthy();
+    expect(await screen.findByText("You do not have access to this desk")).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
     expect(within(document.body).queryByText(/Sending is OFF/)).toBeNull();
   });

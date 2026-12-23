@@ -11,23 +11,22 @@
     "heading": "Is anything being sent?",
     "off": "Sending is OFF. Messages are recorded as suppressed and nothing leaves the platform.",
     "on": "Sending is on.",
-    "sendEnabled": "Sending switched on (approved config row)",
+    "sendEnabled": "Sending switched on",
     "killSwitch": "Kill switch",
     "marketingOff": "Promotions stopped",
     "provider": "Provider for {channel}",
-    "noProvider": "none",
+    "noProvider": "None",
     "yes": "Yes",
     "no": "No",
-    "on_": "ON",
-    "off_": "off"
+    "on_": "On",
+    "off_": "Off"
   },
   "queue": {
     "heading": "Waiting to be sent",
     "queued": "Queued",
     "sending": "Being sent",
     "overdue": "Overdue (more than 5 minutes)",
-    "oldest": "Oldest wait",
-    "seconds": "{n} s"
+    "oldest": "Oldest wait"
   },
   "jobs": {
     "heading": "Jobs in this period",
@@ -81,13 +80,46 @@
     "status_suppressed": "Suppressed"
   },
   "errors": {
-    "forbidden": "You do not have access to this desk. It needs a second sign-in step (2FA) and the notifications permission.",
-    "load": "We could not load this. Try again.",
-    "retry": "Try again"
+    "load": "Could not load the notification figures"
   },
   "channel": {
     "whatsapp": "WhatsApp",
     "sms": "SMS",
     "email": "Email"
+  },
+  "duration": {
+    "seconds": "{count, plural, one {# second} other {# seconds}}",
+    "minutes": "{count, plural, one {# minute} other {# minutes}}",
+    "hours": "{count, plural, one {# hour} other {# hours}}",
+    "days": "{count, plural, one {# day} other {# days}}"
+  },
+  "providers": {
+    "sandbox": "Test provider"
+  },
+  "templates": {
+    "order_placed": "Order placed",
+    "order_confirmed": "Order confirmed",
+    "order_cancelled": "Order cancelled",
+    "order_packed": "Order packed",
+    "order_dispatched": "Order on its way",
+    "order_dispatched_code": "Order on its way, with delivery code",
+    "order_delivered": "Order delivered",
+    "ticket_reply": "Reply to a support ticket",
+    "seller_new_order": "New order for a shop",
+    "seller_new_review": "New review for a shop",
+    "grievance_received": "Grievance received",
+    "grievance_acknowledged": "Grievance acknowledged",
+    "grievance_resolved": "Grievance resolved",
+    "export_ready": "Data export ready"
+  },
+  "failure": {
+    "provider_unavailable": "Provider not available",
+    "provider_timeout": "Provider did not answer in time",
+    "sandbox_permanent": "Test provider refused it",
+    "sandbox_transient": "Test provider failed for now",
+    "send_exception": "Sending failed",
+    "send_timeout": "Sending timed out",
+    "template_vars_missing": "Message details missing",
+    "attempts_used_up": "All tries used"
   }
 }

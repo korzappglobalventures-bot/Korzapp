@@ -1,10 +1,7 @@
 {
   "title": "Compliance",
-  "intro": "Erasure and export requests, consent counts, recorded deadline breaches and the yearly dark-pattern audit register. This desk shows what the database holds. Nothing here changes a customer's data.",
-  "errorTitle": "This section could not be loaded.",
-  "errorHint": "Try again in a moment.",
-  "errorForbidden": "You do not have access to this section.",
-  "retry": "Try again",
+  "intro": "Erasure and export requests, consent counts, recorded deadline breaches and the yearly dark-pattern audit register. Nothing here changes a customer's data.",
+  "errorTitle": "Could not load this section",
   "loadMore": "Show more",
   "showing": "Showing {shown} of {total}",
   "showingCapped": "Showing {shown} of more than {total}",
@@ -58,7 +55,7 @@
   },
   "erasure": {
     "heading": "Erasure requests",
-    "hint": "Requests to delete an account. The person is shown only as a phone number with the last two digits. Running, cancelling or overriding a block is not built.",
+    "hint": "Requests to delete an account. The person is shown only as a phone number with the last two digits. This desk shows the requests; it does not run, cancel or unblock them.",
     "filter": "Status",
     "none": "No erasure requests.",
     "caption": "Erasure requests, newest first",
@@ -86,7 +83,7 @@
       "lastBlocks": "Held back at the last attempt",
       "noBlocks": "Nothing is holding this request back.",
       "blocksNow": "Holding it back right now",
-      "noActions": "No action can be taken from here. Whether to run, cancel or override a block is a legal decision and is not built."
+      "noActions": "No action can be taken from here."
     }
   },
   "exports": {
@@ -165,7 +162,7 @@
     "conductedOn": "Conducted on",
     "scope": "Scope",
     "report": "Report",
-    "reportStored": "Stored privately. Reading it back from here is not built yet.",
+    "reportStored": "Stored privately.",
     "recordedAt": "Recorded",
     "byYou": "by you",
     "actionsHeading": "Patterns that need action",
@@ -210,37 +207,38 @@
   },
   "notSet": {
     "heading": "Not set yet",
-    "hint": "Open facts that nobody has decided or approved. This desk does not guess them.",
+    "hint": "Facts that have not been decided or approved yet. This desk does not guess them.",
     "coolingOff": {
       "title": "Erasure cooling-off period",
       "approved": "{days} days, from an approved setting.",
-      "devDefault": "{days} days. This is the built-in development default, not an approved setting (PHASES section 15)."
+      "devDefault": "{days} days. This is the built-in default; no approved setting exists yet."
     },
     "items": {
       "retention": {
         "title": "Retention periods",
-        "text": "How long orders, invoices and logs are kept. Not set. Waiting for the client and counsel (DBSCHEMA section 28)."
+        "text": "How long orders, invoices and logs are kept. Not decided yet."
       },
       "policies": {
         "title": "Policy versions and acceptance",
-        "text": "Not built. It needs the real legal text, an acceptance flow and a second approver (PHASES section 15)."
+        "text": "Policy versions and customer acceptance are not recorded on this desk."
       },
       "ranking": {
         "title": "Ranking disclosure",
-        "text": "Not built. The \"How we rank\" page is a placeholder, so a published version would mislead customers (PHASES section 15)."
+        "text": "No version of the \"How we rank\" disclosure is published."
       },
       "priorPrice": {
         "title": "Prior-price check log",
-        "text": "Not built. There is nothing to review yet (PHASES section 15)."
+        "text": "No prior-price check log is kept."
       },
       "darkPattern": {
         "title": "Public audit certificate",
-        "text": "Not built. Showing a certificate to the public is an owner decision for later (LAUNCH-READINESS)."
+        "text": "The audit certificate is not shown to the public."
       },
       "actions": {
         "title": "Staff actions on erasure and export",
-        "text": "Not built: run now, cancel, override a block. These are legal decisions (PHASES section 15)."
+        "text": "Staff cannot run, cancel or unblock an erasure or export from this desk."
       }
     }
-  }
+  },
+  "filteredNone": "Nothing matches this status. Choose All to see every request."
 }

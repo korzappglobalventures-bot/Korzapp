@@ -5,6 +5,7 @@ import {
   EmptyState,
   Field,
   PaginationNav,
+  Select,
   Sheet,
   SheetContent,
   SheetDescription,
@@ -18,12 +19,26 @@ import {
 } from "@korza/ui";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
-import { useTranslations } from "use-intl";
+import { useLocale, useTranslations } from "use-intl";
+import { DeskQueryError } from "../shell/admin-page";
 import { offsetForPage, type AuditSearch } from "./filters";
-import { useAuditActorRoleLabel, useAuditLog, useAuditLogFilters } from "./hooks";
+import {
+  auditActionLabel,
+  auditTargetTypeLabel,
+  shortId,
+  useAuditActorRoleLabel,
+  useAuditLog,
+  useAuditLogFilters,
+} from "./hooks";
 import type { AuditLogItem } from "./schema";
 
-const LOCALE = "en" as const;
+/** "Seller · 0000…0001" in a list; "—" when the entry has no target. */
+function targetText(type: string | null, id: string | null): string {
+  if (!type && !id) return "—";
+  return [type ? auditTargetTypeLabel(type) : null, id ? shortId(id) : null]
+    .filter(Boolean)
+    .join(" · ");
+}
 
 /** Builds a `/audit` search object for a Link/navigate call, carrying the current filters
  * forward and omitting any key whose value is undefined (exactOptionalPropertyTypes forbids
@@ -75,11 +90,11 @@ function FiltersForm({ search }: { search: AuditSearch }) {
     >
       <Field label={t("filters.actorRole")}>
         {(c) => (
-          <select
+          <Select
             {...c}
             name="actorRole"
             defaultValue={search.actorRole ?? ""}
-            className="h-11 min-w-40 rounded-md border border-input bg-background px-3 text-base"
+            wrapperClassName="min-w-48"
           >
             <option value="">{t("filters.all")}</option>
             {actorRoles.map((r) => (
@@ -87,41 +102,41 @@ function FiltersForm({ search }: { search: AuditSearch }) {
                 {actorRoleLabel(r)}
               </option>
             ))}
-          </select>
+          </Select>
         )}
       </Field>
       <Field label={t("filters.action")}>
         {(c) => (
-          <select
+          <Select
             {...c}
             name="action"
             defaultValue={search.action ?? ""}
-            className="h-11 min-w-40 rounded-md border border-input bg-background px-3 text-base"
+            wrapperClassName="min-w-48"
           >
             <option value="">{t("filters.all")}</option>
             {actions.map((a) => (
               <option key={a} value={a}>
-                {a}
+                {auditActionLabel(a)}
               </option>
             ))}
-          </select>
+          </Select>
         )}
       </Field>
       <Field label={t("filters.targetType")}>
         {(c) => (
-          <select
+          <Select
             {...c}
             name="targetType"
             defaultValue={search.targetType ?? ""}
-            className="h-11 min-w-40 rounded-md border border-input bg-background px-3 text-base"
+            wrapperClassName="min-w-48"
           >
             <option value="">{t("filters.all")}</option>
             {targetTypes.map((tt) => (
               <option key={tt} value={tt}>
-                {tt}
+                {auditTargetTypeLabel(tt)}
               </option>
             ))}
-          </select>
+          </Select>
         )}
       </Field>
       <button type="submit" className={buttonVariants({ variant: "outline" })}>
@@ -159,22 +174,43 @@ function DiffBlock({
   );
 }
 
+/** The full id with a copy button: the list shows it shortened. */
+function FullId({ id }: { id: string }) {
+  const t = useTranslations("adminAudit");
+  const [copied, setCopied] = useState(false);
+  return (
+    <span className="inline-flex flex-wrap items-center gap-2">
+      <span className="break-all font-mono text-xs">{id}</span>
+      <Button
+        variant="ghost"
+        size="sm"
+        onClick={() => {
+          void navigator.clipboard?.writeText(id).then(() => setCopied(true));
+        }}
+      >
+        {copied ? t("detail.copied") : t("detail.copyId")}
+      </Button>
+    </span>
+  );
+}
+
 function DetailSheet({ entry, onClose }: { entry: AuditLogItem | null; onClose: () => void }) {
   const t = useTranslations("adminAudit");
+  const locale = useLocale() as "en" | "hi";
   const actorRoleLabel = useAuditActorRoleLabel();
   return (
     <Sheet open={entry !== null} onOpenChange={(next) => !next && onClose()}>
       <SheetContent side="right" className="sm:max-w-xl">
         <SheetHeader>
-          <SheetTitle>{entry?.action ?? t("detail.heading")}</SheetTitle>
-          <SheetDescription>{t("intro")}</SheetDescription>
+          <SheetTitle>{entry ? auditActionLabel(entry.action) : t("detail.heading")}</SheetTitle>
+          <SheetDescription>{t("detail.description")}</SheetDescription>
         </SheetHeader>
         {entry ? (
           <div className="space-y-4">
             <Card className="space-y-1 p-3 text-sm">
               <p>
                 {t("detail.atLabel")}:{" "}
-                <span className="tabular-nums">{formatDateTime(entry.at, LOCALE)}</span>
+                <span className="tabular-nums">{formatDateTime(entry.at, locale)}</span>
               </p>
               <p>
                 {t("detail.actorLabel")}:{" "}
@@ -182,8 +218,17 @@ function DetailSheet({ entry, onClose }: { entry: AuditLogItem | null; onClose: 
                 {entry.reason ? ` — ${entry.reason}` : ""}
               </p>
               <p>
-                {t("detail.targetLabel")}: {entry.target_type ?? "—"} / {entry.target_id ?? "—"}
+                {t("detail.actionLabel")}: <span className="font-mono text-xs">{entry.action}</span>
               </p>
+              <p>
+                {t("detail.targetLabel")}:{" "}
+                {entry.target_type ? auditTargetTypeLabel(entry.target_type) : "—"}
+              </p>
+              {entry.target_id ? (
+                <p>
+                  {t("detail.targetIdLabel")}: <FullId id={entry.target_id} />
+                </p>
+              ) : null}
               {entry.request_id ? (
                 <p className="tabular-nums text-muted-foreground">
                   {t("detail.requestIdLabel")}: {entry.request_id}
@@ -214,6 +259,7 @@ function DetailSheet({ entry, onClose }: { entry: AuditLogItem | null; onClose: 
 
 function Rows({ items, onOpen }: { items: AuditLogItem[]; onOpen: (row: AuditLogItem) => void }) {
   const t = useTranslations("adminAudit");
+  const locale = useLocale() as "en" | "hi";
   const actorRoleLabel = useAuditActorRoleLabel();
   return (
     <>
@@ -243,13 +289,11 @@ function Rows({ items, onOpen }: { items: AuditLogItem[]; onOpen: (row: AuditLog
             {items.map((r) => (
               <tr key={r.id} className="border-b border-border last:border-0">
                 <th scope="row" className="px-3 py-2 text-left font-medium tabular-nums">
-                  {formatDateTime(r.at, LOCALE)}
+                  {formatDateTime(r.at, locale)}
                 </th>
                 <td className="px-3 py-2">{r.actor_role ? actorRoleLabel(r.actor_role) : "—"}</td>
-                <td className="px-3 py-2">{r.action}</td>
-                <td className="px-3 py-2">
-                  {r.target_type ?? "—"} / {r.target_id ?? "—"}
-                </td>
+                <td className="px-3 py-2">{auditActionLabel(r.action)}</td>
+                <td className="px-3 py-2 tabular-nums">{targetText(r.target_type, r.target_id)}</td>
                 <td className="px-3 py-2">
                   <button
                     type="button"
@@ -268,12 +312,12 @@ function Rows({ items, onOpen }: { items: AuditLogItem[]; onOpen: (row: AuditLog
         {items.map((r) => (
           <li key={r.id}>
             <Card className="space-y-1 p-3 text-sm">
-              <p className="font-medium">{r.action}</p>
+              <p className="font-medium">{auditActionLabel(r.action)}</p>
               <p className="text-muted-foreground">
-                {r.actor_role ? actorRoleLabel(r.actor_role) : "—"} · {r.target_type ?? "—"} /{" "}
-                {r.target_id ?? "—"}
+                {r.actor_role ? actorRoleLabel(r.actor_role) : "—"} ·{" "}
+                {targetText(r.target_type, r.target_id)}
               </p>
-              <p className="text-muted-foreground tabular-nums">{formatDateTime(r.at, LOCALE)}</p>
+              <p className="text-muted-foreground tabular-nums">{formatDateTime(r.at, locale)}</p>
               <button
                 type="button"
                 onClick={() => onOpen(r)}
@@ -297,29 +341,42 @@ export function AuditView({ search }: { search: AuditSearch }) {
   const showSkeleton = useDelayed(q.isPending);
   const [openRow, setOpenRow] = useState<AuditLogItem | null>(null);
 
+  const filtered = Boolean(search.actorRole || search.action || search.targetType);
   let body;
   if (q.isError) {
-    const forbidden = q.error.message === "forbidden";
     body = (
-      <EmptyState
-        role="alert"
+      <DeskQueryError
+        error={q.error}
         title={t("errorTitle")}
-        hint={forbidden ? t("errorForbidden") : t("errorHint")}
-        action={
-          forbidden ? undefined : <Button onClick={() => void q.refetch()}>{t("retry")}</Button>
-        }
+        onRetry={() => void q.refetch()}
+        retrying={q.isFetching}
       />
     );
   } else if (q.isPending) {
-    body = showSkeleton ? (
-      <div className="space-y-2">
+    body = (
+      <div aria-hidden="true" className={cn("space-y-2", !showSkeleton && "invisible")}>
         {[0, 1, 2, 3, 4].map((i) => (
           <Skeleton key={i} className="h-10 w-full" />
         ))}
       </div>
-    ) : null;
+    );
   } else if (q.data.items.length === 0) {
-    body = <EmptyState title={t("empty")} hint={t("emptyHint")} />;
+    body = (
+      <Card>
+        <EmptyState
+          className="py-8"
+          title={filtered ? t("empty") : t("emptyAll")}
+          hint={filtered ? t("emptyHint") : t("emptyAllHint")}
+          secondaryAction={
+            filtered ? (
+              <Link to="/audit" search={{}} className={buttonVariants({ variant: "outline" })}>
+                {t("clearFilters")}
+              </Link>
+            ) : undefined
+          }
+        />
+      </Card>
+    );
   } else {
     const { total, items } = q.data;
     const hasPrev = page > 1;

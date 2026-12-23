@@ -1,25 +1,21 @@
 import {
   Alert,
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
   Button,
   Card,
-  EmptyState,
+  ConfirmDialog,
   Field,
   Input,
   Skeleton,
+  StatusChip,
   Textarea,
+  cn,
+  formatDate,
   formatDateTime,
   useDelayed,
 } from "@korza/ui";
 import { useState } from "react";
 import { useLocale, useTranslations } from "use-intl";
+import { DeskQueryError } from "../shell/admin-page";
 import { contentErrorKey } from "./errors";
 import { useDiscardDraft, usePage, usePages, usePublishDraft, useSaveDraft } from "./hooks";
 import { PAGE_KEYS, type PageDetail, type PageLocale } from "./schema";
@@ -76,12 +72,13 @@ function Editor({ page, onClose }: { page: PageDetail; onClose: () => void }) {
       setConfirm(null);
     }
   };
+  const lang = t(`lang.${page.locale}` as never);
 
   return (
     <Card className="space-y-3 p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="text-base font-semibold">
-          {t(`pages.${page.page_key}` as never)} · {page.locale.toUpperCase()}
+          {t(`pages.${page.page_key}` as never)} · {lang}
         </h2>
         <Button variant="outline" onClick={onClose}>
           {t("editor.close")}
@@ -178,33 +175,18 @@ function Editor({ page, onClose }: { page: PageDetail; onClose: () => void }) {
           </ul>
         </div>
       ) : null}
-      <AlertDialog
+      <ConfirmDialog
         open={confirm !== null}
-        onOpenChange={(o) => (o || busy ? undefined : setConfirm(null))}
-      >
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>
-              {confirm ? t(`editor.confirm.${confirm}.title` as never) : ""}
-            </AlertDialogTitle>
-            <AlertDialogDescription>
-              {confirm ? t(`editor.confirm.${confirm}.body` as never) : ""}
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel disabled={busy}>{t("cancel")}</AlertDialogCancel>
-            <AlertDialogAction
-              disabled={busy}
-              onClick={(e) => {
-                e.preventDefault();
-                void onConfirm();
-              }}
-            >
-              {busy ? t("working") : t("confirm")}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+        onOpenChange={(o) => (o ? undefined : setConfirm(null))}
+        title={confirm ? t(`editor.confirm.${confirm}.title` as never) : ""}
+        description={confirm ? t(`editor.confirm.${confirm}.body` as never) : ""}
+        confirmLabel={confirm ? t(`editor.confirm.${confirm}.action` as never) : ""}
+        pendingLabel={t("working")}
+        cancelLabel={t("cancel")}
+        tone={confirm === "discard" ? "destructive" : "default"}
+        pending={busy}
+        onConfirm={() => void onConfirm()}
+      />
     </Card>
   );
 }
@@ -222,11 +204,19 @@ function Open({
   const q = usePage(pageKey, locale);
   if (q.isError)
     return (
-      <EmptyState
-        role="alert"
-        title={t("errorTitle")}
-        action={<Button onClick={onClose}>{t("editor.close")}</Button>}
-      />
+      <Card className="p-4">
+        <DeskQueryError
+          error={q.error}
+          title={t("pageLoadError")}
+          onRetry={() => void q.refetch()}
+          retrying={q.isFetching}
+        />
+        <div className="flex justify-center">
+          <Button variant="ghost" onClick={onClose}>
+            {t("editor.close")}
+          </Button>
+        </div>
+      </Card>
     );
   if (q.isPending) return <Skeleton className="h-48 w-full" aria-busy="true" />;
   // remount when the draft changes under us, so the fields follow the saved text
@@ -249,62 +239,85 @@ export function PagesTab() {
 
   if (q.isError) {
     return (
-      <EmptyState
-        role="alert"
+      <DeskQueryError
+        error={q.error}
         title={t("errorTitle")}
-        hint={q.error.message === "forbidden" ? t("errors.forbidden") : t("errorHint")}
-        {...(q.error.message === "forbidden"
-          ? {}
-          : { action: <Button onClick={() => void q.refetch()}>{t("retry")}</Button> })}
+        onRetry={() => void q.refetch()}
+        retrying={q.isFetching}
       />
     );
   }
   if (q.isPending)
-    return showSkeleton ? <Skeleton className="h-40 w-full" aria-busy="true" /> : null;
+    return (
+      <Skeleton className={cn("h-96 w-full", !showSkeleton && "invisible")} aria-busy="true" />
+    );
   const rows = q.data;
+
+  /** One language of one page: a status chip and its version line; the whole cell opens the editor (admin-platform-21). */
+  const cell = (key: (typeof PAGE_KEYS)[number], loc: PageLocale) => {
+    const r = rows.find((x) => x.page_key === key && x.locale === loc);
+    const name = t(`pages.${key}` as never);
+    const lang = t(`lang.${loc}` as never);
+    return (
+      <button
+        type="button"
+        aria-label={t("row.openLabel", { page: name, lang })}
+        onClick={() => setOpen({ key, locale: loc })}
+        className="flex min-h-11 w-full flex-col items-start gap-1 rounded-md px-2 py-1.5 text-left hover:bg-secondary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+      >
+        <StatusChip
+          machine="content_page"
+          status={r?.published ? "published" : "draft"}
+          label={r?.published ? t("row.publishedShort") : t("row.notPublished")}
+        />
+        <span className="text-sm text-muted-foreground">
+          {r?.published
+            ? t("row.published", {
+                version: r.published.version,
+                date: formatDate(r.published.published_at, locale),
+              })
+            : null}
+          {r?.published && r.draft ? " · " : null}
+          {r?.draft
+            ? t("row.draft", { version: r.draft.version, name: r.draft.edited_by ?? "—" })
+            : null}
+        </span>
+      </button>
+    );
+  };
 
   return (
     <div className="space-y-4">
       <p className="text-sm text-muted-foreground">{t("pagesIntro")}</p>
-      <ul className="space-y-2">
-        {PAGE_KEYS.map((key) => (
-          <li key={key}>
-            <Card className="space-y-2 p-3">
-              <p className="font-medium">{t(`pages.${key}` as never)}</p>
-              {(["en", "hi"] as const).map((loc) => {
-                const r = rows.find((x) => x.page_key === key && x.locale === loc);
-                return (
-                  <div
-                    key={loc}
-                    className="flex flex-wrap items-center justify-between gap-2 text-sm"
-                  >
-                    <span>
-                      <span className="mr-2 font-medium">{loc.toUpperCase()}</span>
-                      {r?.published
-                        ? t("row.published", {
-                            version: r.published.version,
-                            date: formatDateTime(r.published.published_at, locale),
-                          })
-                        : t("row.notPublished")}
-                      {r?.draft
-                        ? ` · ${t("row.draft", { version: r.draft.version, name: r.draft.edited_by ?? "-" })}`
-                        : ""}
-                    </span>
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      aria-label={`${t("row.open")} ${t(`pages.${key}` as never)} ${loc.toUpperCase()}`}
-                      onClick={() => setOpen({ key, locale: loc })}
-                    >
-                      {t("row.open")}
-                    </Button>
-                  </div>
-                );
-              })}
-            </Card>
-          </li>
-        ))}
-      </ul>
+      <Card className="overflow-x-auto">
+        <table className="w-full text-sm">
+          <caption className="sr-only">{t("table.caption")}</caption>
+          <thead>
+            <tr className="border-b border-border text-left text-muted-foreground">
+              <th scope="col" className="px-3 py-2 font-medium">
+                {t("table.page")}
+              </th>
+              <th scope="col" className="px-3 py-2 font-medium">
+                {t("lang.en")}
+              </th>
+              <th scope="col" className="px-3 py-2 font-medium">
+                {t("lang.hi")}
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {PAGE_KEYS.map((key) => (
+              <tr key={key} className="border-b border-border last:border-0">
+                <th scope="row" className="px-3 py-2 text-left align-top font-medium">
+                  {t(`pages.${key}` as never)}
+                </th>
+                <td className="px-1 py-1 align-top">{cell(key, "en")}</td>
+                <td className="px-1 py-1 align-top">{cell(key, "hi")}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </Card>
       {open ? (
         <Open
           key={`${open.key}-${open.locale}`}

@@ -48,7 +48,8 @@ describe("authed layout AAL2 guard", () => {
   it("lets an AAL2 admin through to the shell", async () => {
     signedInAdmin();
     renderApp("/");
-    expect(await screen.findByRole("banner")).toBeTruthy();
+    // The shell header; a desk's own page header is a second <header> in jsdom.
+    expect((await screen.findAllByRole("banner")).length).toBeGreaterThan(0);
   });
 
   it("shows the denied screen, not an MFA step, to a user without a role", async () => {

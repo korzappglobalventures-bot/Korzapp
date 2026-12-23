@@ -1,7 +1,19 @@
 import { formatPaise } from "@korza/shared";
-import { Button, Card, cn, Skeleton, useDelayed } from "@korza/ui";
+import {
+  Button,
+  Card,
+  ChartData,
+  FilterPills,
+  Skeleton,
+  Tabs,
+  cn,
+  formatDate,
+  humaniseCode,
+  useDelayed,
+} from "@korza/ui";
 import { lazy, Suspense, useState, type ReactNode } from "react";
 import { useLocale, useTranslations } from "use-intl";
+import { DeskQueryError } from "../shell/admin-page";
 import { useOrdersReport, useServiceReport, useSupplyReport } from "./hooks";
 import {
   formatPct,
@@ -24,15 +36,22 @@ const SeriesChart = lazy(() => import("./series-chart"));
 
 type Loc = "en" | "hi";
 
+/** The one metric look in the admin app: label above, number below, left aligned (admin-platform-15). */
 function Metric({ label, value, hint }: { label: string; value: string; hint?: string }) {
   return (
-    <Card className="space-y-1 p-3 text-center">
-      <p className="text-xl font-semibold tabular-nums">{value}</p>
+    <Card className="space-y-1 p-3">
       <p className="text-sm text-muted-foreground">{label}</p>
+      <p className="text-xl font-semibold tabular-nums">{value}</p>
       {hint ? <p className="text-xs text-muted-foreground">{hint}</p> : null}
     </Card>
   );
 }
+
+/**
+ * Every state of a report tab (loading, error, no access, loaded) starts at this height, so switching or loading a
+ * tab does not move the page (admin-platform-9).
+ */
+const TAB_MIN_HEIGHT = "min-h-[32rem]";
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
@@ -67,43 +86,29 @@ function SeriesBlock({
   valueLabel: string;
 }) {
   const t = useTranslations("adminReports");
+  const nf = new Intl.NumberFormat(locale === "hi" ? "hi-IN" : "en-IN");
   const points = series.map((p) => ({
     label: periodLabel(p.period, bucket, locale),
     value: p.value,
   }));
+  const best = points.reduce<(typeof points)[number] | null>(
+    (b, p) => (!b || p.value > b.value ? p : b),
+    null,
+  );
+  const summary = best ? t("common.peak", { name: best.label, value: nf.format(best.value) }) : "";
   return (
     <div className="space-y-2">
       <Suspense fallback={<Skeleton className="h-48 w-full" />}>
-        <SeriesChart points={points} name={name} valueLabel={valueLabel} />
+        <SeriesChart points={points} name={`${name}. ${summary}`} valueLabel={valueLabel} />
       </Suspense>
-      <details>
-        <summary className="inline-flex min-h-11 cursor-pointer items-center text-sm font-medium">
-          {t("common.showNumbers")}
-        </summary>
-        <table className="w-full text-sm">
-          <caption className="sr-only">{name}</caption>
-          <thead>
-            <tr className="border-b text-left text-muted-foreground">
-              <th scope="col" className="py-1 pr-3 font-medium">
-                {t("common.periodColumn")}
-              </th>
-              <th scope="col" className="py-1 text-right font-medium">
-                {valueLabel}
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {points.map((p) => (
-              <tr key={p.label} className="border-b last:border-0">
-                <th scope="row" className="py-1 pr-3 text-left font-normal">
-                  {p.label}
-                </th>
-                <td className="py-1 text-right tabular-nums">{p.value}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </details>
+      {/* The same "Show the numbers" control as the dashboard charts (admin-platform-15). */}
+      <ChartData
+        summary={summary}
+        caption={name}
+        toggle={t("common.showNumbers")}
+        columns={[t("common.periodColumn"), valueLabel]}
+        rows={points.map((p) => [p.label, nf.format(p.value)])}
+      />
     </div>
   );
 }
@@ -140,18 +145,20 @@ function Frame({
   const locale = useLocale() as Loc;
   const slow = useDelayed(q.isPending);
   if (q.isPending)
-    return slow ? <Skeleton className="h-64 w-full" aria-label={t("common.loading")} /> : null;
+    return (
+      <Skeleton
+        className={cn(TAB_MIN_HEIGHT, "w-full", !slow && "invisible")}
+        aria-label={t("common.loading")}
+      />
+    );
   if (q.isError || !q.data) {
     return (
-      <div className="space-y-2" role="alert">
-        <p className="text-sm text-muted-foreground">
-          {q.error?.message === "forbidden" ? t("common.forbidden") : t("common.error")}
-        </p>
-        {q.error?.message === "forbidden" ? null : (
-          <Button variant="outline" className="min-h-11" onClick={() => void q.refetch()}>
-            {t("common.retry")}
-          </Button>
-        )}
+      <div className={TAB_MIN_HEIGHT}>
+        <DeskQueryError
+          error={q.error}
+          title={t("common.error")}
+          onRetry={() => void q.refetch()}
+        />
       </div>
     );
   }
@@ -162,10 +169,15 @@ function Frame({
     timeZone: "Asia/Kolkata",
   }).format(new Date(d.as_of));
   return (
-    <div className="space-y-6">
+    <div className={cn("space-y-6", TAB_MIN_HEIGHT)}>
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="space-y-0.5 text-xs text-muted-foreground">
-          <p>{t("common.period", { from: d.from, to: d.to })}</p>
+        <div className="space-y-0.5 text-sm text-muted-foreground">
+          <p>
+            {t("common.period", {
+              from: formatDate(d.from, locale),
+              to: formatDate(d.to, locale),
+            })}
+          </p>
           {window === "current_fy" && d.fy ? (
             <p>{t("common.financialYear", { fy: d.fy })}</p>
           ) : null}
@@ -187,7 +199,7 @@ function OrdersTab({ window }: { window: ReportWindow }) {
   const d = q.data;
   const unit = t(d?.bucket === "month" ? "common.perMonth" : "common.perDay");
   const mode = (m: string) =>
-    t.has(`orders.modeNames.${m}` as never) ? t(`orders.modeNames.${m}` as never) : m;
+    t.has(`orders.modeNames.${m}` as never) ? t(`orders.modeNames.${m}` as never) : humaniseCode(m);
   const nf = new Intl.NumberFormat(locale === "hi" ? "hi-IN" : "en-IN");
   return (
     <Frame
@@ -249,7 +261,7 @@ function OrdersTab({ window }: { window: ReportWindow }) {
                       <td className="py-1.5 pr-3 text-right tabular-nums">
                         {nf.format(m.delivered)}
                       </td>
-                      <td className="py-1.5 text-right tabular-nums">{m.median_hours ?? "-"}</td>
+                      <td className="py-1.5 text-right tabular-nums">{m.median_hours ?? "—"}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -292,7 +304,7 @@ function OrdersTab({ window }: { window: ReportWindow }) {
                   <Metric label={t("orders.cancelled")} value={nf.format(d.shipments_cancelled)} />
                   <Metric
                     label={t("orders.cancelRate")}
-                    value={formatPct(d.cancellation_rate_pct, locale) ?? "-"}
+                    value={formatPct(d.cancellation_rate_pct, locale) ?? "—"}
                   />
                 </div>
                 <dl className="flex flex-wrap gap-x-6 gap-y-1 text-sm">
@@ -438,7 +450,7 @@ function ServiceTab({ window }: { window: ReportWindow }) {
                   <Metric label={t("service.zero")} value={nf.format(d.searches_zero_result)} />
                   <Metric
                     label={t("service.zeroRate")}
-                    value={formatPct(d.zero_result_pct, locale) ?? "-"}
+                    value={formatPct(d.zero_result_pct, locale) ?? "—"}
                   />
                 </div>
                 {d.searches_log_from ? (
@@ -462,65 +474,28 @@ function ServiceTab({ window }: { window: ReportWindow }) {
   );
 }
 
-function NotMeasured() {
-  const t = useTranslations("adminReports");
-  return (
-    <Card className="space-y-2 p-4">
-      <h2 className="text-base font-semibold">{t("notMeasured.title")}</h2>
-      <p className="text-sm text-muted-foreground">{t("notMeasured.intro")}</p>
-      <ul className="list-disc space-y-1 pl-5 text-sm">
-        {(["onTime", "modes", "returns", "gmv"] as const).map((k) => (
-          <li key={k}>{t(`notMeasured.${k}`)}</li>
-        ))}
-      </ul>
-    </Card>
-  );
-}
-
 export function ReportsView() {
   const t = useTranslations("adminReports");
   const [window, setWindow] = useState<ReportWindow>("last_30d");
   const [tab, setTab] = useState<ReportTab>("orders");
   return (
-    <div className="space-y-6">
-      <div role="group" aria-label={t("window.label")} className="flex flex-wrap gap-1">
-        {REPORT_WINDOWS.map((w) => (
-          <Button
-            key={w.value}
-            variant={w.value === window ? "default" : "outline"}
-            className="min-h-11"
-            aria-pressed={w.value === window}
-            onClick={() => setWindow(w.value)}
-          >
-            {t(w.labelKey as never)}
-          </Button>
-        ))}
-      </div>
-      <div role="tablist" aria-label={t("tabs.label")} className="flex flex-wrap gap-2">
-        {REPORT_TABS.map((k) => (
-          <button
-            key={k}
-            type="button"
-            role="tab"
-            aria-selected={tab === k}
-            onClick={() => setTab(k)}
-            className={cn(
-              "min-h-11 content-center rounded-full border px-4 text-sm font-medium",
-              tab === k
-                ? "border-primary bg-primary text-primary-foreground"
-                : "border-border bg-background",
-            )}
-          >
-            {t(`tabs.${k}`)}
-          </button>
-        ))}
-      </div>
-      <div role="tabpanel">
+    <div className="space-y-4">
+      <FilterPills
+        label={t("window.label")}
+        options={REPORT_WINDOWS.map((w) => ({ value: w.value, label: t(w.labelKey as never) }))}
+        value={window}
+        onValueChange={setWindow}
+      />
+      <Tabs
+        label={t("tabs.label")}
+        tabs={REPORT_TABS.map((k) => ({ value: k, label: t(`tabs.${k}`) }))}
+        value={tab}
+        onValueChange={setTab}
+      >
         {tab === "orders" ? <OrdersTab window={window} /> : null}
         {tab === "supply" ? <SupplyTab window={window} /> : null}
         {tab === "service" ? <ServiceTab window={window} /> : null}
-      </div>
-      <NotMeasured />
+      </Tabs>
     </div>
   );
 }

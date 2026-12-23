@@ -1,13 +1,12 @@
 {
   "title": "Coupons",
-  "intro": "Create and approve discount codes paid for by Korzapp. Nothing here changes a price yet: a coupon cannot be used by customers until the pricing step ships.",
+  "intro": "Create, approve and run discount codes. A staff coupon is paid for by Korzapp; a shop's own coupon is paid for by the shop. Customers can use a coupon while it is active.",
   "cancel": "Cancel",
-  "confirm": "Confirm",
   "loading": "Loading",
   "new": "New coupon",
-  "empty": "No coupons here.",
+  "empty": "No coupons yet",
   "tabs": {
-    "label": "Coupon state",
+    "label": "State",
     "all": "All",
     "draft": "Drafts",
     "pending_approval": "Waiting for approval",
@@ -79,7 +78,8 @@
   "duplicate": {
     "title": "Copy {code}",
     "body": "A copy is a new draft with the same rules and no usage. To raise a budget or extend the dates, change the copy and start it: it is approved like any new coupon.",
-    "code": "Code for the copy"
+    "code": "Code for the copy",
+    "action": "Create copy"
   },
   "delete": {
     "title": "Delete draft {code}?",
@@ -143,7 +143,12 @@
     "missing": "Still needed:",
     "redemptionList": "Orders that used it",
     "noRedemptions": "No orders yet.",
-    "history": "History"
+    "history": "History",
+    "loadError": "Could not load this coupon",
+    "windowBoth": "{from} to {to}",
+    "windowFrom": "From {from}, with no end date",
+    "windowUntil": "Until {to}",
+    "windowNone": "No dates set"
   },
   "redemption": {
     "held": "reserved",
@@ -193,17 +198,33 @@
     "show": "Show abuse signals",
     "hide": "Hide abuse signals",
     "intro": "Counts only. No customer is named here. A raised count is a reason to look at the coupon, not proof of misuse.",
-    "error": "Could not load the signals. Try again in a moment.",
+    "error": "Could not load the signals",
     "triesHour": "Code tries, last hour",
     "refusedHour": "Refused tries, last hour",
     "atLimit": "Sources at the hourly limit",
     "refusedDay": "Refused tries, last 24 hours",
-    "limits": "Limits now: {perMinute} tries a minute and {perHour} refused tries an hour for each signed-in person. Tries are forgotten after {hours} hours. These are technical limits, not business rules.",
+    "limits": "Limits now: {perMinute} tries a minute and {perHour} refused tries an hour for each signed-in person. Tries are forgotten after {hours} hours.",
     "noBurstRule": "No fast-redemption threshold is set, so no coupon is flagged. The counts below still show.",
     "burstRule": "A coupon is flagged when {n} or more redemptions happen within one hour.",
     "noRedemptions": "No coupon was redeemed in the last 24 hours.",
     "burst": "Fast redemption",
     "row": "{hour} in the last hour · {day} in 24 hours · {people} people",
     "budget": "budget used {used} of {total} ({pct}%)"
+  },
+  "loadError": "Could not load the coupons",
+  "emptyHint": "Coupons you or a shop create appear here.",
+  "emptyFiltered": "No coupon matches",
+  "emptyFilteredHint": "Try another state or search, or clear the filters.",
+  "clearFilters": "Clear filters",
+  "reasonAction": {
+    "reject": "Reject coupon",
+    "pause": "Pause coupon",
+    "resume": "Resume coupon",
+    "release": "Lift hold",
+    "end": "End coupon"
+  },
+  "confirmAction": {
+    "activate": "Start coupon",
+    "approve": "Approve coupon"
   }
 }

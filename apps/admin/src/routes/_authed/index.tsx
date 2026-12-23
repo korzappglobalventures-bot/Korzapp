@@ -1,14 +1,17 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { useTranslations } from "use-intl";
 import { DashboardView } from "../../features/dashboard/dashboard-view";
+import { AdminPage } from "../../features/shell/admin-page";
 
 export const Route = createFileRoute("/_authed/")({
   component: DashboardPage,
 });
 
 function DashboardPage() {
+  const t = useTranslations("adminDashboard");
   return (
-    <main id="main-content" tabIndex={-1} className="mx-auto max-w-5xl p-4 outline-none md:p-6">
+    <AdminPage title={t("title")}>
       <DashboardView />
-    </main>
+    </AdminPage>
   );
 }

@@ -1,7 +1,7 @@
-import { Button, Field, Input, Skeleton, Textarea } from "@korza/ui";
+import { Button, Field, Input, Select, Skeleton, StatusChip, Textarea } from "@korza/ui";
 import { useState, type FormEvent } from "react";
 import { useTranslations } from "use-intl";
-import { QueryError, SectionCard, selectClass, useDateFormat } from "./common";
+import { QueryError, SectionCard, useDateFormat } from "./common";
 import {
   AUDITOR_TYPES,
   AUDIT_RESULTS,
@@ -27,9 +27,11 @@ function AuditRow({ a }: { a: Audit }) {
             type: t(`audit.type.${a.auditor_type}` as never),
           })}
         </h3>
-        <span className="rounded-md border border-border px-2 py-0.5 text-sm font-medium">
-          {t(`audit.result.${a.result}` as never)}
-        </span>
+        <StatusChip
+          machine="dark_pattern_audit"
+          status={a.result}
+          label={t(`audit.result.${a.result}` as never)}
+        />
       </div>
       <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
         <dt className="text-muted-foreground">{t("audit.auditor")}</dt>
@@ -168,18 +170,13 @@ function RecordForm() {
         </Field>
         <Field label={t("audit.form.type")} required>
           {(c) => (
-            <select
-              {...c}
-              className={selectClass}
-              value={type}
-              onChange={(e) => setType(e.target.value)}
-            >
+            <Select {...c} value={type} onChange={(e) => setType(e.target.value)}>
               {AUDITOR_TYPES.map((x) => (
                 <option key={x} value={x}>
                   {t(`audit.type.${x}` as never)}
                 </option>
               ))}
-            </select>
+            </Select>
           )}
         </Field>
         <Field label={t("audit.form.auditor")} required>
@@ -211,9 +208,8 @@ function RecordForm() {
               <span className="text-sm font-medium">{t(`patterns.${p}` as never)}</span>
               <Field label={t("audit.form.outcome")} className="sm:space-y-1">
                 {(c) => (
-                  <select
+                  <Select
                     {...c}
-                    className={selectClass}
                     value={rows[p].outcome}
                     onChange={(e) =>
                       setRows((r) => ({
@@ -224,7 +220,7 @@ function RecordForm() {
                   >
                     <option value="pass">{t("audit.outcome.pass")}</option>
                     <option value="action_needed">{t("audit.outcome.action_needed")}</option>
-                  </select>
+                  </Select>
                 )}
               </Field>
               <Field label={t("audit.form.note")} className="sm:space-y-1">
@@ -245,18 +241,13 @@ function RecordForm() {
       </fieldset>
       <Field label={t("audit.form.result")} required>
         {(c) => (
-          <select
-            {...c}
-            className={selectClass}
-            value={result}
-            onChange={(e) => setResult(e.target.value)}
-          >
+          <Select {...c} value={result} onChange={(e) => setResult(e.target.value)}>
             {AUDIT_RESULTS.map((x) => (
               <option key={x} value={x}>
                 {t(`audit.result.${x}` as never)}
               </option>
             ))}
-          </select>
+          </Select>
         )}
       </Field>
       <div className="grid gap-3 sm:grid-cols-2">

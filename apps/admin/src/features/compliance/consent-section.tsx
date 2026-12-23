@@ -1,4 +1,4 @@
-import { Skeleton } from "@korza/ui";
+import { Skeleton, humaniseCode } from "@korza/ui";
 import { useTranslations } from "use-intl";
 import { QueryError, SectionCard } from "./common";
 import { useConsentSummary } from "./hooks";
@@ -29,7 +29,7 @@ export function ConsentSection() {
                   <th scope="row" className="px-3 py-2 text-left font-medium">
                     {t.has(`consent.purposes.${p.purpose}` as never)
                       ? t(`consent.purposes.${p.purpose}` as never)
-                      : p.purpose}
+                      : humaniseCode(p.purpose)}
                   </th>
                   <td className="px-3 py-2 tabular-nums">{p.granted}</td>
                   <td className="px-3 py-2 tabular-nums">{p.withdrawn}</td>

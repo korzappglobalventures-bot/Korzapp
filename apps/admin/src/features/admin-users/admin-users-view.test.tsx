@@ -130,7 +130,7 @@ describe("AdminUsersView", () => {
   it("lists real staff from the server: masked phone, roles with status, legacy label, two-step state", async () => {
     serve(baseHandlers);
     renderApp("/admin-users");
-    await screen.findByRole("heading", { name: "Admin users and roles" });
+    await screen.findByRole("heading", { name: "Staff access" });
     await screen.findByText("Asha Rao");
     expect(screen.getByText("+91 ******7701")).toBeTruthy();
     expect(screen.getByText("Name not set")).toBeTruthy();
@@ -146,9 +146,8 @@ describe("AdminUsersView", () => {
   it("shows a plain message when the server refuses", async () => {
     serve({ ...baseHandlers, admin_staff_list: fail("forbidden") });
     renderApp("/admin-users");
-    expect(
-      await screen.findByText("You do not have permission to manage admin access."),
-    ).toBeTruthy();
+    expect(await screen.findByText("You do not have access to this desk")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
   });
 
   it("asks for access with the exact number, shows the invitation length and the out-of-band warning first", async () => {
@@ -212,7 +211,7 @@ describe("AdminUsersView", () => {
     await waitFor(() =>
       expect(within(dialog).getByText(/Confirm in person or on a trusted call/)).toBeTruthy(),
     );
-    await user.click(within(dialog).getByRole("button", { name: "Approve" }));
+    await user.click(within(dialog).getByRole("button", { name: "Approve request" }));
     await waitFor(() => expect(calls("staff_decide_request")).toHaveLength(1));
     expect(calls("staff_decide_request")[0]).toMatchObject({
       p_request_id: "q-1",
@@ -228,11 +227,11 @@ describe("AdminUsersView", () => {
     await user.click(await screen.findByRole("tab", { name: "Pending approvals" }));
     await user.click(await screen.findByRole("button", { name: "Reject" }));
     const dialog = await screen.findByRole("dialog");
-    await user.click(within(dialog).getByRole("button", { name: "Reject" }));
+    await user.click(within(dialog).getByRole("button", { name: "Reject request" }));
     expect(within(dialog).getByText("Write a reason before continuing.")).toBeTruthy();
     expect(calls("staff_decide_request")).toHaveLength(0);
     await user.type(within(dialog).getByLabelText(/Reason for this action/), "not needed");
-    await user.click(within(dialog).getByRole("button", { name: "Reject" }));
+    await user.click(within(dialog).getByRole("button", { name: "Reject request" }));
     await waitFor(() => expect(calls("staff_decide_request")).toHaveLength(1));
     expect(calls("staff_decide_request")[0]).toMatchObject({
       p_decision: "reject",
@@ -259,7 +258,7 @@ describe("AdminUsersView", () => {
     await user.click(await screen.findByRole("tab", { name: "Pending approvals" }));
     await user.click(await screen.findByRole("button", { name: "Approve" }));
     const dialog = await screen.findByRole("dialog");
-    await user.click(within(dialog).getByRole("button", { name: "Approve" }));
+    await user.click(within(dialog).getByRole("button", { name: "Approve request" }));
     expect(
       await within(dialog).findByText(
         "This is the last super admin who can sign in. Add another one first.",
@@ -301,11 +300,11 @@ describe("AdminUsersView", () => {
     expect(calls("admin_staff_detail")[0]).toMatchObject({ p_user_id: U1 });
     await user.click(within(detail).getByRole("button", { name: "Suspend" }));
     const confirm = (await screen.findAllByRole("dialog")).at(-1)!;
-    await user.click(within(confirm).getByRole("button", { name: "Confirm" }));
+    await user.click(within(confirm).getByRole("button", { name: "Suspend role" }));
     expect(within(confirm).getByText("Write a reason before continuing.")).toBeTruthy();
     expect(calls("staff_suspend")).toHaveLength(0);
     await user.type(within(confirm).getByLabelText(/Reason for this action/), "left the team");
-    await user.click(within(confirm).getByRole("button", { name: "Confirm" }));
+    await user.click(within(confirm).getByRole("button", { name: "Suspend role" }));
     await waitFor(() => expect(calls("staff_suspend")).toHaveLength(1));
     expect(calls("staff_suspend")[0]).toMatchObject({
       p_membership_id: "m-1",
@@ -343,7 +342,7 @@ describe("AdminUsersView", () => {
     await user.click(within(detail).getByRole("button", { name: "Remove" }));
     const confirm = (await screen.findAllByRole("dialog")).at(-1)!;
     await user.type(within(confirm).getByLabelText(/Reason for this action/), "role ended");
-    await user.click(within(confirm).getByRole("button", { name: "Confirm" }));
+    await user.click(within(confirm).getByRole("button", { name: "Remove role" }));
     await waitFor(() => expect(calls("staff_remove")).toHaveLength(1));
     expect(calls("staff_remove")[0]).toMatchObject({
       p_membership_id: null,
@@ -353,15 +352,15 @@ describe("AdminUsersView", () => {
     });
   });
 
-  it("shows the role matrix from the database as a draft", async () => {
+  it("shows the role matrix with each permission in plain words and its key underneath", async () => {
     const user = userEvent.setup();
     serve(baseHandlers);
     renderApp("/admin-users");
     await user.click(await screen.findByRole("tab", { name: "Role and permission matrix" }));
-    await screen.findByText(
-      "This mapping is a draft and has not been confirmed by the client yet.",
-    );
-    expect(screen.getByRole("rowheader", { name: "fees.edit" })).toBeTruthy();
+    expect(
+      await screen.findByRole("rowheader", { name: /^Prepare commission changes\s*fees\.edit$/ }),
+    ).toBeTruthy();
+    expect(screen.queryByText(/has not been confirmed by the client/)).toBeNull();
     expect(screen.getByText("2 active")).toBeTruthy();
   });
 });

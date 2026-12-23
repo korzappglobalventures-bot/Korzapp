@@ -1,24 +1,21 @@
 import {
   Alert,
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
   Button,
   Card,
+  ConfirmDialog,
   EmptyState,
   Field,
   Input,
   Skeleton,
+  StatusChip,
   Textarea,
+  cn,
+  navIcons,
   useDelayed,
 } from "@korza/ui";
 import { useState } from "react";
 import { useTranslations } from "use-intl";
+import { DeskQueryError } from "../shell/admin-page";
 import { contentErrorKey } from "./errors";
 import { useDeleteFaq, useFaqs, useReorderFaqs, useSaveFaq, useSetFaqStatus } from "./hooks";
 import type { Faq } from "./schema";
@@ -115,18 +112,18 @@ export function FaqsTab() {
 
   if (q.isError) {
     return (
-      <EmptyState
-        role="alert"
-        title={t("errorTitle")}
-        hint={q.error.message === "forbidden" ? t("errors.forbidden") : t("errorHint")}
-        {...(q.error.message === "forbidden"
-          ? {}
-          : { action: <Button onClick={() => void q.refetch()}>{t("retry")}</Button> })}
+      <DeskQueryError
+        error={q.error}
+        title={t("faqLoadError")}
+        onRetry={() => void q.refetch()}
+        retrying={q.isFetching}
       />
     );
   }
   if (q.isPending)
-    return showSkeleton ? <Skeleton className="h-40 w-full" aria-busy="true" /> : null;
+    return (
+      <Skeleton className={cn("h-64 w-full", !showSkeleton && "invisible")} aria-busy="true" />
+    );
   const faqs = q.data;
   const move = (i: number, d: -1 | 1) => {
     const ids = faqs.map((x) => x.id);
@@ -150,7 +147,14 @@ export function FaqsTab() {
         <Button onClick={() => setEditing("new")}>{t("faq.add")}</Button>
       )}
       {faqs.length === 0 ? (
-        <EmptyState title={t("faq.empty")} hint={t("faq.emptyHint")} />
+        <Card>
+          <EmptyState
+            icon={<navIcons.pages />}
+            title={t("faq.empty")}
+            hint={t("faq.emptyHint")}
+            className="py-8"
+          />
+        </Card>
       ) : (
         <ul className="space-y-2">
           {faqs.map((f, i) => (
@@ -168,9 +172,11 @@ export function FaqsTab() {
                       <p className="text-sm text-muted-foreground">{t("faq.noHindi")}</p>
                     )}
                   </div>
-                  <span className="rounded-full border border-border px-2 py-0.5 text-xs">
-                    {t(`faq.status.${f.status}` as never)}
-                  </span>
+                  <StatusChip
+                    machine="content_page"
+                    status={f.status}
+                    label={t(`faq.status.${f.status}` as never)}
+                  />
                 </div>
                 <div className="flex flex-wrap gap-2">
                   <Button
@@ -208,7 +214,8 @@ export function FaqsTab() {
                   >
                     {f.status === "published" ? t("faq.unpublish") : t("faq.publish")}
                   </Button>
-                  <Button size="sm" variant="destructive" onClick={() => setDeleting(f)}>
+                  {/* Outline in the row; the delete itself is red in the dialog (wave 1 T2). */}
+                  <Button size="sm" variant="outline" onClick={() => setDeleting(f)}>
                     {t("faq.delete")}
                   </Button>
                 </div>
@@ -217,29 +224,18 @@ export function FaqsTab() {
           ))}
         </ul>
       )}
-      <AlertDialog
+      <ConfirmDialog
         open={deleting !== null}
-        onOpenChange={(o) => (o || del.isPending ? undefined : setDeleting(null))}
-      >
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>{t("faq.deleteTitle")}</AlertDialogTitle>
-            <AlertDialogDescription>{deleting?.question_en}</AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel disabled={del.isPending}>{t("cancel")}</AlertDialogCancel>
-            <AlertDialogAction
-              disabled={del.isPending}
-              onClick={(e) => {
-                e.preventDefault();
-                if (deleting) del.mutate(deleting.id, { onSettled: () => setDeleting(null) });
-              }}
-            >
-              {del.isPending ? t("working") : t("confirm")}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+        onOpenChange={(o) => (o ? undefined : setDeleting(null))}
+        title={t("faq.deleteTitle")}
+        description={deleting?.question_en}
+        confirmLabel={t("faq.deleteAction")}
+        pendingLabel={t("working")}
+        cancelLabel={t("cancel")}
+        tone="destructive"
+        error={del.error ? t(`errors.${contentErrorKey(del.error)}` as never) : null}
+        onConfirm={() => (deleting ? del.mutateAsync(deleting.id) : undefined)}
+      />
     </div>
   );
 }

@@ -16,6 +16,12 @@ vi.mock("../lib/supabase", async () => ({
   supabase: (await import("../test/supabase-mock")).supabaseMock,
 }));
 
+/**
+ * The app header. A desk's own page header is also a <header>, which jsdom counts as a second "banner"; the shell's
+ * comes first in the document.
+ */
+const appBanner = async () => (await screen.findAllByRole("banner"))[0]!;
+
 const signedInAdmin = () => {
   setSession(fakeSession());
   setPermissions(["orders.view"]);
@@ -39,7 +45,7 @@ describe("login route", () => {
   it("sends a signed-in user home", async () => {
     signedInAdmin();
     const { router } = renderApp("/login");
-    await screen.findByRole("banner");
+    await appBanner();
     expect(router.state.location.pathname).toBe("/");
   });
 
@@ -62,13 +68,13 @@ describe("authed layout", () => {
   it("allowed: renders the shell and the page", async () => {
     signedInAdmin();
     renderApp("/");
-    const header = await screen.findByRole("banner");
+    const header = await appBanner();
     expect(within(header).getByText("Korzapp")).toBeTruthy();
     expect(within(header).getByText("Admin")).toBeTruthy();
     expect(screen.getByRole("main")).toBeTruthy();
-    expect(within(header).getByText("2FA Verified")).toBeTruthy();
+    expect(within(header).getByText("2FA verified")).toBeTruthy();
     expect(within(header).getByText("+91 ******3210")).toBeTruthy();
-    expect(await screen.findByRole("heading", { name: "Operations overview" })).toBeTruthy();
+    expect(await screen.findByRole("heading", { level: 1, name: "Dashboard" })).toBeTruthy();
   });
 
   it("denied: shows the no-access screen and none of the app", async () => {
@@ -92,7 +98,7 @@ describe("authed layout", () => {
 
     setPermissions(["orders.view"]);
     await userEvent.setup().click(screen.getByRole("button", { name: "Try again" }));
-    expect(await screen.findByRole("banner")).toBeTruthy();
+    expect(await appBanner()).toBeTruthy();
   });
 });
 
@@ -100,7 +106,7 @@ describe("admin shell", () => {
   it("has the skip link pointing at the main landmark", async () => {
     signedInAdmin();
     renderApp("/");
-    await screen.findByRole("banner");
+    await appBanner();
     const skip = screen.getByRole("link", { name: "Skip to main content" });
     expect(skip.getAttribute("href")).toBe("#main-content");
     expect(document.getElementById("main-content")?.tagName).toBe("MAIN");
@@ -113,7 +119,7 @@ describe("admin shell", () => {
     const navs = await screen.findAllByRole("navigation", { name: "Main navigation" });
     expect(navs.length).toBe(2); // the sidebar and the bottom bar; CSS, not jsdom, hides one
     expect(screen.queryByRole("button", { name: /हिन्दी|Language/ })).toBeNull();
-    for (const label of ["Dashboard", "Orders", "KYC queue", "Moderation"]) {
+    for (const label of ["Dashboard", "Orders", "Seller applications", "Listing review"]) {
       await waitFor(() => expect(screen.getAllByText(label).length).toBeGreaterThan(0));
     }
   });
@@ -121,12 +127,15 @@ describe("admin shell", () => {
   it("hides sidebar screens and whole groups the person holds no permission for", async () => {
     signedInAdmin(); // orders.view only
     renderApp("/");
-    await screen.findByRole("link", { name: "Orders" });
+    // The side nav and the dashboard's "Your desks" both link to Orders.
+    await waitFor(() =>
+      expect(screen.getAllByRole("link", { name: "Orders" }).length).toBeGreaterThan(0),
+    );
     await waitFor(() => expect(screen.queryByText("Finance & payments")).toBeNull());
     expect(screen.queryByRole("link", { name: "Fees" })).toBeNull();
     expect(screen.queryByText("Trust & compliance")).toBeNull();
     expect(screen.queryByText("People & access")).toBeNull();
-    expect(screen.getByText("Orders & fulfilment")).toBeTruthy();
+    expect(screen.getAllByText("Orders & fulfilment").length).toBeGreaterThan(0);
   });
 
   it("sign-out calls signOut once and returns to /login", async () => {

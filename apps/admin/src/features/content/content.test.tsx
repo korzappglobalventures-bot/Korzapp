@@ -79,7 +79,7 @@ describe("content: pages", () => {
     });
     renderApp("/content");
     expect(await screen.findByText("Terms of use")).toBeTruthy();
-    expect(screen.getByText(/Published version 2/)).toBeTruthy();
+    expect(screen.getByText(/^Version 2,/)).toBeTruthy();
     expect(screen.getAllByRole("button", { name: /^Open/ })).toHaveLength(12);
   });
 
@@ -91,7 +91,7 @@ describe("content: pages", () => {
       page_save_draft: () => ({ version: 1, rev: 1 }),
     });
     renderApp("/content");
-    await user.click(await screen.findByRole("button", { name: "Open Terms of use EN" }));
+    await user.click(await screen.findByRole("button", { name: "Open Terms of use in English" }));
     await user.type(await screen.findByLabelText(/^Title/), "Terms of use");
     await user.type(screen.getByLabelText(/^Text/), "First paragraph");
     await user.click(screen.getByRole("button", { name: "Save draft" }));
@@ -118,7 +118,7 @@ describe("content: pages", () => {
     });
     serve({ page_list: () => summary(), page_get: () => detail({ draft: draft(true) }) });
     renderApp("/content");
-    await user.click(await screen.findByRole("button", { name: "Open Terms of use EN" }));
+    await user.click(await screen.findByRole("button", { name: "Open Terms of use in English" }));
     expect(
       (await screen.findByRole("button", { name: "Publish" })) as HTMLButtonElement,
     ).toHaveProperty("disabled", true);
@@ -144,11 +144,11 @@ describe("content: pages", () => {
       page_publish: () => ({ status: "published" }),
     });
     renderApp("/content");
-    await user.click(await screen.findByRole("button", { name: "Open Terms of use EN" }));
+    await user.click(await screen.findByRole("button", { name: "Open Terms of use in English" }));
     await user.click(await screen.findByRole("button", { name: "Publish" }));
     const dialog = await screen.findByRole("alertdialog");
     expect(calls("page_publish")).toHaveLength(0);
-    await user.click(within(dialog).getByRole("button", { name: "Yes, confirm" }));
+    await user.click(within(dialog).getByRole("button", { name: "Publish text" }));
     await waitFor(() => expect(calls("page_publish")).toHaveLength(1));
     expect(calls("page_publish")[0]![1]).toEqual({
       p_key: "terms",
@@ -176,10 +176,10 @@ describe("content: pages", () => {
       page_publish: () => new Error("maker_checker"),
     });
     renderApp("/content");
-    await user.click(await screen.findByRole("button", { name: "Open Terms of use EN" }));
+    await user.click(await screen.findByRole("button", { name: "Open Terms of use in English" }));
     await user.click(await screen.findByRole("button", { name: "Publish" }));
     await user.click(
-      within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Yes, confirm" }),
+      within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Publish text" }),
     );
     expect(await screen.findByText(/A different person must publish it/)).toBeTruthy();
   });
@@ -242,7 +242,7 @@ describe("content: FAQs", () => {
     await user.click(await screen.findByRole("button", { name: "Delete" }));
     expect(calls("faq_delete")).toHaveLength(0);
     await user.click(
-      within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Yes, confirm" }),
+      within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Delete FAQ" }),
     );
     await waitFor(() => expect(calls("faq_delete")).toHaveLength(1));
   });
