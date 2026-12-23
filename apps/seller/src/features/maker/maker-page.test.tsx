@@ -156,9 +156,9 @@ describe("Verified Maker badge screen", () => {
     supabaseMock.storage.from.mockReturnValue({ upload } as never);
     const user = userEvent.setup();
     renderApp("/settings/maker");
-    const input = (await screen.findByText("Add photos")).querySelector(
-      "input",
-    ) as HTMLInputElement;
+    // the shared FileInput keeps the native input hidden beside its button
+    await screen.findByText("Add photos");
+    const input = document.querySelector("input[type=file]") as HTMLInputElement;
     await user.upload(input, new File(["a"], "a.jpg", { type: "image/jpeg" }));
     expect(await screen.findByAltText("Photo 1 of your work")).toBeTruthy();
     await user.click(screen.getByRole("button", { name: "Send request" }));
@@ -182,9 +182,7 @@ describe("Verified Maker badge screen", () => {
     const user = userEvent.setup();
     renderApp("/settings/maker");
     await user.click(await screen.findByRole("radio", { name: "A video call" }));
-    await user.click(
-      screen.getByRole("button", { name: "Record my workshop location (optional)" }),
-    );
+    await user.click(screen.getByRole("button", { name: "Record location" }));
     expect(await screen.findByText("Location recorded.")).toBeTruthy();
     await user.click(screen.getByRole("button", { name: "Send request" }));
     await waitFor(() => expect(calls("request_maker_verification")).toHaveLength(1));
