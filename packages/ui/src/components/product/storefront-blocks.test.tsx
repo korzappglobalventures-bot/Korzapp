@@ -152,6 +152,12 @@ describe("PriceBlock", () => {
     const without = renderToStaticMarkup(<PriceBlock priceLabel="₹80" />);
     expect(without).not.toContain("<s ");
   });
+  it("names the struck price with the prefix, and strikes only the number", () => {
+    const out = renderToStaticMarkup(
+      <PriceBlock priceLabel="₹699" mrpLabel="₹799" mrpPrefix="MRP" />,
+    );
+    expect(out).toMatch(/MRP <s[^>]*>₹799<\/s>/);
+  });
 });
 
 describe("StockBadge", () => {
