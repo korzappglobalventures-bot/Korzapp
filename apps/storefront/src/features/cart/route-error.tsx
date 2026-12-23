@@ -1,6 +1,6 @@
 "use client";
 
-import { buttonVariants, EmptyState } from "@korza/ui";
+import { ErrorState } from "@korza/ui";
 import { useStatusStrings } from "../catalog/status-strings";
 
 // The words come from the shop layout (status-strings.tsx), never from a message file: a client
@@ -17,15 +17,12 @@ export function SignedInErrorView({
   const m = useStatusStrings().signedIn[namespace];
   return (
     <div className="mx-auto max-w-2xl px-4 py-12">
-      <EmptyState
-        role="alert"
+      <ErrorState
+        headingLevel={1}
         title={m.title}
         hint={m.hint}
-        action={
-          <button type="button" onClick={reset} className={buttonVariants()}>
-            {m.retry}
-          </button>
-        }
+        retryLabel={m.retry}
+        onRetry={reset}
       />
     </div>
   );

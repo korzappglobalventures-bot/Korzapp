@@ -154,6 +154,7 @@ export default async function ShopLayout({
               notFoundTitle: t("notFound.title"),
               notFoundHint: t("notFound.hint"),
               notFoundAction: t("notFound.action"),
+              notFoundSearch: t("notFound.search"),
               signedIn: {
                 checkout: {
                   title: tCheckout("error.title"),

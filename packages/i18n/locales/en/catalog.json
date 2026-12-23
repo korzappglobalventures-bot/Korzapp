@@ -69,7 +69,8 @@
   "notFound": {
     "title": "We could not find that page",
     "hint": "The page may have moved, or the link may be wrong. Search or browse our shops to find something similar.",
-    "action": "Go to home"
+    "action": "Go to home",
+    "search": "Search products"
   },
   "product": {
     "from": "From",

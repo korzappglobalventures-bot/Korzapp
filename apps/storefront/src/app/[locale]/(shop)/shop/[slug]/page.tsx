@@ -1,7 +1,9 @@
 import { isLocale, type Locale } from "@korza/i18n";
 import {
+  buttonVariants,
   ChipLink,
   MapPin,
+  ShoppingBag,
   SectionHeader,
   Breadcrumb,
   EmptyState,
@@ -169,7 +171,19 @@ async function ShopBody({ params, searchParams }: { params: Params; searchParams
           title={t("shop.productsHeading", { name: shop.displayName })}
         />
         {products.items.length === 0 ? (
-          <EmptyState title={t("shop.productsEmptyTitle")} hint={t("shop.productsEmptyHint")} />
+          <EmptyState
+            icon={<ShoppingBag />}
+            title={t("shop.productsEmptyTitle")}
+            hint={t("shop.productsEmptyHint")}
+            action={
+              <Link
+                href={localePath(locale, "/")}
+                className={buttonVariants({ variant: "outline" })}
+              >
+                {t("category.emptyAction")}
+              </Link>
+            }
+          />
         ) : (
           <>
             <nav

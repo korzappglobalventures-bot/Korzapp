@@ -15,6 +15,8 @@ export type StatusStrings = {
   notFoundTitle: string;
   notFoundHint: string;
   notFoundAction: string;
+  /** "Search products": the way forward the not-found hint promises. */
+  notFoundSearch: string;
   /** The cart, checkout and account error views (features/cart/route-error.tsx). */
   signedIn: { checkout: SignedInErrorStrings; orders: SignedInErrorStrings };
 };

@@ -1,11 +1,12 @@
 import type { TicketStatus } from "./categories";
 
+// The status tokens of the shared chips (DESIGN 1.3), not raw palette colours: tickets have no entry in the status map.
 const TONE: Record<TicketStatus, string> = {
   open: "border-border bg-muted text-foreground",
-  pending_customer: "border-amber-300 bg-amber-50 text-amber-900",
+  pending_customer: "border-warning/50 bg-warning/10 text-foreground",
   pending_seller: "border-border bg-muted text-foreground",
   pending_internal: "border-border bg-muted text-foreground",
-  resolved: "border-green-300 bg-green-50 text-green-900",
+  resolved: "border-success/50 bg-success/10 text-foreground",
   closed: "border-border bg-background text-muted-foreground",
 };
 
