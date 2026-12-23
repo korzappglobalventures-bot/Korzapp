@@ -136,8 +136,8 @@ describe("coupons list", () => {
     serve();
     renderApp("/coupons");
     expect(await screen.findByRole("link", { name: "SHOP10" })).toBeTruthy();
-    expect(screen.getByText("Live")).toBeTruthy();
-    expect(screen.getByText("Draft")).toBeTruthy();
+    expect(screen.getAllByText("Live").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Draft").length).toBeGreaterThan(0);
     expect(screen.getAllByText(/10% off/).length).toBeGreaterThan(0);
     expect(screen.getAllByText(/You pay for all of it/).length).toBe(1);
     expect(screen.getByText(/goes live after a Korzapp staff member approves/)).toBeTruthy();

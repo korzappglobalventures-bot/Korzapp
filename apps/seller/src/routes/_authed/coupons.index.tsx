@@ -1,3 +1,4 @@
+import { buttonVariants, cn } from "@korza/ui";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useTranslations } from "use-intl";
 import { CouponsPage } from "../../features/coupons/coupons-page";
@@ -11,7 +12,7 @@ function Page() {
     <main
       id="main-content"
       tabIndex={-1}
-      className="mx-auto w-full max-w-2xl space-y-4 p-4 outline-none"
+      className="mx-auto w-full max-w-5xl space-y-4 p-4 outline-none md:p-6"
     >
       <Link
         to="/more"
@@ -19,7 +20,15 @@ function Page() {
       >
         {t("back")}
       </Link>
-      <h1 className="text-xl font-semibold">{t("title")}</h1>
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+        <h1 className="text-2xl font-semibold">{t("title")}</h1>
+        <Link
+          to="/coupons/new"
+          className={cn(buttonVariants({ size: "lg" }), "block w-full sm:inline-flex sm:w-auto")}
+        >
+          {t("new")}
+        </Link>
+      </div>
       <CouponsPage />
     </main>
   );

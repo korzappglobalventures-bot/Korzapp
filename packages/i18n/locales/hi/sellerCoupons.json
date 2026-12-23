@@ -11,6 +11,14 @@
   "empty": "अभी आपका कोई कूपन नहीं है।",
   "newestOnly": "सबसे नए 100 कूपन दिख रहे हैं।",
   "budgetLine": "{total} में से {used} इस्तेमाल हुआ",
+  "columns": {
+    "code": "कोड",
+    "offer": "ऑफ़र",
+    "budget": "बजट",
+    "status": "स्थिति",
+    "action": "कार्रवाई"
+  },
+  "openAction": "खोलें",
   "state": {
     "draft": "ड्राफ़्ट",
     "pending_approval": "समीक्षा का इंतज़ार",
@@ -27,6 +35,11 @@
     "capped": "{off} (अधिकतम {cap})"
   },
   "form": {
+    "sections": {
+      "codeName": "कोड और नाम",
+      "discountBudget": "छूट और बजट",
+      "schedule": "समय और नियम"
+    },
     "code": "कूपन कोड",
     "codeHint": "4 से 20 बड़े अक्षर या अंक। ग्राहक इसे चेकआउट पर लिखते हैं।",
     "title": "छोटा नाम",
@@ -64,6 +77,13 @@
       "validFrom": "शुरू का सही समय चुनें।",
       "validTo": "शुरू के बाद का खत्म होने का समय चुनें।"
     }
+  },
+  "preview": {
+    "title": "लाइव पूर्वावलोकन",
+    "codePlaceholder": "कोड",
+    "minOrder": "कम से कम ऑर्डर",
+    "budget": "बजट",
+    "perUser": "प्रति ग्राहक"
   },
   "missing": {
     "budget": "बजट",
