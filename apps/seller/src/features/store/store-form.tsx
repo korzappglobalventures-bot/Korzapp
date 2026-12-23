@@ -6,7 +6,16 @@ import {
   toNationalDigits,
   type StoreFormValues,
 } from "@korza/shared";
-import { Alert, Button, DigitsInput, Field, Input, inputClassName } from "@korza/ui";
+import {
+  Alert,
+  Button,
+  DigitsInput,
+  Field,
+  FileInput,
+  FormMessage,
+  Input,
+  Textarea,
+} from "@korza/ui";
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState, type SyntheticEvent } from "react";
 import { Controller, useForm } from "react-hook-form";
@@ -17,8 +26,6 @@ import { compressLogo, isImageFile, LogoError } from "./logo";
 import { mapSaveError, type SaveErrorKey } from "./save-error";
 import type { StoreProfile } from "./schema";
 import { zodResolver } from "./zod-resolver";
-
-const textareaClass = `${inputClassName} h-auto min-h-28 py-2 leading-relaxed`;
 
 type Pending = { blob: Blob; previewUrl: string };
 
@@ -37,6 +44,7 @@ export function StoreForm({
   const t = useTranslations("store");
   const qc = useQueryClient();
   const save = useSaveStore();
+  const optional = t("fields.optional");
   const {
     register,
     control,
@@ -135,24 +143,6 @@ export function StoreForm({
       className="space-y-6"
       aria-busy={isSubmitting}
     >
-      {saveError ? (
-        <div ref={errorBox} tabIndex={-1} className="space-y-2 outline-none">
-          <Alert variant="error">{t(`saveErrors.${saveError}`)}</Alert>
-          {saveError === "stale" ? (
-            <Button
-              variant="outline"
-              size="lg"
-              onClick={() => {
-                void reloadStore(qc);
-                onDone(false);
-              }}
-            >
-              {t("saveErrors.reload")}
-            </Button>
-          ) : null}
-        </div>
-      ) : null}
-
       <Field label={t("fields.name")} required error={err("display_name")}>
         {(control_) => (
           <Input
@@ -169,24 +159,25 @@ export function StoreForm({
         label={t("fields.description")}
         hint={`${t("fields.descriptionHint")} ${t("fields.counter", { count: description.length, max: STORE_LIMITS.descriptionMax })}`}
         error={err("description")}
+        optionalLabel={optional}
       >
-        {(control_) => (
-          <textarea rows={3} className={textareaClass} {...control_} {...register("description")} />
-        )}
+        {(control_) => <Textarea rows={3} {...control_} {...register("description")} />}
       </Field>
 
       <Field
         label={t("fields.story")}
         hint={`${t("fields.storyHint")} ${t("fields.counter", { count: story.length, max: STORE_LIMITS.storyMax })}`}
         error={err("maker_story")}
+        optionalLabel={optional}
       >
-        {(control_) => (
-          <textarea rows={6} className={textareaClass} {...control_} {...register("maker_story")} />
-        )}
+        {(control_) => <Textarea rows={6} {...control_} {...register("maker_story")} />}
       </Field>
 
       <fieldset className="space-y-3">
-        <legend className="text-base font-medium">{t("fields.logo")}</legend>
+        <legend className="text-base font-medium">
+          {t("fields.logo")}
+          <span className="font-normal text-muted-foreground"> {optional}</span>
+        </legend>
         {shownLogo ? (
           <img
             src={shownLogo}
@@ -200,18 +191,19 @@ export function StoreForm({
           <p className="text-sm text-muted-foreground">{t("fields.logoPending")}</p>
         ) : null}
         <div className="flex flex-wrap gap-2">
-          <label className="inline-flex h-12 cursor-pointer items-center rounded-md border border-border bg-background px-5 text-base font-medium focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-ring">
-            {store.logo_path || pending ? t("fields.logoChange") : t("fields.logoChoose")}
-            <input
-              type="file"
-              accept="image/*"
-              className="sr-only"
-              onChange={(e) => {
-                void pickLogo(e.target.files?.[0]);
-                e.target.value = "";
-              }}
-            />
-          </label>
+          <FileInput
+            size="lg"
+            buttonLabel={
+              store.logo_path || pending ? t("fields.logoChange") : t("fields.logoChoose")
+            }
+            fileName=""
+            accept="image/*"
+            aria-invalid={logoError ? true : undefined}
+            onChange={(e) => {
+              void pickLogo(e.target.files?.[0]);
+              e.target.value = "";
+            }}
+          />
           {shownLogo ? (
             <Button
               variant="outline"
@@ -225,13 +217,17 @@ export function StoreForm({
             </Button>
           ) : null}
         </div>
-        {logoError ? <Alert variant="error">{t(`saveErrors.${logoError}`)}</Alert> : null}
+        <FormMessage tone="error">{logoError ? t(`saveErrors.${logoError}`) : null}</FormMessage>
       </fieldset>
 
       <fieldset className="space-y-4">
         <legend className="text-base font-medium">{t("fields.grievanceTitle")}</legend>
         <Alert variant="info">{t("fields.grievancePublic")}</Alert>
-        <Field label={t("fields.grievanceName")} error={err("grievance_name")}>
+        <Field
+          label={t("fields.grievanceName")}
+          optionalLabel={optional}
+          error={err("grievance_name")}
+        >
           {(control_) => (
             <Input size="lg" autoComplete="name" {...control_} {...register("grievance_name")} />
           )}
@@ -239,6 +235,7 @@ export function StoreForm({
         <Field
           label={t("fields.grievancePhone")}
           hint={t("fields.grievancePhoneHint")}
+          optionalLabel={optional}
           error={err("grievance_phone")}
         >
           {(control_) => (
@@ -274,6 +271,25 @@ export function StoreForm({
           )}
         </Field>
       </fieldset>
+
+      {/* The save result sits right above the buttons (wave 1 T1); it takes focus so it is read at once. */}
+      {saveError ? (
+        <div ref={errorBox} tabIndex={-1} className="space-y-2 outline-none">
+          <Alert variant="error">{t(`saveErrors.${saveError}`)}</Alert>
+          {saveError === "stale" ? (
+            <Button
+              variant="outline"
+              size="lg"
+              onClick={() => {
+                void reloadStore(qc);
+                onDone(false);
+              }}
+            >
+              {t("saveErrors.reload")}
+            </Button>
+          ) : null}
+        </div>
+      ) : null}
 
       <div className="flex flex-col gap-3 sm:flex-row">
         <Button type="submit" size="lg" loading={isSubmitting || save.isPending}>
