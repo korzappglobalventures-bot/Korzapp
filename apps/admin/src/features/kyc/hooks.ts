@@ -4,8 +4,9 @@ import type { Review } from "./review-schema";
 import type { KycStatus } from "./filters";
 import type { KycCursor } from "./schema";
 
-export function useKycQueue(status: KycStatus) {
+export function useKycQueue(status: KycStatus, { enabled = true }: { enabled?: boolean } = {}) {
   return useInfiniteQuery({
+    enabled,
     queryKey: ["kyc-queue", status],
     queryFn: ({ pageParam }) => fetchKycQueue(status, pageParam),
     initialPageParam: null as KycCursor | null,

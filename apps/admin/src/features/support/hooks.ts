@@ -9,8 +9,10 @@ export const useSupportQueue = (
   status: TicketStatus | null,
   scope: QueueScope,
   sellerId: string | null = null,
+  { enabled = true }: { enabled?: boolean } = {},
 ) =>
   useInfiniteQuery({
+    enabled,
     queryKey: ["admin-support", "queue", status, scope, sellerId],
     queryFn: ({ pageParam }) => api.fetchQueue(status, scope, pageParam, sellerId),
     initialPageParam: null as QueueCursor | null,

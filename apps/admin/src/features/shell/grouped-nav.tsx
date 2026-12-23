@@ -4,7 +4,17 @@ import { useState } from "react";
 import { useTranslations } from "use-intl";
 import { isActivePath, type NavGroup } from "./nav-config";
 
-export type NavBadges = Partial<Record<"kyc" | "moderation" | "support", number>>;
+/** A queue size; `more` when only the first page was counted, shown as "20+". */
+export interface NavBadge {
+  count: number;
+  more?: boolean;
+}
+export type NavBadges = Partial<Record<"kyc" | "moderation" | "support", NavBadge>>;
+
+/** "20" or "20+". */
+export function badgeText(badge: NavBadge): string {
+  return `${badge.count}${badge.more ? "+" : ""}`;
+}
 
 /**
  * The admin navigation: every real screen, in collapsible groups. Used as the desktop sidebar and,
@@ -36,9 +46,12 @@ export function GroupedNav({
         const open = toggled[group.key] ?? holdsCurrent;
         const panelId = `admin-nav-${group.key}`;
         const groupName = t(`navGroups.${group.key}`);
-        const pending = group.items.reduce(
-          (sum, item) => sum + (item.badgeKey ? (badges[item.badgeKey] ?? 0) : 0),
-          0,
+        const pending = group.items.reduce<NavBadge>(
+          (sum, item) => {
+            const b = item.badgeKey ? badges[item.badgeKey] : undefined;
+            return b ? { count: sum.count + b.count, more: Boolean(sum.more || b.more) } : sum;
+          },
+          { count: 0, more: false },
         );
         return (
           <li key={group.key}>
@@ -54,12 +67,12 @@ export function GroupedNav({
               )}
             >
               <span className="flex-1">{groupName}</span>
-              {!open && pending > 0 ? (
+              {!open && pending.count > 0 ? (
                 <span
-                  aria-label={`${pending}`}
+                  aria-label={badgeText(pending)}
                   className="min-w-5 rounded-full bg-destructive px-1.5 text-center text-xs font-semibold leading-5 text-destructive-foreground"
                 >
-                  {pending}
+                  {badgeText(pending)}
                 </span>
               ) : null}
               <ChevronDown
@@ -88,12 +101,12 @@ export function GroupedNav({
                     >
                       <Icon aria-hidden="true" className="size-5 shrink-0" />
                       <span>{t(`items.${item.key}`)}</span>
-                      {badge ? (
+                      {badge && badge.count > 0 ? (
                         <span
-                          aria-label={`${badge}`}
+                          aria-label={badgeText(badge)}
                           className="ml-auto min-w-5 rounded-full bg-destructive px-1.5 text-center text-xs font-semibold leading-5 text-destructive-foreground"
                         >
-                          {badge}
+                          {badgeText(badge)}
                         </span>
                       ) : null}
                     </Link>

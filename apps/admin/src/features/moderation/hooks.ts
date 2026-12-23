@@ -2,8 +2,9 @@ import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tansta
 import { fetchQueue, fetchReviewProduct, reviewProduct } from "./api";
 import type { QueueCursor } from "./schema";
 
-export function useModerationQueue() {
+export function useModerationQueue({ enabled = true }: { enabled?: boolean } = {}) {
   return useInfiniteQuery({
+    enabled,
     queryKey: ["moderation-queue"],
     queryFn: ({ pageParam }) => fetchQueue(pageParam),
     initialPageParam: null as QueueCursor | null,
