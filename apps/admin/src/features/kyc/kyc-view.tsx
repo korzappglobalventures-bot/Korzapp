@@ -1,48 +1,71 @@
-import { Button, Card, EmptyState, Skeleton, cn, useDelayed } from "@korza/ui";
+import {
+  Button,
+  Card,
+  EmptyState,
+  FilterPills,
+  FormMessage,
+  Skeleton,
+  humaniseCode,
+  useDelayed,
+} from "@korza/ui";
 import { GST_STATES } from "@korza/shared";
-import { Link } from "@tanstack/react-router";
+import { Link, useNavigate } from "@tanstack/react-router";
 import { useTranslations } from "use-intl";
-import { activeStatus, KYC_STATUSES, type KycSearch } from "./filters";
+import { DeskQueryError } from "../shell/admin-page";
+import { activeStatus, KYC_STATUSES, type KycSearch, type KycStatus } from "./filters";
 import { useKycQueue } from "./hooks";
 import type { KycItem } from "./schema";
+import { useWaitingLabel } from "./waiting";
 
-const stateName = (code: string) => GST_STATES.find((s) => s.code === code)?.name ?? code;
+/** A state's name; an unknown code shows a dash instead of a number (backlog people-catalog-2). */
+export const stateName = (code: string | null | undefined) =>
+  GST_STATES.find((s) => s.code === code)?.name ?? "—";
 
-function Tabs({ active }: { active: string }) {
+/** Tax segment words, one name everywhere (backlog people-catalog-4); an unknown code is humanised, never raw. */
+export function useSegmentLabel() {
   const t = useTranslations("onboarding");
+  return (v: string) =>
+    t.has(`kyc.segment.${v}` as never) ? t(`kyc.segment.${v}` as never) : humaniseCode(v);
+}
+
+function StatusFilter({ active }: { active: KycStatus }) {
+  const t = useTranslations("onboarding");
+  const navigate = useNavigate();
   return (
-    <nav aria-label={t("kyc.tabsLabel")} className="flex flex-wrap gap-2">
-      {KYC_STATUSES.map((s) => (
-        <Link
-          key={s}
-          to="/kyc"
-          search={s === "kyc_pending" ? {} : { status: s }}
-          aria-current={s === active ? "page" : undefined}
-          className={cn(
-            "inline-flex min-h-11 items-center rounded-md border px-3 text-sm font-medium",
-            s === active ? "border-primary bg-primary/10" : "border-border hover:bg-muted",
-          )}
-        >
-          {t(`kyc.tabs.${s}`)}
-        </Link>
-      ))}
-    </nav>
+    <FilterPills
+      label={t("kyc.tabsLabel")}
+      options={KYC_STATUSES.map((s) => ({ value: s, label: t(`kyc.tabs.${s}`) }))}
+      value={active}
+      onValueChange={(s) =>
+        void navigate({ to: "/kyc", search: s === "kyc_pending" ? {} : { status: s } })
+      }
+    />
   );
 }
 
 function useLabels() {
   const t = useTranslations("onboarding");
+  const segment = useSegmentLabel();
+  const waiting = useWaitingLabel();
   return {
-    segment: (v: string) =>
-      t.has(`kyc.segment.${v}` as never) ? t(`kyc.segment.${v}` as never) : v,
+    segment,
     pan: (i: KycItem) =>
       i.pan_last4 ? t("kyc.masked", { last4: i.pan_last4 }) : t("kyc.notAdded"),
     docs: (i: KycItem) =>
       i.documents_pending > 0
         ? `${t("kyc.documentsCount", { count: i.document_count })} · ${t("kyc.documentsPending", { count: i.documents_pending })}`
         : t("kyc.documentsCount", { count: i.document_count }),
-    age: (i: KycItem) => t("kyc.age", { hours: i.age_hours }),
+    age: (i: KycItem) => waiting(i.age_hours),
   };
+}
+
+function AgentChip() {
+  const t = useTranslations("onboarding");
+  return (
+    <span className="ml-2 inline-flex rounded-md border border-border bg-muted px-2 py-0.5 text-xs font-normal">
+      {t("kyc.agent")}
+    </span>
+  );
 }
 
 function Rows({ items }: { items: KycItem[] }) {
@@ -73,11 +96,7 @@ function Rows({ items }: { items: KycItem[] }) {
                   >
                     {i.display_name}
                   </Link>
-                  {i.created_by_is_agent ? (
-                    <span className="ml-2 rounded-full border border-border bg-muted px-2 py-0.5 text-xs font-normal">
-                      {t("kyc.agent")}
-                    </span>
-                  ) : null}
+                  {i.created_by_is_agent ? <AgentChip /> : null}
                 </th>
                 <td className="px-3 py-2">{l.segment(i.tax_segment)}</td>
                 <td className="px-3 py-2">{stateName(i.home_state_code)}</td>
@@ -121,7 +140,10 @@ function Rows({ items }: { items: KycItem[] }) {
   );
 }
 
-/** /kyc: the reviewer's queue. Skeleton, error before empty (a failed or forbidden load never reads as "nothing waiting"), then rows. */
+/**
+ * /kyc: the reviewer's queue. Error before empty (a failed or forbidden load never reads as "nothing waiting"); a failed
+ * "Load more" keeps the rows already shown. The queue has no total, so the count says how many are shown.
+ */
 export function KycView({ search }: { search: KycSearch }) {
   const t = useTranslations("onboarding");
   const status = activeStatus(search);
@@ -129,53 +151,58 @@ export function KycView({ search }: { search: KycSearch }) {
   const showSkeleton = useDelayed(q.isPending);
 
   let body;
-  if (q.isError) {
-    const forbidden = q.error.message === "forbidden";
+  if (q.isError && !q.data) {
     body = (
-      <EmptyState
-        role="alert"
+      <DeskQueryError
+        error={q.error}
         title={t("kyc.errorTitle")}
-        hint={forbidden ? t("kyc.errorForbidden") : t("kyc.errorHint")}
-        action={
-          forbidden ? undefined : <Button onClick={() => void q.refetch()}>{t("retry")}</Button>
-        }
+        onRetry={() => void q.refetch()}
+        retrying={q.isRefetching}
       />
     );
   } else if (q.isPending) {
-    body = showSkeleton ? (
+    body = (
       <div className="space-y-2" aria-busy="true">
-        {[0, 1, 2, 3].map((i) => (
-          <Skeleton key={i} className="h-10 w-full" />
+        {[0, 1, 2, 3, 4].map((i) => (
+          <Skeleton key={i} className={`h-12 w-full ${showSkeleton ? "" : "invisible"}`} />
         ))}
       </div>
-    ) : null;
+    );
   } else {
-    const items = q.data.pages.flatMap((p) => p.items);
+    const items = q.data?.pages.flatMap((p) => p.items) ?? [];
     body =
       items.length === 0 ? (
-        <EmptyState title={t("kyc.empty")} />
+        <EmptyState title={t("kyc.empty")} hint={t(`kyc.emptyHint.${status}`)} />
       ) : (
         <>
           <Rows items={items} />
-          {q.hasNextPage ? (
-            <div className="flex justify-center">
+          <div className="flex flex-col items-center gap-2">
+            <p className="text-sm text-muted-foreground" aria-live="polite">
+              {q.hasNextPage
+                ? t("kyc.showingMore", { count: items.length })
+                : t("kyc.showing", { count: items.length })}
+            </p>
+            {q.isFetchNextPageError ? (
+              <FormMessage tone="error">{t("kyc.loadMoreFailed")}</FormMessage>
+            ) : null}
+            {q.hasNextPage ? (
               <Button
                 variant="outline"
                 size="lg"
-                disabled={q.isFetchingNextPage}
+                loading={q.isFetchingNextPage}
                 onClick={() => void q.fetchNextPage()}
               >
                 {q.isFetchingNextPage ? t("kyc.loadingMore") : t("kyc.loadMore")}
               </Button>
-            </div>
-          ) : null}
+            ) : null}
+          </div>
         </>
       );
   }
 
   return (
     <div className="space-y-4">
-      <Tabs active={status} />
+      <StatusFilter active={status} />
       {body}
     </div>
   );

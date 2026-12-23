@@ -1,4 +1,4 @@
-import { screen, waitFor } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { clearAccessCache } from "../auth/access";
@@ -41,6 +41,8 @@ function serve(handlers: Record<string, Handler>) {
   });
 }
 const calls = (name: string) => supabaseMock.rpc.mock.calls.filter((c) => c[0] === name);
+/** The hidden native input behind the shared FileInput button. */
+const fileInput = () => document.querySelector<HTMLInputElement>('input[type="file"]')!;
 
 beforeEach(() => {
   resetSupabaseMock();
@@ -96,9 +98,18 @@ describe("admin finance", () => {
     const user = userEvent.setup();
     renderApp("/finance");
     await user.click(await screen.findByRole("button", { name: "Reject" }));
-    await user.click(screen.getAllByRole("button", { name: "Reject" })[1]!);
-    expect(await screen.findByText("Check this value.")).toBeTruthy();
+    const dialog = within(await screen.findByRole("alertdialog"));
+    await user.click(dialog.getByRole("button", { name: "Reject request" }));
+    expect(await dialog.findByText("Write the reason, at least 3 characters.")).toBeTruthy();
+    expect(dialog.getByLabelText(/^Reason/).getAttribute("aria-invalid")).toBe("true");
     expect(calls("admin_settlement_decide")).toHaveLength(0);
+    await user.type(dialog.getByLabelText(/^Reason/), "Wrong amount");
+    await user.click(dialog.getByRole("button", { name: "Reject request" }));
+    await waitFor(() => expect(calls("admin_settlement_decide")).toHaveLength(1));
+    expect(calls("admin_settlement_decide")[0]![1]).toMatchObject({
+      p_decision: "reject",
+      p_reason: "Wrong amount",
+    });
   });
 
   it("shows no test payout button unless the database says it is a test system", async () => {
@@ -146,7 +157,7 @@ describe("admin finance", () => {
     renderApp("/finance");
     await user.click(await screen.findByRole("button", { name: "Record payout" }));
     await user.click(screen.getAllByRole("button", { name: "Record payout" })[1]!);
-    expect(await screen.findByText("Check this value.")).toBeTruthy();
+    expect(await screen.findByText("Enter the UTR or reference.")).toBeTruthy();
     expect(calls("admin_record_payout")).toHaveLength(0);
     await user.type(screen.getByLabelText(/^UTR \/ reference/), "UTR123456789");
     await user.click(screen.getAllByRole("button", { name: "Record payout" })[1]!);
@@ -204,8 +215,8 @@ describe("admin finance", () => {
     renderApp("/finance");
     await user.click(await screen.findByRole("tab", { name: "COD" }));
     await user.click(await screen.findByRole("button", { name: "Record payment" }));
-    await user.type(screen.getByLabelText("Amount (₹)"), "150");
-    await user.type(screen.getByLabelText("Reference or receipt number"), "UPIREF0001");
+    await user.type(screen.getByLabelText(/^Amount received/), "150");
+    await user.type(screen.getByLabelText(/^Reference or receipt number/), "UPIREF0001");
     await user.click(screen.getAllByRole("button", { name: "Record payment" })[1]!);
     await waitFor(() => expect(calls("admin_record_cod_remittance")).toHaveLength(1));
     const a = calls("admin_record_cod_remittance")[0]![1] as Record<string, unknown>;
@@ -282,7 +293,7 @@ describe("admin finance", () => {
     await user.click(await screen.findByRole("tab", { name: "Deposits" }));
     await user.click(await screen.findByRole("button", { name: "Approve" }));
     await user.click(screen.getByRole("button", { name: "Approve and record transfer" }));
-    expect(await screen.findByText("Check this value.")).toBeTruthy();
+    expect(await screen.findByText("Enter the UTR or reference.")).toBeTruthy();
     expect(calls("admin_decide_deposit_request")).toHaveLength(0);
     await user.type(
       screen.getByLabelText(/UTR \/ reference of the refund transfer/),
@@ -315,12 +326,18 @@ describe("admin finance", () => {
         },
       }),
       admin_verify_bank_account: () => ({ id: "b1", status: "verified" }),
+      admin_sellers_list: () => ({
+        items: [{ seller_id: SELLER, display_name: "Fin One", city: "Kota" }],
+      }),
     });
     const user = userEvent.setup();
     renderApp("/finance");
     await user.click(await screen.findByRole("tab", { name: "Bank accounts" }));
-    await user.type(screen.getByLabelText("Seller ID"), SELLER);
-    await user.click(screen.getByRole("button", { name: "Load" }));
+    // a shop is chosen by its name, never by a typed id
+    await user.type(screen.getByLabelText(/^Shop/), "Fin");
+    await user.click(await screen.findByRole("button", { name: /Fin One/ }));
+    expect(await screen.findByRole("heading", { name: "Fin One" })).toBeTruthy();
+    expect(screen.getByText(/account ending 8765/)).toBeTruthy();
     await user.click(await screen.findByRole("button", { name: "Mark verified" }));
     await waitFor(() => expect(calls("admin_verify_bank_account")).toHaveLength(1));
     expect(calls("admin_verify_bank_account")[0]![1]).toEqual({
@@ -333,7 +350,40 @@ describe("admin finance", () => {
   it("shows an error with a retry when the queue cannot be loaded", async () => {
     serve({ admin_settlement_queue: () => new Error("boom") });
     renderApp("/finance");
-    expect(await screen.findByText("We could not load this. Try again.")).toBeTruthy();
+    expect(await screen.findByText("Could not load payout requests")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Try again" })).toBeTruthy();
+  });
+
+  it("shows a refused tab as no access, without a retry", async () => {
+    serve({ admin_settlement_queue: () => new Error("forbidden") });
+    renderApp("/finance");
+    expect(await screen.findByText("You do not have access to this desk")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
+  });
+
+  it("shows only the tabs a role can open and lands on the first one (linked accounts only)", async () => {
+    supabaseMock.rpc.mockImplementation(async (name, args) => {
+      const a = (args ?? {}) as Record<string, unknown>;
+      // an ops_admin: enters the admin app through orders.view and holds no settlement key
+      if (name === "holds_permission")
+        return {
+          data: a.p_key === "payments.linked_account.manage" || a.p_key === "orders.view",
+          error: null,
+        };
+      if (name === "admin_linked_accounts_list")
+        return {
+          data: { route_in_force: true, enabled: true, counts: {}, items: [], next: null },
+          error: null,
+        };
+      return { data: null, error: { message: "forbidden" } };
+    });
+    renderApp("/finance");
+    const tab = await screen.findByRole("tab", { name: "Linked accounts" });
+    expect(tab.getAttribute("aria-selected")).toBe("true");
+    expect(screen.getAllByRole("tab")).toHaveLength(1);
+    expect(await screen.findByText("No linked accounts yet.")).toBeTruthy();
+    expect(calls("admin_settlement_queue")).toHaveLength(0);
+    expect(calls("admin_payments_alerts")).toHaveLength(0);
   });
 
   describe("payout proof, bank-change warning and audit", () => {
@@ -353,10 +403,7 @@ describe("admin finance", () => {
       const user = userEvent.setup({ applyAccept: false });
       renderApp("/finance");
       await fillPayout(user);
-      await user.upload(
-        screen.getByLabelText(/Proof of transfer/),
-        new File(["x"], "advice.pdf", { type: "application/pdf" }),
-      );
+      await user.upload(fileInput(), new File(["x"], "advice.pdf", { type: "application/pdf" }));
       await user.click(screen.getAllByRole("button", { name: "Record payout" })[1]!);
       await waitFor(() => expect(calls("admin_record_payout")).toHaveLength(1));
       expect(supabaseMock.storage.from).toHaveBeenCalledWith("payout-proof");
@@ -392,11 +439,11 @@ describe("admin finance", () => {
       renderApp("/finance");
       await fillPayout(user);
       await user.upload(
-        screen.getByLabelText(/Proof of transfer/),
+        fileInput(),
         new File(["x"], "a.exe", { type: "application/x-msdownload" }),
       );
       await user.click(screen.getAllByRole("button", { name: "Record payout" })[1]!);
-      expect(await screen.findByText("Check this value.")).toBeTruthy();
+      expect(await screen.findByText("Use a PDF, PNG, JPG or WebP file.")).toBeTruthy();
       expect(upload).not.toHaveBeenCalled();
       expect(calls("admin_record_payout")).toHaveLength(0);
     });
@@ -412,10 +459,7 @@ describe("admin finance", () => {
       const user = userEvent.setup({ applyAccept: false });
       renderApp("/finance");
       await fillPayout(user);
-      await user.upload(
-        screen.getByLabelText(/Proof of transfer/),
-        new File(["x"], "advice.png", { type: "image/png" }),
-      );
+      await user.upload(fileInput(), new File(["x"], "advice.png", { type: "image/png" }));
       await user.click(screen.getAllByRole("button", { name: "Record payout" })[1]!);
       expect(await screen.findByText("That reference was already used.")).toBeTruthy();
       expect(remove).toHaveBeenCalledWith([String(upload.mock.calls[0]![0])]);
@@ -487,17 +531,29 @@ describe("admin finance", () => {
           from: "2026-11-14",
           to: "2026-12-14",
         }),
+        admin_sellers_list: () => ({
+          items: [{ seller_id: SELLER, display_name: "Fin One", city: null }],
+        }),
       });
       const user = userEvent.setup();
       renderApp("/finance");
       await user.click(await screen.findByRole("tab", { name: "Audit" }));
       expect((await screen.findAllByText("Payout recorded")).length).toBeGreaterThan(1);
       expect(screen.getByText(/UTR UTR123456789/)).toBeTruthy();
-      await user.type(screen.getByLabelText(/Seller ID/), "not-a-uuid");
+      // the role in words, never the code
+      expect(screen.getByText(/Finance maker, staff ref ab12cd/)).toBeTruthy();
+      expect(screen.queryByText(/finance_maker/)).toBeNull();
+      // an end date before the start date is refused under the field
+      await user.type(screen.getByLabelText("From date"), "2026-12-10");
+      await user.type(screen.getByLabelText(/^To date/), "2026-12-01");
       await user.click(screen.getByRole("button", { name: "Apply filters" }));
-      expect(await screen.findByText("Check this value.")).toBeTruthy();
-      await user.clear(screen.getByLabelText(/Seller ID/));
-      await user.type(screen.getByLabelText(/Seller ID/), SELLER);
+      expect(
+        await screen.findByText("The end date must be on or after the start date."),
+      ).toBeTruthy();
+      await user.clear(screen.getByLabelText("From date"));
+      await user.clear(screen.getByLabelText(/^To date/));
+      await user.type(screen.getByLabelText(/^Shop/), "Fin");
+      await user.click(await screen.findByRole("button", { name: /Fin One/ }));
       await user.selectOptions(screen.getByLabelText("Action"), "finance.payout.record");
       await user.click(screen.getByRole("button", { name: "Apply filters" }));
       await waitFor(() =>
@@ -561,7 +617,9 @@ describe("admin finance", () => {
       renderApp("/finance");
       await user.click(await screen.findByRole("tab", { name: "Refunds" }));
       expect(await screen.findByText("Needs a manual refund")).toBeTruthy();
-      await user.type(await screen.findByLabelText("Partner refund reference"), "RZP-REF-1");
+      expect(screen.getByText("Not refundable")).toBeTruthy();
+      await user.click(screen.getByRole("button", { name: "Record reference" }));
+      await user.type(await screen.findByLabelText(/^Partner refund reference/), "RZP-REF-1");
       await user.click(screen.getByRole("button", { name: "Record" }));
       await waitFor(() => expect(calls("admin_manual_refund_record")).toHaveLength(1));
       expect(calls("admin_manual_refund_record")[0]![1]).toEqual({
@@ -581,7 +639,9 @@ describe("admin finance", () => {
       renderApp("/finance");
       await user.click(await screen.findByRole("tab", { name: "Refunds" }));
       await user.click(await screen.findByRole("button", { name: "Confirm refund done" }));
-      expect(await screen.findByText("A different person must do this step.")).toBeTruthy();
+      const dialog = within(await screen.findByRole("alertdialog"));
+      await user.click(dialog.getByRole("button", { name: "Book refund as paid" }));
+      expect(await dialog.findByText("A different person must do this step.")).toBeTruthy();
       expect(calls("admin_manual_refund_confirm")[0]![1]).toEqual({ p_refund_id: "rf1" });
     });
     it("releases a refund that waited for balance, with a reason", async () => {
@@ -593,7 +653,11 @@ describe("admin finance", () => {
       renderApp("/finance");
       await user.click(await screen.findByRole("tab", { name: "Refunds" }));
       expect(await screen.findByText("Waiting for balance")).toBeTruthy();
-      await user.type(screen.getByLabelText("What was done (for the audit trail)"), "added funds");
+      await user.click(screen.getByRole("button", { name: "Send again" }));
+      await user.type(
+        screen.getByLabelText(/^What was done \(for the audit trail\)/),
+        "added funds",
+      );
       await user.click(screen.getByRole("button", { name: "Send again" }));
       await waitFor(() => expect(calls("admin_refund_release_float")).toHaveLength(1));
       expect(calls("admin_refund_release_float")[0]![1]).toEqual({
@@ -692,7 +756,7 @@ describe("admin finance", () => {
       await user.click(await screen.findByRole("tab", { name: "Alerts" }));
       expect(await screen.findByText("Nothing needs attention.")).toBeTruthy();
     });
-    it("shows held money with ages and says transfers and reconciliation are not available yet", async () => {
+    it("shows held money with ages and says when partner transfers are not in use", async () => {
       serve({
         admin_payments_alerts: () => new Error("forbidden"),
         admin_payments_overview: () => ({
@@ -722,7 +786,10 @@ describe("admin finance", () => {
       await user.click(await screen.findByRole("tab", { name: "Held and disputes" }));
       expect(await screen.findByText(/16 days/)).toBeTruthy();
       expect(screen.getByText("No disputes.")).toBeTruthy();
-      expect(screen.getAllByText("Not available yet.")).toHaveLength(2);
+      expect(
+        screen.getByText("Transfers through the payment partner are not in use."),
+      ).toBeTruthy();
+      expect(screen.queryByText(/Not available yet/)).toBeNull();
     });
     const transfer = (o: Record<string, unknown> = {}) => ({
       id: "tr1",
@@ -787,11 +854,9 @@ describe("admin finance", () => {
       const user = userEvent.setup();
       renderApp("/finance");
       await user.click(await screen.findByRole("tab", { name: "Held and disputes" }));
-      await user.type(
-        await screen.findAllByLabelText("Reason").then((l) => l[0]!),
-        "partner confirmed",
-      );
-      await user.click(screen.getByRole("button", { name: "Try the release again" }));
+      await user.click(await screen.findByRole("button", { name: "Try the release again" }));
+      await user.type(screen.getByLabelText(/^Reason/), "partner confirmed");
+      await user.click(screen.getAllByRole("button", { name: "Try the release again" }).at(-1)!);
       await waitFor(() => expect(calls("admin_transfer_retry_release")).toHaveLength(1));
       expect(calls("admin_transfer_retry_release")[0]![1]).toEqual({
         p_transfer_id: "tr1",
@@ -816,9 +881,14 @@ describe("admin finance", () => {
       const user = userEvent.setup();
       renderApp("/finance");
       await user.click(await screen.findByRole("tab", { name: "Held and disputes" }));
-      await user.type(await screen.findByLabelText("Reason"), "order dropped");
-      await user.click(screen.getByRole("button", { name: "Cancel this plan" }));
+      await user.click(await screen.findByRole("button", { name: "Cancel this plan" }));
+      const dialog = within(await screen.findByRole("alertdialog"));
+      await user.type(dialog.getByLabelText(/^Reason/), "order dropped");
+      await user.click(dialog.getByRole("button", { name: "Cancel transfer plan" }));
       await waitFor(() => expect(calls("admin_transfer_cancel")).toHaveLength(1));
+      expect(
+        await dialog.findByText("That is no longer possible. Refresh and check."),
+      ).toBeTruthy();
       expect(screen.queryByText("invalid_state")).toBeNull();
     });
     it("maps route_managed to words and never shows the raw code", () => {

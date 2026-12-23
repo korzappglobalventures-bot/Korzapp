@@ -1,25 +1,24 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { useTranslations } from "use-intl";
+import { parseGrievancesSearch } from "../../features/grievances/filters";
 import { GrievanceDetailView } from "../../features/grievances/grievance-detail-view";
+import { GrievancesPage } from "../../features/grievances/grievances-view";
+import { listSearchFor } from "../../features/shell/list-return";
 
 export const Route = createFileRoute("/_authed/grievances/$grievanceId")({
   component: GrievanceDetailPage,
 });
 
+/** The grievance opens in a sheet over the queue it came from (its tab and scope kept), never over a blank page. */
 function GrievanceDetailPage() {
   const { grievanceId } = Route.useParams();
   const navigate = useNavigate();
-  const t = useTranslations("adminGrievances");
-  // The sheet is modal and its page behind it is the (not drawn) list: keep a main landmark and the page's one h1 in
-  // the document so a deep link has both. The sheet itself is the visible content.
+  const listSearch = parseGrievancesSearch(listSearchFor("/grievances") ?? {});
   return (
     <>
-      <main id="main-content" tabIndex={-1} className="outline-none">
-        <h1 className="sr-only">{t("title")}</h1>
-      </main>
+      <GrievancesPage search={listSearch} behindSheet />
       <GrievanceDetailView
         grievanceId={grievanceId}
-        onClose={() => void navigate({ to: "/grievances" })}
+        onClose={() => void navigate({ to: "/grievances", search: listSearch })}
       />
     </>
   );

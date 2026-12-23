@@ -3,7 +3,7 @@
   "intro": "Words that should find the same products: a Hindi word, its Hinglish spelling and the English name. Changes here change what shoppers find.",
   "cacheNote": "A change reaches shoppers within about a minute, and at most an hour, because the shop keeps search pages for a short while.",
   "count": "{n, plural, =0 {No synonyms} one {1 synonym} other {# synonyms}}",
-  "empty": "No synonyms match.",
+  "empty": "No word matches",
   "more": "Show more",
   "explain": {
     "title": "Try a search",
@@ -65,7 +65,7 @@
     "body": "Searches for this word stop finding the matching words. The history keeps the old row.",
     "reason": "Why is it deleted?",
     "reasonRequired": "Say why.",
-    "confirm": "Delete"
+    "confirm": "Delete word"
   },
   "filters": {
     "search": "Search the list",
@@ -135,5 +135,11 @@
       "tooMany": "too many words",
       "wordLong": "a word is too long"
     }
-  }
+  },
+  "loadError": "Could not load the words",
+  "historyLoadError": "Could not load the recent changes",
+  "emptyHint": "Try another search, language or check state, or clear the filters.",
+  "emptyAll": "No words yet",
+  "emptyAllHint": "Add a word and the words that should find the same products.",
+  "clearFilters": "Clear filters"
 }

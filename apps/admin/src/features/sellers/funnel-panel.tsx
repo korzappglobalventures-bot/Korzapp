@@ -35,7 +35,7 @@ function Panel({ f }: { f: SellerFunnel }) {
   const max = Math.max(1, ...list.map((s) => s.count ?? 0));
   return (
     <Card className="space-y-3 p-4">
-      <h2 className="text-sm font-semibold text-muted-foreground">{t("funnel.heading")}</h2>
+      <h2 className="text-base font-semibold">{t("funnel.heading")}</h2>
       <table className="w-full text-sm">
         <caption className="sr-only">{t("funnel.tableLabel")}</caption>
         <thead>
@@ -84,12 +84,12 @@ function Panel({ f }: { f: SellerFunnel }) {
           ))}
         </tbody>
       </table>
-      <p className="text-sm text-muted-foreground">{t("funnel.note")}</p>
+      <p className="max-w-prose text-sm text-muted-foreground">{t("funnel.note")}</p>
     </Card>
   );
 }
 
-/** The Seller Success funnel (api.admin_seller_funnel, 0114): counts only. A forbidden load shows nothing (the list below says so). */
+/** The Seller Success funnel (api.admin_seller_funnel, 0114): counts only. A forbidden load shows nothing (the list above says so). */
 export function FunnelPanel() {
   const t = useTranslations("adminSellers");
   const q = useSellerFunnel();
@@ -102,7 +102,16 @@ export function FunnelPanel() {
     );
   }
   if (q.isPending) {
-    return showSkeleton ? <Skeleton className="h-40 w-full" aria-busy="true" /> : null;
+    // As tall as the loaded panel (heading, six stage rows, the note), so nothing jumps when it arrives.
+    return (
+      <Card className={showSkeleton ? "space-y-3 p-4" : "invisible space-y-3 p-4"} aria-busy="true">
+        <Skeleton className="h-6 w-48" />
+        {[0, 1, 2, 3, 4, 5, 6].map((i) => (
+          <Skeleton key={i} className="h-8 w-full" />
+        ))}
+        <Skeleton className="h-20 w-full" />
+      </Card>
+    );
   }
   return <Panel f={q.data} />;
 }

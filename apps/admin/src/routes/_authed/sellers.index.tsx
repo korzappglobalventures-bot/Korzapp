@@ -2,6 +2,8 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useTranslations } from "use-intl";
 import { parseSellersSearch } from "../../features/sellers/filters";
 import { SellersView } from "../../features/sellers/sellers-view";
+import { AdminPage } from "../../features/shell/admin-page";
+import { useRememberListSearch } from "../../features/shell/list-return";
 
 export const Route = createFileRoute("/_authed/sellers/")({
   validateSearch: parseSellersSearch,
@@ -11,17 +13,10 @@ export const Route = createFileRoute("/_authed/sellers/")({
 function SellersPage() {
   const t = useTranslations("adminSellers");
   const search = Route.useSearch();
+  useRememberListSearch("/sellers");
   return (
-    <main
-      id="main-content"
-      tabIndex={-1}
-      className="mx-auto w-full max-w-6xl space-y-4 p-4 outline-none"
-    >
-      <div className="space-y-1">
-        <h1 className="text-xl font-semibold">{t("title")}</h1>
-        <p className="text-sm text-muted-foreground">{t("intro")}</p>
-      </div>
+    <AdminPage title={t("title")} description={t("intro")}>
       <SellersView search={search} />
-    </main>
+    </AdminPage>
   );
 }

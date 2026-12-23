@@ -19,17 +19,15 @@
   "methods": {
     "field_visit": "Workshop visit",
     "video_call": "Video call",
-    "sample_review": "Photos and samples"
+    "sample_review": "Photos and samples",
+    "other": "Other check"
   },
   "evidenceCount": "{photos, plural, =0 {No photos} one {1 photo} other {# photos}}",
   "evidenceLocation": "location",
   "evidenceVideo": "video link",
   "ownRequestNote": "You cannot decide this one",
-  "empty": "Nothing here.",
-  "errorTitle": "We could not load the requests.",
-  "errorHint": "Check your connection and try again.",
-  "errorForbidden": "You do not have permission to see these requests.",
-  "retry": "Try again",
+  "empty": "No requests in this list",
+  "errorTitle": "Could not load the requests",
   "loadMore": "Load more",
   "loadingMore": "Loading…",
   "back": "Back to requests",
@@ -63,27 +61,32 @@
       "passed": "Approved",
       "failed": "Rejected",
       "revoked": "Withdrawn"
-    }
+    },
+    "errorTitle": "Could not load this request",
+    "subtitle": "Verified Maker request: {status}"
   },
   "decision": {
     "title": "Your decision",
     "approve": "Approve and give the badge",
     "reject": "Reject",
     "reasonLabel": "Reason",
-    "reasonHint": "Required to reject. The seller will read this.",
-    "confirmReject": "Reject the request",
+    "reasonHint": "The seller will read this reason.",
+    "confirmReject": "Reject request",
     "cancel": "Cancel",
     "saved": "Decision saved.",
     "approveNote": "The badge starts today and runs for the length set in the settings.",
-    "cannot": "You cannot decide this request. Another reviewer must, because you onboarded this seller, made the request, or are the seller."
+    "cannot": "You cannot decide this request. Another reviewer must, because you onboarded this seller, made the request, or are the seller.",
+    "rejectTitle": "Reject this request?",
+    "rejectBody": "The shop does not get the badge. The seller sees your reason."
   },
   "revoke": {
-    "title": "Withdraw the badge",
+    "title": "Withdraw the badge?",
     "body": "The shop stops showing the badge at once. Write the reason. The seller will read it, and may ask again straight away.",
     "button": "Withdraw the badge",
-    "confirm": "Withdraw",
+    "confirm": "Withdraw badge",
     "saved": "The badge was withdrawn.",
-    "cannot": "You cannot withdraw this badge because you approved it, onboarded this seller or made the request."
+    "cannot": "You cannot withdraw this badge because you approved it, onboarded this seller or made the request.",
+    "reasonHint": "The seller will read this reason."
   },
   "errors": {
     "network": "We could not reach the server. Check your connection and try again.",
@@ -92,7 +95,7 @@
     "notReviewable": "This request was already decided.",
     "notRevocable": "This badge is not active, so it cannot be withdrawn.",
     "makerChecker": "A different person must do this.",
-    "reasonRequired": "Write a reason.",
+    "reasonRequired": "Write the reason the seller will read.",
     "configMissing": "The badge length is not set yet. Ask an owner to approve the setting first.",
     "viewFailed": "We could not open the file. Try again.",
     "unknown": "Something went wrong. Try again."
@@ -102,5 +105,13 @@
   "sellers": {
     "makerLink": "Open Verified Maker requests",
     "makerLinkHint": "Badges are now given from the real request queue."
-  }
+  },
+  "emptyHint": {
+    "pending": "New requests appear here when a seller asks for the badge.",
+    "passed": "Approved requests appear here.",
+    "failed": "Rejected requests appear here.",
+    "revoked": "Requests whose badge was withdrawn appear here."
+  },
+  "showing": "{count, plural, one {Showing # request} other {Showing # requests}}",
+  "loadMoreFailed": "Could not load more requests. Try again."
 }

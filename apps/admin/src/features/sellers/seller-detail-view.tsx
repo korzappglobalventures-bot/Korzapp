@@ -1,42 +1,40 @@
+import { GST_STATES } from "@korza/shared";
 import {
-  Button,
-  Card,
-  EmptyState,
   Skeleton,
   StatusChip,
   buttonVariants,
+  formatDate,
+  humaniseCode,
   useDelayed,
 } from "@korza/ui";
 import { Link, useNavigate } from "@tanstack/react-router";
-import type { ReactNode } from "react";
 import { useLocale, useTranslations } from "use-intl";
+import { useSegmentLabel } from "../kyc/kyc-view";
+import {
+  AdminBack,
+  AdminMain,
+  AdminPage,
+  DeskForbidden,
+  DeskLoadError,
+  DeskNotFound,
+  isForbidden,
+} from "../shell/admin-page";
+import { listSearchFor } from "../shell/list-return";
+import { Fact, FactCard, FactList } from "./facts";
 import { useSellerDetail } from "./hooks";
 import { SellerRemoval } from "./seller-removal";
 import type { SellerDetail } from "./schema";
 import { useSellerStatusLabel, VerifiedMakerBadge } from "./sellers-view";
 
-function Section({ heading, children }: { heading: ReactNode; children: ReactNode }) {
-  return (
-    <section className="space-y-2">
-      <h2 className="text-sm font-semibold text-muted-foreground">{heading}</h2>
-      {children}
-    </section>
-  );
-}
-
 function useFormat() {
   const t = useTranslations("adminSellers");
-  const locale = useLocale();
-  const tag = locale === "hi" ? "hi-IN" : "en-IN";
+  const locale = useLocale() === "hi" ? "hi" : "en";
   return {
-    date: (iso: string) =>
-      new Date(iso.length === 10 ? `${iso}T00:00:00` : iso).toLocaleDateString(tag, {
-        dateStyle: "medium",
-      }),
+    date: (iso: string) => formatDate(iso, locale),
     last4: (v: string | null) =>
       v === null ? t("detail.notProvided") : t("detail.masked", { last4: v }),
     label: (prefix: string, key: string) =>
-      t.has(`${prefix}.${key}` as never) ? t(`${prefix}.${key}` as never) : key,
+      t.has(`${prefix}.${key}` as never) ? t(`${prefix}.${key}` as never) : humaniseCode(key),
   };
 }
 
@@ -62,50 +60,39 @@ function history(
   return rows.sort((a, b) => (a.at < b.at ? 1 : a.at > b.at ? -1 : 0));
 }
 
+/** The page's counts already show history, so the database would refuse a delete (people-catalog-7). */
+export function sellerHasHistory(d: SellerDetail): boolean {
+  const products = Object.values(d.counts.products).reduce((a, b) => a + b, 0);
+  return (
+    products > 0 ||
+    d.counts.orders_30d > 0 ||
+    d.counts.grievances_open > 0 ||
+    d.counts.tickets_open_raised_by_seller > 0
+  );
+}
+
 function DetailBody({ d }: { d: SellerDetail }) {
   const t = useTranslations("adminSellers");
   const f = useFormat();
-  const statusLabel = useSellerStatusLabel();
+  const segment = useSegmentLabel();
   const rows = history(d, f, t);
   const shipments = Object.values(d.counts.shipments_30d).reduce((a, b) => a + b, 0);
+  const state = GST_STATES.find((s) => s.code === d.home_state_code)?.name;
   return (
-    <div className="space-y-6">
-      <Section
-        heading={
-          <span className="flex flex-wrap items-center gap-2">
-            <StatusChip machine="seller" status={d.status} label={statusLabel(d.status)} />
-            {d.maker.verified ? <VerifiedMakerBadge /> : null}
-          </span>
-        }
-      >
-        <Card className="space-y-1 p-3 text-sm">
-          {d.legal_name ? (
-            <p>
-              {t("detail.legalName")}: {d.legal_name}
-            </p>
-          ) : null}
-          <p>
-            {t("detail.slug")}: {d.slug}
-          </p>
-          <p>
-            {t("detail.city")}: {d.city ?? t("detail.notProvided")}
-          </p>
-          <p>
-            {t("detail.state")}: {d.home_state_code}
-          </p>
-          <p>
-            {t("detail.segment")}: {f.label("segment", d.tax_segment)}
-          </p>
-          <p>
-            {t("detail.created")}: {f.date(d.created_at)}
-          </p>
+    <div className="space-y-4">
+      <FactCard title={t("detail.headingAbout")}>
+        <FactList>
+          {d.legal_name ? <Fact label={t("detail.legalName")} value={d.legal_name} /> : null}
+          <Fact label={t("detail.slug")} value={d.slug} />
+          <Fact label={t("detail.city")} value={d.city ?? t("detail.notProvided")} />
+          <Fact label={t("detail.state")} value={state ?? t("detail.notProvided")} />
+          <Fact label={t("detail.segment")} value={segment(d.tax_segment)} />
+          <Fact label={t("detail.created")} value={f.date(d.created_at)} />
           {d.approved_at ? (
-            <p>
-              {t("detail.approved")}: {f.date(d.approved_at)}
-            </p>
+            <Fact label={t("detail.approved")} value={f.date(d.approved_at)} />
           ) : null}
-        </Card>
-        <div className="flex flex-wrap gap-2">
+        </FactList>
+        <div className="flex flex-wrap gap-2 pt-1">
           <Link
             to="/kyc/$sellerId"
             params={{ sellerId: d.seller_id }}
@@ -114,27 +101,19 @@ function DetailBody({ d }: { d: SellerDetail }) {
             {t("detail.kycLink")}
           </Link>
         </div>
-      </Section>
+      </FactCard>
 
-      <Section heading={t("detail.headingIdentifiers")}>
-        <Card className="space-y-1 p-3 text-sm">
-          <p>
-            {t("detail.gstin")}: {f.last4(d.tax_ids.gstin_last4)}
-          </p>
-          <p>
-            {t("detail.udyam")}: {f.last4(d.tax_ids.udyam_last4)}
-          </p>
-          <p>
-            {t("detail.enrolment")}: {f.last4(d.tax_ids.enrolment_last4)}
-          </p>
-          <p>
-            {t("detail.pan")}: {f.last4(d.tax_ids.pan_last4)}
-          </p>
-        </Card>
-        <p className="text-sm text-muted-foreground">{t("detail.identifiersNote")}</p>
-      </Section>
+      <FactCard title={t("detail.headingIdentifiers")}>
+        <FactList>
+          <Fact label={t("detail.gstin")} value={f.last4(d.tax_ids.gstin_last4)} />
+          <Fact label={t("detail.udyam")} value={f.last4(d.tax_ids.udyam_last4)} />
+          <Fact label={t("detail.enrolment")} value={f.last4(d.tax_ids.enrolment_last4)} />
+          <Fact label={t("detail.pan")} value={f.last4(d.tax_ids.pan_last4)} />
+        </FactList>
+        <p className="max-w-prose text-sm text-muted-foreground">{t("detail.identifiersNote")}</p>
+      </FactCard>
 
-      <Section heading={t("detail.headingBank")}>
+      <FactCard title={t("detail.headingBank")}>
         {d.bank ? (
           <p className="text-sm">
             {t("detail.bankLine", {
@@ -145,9 +124,9 @@ function DetailBody({ d }: { d: SellerDetail }) {
         ) : (
           <p className="text-sm text-muted-foreground">{t("detail.bankNone")}</p>
         )}
-      </Section>
+      </FactCard>
 
-      <Section heading={t("detail.headingMaker")}>
+      <FactCard title={t("detail.headingMaker")}>
         {d.maker.verified && d.maker.badge_valid_to ? (
           <p className="text-sm">
             {t("detail.badgeValidTo", { date: f.date(d.maker.badge_valid_to) })}
@@ -158,134 +137,157 @@ function DetailBody({ d }: { d: SellerDetail }) {
         {d.maker.open_request ? (
           <p className="text-sm">
             {t("detail.makerOpenRequest")}{" "}
-            <Link to="/maker-verifications" className="underline underline-offset-2">
+            <Link
+              to="/maker-verifications"
+              className="inline-flex min-h-11 items-center underline underline-offset-2"
+            >
               {t("detail.makerLink")}
             </Link>
           </p>
         ) : null}
-      </Section>
+      </FactCard>
 
-      <Section heading={t("detail.headingStore")}>
+      <FactCard title={t("detail.headingStore")}>
         {d.store.saved ? (
-          <Card className="space-y-1 p-3 text-sm">
+          <div className="space-y-1 text-sm">
             <p>{d.store.logo_path ? t("detail.logoSet") : t("detail.logoNotSet")}</p>
             {d.store.description ? <p>{d.store.description}</p> : null}
             {d.store.maker_story ? (
               <p className="whitespace-pre-line text-muted-foreground">{d.store.maker_story}</p>
             ) : null}
-          </Card>
+          </div>
         ) : (
           <p className="text-sm text-muted-foreground">{t("detail.storeNotSaved")}</p>
         )}
-      </Section>
+      </FactCard>
 
-      <Section heading={t("detail.headingActivity")}>
-        <Card className="space-y-1 p-3 text-sm">
-          <p>
-            {t("detail.products")}:{" "}
-            {Object.entries(d.counts.products)
-              .map(([k, n]) => `${f.label("detail.productStatus", k)} ${n}`)
-              .join(" · ")}
-          </p>
-          <p>{t("detail.orders30", { count: d.counts.orders_30d })}</p>
-          <p>{t("detail.shipments30", { count: shipments })}</p>
-          <p>{t("detail.grievancesOpen", { count: d.counts.grievances_open })}</p>
-          <p>{t("detail.ticketsOpen", { count: d.counts.tickets_open_raised_by_seller })}</p>
-        </Card>
-      </Section>
+      <FactCard title={t("detail.headingActivity")}>
+        <FactList>
+          <Fact
+            label={t("detail.products")}
+            value={
+              Object.entries(d.counts.products)
+                .map(([k, n]) => `${f.label("detail.productStatus", k)} ${n}`)
+                .join(" · ") || "0"
+            }
+          />
+          <Fact label={t("detail.orders30Label")} value={d.counts.orders_30d} />
+          <Fact label={t("detail.shipments30Label")} value={shipments} />
+          <Fact label={t("detail.grievancesOpenLabel")} value={d.counts.grievances_open} />
+          <Fact
+            label={t("detail.ticketsOpenLabel")}
+            value={d.counts.tickets_open_raised_by_seller}
+          />
+        </FactList>
+      </FactCard>
 
-      <Section heading={t("detail.headingHistory")}>
+      <FactCard title={t("detail.headingHistory")}>
         {rows.length === 0 ? (
           <p className="text-sm text-muted-foreground">{t("detail.historyEmpty")}</p>
         ) : (
-          <ul className="space-y-2">
+          <ul className="divide-y divide-border">
             {rows.map((r, i) => (
-              <li key={`${r.at}-${i}`}>
-                <Card className="space-y-0.5 p-3 text-sm">
-                  <p className="font-medium">{r.text}</p>
-                  <p className="tabular-nums text-muted-foreground">{f.date(r.at)}</p>
-                  {r.reason ? <p>{r.reason}</p> : null}
-                </Card>
+              <li key={`${r.at}-${i}`} className="space-y-0.5 py-2 text-sm">
+                <p className="font-medium">{r.text}</p>
+                <p className="tabular-nums text-muted-foreground">{f.date(r.at)}</p>
+                {r.reason ? <p>{r.reason}</p> : null}
               </li>
             ))}
           </ul>
         )}
-        <p className="text-sm text-muted-foreground">{t("detail.historyNote")}</p>
-      </Section>
-
-      <Section heading={t("detail.headingNotYet")}>
-        <ul className="list-disc space-y-1 pl-5 text-sm text-muted-foreground">
-          <li>{t("detail.notYet.gstThreshold")}</li>
-          <li>{t("detail.notYet.commission")}</li>
-          <li>{t("detail.notYet.fieldVisits")}</li>
-          <li>{t("detail.notYet.actions")}</li>
-        </ul>
-      </Section>
+        <p className="max-w-prose text-sm text-muted-foreground">{t("detail.historyNote")}</p>
+      </FactCard>
     </div>
   );
 }
 
-/** /sellers/$sellerId: one seller. Details are read only; close and delete are below them (0176). Opening it writes an audit row (api.admin_seller_detail, 0111). */
+function BackToList() {
+  const t = useTranslations("adminSellers");
+  return (
+    <AdminBack to="/sellers" search={listSearchFor("/sellers")}>
+      {t("detail.backToList")}
+    </AdminBack>
+  );
+}
+
+/**
+ * /sellers/$sellerId: one seller. The h1 is the seller's name, the back link above it keeps the directory's filters.
+ * Details are read only; close and delete are below them (0176). Opening it writes an audit row (api.admin_seller_detail, 0111).
+ */
 export function SellerDetailView({ sellerId }: { sellerId: string }) {
   const t = useTranslations("adminSellers");
   const q = useSellerDetail(sellerId);
   const navigate = useNavigate();
+  const statusLabel = useSellerStatusLabel();
   const showSkeleton = useDelayed(q.isPending);
 
-  let body;
   if (q.isError) {
     const code = q.error.message;
-    body = (
-      <EmptyState
-        role="alert"
-        title={code === "not_found" ? t("detail.notFoundTitle") : t("errorTitle")}
-        hint={
-          code === "not_found"
-            ? t("detail.notFoundHint")
-            : code === "forbidden"
-              ? t("errorForbidden")
-              : t("errorHint")
-        }
-        action={
-          code === "forbidden" || code === "not_found" ? undefined : (
-            <Button onClick={() => void q.refetch()}>{t("retry")}</Button>
-          )
-        }
-      />
+    return (
+      <AdminMain narrow>
+        <BackToList />
+        {isForbidden(q.error) ? (
+          <DeskForbidden headingLevel={1} />
+        ) : code === "not_found" ? (
+          <DeskNotFound
+            headingLevel={1}
+            title={t("detail.notFoundTitle")}
+            hint={t("detail.notFoundHint")}
+            backTo="/sellers"
+            backSearch={listSearchFor("/sellers")}
+            backLabel={t("detail.backToList")}
+          />
+        ) : (
+          <DeskLoadError
+            headingLevel={1}
+            title={t("detail.loadError")}
+            onRetry={() => void q.refetch()}
+            retrying={q.isRefetching}
+          />
+        )}
+      </AdminMain>
     );
-  } else if (q.isPending) {
-    body = showSkeleton ? (
-      <div className="space-y-2" aria-busy="true">
-        {[0, 1, 2, 3].map((i) => (
-          <Skeleton key={i} className="h-10 w-full" />
-        ))}
-      </div>
-    ) : null;
-  } else {
-    body = <DetailBody d={q.data} />;
+  }
+  if (q.isPending) {
+    return (
+      <AdminPage narrow title={t("detail.heading")} back={<BackToList />}>
+        <div className={showSkeleton ? "space-y-4" : "invisible space-y-4"} aria-busy="true">
+          <Skeleton className="h-72 w-full" />
+          <Skeleton className="h-48 w-full" />
+          <Skeleton className="h-24 w-full" />
+        </div>
+      </AdminPage>
+    );
   }
 
+  const d = q.data;
   return (
-    <div className="space-y-4">
-      <div className="space-y-1">
-        <Link
-          to="/sellers"
-          className="inline-flex min-h-11 items-center text-sm underline underline-offset-2"
-        >
-          {t("detail.backToList")}
-        </Link>
-        <h1 className="text-xl font-semibold">{q.data?.display_name ?? t("detail.heading")}</h1>
-        <p className="text-sm text-muted-foreground">{t("detail.readOnlyNote")}</p>
-      </div>
-      {body}
-      {q.data ? (
+    <AdminPage
+      narrow
+      title={d.display_name}
+      back={<BackToList />}
+      description={t("detail.readOnlyNote")}
+      meta={
+        <>
+          <StatusChip machine="seller" status={d.status} label={statusLabel(d.status)} />
+          {d.maker.verified ? <VerifiedMakerBadge /> : null}
+        </>
+      }
+    >
+      <div className="space-y-4">
+        <DetailBody d={d} />
         <SellerRemoval
           sellerId={sellerId}
-          name={q.data.display_name}
-          status={q.data.status}
-          onDone={(kind) => void (kind === "delete" ? navigate({ to: "/sellers" }) : q.refetch())}
+          name={d.display_name}
+          status={d.status}
+          hasHistory={sellerHasHistory(d)}
+          onDone={(kind) =>
+            void (kind === "delete"
+              ? navigate({ to: "/sellers", search: listSearchFor("/sellers") as never })
+              : q.refetch())
+          }
         />
-      ) : null}
-    </div>
+      </div>
+    </AdminPage>
   );
 }

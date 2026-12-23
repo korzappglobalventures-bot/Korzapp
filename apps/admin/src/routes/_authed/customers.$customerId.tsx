@@ -7,13 +7,5 @@ export const Route = createFileRoute("/_authed/customers/$customerId")({
 
 function CustomerDetailPage() {
   const { customerId } = Route.useParams();
-  return (
-    <main
-      id="main-content"
-      tabIndex={-1}
-      className="mx-auto w-full max-w-3xl space-y-4 p-4 outline-none"
-    >
-      <CustomerDetailView customerId={customerId} />
-    </main>
-  );
+  return <CustomerDetailView customerId={customerId} />;
 }

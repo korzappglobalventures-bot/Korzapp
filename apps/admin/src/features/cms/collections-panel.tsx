@@ -1,7 +1,18 @@
 import { formatPaise } from "@korza/shared";
-import { Alert, Button, Card, EmptyState, Field, Input, Skeleton, useDelayed } from "@korza/ui";
+import {
+  Alert,
+  Button,
+  Card,
+  Field,
+  Input,
+  Select,
+  Skeleton,
+  navIcons,
+  useDelayed,
+} from "@korza/ui";
 import { useState, type FormEvent } from "react";
 import { useLocale, useTranslations } from "use-intl";
+import { CmsEmpty, CmsListSkeleton, CmsLoadError, CmsStatusChip } from "./cms-common";
 import { mapCmsError, type CmsErrorKey } from "./errors";
 import {
   useCmsHome,
@@ -83,20 +94,19 @@ function TitleForm({ collection, onDone }: { collection: Collection | null; onDo
         </Field>
         <Field label={t("collections.kind")} hint={t("collections.kindHint")}>
           {(c) => (
-            <select
+            <Select
               {...c}
               value={f.kind}
               onChange={(e) =>
                 setF((p) => ({ ...p, kind: e.target.value as (typeof KINDS)[number] }))
               }
-              className="h-11 w-full rounded-md border border-input bg-background px-3 text-base focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
             >
               {KINDS.map((k) => (
                 <option key={k} value={k}>
                   {t(`collections.kinds.${k}` as never)}
                 </option>
               ))}
-            </select>
+            </Select>
           )}
         </Field>
         {error ? <Alert variant="error">{t(`errors.${error}` as never)}</Alert> : null}
@@ -134,7 +144,14 @@ function ItemsEditor({ collection, max }: { collection: Collection; max: number 
     [next[i], next[i + by]] = [next[i + by]!, next[i]!];
     edit(next);
   };
-  if (detail.isError) return <Alert variant="error">{t("errorTitle")}</Alert>;
+  if (detail.isError)
+    return (
+      <CmsLoadError
+        error={detail.error}
+        onRetry={() => void detail.refetch()}
+        retrying={detail.isFetching}
+      />
+    );
   if (!detail.data) return <Skeleton className="h-16 w-full" />;
   const submit = async () => {
     setError(null);
@@ -285,9 +302,7 @@ function CollectionRow({
             <p className="text-sm text-muted-foreground">
               {t("collections.count", { count: collection.item_count })}
             </p>
-            <p className="text-sm font-medium">
-              {collection.is_active ? t("status.live") : t("status.inactive")}
-            </p>
+            <CmsStatusChip state={collection.is_active ? "live" : "inactive"} />
           </div>
           <div className="flex flex-wrap gap-2">
             <Button
@@ -317,7 +332,7 @@ function CollectionRow({
               {t("collections.products")}
             </Button>
             <Button
-              variant={collection.is_active ? "outline" : "default"}
+              variant="outline"
               disabled={active.isPending}
               onClick={() =>
                 void run(
@@ -348,13 +363,9 @@ export function CollectionsPanel() {
   const [adding, setAdding] = useState(false);
   if (q.isError)
     return (
-      <EmptyState
-        role="alert"
-        title={t(q.error.message === "forbidden" ? "forbidden" : "errorTitle")}
-        action={<Button onClick={() => void q.refetch()}>{t("retry")}</Button>}
-      />
+      <CmsLoadError error={q.error} onRetry={() => void q.refetch()} retrying={q.isFetching} />
     );
-  if (q.isPending) return showSkeleton ? <Skeleton className="h-24 w-full" /> : null;
+  if (q.isPending) return <CmsListSkeleton visible={showSkeleton} />;
   const cols = q.data.collections;
   const ids = cols.map((c) => c.id);
   return (
@@ -366,7 +377,13 @@ export function CollectionsPanel() {
         <Button onClick={() => setAdding(true)}>{t("collections.add")}</Button>
       )}
       {cols.length === 0 ? (
-        <EmptyState title={t("collections.empty")} />
+        <Card>
+          <CmsEmpty
+            icon={<navIcons.cms />}
+            title={t("collections.empty")}
+            hint={t("collections.emptyHint")}
+          />
+        </Card>
       ) : (
         <ul className="space-y-3">
           {cols.map((c, i) => (

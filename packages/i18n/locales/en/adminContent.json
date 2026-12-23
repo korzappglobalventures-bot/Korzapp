@@ -1,19 +1,16 @@
 {
-  "title": "Content",
+  "title": "Pages and FAQs",
   "intro": "Legal pages and FAQs shown to shoppers. A page needs two people: one writes the draft, a different person publishes it.",
   "cancel": "Cancel",
-  "confirm": "Yes, confirm",
   "working": "Working…",
-  "retry": "Try again",
-  "errorTitle": "Could not load this",
-  "errorHint": "Check your connection and try again.",
+  "errorTitle": "Could not load the pages",
   "sectionTabsLabel": "Content sections",
   "sectionTabs": {
     "pages": "Legal and static pages",
     "faqs": "FAQs"
   },
   "templatesNote": "Notification templates are in Notifications, not here.",
-  "pagesIntro": "Each page has an English and a Hindi text. Until a text is published, shoppers see the draft-notice page. The legal wording comes from the client and their lawyer.",
+  "pagesIntro": "Each page has an English and a Hindi text. Until a text is published, shoppers see a short notice in its place.",
   "pages": {
     "terms": "Terms of use",
     "privacy": "Privacy notice",
@@ -23,10 +20,11 @@
     "grievance": "Grievance page"
   },
   "row": {
-    "open": "Open",
-    "published": "Published version {version}, {date}",
+    "published": "Version {version}, {date}",
     "notPublished": "Not published",
-    "draft": "draft {version} by {name}"
+    "draft": "draft {version} by {name}",
+    "openLabel": "Open {page} in {lang}",
+    "publishedShort": "Published"
   },
   "editor": {
     "close": "Close",
@@ -59,11 +57,13 @@
     "confirm": {
       "publish": {
         "title": "Publish this text?",
-        "body": "It replaces the published version for shoppers. The old version is kept in the history."
+        "body": "It replaces the published version for shoppers. The old version is kept in the history.",
+        "action": "Publish text"
       },
       "discard": {
         "title": "Discard this draft?",
-        "body": "The draft is deleted. The published text is not changed."
+        "body": "The draft is deleted. The published text is not changed.",
+        "action": "Discard draft"
       }
     }
   },
@@ -91,7 +91,8 @@
     "status": {
       "draft": "Draft",
       "published": "Published"
-    }
+    },
+    "deleteAction": "Delete FAQ"
   },
   "errors": {
     "forbidden": "You are not allowed to do this.",
@@ -102,5 +103,15 @@
     "too_many_faqs": "You can have at most 100 FAQs.",
     "faq_incomplete": "Write the question and the answer in English.",
     "unknown": "Something went wrong. Please try again."
+  },
+  "pageLoadError": "Could not load this page",
+  "faqLoadError": "Could not load the FAQs",
+  "lang": {
+    "en": "English",
+    "hi": "Hindi"
+  },
+  "table": {
+    "caption": "Legal and static pages by language",
+    "page": "Page"
   }
 }

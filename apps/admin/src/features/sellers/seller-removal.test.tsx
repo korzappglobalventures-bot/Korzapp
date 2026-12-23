@@ -36,11 +36,12 @@ describe("close or delete a seller", () => {
     show();
     await user.click(screen.getByRole("button", { name: "Close seller" }));
     const dialog = await screen.findByRole("alertdialog");
-    await user.click(within(dialog).getByRole("button", { name: "Yes, confirm" }));
+    await user.click(within(dialog).getByRole("button", { name: "Close seller" }));
     expect(within(dialog).getByText("Write a reason (at least 3 characters).")).toBeTruthy();
+    expect(within(dialog).getByRole("textbox").getAttribute("aria-invalid")).toBe("true");
     expect(rpcCalls()).toHaveLength(0);
     await user.type(within(dialog).getByRole("textbox"), "Closed on request");
-    await user.click(within(dialog).getByRole("button", { name: "Yes, confirm" }));
+    await user.click(within(dialog).getByRole("button", { name: "Close seller" }));
     await waitFor(() => expect(onDone).toHaveBeenCalledWith("close"));
     expect(rpcCalls()[0]![0]).toBe("admin_close_seller");
     expect(rpcCalls()[0]![1]).toMatchObject({ p_seller_id: SELLER, p_reason: "Closed on request" });
@@ -56,10 +57,17 @@ describe("close or delete a seller", () => {
     await user.click(screen.getByRole("button", { name: "Delete seller" }));
     const dialog = await screen.findByRole("alertdialog");
     await user.type(within(dialog).getByRole("textbox"), "Test account");
-    await user.click(within(dialog).getByRole("button", { name: "Yes, confirm" }));
+    await user.click(within(dialog).getByRole("button", { name: "Delete seller" }));
     expect(await within(dialog).findByText(/Use Close instead/)).toBeTruthy();
     expect(rpcCalls()[0]![0]).toBe("admin_delete_seller");
     expect(onDone).not.toHaveBeenCalled();
+  });
+
+  it("paints only the confirm red: the triggers are outline", () => {
+    show();
+    for (const name of ["Close seller", "Delete seller"]) {
+      expect(screen.getByRole("button", { name }).className).not.toMatch(/bg-destructive/);
+    }
   });
 
   it("offers no Close for an application or a closed seller", () => {

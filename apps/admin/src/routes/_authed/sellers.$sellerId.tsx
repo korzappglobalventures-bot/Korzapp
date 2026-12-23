@@ -5,15 +5,8 @@ export const Route = createFileRoute("/_authed/sellers/$sellerId")({
   component: SellerDetailPage,
 });
 
+/** The detail draws its own page frame: its h1 is the seller's name once loaded. */
 function SellerDetailPage() {
   const { sellerId } = Route.useParams();
-  return (
-    <main
-      id="main-content"
-      tabIndex={-1}
-      className="mx-auto w-full max-w-3xl space-y-4 p-4 outline-none"
-    >
-      <SellerDetailView sellerId={sellerId} />
-    </main>
-  );
+  return <SellerDetailView sellerId={sellerId} />;
 }

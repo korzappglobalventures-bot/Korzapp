@@ -1,46 +1,56 @@
-import { Card, cn } from "@korza/ui";
-import { useState } from "react";
+import { Skeleton, Tabs } from "@korza/ui";
+import { useNavigate } from "@tanstack/react-router";
 import { useTranslations } from "use-intl";
+import { DeskForbidden } from "../shell/admin-page";
+import { usePermissions } from "../shell/use-nav-access";
 import { CategoriesTab } from "./categories-tab";
 import { HsnTab } from "./hsn-tab";
 
 const TABS = ["categories", "hsn"] as const;
 type Tab = (typeof TABS)[number];
 
-export function CatalogGovernanceView() {
+export type GovernanceSearch = { tab?: Tab };
+
+/** The open tab lives in the URL, so a reload or a shared link opens the same tab. */
+export function parseGovernanceSearch(search: Record<string, unknown>): GovernanceSearch {
+  const tab = TABS.find((k) => k === search.tab);
+  return tab ? { tab } : {};
+}
+
+/** Who may open each tab (UX only; the server refuses every call without the key). */
+const TAB_KEYS: Record<Tab, readonly string[]> = {
+  categories: ["catalog.govern"],
+  hsn: ["hsn.edit", "hsn.approve"],
+};
+const ALL_KEYS = ["catalog.govern", "hsn.edit", "hsn.approve"] as const;
+
+/**
+ * /catalog-governance: categories and attributes (catalog.govern) and the HSN master (hsn.edit / hsn.approve).
+ * Only the tabs this person can open are shown, and the landing tab is the first of them: a finance maker or
+ * checker, who holds the HSN keys but not catalog.govern, lands on the HSN tab.
+ */
+export function CatalogGovernanceView({ search }: { search: GovernanceSearch }) {
   const t = useTranslations("adminCatalogGovernance");
-  const [tab, setTab] = useState<Tab>("categories");
+  const navigate = useNavigate();
+  const perms = usePermissions(ALL_KEYS);
+
+  if (!perms.ready) return <Skeleton className="h-96 w-full" />;
+  const open = TABS.filter((k) => TAB_KEYS[k].some(perms.has));
+  if (open.length === 0) return <DeskForbidden />;
+  const tab: Tab = search.tab && open.includes(search.tab) ? search.tab : (open[0] as Tab);
+  const panel = tab === "categories" ? <CategoriesTab /> : <HsnTab />;
+
+  if (open.length === 1) return <div className="space-y-4">{panel}</div>;
   return (
-    <div className="space-y-4">
-      <div role="tablist" aria-label={t("title")} className="flex flex-wrap gap-2">
-        {TABS.map((k) => (
-          <button
-            key={k}
-            type="button"
-            role="tab"
-            aria-selected={tab === k}
-            onClick={() => setTab(k)}
-            className={cn(
-              "min-h-11 content-center rounded-full border px-4 text-sm font-medium",
-              tab === k
-                ? "border-primary bg-primary text-primary-foreground"
-                : "border-border bg-background",
-            )}
-          >
-            {t(`tabs.${k}`)}
-          </button>
-        ))}
-      </div>
-      {tab === "categories" ? <CategoriesTab /> : <HsnTab />}
-      <Card className="space-y-1 p-4">
-        <h2 className="text-base font-semibold">{t("notBuilt.title")}</h2>
-        <p className="text-sm text-muted-foreground">{t("notBuilt.intro")}</p>
-        <ul className="list-disc space-y-1 ps-5 text-sm">
-          {(["takedowns", "duplicates", "brands"] as const).map((k) => (
-            <li key={k}>{t(`notBuilt.${k}`)}</li>
-          ))}
-        </ul>
-      </Card>
-    </div>
+    <Tabs
+      label={t("title")}
+      tabs={open.map((k) => ({ value: k, label: t(`tabs.${k}`) }))}
+      value={tab}
+      onValueChange={(next) =>
+        void navigate({ to: "/catalog-governance", search: { tab: next }, replace: true })
+      }
+    >
+      {panel}
+    </Tabs>
   );
 }

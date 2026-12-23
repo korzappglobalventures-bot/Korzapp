@@ -72,10 +72,11 @@ describe("RiderDesk", () => {
       },
     });
     const user = userEvent.setup();
-    renderApp("/delivery-exceptions");
+    renderApp("/delivery-exceptions?tab=rider");
     expect(await screen.findByText("Rider delivery is on.")).toBeTruthy();
     expect(screen.getByText("3 serviceable, 1 not serviceable")).toBeTruthy();
-    expect(screen.getByText("MOCK_HYPERLOCAL_SECRET", { exact: false })).toBeTruthy();
+    // A secret's name is a developer detail and is not shown to staff.
+    expect(screen.queryByText("MOCK_HYPERLOCAL_SECRET", { exact: false })).toBeNull();
     expect((await screen.findAllByText("KZ-200001")).length).toBeGreaterThan(0);
     await user.click(screen.getByRole("button", { name: /Book again/ }));
     await user.click(screen.getByRole("button", { name: "Book again" }));
@@ -95,9 +96,9 @@ describe("RiderDesk", () => {
       admin_hl_bookings: () => [],
     });
     const user = userEvent.setup();
-    renderApp("/delivery-exceptions");
+    renderApp("/delivery-exceptions?tab=rider");
     await screen.findByText("No bookings.");
-    await user.selectOptions(screen.getAllByLabelText("Show")[0]!, "failed");
+    await user.selectOptions(screen.getByLabelText("Booking status"), "failed");
     await waitFor(() =>
       expect(
         calls("admin_hl_bookings").some(
@@ -123,11 +124,12 @@ describe("RiderDesk", () => {
       admin_hl_bookings: () => [],
       admin_hl_readiness: () => readiness,
     });
-    renderApp("/delivery-exceptions");
+    renderApp("/delivery-exceptions?tab=rider");
     expect(await screen.findByText("Switch-on checklist")).toBeTruthy();
-    expect(screen.getByText("1 required steps are still open.")).toBeTruthy();
-    expect(screen.getByText(/The approved setting hyperlocal.enabled is true/)).toBeTruthy();
-    expect(screen.getByText(/The webhook secret is set/)).toBeTruthy();
+    expect(screen.getAllByText("1 required steps are still open.").length).toBeGreaterThan(0);
+    expect(screen.getByText(/Rider delivery is switched on in the approved settings/)).toBeTruthy();
+    expect(screen.getByText(/webhook secret is set/)).toBeTruthy();
+    expect(screen.queryByText(/hyperlocal\.enabled/)).toBeNull();
     expect(screen.getByText("Check by hand")).toBeTruthy();
   });
 });

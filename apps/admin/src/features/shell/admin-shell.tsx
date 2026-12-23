@@ -14,7 +14,7 @@ import {
 import { Link, useRouterState } from "@tanstack/react-router";
 import { useState, type ReactNode } from "react";
 import { useTranslations } from "use-intl";
-import { GroupedNav, type NavBadges } from "./grouped-nav";
+import { GroupedNav, badgeText, type NavBadge, type NavBadges } from "./grouped-nav";
 import { isActivePath } from "./nav-config";
 import { useNavGroups } from "./use-nav-access";
 import { RouteFocus } from "./route-focus";
@@ -47,13 +47,27 @@ export function AdminShell({ children }: { children: ReactNode }) {
   const pathname = useRouterState({ select: (state) => state.location.pathname });
   const [menuOpen, setMenuOpen] = useState(false);
   const groups = useNavGroups();
-  const kycCount = useKycQueue("kyc_pending").data?.pages[0]?.items.length;
-  const moderationCount = useModerationQueue().data?.pages[0]?.total;
-  const supportCount = useSupportQueue(null, "unassigned").data?.pages[0]?.items.length;
+  // Badge queries run only for desks this person can open, so a role never makes calls it would be refused.
+  const shownKeys = new Set(groups.flatMap((g) => g.items.map((i) => i.key)));
+  const kycQ = useKycQueue("kyc_pending", { enabled: shownKeys.has("kyc") });
+  const moderationQ = useModerationQueue({ enabled: shownKeys.has("moderation") });
+  const supportQ = useSupportQueue(null, "unassigned", null, { enabled: shownKeys.has("support") });
+  // KYC and support return pages without a total: count what is loaded and add "+" when more pages exist.
+  const pagesBadge = (q: typeof kycQ | typeof supportQ): NavBadge | undefined => {
+    const pages = q.data?.pages;
+    if (!pages) return undefined;
+    const count = pages.reduce((n, p) => n + p.items.length, 0);
+    return count > 0 ? { count, more: q.hasNextPage } : undefined;
+  };
+  const kycBadge = shownKeys.has("kyc") ? pagesBadge(kycQ) : undefined;
+  const supportBadge = shownKeys.has("support") ? pagesBadge(supportQ) : undefined;
+  const moderationTotal = shownKeys.has("moderation")
+    ? moderationQ.data?.pages[0]?.total
+    : undefined;
   const badges: NavBadges = {
-    ...(kycCount ? { kyc: kycCount } : {}),
-    ...(moderationCount ? { moderation: moderationCount } : {}),
-    ...(supportCount ? { support: supportCount } : {}),
+    ...(kycBadge ? { kyc: kycBadge } : {}),
+    ...(moderationTotal ? { moderation: { count: moderationTotal } } : {}),
+    ...(supportBadge ? { support: supportBadge } : {}),
   };
 
   // Small screens: four everyday links and a Menu button that opens the full grouped list.
@@ -78,7 +92,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
       icon: navIcons.support,
       href: "/support",
       active: isActivePath(pathname, "/support"),
-      ...(supportCount ? { badge: supportCount } : {}),
+      ...(supportBadge ? { badge: badgeText(supportBadge) } : {}),
     },
     {
       key: "kyc",
@@ -86,7 +100,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
       icon: navIcons.kyc,
       href: "/kyc",
       active: isActivePath(pathname, "/kyc"),
-      ...(kycCount ? { badge: kycCount } : {}),
+      ...(kycBadge ? { badge: badgeText(kycBadge) } : {}),
     },
     {
       key: "menu",

@@ -88,7 +88,7 @@ describe("Customer detail", () => {
     expect(await screen.findByRole("heading", { name: "Asha Rao", level: 1 })).toBeTruthy();
     expect(detailCalls()[0]?.[1]).toEqual({ p_customer_id: ID });
     expect(screen.getByText(/\*{8}01/)).toBeTruthy();
-    expect(screen.getByText(/Jaipur, 08/)).toBeTruthy();
+    expect(screen.getByText(/Jaipur, Rajasthan/)).toBeTruthy();
     expect(screen.getByText("Wishlist items").nextElementSibling?.textContent).toBe("4");
     expect(screen.getByText("Delivered").nextElementSibling?.textContent).toBe("1");
     expect(screen.getByText("Marketing messages: allowed.")).toBeTruthy();
@@ -111,16 +111,24 @@ describe("Customer detail", () => {
     expect(within(tickets).getByRole("link", { name: "T-2026-000001" }).getAttribute("href")).toBe(
       "/support/f0000000-0000-7000-8000-000000000001",
     );
-    expect(within(tickets).getByText("order issue")).toBeTruthy();
+    expect(within(tickets).getByText("Order issue")).toBeTruthy();
     expect(within(tickets).getByText("Waiting for the customer")).toBeTruthy();
   });
 
-  it("says plainly what is not built and offers no action button", async () => {
+  it("points to Trust and safety and Returns instead of a roadmap, and offers no action button", async () => {
     serve(async () => ({ data: detail(), error: null }));
     renderApp(`/customers/${ID}`);
-    await screen.findByText("Not available yet");
-    expect(screen.getByText(/Showing the full phone number is not built/)).toBeTruthy();
-    expect(screen.getByText(/no fraud or return-abuse flag/)).toBeTruthy();
+    await screen.findByText("Not on this page");
+    expect(screen.queryByText(/not built/)).toBeNull();
+    expect(screen.getByRole("link", { name: "Open Trust and safety" }).getAttribute("href")).toBe(
+      "/trust",
+    );
+    expect(screen.getByRole("link", { name: "Open Returns" }).getAttribute("href")).toBe(
+      "/returns",
+    );
+    expect(screen.getByRole("link", { name: "All customers" }).getAttribute("href")).toBe(
+      "/customers",
+    );
     expect(within(screen.getByRole("main")).queryByRole("button")).toBeNull();
   });
 
@@ -214,7 +222,7 @@ describe("Customer detail", () => {
     serve(async () => ({ data: { customer_id: ID }, error: null }));
     renderApp(`/customers/${ID}`);
     expect(
-      await screen.findByText("The customers could not be loaded.", {}, { timeout: 5000 }),
+      await screen.findByText("Could not load this customer", {}, { timeout: 5000 }),
     ).toBeTruthy();
   });
 });

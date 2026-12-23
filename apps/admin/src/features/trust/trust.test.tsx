@@ -63,9 +63,10 @@ describe("trust and safety: the list", () => {
   it("shows real cases with the flags that are on", async () => {
     serve({ trust_cases_list: () => page([kase({ cod_frozen: true })]) });
     renderApp("/trust");
-    expect(await screen.findByText("TC-2026-0001")).toBeTruthy();
-    expect(screen.getByText("Asha Verma")).toBeTruthy();
-    expect(screen.getByText("COD frozen")).toBeTruthy();
+    // a table on wide screens and cards on a phone: both are in the DOM
+    expect((await screen.findAllByText("TC-2026-0001")).length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Asha Verma").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("COD frozen").length).toBeGreaterThan(0);
     expect(calls("trust_cases_list")[0]![1]).toMatchObject({ p_status: null, p_type: null });
   });
 
@@ -73,6 +74,13 @@ describe("trust and safety: the list", () => {
     serve({ trust_cases_list: () => page([]) });
     renderApp("/trust");
     expect(await screen.findByText("No cases")).toBeTruthy();
+  });
+
+  it("offers to clear the filters when a filtered list is empty", async () => {
+    serve({ trust_cases_list: () => page([]) });
+    renderApp("/trust?status=flagged");
+    expect(await screen.findByText("No cases match these filters")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Clear filters" })).toBeTruthy();
   });
 
   it("finds a customer by phone, then opens a case with a note", async () => {
@@ -122,7 +130,9 @@ describe("trust and safety: a case", () => {
   it("shows the customer, what is on, real counts and the history", async () => {
     serve({ trust_case_detail: () => detail({ cod_frozen: true }) });
     renderApp(`/trust/${CASE}`);
-    expect(await screen.findByText("TC-2026-0001")).toBeTruthy();
+    expect(
+      await screen.findByRole("heading", { level: 1, name: "Case TC-2026-0001" }),
+    ).toBeTruthy();
     expect(screen.getByText("Cash on delivery shipments that failed at the door")).toBeTruthy();
     expect(screen.getByText("Refused three orders")).toBeTruthy();
     expect(calls("trust_case_detail")[0]![1]).toEqual({ p_id: CASE });
@@ -140,11 +150,11 @@ describe("trust and safety: a case", () => {
     renderApp(`/trust/${CASE}`);
     await user.click(await screen.findByRole("button", { name: "Freeze cash on delivery" }));
     const dialog = await screen.findByRole("alertdialog");
-    await user.click(within(dialog).getByRole("button", { name: "Yes, confirm" }));
-    expect(within(dialog).getByText("Write a note of at least 3 characters.")).toBeTruthy();
+    await user.click(within(dialog).getByRole("button", { name: "Freeze cash on delivery" }));
+    expect(await within(dialog).findByText("Write a note of at least 3 characters.")).toBeTruthy();
     expect(calls("trust_act")).toHaveLength(0);
     await user.type(within(dialog).getByRole("textbox"), "Pattern matches abuse");
-    await user.click(within(dialog).getByRole("button", { name: "Yes, confirm" }));
+    await user.click(within(dialog).getByRole("button", { name: "Freeze cash on delivery" }));
     await waitFor(() => expect(calls("trust_act")).toHaveLength(1));
     expect(calls("trust_act")[0]![1]).toEqual({
       p_id: CASE,
@@ -161,7 +171,7 @@ describe("trust and safety: a case", () => {
     await user.click(await screen.findByRole("button", { name: "Dismiss" }));
     const dialog = await screen.findByRole("alertdialog");
     await user.type(within(dialog).getByRole("textbox"), "Reviewed, fine");
-    await user.click(within(dialog).getByRole("button", { name: "Yes, confirm" }));
+    await user.click(within(dialog).getByRole("button", { name: "Dismiss case" }));
     expect(await within(dialog).findByText(/The case changed/)).toBeTruthy();
   });
 
@@ -175,6 +185,16 @@ describe("trust and safety: a case", () => {
   it("shows not found", async () => {
     serve({ trust_case_detail: () => new Error("not_found") });
     renderApp(`/trust/${CASE}`);
-    expect(await screen.findByText("This case was not found")).toBeTruthy();
+    expect(
+      await screen.findByRole("heading", { level: 1, name: "This case was not found" }),
+    ).toBeTruthy();
+    expect(screen.getAllByRole("main")).toHaveLength(1);
+  });
+
+  it("names a refused case with one heading and no Try again", async () => {
+    serve({ trust_case_detail: () => new Error("forbidden") });
+    renderApp(`/trust/${CASE}`);
+    expect(await screen.findByRole("heading", { level: 1 })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
   });
 });

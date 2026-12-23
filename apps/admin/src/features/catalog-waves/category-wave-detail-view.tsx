@@ -1,85 +1,108 @@
-import { Alert, Card, EmptyState, Skeleton, buttonVariants } from "@korza/ui";
+import {
+  Card,
+  EmptyState,
+  Skeleton,
+  buttonVariants,
+  formatDateTime,
+  humaniseCode,
+} from "@korza/ui";
 import { Link } from "@tanstack/react-router";
-import { useEffect, useRef } from "react";
 import { useLocale, useTranslations } from "use-intl";
+import { AdminBack, AdminPage, DeskNotFound, DeskQueryError } from "../shell/admin-page";
+import { listSearchFor } from "../shell/list-return";
 import { useCategoryDetail } from "../catalog-governance/hooks";
 import { changeLines } from "../catalog-governance/helpers";
 import { useLicenceName } from "../catalog-governance/categories-tab";
+import { CategoryState } from "./catalog-waves-view";
 
+/** /catalog-waves/$categoryId: one category's wave, counts and recorded changes, read only. */
 export function CategoryWaveDetailView({ categoryId }: { categoryId: string }) {
   const t = useTranslations("adminCatalogWaves");
-  const locale = useLocale();
+  const locale = useLocale() === "hi" ? "hi" : "en";
   const licenceName = useLicenceName();
   const q = useCategoryDetail(categoryId);
-  const heading = useRef<HTMLHeadingElement>(null);
-  useEffect(() => {
-    if (q.data) heading.current?.focus();
-  }, [q.data]);
-
+  const listSearch = listSearchFor("/catalog-waves");
+  const fieldLabel = (k: string) =>
+    t.has(`field.${k}` as never) ? t(`field.${k}` as never) : humaniseCode(k);
+  const fieldValue = (k: string, v: unknown): string | undefined => {
+    if (typeof v === "boolean") return v ? t("value.yes") : t("value.no");
+    if (k === "parent_id") return v ? t("value.anotherCategory") : t("value.topLevel");
+    if (k === "required_licences" && Array.isArray(v))
+      return v.length === 0 ? t("value.none") : v.map((x) => licenceName(String(x))).join(", ");
+    return undefined;
+  };
   const back = (
-    <Link to="/catalog-waves" className={buttonVariants({ variant: "outline" })}>
+    <AdminBack to="/catalog-waves" search={listSearch}>
       {t("back")}
-    </Link>
+    </AdminBack>
   );
-  if (q.isPending) return <Skeleton className="m-4 h-40" />;
+
+  if (q.isPending)
+    return (
+      <AdminPage title={t("detail.heading")} back={back} narrow>
+        <Skeleton className="h-96 w-full" />
+      </AdminPage>
+    );
   if (q.isError)
     return (
-      <div className="mx-auto w-full max-w-4xl space-y-3 p-4">
-        <Alert variant="error">
-          {q.error.message === "not_found"
-            ? t("notFound")
-            : q.error.message === "forbidden"
-              ? t("forbidden")
-              : t("loadError")}
-        </Alert>
-        {back}
-      </div>
+      <AdminPage title={t("detail.heading")} back={back} narrow>
+        {q.error.message === "not_found" || q.error.message === "invalid_input" ? (
+          <DeskNotFound
+            title={t("notFound")}
+            hint={t("notFoundHint")}
+            backTo="/catalog-waves"
+            backSearch={listSearch}
+            backLabel={t("back")}
+          />
+        ) : (
+          <DeskQueryError
+            error={q.error}
+            title={t("detail.loadError")}
+            onRetry={() => void q.refetch()}
+            retrying={q.isRefetching}
+          />
+        )}
+      </AdminPage>
     );
+
   const { category: c, usage, history } = q.data;
-  const when = (iso: string) =>
-    new Date(iso).toLocaleString(locale === "hi" ? "hi-IN" : "en-IN", {
-      dateStyle: "medium",
-      timeStyle: "short",
-      timeZone: "Asia/Kolkata",
-    });
   return (
-    <main
-      id="main-content"
-      tabIndex={-1}
-      className="mx-auto w-full max-w-4xl space-y-4 p-4 outline-none"
+    <AdminPage
+      title={c.name}
+      back={back}
+      meta={<CategoryState active={c.active} restricted={c.restricted} />}
+      actions={
+        <Link
+          to="/catalog-governance"
+          search={{ tab: "categories" }}
+          className={buttonVariants({ variant: "outline" })}
+        >
+          {t("editInGovernance")}
+        </Link>
+      }
+      narrow
     >
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h1 ref={heading} tabIndex={-1} className="text-xl font-semibold outline-none">
-          {c.name}
-        </h1>
-        <div className="flex gap-2">
-          <Link to="/catalog-governance" className={buttonVariants({ variant: "outline" })}>
-            {t("editInGovernance")}
-          </Link>
-          {back}
-        </div>
-      </div>
       <Card className="p-4">
-        <dl className="grid grid-cols-2 gap-x-4 gap-y-1 text-sm">
-          <dt className="text-muted-foreground">{t("columns.wave")}</dt>
-          <dd>{t("wave", { n: c.wave })}</dd>
-          <dt className="text-muted-foreground">{t("columns.status")}</dt>
-          <dd>
-            {c.active ? t("state.active") : t("state.inactive")}
-            {c.restricted ? ` · ${t("restricted")}` : ""}
-          </dd>
-          <dt className="text-muted-foreground">{t("columns.licences")}</dt>
-          <dd>
-            {c.required_licences.length === 0
-              ? "—"
-              : c.required_licences.map(licenceName).join(", ")}
-          </dd>
-          <dt className="text-muted-foreground">{t("columns.products")}</dt>
-          <dd className="tabular-nums">{usage.live_products}</dd>
-          <dt className="text-muted-foreground">{t("detail.inReview")}</dt>
-          <dd className="tabular-nums">{usage.busy_products - usage.live_products}</dd>
-          <dt className="text-muted-foreground">{t("columns.sellers")}</dt>
-          <dd className="tabular-nums">{usage.live_sellers}</dd>
+        <dl className="divide-y divide-border text-sm">
+          {(
+            [
+              [t("columns.wave"), t("wave", { n: c.wave })],
+              [
+                t("columns.licences"),
+                c.required_licences.length === 0
+                  ? "—"
+                  : c.required_licences.map(licenceName).join(", "),
+              ],
+              [t("columns.products"), usage.live_products],
+              [t("detail.inReview"), usage.busy_products - usage.live_products],
+              [t("columns.sellers"), usage.live_sellers],
+            ] as const
+          ).map(([label, value]) => (
+            <div key={label} className="grid grid-cols-[minmax(0,12rem)_minmax(0,1fr)] gap-3 py-2">
+              <dt className="text-muted-foreground">{label}</dt>
+              <dd className="tabular-nums">{value}</dd>
+            </div>
+          ))}
         </dl>
         <p className="mt-2 text-sm text-muted-foreground">{t("detail.subtreeNote")}</p>
       </Card>
@@ -87,9 +110,8 @@ export function CategoryWaveDetailView({ categoryId }: { categoryId: string }) {
         <h2 id="wave-history" className="text-base font-semibold">
           {t("detail.history")}
         </h2>
-        <p className="text-sm text-muted-foreground">{t("detail.historyNote")}</p>
         {history.length === 0 ? (
-          <EmptyState title={t("detail.historyEmpty")} />
+          <EmptyState title={t("detail.historyEmpty")} className="py-6" />
         ) : (
           <ul className="space-y-2">
             {history.map((h, i) => (
@@ -98,13 +120,13 @@ export function CategoryWaveDetailView({ categoryId }: { categoryId: string }) {
                   <p className="font-medium">
                     {t.has(`action.${h.action}` as never)
                       ? t(`action.${h.action}` as never)
-                      : h.action}{" "}
+                      : t("action.other")}{" "}
                     <span className="font-normal text-muted-foreground">
-                      · {when(h.at)}
+                      · {formatDateTime(h.at, locale)}
                       {h.by_you ? ` · ${t("detail.you")}` : ""}
                     </span>
                   </p>
-                  {changeLines(h).map((l) => (
+                  {changeLines(h, fieldLabel, fieldValue).map((l) => (
                     <p key={l} className="text-muted-foreground">
                       {l}
                     </p>
@@ -116,6 +138,6 @@ export function CategoryWaveDetailView({ categoryId }: { categoryId: string }) {
           </ul>
         )}
       </section>
-    </main>
+    </AdminPage>
   );
 }

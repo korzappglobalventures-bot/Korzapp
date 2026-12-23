@@ -1,24 +1,22 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useTranslations } from "use-intl";
-import { CatalogGovernanceView } from "../../features/catalog-governance/catalog-governance-view";
+import {
+  CatalogGovernanceView,
+  parseGovernanceSearch,
+} from "../../features/catalog-governance/catalog-governance-view";
+import { AdminPage } from "../../features/shell/admin-page";
 
 export const Route = createFileRoute("/_authed/catalog-governance")({
+  validateSearch: parseGovernanceSearch,
   component: CatalogGovernancePage,
 });
 
 function CatalogGovernancePage() {
   const t = useTranslations("adminCatalogGovernance");
+  const search = Route.useSearch();
   return (
-    <main
-      id="main-content"
-      tabIndex={-1}
-      className="mx-auto w-full max-w-6xl space-y-4 p-4 outline-none"
-    >
-      <div className="space-y-1">
-        <h1 className="text-xl font-semibold">{t("title")}</h1>
-        <p className="text-sm text-muted-foreground">{t("intro")}</p>
-      </div>
-      <CatalogGovernanceView />
-    </main>
+    <AdminPage title={t("title")} description={t("intro")}>
+      <CatalogGovernanceView search={search} />
+    </AdminPage>
   );
 }

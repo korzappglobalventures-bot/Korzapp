@@ -73,7 +73,7 @@
   "rates": {
     "heading": "Commission rates",
     "tableLabel": "Commission rates",
-    "statusLabel": "Show",
+    "statusLabel": "Status",
     "statusOption": {
       "current": "In force now",
       "scheduled": "Scheduled",
@@ -95,7 +95,8 @@
     "openEnded": "No end date",
     "empty": "No rates to show",
     "emptyHint": "Change the filters, or add a rate.",
-    "loadMore": "Load more"
+    "loadMore": "Show more",
+    "clearFilters": "Clear filters"
   },
   "form": {
     "title": "New commission rate",
@@ -140,7 +141,7 @@
   "approvals": {
     "heading": "Approvals",
     "hint": "A rate change takes effect only when a different person approves it.",
-    "statusLabel": "Show",
+    "statusLabel": "Status",
     "statusOption": {
       "pending": "Waiting",
       "approved": "Approved",
@@ -148,7 +149,7 @@
       "withdrawn": "Withdrawn",
       "all": "All"
     },
-    "empty": "Nothing here",
+    "empty": "Nothing is waiting for approval.",
     "change": "{from} to {to}",
     "noCurrent": "no rate yet",
     "startsOn": "Starts {date}",
@@ -166,7 +167,14 @@
     "approveTitle": "Approve this change?",
     "approveBody": "{target} will pay {rate}. This takes effect as described and is written to the audit log.",
     "rejectTitle": "Reject this change?",
-    "rejectBody": "The request for {target} at {rate} will be closed. A reason is required."
+    "rejectBody": "The request for {target} at {rate} will be closed. A reason is required.",
+    "emptyFiltered": "Nothing with this status.",
+    "showPending": "Show what is waiting",
+    "approveConfirm": "Approve change",
+    "rejectConfirm": "Reject change",
+    "withdrawTitle": "Withdraw your request for {target}?",
+    "withdrawConfirm": "Withdraw request",
+    "keep": "Keep request"
   },
   "calculator": {
     "heading": "Commission calculator",
@@ -185,7 +193,7 @@
     "commission": "Commission",
     "takeHome": "Seller take-home",
     "upcoming": "From {date} the rate changes to {rate}.",
-    "notIncluded": "GST, TCS, TDS and delivery are not included yet [VERIFY - CA].",
+    "notIncluded": "GST, TCS, TDS and delivery are not included in this figure.",
     "productRequired": "Choose a product.",
     "categoryRequired": "Choose a category.",
     "priceInvalid": "Enter a price in rupees, at least 0.01.",
@@ -194,7 +202,7 @@
   "requests": {
     "heading": "Seller requests",
     "hint": "A shop owner asked for a lower rate on one product. Approving starts a new rate for that product only.",
-    "empty": "No requests here",
+    "empty": "No seller request is waiting.",
     "seller": "Shop: {seller}",
     "change": "The shop saw {from} and asked for {to}",
     "now": "Rate in force now: {rate}",
@@ -206,7 +214,9 @@
     "approveTitle": "Approve this request?",
     "approveBody": "{product} will get its own rate of {rate}. This is written to the audit log.",
     "rejectTitle": "Reject this request?",
-    "rejectBody": "The request for {product} at {rate} will be closed. A reason is required."
+    "rejectBody": "The request for {product} at {rate} will be closed. A reason is required.",
+    "approveConfirm": "Approve request",
+    "rejectConfirm": "Reject request"
   },
   "bulk": {
     "heading": "Bulk changes",
@@ -220,7 +230,7 @@
     "categoryHint": "A category includes its sub-categories.",
     "sellerIdLabel": "Seller id",
     "brandIdLabel": "Brand id",
-    "idHint": "Paste the id (a UUID). Searching by name is not built yet.",
+    "idHint": "Paste the full id of the seller or brand.",
     "targetInvalid": "Choose a category, or paste a valid id.",
     "rateInvalid": "Enter a rate from 0 to 50 with up to two decimals.",
     "dateInvalid": "Choose a valid start date.",
@@ -244,7 +254,7 @@
     },
     "sent": "Sent for approval.",
     "listHeading": "Bulk change requests",
-    "empty": "Nothing here",
+    "empty": "No bulk change is waiting.",
     "newRate": "New rate {rate} for {count} products",
     "isIncrease": "This is an increase for some products.",
     "notIncrease": "Not an increase.",
@@ -256,16 +266,18 @@
     "approveTitle": "Approve this bulk change?",
     "approveBody": "The rate {rate} for {target} applies to all {count} products at once. This is written to the audit log.",
     "rejectTitle": "Reject this bulk change?",
-    "rejectBody": "The request for {target} at {rate} ({count} products) will be closed as a whole. A reason is required."
+    "rejectBody": "The request for {target} at {rate} ({count} products) will be closed as a whole. A reason is required.",
+    "approveConfirm": "Approve bulk change",
+    "rejectConfirm": "Reject bulk change",
+    "withdrawTitle": "Withdraw your bulk change for {target}?"
   },
-  "notBuilt": {
-    "title": "Not built yet",
-    "intro": "These come next. Until then they are not available here.",
-    "bulkSheet": "Bulk rate changes by sheet upload or by tag selection.",
-    "minMax": "Minimum and maximum commission per category.",
-    "notices": "Notices to sellers about rate changes.",
-    "gst": "GST on commission.",
-    "tcsTds": "TCS and TDS.",
-    "codFee": "COD fee and platform fee."
+  "reasonTooShort": "Write a reason of 3 to 500 characters.",
+  "loadMoreFailed": "Could not load more. Try again.",
+  "loadFailed": {
+    "rates": "Could not load commission rates",
+    "approvals": "Could not load rate changes",
+    "requests": "Could not load seller requests",
+    "bulk": "Could not load bulk changes",
+    "members": "Could not load the products in this batch"
   }
 }

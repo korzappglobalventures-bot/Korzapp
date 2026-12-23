@@ -8,10 +8,15 @@ import { sendOtp, verifyOtp } from "./actions";
 export function LoginForm({ next }: { next: string | undefined }) {
   const t = useTranslations("auth");
   const router = useRouter();
-  const messages: AuthMessages = useMemo(
-    () => buildAuthMessages((key, values) => t(key as never, values as never), OTP_LENGTH),
-    [t],
-  );
+  const messages: AuthMessages = useMemo(() => {
+    const shared = buildAuthMessages((key, values) => t(key as never, values as never), OTP_LENGTH);
+    // Staff accounts are granted, never self-created: the shared hint ("New here? We'll create your account") is the
+    // shopper's and seller's; the admin app says how to get access instead.
+    return {
+      ...shared,
+      phone: { ...shared.phone, hint: t("phone.adminHint", { length: OTP_LENGTH }) },
+    };
+  }, [t]);
 
   return (
     <PhoneOtpForm

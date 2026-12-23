@@ -58,9 +58,9 @@ function serve(handlers: Record<string, Handler> = {}, initial = review()) {
   });
 }
 /** Final decisions are confirmed in a dialog before anything is sent. */
-async function confirmDialog(user: ReturnType<typeof userEvent.setup>) {
+async function confirmDialog(user: ReturnType<typeof userEvent.setup>, label: string) {
   const dialog = await screen.findByRole("alertdialog");
-  await user.click(within(dialog).getByRole("button", { name: "Yes, confirm" }));
+  await user.click(within(dialog).getByRole("button", { name: label }));
 }
 const calls = (name: string) => supabaseMock.rpc.mock.calls.filter((c) => c[0] === name);
 
@@ -74,7 +74,8 @@ describe("KYC review", () => {
   it("shows masked details and the documents", async () => {
     serve();
     renderApp(`/kyc/${SELLER}`);
-    expect(await screen.findByText("Pgt Store One")).toBeTruthy();
+    expect(await screen.findByRole("heading", { level: 1, name: "Pgt Store One" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: "All applications" })).toBeTruthy(); // back link above the h1
     expect(screen.getByText("Store One Traders")).toBeTruthy();
     expect(screen.getByText("ending 234F")).toBeTruthy();
     expect(screen.getByText("PAN card")).toBeTruthy();
@@ -154,7 +155,7 @@ describe("KYC review", () => {
       }),
     );
     renderApp(`/kyc/${SELLER}`);
-    expect(await screen.findByText(SELLER)).toBeTruthy();
+    expect(await screen.findByTitle(SELLER)).toBeTruthy(); // shortened on screen, the full id in the title and the copy button
     expect(screen.getByText("Submitted on")).toBeTruthy();
     expect(screen.getAllByText("Store One Traders")).toHaveLength(2); // legal name and account holder
     expect(screen.getByText("ending 9012")).toBeTruthy();
@@ -206,11 +207,14 @@ describe("KYC review", () => {
     const user = userEvent.setup();
     renderApp(`/kyc/${SELLER}`);
     await user.click(await screen.findByRole("button", { name: "Reject PAN card" }));
-    await user.click(screen.getByRole("button", { name: "Confirm rejection" }));
+    await user.click(screen.getByRole("button", { name: "Reject document" }));
     expect(await screen.findByText("Write a reason first.")).toBeTruthy();
+    const box = screen.getByLabelText(/^Reason for the seller/);
+    expect(box.getAttribute("aria-invalid")).toBe("true"); // the error sits on the field
+    expect(document.activeElement).toBe(box); // and focus moved to it
     expect(calls("review_kyc_document")).toHaveLength(0);
-    await user.type(screen.getByLabelText("Reason for the seller"), "Blurry scan");
-    await user.click(screen.getByRole("button", { name: "Confirm rejection" }));
+    await user.type(box, "Blurry scan");
+    await user.click(screen.getByRole("button", { name: "Reject document" }));
     await waitFor(() => expect(calls("review_kyc_document")).toHaveLength(1));
     expect(calls("review_kyc_document")[0]![1]).toMatchObject({
       p_decision: "rejected",
@@ -224,7 +228,7 @@ describe("KYC review", () => {
     renderApp(`/kyc/${SELLER}`);
     await user.click(await screen.findByRole("button", { name: "Approve" }));
     expect(calls("review_seller")).toHaveLength(0); // nothing is sent before the dialog is confirmed
-    await confirmDialog(user);
+    await confirmDialog(user, "Approve seller");
     await waitFor(() => expect(calls("review_seller")).toHaveLength(1));
     expect(calls("review_seller")[0]![1]).toMatchObject({
       p_seller_id: SELLER,
@@ -245,7 +249,7 @@ describe("KYC review", () => {
     await user.type(screen.getByLabelText("Reason (shown to the seller)"), "Upload a clearer PAN");
     await user.click(screen.getByRole("button", { name: "Ask for more information" }));
     expect(calls("review_seller")).toHaveLength(0);
-    await confirmDialog(user);
+    await confirmDialog(user, "Send request");
     await waitFor(() => expect(calls("review_seller")).toHaveLength(1));
     expect(calls("review_seller")[0]![1]).toMatchObject({
       p_decision: "request_info",
@@ -258,7 +262,7 @@ describe("KYC review", () => {
     const user = userEvent.setup();
     renderApp(`/kyc/${SELLER}`);
     await user.click(await screen.findByRole("button", { name: "Approve" }));
-    await confirmDialog(user);
+    await confirmDialog(user, "Approve seller");
     expect(await screen.findByText(/Verify every document first/)).toBeTruthy();
   });
 
@@ -278,8 +282,11 @@ describe("KYC review", () => {
         : { data: null, error: { message: "forbidden" } },
     );
     renderApp(`/kyc/${SELLER}`);
-    const alert = await screen.findByRole("alert");
-    expect(within(alert).getByText("You do not have access to review applications.")).toBeTruthy();
+    expect(
+      await screen.findByRole("heading", { level: 1, name: "You do not have access to this desk" }),
+    ).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
+    expect(screen.getAllByRole("main")).toHaveLength(1);
   });
 
   it("sends nothing when the decision dialog is cancelled", async () => {
@@ -305,7 +312,7 @@ describe("KYC review", () => {
     await user.click(screen.getByRole("button", { name: "Reject application" }));
     const dialog = await screen.findByRole("alertdialog");
     expect(within(dialog).getByText("PAN does not match")).toBeTruthy();
-    await confirmDialog(user);
+    await confirmDialog(user, "Reject application");
     await waitFor(() => expect(calls("review_seller")).toHaveLength(1));
     expect(calls("review_seller")[0]![1]).toMatchObject({
       p_decision: "reject",

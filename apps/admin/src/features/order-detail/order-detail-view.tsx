@@ -16,9 +16,10 @@ import {
   DialogHeader,
   DialogTitle,
   DigitsInput,
-  EmptyState,
   Field,
   Input,
+  NotFoundState,
+  Select,
   Sheet,
   SheetContent,
   SheetDescription,
@@ -29,12 +30,14 @@ import {
   StatusChip,
   Textarea,
   buttonVariants,
+  formatDate,
   formatDateTime,
   useDelayed,
 } from "@korza/ui";
 import { useRef, useState, type ReactNode } from "react";
-import { useTranslations } from "use-intl";
+import { useLocale, useTranslations } from "use-intl";
 import { useOrderStatusLabel, useShipmentStatusLabel } from "../orders/hooks";
+import { DeskForbidden, DeskLoadError, isForbidden } from "../shell/admin-page";
 import { useAdminOrderDetail } from "./hooks";
 import {
   OVERRIDE_DELIVERY_MODES,
@@ -46,9 +49,14 @@ import {
 } from "./override-options";
 import type { AdminOrderDetail, AdminOrderDetailItem, AdminOrderDetailShipment } from "./schema";
 
-const LOCALE = "en" as const;
-const selectClass =
-  "h-11 w-full rounded-md border border-border bg-background px-3 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
+/**
+ * The override actions (force cancel, fix address, delivery mode, status) are HIDDEN (owner decision D9): they are a
+ * preview that never calls the server (no override RPC exists, DBSCHEMA C-107), so a staff member could believe an
+ * order was cancelled when nothing happened. The code stays so the panel can be switched on once real override RPCs
+ * (with a stored reason and audit row) exist; until then nothing on screen offers it.
+ */
+const OVERRIDES_AVAILABLE = false;
+const useDetailLocale = () => (useLocale() === "hi" ? "hi" : "en");
 const stateName = (code: string) => GST_STATES.find((s) => s.code === code)?.name ?? code;
 
 type OverrideFlow =
@@ -93,12 +101,13 @@ function Section({ heading, children }: { heading: ReactNode; children: ReactNod
 }
 
 function PriceRow({ label, amount }: { label: ReactNode; amount: number }) {
+  const locale = useDetailLocale();
   return (
     <div className="flex items-center justify-between text-sm">
       <dt className="text-muted-foreground">{label}</dt>
       {/* a round-off is signed (oms.order.round_off_paise); formatPaise takes no negative amount */}
       <dd className="tabular-nums">
-        {amount < 0 ? `\u2212${formatPaise(-amount, LOCALE)}` : formatPaise(amount, LOCALE)}
+        {amount < 0 ? `\u2212${formatPaise(-amount, locale)}` : formatPaise(amount, locale)}
       </dd>
     </div>
   );
@@ -106,6 +115,7 @@ function PriceRow({ label, amount }: { label: ReactNode; amount: number }) {
 
 function Items({ items }: { items: AdminOrderDetailItem[] }) {
   const t = useTranslations("orders");
+  const locale = useDetailLocale();
   return (
     <ul className="space-y-2">
       {items.map((it, i) => (
@@ -118,7 +128,7 @@ function Items({ items }: { items: AdminOrderDetailItem[] }) {
               {it.seller_name ?? t("admin.detail.unknownSeller")}
             </p>
           </div>
-          <p className="tabular-nums">{formatPaise(it.line_total_paise, LOCALE)}</p>
+          <p className="tabular-nums">{formatPaise(it.line_total_paise, locale)}</p>
         </li>
       ))}
     </ul>
@@ -128,6 +138,7 @@ function Items({ items }: { items: AdminOrderDetailItem[] }) {
 function Shipments({ shipments }: { shipments: AdminOrderDetailShipment[] }) {
   const t = useTranslations("orders");
   const shipmentLabel = useShipmentStatusLabel();
+  const locale = useDetailLocale();
   if (shipments.length === 0) {
     return <p className="text-sm text-muted-foreground">{t("admin.detail.shipmentsEmpty")}</p>;
   }
@@ -142,21 +153,21 @@ function Shipments({ shipments }: { shipments: AdminOrderDetailShipment[] }) {
           <p className="text-muted-foreground">
             {t(`admin.detail.deliveryMode.${s.delivery_mode}` as never)}
             {s.payment_method === "cod" && s.cod_amount_paise > 0
-              ? ` · ${t("admin.detail.codAmount", { amount: formatPaise(s.cod_amount_paise, LOCALE) })}`
+              ? ` · ${t("admin.detail.codAmount", { amount: formatPaise(s.cod_amount_paise, locale) })}`
               : ""}
           </p>
           {s.slot ? (
             <p className="text-muted-foreground">
               {t("admin.detail.slotLine", {
                 label: s.slot.label ?? "",
-                day: s.slot.day,
+                day: formatDate(s.slot.day, locale),
                 from: s.slot.from,
                 to: s.slot.to,
               })}
             </p>
           ) : null}
           <p className="tabular-nums text-muted-foreground">
-            {formatDateTime(s.created_at, LOCALE)}
+            {formatDateTime(s.created_at, locale)}
           </p>
         </li>
       ))}
@@ -166,6 +177,7 @@ function Shipments({ shipments }: { shipments: AdminOrderDetailShipment[] }) {
 
 function HistoryList({ history }: { history: OverrideHistoryEntry[] }) {
   const t = useTranslations("orders");
+  const locale = useDetailLocale();
   if (history.length === 0) {
     return <p className="text-sm text-muted-foreground">{t("admin.detail.historyEmpty")}</p>;
   }
@@ -174,18 +186,20 @@ function HistoryList({ history }: { history: OverrideHistoryEntry[] }) {
       {history.map((h) => (
         <li key={h.id} className="rounded-md border border-border p-2 text-sm">
           <p>{t("admin.detail.overrides.historyEntry", { summary: h.detail, reason: h.reason })}</p>
-          <p className="text-muted-foreground tabular-nums">{formatDateTime(h.at, LOCALE)}</p>
+          <p className="text-muted-foreground tabular-nums">{formatDateTime(h.at, locale)}</p>
         </li>
       ))}
     </ul>
   );
 }
 
-/** The mandatory-reason + maker-checker confirmation shared by every override action. */
+/** The mandatory-reason confirmation shared by every override action (hidden while OVERRIDES_AVAILABLE is false). */
 function ConfirmOverrideDialog({
   open,
   title,
   description,
+  confirmLabel,
+  destructive = false,
   onCancel,
   onConfirm,
   onCloseAutoFocus,
@@ -193,6 +207,9 @@ function ConfirmOverrideDialog({
   open: boolean;
   title: ReactNode;
   description?: ReactNode;
+  /** Names the act ("Force cancel order"), never a bare "Confirm". */
+  confirmLabel: string;
+  destructive?: boolean;
   onCancel: () => void;
   onConfirm: (reason: string) => void;
   onCloseAutoFocus: (e: Event) => void;
@@ -239,6 +256,7 @@ function ConfirmOverrideDialog({
         <AlertDialogFooter>
           <AlertDialogCancel>{t("admin.detail.overrides.cancel")}</AlertDialogCancel>
           <AlertDialogAction
+            variant={destructive ? "destructive" : "default"}
             onClick={(e) => {
               const trimmed = reason.trim();
               if (trimmed === "") {
@@ -251,7 +269,7 @@ function ConfirmOverrideDialog({
               setShowError(false);
             }}
           >
-            {t("admin.detail.overrides.confirm")}
+            {confirmLabel}
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>
@@ -303,9 +321,6 @@ function OverridesPanel({
   return (
     <>
       <div className="flex flex-wrap gap-2">
-        <Button variant="outline" onClick={(e) => start(e, { kind: "force_cancel" })}>
-          {t("admin.detail.overrides.forceCancel")}
-        </Button>
         <Button
           variant="outline"
           onClick={(e) =>
@@ -338,6 +353,14 @@ function OverridesPanel({
           }
         >
           {t("admin.detail.overrides.overrideStatus")}
+        </Button>
+        {/* The destructive act sits apart from the others (red only in its dialog). */}
+        <Button
+          variant="outline"
+          className="sm:ms-auto"
+          onClick={(e) => start(e, { kind: "force_cancel" })}
+        >
+          {t("admin.detail.overrides.forceCancel")}
         </Button>
       </div>
 
@@ -430,6 +453,7 @@ function OverridesPanel({
           onCloseAutoFocus={returnFocus}
           open={flow.step === "confirm"}
           title={t("admin.detail.overrides.fixAddressConfirmTitle")}
+          confirmLabel={t("admin.detail.overrides.fixAddressConfirm")}
           onCancel={closeFlow}
           onConfirm={(reason) => {
             onApply("fix_address", reason, t("admin.detail.overrides.appliedFixAddress"), {
@@ -459,9 +483,8 @@ function OverridesPanel({
             >
               <Field label={t("admin.detail.deliveryModeLabel")}>
                 {(c) => (
-                  <select
+                  <Select
                     {...c}
-                    className={selectClass}
                     value={flow.draft}
                     onChange={(e) => setFlow({ ...flow, draft: e.target.value as DeliveryMode })}
                   >
@@ -470,7 +493,7 @@ function OverridesPanel({
                         {t(`admin.detail.deliveryMode.${m}` as never)}
                       </option>
                     ))}
-                  </select>
+                  </Select>
                 )}
               </Field>
               <DialogFooter>
@@ -489,6 +512,7 @@ function OverridesPanel({
           title={t("admin.detail.overrides.overrideDeliveryModeConfirmTitle", {
             mode: t(`admin.detail.deliveryMode.${flow.draft}` as never),
           })}
+          confirmLabel={t("admin.detail.overrides.overrideDeliveryModeConfirm")}
           onCancel={closeFlow}
           onConfirm={(reason) => {
             const modeLabel = t(`admin.detail.deliveryMode.${flow.draft}` as never);
@@ -522,9 +546,8 @@ function OverridesPanel({
             >
               <Field label={t("admin.detail.overrides.newStatusLabel")}>
                 {(c) => (
-                  <select
+                  <Select
                     {...c}
-                    className={selectClass}
                     value={flow.draft}
                     onChange={(e) => setFlow({ ...flow, draft: e.target.value as OverrideStatus })}
                   >
@@ -533,7 +556,7 @@ function OverridesPanel({
                         {label(s)}
                       </option>
                     ))}
-                  </select>
+                  </Select>
                 )}
               </Field>
               <DialogFooter>
@@ -550,6 +573,7 @@ function OverridesPanel({
           title={t("admin.detail.overrides.overrideStatusConfirmTitle", {
             status: label(flow.draft),
           })}
+          confirmLabel={t("admin.detail.overrides.overrideStatusConfirm")}
           onCancel={closeFlow}
           onConfirm={(reason) => {
             const statusLabel = label(flow.draft);
@@ -570,6 +594,8 @@ function OverridesPanel({
         open={flow?.kind === "force_cancel"}
         title={t("admin.detail.overrides.forceCancelTitle")}
         description={t("admin.detail.overrides.forceCancelBody")}
+        confirmLabel={t("admin.detail.overrides.forceCancelConfirm")}
+        destructive
         onCancel={closeFlow}
         onConfirm={(reason) => {
           onApply("force_cancel", reason, t("admin.detail.overrides.appliedForceCancel"), {
@@ -585,6 +611,7 @@ function OverridesPanel({
 export function OrderDetailView({ orderId, onClose }: { orderId: string; onClose: () => void }) {
   const t = useTranslations("orders");
   const label = useOrderStatusLabel();
+  const locale = useDetailLocale();
   const q = useAdminOrderDetail(orderId);
   const showSkeleton = useDelayed(q.isPending);
   const [view, setView] = useState<OverrideView>(EMPTY_OVERRIDE_VIEW);
@@ -607,31 +634,37 @@ export function OrderDetailView({ orderId, onClose }: { orderId: string; onClose
 
   let body: ReactNode;
   if (q.isError) {
-    const forbidden = q.error.message === "forbidden";
-    const notFound = q.error.message === "not_found";
-    body = (
-      <EmptyState
-        role="alert"
-        title={notFound ? t("admin.detail.notFoundTitle") : t("admin.errorTitle")}
-        hint={
-          notFound
-            ? t("admin.detail.notFoundHint")
-            : forbidden
-              ? t("admin.errorForbidden")
-              : t("admin.errorHint")
-        }
-        action={
-          notFound || forbidden ? undefined : (
-            <Button onClick={() => void q.refetch()}>{t("retry")}</Button>
-          )
-        }
-      />
-    );
+    body =
+      q.error.message === "not_found" ? (
+        <NotFoundState
+          title={t("admin.detail.notFoundTitle")}
+          hint={t("admin.detail.notFoundHint")}
+          headingLevel={3}
+          back={
+            <button
+              type="button"
+              className={buttonVariants({ variant: "outline" })}
+              onClick={onClose}
+            >
+              {t("admin.detail.backToList")}
+            </button>
+          }
+        />
+      ) : isForbidden(q.error) ? (
+        <DeskForbidden headingLevel={3} />
+      ) : (
+        <DeskLoadError
+          title={t("admin.detail.errorTitle")}
+          headingLevel={3}
+          onRetry={() => void q.refetch()}
+          retrying={q.isRefetching}
+        />
+      );
   } else if (q.isPending) {
     body = showSkeleton ? (
       <div className="space-y-2">
         {[0, 1, 2, 3].map((i) => (
-          <Skeleton key={i} className="h-10 w-full" />
+          <Skeleton key={i} className="h-24 w-full" />
         ))}
       </div>
     ) : null;
@@ -650,7 +683,7 @@ export function OrderDetailView({ orderId, onClose }: { orderId: string; onClose
             </span>
           }
         >
-          <p className="text-sm text-muted-foreground">{formatDateTime(order.placed_at, LOCALE)}</p>
+          <p className="text-sm text-muted-foreground">{formatDateTime(order.placed_at, locale)}</p>
         </Section>
 
         <Section heading={t("admin.detail.headingCustomer")}>
@@ -708,7 +741,7 @@ export function OrderDetailView({ orderId, onClose }: { orderId: string; onClose
             <div className="flex items-center justify-between border-t border-border pt-1 text-sm font-semibold">
               <dt>{t("admin.detail.price.grandTotal")}</dt>
               <dd className="tabular-nums">
-                {formatPaise(order.totals.grand_total_paise, LOCALE)}
+                {formatPaise(order.totals.grand_total_paise, locale)}
               </dd>
             </div>
           </dl>
@@ -719,13 +752,16 @@ export function OrderDetailView({ orderId, onClose }: { orderId: string; onClose
           <Shipments shipments={order.shipments} />
         </Section>
 
-        <Section heading={t("admin.detail.headingOverrides")}>
-          <OverridesPanel order={order} view={view} onApply={applyOverride} />
-        </Section>
-
-        <Section heading={t("admin.detail.headingHistory")}>
-          <HistoryList history={view.history} />
-        </Section>
+        {OVERRIDES_AVAILABLE ? (
+          <>
+            <Section heading={t("admin.detail.headingOverrides")}>
+              <OverridesPanel order={order} view={view} onApply={applyOverride} />
+            </Section>
+            <Section heading={t("admin.detail.headingHistory")}>
+              <HistoryList history={view.history} />
+            </Section>
+          </>
+        ) : null}
       </>
     );
   }
@@ -733,11 +769,12 @@ export function OrderDetailView({ orderId, onClose }: { orderId: string; onClose
   return (
     <Sheet open onOpenChange={(next) => !next && onClose()}>
       <SheetContent side="right" className="sm:max-w-xl">
-        <SheetHeader>
-          <div className="flex items-center gap-2">
-            <SheetTitle>{t("admin.detail.headingSummary")}</SheetTitle>
-            {q.data ? <span className="tabular-nums">{q.data.order_no}</span> : null}
-          </div>
+        <SheetHeader className="pr-10">
+          <SheetTitle className="tabular-nums">
+            {q.data
+              ? t("admin.detail.title", { orderNo: q.data.order_no })
+              : t("admin.detail.headingSummary")}
+          </SheetTitle>
           <SheetDescription>{t("admin.detail.dataNote")}</SheetDescription>
         </SheetHeader>
 
@@ -745,7 +782,7 @@ export function OrderDetailView({ orderId, onClose }: { orderId: string; onClose
           {body}
         </div>
 
-        <SheetFooter>
+        <SheetFooter className="sticky -bottom-6 z-10 -mx-6 -mb-6 border-t border-border bg-card px-6 py-3">
           <button
             type="button"
             className={buttonVariants({ variant: "outline" })}

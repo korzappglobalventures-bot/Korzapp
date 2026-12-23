@@ -1,8 +1,23 @@
-import { Alert, Button, Card, EmptyState, Skeleton, formatDateTime, useDelayed } from "@korza/ui";
-import { useState, type FormEvent } from "react";
+import {
+  Alert,
+  Button,
+  Card,
+  Checkbox,
+  EmptyState,
+  Field,
+  FilterPills,
+  Input,
+  Skeleton,
+  Textarea,
+  focusFirstInvalid,
+  useDelayed,
+} from "@korza/ui";
+import { useRef, useState, type FormEvent } from "react";
 import { useTranslations } from "use-intl";
 import * as api from "./api";
+import { DeskQueryError } from "../shell/admin-page";
 import { mapFinanceError, type FinanceErrorKey } from "./errors";
+import { FormFooter, useFinanceFormat } from "./form-kit";
 import { useFinanceAction, useLinkedAccounts } from "./hooks";
 import type { LinkedAccount } from "./schema";
 
@@ -60,9 +75,6 @@ const RETRYABLE = new Set([
   "rejected",
 ]);
 
-const inputClass =
-  "w-full rounded-md border border-border bg-background px-3 py-2 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
-
 /** One small form: a text value, an optional checkbox and a submit. Throws from onSubmit show the mapped error. */
 export function ActionForm({
   label,
@@ -82,6 +94,7 @@ export function ActionForm({
   onCancel: () => void;
 }) {
   const t = useTranslations("adminFinance");
+  const formRef = useRef<HTMLFormElement>(null);
   const [text, setText] = useState("");
   const [checked, setChecked] = useState(false);
   const [bad, setBad] = useState(false);
@@ -92,6 +105,7 @@ export function ActionForm({
     setError(null);
     if (text.trim().length < min) {
       setBad(true);
+      requestAnimationFrame(() => focusFirstInvalid(formRef.current));
       return;
     }
     setBad(false);
@@ -106,63 +120,49 @@ export function ActionForm({
   };
   return (
     <form
+      ref={formRef}
       onSubmit={(e) => void go(e)}
       noValidate
-      className="space-y-2 rounded-md border border-border p-3"
+      className="space-y-4 rounded-md border border-border p-4"
     >
-      {error ? <Alert variant="error">{t(`errors.${error}` as never)}</Alert> : null}
-      <label className="block space-y-1 text-sm">
-        <span className="font-medium">{label}</span>
-        {multiline ? (
-          <textarea
-            className={inputClass}
-            rows={2}
-            maxLength={300}
-            value={text}
-            aria-invalid={bad || undefined}
-            onChange={(e) => setText(e.target.value)}
-          />
-        ) : (
-          <input
-            className={inputClass}
-            type="text"
-            maxLength={64}
-            value={text}
-            aria-invalid={bad || undefined}
-            onChange={(e) => setText(e.target.value)}
-          />
-        )}
-        {bad ? (
-          <span role="alert" className="block text-destructive">
-            {t("invalidField")}
-          </span>
-        ) : null}
-      </label>
+      <Field label={label} error={bad ? t("form.tooShort", { min }) : undefined} required>
+        {(c) =>
+          multiline ? (
+            <Textarea
+              {...c}
+              rows={2}
+              maxLength={300}
+              value={text}
+              onChange={(e) => setText(e.target.value)}
+            />
+          ) : (
+            <Input {...c} maxLength={64} value={text} onChange={(e) => setText(e.target.value)} />
+          )
+        }
+      </Field>
       {checkbox ? (
-        <label className="flex items-start gap-2 text-sm">
-          <input
-            type="checkbox"
-            className="mt-1 size-4"
-            checked={checked}
-            onChange={(e) => setChecked(e.target.checked)}
-          />
-          <span>{checkbox}</span>
-        </label>
+        <Checkbox
+          label={checkbox}
+          checked={checked}
+          onChange={(e) => setChecked(e.target.checked)}
+        />
       ) : null}
-      <div className="flex gap-2">
-        <Button type="submit" disabled={busy}>
-          {busy ? t("working") : submit}
-        </Button>
-        <Button type="button" variant="ghost" onClick={onCancel}>
+      {error ? <Alert variant="error">{t(`errors.${error}` as never)}</Alert> : null}
+      <FormFooter>
+        <Button type="button" variant="outline" onClick={onCancel} disabled={busy}>
           {t("cancel")}
         </Button>
-      </div>
+        <Button type="submit" loading={busy}>
+          {submit}
+        </Button>
+      </FormFooter>
     </form>
   );
 }
 
 function Row({ a }: { a: LinkedAccount }) {
   const t = useTranslations("adminFinance");
+  const fmt = useFinanceFormat();
   const [open, setOpen] = useState<"retry" | "note" | "attach" | null>(null);
   const retry = useFinanceAction(api.retryLinkedAccount);
   const note = useFinanceAction(api.noteLinkedAccount);
@@ -208,7 +208,7 @@ function Row({ a }: { a: LinkedAccount }) {
         {a.cooling_until && new Date(a.cooling_until) > new Date() ? (
           <>
             <dt className="text-muted-foreground">{t("linked.coolingLabel")}</dt>
-            <dd>{formatDateTime(a.cooling_until, "en")}</dd>
+            <dd>{fmt.when(a.cooling_until)}</dd>
           </>
         ) : null}
         {a.staff_note ? (
@@ -220,23 +220,23 @@ function Row({ a }: { a: LinkedAccount }) {
         <dt className="text-muted-foreground">{t("linked.bankLabel")}</dt>
         <dd>{a.has_verified_bank ? t("linked.bankVerified") : t("linked.bankMissing")}</dd>
         <dt className="text-muted-foreground">{t("linked.updatedLabel")}</dt>
-        <dd>{formatDateTime(a.updated_at, "en")}</dd>
+        <dd>{fmt.when(a.updated_at)}</dd>
       </dl>
       {unknownOutcome ? <Alert variant="error">{t("linked.unknownWarning")}</Alert> : null}
       {open === null ? (
         <div className="flex flex-wrap gap-2">
           {RETRYABLE.has(a.state) ? (
-            <Button type="button" variant="ghost" onClick={() => setOpen("retry")}>
+            <Button type="button" variant="outline" onClick={() => setOpen("retry")}>
               {t("linked.retry")}
             </Button>
           ) : null}
           {a.state !== "not_created" && a.state !== "creating" ? (
-            <Button type="button" variant="ghost" onClick={() => setOpen("note")}>
+            <Button type="button" variant="outline" onClick={() => setOpen("note")}>
               {t("linked.note")}
             </Button>
           ) : null}
           {canAttach ? (
-            <Button type="button" variant="ghost" onClick={() => setOpen("attach")}>
+            <Button type="button" variant="outline" onClick={() => setOpen("attach")}>
               {t("linked.attach")}
             </Button>
           ) : null}
@@ -309,45 +309,65 @@ export function LinkedAccounts() {
   const first = q.data?.pages[0];
   const items = q.data?.pages.flatMap((p) => p.items) ?? [];
   return (
-    <div className="space-y-3">
-      <p className="text-sm text-muted-foreground">{t("linked.intro")}</p>
+    <div className="space-y-4">
+      <p className="max-w-prose text-sm text-muted-foreground">{t("linked.intro")}</p>
       {first && !first.route_in_force ? (
         <Alert variant="info">{t("linked.notInForce")}</Alert>
       ) : null}
       {first && first.route_in_force && !first.enabled ? (
         <Alert variant="info">{t("linked.jobOff")}</Alert>
       ) : null}
-      <label className="block max-w-xs space-y-1 text-sm">
-        <span className="font-medium">{t("linked.filter")}</span>
-        <select className={inputClass} value={state} onChange={(e) => setState(e.target.value)}>
-          <option value="">{t("linked.allStates")}</option>
-          {STATES.map((s) => (
-            <option key={s} value={s}>
-              {t(`linked.state.${s}` as never)}
-              {first?.counts[s] ? ` (${first.counts[s]})` : ""}
-            </option>
-          ))}
-        </select>
-      </label>
-      {q.isError ? (
-        <EmptyState
-          role="alert"
-          title={t("errorTitle")}
-          action={<Button onClick={() => void q.refetch()}>{t("retry")}</Button>}
+      <FilterPills
+        label={t("linked.filter")}
+        options={[
+          { value: "", label: t("linked.allStates") },
+          ...STATES.map((s) => ({
+            value: s,
+            label: t(`linked.state.${s}` as never),
+            count: first?.counts[s] || undefined,
+          })),
+        ]}
+        value={state}
+        onValueChange={setState}
+      />
+      {q.isError && !q.data ? (
+        <DeskQueryError
+          error={q.error}
+          title={t("loadFailed.linked")}
+          onRetry={() => void q.refetch()}
         />
       ) : q.isPending ? (
         show ? (
-          <Skeleton className="h-32 w-full" />
-        ) : null
+          <Skeleton className="h-48 w-full" />
+        ) : (
+          <div className="h-48" />
+        )
       ) : items.length === 0 ? (
-        <EmptyState title={t("linked.empty")} />
+        <EmptyState
+          title={state === "" ? t("linked.empty") : t("linked.emptyFiltered")}
+          secondaryAction={
+            state !== "" ? (
+              <Button variant="outline" onClick={() => setState("")}>
+                {t("linked.showAll")}
+              </Button>
+            ) : undefined
+          }
+        />
       ) : (
         items.map((a) => <Row key={a.seller_id} a={a} />)
       )}
       {q.hasNextPage ? (
-        <Button type="button" variant="ghost" onClick={() => void q.fetchNextPage()}>
-          {t("linked.more")}
-        </Button>
+        <div className="flex flex-col items-center gap-2">
+          {q.isFetchNextPageError ? <Alert variant="error">{t("loadMoreFailed")}</Alert> : null}
+          <Button
+            type="button"
+            variant="outline"
+            loading={q.isFetchingNextPage}
+            onClick={() => void q.fetchNextPage()}
+          >
+            {t("loadMore")}
+          </Button>
+        </div>
       ) : null}
     </div>
   );

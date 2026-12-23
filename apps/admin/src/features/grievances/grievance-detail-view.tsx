@@ -11,6 +11,9 @@ import {
   Button,
   Card,
   Field,
+  FormMessage,
+  NotFoundState,
+  Select,
   Sheet,
   SheetContent,
   SheetDescription,
@@ -27,6 +30,7 @@ import {
 } from "@korza/ui";
 import { useRef, useState, type ReactNode } from "react";
 import { useLocale, useTranslations } from "use-intl";
+import { DeskForbidden, DeskLoadError, isForbidden } from "../shell/admin-page";
 import { mapGrievanceError, type GrievanceErrorKey } from "./errors";
 import {
   useCurrentUserId,
@@ -117,6 +121,7 @@ function ActionDialog({
         <AlertDialogFooter>
           <AlertDialogCancel>{t("detail.cancel")}</AlertDialogCancel>
           <AlertDialogAction
+            variant={action === "reject" ? "destructive" : "default"}
             disabled={busy}
             onClick={(e) => {
               e.preventDefault(); // stay open until the server answers
@@ -128,7 +133,7 @@ function ActionDialog({
               onConfirm(trimmed);
             }}
           >
-            {busy ? t("working") : t("detail.confirm")}
+            {busy ? t("working") : t(`detail.confirmLabel.${action}` as never)}
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>
@@ -169,6 +174,8 @@ function ActionsPanel({ g }: { g: Detail }) {
           <Button
             key={action}
             variant="outline"
+            // Reject sits apart from the other steps (red only in its dialog, wave 1 T2).
+            className={action === "reject" ? "sm:ms-auto" : undefined}
             ref={(el) => {
               if (el) openers.current.set(action, el);
               else openers.current.delete(action);
@@ -198,9 +205,6 @@ function ActionsPanel({ g }: { g: Detail }) {
   );
 }
 
-const selectClass =
-  "min-h-11 rounded-md border border-border bg-background px-3 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
-
 /** Assign to a named colleague. `handled_by` (last to act) is shown separately and is never the assignee. */
 function AssignmentPanel({ g }: { g: Detail }) {
   const t = useTranslations("adminGrievances");
@@ -208,6 +212,7 @@ function AssignmentPanel({ g }: { g: Detail }) {
   const staff = useGrievanceStaff();
   const assign = useGrievanceAssign();
   const [error, setError] = useState<GrievanceErrorKey | null>(null);
+  const [saved, setSaved] = useState(false);
   const closed = g.status === "resolved" || g.status === "rejected";
   const list = staff.data ?? [];
   const label = (id: string) => {
@@ -217,8 +222,10 @@ function AssignmentPanel({ g }: { g: Detail }) {
   };
   const run = async (assignee: string | null) => {
     setError(null);
+    setSaved(false);
     try {
       await assign.mutateAsync({ id: g.id, version: g.version, assignee });
+      setSaved(true);
     } catch (e) {
       setError(mapGrievanceError(e));
     }
@@ -235,25 +242,26 @@ function AssignmentPanel({ g }: { g: Detail }) {
       {closed ? null : (
         <div className="flex flex-wrap items-end gap-3">
           {staff.isSuccess ? (
-            <label className="space-y-1">
-              <span className="block font-medium">{t("detail.assignTo")}</span>
-              <select
-                className={selectClass}
-                value={g.assigned_to ?? ""}
-                disabled={assign.isPending}
-                onChange={(e) => void run(e.target.value || null)}
-              >
-                <option value="">{t("unassigned")}</option>
-                {g.assigned_to && !list.some((m) => m.id === g.assigned_to) ? (
-                  <option value={g.assigned_to}>{t("assignedToOther")}</option>
-                ) : null}
-                {list.map((m) => (
-                  <option key={m.id} value={m.id}>
-                    {m.name ?? t("staffNoName", { suffix: m.id.slice(-4) })}
-                  </option>
-                ))}
-              </select>
-            </label>
+            <Field label={t("detail.assignTo")} className="w-full sm:w-64">
+              {(c) => (
+                <Select
+                  {...c}
+                  value={g.assigned_to ?? ""}
+                  disabled={assign.isPending}
+                  onChange={(e) => void run(e.target.value || null)}
+                >
+                  <option value="">{t("unassigned")}</option>
+                  {g.assigned_to && !list.some((m) => m.id === g.assigned_to) ? (
+                    <option value={g.assigned_to}>{t("assignedToOther")}</option>
+                  ) : null}
+                  {list.map((m) => (
+                    <option key={m.id} value={m.id}>
+                      {m.name ?? t("staffNoName", { suffix: m.id.slice(-4) })}
+                    </option>
+                  ))}
+                </Select>
+              )}
+            </Field>
           ) : null}
           {me && g.assigned_to !== me ? (
             <Button variant="outline" disabled={assign.isPending} onClick={() => void run(me)}>
@@ -267,6 +275,8 @@ function AssignmentPanel({ g }: { g: Detail }) {
           ) : null}
         </div>
       )}
+      {/* Polite confirmation after each change (wave 1 operations-11); empty until something is saved. */}
+      <FormMessage>{saved ? t("detail.assignSaved") : null}</FormMessage>
     </Card>
   );
 }
@@ -386,6 +396,10 @@ function Body({ g }: { g: Detail }) {
         <Card className="whitespace-pre-wrap p-3 text-sm">{g.description}</Card>
       </Section>
 
+      <Section heading={t("detail.headingActions")}>
+        <ActionsPanel g={g} />
+      </Section>
+
       <Section heading={t("detail.headingSla")}>
         <SlaBreakdown g={g} />
       </Section>
@@ -396,10 +410,6 @@ function Body({ g }: { g: Detail }) {
 
       <Section heading={t("detail.headingAssignment")}>
         <AssignmentPanel g={g} />
-      </Section>
-
-      <Section heading={t("detail.headingActions")}>
-        <ActionsPanel g={g} />
       </Section>
 
       {g.resolution ? (
@@ -452,28 +462,42 @@ export function GrievanceDetailView({
   return (
     <Sheet open onOpenChange={(next) => !next && onClose()}>
       <SheetContent side="right" className="sm:max-w-xl">
-        <SheetHeader>
-          <SheetTitle>{q.data ? q.data.grievance_no : t("detail.heading")}</SheetTitle>
+        <SheetHeader className="pr-10">
+          <SheetTitle className="tabular-nums">
+            {q.data ? q.data.grievance_no : t("detail.heading")}
+          </SheetTitle>
           <SheetDescription>{t("detail.description")}</SheetDescription>
         </SheetHeader>
         {q.isError ? (
-          <div className="space-y-3">
-            <Alert variant="error">
-              {t(
-                q.error.message === "forbidden"
-                  ? "forbidden"
-                  : q.error.message === "not_found"
-                    ? "notFound"
-                    : "loadError",
-              )}
-            </Alert>
-            <Button variant="outline" onClick={() => void q.refetch()}>
-              {t("retry")}
-            </Button>
-          </div>
+          q.error.message === "not_found" ? (
+            <NotFoundState
+              title={t("notFound")}
+              hint={t("notFoundHint")}
+              headingLevel={3}
+              back={
+                <button
+                  type="button"
+                  className={buttonVariants({ variant: "outline" })}
+                  onClick={onClose}
+                >
+                  {t("detail.backToList")}
+                </button>
+              }
+            />
+          ) : isForbidden(q.error) ? (
+            <DeskForbidden headingLevel={3} />
+          ) : (
+            <DeskLoadError
+              title={t("detail.loadError")}
+              headingLevel={3}
+              onRetry={() => void q.refetch()}
+              retrying={q.isRefetching}
+            />
+          )
         ) : q.isPending ? (
           showSkeleton ? (
             <div className="space-y-3" aria-busy="true">
+              <Skeleton className="h-40 w-full" />
               <Skeleton className="h-24 w-full" />
               <Skeleton className="h-24 w-full" />
             </div>
@@ -481,7 +505,7 @@ export function GrievanceDetailView({
         ) : (
           <Body g={q.data} />
         )}
-        <SheetFooter>
+        <SheetFooter className="sticky -bottom-6 z-10 -mx-6 -mb-6 border-t border-border bg-card px-6 py-3">
           <button
             type="button"
             className={buttonVariants({ variant: "outline" })}

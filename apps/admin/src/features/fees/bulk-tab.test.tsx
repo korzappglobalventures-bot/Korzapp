@@ -104,7 +104,7 @@ describe("Fees desk, Bulk changes tab", () => {
     serve();
     await open(user);
     expect(screen.getByText(/gives each product its own rate/)).toBeTruthy();
-    expect(screen.getByText(/Not built yet/)).toBeTruthy();
+    expect(screen.queryByText(/Not built yet/)).toBeNull();
     const send = screen.getByRole("button", { name: "Send for approval" }) as HTMLButtonElement;
     expect(send.disabled).toBe(true);
     await user.click(screen.getByRole("button", { name: "Check the effect" }));
@@ -175,7 +175,7 @@ describe("Fees desk, Bulk changes tab", () => {
     await user.click(screen.getByRole("button", { name: "Approve" }));
     const dialog = within(await screen.findByRole("alertdialog"));
     expect(dialog.getByText(/applies to all 10 products at once/)).toBeTruthy();
-    await user.click(dialog.getByRole("button", { name: "Approve" }));
+    await user.click(dialog.getByRole("button", { name: "Approve bulk change" }));
     await waitFor(() => expect(calls("fees_bulk_decide")).toHaveLength(1));
     expect(calls("fees_bulk_decide")[0]).toEqual({
       p_batch_id: "b1",

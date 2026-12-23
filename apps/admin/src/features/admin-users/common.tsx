@@ -9,7 +9,7 @@ import {
   Alert,
   Field,
   Textarea,
-  cn,
+  humaniseCode,
 } from "@korza/ui";
 import { useState, type ReactNode } from "react";
 import { useLocale, useTranslations } from "use-intl";
@@ -39,7 +39,13 @@ export function useStaffText() {
   const t = useTranslations("adminAdminUsers");
   const locale = useLocale();
   return {
-    role: (code: string) => (t.has(`role.${code}` as never) ? t(`role.${code}` as never) : code),
+    role: (code: string) =>
+      t.has(`role.${code}` as never) ? t(`role.${code}` as never) : humaniseCode(code),
+    /** A permission key in plain words ("See orders"); the key itself is shown small underneath where it matters. */
+    permission: (key: string) => {
+      const id = `permission.${key.replace(/\./g, "_")}`;
+      return t.has(id as never) ? t(id as never) : humaniseCode(key.replace(/\./g, "_"));
+    },
     error: (e: unknown) => {
       const code = e instanceof Error ? e.message : "";
       return t(`errors.${KNOWN_ERRORS.has(code) ? code : "generic"}` as never);
@@ -59,20 +65,16 @@ export function SectionHeading({ children }: { children: ReactNode }) {
   return <h2 className="text-base font-semibold">{children}</h2>;
 }
 
-export function pillClass(active: boolean) {
-  return cn(
-    "min-h-11 content-center rounded-full border px-4 text-sm font-medium",
-    active ? "border-primary bg-primary text-primary-foreground" : "border-border bg-background",
-  );
-}
-
 type ReasonDialogProps = {
   open: boolean;
   title: ReactNode;
   description?: ReactNode;
   extra?: ReactNode;
   reasonRequired: boolean;
+  /** Names the act ("Remove role"). */
   confirmLabel: string;
+  /** "destructive" paints the confirm button red: suspend, remove, reject (wave 1 T2). */
+  tone?: "destructive" | "default";
   pending: boolean;
   error: string | null;
   onCancel: () => void;
@@ -99,6 +101,7 @@ function ReasonBody({
   extra,
   reasonRequired,
   confirmLabel,
+  tone = "default",
   pending,
   error,
   onCancel,
@@ -140,6 +143,7 @@ function ReasonBody({
         </Button>
         <Button
           type="button"
+          variant={tone === "destructive" ? "destructive" : "default"}
           disabled={pending}
           onClick={() => {
             const trimmed = reason.trim();

@@ -2,23 +2,35 @@ import {
   Alert,
   Button,
   Card,
-  EmptyState,
   Field,
   Input,
-  Skeleton,
+  fromIstInputValue,
+  navIcons,
+  toIstInputValue,
   useDelayed,
-  formatDateTime,
 } from "@korza/ui";
 import { useState, type FormEvent } from "react";
 import { useLocale, useTranslations } from "use-intl";
 import { bannerUrl, uploadBanner } from "./api";
 import { mapCmsError, type CmsErrorKey } from "./errors";
 import { useCmsHome, useReorderBanners, useSaveBanner, useSetBannerActive } from "./hooks";
+import { CmsEmpty, CmsListSkeleton, CmsLoadError, CmsStatusChip } from "./cms-common";
 import { BannerImageError, compressBanner } from "./image";
 import type { Banner, BannerPatch } from "./schema";
 
-const toLocalInput = (iso: string | null) => (iso ? new Date(iso).toISOString().slice(0, 16) : "");
-const fromLocalInput = (v: string) => (v ? new Date(v + ":00Z").toISOString() : null);
+/**
+ * Banner times are typed and listed in India time (IST), whatever the browser's own zone (admin-platform-1): the
+ * picker reads and writes Asia/Kolkata through the shared helpers, and the list prints the same zone.
+ */
+function formatIst(iso: string, locale: "en" | "hi"): string {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "";
+  return new Intl.DateTimeFormat(locale === "hi" ? "hi-IN" : "en-IN", {
+    dateStyle: "medium",
+    timeStyle: "short",
+    timeZone: "Asia/Kolkata",
+  }).format(d);
+}
 
 function BannerForm({ banner, onDone }: { banner: Banner | null; onDone: () => void }) {
   const t = useTranslations("adminCms");
@@ -30,8 +42,8 @@ function BannerForm({ banner, onDone }: { banner: Banner | null; onDone: () => v
     label_en: banner?.label_en ?? "",
     label_hi: banner?.label_hi ?? "",
     link: banner?.link ?? "",
-    starts_at: toLocalInput(banner?.starts_at ?? null),
-    ends_at: toLocalInput(banner?.ends_at ?? null),
+    starts_at: toIstInputValue(banner?.starts_at ?? null),
+    ends_at: toIstInputValue(banner?.ends_at ?? null),
   });
   const [error, setError] = useState<CmsErrorKey | null>(null);
   const [missingFile, setMissingFile] = useState(false);
@@ -53,8 +65,8 @@ function BannerForm({ banner, onDone }: { banner: Banner | null; onDone: () => v
         label_en: f.label_en.trim() || null,
         label_hi: f.label_hi.trim() || null,
         link: f.link.trim(),
-        starts_at: fromLocalInput(f.starts_at),
-        ends_at: fromLocalInput(f.ends_at),
+        starts_at: fromIstInputValue(f.starts_at),
+        ends_at: fromIstInputValue(f.ends_at),
       };
       if (file) patch.image_path = await uploadBanner(await compressBanner(file));
       await save.mutateAsync({
@@ -159,12 +171,17 @@ function BannerRow({ banner, index, ids }: { banner: Banner; index: number; ids:
         <BannerForm banner={banner} onDone={() => setEditing(false)} />
       </li>
     );
-  const win = [banner.starts_at, banner.ends_at].some(Boolean)
-    ? t("banners.window", {
-        from: banner.starts_at ? formatDateTime(banner.starts_at, locale) : t("banners.open"),
-        to: banner.ends_at ? formatDateTime(banner.ends_at, locale) : t("banners.open"),
-      })
-    : t("banners.noWindow");
+  // A sentence for every shape of range, never "From no limit to ..." (admin-platform-1).
+  const from = banner.starts_at ? formatIst(banner.starts_at, locale) : null;
+  const to = banner.ends_at ? formatIst(banner.ends_at, locale) : null;
+  const win =
+    from && to
+      ? t("banners.window", { from, to })
+      : from
+        ? t("banners.windowFrom", { from })
+        : to
+          ? t("banners.windowUntil", { to })
+          : t("banners.noWindow");
   return (
     <li>
       <Card className="flex flex-wrap gap-3 p-3">
@@ -177,13 +194,9 @@ function BannerRow({ banner, index, ids }: { banner: Banner; index: number; ids:
           <p className="font-medium">{banner.alt_en}</p>
           <p className="break-all text-sm text-muted-foreground">{banner.link}</p>
           <p className="text-sm text-muted-foreground">{win}</p>
-          <p className="text-sm font-medium">
-            {!banner.is_active
-              ? t("status.inactive")
-              : banner.live_now
-                ? t("status.live")
-                : t("status.scheduled")}
-          </p>
+          <CmsStatusChip
+            state={!banner.is_active ? "inactive" : banner.live_now ? "live" : "scheduled"}
+          />
         </div>
         <div className="flex flex-wrap items-start gap-2">
           <Button
@@ -205,8 +218,9 @@ function BannerRow({ banner, index, ids }: { banner: Banner; index: number; ids:
           <Button variant="outline" onClick={() => setEditing(true)}>
             {t("edit")}
           </Button>
+          {/* A row toggle is outline either way: "Add a banner" stays the one primary on the panel (wave 1 T2). */}
           <Button
-            variant={banner.is_active ? "outline" : "default"}
+            variant="outline"
             disabled={active.isPending}
             onClick={() =>
               void run(
@@ -239,13 +253,9 @@ export function BannersPanel() {
   const [adding, setAdding] = useState(false);
   if (q.isError)
     return (
-      <EmptyState
-        role="alert"
-        title={t(q.error.message === "forbidden" ? "forbidden" : "errorTitle")}
-        action={<Button onClick={() => void q.refetch()}>{t("retry")}</Button>}
-      />
+      <CmsLoadError error={q.error} onRetry={() => void q.refetch()} retrying={q.isFetching} />
     );
-  if (q.isPending) return showSkeleton ? <Skeleton className="h-24 w-full" /> : null;
+  if (q.isPending) return <CmsListSkeleton visible={showSkeleton} />;
   const banners = q.data.banners;
   const ids = banners.map((b) => b.id);
   return (
@@ -259,7 +269,13 @@ export function BannersPanel() {
         <Button onClick={() => setAdding(true)}>{t("banners.add")}</Button>
       )}
       {banners.length === 0 ? (
-        <EmptyState title={t("banners.empty")} />
+        <Card>
+          <CmsEmpty
+            icon={<navIcons.cms />}
+            title={t("banners.empty")}
+            hint={t("banners.emptyHint")}
+          />
+        </Card>
       ) : (
         <ul className="space-y-3">
           {banners.map((b, i) => (

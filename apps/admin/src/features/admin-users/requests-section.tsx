@@ -1,7 +1,17 @@
-import { Alert, Button, Card, EmptyState, Skeleton } from "@korza/ui";
+import {
+  Alert,
+  Button,
+  Card,
+  ConfirmDialog,
+  EmptyState,
+  FilterPills,
+  Skeleton,
+  navIcons,
+} from "@korza/ui";
 import { useState } from "react";
 import { useTranslations } from "use-intl";
-import { ReasonDialog, SectionHeading, pillClass, useStaffText } from "./common";
+import { DeskQueryError } from "../shell/admin-page";
+import { ReasonDialog, SectionHeading, useStaffText } from "./common";
 import { useCancelRequest, useDecideRequest, useRequests, useRoles } from "./hooks";
 import type { StaffRequest } from "./schema";
 
@@ -17,30 +27,41 @@ export function RequestsSection() {
   const decide = useDecideRequest();
   const cancel = useCancelRequest();
   const [pending, setPending] = useState<Pending | null>(null);
+  const [withdrawing, setWithdrawing] = useState<StaffRequest | null>(null);
   const items = list.data?.pages.flatMap((p) => p.items) ?? [];
 
   return (
     <section className="space-y-3">
       <SectionHeading>{t("requests.heading")}</SectionHeading>
       <p className="text-sm text-muted-foreground">{t("requests.intro")}</p>
-      <div role="tablist" aria-label={t("requests.viewLabel")} className="flex gap-2">
-        {(["open", "closed"] as const).map((v) => (
-          <button
-            key={v}
-            type="button"
-            role="tab"
-            aria-selected={view === v}
-            onClick={() => setView(v)}
-            className={pillClass(view === v)}
-          >
-            {t(`requests.view.${v}`)}
-          </button>
-        ))}
-      </div>
+      <FilterPills
+        label={t("requests.viewLabel")}
+        options={(["open", "closed"] as const).map((v) => ({
+          value: v,
+          label: t(`requests.view.${v}`),
+        }))}
+        value={view}
+        onValueChange={setView}
+      />
       {list.isPending ? <Skeleton className="h-32 w-full" /> : null}
-      {list.isError ? <Alert variant="error">{text.error(list.error)}</Alert> : null}
-      {cancel.error ? <Alert variant="error">{text.error(cancel.error)}</Alert> : null}
-      {list.data && items.length === 0 ? <EmptyState title={t("requests.empty")} /> : null}
+      {list.isError ? (
+        <DeskQueryError
+          error={list.error}
+          title={t("requests.loadError")}
+          onRetry={() => void list.refetch()}
+          retrying={list.isFetching}
+        />
+      ) : null}
+      {list.data && items.length === 0 ? (
+        <Card>
+          <EmptyState
+            icon={<navIcons.staff />}
+            title={t(`requests.empty.${view}`)}
+            hint={t(`requests.emptyHint.${view}`)}
+            className="py-8"
+          />
+        </Card>
+      ) : null}
       <ul className="space-y-2">
         {items.map((q) => (
           <li key={q.id}>
@@ -66,7 +87,12 @@ export function RequestsSection() {
               <div className="flex flex-wrap gap-2">
                 {q.can_decide ? (
                   <>
-                    <Button size="sm" onClick={() => setPending({ q, decision: "approve" })}>
+                    {/* Row actions are outline; the decision is confirmed in the dialog (wave 1 T2). */}
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() => setPending({ q, decision: "approve" })}
+                    >
                       {t("requests.approve")}
                     </Button>
                     <Button
@@ -83,13 +109,10 @@ export function RequestsSection() {
                     size="sm"
                     variant="outline"
                     disabled={cancel.isPending}
-                    onClick={() =>
-                      cancel.mutate({
-                        id: q.id,
-                        expectedVersion: q.version,
-                        idempotencyKey: crypto.randomUUID(),
-                      })
-                    }
+                    onClick={() => {
+                      cancel.reset();
+                      setWithdrawing(q);
+                    }}
                   >
                     {t("requests.cancel")}
                   </Button>
@@ -105,14 +128,39 @@ export function RequestsSection() {
         ))}
       </ul>
       {list.hasNextPage ? (
-        <Button
-          variant="outline"
-          onClick={() => void list.fetchNextPage()}
-          disabled={list.isFetchingNextPage}
-        >
-          {t("loadMore")}
-        </Button>
+        <div className="flex justify-center">
+          <Button
+            variant="outline"
+            onClick={() => void list.fetchNextPage()}
+            loading={list.isFetchingNextPage}
+          >
+            {t("loadMore")}
+          </Button>
+        </div>
       ) : null}
+      <ConfirmDialog
+        open={withdrawing !== null}
+        onOpenChange={(next) => (!next ? setWithdrawing(null) : undefined)}
+        title={t("requests.withdrawDialog.title")}
+        description={
+          withdrawing
+            ? `${t(`kind.${withdrawing.kind}`)} · ${text.role(withdrawing.role_code)} · ${text.person(withdrawing.target)}`
+            : undefined
+        }
+        confirmLabel={t("requests.withdrawDialog.action")}
+        cancelLabel={t("cancel")}
+        tone="destructive"
+        error={cancel.error ? text.error(cancel.error) : null}
+        onConfirm={() =>
+          withdrawing
+            ? cancel.mutateAsync({
+                id: withdrawing.id,
+                expectedVersion: withdrawing.version,
+                idempotencyKey: crypto.randomUUID(),
+              })
+            : undefined
+        }
+      />
       <ReasonDialog
         open={pending !== null}
         title={pending ? t(`requests.dialog.${pending.decision}`) : ""}
@@ -130,8 +178,9 @@ export function RequestsSection() {
         }
         reasonRequired={pending?.decision === "reject"}
         confirmLabel={
-          pending?.decision === "approve" ? t("requests.approve") : t("requests.reject")
+          pending?.decision === "approve" ? t("requests.approveAction") : t("requests.rejectAction")
         }
+        tone={pending?.decision === "reject" ? "destructive" : "default"}
         pending={decide.isPending}
         error={decide.error ? text.error(decide.error) : null}
         onCancel={() => {

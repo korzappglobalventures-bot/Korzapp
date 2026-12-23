@@ -239,8 +239,9 @@ export function RiderPickupSection({ returnId }: { returnId: string }) {
             )}
           </Field>
           <AlertDialogFooter>
-            <AlertDialogCancel>{t("actions.cancel")}</AlertDialogCancel>
+            <AlertDialogCancel>{t("riderPickup.keep")}</AlertDialogCancel>
             <AlertDialogAction
+              variant="destructive"
               onClick={(e) => {
                 e.preventDefault();
                 void doCancel();

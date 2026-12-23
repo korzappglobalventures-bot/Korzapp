@@ -91,7 +91,7 @@ describe("Verified Maker queue", () => {
   it("asks for the other tab through the URL", async () => {
     serve({ maker_verification_queue: ok({ items: [], next: null }) });
     renderApp("/maker-verifications?status=revoked");
-    expect(await screen.findByText("Nothing here.")).toBeTruthy();
+    expect(await screen.findByText("No requests in this list")).toBeTruthy();
     expect(calls("maker_verification_queue")[0]).toMatchObject({ p_status: "revoked" });
   });
 
@@ -100,10 +100,8 @@ describe("Verified Maker queue", () => {
       maker_verification_queue: async () => ({ data: null, error: { message: "forbidden" } }),
     });
     renderApp("/maker-verifications");
-    expect(
-      await screen.findByText("You do not have permission to see these requests."),
-    ).toBeTruthy();
-    expect(screen.queryByText("Nothing here.")).toBeNull();
+    expect(await screen.findByText("You do not have access to this desk")).toBeTruthy();
+    expect(screen.queryByText("No requests in this list")).toBeNull();
   });
 });
 
@@ -178,11 +176,11 @@ describe("Verified Maker request screen", () => {
     const user = userEvent.setup();
     renderApp(`/maker-verifications/${ID}`);
     await user.click(await screen.findByRole("button", { name: "Reject" }));
-    await user.click(screen.getByRole("button", { name: "Reject the request" }));
-    expect(await screen.findByText("Write a reason.")).toBeTruthy();
+    await user.click(screen.getByRole("button", { name: "Reject request" }));
+    expect(await screen.findByText("Write the reason the seller will read.")).toBeTruthy();
     expect(calls("review_maker_verification")).toHaveLength(0);
-    await pasteInto(user, screen.getByLabelText("Reason"), "Photos are too dark");
-    await user.click(screen.getByRole("button", { name: "Reject the request" }));
+    await pasteInto(user, screen.getByLabelText(/^Reason/), "Photos are too dark");
+    await user.click(screen.getByRole("button", { name: "Reject request" }));
     await waitFor(() => expect(calls("review_maker_verification")).toHaveLength(1));
     expect(calls("review_maker_verification")[0]).toMatchObject({
       p_decision: "reject",
@@ -235,8 +233,8 @@ describe("Verified Maker request screen", () => {
     const user = userEvent.setup();
     renderApp(`/maker-verifications/${ID}`);
     await user.click(await screen.findByRole("button", { name: "Withdraw the badge" }));
-    await pasteInto(user, screen.getByLabelText("Reason"), "Complaint upheld");
-    await user.click(screen.getByRole("button", { name: "Withdraw" }));
+    await pasteInto(user, screen.getByLabelText(/^Reason/), "Complaint upheld");
+    await user.click(screen.getByRole("button", { name: "Withdraw badge" }));
     await waitFor(() => expect(calls("revoke_maker_badge")).toHaveLength(1));
     expect(calls("revoke_maker_badge")[0]).toMatchObject({
       p_id: ID,

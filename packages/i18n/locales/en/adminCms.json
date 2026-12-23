@@ -6,9 +6,7 @@
     "banners": "Banners",
     "collections": "Collections"
   },
-  "errorTitle": "We could not load this. Try again.",
-  "forbidden": "You do not have access to the home page editor.",
-  "retry": "Try again",
+  "errorTitle": "Could not load the home page content",
   "working": "Saving…",
   "save": "Save",
   "cancel": "Cancel",
@@ -39,10 +37,12 @@
     "linkHint": "A page on the site such as /c/pots, or a full address starting with https://",
     "startsAt": "Show from",
     "endsAt": "Show until",
-    "windowHint": "Optional. Leave both empty to show it until you deactivate it. Times are UTC.",
-    "window": "From {from} to {to}",
-    "open": "no limit",
-    "noWindow": "No dates set"
+    "windowHint": "Optional. Leave both empty to show it until you deactivate it. Times are India time (IST).",
+    "window": "From {from} until {to}",
+    "noWindow": "No dates set",
+    "windowFrom": "From {from}, with no end date",
+    "windowUntil": "Until {to}",
+    "emptyHint": "Add a banner, then activate it to show it on the home page."
   },
   "collections": {
     "intro": "A collection is a named list of products you pick by hand, shown as a row on the home page. Mark one as Deals to label it as a deals row.",
@@ -60,7 +60,8 @@
       "deals": "Deals"
     },
     "count": "{count, plural, one {# product} other {# products}}",
-    "products": "Products"
+    "products": "Products",
+    "emptyHint": "Add a collection, pick its products, then activate it."
   },
   "items": {
     "title": "Products ({count} of {max})",

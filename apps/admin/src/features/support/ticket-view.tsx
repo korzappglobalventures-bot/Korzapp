@@ -2,20 +2,35 @@ import {
   Alert,
   Button,
   Card,
-  EmptyState,
+  Checkbox,
+  ConfirmDialog,
   Field,
+  FormMessage,
+  Select,
   Skeleton,
   Textarea,
+  cn,
   formatDateTime,
   useDelayed,
 } from "@korza/ui";
 import { Link } from "@tanstack/react-router";
 import { useState, type FormEvent } from "react";
 import { useLocale, useTranslations } from "use-intl";
+import {
+  AdminBack,
+  AdminMain,
+  AdminPage,
+  DeskForbidden,
+  DeskLoadError,
+  DeskNotFound,
+  isForbidden,
+} from "../shell/admin-page";
+import { listSearchFor } from "../shell/list-return";
 import * as api from "./api";
+import { TicketPriorityChip, TicketStatusChip, useCategoryLabel } from "./chips";
 import { mapSupportError, type SupportErrorKey } from "./errors";
 import { useCurrentUserId, useSupportStaff, useThread, useTicketAction } from "./hooks";
-import { asLocale } from "./support-view";
+import { asLocale, ticketTitle } from "./support-view";
 import {
   TICKET_PRIORITIES,
   TICKET_STATUSES,
@@ -25,26 +40,36 @@ import {
   type TicketStatus,
 } from "./schema";
 
-const selectClass =
-  "h-11 rounded-md border border-border bg-background px-3 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
+/** Moving a ticket to one of these ends the conversation (the reply box goes), so it is confirmed first. */
+const ENDING: readonly string[] = ["resolved", "closed"];
+type SavedKey = "status" | "priority" | "assignee";
 
 function Controls({ ticket }: { ticket: Ticket }) {
   const t = useTranslations("adminSupport");
   const me = useCurrentUserId();
   const staff = useSupportStaff();
   const [error, setError] = useState<SupportErrorKey | null>(null);
+  const [saved, setSaved] = useState<SavedKey | null>(null);
+  const [ending, setEnding] = useState<TicketStatus | null>(null);
   const assign = useTicketAction((assignee: string | null) =>
     api.assignTicket(ticket.id, assignee),
   );
   const status = useTicketAction((s: TicketStatus) => api.setStatus(ticket.id, s));
   const priority = useTicketAction((p: TicketPriority) => api.setPriority(ticket.id, p));
-  const run = async (fn: () => Promise<unknown>) => {
+  // Each change saves at once, then says so politely (operations-11); a failure says why instead.
+  const run = async (what: SavedKey, fn: () => Promise<unknown>) => {
     setError(null);
+    setSaved(null);
     try {
       await fn();
+      setSaved(what);
     } catch (e) {
       setError(mapSupportError(e));
     }
+  };
+  const changeStatus = (next: TicketStatus) => {
+    if (ENDING.includes(next)) setEnding(next);
+    else void run("status", () => status.mutateAsync(next));
   };
   const mine = !!me.data && ticket.assigned_to === me.data;
   const staffLabel = (id: string, name: string | null) =>
@@ -57,57 +82,65 @@ function Controls({ ticket }: { ticket: Ticket }) {
   return (
     <Card className="space-y-3 p-4">
       {error ? <Alert variant="error">{t(`errors.${error}` as never)}</Alert> : null}
-      <div className="flex flex-wrap items-end gap-3">
-        <label className="space-y-1 text-sm">
-          <span className="block font-medium">{t("controls.status")}</span>
-          <select
-            className={selectClass}
-            value={ticket.status}
-            disabled={busy}
-            onChange={(e) => void run(() => status.mutateAsync(e.target.value as TicketStatus))}
-          >
-            {TICKET_STATUSES.map((s) => (
-              <option key={s} value={s}>
-                {t(`status.${s}` as never)}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className="space-y-1 text-sm">
-          <span className="block font-medium">{t("controls.priority")}</span>
-          <select
-            className={selectClass}
-            value={ticket.priority}
-            disabled={busy}
-            onChange={(e) => void run(() => priority.mutateAsync(e.target.value as TicketPriority))}
-          >
-            {TICKET_PRIORITIES.map((p) => (
-              <option key={p} value={p}>
-                {t(`priority.${p}` as never)}
-              </option>
-            ))}
-          </select>
-        </label>
-        {staff.isSuccess ? (
-          <label className="space-y-1 text-sm">
-            <span className="block font-medium">{t("controls.assignTo")}</span>
-            <select
-              className={selectClass}
-              value={ticket.assigned_to ?? ""}
+      <div className="flex flex-wrap items-end gap-4">
+        <Field label={t("controls.status")} className="w-full sm:w-56">
+          {(c) => (
+            <Select
+              {...c}
+              value={ticket.status}
               disabled={busy}
-              onChange={(e) => void run(() => assign.mutateAsync(e.target.value || null))}
+              onChange={(e) => changeStatus(e.target.value as TicketStatus)}
             >
-              <option value="">{t("controls.unassigned")}</option>
-              {ticket.assigned_to && !assignee ? (
-                <option value={ticket.assigned_to}>{t("controls.assignedToOther")}</option>
-              ) : null}
-              {staffList.map((s) => (
-                <option key={s.id} value={s.id}>
-                  {staffLabel(s.id, s.name)}
+              {TICKET_STATUSES.map((s) => (
+                <option key={s} value={s}>
+                  {t(`status.${s}`)}
                 </option>
               ))}
-            </select>
-          </label>
+            </Select>
+          )}
+        </Field>
+        <Field label={t("controls.priority")} className="w-full sm:w-40">
+          {(c) => (
+            <Select
+              {...c}
+              value={ticket.priority}
+              disabled={busy}
+              onChange={(e) =>
+                void run("priority", () => priority.mutateAsync(e.target.value as TicketPriority))
+              }
+            >
+              {TICKET_PRIORITIES.map((p) => (
+                <option key={p} value={p}>
+                  {t(`priority.${p}`)}
+                </option>
+              ))}
+            </Select>
+          )}
+        </Field>
+        {/* Drawn at once (disabled until the staff list arrives), so the row does not grow and push the thread. */}
+        {!staff.isError ? (
+          <Field label={t("controls.assignTo")} className="w-full sm:w-56">
+            {(c) => (
+              <Select
+                {...c}
+                value={ticket.assigned_to ?? ""}
+                disabled={busy || !staff.isSuccess}
+                onChange={(e) =>
+                  void run("assignee", () => assign.mutateAsync(e.target.value || null))
+                }
+              >
+                <option value="">{t("controls.unassigned")}</option>
+                {ticket.assigned_to && !assignee ? (
+                  <option value={ticket.assigned_to}>{t("controls.assignedToOther")}</option>
+                ) : null}
+                {staffList.map((s) => (
+                  <option key={s.id} value={s.id}>
+                    {staffLabel(s.id, s.name)}
+                  </option>
+                ))}
+              </Select>
+            )}
+          </Field>
         ) : null}
         <div className="flex items-center gap-2">
           <span className="text-sm">
@@ -123,7 +156,7 @@ function Controls({ ticket }: { ticket: Ticket }) {
             <Button
               variant="outline"
               disabled={busy}
-              onClick={() => void run(() => assign.mutateAsync(null))}
+              onClick={() => void run("assignee", () => assign.mutateAsync(null))}
             >
               {t("controls.unassign")}
             </Button>
@@ -131,13 +164,30 @@ function Controls({ ticket }: { ticket: Ticket }) {
             <Button
               variant="outline"
               disabled={busy || !me.data}
-              onClick={() => void run(() => assign.mutateAsync(me.data ?? null))}
+              onClick={() => void run("assignee", () => assign.mutateAsync(me.data ?? null))}
             >
               {t("controls.assignToMe")}
             </Button>
           )}
         </div>
       </div>
+      <FormMessage>{saved ? t(`controls.saved.${saved}`) : null}</FormMessage>
+      <ConfirmDialog
+        open={ending !== null}
+        onOpenChange={(open) => !open && setEnding(null)}
+        title={ending === "closed" ? t("controls.closeTitle") : t("controls.resolveTitle")}
+        description={t("controls.endBody")}
+        confirmLabel={
+          ending === "closed" ? t("controls.closeConfirm") : t("controls.resolveConfirm")
+        }
+        cancelLabel={t("controls.keepOpen")}
+        pending={status.isPending}
+        onConfirm={() => {
+          const next = ending;
+          setEnding(null);
+          if (next) void run("status", () => status.mutateAsync(next));
+        }}
+      />
     </Card>
   );
 }
@@ -148,9 +198,11 @@ function Message({ m }: { m: TicketMessage }) {
   const internal = m.is_internal === true;
   return (
     <li>
-      <Card className={`space-y-1 p-3 ${internal ? "border-dashed bg-muted" : ""}`}>
+      <Card className={cn("space-y-1 p-3", internal && "border-dashed bg-muted")}>
         <p className="flex flex-wrap items-center gap-2 text-sm font-medium">
-          {t(`author.${m.author_type}` as never)}
+          {t.has(`author.${m.author_type}` as never)
+            ? t(`author.${m.author_type}` as never)
+            : t("author.system")}
           {internal ? (
             <span className="rounded-full border border-border px-2 py-0.5 text-xs">
               {t("thread.internalBadge")}
@@ -205,15 +257,11 @@ function ReplyBox({ ticketId, closed }: { ticketId: string; closed: boolean }) {
           />
         )}
       </Field>
-      <label className="flex min-h-11 cursor-pointer items-center gap-2 text-sm">
-        <input
-          type="checkbox"
-          className="size-5"
-          checked={internal}
-          onChange={(e) => setInternal(e.target.checked)}
-        />
-        {t("thread.internalToggle")}
-      </label>
+      <Checkbox
+        label={t("thread.internalToggle")}
+        checked={internal}
+        onChange={(e) => setInternal(e.target.checked)}
+      />
       <Button type="submit" disabled={post.isPending}>
         {post.isPending ? t("working") : internal ? t("thread.addNote") : t("thread.send")}
       </Button>
@@ -221,23 +269,71 @@ function ReplyBox({ ticketId, closed }: { ticketId: string; closed: boolean }) {
   );
 }
 
-/** One ticket: header and controls, the thread (internal notes marked), and the reply box. */
+/** One ticket as a page: the ticket number and subject are the h1, the back link returns to the queue with its
+ * filters, then the controls, the thread (internal notes marked) and the reply box. Every state (loading, error,
+ * not found, no access) keeps one main landmark and one h1. */
 export function TicketView({ ticketId }: { ticketId: string }) {
   const t = useTranslations("adminSupport");
   const locale = asLocale(useLocale());
+  const category = useCategoryLabel();
   const q = useThread(ticketId);
   const showSkeleton = useDelayed(q.isPending);
+  const backSearch = listSearchFor("/support");
+  const back = (
+    <AdminBack to="/support" search={backSearch}>
+      {t("thread.back")}
+    </AdminBack>
+  );
 
-  if (q.isError)
+  if (q.isError) {
     return (
-      <EmptyState
-        role="alert"
-        title={t(q.error.message === "not_found" ? "notFound" : "errorTitle")}
-        action={<Button onClick={() => void q.refetch()}>{t("retry")}</Button>}
-      />
+      <AdminMain narrow>
+        {back}
+        {q.error.message === "not_found" ? (
+          <DeskNotFound
+            title={t("notFound")}
+            hint={t("notFoundHint")}
+            backTo="/support"
+            backSearch={backSearch}
+            backLabel={t("thread.back")}
+            headingLevel={1}
+          />
+        ) : isForbidden(q.error) ? (
+          <DeskForbidden headingLevel={1} />
+        ) : (
+          <DeskLoadError
+            title={t("ticketErrorTitle")}
+            headingLevel={1}
+            onRetry={() => void q.refetch()}
+            retrying={q.isRefetching}
+          />
+        )}
+      </AdminMain>
     );
-  if (q.isPending)
-    return showSkeleton ? <Skeleton className="h-40 w-full" aria-busy="true" /> : null;
+  }
+  if (q.isPending) {
+    return (
+      <AdminPage
+        narrow
+        back={back}
+        title={t("ticketLoadingTitle")}
+        // Reserve the chips and the requester line the loaded ticket shows, so nothing below jumps.
+        meta={<span aria-hidden="true" className="block h-7 w-48" />}
+        description={<span aria-hidden="true" className="block h-6" />}
+      >
+        <div className="space-y-3" aria-busy="true">
+          {showSkeleton ? (
+            <>
+              <Skeleton className="h-24 w-full" />
+              <Skeleton className="h-40 w-full" />
+            </>
+          ) : (
+            <div className="h-64" aria-hidden="true" />
+          )}
+        </div>
+      </AdminPage>
+    );
+  }
 
   const pages = q.data.pages;
   const ticket = pages[0]!.ticket;
@@ -245,62 +341,74 @@ export function TicketView({ ticketId }: { ticketId: string }) {
   const closed = ticket.status === "closed" || ticket.status === "resolved";
 
   return (
-    <div className="space-y-4">
-      <Link to="/support" className="inline-flex min-h-11 items-center text-sm underline">
-        {t("thread.back")}
-      </Link>
-      <Card className="space-y-1 p-4">
-        <h2 className="text-lg font-semibold">
-          {ticket.ticket_no} · {ticket.subject}
-        </h2>
-        <p className="text-sm text-muted-foreground">
-          {t(`requester.${ticket.requester_type ?? "customer"}` as never)}
-          {` · ${t("queue.category", { category: ticket.category })}`}
+    <AdminPage
+      narrow
+      back={back}
+      title={ticketTitle(ticket)}
+      meta={
+        <>
+          <TicketPriorityChip priority={ticket.priority} />
+          <TicketStatusChip status={ticket.status} />
+        </>
+      }
+      description={
+        <>
+          {t(`requester.${ticket.requester_type === "seller" ? "seller" : "customer"}`)}
+          {` · ${t("queue.category", { category: category(ticket.category) })}`}
           {` · ${t("queue.raised", { when: formatDateTime(ticket.created_at, locale) })}`}
-        </p>
-        {ticket.order_id ? (
-          <p className="text-sm">
-            <Link
-              to="/orders/$orderId"
-              params={{ orderId: ticket.order_id }}
-              className="inline-flex min-h-11 items-center underline"
-            >
-              {t("thread.orderLink", { orderNo: ticket.order_no ?? "" })}
-            </Link>
-          </p>
-        ) : null}
-        {ticket.first_response_due_at || ticket.resolve_due_at ? (
-          <p className="text-xs text-muted-foreground">
-            {ticket.first_response_due_at
-              ? t("thread.firstResponseDue", {
-                  when: formatDateTime(ticket.first_response_due_at, locale),
-                })
-              : ""}
-            {ticket.resolve_due_at
-              ? ` ${t("thread.resolveDue", { when: formatDateTime(ticket.resolve_due_at, locale) })}`
-              : ""}
-          </p>
-        ) : null}
-      </Card>
+        </>
+      }
+    >
+      {ticket.order_id || ticket.first_response_due_at || ticket.resolve_due_at ? (
+        <div className="space-y-1 text-sm">
+          {ticket.order_id ? (
+            <p>
+              <Link
+                to="/orders/$orderId"
+                params={{ orderId: ticket.order_id }}
+                className="inline-flex min-h-11 items-center text-primary underline"
+              >
+                {t("thread.orderLink", { orderNo: ticket.order_no ?? "" })}
+              </Link>
+            </p>
+          ) : null}
+          {ticket.first_response_due_at || ticket.resolve_due_at ? (
+            <p className="text-muted-foreground">
+              {ticket.first_response_due_at
+                ? t("thread.firstResponseDue", {
+                    when: formatDateTime(ticket.first_response_due_at, locale),
+                  })
+                : ""}
+              {ticket.resolve_due_at
+                ? ` ${t("thread.resolveDue", { when: formatDateTime(ticket.resolve_due_at, locale) })}`
+                : ""}
+            </p>
+          ) : null}
+        </div>
+      ) : null}
       <Controls ticket={ticket} />
-      <section aria-label={t("thread.title")} className="space-y-3">
+      <section aria-labelledby="ticket-thread-title" className="space-y-3">
+        <h2 id="ticket-thread-title" className="text-lg font-semibold">
+          {t("thread.title")}
+        </h2>
         <ul className="space-y-3">
           {messages.map((m) => (
             <Message key={m.id} m={m} />
           ))}
         </ul>
         {q.hasNextPage ? (
-          <Button
-            variant="outline"
-            className="w-full"
-            disabled={q.isFetchingNextPage}
-            onClick={() => void q.fetchNextPage()}
-          >
-            {q.isFetchingNextPage ? t("working") : t("thread.nextMessages")}
-          </Button>
+          <div className="flex justify-center">
+            <Button
+              variant="outline"
+              loading={q.isFetchingNextPage}
+              onClick={() => void q.fetchNextPage()}
+            >
+              {q.isFetchingNextPage ? t("loadingMore") : t("thread.nextMessages")}
+            </Button>
+          </div>
         ) : null}
       </section>
       <ReplyBox ticketId={ticketId} closed={closed} />
-    </div>
+    </AdminPage>
   );
 }

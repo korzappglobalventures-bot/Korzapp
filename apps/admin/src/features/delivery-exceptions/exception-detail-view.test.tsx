@@ -60,7 +60,7 @@ describe("ExceptionDetailView", () => {
     renderApp(`/delivery-exceptions/${S1}`);
     await user.click(await screen.findByRole("button", { name: "Retry delivery" }));
     const dialog = await screen.findByRole("alertdialog");
-    await user.click(within(dialog).getByRole("button", { name: "Confirm" }));
+    await user.click(within(dialog).getByRole("button", { name: "Send out again" }));
     expect(
       within(dialog).getByText("Write a reason (at least 3 characters) before continuing."),
     ).toBeTruthy();
@@ -70,7 +70,7 @@ describe("ExceptionDetailView", () => {
       within(dialog).getByLabelText(/Reason for this action/),
       "Seller unreachable",
     );
-    await user.click(within(dialog).getByRole("button", { name: "Confirm" }));
+    await user.click(within(dialog).getByRole("button", { name: "Send out again" }));
     await waitFor(() => expect(calls("admin_retry_delivery")).toHaveLength(1));
     expect(calls("admin_retry_delivery")[0]![1]).toEqual({
       p_shipment_id: S1,
@@ -105,7 +105,7 @@ describe("ExceptionDetailView", () => {
       within(dialog).getByLabelText(/Reason for this action/),
       "Customer asked again",
     );
-    await user.click(within(dialog).getByRole("button", { name: "Confirm" }));
+    await user.click(within(dialog).getByRole("button", { name: "Unlock code" }));
     await waitFor(() => expect(calls("admin_unlock_delivery_code")).toHaveLength(1));
     expect(calls("admin_unlock_delivery_code")[0]![1]).toEqual({
       p_shipment_id: S1,
@@ -123,7 +123,7 @@ describe("ExceptionDetailView", () => {
     await user.click(await screen.findByRole("button", { name: "Retry delivery" }));
     const dialog = await screen.findByRole("alertdialog");
     await user.type(within(dialog).getByLabelText(/Reason for this action/), "Trying again");
-    await user.click(within(dialog).getByRole("button", { name: "Confirm" }));
+    await user.click(within(dialog).getByRole("button", { name: "Send out again" }));
     expect(
       await screen.findByText("This shipment is no longer in a state that allows that action."),
     ).toBeTruthy();
@@ -156,6 +156,7 @@ describe("ExceptionDetailView", () => {
   it("shows not-found and no-access messages", async () => {
     serve({ admin_delivery_exception_detail: () => new Error("not_found") });
     renderApp(`/delivery-exceptions/${S1}`);
-    expect(await screen.findByText("That shipment was not found.")).toBeTruthy();
+    expect(await screen.findByText("We could not find this exception")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
   });
 });

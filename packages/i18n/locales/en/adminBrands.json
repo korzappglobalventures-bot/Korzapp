@@ -3,8 +3,7 @@
   "intro": "Brands that shops have added. A verified brand can be picked by every shop; an unverified one is offered only to the shop that added it.",
   "verified": "Verified",
   "unverified": "Not verified",
-  "count": "{n, plural, =0 {No brands} one {1 brand} other {# brands}}",
-  "empty": "No brands match.",
+  "empty": "No brands to show",
   "more": "Show more",
   "owner": {
     "platform": "Platform brand",
@@ -33,7 +32,9 @@
     "reasonHint": "At least {min} characters. It is kept in the audit history.",
     "reasonRequired": "Write a reason of at least {min} characters.",
     "verify": "Verify this brand",
-    "unverify": "Remove verification"
+    "unverify": "Remove verification",
+    "unverifyTitle": "Remove verification of {name}?",
+    "cancel": "Cancel"
   },
   "history": {
     "title": "History",
@@ -47,5 +48,10 @@
     "invalid": "Please check the reason and try again.",
     "network": "Could not reach the server. Try again.",
     "unknown": "Something went wrong. Try again."
-  }
+  },
+  "emptyHint": "Brands that shops add and that wait for a check appear here.",
+  "emptyFilteredHint": "Try another name, or clear the filters.",
+  "errorTitle": "Could not load the brands",
+  "showing": "Showing {count} of {total}",
+  "loadMoreFailed": "Could not load more brands. Try again."
 }

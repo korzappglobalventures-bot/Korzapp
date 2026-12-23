@@ -256,6 +256,9 @@ export async function focusRingProblems(page: Page, stops = 6): Promise<string[]
       if (!el || el === document.body) return null;
       // The skip link is invisible until focused; appearing is its focus indicator.
       if (el.getAttribute("href") === "#main-content") return null;
+      // A date or time input whose inner segment holds focus is reported as activeElement but matches no :focus
+      // rule, so no style can draw a ring on it; Chromium highlights the segment itself instead. Not a finding.
+      if (!el.matches(":focus")) return null;
       const s = getComputedStyle(el);
       const outline =
         s.outlineStyle !== "none" &&

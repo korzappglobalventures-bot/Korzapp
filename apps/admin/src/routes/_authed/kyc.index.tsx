@@ -2,6 +2,8 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useTranslations } from "use-intl";
 import { parseKycSearch } from "../../features/kyc/filters";
 import { KycView } from "../../features/kyc/kyc-view";
+import { AdminPage } from "../../features/shell/admin-page";
+import { useRememberListSearch } from "../../features/shell/list-return";
 
 export const Route = createFileRoute("/_authed/kyc/")({
   validateSearch: parseKycSearch,
@@ -11,17 +13,10 @@ export const Route = createFileRoute("/_authed/kyc/")({
 function KycPage() {
   const t = useTranslations("onboarding");
   const search = Route.useSearch();
+  useRememberListSearch("/kyc");
   return (
-    <main
-      id="main-content"
-      tabIndex={-1}
-      className="mx-auto w-full max-w-6xl space-y-4 p-4 outline-none"
-    >
-      <div>
-        <h1 className="text-xl font-semibold">{t("kyc.title")}</h1>
-        <p className="text-sm text-muted-foreground">{t("kyc.intro")}</p>
-      </div>
+    <AdminPage title={t("kyc.title")} description={t("kyc.intro")}>
       <KycView search={search} />
-    </main>
+    </AdminPage>
   );
 }

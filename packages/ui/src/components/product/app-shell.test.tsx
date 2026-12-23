@@ -3,7 +3,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { AppHeader } from "./app-header";
 import { AppShell } from "./app-shell";
-import { BOTTOM_NAV_MAX_ITEMS, BottomNav, type BottomNavItem } from "./bottom-nav";
+import { BOTTOM_NAV_MAX_ITEMS, BottomNav, navIcons, type BottomNavItem } from "./bottom-nav";
 import { SideNav } from "./side-nav";
 
 const item = (key: string, active = false): BottomNavItem => ({
@@ -31,6 +31,21 @@ describe("AppHeader", () => {
     const out = renderToStaticMarkup(<AppHeader appName="Korzapp" />);
     expect(out).toContain("Korzapp");
     expect(out).not.toContain("sm:inline");
+  });
+
+  it("centres the app label on the logo, not on the text baseline (an image has no baseline)", () => {
+    const out = renderToStaticMarkup(
+      <AppHeader appName={<img alt="Korzapp" />} appLabel="Admin" />,
+    );
+    expect(out).toContain("items-center");
+    expect(out).not.toContain("items-baseline");
+  });
+});
+
+describe("navIcons", () => {
+  it("gives every destination its own icon", () => {
+    const icons = Object.values(navIcons);
+    expect(new Set(icons).size).toBe(icons.length);
   });
 });
 

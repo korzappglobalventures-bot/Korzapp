@@ -11,6 +11,8 @@ import {
   Button,
   Card,
   Field,
+  NotFoundState,
+  Select,
   Sheet,
   SheetContent,
   SheetDescription,
@@ -21,11 +23,13 @@ import {
   StatusChip,
   Textarea,
   buttonVariants,
+  humaniseCode,
   useDelayed,
 } from "@korza/ui";
 import { formatPaise } from "@korza/shared";
 import { useState, type ReactNode } from "react";
 import { useLocale, useTranslations } from "use-intl";
+import { DeskForbidden, DeskLoadError } from "../shell/admin-page";
 import { evidenceUrl } from "./api";
 import { REASON_MAX, REASON_MIN } from "./filters";
 import {
@@ -38,9 +42,6 @@ import {
 import { RiderPickupSection } from "./rider-pickup";
 import { useReturnStatusLabel, useWhen } from "./returns-view";
 import type { ReturnDetail } from "./schema";
-
-const selectClass =
-  "h-11 w-full rounded-md border border-border bg-background px-3 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
 
 type ErrorKey =
   "forbidden" | "notFound" | "invalidState" | "invalidInput" | "reasonRequired" | "network";
@@ -87,6 +88,8 @@ function ConfirmActionDialog({
   open,
   title,
   description,
+  confirmLabel,
+  destructive = false,
   mode,
   defaultMode,
   onCancel,
@@ -95,6 +98,10 @@ function ConfirmActionDialog({
   open: boolean;
   title: ReactNode;
   description: ReactNode;
+  /** Names the act ("Reject return"), never a bare "Confirm". */
+  confirmLabel: string;
+  /** Reject paints the confirm button red (wave 1 T2). */
+  destructive?: boolean;
   /** Accept only: how the item comes back. */
   mode: boolean;
   defaultMode: "pickup" | "dropoff";
@@ -127,15 +134,14 @@ function ConfirmActionDialog({
         {mode ? (
           <Field label={t("actions.modeLabel")}>
             {(c) => (
-              <select
+              <Select
                 {...c}
-                className={selectClass}
                 value={chosen}
                 onChange={(e) => setChosen(e.target.value === "dropoff" ? "dropoff" : "pickup")}
               >
                 <option value="pickup">{t("choice.pickup")}</option>
                 <option value="dropoff">{t("choice.dropoff")}</option>
-              </select>
+              </Select>
             )}
           </Field>
         ) : null}
@@ -160,6 +166,7 @@ function ConfirmActionDialog({
         <AlertDialogFooter>
           <AlertDialogCancel>{t("actions.cancel")}</AlertDialogCancel>
           <AlertDialogAction
+            variant={destructive ? "destructive" : "default"}
             onClick={(e) => {
               const trimmed = reason.trim();
               if (trimmed.length < REASON_MIN) {
@@ -171,7 +178,7 @@ function ConfirmActionDialog({
               reset();
             }}
           >
-            {t("actions.confirm")}
+            {confirmLabel}
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>
@@ -233,6 +240,10 @@ function ActionsPanel({ d }: { d: ReturnDetail }) {
 
   const canAnswer = d.can_decide && d.status === "return_requested";
   const canOverrule = d.can_decide && d.status === "pickup_rejected";
+  const otherActions = d.can_mark_picked_up || d.can_retry_refund;
+  // The server only says can_decide (returns.manage AND a state that needs an answer). A state that needs an answer
+  // without can_decide means this person may read returns but not answer them; any other state needs no answer.
+  const needsAnswer = d.status === "return_requested" || d.status === "pickup_rejected";
   const close = () => setFlow(null);
   return (
     <div className="space-y-3">
@@ -247,7 +258,13 @@ function ActionsPanel({ d }: { d: ReturnDetail }) {
           <Button disabled={busy} onClick={() => setFlow("accept")}>
             {t("actions.accept")}
           </Button>
-          <Button variant="outline" disabled={busy} onClick={() => setFlow("reject")}>
+          {/* The refusal sits apart from the accept (red only in its dialog). */}
+          <Button
+            variant="outline"
+            className="sm:ms-auto"
+            disabled={busy}
+            onClick={() => setFlow("reject")}
+          >
             {t("actions.reject")}
           </Button>
         </div>
@@ -258,9 +275,9 @@ function ActionsPanel({ d }: { d: ReturnDetail }) {
             {t("actions.overrule")}
           </Button>
         </div>
-      ) : (
+      ) : otherActions ? null : (
         <p className="text-sm text-muted-foreground">
-          {d.can_decide ? t("actions.none") : t("actions.cannot")}
+          {needsAnswer && !d.can_decide ? t("actions.cannot") : t("actions.none")}
         </p>
       )}
       {d.can_mark_picked_up || d.can_retry_refund ? (
@@ -281,6 +298,7 @@ function ActionsPanel({ d }: { d: ReturnDetail }) {
         open={flow === "pickedUp"}
         title={t("actions.pickedUpTitle")}
         description={t("actions.pickedUpBody")}
+        confirmLabel={t("actions.pickedUpConfirm")}
         mode={false}
         defaultMode={defaultMode}
         onCancel={close}
@@ -312,6 +330,7 @@ function ActionsPanel({ d }: { d: ReturnDetail }) {
         open={flow === "accept" || flow === "overrule"}
         title={flow === "overrule" ? t("actions.overruleTitle") : t("actions.acceptTitle")}
         description={flow === "overrule" ? t("actions.overruleBody") : t("actions.acceptBody")}
+        confirmLabel={flow === "overrule" ? t("actions.overrule") : t("actions.acceptConfirm")}
         mode
         defaultMode={defaultMode}
         onCancel={close}
@@ -324,6 +343,8 @@ function ActionsPanel({ d }: { d: ReturnDetail }) {
         open={flow === "reject"}
         title={t("actions.rejectTitle")}
         description={t("actions.rejectBody")}
+        confirmLabel={t("actions.rejectConfirm")}
+        destructive
         mode={false}
         defaultMode={defaultMode}
         onCancel={close}
@@ -389,7 +410,10 @@ function QcBlock({ d }: { d: ReturnDetail }) {
   return (
     <Card className="p-3">
       <dl className="divide-y divide-border">
-        <Row label={t("qc.result")} value={outcome ? t(`qc.outcome.${outcome}`) : d.qc.outcome} />
+        <Row
+          label={t("qc.result")}
+          value={outcome ? t(`qc.outcome.${outcome}`) : humaniseCode(d.qc.outcome)}
+        />
         <Row label={t("qc.restocked")} value={String(d.qc.restocked)} />
         <Row label={t("qc.recorded")} value={when(d.qc.at)} />
       </dl>
@@ -419,7 +443,11 @@ function RefundBlock({ d }: { d: ReturnDetail }) {
       <dl className="divide-y divide-border">
         <Row
           label={t("refund.state")}
-          value={REFUND_STATES.includes(r.state) ? t(`refund.states.${r.state}` as never) : r.state}
+          value={
+            REFUND_STATES.includes(r.state)
+              ? t(`refund.states.${r.state}` as never)
+              : humaniseCode(r.state)
+          }
         />
         <Row
           label={t("refund.amount")}
@@ -481,9 +509,8 @@ function ClaimPanel({ d }: { d: ReturnDetail }) {
       <p className="text-sm text-muted-foreground">{t("claim.panelNote")}</p>
       <Field label={t("claim.decisionLabel")}>
         {(c) => (
-          <select
+          <Select
             {...c}
-            className={selectClass}
             value={decision}
             onChange={(e) => {
               setDecision(e.target.value === "deny" ? "deny" : "refund");
@@ -492,7 +519,7 @@ function ClaimPanel({ d }: { d: ReturnDetail }) {
           >
             <option value="refund">{t("claim.decision.refund")}</option>
             <option value="deny">{t("claim.decision.deny")}</option>
-          </select>
+          </Select>
         )}
       </Field>
       {decision === "refund" ? (
@@ -503,9 +530,8 @@ function ClaimPanel({ d }: { d: ReturnDetail }) {
           required
         >
           {(c) => (
-            <select
+            <Select
               {...c}
-              className={selectClass}
               value={bearer}
               onChange={(e) => {
                 setBearer(
@@ -522,7 +548,7 @@ function ClaimPanel({ d }: { d: ReturnDetail }) {
                   {t(`claim.bearer.${b}`)}
                 </option>
               ))}
-            </select>
+            </Select>
           )}
         </Field>
       ) : null}
@@ -570,12 +596,13 @@ function ClaimPanel({ d }: { d: ReturnDetail }) {
           <AlertDialogFooter>
             <AlertDialogCancel>{t("actions.cancel")}</AlertDialogCancel>
             <AlertDialogAction
+              variant={decision === "deny" ? "destructive" : "default"}
               onClick={() => {
                 setConfirming(false);
                 void send();
               }}
             >
-              {t("actions.confirm")}
+              {t(`claim.confirmLabel.${decision}`)}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
@@ -613,7 +640,7 @@ function Body({ d }: { d: ReturnDetail }) {
   const when = useWhen();
   const none = t("detail.none");
   const reasonText = (l: ReturnDetail["lines"][number]) =>
-    l.reason?.[locale] ?? l.reason?.en ?? l.reason_code;
+    l.reason?.[locale] ?? l.reason?.en ?? humaniseCode(l.reason_code);
   return (
     <div className="space-y-6">
       <Section
@@ -652,11 +679,18 @@ function Body({ d }: { d: ReturnDetail }) {
               value={
                 d.payment_method && t.has(`payment.${d.payment_method}` as never)
                   ? t(`payment.${d.payment_method}` as never)
-                  : (d.payment_method ?? none)
+                  : d.payment_method
+                    ? humaniseCode(d.payment_method)
+                    : none
               }
             />
           </dl>
         </Card>
+      </Section>
+
+      <Section heading={t("detail.headingActions")}>
+        <ActionsPanel d={d} />
+        {d.payment_method === "cod" ? <Alert variant="info">{t("cashNote")}</Alert> : null}
       </Section>
 
       <Section heading={t("detail.headingItems")}>
@@ -719,11 +753,6 @@ function Body({ d }: { d: ReturnDetail }) {
         </Section>
       ) : null}
 
-      <Section heading={t("detail.headingActions")}>
-        <ActionsPanel d={d} />
-        <Alert variant="info">{t("notBuilt")}</Alert>
-      </Section>
-
       <Section heading={t("detail.headingHistory")}>
         {d.events.length === 0 ? (
           <p className="text-sm text-muted-foreground">{t("detail.historyEmpty")}</p>
@@ -732,7 +761,8 @@ function Body({ d }: { d: ReturnDetail }) {
             {d.events.map((e, i) => (
               <li key={`${e.at}-${i}`} className="rounded-md border border-border p-2 text-sm">
                 <p className="font-medium">
-                  {statusLabel(e.status)} · {t(`by.${e.by}` as never)}
+                  {statusLabel(e.status)} ·{" "}
+                  {t.has(`by.${e.by}` as never) ? t(`by.${e.by}` as never) : humaniseCode(e.by)}
                 </p>
                 {e.reason ? <p>{e.reason}</p> : null}
                 <p className="text-muted-foreground tabular-nums">{when(e.at)}</p>
@@ -754,15 +784,32 @@ export function ReturnDetailView({ returnId, onClose }: { returnId: string; onCl
   let content: ReactNode;
   if (q.isError) {
     const key = mapError(q.error);
-    content = (
-      <div className="space-y-3" role="alert">
-        <p className="font-medium">{key === "notFound" ? t("detail.notFound") : t("errorTitle")}</p>
-        <p className="text-sm text-muted-foreground">
-          {key === "forbidden" ? t("errorForbidden") : key === "notFound" ? "" : t("errorHint")}
-        </p>
-        {key === "network" ? <Button onClick={() => void q.refetch()}>{t("retry")}</Button> : null}
-      </div>
-    );
+    content =
+      key === "notFound" ? (
+        <NotFoundState
+          title={t("detail.notFound")}
+          hint={t("detail.notFoundHint")}
+          headingLevel={3}
+          back={
+            <button
+              type="button"
+              className={buttonVariants({ variant: "outline" })}
+              onClick={onClose}
+            >
+              {t("detail.backToList")}
+            </button>
+          }
+        />
+      ) : key === "forbidden" ? (
+        <DeskForbidden headingLevel={3} />
+      ) : (
+        <DeskLoadError
+          title={t("detail.errorTitle")}
+          headingLevel={3}
+          onRetry={() => void q.refetch()}
+          retrying={q.isRefetching}
+        />
+      );
   } else if (q.isPending) {
     content = showSkeleton ? (
       <div className="space-y-3" aria-busy="true">
@@ -777,12 +824,14 @@ export function ReturnDetailView({ returnId, onClose }: { returnId: string; onCl
   return (
     <Sheet open onOpenChange={(next) => !next && onClose()}>
       <SheetContent side="right" className="overflow-y-auto sm:max-w-xl">
-        <SheetHeader>
-          <SheetTitle>{t("detail.headingSummary")}</SheetTitle>
+        <SheetHeader className="pr-10">
+          <SheetTitle className="tabular-nums">
+            {q.data ? t("detail.title", { code: q.data.short_code }) : t("detail.headingSummary")}
+          </SheetTitle>
           <SheetDescription>{t("detail.description")}</SheetDescription>
         </SheetHeader>
         {content}
-        <SheetFooter>
+        <SheetFooter className="sticky -bottom-6 z-10 -mx-6 -mb-6 border-t border-border bg-card px-6 py-3">
           <button
             type="button"
             className={buttonVariants({ variant: "outline" })}

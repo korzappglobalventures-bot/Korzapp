@@ -1,10 +1,8 @@
 {
   "title": "Support tickets",
   "intro": "Tickets raised by customers and sellers. Urgent ones come first, then the oldest.",
-  "errorTitle": "We could not load this. Try again.",
-  "forbidden": "You do not have access to support tickets.",
+  "errorTitle": "Could not load support tickets",
   "notFound": "That ticket was not found.",
-  "retry": "Try again",
   "loadMore": "Show more",
   "working": "Saving…",
   "queue": {
@@ -16,11 +14,27 @@
     "aboutOrder": "Order {orderNo}",
     "category": "Category: {category}",
     "raised": "Raised {when}",
-    "assigned": "Assigned",
     "unassigned": "Not assigned",
     "sellerFilter": "Seller",
     "allSellers": "All sellers",
-    "aboutShop": "Seller: {shop}"
+    "aboutShop": "Seller: {shop}",
+    "emptyAll": "No open tickets.",
+    "emptyHint": "New tickets appear here when customers or sellers raise them.",
+    "emptyFilteredHint": "Try another status, view or seller, or clear the filters.",
+    "clearFilters": "Clear filters",
+    "showing": "Showing {shown}",
+    "tableLabel": "Support tickets",
+    "sellerUnknown": "Selected seller",
+    "columns": {
+      "ticket": "Ticket",
+      "requester": "Raised by",
+      "about": "Order or shop",
+      "category": "Category",
+      "priority": "Priority",
+      "status": "Status",
+      "assignee": "Assigned to",
+      "raised": "Raised"
+    }
   },
   "scope": {
     "all": "All tickets",
@@ -33,13 +47,15 @@
     "pending_seller": "Waiting for seller",
     "pending_internal": "Waiting for staff",
     "resolved": "Resolved",
-    "closed": "Closed"
+    "closed": "Closed",
+    "other": "Other status"
   },
   "priority": {
     "low": "Low",
     "normal": "Normal",
     "high": "High",
-    "urgent": "Urgent"
+    "urgent": "Urgent",
+    "other": "Other"
   },
   "requester": {
     "customer": "Customer",
@@ -63,7 +79,19 @@
     "assignedToOther": "Assigned to another agent",
     "unassigned": "Not assigned",
     "assignToMe": "Assign to me",
-    "unassign": "Unassign"
+    "unassign": "Unassign",
+    "assignedToMeShort": "You",
+    "saved": {
+      "status": "Status saved.",
+      "priority": "Priority saved.",
+      "assignee": "Assignment saved."
+    },
+    "resolveTitle": "Mark this ticket resolved?",
+    "closeTitle": "Close this ticket?",
+    "endBody": "The ticket stops taking new messages. You can reopen it from the status list.",
+    "resolveConfirm": "Mark resolved",
+    "closeConfirm": "Close ticket",
+    "keepOpen": "Keep it open"
   },
   "thread": {
     "back": "All tickets",
@@ -90,5 +118,18 @@
     "transition": "A ticket cannot move to that status from where it is now.",
     "notAssignee": "This ticket is assigned to someone else. Assign it to yourself first.",
     "unknown": "Something went wrong. Please try again."
+  },
+  "ticketErrorTitle": "Could not load this ticket",
+  "ticketLoadingTitle": "Support ticket",
+  "notFoundHint": "Check the ticket link, or go back to all tickets.",
+  "loadingMore": "Loading…",
+  "loadMoreFailed": "Could not load more tickets. Try again.",
+  "categories": {
+    "order": "Order",
+    "delivery": "Delivery",
+    "payment_refund": "Payment or refund",
+    "product": "Product",
+    "account": "Account",
+    "other": "Other"
   }
 }

@@ -86,10 +86,12 @@ describe("Return detail", () => {
     expect(await screen.findByText("We could not open this photo. Try again.")).toBeTruthy();
   });
 
-  it("states what is not built and shows no refund, QC, claim, partner or payout action by default", async () => {
+  it("says a cash order cannot be refunded here and shows no refund, QC, claim, partner or payout action by default", async () => {
     serve({ admin_return_detail: ok(detail()) });
     await open();
-    expect(screen.getByText("Refunds on cash orders and disputes are not built yet.")).toBeTruthy();
+    // A cash order says so in plain words; no roadmap "not built" wording.
+    expect(screen.getByText("Cash orders cannot be refunded from this screen.")).toBeTruthy();
+    expect(screen.queryByText(/not built/)).toBeNull();
     expect(screen.queryByText(/Refunds are not built yet/)).toBeNull();
     expect(screen.getByText("Not picked up yet.")).toBeTruthy();
     expect(screen.getByText("No quality check has been recorded yet.")).toBeTruthy();
@@ -109,11 +111,11 @@ describe("Return detail", () => {
     await user.click(screen.getByRole("button", { name: "Accept for the seller" }));
     const dialog = await screen.findByRole("alertdialog", { name: "Accept this return?" });
     expect((within(dialog).getByRole("combobox") as HTMLSelectElement).value).toBe("dropoff");
-    await user.click(within(dialog).getByRole("button", { name: "Confirm" }));
+    await user.click(within(dialog).getByRole("button", { name: "Accept return" }));
     expect(within(dialog).getByText("Write a reason of at least 3 characters.")).toBeTruthy();
     expect(calls("admin_return_decide")).toHaveLength(0);
     await user.type(within(dialog).getByRole("textbox", { name: /Reason/ }), "Photos are clear");
-    await user.click(within(dialog).getByRole("button", { name: "Confirm" }));
+    await user.click(within(dialog).getByRole("button", { name: "Accept return" }));
     await waitFor(() => expect(calls("admin_return_decide")).toHaveLength(1));
     expect(calls("admin_return_decide")[0]).toEqual({
       p_id: RID,
@@ -135,7 +137,7 @@ describe("Return detail", () => {
     const dialog = await screen.findByRole("alertdialog", { name: "Reject this return?" });
     expect(within(dialog).queryByRole("combobox")).toBeNull();
     await user.type(within(dialog).getByRole("textbox", { name: /Reason/ }), "Outside the window");
-    await user.click(within(dialog).getByRole("button", { name: "Confirm" }));
+    await user.click(within(dialog).getByRole("button", { name: "Reject return" }));
     await waitFor(() =>
       expect(calls("admin_return_decide")[0]).toEqual({
         p_id: RID,
@@ -166,6 +168,25 @@ describe("Return detail", () => {
     expect(screen.queryByRole("button", { name: /Accept|Reject|Overrule/ })).toBeNull();
   });
 
+  it("never tells a manager they cannot answer when the state needs no answer (operations-3)", async () => {
+    serve({
+      admin_return_detail: ok(
+        detail({ status: "qc_passed", can_decide: false, can_retry_refund: true }),
+      ),
+    });
+    await open();
+    expect(screen.getByRole("button", { name: "Retry refund" })).toBeTruthy();
+    expect(screen.queryByText(/cannot answer them/)).toBeNull();
+    expect(screen.queryByText("No staff action is needed in this state.")).toBeNull();
+  });
+
+  it("says no answer is needed in a later state without any action", async () => {
+    serve({ admin_return_detail: ok(detail({ status: "refunded", can_decide: false })) });
+    await open();
+    expect(screen.getByText("No staff action is needed in this state.")).toBeTruthy();
+    expect(screen.queryByText(/cannot answer them/)).toBeNull();
+  });
+
   it("explains a return that moved on while the dialog was open", async () => {
     serve({
       admin_return_detail: ok(detail()),
@@ -176,7 +197,7 @@ describe("Return detail", () => {
     await user.click(screen.getByRole("button", { name: "Reject for the seller" }));
     const dialog = await screen.findByRole("alertdialog");
     await user.type(within(dialog).getByRole("textbox", { name: /Reason/ }), "No longer valid");
-    await user.click(within(dialog).getByRole("button", { name: "Confirm" }));
+    await user.click(within(dialog).getByRole("button", { name: "Reject return" }));
     expect(
       await screen.findByText("This return has already moved on. The page was refreshed."),
     ).toBeTruthy();
@@ -238,11 +259,11 @@ describe("Return detail", () => {
     const dialog = await screen.findByRole("alertdialog", {
       name: "Mark this return as picked up?",
     });
-    await user.click(within(dialog).getByRole("button", { name: "Confirm" }));
+    await user.click(within(dialog).getByRole("button", { name: "Mark as picked up" }));
     expect(within(dialog).getByText("Write a reason of at least 3 characters.")).toBeTruthy();
     expect(calls("admin_return_mark_picked_up")).toHaveLength(0);
     await user.type(within(dialog).getByRole("textbox", { name: /Reason/ }), "Code lost");
-    await user.click(within(dialog).getByRole("button", { name: "Confirm" }));
+    await user.click(within(dialog).getByRole("button", { name: "Mark as picked up" }));
     await waitFor(() =>
       expect(calls("admin_return_mark_picked_up")[0]).toEqual({ p_id: RID, p_reason: "Code lost" }),
     );
@@ -275,7 +296,7 @@ describe("Return detail", () => {
     await waitFor(() => expect(calls("admin_return_retry_refund")[0]).toEqual({ p_id: RID }));
   });
 
-  it("says a cash order needs a refund by hand, which is not built", async () => {
+  it("says a cash order cannot be refunded from this screen after a retry", async () => {
     serve({
       admin_return_detail: ok(detail({ status: "qc_passed", can_retry_refund: true })),
       admin_return_retry_refund: ok({ return_id: RID, manual_required: true }),
@@ -286,7 +307,7 @@ describe("Return detail", () => {
     const dialog = await screen.findByRole("alertdialog");
     await user.click(within(dialog).getByRole("button", { name: "Retry refund" }));
     expect(
-      await screen.findByText("This is a cash order: a refund by hand is not built yet."),
+      await screen.findByText("This is a cash order. It cannot be refunded from this screen."),
     ).toBeTruthy();
   });
 
@@ -345,7 +366,7 @@ describe("Claim decision", () => {
     await user.click(screen.getByRole("button", { name: "Decide this claim" }));
     const dialog = await screen.findByRole("alertdialog", { name: "Refund the customer?" });
     expect(calls("admin_return_decide_claim")).toHaveLength(0);
-    await user.click(within(dialog).getByRole("button", { name: "Confirm" }));
+    await user.click(within(dialog).getByRole("button", { name: "Refund the customer" }));
     await waitFor(() =>
       expect(calls("admin_return_decide_claim")[0]).toEqual({
         p_id: RID,
@@ -368,7 +389,7 @@ describe("Claim decision", () => {
     await user.type(screen.getAllByLabelText(/Reason/)[0]!, "Used item");
     await user.click(screen.getByRole("button", { name: "Decide this claim" }));
     const dialog = await screen.findByRole("alertdialog", { name: "Deny the refund?" });
-    await user.click(within(dialog).getByRole("button", { name: "Confirm" }));
+    await user.click(within(dialog).getByRole("button", { name: "Deny refund" }));
     await waitFor(() =>
       expect(calls("admin_return_decide_claim")[0]).toEqual({
         p_id: RID,
@@ -379,7 +400,7 @@ describe("Claim decision", () => {
     );
   });
 
-  it("says a cash order cannot be refunded here yet", async () => {
+  it("says a cash order cannot be refunded from this screen", async () => {
     serve({
       admin_return_detail: ok(claimDetail({ payment_method: "cod" })),
       admin_return_decide_claim: async () => ({
@@ -393,8 +414,13 @@ describe("Claim decision", () => {
     await user.type(screen.getAllByLabelText(/Reason/)[0]!, "Damage is clear");
     await user.click(screen.getByRole("button", { name: "Decide this claim" }));
     const dialog = await screen.findByRole("alertdialog");
-    await user.click(within(dialog).getByRole("button", { name: "Confirm" }));
-    expect(await screen.findByText("Cash orders cannot be refunded here yet.")).toBeTruthy();
+    await user.click(within(dialog).getByRole("button", { name: "Refund the customer" }));
+    // The page note and the refused-decision message say the same plain words.
+    await waitFor(() =>
+      expect(screen.getAllByText("Cash orders cannot be refunded from this screen.")).toHaveLength(
+        2,
+      ),
+    );
   });
 });
 

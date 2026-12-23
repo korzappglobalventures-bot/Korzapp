@@ -1,5 +1,5 @@
 {
-  "title": "Kill switches and notices",
+  "title": "Switches and notices",
   "intro": "Stop something quickly and bring it back. A change takes effect on the next order or page load (the site notice within about a minute). Orders already placed are never changed. Every change needs a reason and is kept in the history.",
   "sectionSwitches": "Platform switches",
   "sectionShops": "Switches for one shop",
@@ -7,7 +7,6 @@
   "reasonHint": "Kept in the history with who and when.",
   "reasonRequired": "Write a reason before continuing.",
   "cancel": "Cancel",
-  "confirm": "Confirm",
   "lastChange": "Last changed {when} by {who}",
   "neverChanged": "Never changed",
   "flags": {
@@ -80,18 +79,21 @@
     "en_required": "Write the English text.",
     "too_long": "Keep each text to {max} characters or fewer.",
     "edit": "Edit notice text",
-    "editBody": "The new text appears within about a minute."
+    "editBody": "The new text appears within about a minute.",
+    "save": "Save notice text"
   },
   "sellerSwitch": {
     "cod": {
       "name": "Cash on delivery, one shop",
       "body": "Stops cash on delivery for the shops listed. Their customers pay online instead.",
-      "liftBody": "Cash on delivery is offered for this shop again."
+      "liftBody": "Cash on delivery is offered for this shop again.",
+      "applyBody": "New customers of this shop cannot choose cash on delivery and pay online instead. Orders already placed are not changed."
     },
     "self_delivery": {
       "name": "Delivery by the shop itself, one shop",
       "body": "Stops the shop's own delivery for the shops listed. They can still offer pickup if they have it set up.",
-      "liftBody": "The shop's own delivery is offered again."
+      "liftBody": "The shop's own delivery is offered again.",
+      "applyBody": "New orders cannot choose this shop's own delivery. Pickup stays if the shop has it set up. Orders already placed are not changed."
     },
     "none": "No shop is switched off.",
     "lift": "Switch back on",
@@ -100,7 +102,9 @@
     "shopLabel": "Shop",
     "shopHint": "Type at least two letters of the shop name, then choose it.",
     "change": "Choose another shop",
-    "pickShop": "Choose a shop first."
+    "pickShop": "Choose a shop first.",
+    "loadError": "Could not load the shops switched off",
+    "applyTitle": "Switch off for {shop}?"
   },
   "history": {
     "show": "Show history",
@@ -118,5 +122,6 @@
     "invalid": "Check the text and the reason, then try again.",
     "notFound": "That item no longer exists. Reload the page.",
     "unknown": "Something went wrong. Try again."
-  }
+  },
+  "loadError": "Could not load the switches"
 }

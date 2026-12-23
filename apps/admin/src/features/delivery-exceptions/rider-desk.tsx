@@ -1,4 +1,15 @@
-import { Alert, Button, Card, Skeleton, formatDateTime } from "@korza/ui";
+import {
+  Alert,
+  Button,
+  Card,
+  Field,
+  Input,
+  Select,
+  Skeleton,
+  formatDateTime,
+  formatMoney,
+  humaniseCode,
+} from "@korza/ui";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
 import { useLocale, useTranslations } from "use-intl";
@@ -12,7 +23,9 @@ import {
 } from "./rider-api";
 import { ReturnPickupsTable } from "./return-pickups-table";
 
-/** Rider delivery (HYPERLOCAL) for staff: is it on, which accounts exist, what happened in the last day, and a rebook action. Read mostly; money is not shown to sellers, only here. */
+/** Rider delivery (HYPERLOCAL) for staff: is it on, which accounts exist, what happened in the last day, and a rebook
+ * action. Read mostly; money is not shown to sellers, only here. One status line on top; the health numbers, the
+ * accounts, the approved settings and the switch-on checklist sit behind a disclosure (wave 1 operations-5). */
 export function RiderDesk() {
   const t = useTranslations("adminDeliveryExceptions");
   const locale = useLocale() === "hi" ? "hi" : "en";
@@ -57,114 +70,133 @@ export function RiderDesk() {
   };
 
   const o = overview.data;
-  const money = (p: number | null | undefined) =>
-    p == null
-      ? "-"
-      : new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR" }).format(p / 100);
+  const money = (p: number | null | undefined) => (p == null ? "—" : formatMoney(p, locale));
+  const statusLabel = (s: string) =>
+    t.has(`rider.status.${s}` as never) ? t(`rider.status.${s}` as never) : humaniseCode(s);
+  const settingValue = (v: unknown) =>
+    typeof v === "boolean"
+      ? v
+        ? t("rider.yes")
+        : t("rider.no")
+      : typeof v === "string"
+        ? humaniseCode(v)
+        : typeof v === "number"
+          ? String(v)
+          : JSON.stringify(v);
 
   return (
-    <section aria-labelledby="rider-desk-title" className="space-y-3 pt-4">
+    <section aria-labelledby="rider-desk-title" className="space-y-4">
       <div className="space-y-1">
         <h2 id="rider-desk-title" className="text-lg font-semibold">
           {t("rider.title")}
         </h2>
-        <p className="text-sm text-muted-foreground">{t("rider.intro")}</p>
+        <p className="max-w-[70ch] text-sm text-muted-foreground">{t("rider.intro")}</p>
       </div>
 
-      {readiness.data ? <ReadinessCard data={readiness.data} /> : null}
-      {overview.isPending ? <Skeleton className="h-24 w-full" /> : null}
+      {overview.isPending ? <Skeleton className="h-16 w-full" /> : null}
       {overview.isError ? <Alert variant="error">{t("rider.loadError")}</Alert> : null}
       {o ? (
-        <Card className="space-y-3 p-4">
+        <Card className="space-y-2 p-4">
           <p className="font-medium">
             {o.on ? t("rider.stateOn") : o.kill_switch ? t("rider.stateKill") : t("rider.stateOff")}
           </p>
-          <dl className="grid gap-2 text-sm sm:grid-cols-2">
+          {readiness.data && !readiness.data.ready ? (
+            <p className="text-sm">
+              {t("rider.ready.notReady", {
+                n: readiness.data.checks.filter((c) => c.level === "required" && c.ok !== true)
+                  .length,
+              })}
+            </p>
+          ) : null}
+          <details className="space-y-3 text-sm">
+            <summary className="inline-flex min-h-11 cursor-pointer items-center font-medium text-primary">
+              {t("rider.details")}
+            </summary>
+            <dl className="grid gap-2 sm:grid-cols-2">
+              <div>
+                <dt className="text-muted-foreground">{t("rider.feeModel")}</dt>
+                <dd>{o.fee_model_ok ? t("rider.feeModelOk") : t("rider.feeModelMissing")}</dd>
+              </div>
+              <div>
+                <dt className="text-muted-foreground">{t("rider.quotes")}</dt>
+                <dd>
+                  {t("rider.quotesValue", {
+                    yes: o.quotes_1h.serviceable,
+                    no: o.quotes_1h.unserviceable,
+                  })}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-muted-foreground">{t("rider.unavailable")}</dt>
+                <dd>{o.unavailable_shipments}</dd>
+              </div>
+              <div>
+                <dt className="text-muted-foreground">{t("rider.bookings24")}</dt>
+                <dd>
+                  {Object.keys(o.bookings_24h).length === 0
+                    ? t("rider.none")
+                    : Object.entries(o.bookings_24h)
+                        .map(([s, n]) => `${statusLabel(s)}: ${n}`)
+                        .join(", ")}
+                </dd>
+              </div>
+            </dl>
             <div>
-              <dt className="text-muted-foreground">{t("rider.feeModel")}</dt>
-              <dd>{o.fee_model_ok ? t("rider.feeModelOk") : t("rider.feeModelMissing")}</dd>
+              <h3 className="font-medium">{t("rider.accounts")}</h3>
+              {o.accounts.length === 0 ? (
+                <p className="text-muted-foreground">{t("rider.noAccounts")}</p>
+              ) : (
+                <ul>
+                  {o.accounts.map((a) => (
+                    <li key={a.id}>
+                      {humaniseCode(a.provider)} · {humaniseCode(a.status)} ·{" "}
+                      {t("rider.priority", { n: a.priority })}
+                    </li>
+                  ))}
+                </ul>
+              )}
             </div>
             <div>
-              <dt className="text-muted-foreground">{t("rider.quotes")}</dt>
-              <dd>
-                {t("rider.quotesValue", {
-                  yes: o.quotes_1h.serviceable,
-                  no: o.quotes_1h.unserviceable,
-                })}
-              </dd>
+              <h3 className="font-medium">{t("rider.config")}</h3>
+              {Object.keys(o.config).length === 0 ? (
+                <p className="text-muted-foreground">{t("rider.noConfig")}</p>
+              ) : (
+                <ul>
+                  {Object.entries(o.config).map(([k, v]) => (
+                    <li key={k}>
+                      {humaniseCode(k)}: {settingValue(v)}
+                    </li>
+                  ))}
+                </ul>
+              )}
             </div>
-            <div>
-              <dt className="text-muted-foreground">{t("rider.unavailable")}</dt>
-              <dd>{o.unavailable_shipments}</dd>
-            </div>
-            <div>
-              <dt className="text-muted-foreground">{t("rider.bookings24")}</dt>
-              <dd>
-                {Object.keys(o.bookings_24h).length === 0
-                  ? t("rider.none")
-                  : Object.entries(o.bookings_24h)
-                      .map(([s, n]) => `${t(`rider.status.${s}` as never)}: ${n}`)
-                      .join(", ")}
-              </dd>
-            </div>
-          </dl>
-          <div>
-            <h3 className="text-sm font-medium">{t("rider.accounts")}</h3>
-            {o.accounts.length === 0 ? (
-              <p className="text-sm text-muted-foreground">{t("rider.noAccounts")}</p>
-            ) : (
-              <ul className="text-sm">
-                {o.accounts.map((a) => (
-                  <li key={a.id}>
-                    {a.provider} · {a.status} · {t("rider.priority", { n: a.priority })}
-                    {a.secret_name ? ` · ${t("rider.secretName", { name: a.secret_name })}` : ""}
-                  </li>
-                ))}
-              </ul>
-            )}
-          </div>
-          <div>
-            <h3 className="text-sm font-medium">{t("rider.config")}</h3>
-            {Object.keys(o.config).length === 0 ? (
-              <p className="text-sm text-muted-foreground">{t("rider.noConfig")}</p>
-            ) : (
-              <ul className="text-sm">
-                {Object.entries(o.config).map(([k, v]) => (
-                  <li key={k}>
-                    {k}: {JSON.stringify(v)}
-                  </li>
-                ))}
-              </ul>
-            )}
-          </div>
+            {readiness.data ? <ReadinessCard data={readiness.data} /> : null}
+          </details>
         </Card>
       ) : null}
 
-      <label className="flex items-center gap-2 text-sm">
-        {t("rider.filter")}
-        <select
-          className="h-11 rounded-md border border-border bg-background px-2"
-          value={status}
-          onChange={(e) => setStatus(e.target.value)}
-        >
-          <option value="">{t("rider.all")}</option>
-          {RIDER_STATUSES.map((s) => (
-            <option key={s} value={s}>
-              {t(`rider.status.${s}` as never)}
-            </option>
-          ))}
-        </select>
-      </label>
+      <Field label={t("rider.filter")} className="w-full sm:w-64">
+        {(c) => (
+          <Select {...c} value={status} onChange={(e) => setStatus(e.target.value)}>
+            <option value="">{t("rider.all")}</option>
+            {RIDER_STATUSES.map((s) => (
+              <option key={s} value={s}>
+                {statusLabel(s)}
+              </option>
+            ))}
+          </Select>
+        )}
+      </Field>
 
       {list.isPending ? <Skeleton className="h-24 w-full" /> : null}
       {list.isError ? <Alert variant="error">{t("rider.loadError")}</Alert> : null}
       {list.data && list.data.length === 0 ? (
         <p className="text-sm text-muted-foreground">{t("rider.empty")}</p>
       ) : null}
-      {error ? <Alert variant="error">{t(`rider.errors.${error}` as never)}</Alert> : null}
+      {error === "failed" ? <Alert variant="error">{t("rider.errors.failed")}</Alert> : null}
       {list.data && list.data.length > 0 ? (
         <div className="overflow-x-auto">
-          <table className="w-full text-left text-sm">
+          <table className="w-full text-left text-sm [&_td]:px-3 [&_td]:py-2 [&_th]:px-3 [&_th]:py-2 [&_thead_th]:font-medium [&_thead_th]:text-muted-foreground">
             <caption className="sr-only">{t("rider.tableLabel")}</caption>
             <thead>
               <tr>
@@ -185,14 +217,14 @@ export function RiderDesk() {
                   <td>{b.order_no}</td>
                   <td>{b.seller_name}</td>
                   <td>
-                    {b.provider} #{b.attempt}
+                    {humaniseCode(b.provider)} #{b.attempt}
                   </td>
                   <td>
-                    {t(`rider.status.${b.status}` as never)}
-                    {b.failure_code ? ` (${b.failure_code})` : ""}
+                    {statusLabel(b.status)}
+                    {b.failure_code ? ` (${humaniseCode(b.failure_code).toLowerCase()})` : ""}
                   </td>
                   <td className="tabular-nums">{money(b.final_fare_paise ?? b.fare_paise)}</td>
-                  <td>{formatDateTime(b.created_at, locale)}</td>
+                  <td className="tabular-nums">{formatDateTime(b.created_at, locale)}</td>
                   <td>
                     {[
                       "packed",
@@ -220,17 +252,22 @@ export function RiderDesk() {
       ) : null}
 
       {target ? (
-        <form onSubmit={(e) => void submit(e)} noValidate className="space-y-2">
-          <label className="block text-sm">
-            {t("rider.reasonLabel")}
-            <input
-              type="text"
-              maxLength={300}
-              className="mt-1 h-12 w-full rounded-md border border-border bg-background px-3"
-              value={reason}
-              onChange={(e) => setReason(e.target.value)}
-            />
-          </label>
+        <form onSubmit={(e) => void submit(e)} noValidate className="max-w-md space-y-3">
+          <Field
+            label={t("rider.reasonLabel")}
+            error={error === "reason" ? t("rider.errors.reason") : undefined}
+            required
+          >
+            {(c) => (
+              <Input
+                {...c}
+                type="text"
+                maxLength={300}
+                value={reason}
+                onChange={(e) => setReason(e.target.value)}
+              />
+            )}
+          </Field>
           <div className="flex gap-2">
             <Button type="submit" disabled={rebook.isPending}>
               {t("rider.confirmRebook")}
@@ -250,7 +287,7 @@ function ReadinessCard({ data }: { data: RiderReadiness }) {
   const t = useTranslations("adminDeliveryExceptions");
   const open = data.checks.filter((c) => c.level === "required" && c.ok !== true).length;
   return (
-    <Card className="space-y-2 p-4" aria-labelledby="rider-ready-title">
+    <div className="space-y-2" aria-labelledby="rider-ready-title">
       <h3 id="rider-ready-title" className="text-sm font-medium">
         {t("rider.ready.title")}
       </h3>
@@ -275,6 +312,6 @@ function ReadinessCard({ data }: { data: RiderReadiness }) {
           </li>
         ))}
       </ul>
-    </Card>
+    </div>
   );
 }

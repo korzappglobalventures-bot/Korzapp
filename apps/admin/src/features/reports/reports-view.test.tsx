@@ -90,15 +90,16 @@ describe("Reports: orders and delivery", () => {
   it("shows real numbers, with the table behind the chart and the not-measured note", async () => {
     serve({ admin_report_orders: ok(orders()) });
     renderApp("/reports");
-    await screen.findByRole("heading", { name: "Reports & analytics" });
+    await screen.findByRole("heading", { name: "Reports" });
     expect(await screen.findByText("Orders placed")).toBeTruthy();
     expect(screen.getByText("12")).toBeTruthy();
     expect(screen.getByText("Self delivery")).toBeTruthy();
     expect(screen.getByText("4.5")).toBeTruthy();
     expect(screen.getByText(/Customer: 1/)).toBeTruthy();
     expect(screen.getByText("Show the numbers")).toBeTruthy();
-    expect(screen.getByText("What is not measured yet")).toBeTruthy();
-    expect(screen.getByText(/On-time delivery/)).toBeTruthy();
+    // No roadmap card for staff (admin-platform-14), and the period reads as dates, not ISO strings.
+    expect(screen.queryByText("What is not measured yet")).toBeNull();
+    expect(document.body.textContent).not.toMatch(/\d{4}-\d{2}-\d{2}/);
     // the mock's invented figures are gone
     expect(screen.queryByText("Hyperlocal")).toBeNull();
     expect(calls("admin_report_orders")[0]?.[1]).toEqual({ p_window: "last_30d" });
@@ -120,7 +121,7 @@ describe("Reports: orders and delivery", () => {
       ),
     });
     renderApp("/reports");
-    await screen.findByRole("heading", { name: "Reports & analytics" });
+    await screen.findByRole("heading", { name: "Reports" });
     expect((await screen.findAllByText("No data yet for this period.")).length).toBe(3);
   });
 
@@ -141,7 +142,8 @@ describe("Reports: orders and delivery", () => {
   it("explains a missing permission", async () => {
     serve({ admin_report_orders: async () => ({ data: null, error: { message: "forbidden" } }) });
     renderApp("/reports");
-    expect(await screen.findByText("You do not have permission to see reports.")).toBeTruthy();
+    expect(await screen.findByText("You do not have access to this desk")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
   });
 });
 
@@ -152,7 +154,7 @@ describe("Reports: sellers and catalog", () => {
     renderApp("/reports");
     await screen.findByText("Orders placed");
     await user.click(screen.getByRole("tab", { name: "Sellers and catalog" }));
-    expect(await screen.findByText("Segment C (unregistered)")).toBeTruthy();
+    expect(await screen.findByText("Unregistered")).toBeTruthy();
     const queue = screen.getByText("Waiting for review").closest("div");
     expect(queue && within(queue).getByText("5")).toBeTruthy();
     expect(screen.getByRole("heading", { name: "New customers" })).toBeTruthy();

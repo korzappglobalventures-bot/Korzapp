@@ -1,13 +1,5 @@
 import {
   Alert,
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
   Button,
   Card,
   Dialog,
@@ -21,10 +13,20 @@ import {
   Skeleton,
   Textarea,
   formatDateTime,
+  Checkbox,
+  ConfirmDialog,
+  EmptyState,
+  Select,
+  FilterPills,
+  StatusChip,
+  humaniseCode,
+  navIcons,
+  buttonVariants,
 } from "@korza/ui";
 import { formatPaise } from "@korza/shared";
 import { useState } from "react";
-import { useTranslations } from "use-intl";
+import { useLocale, useTranslations } from "use-intl";
+import { DeskQueryError } from "../shell/admin-page";
 import { SignalsPanel } from "./signals-panel";
 import { CouponsApiError, type Transition } from "./api";
 import {
@@ -52,14 +54,11 @@ import { COUPON_STATES, type Coupon } from "./schema";
 
 const LOCALE = "en" as const;
 type Translate = (key: string, values?: Record<string, unknown>) => string;
-const rupees = (p: number | null) => (p === null ? "-" : formatPaise(p, LOCALE));
-const checkboxClass = "size-5 rounded border-border accent-primary";
-const selectClass =
-  "h-11 w-full rounded-md border border-input bg-background px-3 text-base focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
+const rupees = (p: number | null) => (p === null ? "—" : formatPaise(p, LOCALE));
 
-function ErrorLine({ error }: { error: unknown }) {
+/** A refused write in words (never the raw server text). */
+function ErrorText({ error }: { error: unknown }) {
   const t = useTranslations("adminCoupons");
-  if (!error) return null;
   const code = mapCouponsError(error);
   const missing =
     code === "not_complete" && error instanceof CouponsApiError && error.details
@@ -69,19 +68,46 @@ function ErrorLine({ error }: { error: unknown }) {
           .join(", ")
       : "";
   return (
-    <Alert variant="error">
+    <>
       {t(`errors.${code}` as never)}
       {missing ? ` ${missing}` : ""}
+    </>
+  );
+}
+
+function ErrorLine({ error }: { error: unknown }) {
+  if (!error) return null;
+  return (
+    <Alert variant="error">
+      <ErrorText error={error} />
     </Alert>
   );
 }
 
+/**
+ * The coupon's state as the shared status chip (admin-platform-12). The shared map has no coupon machine, so each
+ * state borrows a look with the same meaning: draft neutral, waiting amber clock, active green, scheduled blue clock,
+ * paused amber warning, ended grey.
+ */
+const STATE_LOOK = {
+  draft: { machine: "content_page", status: "draft" },
+  pending_approval: { machine: "commission_rate_request", status: "pending" },
+  active: { machine: "commission_rate", status: "active" },
+  scheduled: { machine: "commission_rate", status: "scheduled" },
+  paused: { machine: "trust_risk", status: "medium" },
+  expired: { machine: "commission_rate", status: "expired" },
+} as const;
+
 function StateChip({ c }: { c: Coupon }) {
   const t = useTranslations("adminCoupons");
+  const look = STATE_LOOK[c.state as keyof typeof STATE_LOOK] ?? STATE_LOOK.expired;
+  const key = `state.${c.state}`;
   return (
-    <span className="inline-flex items-center rounded-md border border-border bg-muted px-2 py-0.5 text-sm font-medium">
-      {t(`state.${c.state}` as never)}
-    </span>
+    <StatusChip
+      machine={look.machine}
+      status={look.status}
+      label={t.has(key as never) ? t(key as never) : humaniseCode(c.state)}
+    />
   );
 }
 
@@ -92,10 +118,15 @@ function summary(c: Coupon): string {
   return `${off}${cap}`;
 }
 
-/** A reason is always required for pause, resume, end and reject: it is kept in the audit trail. */
+/**
+ * A reason is always required for pause, resume, end and reject: it is kept in the audit trail. The confirm button
+ * names the act; stopping a coupon (reject, pause, end) is red (wave 1 T2).
+ */
 function ReasonDialog({
   title,
   body,
+  confirmLabel,
+  destructive,
   busy,
   error,
   onCancel,
@@ -103,6 +134,8 @@ function ReasonDialog({
 }: {
   title: string;
   body: string;
+  confirmLabel: string;
+  destructive: boolean;
   busy: boolean;
   error: unknown;
   onCancel: () => void;
@@ -113,43 +146,37 @@ function ReasonDialog({
   const [show, setShow] = useState(false);
   const bad = reason.trim() === "";
   return (
-    <AlertDialog open onOpenChange={(o) => (!o ? onCancel() : undefined)}>
-      <AlertDialogContent>
-        <AlertDialogHeader>
-          <AlertDialogTitle>{title}</AlertDialogTitle>
-          <AlertDialogDescription>{body}</AlertDialogDescription>
-        </AlertDialogHeader>
-        <Field
-          label={t("reason.label")}
-          hint={t("reason.hint")}
-          error={show && bad ? t("reason.required") : undefined}
-          required
-        >
-          {(c) => (
-            <Textarea
-              {...c}
-              value={reason}
-              maxLength={500}
-              onChange={(e) => setReason(e.target.value)}
-            />
-          )}
-        </Field>
-        <ErrorLine error={error} />
-        <AlertDialogFooter>
-          <AlertDialogCancel>{t("cancel")}</AlertDialogCancel>
-          <AlertDialogAction
-            disabled={busy}
-            onClick={(e) => {
-              e.preventDefault();
-              if (bad) setShow(true);
-              else onConfirm(reason.trim());
-            }}
-          >
-            {t("confirm")}
-          </AlertDialogAction>
-        </AlertDialogFooter>
-      </AlertDialogContent>
-    </AlertDialog>
+    <ConfirmDialog
+      open
+      onOpenChange={(o) => (!o ? onCancel() : undefined)}
+      title={title}
+      description={body}
+      confirmLabel={confirmLabel}
+      cancelLabel={t("cancel")}
+      tone={destructive ? "destructive" : "default"}
+      pending={busy}
+      error={error ? <ErrorText error={error} /> : null}
+      onConfirm={() => {
+        if (bad) setShow(true);
+        else onConfirm(reason.trim());
+      }}
+    >
+      <Field
+        label={t("reason.label")}
+        hint={t("reason.hint")}
+        error={show && bad ? t("reason.required") : undefined}
+        required
+      >
+        {(c) => (
+          <Textarea
+            {...c}
+            value={reason}
+            maxLength={500}
+            onChange={(e) => setReason(e.target.value)}
+          />
+        )}
+      </Field>
+    </ConfirmDialog>
   );
 }
 
@@ -314,15 +341,14 @@ function CouponForm({ coupon, onClose }: { coupon: Coupon | null; onClose: () =>
           </Field>
           <Field label={t("form.kind")} required>
             {(c) => (
-              <select
+              <Select
                 {...c}
-                className={selectClass}
                 value={f.kind}
                 onChange={(e) => set("kind", e.target.value as FormState["kind"])}
               >
                 <option value="percent">{t("form.kindPercent")}</option>
                 <option value="flat">{t("form.kindFlat")}</option>
-              </select>
+              </Select>
             )}
           </Field>
           <Field
@@ -405,24 +431,16 @@ function CouponForm({ coupon, onClose }: { coupon: Coupon | null; onClose: () =>
               />
             )}
           </Field>
-          <label className="flex min-h-11 items-center gap-3 text-sm">
-            <input
-              type="checkbox"
-              className={checkboxClass}
-              checked={f.firstOrderOnly}
-              onChange={(e) => set("firstOrderOnly", e.target.checked)}
-            />
-            {t("form.firstOrderOnly")}
-          </label>
-          <label className="flex min-h-11 items-center gap-3 text-sm">
-            <input
-              type="checkbox"
-              className={checkboxClass}
-              checked={f.autoApply}
-              onChange={(e) => set("autoApply", e.target.checked)}
-            />
-            {t("form.autoApply")}
-          </label>
+          <Checkbox
+            label={t("form.firstOrderOnly")}
+            checked={f.firstOrderOnly}
+            onChange={(e) => set("firstOrderOnly", e.target.checked)}
+          />
+          <Checkbox
+            label={t("form.autoApply")}
+            checked={f.autoApply}
+            onChange={(e) => set("autoApply", e.target.checked)}
+          />
           <details className="rounded-md border border-border p-3">
             <summary className="min-h-11 cursor-pointer text-sm font-medium">
               {t("form.scope")}
@@ -476,6 +494,8 @@ function CouponForm({ coupon, onClose }: { coupon: Coupon | null; onClose: () =>
 
 function DetailDialog({ id, onClose }: { id: string; onClose: () => void }) {
   const t = useTranslations("adminCoupons");
+  const locale = useLocale() as "en" | "hi";
+  const from = (iso: string | null) => (iso ? formatDateTime(iso, locale) : null);
   const q = useCoupon(id);
   const red = useRedemptions(id);
   const c = q.data;
@@ -486,7 +506,15 @@ function DetailDialog({ id, onClose }: { id: string; onClose: () => void }) {
           <DialogTitle>{c ? c.code : t("loading")}</DialogTitle>
           <DialogDescription>{c ? summary(c) : ""}</DialogDescription>
         </DialogHeader>
-        {q.isError ? <ErrorLine error={q.error} /> : null}
+        {q.isError ? (
+          <DeskQueryError
+            error={q.error}
+            title={t("detail.loadError")}
+            headingLevel={3}
+            onRetry={() => void q.refetch()}
+            retrying={q.isFetching}
+          />
+        ) : null}
         {c ? (
           <div className="space-y-3 text-sm">
             <dl className="grid grid-cols-2 gap-2">
@@ -495,13 +523,18 @@ function DetailDialog({ id, onClose }: { id: string; onClose: () => void }) {
                 {rupees(c.used_paise)} / {rupees(c.budget_paise)}
               </dd>
               <dt className="text-muted-foreground">{t("detail.perUser")}</dt>
-              <dd>{c.per_user_limit ?? "-"}</dd>
+              <dd>{c.per_user_limit ?? "—"}</dd>
               <dt className="text-muted-foreground">{t("detail.minOrder")}</dt>
               <dd>{rupees(c.min_order_paise)}</dd>
               <dt className="text-muted-foreground">{t("detail.window")}</dt>
               <dd>
-                {c.valid_from ? formatDateTime(c.valid_from, LOCALE) : "-"} to{" "}
-                {c.valid_to ? formatDateTime(c.valid_to, LOCALE) : "-"}
+                {c.valid_from && c.valid_to
+                  ? t("detail.windowBoth", { from: from(c.valid_from)!, to: from(c.valid_to)! })
+                  : c.valid_from
+                    ? t("detail.windowFrom", { from: from(c.valid_from)! })
+                    : c.valid_to
+                      ? t("detail.windowUntil", { to: from(c.valid_to)! })
+                      : t("detail.windowNone")}
               </dd>
               <dt className="text-muted-foreground">{t("detail.redemptions")}</dt>
               <dd>
@@ -524,7 +557,7 @@ function DetailDialog({ id, onClose }: { id: string; onClose: () => void }) {
             <ul className="space-y-1">
               {red.data?.items.map((r) => (
                 <li key={r.id} className="flex justify-between gap-2">
-                  <span>{r.order_no ?? "-"}</span>
+                  <span>{r.order_no ?? "—"}</span>
                   <span>
                     {rupees(r.discount_paise)} · {t(`redemption.${r.status}` as never)}
                   </span>
@@ -535,8 +568,10 @@ function DetailDialog({ id, onClose }: { id: string; onClose: () => void }) {
             <ul className="space-y-1">
               {c.history?.map((h, i) => (
                 <li key={i}>
-                  {formatDateTime(h.at, LOCALE)} ·{" "}
-                  {t(`action.${h.action.replace("coupon.", "")}` as never)}
+                  {formatDateTime(h.at, locale)} ·{" "}
+                  {t.has(`action.${h.action.replace("coupon.", "")}` as never)
+                    ? t(`action.${h.action.replace("coupon.", "")}` as never)
+                    : humaniseCode(h.action)}
                   {h.reason ? ` · ${h.reason}` : ""}
                 </li>
               ))}
@@ -560,6 +595,7 @@ type Pending =
 
 export function CouponsView() {
   const t = useTranslations("adminCoupons");
+  const locale = useLocale() as "en" | "hi";
   const [state, setState] = useState<string>("all");
   const [search, setSearch] = useState("");
   const [pending, setPending] = useState<Pending | null>(null);
@@ -584,23 +620,18 @@ export function CouponsView() {
 
   return (
     <section className="space-y-4">
+      <FilterPills
+        label={t("tabs.label")}
+        options={(["all", ...COUPON_STATES] as const).map((s) => ({
+          value: s,
+          label: t(`tabs.${s}` as never),
+          count: s !== "all" && list.data ? list.data.counts[s] : undefined,
+        }))}
+        value={state}
+        onValueChange={setState}
+      />
       <div className="flex flex-wrap items-end gap-3">
-        <div role="tablist" aria-label={t("tabs.label")} className="flex flex-wrap gap-2">
-          {(["all", ...COUPON_STATES] as const).map((s) => (
-            <Button
-              key={s}
-              role="tab"
-              aria-selected={state === s}
-              size="sm"
-              variant={state === s ? "default" : "outline"}
-              onClick={() => setState(s)}
-            >
-              {t(`tabs.${s}` as never)}
-              {s !== "all" && list.data ? ` (${list.data.counts[s]})` : ""}
-            </Button>
-          ))}
-        </div>
-        <div className="min-w-48 flex-1">
+        <div className="min-w-48 max-w-md flex-1">
           <Field label={t("search.label")}>
             {(c) => (
               <Input
@@ -620,10 +651,38 @@ export function CouponsView() {
 
       {canManage || canApprove ? <SignalsPanel /> : null}
 
-      {list.isError ? <ErrorLine error={list.error} /> : null}
+      {list.isError ? (
+        <DeskQueryError
+          error={list.error}
+          title={t("loadError")}
+          onRetry={() => void list.refetch()}
+          retrying={list.isFetching}
+        />
+      ) : null}
       {list.isPending ? <Skeleton className="h-32 w-full" /> : null}
       {list.data && list.data.items.length === 0 ? (
-        <p className="text-muted-foreground">{t("empty")}</p>
+        <Card>
+          <EmptyState
+            className="py-8"
+            icon={<navIcons.coupons />}
+            title={state !== "all" || search.trim() !== "" ? t("emptyFiltered") : t("empty")}
+            hint={state !== "all" || search.trim() !== "" ? t("emptyFilteredHint") : t("emptyHint")}
+            secondaryAction={
+              state !== "all" || search.trim() !== "" ? (
+                <button
+                  type="button"
+                  className={buttonVariants({ variant: "outline" })}
+                  onClick={() => {
+                    setState("all");
+                    setSearch("");
+                  }}
+                >
+                  {t("clearFilters")}
+                </button>
+              ) : undefined
+            }
+          />
+        </Card>
       ) : null}
       <ul className="space-y-3">
         {list.data?.items.map((c) => {
@@ -643,7 +702,7 @@ export function CouponsView() {
                     {summary(c)} ·{" "}
                     {t("row.budget", { used: rupees(c.used_paise), total: rupees(c.budget_paise) })}
                     {c.valid_to
-                      ? ` · ${t("row.until", { date: formatDateTime(c.valid_to, LOCALE) })}`
+                      ? ` · ${t("row.until", { date: formatDateTime(c.valid_to, locale) })}`
                       : ""}
                   </p>
                   {c.created_via === "seller" ? (
@@ -681,13 +740,22 @@ export function CouponsView() {
                         {t("actions.edit")}
                       </Button>
                     ) : null}
+                    {/* Row actions are outline: "New coupon" is the one primary; acts are confirmed in a dialog. */}
                     {a.activate ? (
-                      <Button size="sm" onClick={() => setPending({ kind: "activate", coupon: c })}>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => setPending({ kind: "activate", coupon: c })}
+                      >
                         {t("actions.activate")}
                       </Button>
                     ) : null}
                     {a.approve ? (
-                      <Button size="sm" onClick={() => setPending({ kind: "approve", coupon: c })}>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => setPending({ kind: "approve", coupon: c })}
+                      >
                         {t("actions.approve")}
                       </Button>
                     ) : null}
@@ -723,7 +791,7 @@ export function CouponsView() {
                     {a.end ? (
                       <Button
                         size="sm"
-                        variant="destructive"
+                        variant="outline"
                         onClick={() => setPending({ kind: "reason", action: "end", coupon: c })}
                       >
                         {t("actions.end")}
@@ -741,7 +809,7 @@ export function CouponsView() {
                     {a.remove ? (
                       <Button
                         size="sm"
-                        variant="destructive"
+                        variant="outline"
                         onClick={() => setPending({ kind: "delete", coupon: c })}
                       >
                         {t("actions.delete")}
@@ -770,6 +838,12 @@ export function CouponsView() {
               ? "reasonBody.release"
               : `reasonBody.${pending.action}`) as never,
           )}
+          confirmLabel={t(
+            (pending.action === "resume" && pending.coupon.created_via === "seller"
+              ? "reasonAction.release"
+              : `reasonAction.${pending.action}`) as never,
+          )}
+          destructive={pending.action !== "resume"}
           busy={move.isPending}
           error={move.error}
           onCancel={close}
@@ -777,96 +851,66 @@ export function CouponsView() {
         />
       ) : null}
       {pending?.kind === "activate" || pending?.kind === "approve" ? (
-        <AlertDialog open onOpenChange={(o) => (!o ? close() : undefined)}>
-          <AlertDialogContent>
-            <AlertDialogHeader>
-              <AlertDialogTitle>
-                {(t as Translate)(`confirmTitle.${pending.kind}`, { code: pending.coupon.code })}
-              </AlertDialogTitle>
-              <AlertDialogDescription>
-                {pending.kind === "activate" && pending.coupon.needs_approval
-                  ? t("confirmBody.activateNeedsApproval")
-                  : t(`confirmBody.${pending.kind}` as never)}
-              </AlertDialogDescription>
-            </AlertDialogHeader>
-            <ErrorLine error={move.error} />
-            <AlertDialogFooter>
-              <AlertDialogCancel>{t("cancel")}</AlertDialogCancel>
-              <AlertDialogAction
-                disabled={move.isPending}
-                onClick={(e) => {
-                  e.preventDefault();
-                  run(pending.kind as Transition, pending.coupon);
-                }}
-              >
-                {t("confirm")}
-              </AlertDialogAction>
-            </AlertDialogFooter>
-          </AlertDialogContent>
-        </AlertDialog>
+        <ConfirmDialog
+          open
+          onOpenChange={(o) => (!o ? close() : undefined)}
+          title={(t as Translate)(`confirmTitle.${pending.kind}`, { code: pending.coupon.code })}
+          description={
+            pending.kind === "activate" && pending.coupon.needs_approval
+              ? t("confirmBody.activateNeedsApproval")
+              : t(`confirmBody.${pending.kind}` as never)
+          }
+          confirmLabel={t(`confirmAction.${pending.kind}` as never)}
+          cancelLabel={t("cancel")}
+          pending={move.isPending}
+          error={move.error ? <ErrorText error={move.error} /> : null}
+          onConfirm={() => run(pending.kind as Transition, pending.coupon)}
+        />
       ) : null}
       {pending?.kind === "duplicate" ? (
-        <AlertDialog open onOpenChange={(o) => (!o ? close() : undefined)}>
-          <AlertDialogContent>
-            <AlertDialogHeader>
-              <AlertDialogTitle>
-                {t("duplicate.title", { code: pending.coupon.code })}
-              </AlertDialogTitle>
-              <AlertDialogDescription>{t("duplicate.body")}</AlertDialogDescription>
-            </AlertDialogHeader>
-            <Field label={t("duplicate.code")} hint={t("form.codeHint")} required>
-              {(c) => (
-                <Input
-                  {...c}
-                  value={newCode}
-                  maxLength={20}
-                  onChange={(e) => setNewCode(e.target.value)}
-                />
-              )}
-            </Field>
-            <ErrorLine error={dup.error} />
-            <AlertDialogFooter>
-              <AlertDialogCancel>{t("cancel")}</AlertDialogCancel>
-              <AlertDialogAction
-                disabled={dup.isPending}
-                onClick={(e) => {
-                  e.preventDefault();
-                  dup.mutate({ id: pending.coupon.id, code: newCode }, { onSuccess: close });
-                }}
-              >
-                {t("confirm")}
-              </AlertDialogAction>
-            </AlertDialogFooter>
-          </AlertDialogContent>
-        </AlertDialog>
+        <ConfirmDialog
+          open
+          onOpenChange={(o) => (!o ? close() : undefined)}
+          title={t("duplicate.title", { code: pending.coupon.code })}
+          description={t("duplicate.body")}
+          confirmLabel={t("duplicate.action")}
+          cancelLabel={t("cancel")}
+          pending={dup.isPending}
+          error={dup.error ? <ErrorText error={dup.error} /> : null}
+          onConfirm={() =>
+            dup.mutate({ id: pending.coupon.id, code: newCode }, { onSuccess: close })
+          }
+        >
+          <Field label={t("duplicate.code")} hint={t("form.codeHint")} required>
+            {(c) => (
+              <Input
+                {...c}
+                value={newCode}
+                maxLength={20}
+                onChange={(e) => setNewCode(e.target.value)}
+              />
+            )}
+          </Field>
+        </ConfirmDialog>
       ) : null}
       {pending?.kind === "delete" ? (
-        <AlertDialog open onOpenChange={(o) => (!o ? close() : undefined)}>
-          <AlertDialogContent>
-            <AlertDialogHeader>
-              <AlertDialogTitle>
-                {t("delete.title", { code: pending.coupon.code })}
-              </AlertDialogTitle>
-              <AlertDialogDescription>{t("delete.body")}</AlertDialogDescription>
-            </AlertDialogHeader>
-            <ErrorLine error={del.error} />
-            <AlertDialogFooter>
-              <AlertDialogCancel>{t("cancel")}</AlertDialogCancel>
-              <AlertDialogAction
-                disabled={del.isPending}
-                onClick={(e) => {
-                  e.preventDefault();
-                  del.mutate(
-                    { id: pending.coupon.id, version: pending.coupon.version },
-                    { onSuccess: close },
-                  );
-                }}
-              >
-                {t("confirm")}
-              </AlertDialogAction>
-            </AlertDialogFooter>
-          </AlertDialogContent>
-        </AlertDialog>
+        <ConfirmDialog
+          open
+          onOpenChange={(o) => (!o ? close() : undefined)}
+          title={t("delete.title", { code: pending.coupon.code })}
+          description={t("delete.body")}
+          confirmLabel={t("actions.delete")}
+          cancelLabel={t("cancel")}
+          tone="destructive"
+          pending={del.isPending}
+          error={del.error ? <ErrorText error={del.error} /> : null}
+          onConfirm={() =>
+            del.mutate(
+              { id: pending.coupon.id, version: pending.coupon.version },
+              { onSuccess: close },
+            )
+          }
+        />
       ) : null}
     </section>
   );

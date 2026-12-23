@@ -1,19 +1,17 @@
 {
-  "title": "Category waves and gates",
+  "title": "Category waves",
   "intro": "Which categories are open, their wave, required licences, and how many live products and sellers they have.",
-  "forbidden": "You do not have access to this. Sign in with two-step verification, or ask a super admin.",
-  "loadError": "The categories could not be loaded. Try again.",
-  "note": "Read only. To change a category, open it and use Edit in Catalog governance. The wave is a label for now: nothing blocks listing by wave.",
-  "filterLabel": "Filter categories",
+  "loadError": "Could not load the categories",
+  "note": "Read only. To change a category, open it and choose Edit in Catalog governance. The wave is a label: it does not block listing.",
   "filterAll": "All",
   "wave": "Wave {n}",
   "state": {
     "active": "Active",
     "inactive": "Inactive"
   },
-  "restricted": "restricted",
-  "empty": "No categories",
-  "emptyHint": "Add categories in Catalog governance, or change the filter.",
+  "restricted": "Restricted",
+  "empty": "No categories yet",
+  "emptyHint": "Categories are added in Catalog governance.",
   "tableLabel": "Categories by wave",
   "columns": {
     "category": "Category",
@@ -23,24 +21,18 @@
     "products": "Live products",
     "sellers": "Sellers"
   },
-  "notBuilt": {
-    "title": "Not built yet",
-    "checklist": "A licence checklist per seller, and compliant-seller counts.",
-    "claims": "Blocked claims such as GI or handloom without a certificate.",
-    "gating": "Blocking listings by wave, and an all-India gate.",
-    "history": "Wave history from before this release (changes are recorded from now on)."
-  },
-  "back": "Back to the list",
-  "notFound": "That category was not found.",
+  "back": "Category waves",
+  "notFound": "This category was not found",
   "editInGovernance": "Edit in Catalog governance",
   "detail": {
     "inReview": "In review or paused",
     "subtreeNote": "Counts are for this category and everything below it.",
     "history": "Change history",
-    "historyNote": "Only changes made from this screen onward are recorded.",
     "historyEmpty": "No changes recorded yet.",
     "you": "you",
-    "reason": "Reason: {reason}"
+    "reason": "Reason: {reason}",
+    "heading": "Category",
+    "loadError": "Could not load this category"
   },
   "action": {
     "catalog": {
@@ -52,6 +44,31 @@
         "save": "Attribute saved",
         "delete": "Attribute removed"
       }
-    }
+    },
+    "other": "Change recorded"
+  },
+  "waveFilterLabel": "Wave",
+  "statusFilterLabel": "Status",
+  "openGovernance": "Open Catalog governance",
+  "emptyFiltered": "No categories match these filters",
+  "emptyFilteredHint": "Change a filter, or clear them to see every category.",
+  "showing": "Showing {shown} of {total} categories",
+  "notFoundHint": "It may have been removed. Go back to the list of categories.",
+  "field": {
+    "name": "Name",
+    "slug": "Slug",
+    "parent_id": "Parent category",
+    "wave": "Wave",
+    "active": "Active",
+    "restricted": "Restricted",
+    "required_licences": "Required licences",
+    "sort_order": "Position in the list"
+  },
+  "value": {
+    "yes": "yes",
+    "no": "no",
+    "topLevel": "top level",
+    "anotherCategory": "another category",
+    "none": "none"
   }
 }

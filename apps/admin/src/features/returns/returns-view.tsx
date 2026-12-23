@@ -3,15 +3,21 @@ import {
   Card,
   EmptyState,
   Field,
+  FilterPills,
   Input,
+  Select,
   Skeleton,
   StatusChip,
+  buttonVariants,
   cn,
   formatDateTime,
+  humaniseCode,
   useDelayed,
 } from "@korza/ui";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useLocale, useTranslations } from "use-intl";
+import { QueueFooter } from "../shell/queue-footer";
+import { AdminPage, DeskQueryError } from "../shell/admin-page";
 import {
   DEFAULT_GROUP,
   RETURN_GROUPS,
@@ -41,7 +47,9 @@ function queueSearch(
 export function useReturnStatusLabel() {
   const t = useTranslations("adminReturns");
   return (status: string) =>
-    t.has(`returnStatus.${status}` as never) ? t(`returnStatus.${status}` as never) : status;
+    t.has(`returnStatus.${status}` as never)
+      ? t(`returnStatus.${status}` as never)
+      : humaniseCode(status);
 }
 
 export function useWhen() {
@@ -157,12 +165,7 @@ function Rows({ items }: { items: ReturnItem[] }) {
   );
 }
 
-function pillClass(active: boolean) {
-  return cn(
-    "min-h-11 content-center rounded-full border px-4 text-sm font-medium",
-    active ? "border-primary bg-primary text-primary-foreground" : "border-border bg-background",
-  );
-}
+type GroupFilter = ReturnGroup | "overdue";
 
 function Controls({
   search,
@@ -176,116 +179,107 @@ function Controls({
   const t = useTranslations("adminReturns");
   const navigate = useNavigate();
   const overdueOn = search.overdue === true;
-  const active = overdueOn ? null : (search.group ?? DEFAULT_GROUP);
+  const active: GroupFilter = overdueOn ? "overdue" : (search.group ?? DEFAULT_GROUP);
   const sellers = useReturnSellerOptions();
+  const countFor = (g: ReturnGroup) =>
+    counts
+      ? g === "all"
+        ? Object.values(counts).reduce((a, b) => a + b, 0)
+        : (counts[g] ?? 0)
+      : undefined;
+  const options: { value: GroupFilter; label: string; count?: number | undefined }[] =
+    RETURN_GROUPS.map((g) => ({ value: g, label: t(`groups.${g}`), count: countFor(g) }));
+  if (typeof overdueCount === "number") {
+    options.push({ value: "overdue", label: t("overdueFilter"), count: overdueCount });
+  }
   return (
-    <div className="space-y-3">
-      <form
-        className="flex flex-wrap items-start gap-2"
-        noValidate
-        onSubmit={(e) => {
-          e.preventDefault();
-          const value = new FormData(e.currentTarget).get("q");
-          const q = typeof value === "string" ? value.trim() : "";
-          void navigate({
-            to: "/returns",
-            search: queueSearch(
-              search.group,
-              q || undefined,
-              search.overdue === true,
-              search.seller,
-            ),
-          });
-        }}
-      >
-        <Field label={t("searchLabel")} hint={t("searchHint")}>
-          {(c) => (
-            <Input
-              {...c}
-              type="search"
-              name="q"
-              autoComplete="off"
-              maxLength={RETURNS_SEARCH_MAX}
-              defaultValue={search.q ?? ""}
-            />
-          )}
-        </Field>
-        <Button type="submit" variant="outline" className="mt-7">
-          {t("searchButton")}
-        </Button>
-      </form>
-      <div className="flex items-center gap-2">
-        <label htmlFor="return-seller" className="text-sm font-medium">
-          {t("sellerFilterLabel")}
-        </label>
-        <select
-          id="return-seller"
-          value={search.seller ?? ""}
-          onChange={(e) =>
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-start gap-4">
+        <form
+          className="flex w-full max-w-md items-start gap-2"
+          role="search"
+          noValidate
+          onSubmit={(e) => {
+            e.preventDefault();
+            const value = new FormData(e.currentTarget).get("q");
+            const q = typeof value === "string" ? value.trim() : "";
             void navigate({
               to: "/returns",
               search: queueSearch(
                 search.group,
-                search.q,
+                q || undefined,
                 search.overdue === true,
-                e.target.value || undefined,
+                search.seller,
               ),
-            })
-          }
-          className="h-11 max-w-64 rounded-md border border-border bg-background px-3 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+            });
+          }}
         >
-          <option value="">{t("sellerFilterAll")}</option>
-          {/* A seller picked through the URL stays visible before the list has loaded. */}
-          {search.seller && !sellers.data?.some((o) => o.seller_id === search.seller) ? (
-            <option value={search.seller}>{t("sellerFilterUnknown")}</option>
-          ) : null}
-          {(sellers.data ?? []).map((o) => (
-            <option key={o.seller_id} value={o.seller_id}>
-              {o.display_name}
-            </option>
-          ))}
-        </select>
-      </div>
-      <div role="group" aria-label={t("groupLabel")} className="flex flex-wrap gap-2">
-        {RETURN_GROUPS.map((g) => {
-          const n =
-            g === "all"
-              ? counts
-                ? Object.values(counts).reduce((a, b) => a + b, 0)
-                : undefined
-              : counts
-                ? (counts[g] ?? 0)
-                : undefined;
-          return (
-            <Link
-              key={g}
-              to="/returns"
-              search={queueSearch(g, search.q, false, search.seller)}
-              aria-current={active === g ? "true" : undefined}
-              className={pillClass(active === g)}
+          <Field label={t("searchLabel")} hint={t("searchHint")} className="min-w-0 flex-1">
+            {(c) => (
+              <Input
+                {...c}
+                type="search"
+                name="q"
+                autoComplete="off"
+                maxLength={RETURNS_SEARCH_MAX}
+                defaultValue={search.q ?? ""}
+              />
+            )}
+          </Field>
+          <Button type="submit" variant="outline" className="mt-7">
+            {t("searchButton")}
+          </Button>
+        </form>
+        <Field label={t("sellerFilterLabel")} className="w-full sm:w-64">
+          {(c) => (
+            <Select
+              {...c}
+              value={search.seller ?? ""}
+              onChange={(e) =>
+                void navigate({
+                  to: "/returns",
+                  search: queueSearch(
+                    search.group,
+                    search.q,
+                    search.overdue === true,
+                    e.target.value || undefined,
+                  ),
+                })
+              }
             >
-              {n === undefined
-                ? t(`groups.${g}`)
-                : t("groupWithCount", { label: t(`groups.${g}`), count: n })}
-            </Link>
-          );
-        })}
-        {typeof overdueCount === "number" ? (
-          <Link
-            to="/returns"
-            search={queueSearch(undefined, search.q, true, search.seller)}
-            aria-current={overdueOn ? "true" : undefined}
-            className={pillClass(overdueOn)}
-          >
-            {t("groupWithCount", { label: t("overdueFilter"), count: overdueCount })}
-          </Link>
-        ) : null}
+              <option value="">{t("sellerFilterAll")}</option>
+              {/* A seller picked through the URL stays visible before the list has loaded. */}
+              {search.seller && !sellers.data?.some((o) => o.seller_id === search.seller) ? (
+                <option value={search.seller}>{t("sellerFilterUnknown")}</option>
+              ) : null}
+              {(sellers.data ?? []).map((o) => (
+                <option key={o.seller_id} value={o.seller_id}>
+                  {o.display_name}
+                </option>
+              ))}
+            </Select>
+          )}
+        </Field>
       </div>
+      <FilterPills
+        label={t("groupLabel")}
+        options={options}
+        value={active}
+        onValueChange={(v) =>
+          void navigate({
+            to: "/returns",
+            search:
+              v === "overdue"
+                ? queueSearch(undefined, search.q, true, search.seller)
+                : queueSearch(v, search.q, false, search.seller),
+          })
+        }
+      />
     </div>
   );
 }
 
-/** /returns: the return requests of every shop, read from the database. Error before empty: a failed load never reads as "no returns". */
+/** /returns: the return requests of every shop. Error before empty: a failed load never reads as "no returns". */
 export function ReturnsView({ search: rawSearch }: { search: ReturnsSearch }) {
   const t = useTranslations("adminReturns");
   // The router merges unvalidated address params into `search`; read only what the parser accepts.
@@ -294,52 +288,57 @@ export function ReturnsView({ search: rawSearch }: { search: ReturnsSearch }) {
   const showSkeleton = useDelayed(q.isPending);
 
   let body;
-  if (q.isError) {
-    const forbidden = q.error.message === "forbidden";
+  if (q.isError && !q.data) {
     body = (
-      <EmptyState
-        role="alert"
+      <DeskQueryError
+        error={q.error}
         title={t("errorTitle")}
-        hint={forbidden ? t("errorForbidden") : t("errorHint")}
-        action={
-          forbidden ? undefined : <Button onClick={() => void q.refetch()}>{t("retry")}</Button>
-        }
+        onRetry={() => void q.refetch()}
+        retrying={q.isRefetching}
       />
     );
   } else if (q.isPending) {
     body = showSkeleton ? (
       <div className="space-y-2" aria-busy="true">
         {[0, 1, 2, 3].map((i) => (
-          <Skeleton key={i} className="h-10 w-full" />
+          <Skeleton key={i} className="h-14 w-full" />
         ))}
       </div>
-    ) : null;
+    ) : (
+      <div className="h-64" aria-hidden="true" />
+    );
   } else {
-    const items = q.data.pages.flatMap((p) => p.items);
+    const items = q.data?.pages.flatMap((p) => p.items) ?? [];
+    const filtered =
+      !!search.q || !!search.seller || search.overdue === true || search.group !== undefined;
     body =
       items.length === 0 ? (
         <EmptyState
           title={search.q ? t("emptySearch") : search.seller ? t("emptySeller") : t("empty")}
-          hint={search.q ? t("emptySearchHint") : t("emptyHint")}
+          hint={
+            search.q ? t("emptySearchHint") : filtered ? t("emptyFilteredHint") : t("emptyHint")
+          }
+          secondaryAction={
+            filtered ? (
+              <Link to="/returns" search={{}} className={buttonVariants({ variant: "outline" })}>
+                {t("clearFilters")}
+              </Link>
+            ) : undefined
+          }
         />
       ) : (
         <>
           <Rows items={items} />
-          <p className="text-sm text-muted-foreground" aria-live="polite">
-            {t("showing", { shown: items.length })}
-          </p>
-          {q.hasNextPage ? (
-            <div className="flex justify-center">
-              <Button
-                variant="outline"
-                size="lg"
-                disabled={q.isFetchingNextPage}
-                onClick={() => void q.fetchNextPage()}
-              >
-                {q.isFetchingNextPage ? t("loadingMore") : t("loadMore")}
-              </Button>
-            </div>
-          ) : null}
+          <QueueFooter
+            status={t("showing", { shown: items.length })}
+            hasMore={q.hasNextPage}
+            loading={q.isFetchingNextPage}
+            failed={q.isFetchNextPageError}
+            onMore={() => void q.fetchNextPage()}
+            moreLabel={t("loadMore")}
+            loadingLabel={t("loadingMore")}
+            failedLabel={t("loadMoreFailed")}
+          />
         </>
       );
   }
@@ -348,11 +347,20 @@ export function ReturnsView({ search: rawSearch }: { search: ReturnsSearch }) {
   const overdueCount = q.data?.pages[0]?.overdue_count;
   return (
     <div className="space-y-4">
-      <p className="rounded-md border border-border bg-muted/40 p-3 text-sm text-muted-foreground">
-        {t("notBuilt")}
-      </p>
       <Controls search={search} counts={counts} overdueCount={overdueCount} />
-      {body}
+      <div aria-busy={q.isFetching} className="space-y-4">
+        {body}
+      </div>
     </div>
+  );
+}
+
+/** /returns: the page (heading, intro and queue). Also drawn behind an open return's sheet, with its last filters. */
+export function ReturnsPage({ search }: { search: ReturnsSearch }) {
+  const t = useTranslations("adminReturns");
+  return (
+    <AdminPage title={t("title")} description={t("intro")}>
+      <ReturnsView search={search} />
+    </AdminPage>
   );
 }

@@ -1,20 +1,6 @@
-import {
-  Alert,
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-  Button,
-  Card,
-  Field,
-  Textarea,
-} from "@korza/ui";
+import { Button, Card, ConfirmDialog, Field, Textarea } from "@korza/ui";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useTranslations } from "use-intl";
 import { removeSeller, type RemovalKind } from "./api";
 
@@ -27,20 +13,25 @@ const KNOWN = [
   "not_found",
   "reason_required",
 ];
+const KINDS: RemovalKind[] = ["close", "delete"];
 
 /**
  * Close or delete one seller (migration 0176). Close keeps every record and hides the shop; delete is only for a seller with no history, which the
- * database checks. Both need a reason and a second click in a dialog.
+ * database checks. Both need a reason and a second click in a red confirmation (wave 1 T2): the triggers are outline buttons, red only in the
+ * dialog. When the page already shows history (products, orders, tickets, grievances), Delete is disabled with the reason (people-catalog-7).
  */
 export function SellerRemoval({
   sellerId,
   name,
   status,
+  hasHistory = false,
   onDone,
 }: {
   sellerId: string;
   name: string;
   status: string;
+  /** The page's counts show a product, an order, a ticket or a grievance: the database would refuse a delete. */
+  hasHistory?: boolean;
   onDone: (kind: RemovalKind) => void;
 }) {
   const t = useTranslations("adminSellers");
@@ -48,10 +39,10 @@ export function SellerRemoval({
   const [asking, setAsking] = useState<RemovalKind | null>(null);
   const [reason, setReason] = useState("");
   const [bad, setBad] = useState(false);
+  const reasonRef = useRef<HTMLTextAreaElement | null>(null);
   const act = useMutation({
     mutationFn: removeSeller,
     onSuccess: async (_, args) => {
-      setAsking(null);
       await qc.invalidateQueries({ queryKey: ["admin-sellers"] });
       onDone(args.kind);
     },
@@ -63,82 +54,89 @@ export function SellerRemoval({
     setBad(false);
     setAsking(kind);
   };
-  const confirm = () => {
-    if (!asking || act.isPending) return;
+  const confirm = (kind: RemovalKind) => {
     if (reason.trim().length < 3) {
       setBad(true);
-      return;
+      reasonRef.current?.focus();
+      return; // nothing returned: the dialog stays open
     }
-    act.mutate({
-      kind: asking,
+    return act.mutateAsync({
+      kind,
       sellerId,
       reason: reason.trim(),
-      key: `${asking}-${sellerId}-${crypto.randomUUID()}`,
+      key: `${kind}-${sellerId}-${crypto.randomUUID()}`,
     });
   };
+  const deleteBlocked = hasHistory;
+  const shown = KINDS.filter((k) => k === "delete" || CLOSABLE.includes(status));
 
   return (
-    <Card className="space-y-3 p-3">
-      <h2 className="text-sm font-semibold">{t("removal.heading")}</h2>
-      <p className="text-sm text-muted-foreground">{t("removal.hint")}</p>
+    <Card className="space-y-3 p-4">
+      <h2 className="text-base font-semibold">{t("removal.heading")}</h2>
+      <p className="max-w-prose text-sm text-muted-foreground">{t("removal.hint")}</p>
       <div className="flex flex-wrap gap-2">
-        {CLOSABLE.includes(status) ? (
-          <Button variant="outline" onClick={() => open("close")}>
-            {t("removal.close")}
-          </Button>
-        ) : null}
-        <Button variant="destructive" onClick={() => open("delete")}>
-          {t("removal.delete")}
-        </Button>
-      </div>
-      <AlertDialog
-        open={asking !== null}
-        onOpenChange={(o) => (o || act.isPending ? undefined : setAsking(null))}
-      >
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>
-              {asking === "delete" ? t("removal.deleteTitle") : t("removal.closeTitle")}
-            </AlertDialogTitle>
-            <AlertDialogDescription>
-              {asking === "delete"
+        {shown.map((kind) => (
+          <ConfirmDialog
+            key={kind}
+            open={asking === kind}
+            onOpenChange={(o) => (o ? open(kind) : setAsking(null))}
+            trigger={
+              <Button
+                variant="outline"
+                className="text-destructive"
+                disabled={kind === "delete" && deleteBlocked}
+                aria-describedby={
+                  kind === "delete" && deleteBlocked ? `${sellerId}-delete-blocked` : undefined
+                }
+              >
+                {kind === "delete" ? t("removal.delete") : t("removal.close")}
+              </Button>
+            }
+            title={kind === "delete" ? t("removal.deleteTitle") : t("removal.closeTitle")}
+            description={
+              kind === "delete"
                 ? t("removal.deleteBody", { name })
-                : t("removal.closeBody", { name })}
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <Field
-            label={t("removal.reason")}
-            required
-            {...(bad ? { error: t("removal.errors.reason_required") } : {})}
+                : t("removal.closeBody", { name })
+            }
+            confirmLabel={
+              kind === "delete" ? t("removal.confirmDelete") : t("removal.confirmClose")
+            }
+            pendingLabel={t("removal.working")}
+            cancelLabel={t("removal.cancel")}
+            tone="destructive"
+            onConfirm={() => confirm(kind)}
+            error={
+              act.isError
+                ? t(`removal.errors.${KNOWN.includes(code) ? code : "unknown"}` as never)
+                : null
+            }
           >
-            {(control) => (
-              <Textarea
-                {...control}
-                maxLength={500}
-                value={reason}
-                onChange={(e) => setReason(e.target.value)}
-              />
-            )}
-          </Field>
-          {act.isError ? (
-            <Alert variant="error">
-              {t(`removal.errors.${KNOWN.includes(code) ? code : "unknown"}` as never)}
-            </Alert>
-          ) : null}
-          <AlertDialogFooter>
-            <AlertDialogCancel disabled={act.isPending}>{t("removal.cancel")}</AlertDialogCancel>
-            <AlertDialogAction
-              disabled={act.isPending}
-              onClick={(e) => {
-                e.preventDefault();
-                confirm();
-              }}
+            <Field
+              label={t("removal.reason")}
+              required
+              error={bad ? t("removal.errors.reason_required") : undefined}
             >
-              {act.isPending ? t("removal.working") : t("removal.confirm")}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+              {(control) => (
+                <Textarea
+                  {...control}
+                  ref={reasonRef}
+                  maxLength={500}
+                  value={reason}
+                  onChange={(e) => {
+                    setReason(e.target.value);
+                    if (e.target.value.trim().length >= 3) setBad(false);
+                  }}
+                />
+              )}
+            </Field>
+          </ConfirmDialog>
+        ))}
+      </div>
+      {deleteBlocked ? (
+        <p id={`${sellerId}-delete-blocked`} className="max-w-prose text-sm text-muted-foreground">
+          {t("removal.deleteBlocked")}
+        </p>
+      ) : null}
     </Card>
   );
 }

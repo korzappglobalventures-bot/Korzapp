@@ -61,23 +61,23 @@ beforeEach(() => {
   setFlagsRpc();
 });
 
-function rowFor(flagKey: string): HTMLElement {
-  return screen.getAllByRole("group", { name: flagKey })[0]!;
+function rowFor(name: string): HTMLElement {
+  return screen.getAllByRole("group", { name })[0]!;
 }
 
-const TITLE = "Kill switches and notices";
+const TITLE = "Switches and notices";
 
 describe("FlagsView", () => {
   it("lists only the defined switches with their state", async () => {
     renderApp("/flags");
     await screen.findByRole("heading", { name: TITLE });
     expect(
-      await within(await screen.findByRole("group", { name: "cod.disabled" })).findByText(
+      await within(await screen.findByRole("group", { name: "Cash on delivery" })).findByText(
         "Cash on delivery stopped",
       ),
     ).toBeTruthy();
-    expect(within(rowFor("checkout.disabled")).getByText("Checkout open")).toBeTruthy();
-    expect(within(rowFor("banner.maintenance")).getByText("No notice")).toBeTruthy();
+    expect(within(rowFor("Checkout (maintenance mode)")).getByText("Checkout open")).toBeTruthy();
+    expect(within(rowFor("Site notice")).getByText("No notice")).toBeTruthy();
     expect(screen.queryByRole("group", { name: "ai.paused" })).toBeNull();
   });
 
@@ -86,13 +86,12 @@ describe("FlagsView", () => {
     renderApp("/flags");
     await screen.findByRole("heading", { name: TITLE });
     await user.click(
-      await within(await screen.findByRole("group", { name: "checkout.disabled" })).findByRole(
-        "button",
-        { name: "Stop checkout" },
-      ),
+      await within(
+        await screen.findByRole("group", { name: "Checkout (maintenance mode)" }),
+      ).findByRole("button", { name: "Stop checkout" }),
     );
     await user.click(
-      within(screen.getByRole("alertdialog")).getByRole("button", { name: "Confirm" }),
+      within(screen.getByRole("alertdialog")).getByRole("button", { name: "Stop checkout" }),
     );
     expect(
       within(screen.getByRole("alertdialog")).getByText("Write a reason before continuing."),
@@ -105,7 +104,7 @@ describe("FlagsView", () => {
     renderApp("/flags");
     await screen.findByRole("heading", { name: TITLE });
     await user.click(
-      await within(await screen.findByRole("group", { name: "cod.disabled" })).findByRole(
+      await within(await screen.findByRole("group", { name: "Cash on delivery" })).findByRole(
         "button",
         { name: "Resume cash on delivery" },
       ),
@@ -115,7 +114,9 @@ describe("FlagsView", () => {
       "gateway is back",
     );
     await user.click(
-      within(screen.getByRole("alertdialog")).getByRole("button", { name: "Confirm" }),
+      within(screen.getByRole("alertdialog")).getByRole("button", {
+        name: "Resume cash on delivery",
+      }),
     );
     await waitFor(() =>
       expect(supabaseMock.rpc).toHaveBeenCalledWith("flag_set", {
@@ -133,17 +134,16 @@ describe("FlagsView", () => {
     renderApp("/flags");
     await screen.findByRole("heading", { name: TITLE });
     await user.click(
-      await within(await screen.findByRole("group", { name: "banner.maintenance" })).findByRole(
-        "button",
-        { name: "Show notice" },
-      ),
+      await within(await screen.findByRole("group", { name: "Site notice" })).findByRole("button", {
+        name: "Show notice",
+      }),
     );
     await user.type(
       within(screen.getByRole("alertdialog")).getByLabelText(/Reason for this change/),
       "planned work",
     );
     await user.click(
-      within(screen.getByRole("alertdialog")).getByRole("button", { name: "Confirm" }),
+      within(screen.getByRole("alertdialog")).getByRole("button", { name: "Show notice" }),
     );
     expect(
       within(screen.getByRole("alertdialog")).getByText("Write the English text."),
@@ -156,7 +156,7 @@ describe("FlagsView", () => {
     renderApp("/flags");
     await screen.findByRole("heading", { name: TITLE });
     await user.click(
-      await within(await screen.findByRole("group", { name: "cod.disabled" })).findByRole(
+      await within(await screen.findByRole("group", { name: "Cash on delivery" })).findByRole(
         "button",
         { name: "Resume cash on delivery" },
       ),
@@ -166,7 +166,9 @@ describe("FlagsView", () => {
       "back",
     );
     await user.click(
-      within(screen.getByRole("alertdialog")).getByRole("button", { name: "Confirm" }),
+      within(screen.getByRole("alertdialog")).getByRole("button", {
+        name: "Resume cash on delivery",
+      }),
     );
     expect(await screen.findByText(/Someone else changed this just now/)).toBeTruthy();
   });

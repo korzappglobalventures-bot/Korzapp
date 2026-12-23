@@ -59,7 +59,7 @@ describe("KYC queue", () => {
     expect(screen.getAllByText("Regular GST").length).toBeGreaterThan(0);
     expect(screen.getAllByText("Rajasthan").length).toBeGreaterThan(0);
     expect(screen.getAllByText(/1 to review/).length).toBeGreaterThan(0);
-    expect(screen.getAllByText("30h").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("1 day").length).toBeGreaterThan(0); // 30 hours, in words
     expect(screen.getAllByText("Added by a field agent").length).toBeGreaterThan(0);
     expect(queueCalls()[0]).toEqual({ p_status: "kyc_pending", p_limit: 25, p_after: null });
     expect(screen.queryByRole("button", { name: "Load more" })).toBeNull();
@@ -78,7 +78,8 @@ describe("KYC queue", () => {
     await user.click(screen.getByRole("button", { name: "Load more" }));
     await screen.findAllByText("Store 2");
     expect(screen.getAllByText("Store 1").length).toBeGreaterThan(0); // page 1 stays
-    expect(queueCalls()[1]?.p_after).toEqual(cursor);
+    // The side nav's badge shares this query and may refresh page 1; the Load more call is the one with a cursor.
+    expect(queueCalls().find((c) => c.p_after !== null)?.p_after).toEqual(cursor);
     expect(screen.queryByRole("button", { name: "Load more" })).toBeNull();
   });
 
@@ -88,39 +89,37 @@ describe("KYC queue", () => {
     const { router } = renderApp("/kyc");
     await screen.findAllByText("Store 1");
     await user.click(
-      within(screen.getByRole("navigation", { name: "Application status" })).getByRole("link", {
+      within(screen.getByRole("group", { name: "Application status" })).getByRole("button", {
         name: "Needs info",
       }),
     );
     await screen.findAllByText("Store 1");
     expect(router.state.location.search).toEqual({ status: "kyc_info_needed" });
     expect(queueCalls().at(-1)?.p_status).toBe("kyc_info_needed");
-    const active = within(screen.getByRole("navigation", { name: "Application status" })).getByRole(
-      "link",
+    const active = within(screen.getByRole("group", { name: "Application status" })).getByRole(
+      "button",
       { name: "Needs info" },
     );
-    expect(active.getAttribute("aria-current")).toBe("page");
+    expect(active.getAttribute("aria-pressed")).toBe("true");
   });
 
   it("starts on the requested tab from the URL", async () => {
     serve(async () => ({ data: { items: [], next: null }, error: null }));
     renderApp("/kyc?status=approved");
-    expect(await screen.findByText("Nothing waiting here.")).toBeTruthy();
+    expect(await screen.findByText("No applications in this list")).toBeTruthy();
     expect(queueCalls()[0]?.p_status).toBe("approved");
   });
 
   it("shows an empty state, not an error, when nothing is waiting", async () => {
     serve(async () => ({ data: { items: [], next: null }, error: null }));
     renderApp("/kyc");
-    expect(await screen.findByText("Nothing waiting here.")).toBeTruthy();
+    expect(await screen.findByText("No applications in this list")).toBeTruthy();
   });
 
   it("explains a missing permission and offers no retry", async () => {
     serve(async () => ({ data: null, error: { message: "forbidden" } }));
     renderApp("/kyc");
-    expect(
-      await screen.findByText("You do not have permission to review seller applications."),
-    ).toBeTruthy();
+    expect(await screen.findByText("You do not have access to this desk")).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
   });
 
@@ -136,9 +135,9 @@ describe("KYC queue", () => {
     const user = userEvent.setup();
     renderApp("/kyc");
     expect(
-      await screen.findByText("We could not load the applications.", {}, { timeout: 4000 }),
+      await screen.findByText("Could not load the applications", {}, { timeout: 4000 }),
     ).toBeTruthy();
-    expect(screen.queryByText("Nothing waiting here.")).toBeNull();
+    expect(screen.queryByText("No applications in this list")).toBeNull();
     await user.click(screen.getByRole("button", { name: "Try again" }));
     expect(await screen.findAllByText("Store 1")).not.toHaveLength(0);
   });
@@ -155,7 +154,7 @@ describe("KYC queue", () => {
     });
     const user = userEvent.setup();
     renderApp("/");
-    await user.click(await screen.findByRole("link", { name: "Open KYC queue" }));
+    await user.click(await screen.findByRole("link", { name: "Open seller applications" }));
     expect(await screen.findByRole("heading", { name: "Seller applications" })).toBeTruthy();
   });
 });

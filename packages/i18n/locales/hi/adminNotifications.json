@@ -11,7 +11,7 @@
     "heading": "क्या कुछ भेजा जा रहा है?",
     "off": "भेजना बंद है। संदेश \"रोके गए\" के रूप में दर्ज होते हैं और प्लेटफ़ॉर्म से बाहर कुछ नहीं जाता।",
     "on": "भेजना चालू है।",
-    "sendEnabled": "भेजना चालू किया गया (स्वीकृत कॉन्फ़िग पंक्ति)",
+    "sendEnabled": "भेजना चालू",
     "killSwitch": "किल स्विच",
     "marketingOff": "प्रचार संदेश रुके हैं",
     "provider": "{channel} का प्रोवाइडर",
@@ -26,8 +26,7 @@
     "queued": "कतार में",
     "sending": "भेजे जा रहे हैं",
     "overdue": "देरी से (5 मिनट से ज़्यादा)",
-    "oldest": "सबसे पुरानी प्रतीक्षा",
-    "seconds": "{n} सेकंड"
+    "oldest": "सबसे पुरानी प्रतीक्षा"
   },
   "jobs": {
     "heading": "इस अवधि के काम",
@@ -81,13 +80,46 @@
     "status_suppressed": "रोका गया"
   },
   "errors": {
-    "forbidden": "आपके पास इस डेस्क की पहुँच नहीं है। इसके लिए दूसरा साइन-इन चरण (2FA) और सूचनाओं की अनुमति चाहिए।",
-    "load": "हम इसे लोड नहीं कर सके। फिर कोशिश करें।",
-    "retry": "फिर कोशिश करें"
+    "load": "सूचनाओं के आँकड़े लोड नहीं हो सके"
   },
   "channel": {
     "whatsapp": "व्हाट्सऐप",
     "sms": "एसएमएस",
     "email": "ईमेल"
+  },
+  "duration": {
+    "seconds": "{count, plural, other {# सेकंड}}",
+    "minutes": "{count, plural, other {# मिनट}}",
+    "hours": "{count, plural, other {# घंटे}}",
+    "days": "{count, plural, other {# दिन}}"
+  },
+  "providers": {
+    "sandbox": "टेस्ट प्रोवाइडर"
+  },
+  "templates": {
+    "order_placed": "ऑर्डर दिया गया",
+    "order_confirmed": "ऑर्डर पक्का हुआ",
+    "order_cancelled": "ऑर्डर रद्द हुआ",
+    "order_packed": "ऑर्डर पैक हुआ",
+    "order_dispatched": "ऑर्डर रास्ते में",
+    "order_dispatched_code": "ऑर्डर रास्ते में, डिलीवरी कोड के साथ",
+    "order_delivered": "ऑर्डर डिलीवर हुआ",
+    "ticket_reply": "सपोर्ट टिकट का जवाब",
+    "seller_new_order": "दुकान के लिए नया ऑर्डर",
+    "seller_new_review": "दुकान के लिए नया रिव्यू",
+    "grievance_received": "शिकायत मिली",
+    "grievance_acknowledged": "शिकायत स्वीकार की गई",
+    "grievance_resolved": "शिकायत हल हुई",
+    "export_ready": "डेटा एक्सपोर्ट तैयार"
+  },
+  "failure": {
+    "provider_unavailable": "प्रोवाइडर उपलब्ध नहीं",
+    "provider_timeout": "प्रोवाइडर ने समय पर जवाब नहीं दिया",
+    "sandbox_permanent": "टेस्ट प्रोवाइडर ने मना किया",
+    "sandbox_transient": "टेस्ट प्रोवाइडर अभी विफल रहा",
+    "send_exception": "भेजना विफल रहा",
+    "send_timeout": "भेजने का समय ख़त्म हो गया",
+    "template_vars_missing": "संदेश की जानकारी अधूरी",
+    "attempts_used_up": "सारी कोशिशें हो चुकीं"
   }
 }
