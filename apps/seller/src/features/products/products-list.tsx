@@ -2,9 +2,12 @@ import { formatPaise } from "@korza/shared";
 import {
   Button,
   Card,
+  ChevronRight,
   EmptyState,
+  ImageOff,
   Input,
   Skeleton,
+  StatusChip,
   buttonVariants,
   cn,
   useDelayed,
@@ -16,6 +19,7 @@ import { env } from "../../lib/env";
 import { PRODUCT_STATUSES, type ProductsSearch } from "./filters";
 import { CommissionRate } from "./commission-line";
 import { useCommissionRates, useSellerProducts } from "./hooks";
+import { ProductsSummary } from "./products-summary";
 import { useAgentOnly } from "../auth/seller-role";
 import type { ProductItem } from "./schema";
 
@@ -34,12 +38,15 @@ function Chips({
 }) {
   const t = useTranslations("products");
   const chip = (selected: boolean) =>
-    cn(buttonVariants({ variant: selected ? "default" : "outline", size: "default" }), "shrink-0");
+    cn(
+      buttonVariants({ variant: selected ? "default" : "outline", size: "default" }),
+      "min-h-11 shrink-0 rounded-full px-4 md:min-h-9",
+    );
   const base = search.q ? { q: search.q } : {};
   const total = counts ? Object.values(counts).reduce((a, b) => a + b, 0) : null;
   return (
     <nav aria-label={t("filterLabel")}>
-      <ul className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-2">
+      <ul className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] md:mx-0 md:flex-wrap md:overflow-visible md:px-0 md:pb-0 [&::-webkit-scrollbar]:hidden">
         <li className="shrink-0">
           <Link
             to="/products"
@@ -69,10 +76,10 @@ function Chips({
   );
 }
 
-function ProductCard({ item, rateBps }: { item: ProductItem; rateBps?: number | null }) {
+/** Price text and stock text for one product, shared by the table row and the phone card. */
+function useProductTexts(item: ProductItem) {
   const t = useTranslations("products");
   const locale = useLocale() === "hi" ? "hi" : "en";
-  const src = imageSrc(item.image?.path);
   const price =
     item.price_min_paise === null || item.price_max_paise === null
       ? t("noPrice")
@@ -88,29 +95,194 @@ function ProductCard({ item, rateBps }: { item: ProductItem; rateBps?: number | 
       : item.has_made_to_order && item.stock_available === 0
         ? t("madeToOrder")
         : t("stock", { count: item.stock_available });
+  return { price, stock };
+}
+
+function LowStockPill() {
+  const t = useTranslations("products");
   return (
-    <Card className="flex gap-3 p-3">
-      <div className="size-16 shrink-0 overflow-hidden rounded-md bg-muted">
-        {src ? (
-          <img src={src} alt={item.image?.alt ?? item.title} className="size-full object-cover" />
-        ) : null}
-      </div>
+    <span className="rounded-full bg-destructive/10 px-2 py-0.5 text-xs font-medium text-destructive">
+      {t("lowStock")}
+    </span>
+  );
+}
+
+function Thumb({ item, className }: { item: ProductItem; className: string }) {
+  const t = useTranslations("products");
+  const src = imageSrc(item.image?.path);
+  return (
+    <div
+      className={cn(
+        "flex shrink-0 items-center justify-center overflow-hidden rounded-lg bg-muted text-muted-foreground",
+        className,
+      )}
+    >
+      {src ? (
+        <img src={src} alt={item.image?.alt ?? item.title} className="size-full object-cover" />
+      ) : (
+        <>
+          <ImageOff aria-hidden="true" className="size-5" />
+          <span className="sr-only">{t("noImage")}</span>
+        </>
+      )}
+    </div>
+  );
+}
+
+function StatusBadge({ status }: { status: string }) {
+  const t = useTranslations("products");
+  return <StatusChip machine="product" status={status} label={t(`status.${status}` as never)} />;
+}
+
+/** Phone card: the whole card opens the product. */
+function ProductCard({ item, rateBps }: { item: ProductItem; rateBps?: number | null }) {
+  const { price, stock } = useProductTexts(item);
+  return (
+    <Link
+      to="/products/$productId"
+      params={{ productId: item.product_id }}
+      className="flex min-h-14 gap-3 rounded-2xl border border-border bg-card p-3 text-card-foreground transition-colors hover:border-primary/40 hover:bg-secondary/50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+    >
+      <Thumb item={item} className="size-16" />
       <div className="min-w-0 flex-1 space-y-1">
-        <div className="flex items-start justify-between gap-2">
-          <p className="font-medium">{item.title}</p>
-          <span className="shrink-0 rounded-full border border-border bg-muted px-2.5 py-0.5 text-xs font-medium">
-            {t(`status.${item.status}` as never)}
-          </span>
+        <div className="flex flex-col items-start gap-1.5 sm:flex-row sm:items-start sm:justify-between sm:gap-2">
+          <p className="font-medium [overflow-wrap:anywhere]">{item.title}</p>
+          <StatusBadge status={item.status} />
         </div>
         <p className="text-sm text-muted-foreground">{item.category.name}</p>
-        <p className="text-sm tabular-nums">{price}</p>
+        <p className="text-sm font-medium tabular-nums">{price}</p>
         <CommissionRate bps={rateBps} />
-        <p className="text-sm text-muted-foreground">
-          {stock}
-          {item.low_stock ? (
-            <span className="ml-2 font-medium text-destructive">{t("lowStock")}</span>
-          ) : null}
+        <p className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
+          <span>{stock}</span>
+          {item.low_stock ? <LowStockPill /> : null}
         </p>
+      </div>
+      <ChevronRight
+        aria-hidden="true"
+        className="size-5 shrink-0 self-center text-muted-foreground"
+      />
+    </Link>
+  );
+}
+
+function ProductRow({
+  item,
+  rateBps,
+  showCommission,
+}: {
+  item: ProductItem;
+  rateBps: number | null;
+  showCommission: boolean;
+}) {
+  const t = useTranslations("products");
+  const { price, stock } = useProductTexts(item);
+  const fix = item.status === "rejected";
+  return (
+    <tr className="border-b border-border transition-colors last:border-0 hover:bg-secondary/30">
+      <th scope="row" className="px-4 py-3 text-left font-normal">
+        <div className="flex items-center gap-3">
+          <Thumb item={item} className="size-12" />
+          <div className="min-w-0">
+            <Link
+              to="/products/$productId"
+              params={{ productId: item.product_id }}
+              className="font-semibold text-foreground underline-offset-4 [overflow-wrap:anywhere] hover:text-primary hover:underline"
+            >
+              {item.title}
+            </Link>
+            <p className="text-xs text-muted-foreground">{item.category.name}</p>
+          </div>
+        </div>
+      </th>
+      <td className="px-4 py-3 tabular-nums">{price}</td>
+      {showCommission ? (
+        <td className="px-4 py-3">
+          {rateBps === null ? (
+            <span className="text-muted-foreground">—</span>
+          ) : (
+            <CommissionRate bps={rateBps} />
+          )}
+        </td>
+      ) : null}
+      <td className="px-4 py-3">
+        <div className="flex flex-wrap items-center gap-2">
+          <span>{stock}</span>
+          {item.low_stock ? <LowStockPill /> : null}
+        </div>
+      </td>
+      <td className="px-4 py-3">
+        <StatusBadge status={item.status} />
+      </td>
+      <td className="px-4 py-3 text-right">
+        <Link
+          to="/products/$productId"
+          params={{ productId: item.product_id }}
+          aria-label={t(fix ? "listActions.fixLabel" : "listActions.editLabel", {
+            title: item.title,
+          })}
+          className={cn(
+            buttonVariants({ variant: fix ? "default" : "outline", size: "sm" }),
+            "min-h-9",
+          )}
+        >
+          {fix ? t("listActions.fix") : t("listActions.edit")}
+        </Link>
+      </td>
+    </tr>
+  );
+}
+
+/** Wide screens: one row per product. The phone cards below carry the same facts. */
+function ProductsTable({
+  items,
+  rateOf,
+  showCommission,
+}: {
+  items: ProductItem[];
+  rateOf: Map<string, number | null>;
+  showCommission: boolean;
+}) {
+  const t = useTranslations("products");
+  return (
+    <Card className="hidden overflow-hidden rounded-2xl md:block">
+      <div className="overflow-x-auto">
+        <table className="w-full text-sm">
+          <caption className="sr-only">{t("tableLabel")}</caption>
+          <thead>
+            <tr className="border-b border-border bg-secondary/40 text-left text-muted-foreground">
+              <th scope="col" className="px-4 py-3 font-medium">
+                {t("columns.product")}
+              </th>
+              <th scope="col" className="px-4 py-3 font-medium">
+                {t("columns.price")}
+              </th>
+              {showCommission ? (
+                <th scope="col" className="px-4 py-3 font-medium">
+                  {t("columns.commission")}
+                </th>
+              ) : null}
+              <th scope="col" className="px-4 py-3 font-medium">
+                {t("columns.stock")}
+              </th>
+              <th scope="col" className="px-4 py-3 font-medium">
+                {t("columns.status")}
+              </th>
+              <th scope="col" className="px-4 py-3 text-right font-medium">
+                {t("columns.action")}
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {items.map((i) => (
+              <ProductRow
+                key={i.product_id}
+                item={i}
+                rateBps={rateOf.get(i.product_id) ?? null}
+                showCommission={showCommission}
+              />
+            ))}
+          </tbody>
+        </table>
       </div>
     </Card>
   );
@@ -129,7 +301,7 @@ function SearchBox({ search }: { search: ProductsSearch }) {
     });
   };
   return (
-    <form role="search" onSubmit={onSubmit} className="flex gap-2">
+    <form role="search" onSubmit={onSubmit} className="flex gap-2 md:max-w-xl">
       <Input
         size="lg"
         type="search"
@@ -146,7 +318,7 @@ function SearchBox({ search }: { search: ProductsSearch }) {
   );
 }
 
-/** /products: the seller's own products. Error before empty (a failed load never reads as "no products"), then cards. Read only. */
+/** /products: the seller's own products. Error before empty (a failed load never reads as "no products"), then a table on wide screens and cards on phones. */
 export function ProductsList({ search }: { search: ProductsSearch }) {
   const t = useTranslations("products");
   const q = useSellerProducts(search.status, search.q);
@@ -157,6 +329,7 @@ export function ProductsList({ search }: { search: ProductsSearch }) {
   const loadedIds = (q.data?.pages ?? []).flatMap((p) => p.items.map((i) => i.product_id));
   const rates = useCommissionRates(loadedIds, ready && !agentOnly && !q.isError);
   const rateOf = new Map((rates.data?.items ?? []).map((r) => [r.product_id, r.rate_bps]));
+  const showCommission = ready && !agentOnly;
 
   let body;
   if (q.isError) {
@@ -176,7 +349,7 @@ export function ProductsList({ search }: { search: ProductsSearch }) {
     body = showSkeleton ? (
       <div className="space-y-3" aria-busy="true">
         {[0, 1, 2].map((i) => (
-          <Skeleton key={i} className="h-24 w-full rounded-xl" />
+          <Skeleton key={i} className="h-24 w-full rounded-2xl" />
         ))}
       </div>
     ) : null;
@@ -190,16 +363,14 @@ export function ProductsList({ search }: { search: ProductsSearch }) {
         />
       ) : (
         <>
-          <ul className="space-y-3">
+          <ProductsTable items={items} rateOf={rateOf} showCommission={showCommission} />
+          <ul className="space-y-3 md:hidden">
             {items.map((i) => (
               <li key={i.product_id}>
-                <Link
-                  to="/products/$productId"
-                  params={{ productId: i.product_id }}
-                  className="block rounded-lg outline-offset-2 focus-visible:outline-2 focus-visible:outline-ring"
-                >
-                  <ProductCard item={i} rateBps={rateOf.get(i.product_id) ?? null} />
-                </Link>
+                <ProductCard
+                  item={i}
+                  rateBps={showCommission ? (rateOf.get(i.product_id) ?? null) : null}
+                />
               </li>
             ))}
           </ul>
@@ -220,19 +391,13 @@ export function ProductsList({ search }: { search: ProductsSearch }) {
   }
 
   return (
-    <div className="space-y-4">
-      <Link to="/products/new" className={buttonVariants({ size: "lg" }) + " w-full"}>
-        {t("addProduct")}
-      </Link>
-      <Link
-        to="/products/import"
-        className={buttonVariants({ variant: "outline", size: "lg" }) + " w-full"}
-      >
-        {t("import.link")}
-      </Link>
+    <div className="space-y-5">
+      <ProductsSummary search={search} counts={counts} loading={q.isPending} />
       <SearchBox key={search.q ?? ""} search={search} />
       <Chips search={search} counts={counts} />
-      {body}
+      <div aria-live="polite" aria-busy={q.isFetching} className="space-y-4">
+        {body}
+      </div>
     </div>
   );
 }

@@ -12,6 +12,36 @@
     "rejected": "अस्वीकृत",
     "archived": "संग्रहीत"
   },
+  "subtitle": "आपका कैटलॉग, कीमतें और स्टॉक एक जगह।",
+  "tableLabel": "आपके प्रोडक्ट",
+  "noImage": "अभी कोई फ़ोटो नहीं",
+  "columns": {
+    "product": "प्रोडक्ट",
+    "price": "कीमत",
+    "commission": "कमीशन",
+    "stock": "स्टॉक",
+    "status": "स्थिति",
+    "action": "कार्रवाई"
+  },
+  "listActions": {
+    "edit": "बदलें",
+    "fix": "सुधारें",
+    "editLabel": "{title} बदलें",
+    "fixLabel": "{title} सुधारें"
+  },
+  "summaryCards": {
+    "label": "प्रोडक्ट का सार",
+    "allTitle": "सभी प्रोडक्ट",
+    "allHint": "हर प्रोडक्ट",
+    "liveTitle": "लाइव",
+    "liveHint": "अभी बिक्री पर",
+    "reviewTitle": "समीक्षा में",
+    "reviewHint": "जाँच का इंतज़ार",
+    "fixTitle": "बदलाव ज़रूरी",
+    "fixHint": "अस्वीकृत: सुधारकर फिर भेजें",
+    "draftTitle": "ड्राफ़्ट",
+    "draftHint": "समीक्षा के लिए अभी नहीं भेजे"
+  },
   "searchLabel": "अपने प्रोडक्ट खोजें",
   "searchPlaceholder": "नाम से खोजें",
   "search": "खोजें",
