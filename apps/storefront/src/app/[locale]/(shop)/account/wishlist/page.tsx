@@ -93,7 +93,7 @@ export default async function WishlistPage({
       intro={t("page.intro")}
       wide
     >
-      <Suspense fallback={<AccountSkeleton />}>
+      <Suspense fallback={<AccountSkeleton kind="grid" />}>
         <Body locale={locale} search={searchParams} />
       </Suspense>
     </AccountFrame>

@@ -36,7 +36,8 @@ export default async function ContactPage({ params }: { params: Params }) {
     <PolicyPlaceholder locale={locale} heading={t("policy.contact.heading")}>
       <p className="max-w-prose">{t("policy.contact.intro")}</p>
       <div className="flex flex-wrap gap-3">
-        <Link href={localePath(locale, "/help")} className={buttonVariants()}>
+        {/* Outline: the header Cart is the page's one filled action. */}
+        <Link href={localePath(locale, "/help")} className={buttonVariants({ variant: "outline" })}>
           {t("policy.contact.helpLink")}
         </Link>
         <Link

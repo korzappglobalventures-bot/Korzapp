@@ -40,7 +40,10 @@ async function List({
         title={t("list.empty")}
         hint={t("list.emptyHint")}
         action={
-          <Link href={localePath(locale, "/orders")} className={buttonVariants()}>
+          <Link
+            href={localePath(locale, "/orders")}
+            className={buttonVariants({ variant: "outline" })}
+          >
             {t("list.emptyAction")}
           </Link>
         }
@@ -99,7 +102,7 @@ export default async function ReturnsListPage({
   const t = returnsT(locale);
   return (
     <AccountFrame locale={locale} current="returns" title={t("list.title")} intro={t("list.intro")}>
-      <Suspense fallback={<AccountSkeleton />}>
+      <Suspense fallback={<AccountSkeleton kind="list" />}>
         <List locale={locale} t={t} searchParams={searchParams} />
       </Suspense>
     </AccountFrame>
