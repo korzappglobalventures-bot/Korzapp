@@ -4,15 +4,25 @@ import {
   Button,
   Card,
   EmptyState,
+  ErrorState,
   Field,
+  FormMessage,
   Input,
+  MoneyInput,
   Skeleton,
+  StatusChip,
+  Tabs,
+  focusFirstInvalid,
+  formatDate,
   formatDateTime,
   useDelayed,
+  type Machine,
 } from "@korza/ui";
-import { useId, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode } from "react";
+import { useRef, useState, type FormEvent, type ReactNode } from "react";
 import { useLocale, useTranslations } from "use-intl";
-import { hashOf, rupeesToPaise } from "../products/errors";
+import { hashOf } from "../products/errors";
+import { failedBeforeData, LoadMore } from "../shell/load-more";
+import { useSellerToast } from "../shell/seller-page";
 import { LinkedAccountNotice } from "./linked-account-notice";
 import { mapFinanceError, type FinanceErrorKey } from "./errors";
 import {
@@ -30,8 +40,15 @@ import {
   useSummary,
 } from "./hooks";
 
-type Tab = "overview" | "statement" | "settlements" | "cod" | "deposit" | "activity";
-const TABS: Tab[] = ["overview", "statement", "settlements", "cod", "deposit", "activity"];
+export type PaymentsTab = "overview" | "statement" | "settlements" | "cod" | "deposit" | "activity";
+export const PAYMENT_TABS: PaymentsTab[] = [
+  "overview",
+  "statement",
+  "settlements",
+  "cod",
+  "deposit",
+  "activity",
+];
 
 function Money({ paise }: { paise: number }) {
   const locale = useLocale() === "hi" ? "hi" : "en";
@@ -41,18 +58,58 @@ function Money({ paise }: { paise: number }) {
 function Loading({ pending, children }: { pending: boolean; children: ReactNode }) {
   const show = useDelayed(pending);
   if (!pending) return <>{children}</>;
-  return show ? <Skeleton className="h-32 w-full" /> : null;
+  return (
+    <div className="space-y-3" aria-busy="true">
+      {show ? (
+        <>
+          <Skeleton className="h-40 w-full" />
+          <Skeleton className="h-24 w-full" />
+        </>
+      ) : null}
+    </div>
+  );
 }
 
-function Failed({ onRetry }: { onRetry: () => void }) {
+function Failed({ onRetry, retrying }: { onRetry: () => void; retrying?: boolean }) {
   const t = useTranslations("finance");
   return (
-    <EmptyState
-      role="alert"
+    <ErrorState
+      headingLevel={2}
       title={t("errorTitle")}
-      action={<Button onClick={onRetry}>{t("retry")}</Button>}
+      hint={t("errorHint")}
+      retryLabel={t("retry")}
+      onRetry={onRetry}
+      retrying={retrying}
     />
   );
+}
+
+/** A finance status as a chip: the shared look per machine, the translated word, never a raw code (wave 1 T4). */
+function FinanceStatus({
+  machine,
+  status,
+  labelKey,
+}: {
+  machine: Machine;
+  status: string;
+  labelKey: string;
+}) {
+  const t = useTranslations("finance");
+  return (
+    <StatusChip
+      machine={machine}
+      status={status}
+      label={t.has(labelKey as never) ? t(labelKey as never) : undefined}
+      fallbackLabel={t("statusUnknown")}
+      className="shrink-0"
+    />
+  );
+}
+
+function useStatusWord() {
+  const t = useTranslations("finance");
+  return (status: string) =>
+    t.has(`status.${status}` as never) ? t(`status.${status}` as never) : t("statusUnknown");
 }
 
 function Stat({ label, children, hint }: { label: string; children: ReactNode; hint?: string }) {
@@ -68,6 +125,10 @@ function Stat({ label, children, hint }: { label: string; children: ReactNode; h
 // ---------------------------------------------------------------------------------------------------------
 function Overview() {
   const t = useTranslations("finance");
+  const locale = useLocale() === "hi" ? "hi" : "en";
+  const statusWord = useStatusWord();
+  const { toast } = useSellerToast();
+  const formRef = useRef<HTMLFormElement>(null);
   const q = useSummary();
   const req = useRequestSettlement();
   const cancel = useCancelSettlement();
@@ -75,29 +136,35 @@ function Overview() {
   const flash = useFlashPayout();
   const [flashDone, setFlashDone] = useState(false);
   const [formId] = useState(() => crypto.randomUUID());
-  const [amount, setAmount] = useState("");
+  const [amount, setAmount] = useState<number | null>(null);
   const [amountError, setAmountError] = useState(false);
   const [error, setError] = useState<FinanceErrorKey | null>(null);
   const [done, setDone] = useState(false);
 
-  if (q.isError) return <Failed onRetry={() => void q.refetch()} />;
+  if (q.isError) return <Failed onRetry={() => void q.refetch()} retrying={q.isFetching} />;
   return (
     <Loading pending={q.isPending}>
       {q.data
         ? (() => {
             const s = q.data;
+            const max = formatPaise(s.available_paise, locale);
+            const blocked = !s.bank || !!s.bank_pending;
             const submit = async (e: FormEvent) => {
               e.preventDefault();
               setError(null);
               setDone(false);
-              const paise = rupeesToPaise(amount);
+              const paise = amount;
               const bad = paise === null || paise < 1 || paise > s.available_paise;
               setAmountError(bad);
-              if (bad || paise === null) return;
+              if (bad || paise === null) {
+                requestAnimationFrame(() => focusFirstInvalid(formRef.current));
+                return;
+              }
               try {
                 await req.mutateAsync({ amountPaise: paise, key: `${formId}-${hashOf(paise)}` });
-                setAmount("");
+                setAmount(null);
                 setDone(true);
+                toast({ message: t("request.sent"), tone: "success" });
               } catch (err) {
                 setError(mapFinanceError(err));
               }
@@ -107,13 +174,16 @@ function Overview() {
               setError(null);
               setDone(false);
               setFlashDone(false);
-              const paise = rupeesToPaise(amount);
+              const paise = amount;
               const bad = paise === null || paise < 1 || paise > s.available_paise;
               setAmountError(bad);
-              if (bad || paise === null) return;
+              if (bad || paise === null) {
+                requestAnimationFrame(() => focusFirstInvalid(formRef.current));
+                return;
+              }
               try {
                 await flash.mutateAsync({ amountPaise: paise, key: `${formId}-f${hashOf(paise)}` });
-                setAmount("");
+                setAmount(null);
                 setFlashDone(true);
               } catch (err) {
                 setError(mapFinanceError(err));
@@ -154,8 +224,8 @@ function Overview() {
                     <>
                       <Alert variant="info">
                         {t("request.open", {
-                          amount: formatPaise(s.open_request.amount_paise, "en"),
-                          status: t(`status.${s.open_request.status}` as never),
+                          amount: formatPaise(s.open_request.amount_paise, locale),
+                          status: statusWord(s.open_request.status),
                         })}
                       </Alert>
                       {s.open_request.status === "pending" ? (
@@ -173,42 +243,49 @@ function Overview() {
                       <Alert variant="info">{t("request.routeNote")}</Alert>
                       {(s.held_paise ?? 0) > 0 ? (
                         <p className="text-sm text-muted-foreground">
-                          {t("request.routeHeld", { amount: formatPaise(s.held_paise ?? 0, "en") })}
+                          {t("request.routeHeld", {
+                            amount: formatPaise(s.held_paise ?? 0, locale),
+                          })}
                         </p>
                       ) : null}
                     </div>
+                  ) : blocked || s.available_paise < 1 ? (
+                    // Say why a payout cannot be asked for now, instead of a greyed-out form (wave 1 T7).
+                    <p className="text-sm text-muted-foreground">
+                      {blocked ? t("request.blockedNoBank") : t("request.blockedNothing")}
+                    </p>
                   ) : (
-                    <form onSubmit={(e) => void submit(e)} noValidate className="space-y-2">
-                      {error ? (
-                        <Alert variant="error">{t(`errors.${error}` as never)}</Alert>
-                      ) : null}
-                      {done ? <Alert variant="success">{t("request.sent")}</Alert> : null}
-                      {flashDone ? <Alert variant="success">{t("request.flashDone")}</Alert> : null}
+                    <form
+                      ref={formRef}
+                      onSubmit={(e) => void submit(e)}
+                      noValidate
+                      className="space-y-2"
+                    >
                       <Field
                         label={t("request.amount")}
-                        hint={t("request.amountHint", {
-                          max: formatPaise(s.available_paise, "en"),
-                        })}
+                        hint={t("request.amountHint", { max })}
                         required
-                        {...(amountError ? { error: t("request.amountInvalid") } : {})}
+                        {...(amountError ? { error: t("request.amountInvalid", { max }) } : {})}
                       >
                         {(control) => (
-                          <Input
+                          <MoneyInput
                             size="lg"
-                            inputMode="decimal"
                             {...control}
-                            value={amount}
-                            onChange={(e) => setAmount(e.target.value)}
+                            valuePaise={amount}
+                            onValuePaiseChange={setAmount}
                           />
                         )}
                       </Field>
-                      <Button
-                        type="submit"
-                        size="lg"
-                        disabled={
-                          req.isPending || s.available_paise < 1 || !s.bank || !!s.bank_pending
-                        }
-                      >
+                      <FormMessage tone={error ? "error" : "success"}>
+                        {error
+                          ? t(`errors.${error}` as never)
+                          : done
+                            ? t("request.sent")
+                            : flashDone
+                              ? t("request.flashDone")
+                              : null}
+                      </FormMessage>
+                      <Button type="submit" size="lg" disabled={req.isPending}>
                         {req.isPending ? t("request.sending") : t("request.send")}
                       </Button>
                       {flashOn.data === true ? (
@@ -217,12 +294,7 @@ function Overview() {
                             type="button"
                             size="lg"
                             variant="outline"
-                            disabled={
-                              flash.isPending ||
-                              s.available_paise < 1 ||
-                              !s.bank ||
-                              !!s.bank_pending
-                            }
+                            disabled={flash.isPending}
                             onClick={() => void submitFlash()}
                           >
                             {flash.isPending ? t("request.flashing") : t("request.flash")}
@@ -253,6 +325,7 @@ function BankCard({ summary: s }: { summary: import("./schema").Summary }) {
   const [bad, setBad] = useState<string[]>([]);
   const [error, setError] = useState<FinanceErrorKey | null>(null);
   const [sent, setSent] = useState(false);
+  const formRef = useRef<HTMLFormElement>(null);
   const set = (k: keyof typeof f) => (e: { target: { value: string } }) =>
     setF((v) => ({ ...v, [k]: e.target.value }));
 
@@ -268,7 +341,10 @@ function BankCard({ summary: s }: { summary: import("./schema").Summary }) {
       account !== f.again.replace(/[\s-]/g, "") ? "again" : "",
     ].filter(Boolean);
     setBad(errs);
-    if (errs.length > 0) return;
+    if (errs.length > 0) {
+      requestAnimationFrame(() => focusFirstInvalid(formRef.current));
+      return;
+    }
     try {
       await change.mutateAsync({
         sellerId: s.seller_id,
@@ -301,14 +377,13 @@ function BankCard({ summary: s }: { summary: import("./schema").Summary }) {
         </Alert>
       ) : null}
       {sent ? <Alert variant="success">{t("bank.changeSent")}</Alert> : null}
-      {error ? <Alert variant="error">{t(`errors.${error}` as never)}</Alert> : null}
       {open ? (
-        <form onSubmit={(e) => void submit(e)} noValidate className="space-y-2">
+        <form ref={formRef} onSubmit={(e) => void submit(e)} noValidate className="space-y-2">
           <p className="text-sm text-muted-foreground">{t("bank.changeNote")}</p>
           <Field
             label={t("bank.holder")}
             required
-            {...(bad.includes("holder") ? { error: t("bank.invalid") } : {})}
+            {...(bad.includes("holder") ? { error: t("bank.errors.holder") } : {})}
           >
             {(control) => (
               <Input
@@ -324,13 +399,14 @@ function BankCard({ summary: s }: { summary: import("./schema").Summary }) {
           <Field
             label={t("bank.ifsc")}
             required
-            {...(bad.includes("ifsc") ? { error: t("bank.invalid") } : {})}
+            {...(bad.includes("ifsc") ? { error: t("bank.errors.ifsc") } : {})}
           >
             {(control) => (
               <Input
                 size="lg"
                 autoComplete="off"
                 maxLength={11}
+                autoCapitalize="characters"
                 {...control}
                 value={f.ifsc}
                 onChange={set("ifsc")}
@@ -340,7 +416,7 @@ function BankCard({ summary: s }: { summary: import("./schema").Summary }) {
           <Field
             label={t("bank.account")}
             required
-            {...(bad.includes("account") ? { error: t("bank.invalid") } : {})}
+            {...(bad.includes("account") ? { error: t("bank.errors.account") } : {})}
           >
             {(control) => (
               <Input
@@ -369,7 +445,8 @@ function BankCard({ summary: s }: { summary: import("./schema").Summary }) {
               />
             )}
           </Field>
-          <div className="flex gap-2">
+          <FormMessage tone="error">{error ? t(`errors.${error}` as never) : null}</FormMessage>
+          <div className="flex flex-wrap gap-2">
             <Button type="submit" size="lg" disabled={change.isPending}>
               {change.isPending ? t("request.sending") : t("bank.changeSend")}
             </Button>
@@ -398,10 +475,11 @@ function Activity() {
   const t = useTranslations("finance");
   const locale = useLocale() === "hi" ? "hi" : "en";
   const q = useActivity();
-  if (q.isError) return <Failed onRetry={() => void q.refetch()} />;
+  if (failedBeforeData(q))
+    return <Failed onRetry={() => void q.refetch()} retrying={q.isFetching} />;
   const items = q.data?.pages.flatMap((p) => p.items) ?? [];
   return (
-    <Loading pending={q.isPending}>
+    <Loading pending={!q.data}>
       {items.length === 0 ? (
         <EmptyState title={t("activity.empty")} />
       ) : (
@@ -435,16 +513,12 @@ function Activity() {
               );
             })}
           </ul>
-          {q.hasNextPage ? (
-            <Button
-              variant="outline"
-              className="w-full"
-              disabled={q.isFetchingNextPage}
-              onClick={() => void q.fetchNextPage()}
-            >
-              {q.isFetchingNextPage ? t("loading") : t("loadMore")}
-            </Button>
-          ) : null}
+          <LoadMore
+            hasNextPage={q.hasNextPage}
+            isFetchingNextPage={q.isFetchingNextPage}
+            isFetchNextPageError={q.isFetchNextPageError}
+            fetchNextPage={() => q.fetchNextPage()}
+          />
         </div>
       )}
     </Loading>
@@ -456,10 +530,11 @@ function Statement() {
   const t = useTranslations("finance");
   const locale = useLocale() === "hi" ? "hi" : "en";
   const q = useStatement();
-  if (q.isError) return <Failed onRetry={() => void q.refetch()} />;
+  if (failedBeforeData(q))
+    return <Failed onRetry={() => void q.refetch()} retrying={q.isFetching} />;
   const items = q.data?.pages.flatMap((p) => p.items) ?? [];
   return (
-    <Loading pending={q.isPending}>
+    <Loading pending={!q.data}>
       {items.length === 0 ? (
         <EmptyState title={t("statement.empty")} />
       ) : (
@@ -491,16 +566,12 @@ function Statement() {
               </li>
             ))}
           </ul>
-          {q.hasNextPage ? (
-            <Button
-              variant="outline"
-              className="w-full"
-              disabled={q.isFetchingNextPage}
-              onClick={() => void q.fetchNextPage()}
-            >
-              {q.isFetchingNextPage ? t("loading") : t("loadMore")}
-            </Button>
-          ) : null}
+          <LoadMore
+            hasNextPage={q.hasNextPage}
+            isFetchingNextPage={q.isFetchingNextPage}
+            isFetchNextPageError={q.isFetchNextPageError}
+            fetchNextPage={() => q.fetchNextPage()}
+          />
         </div>
       )}
     </Loading>
@@ -512,10 +583,11 @@ function Settlements() {
   const t = useTranslations("finance");
   const locale = useLocale() === "hi" ? "hi" : "en";
   const q = useRequests();
-  if (q.isError) return <Failed onRetry={() => void q.refetch()} />;
+  if (failedBeforeData(q))
+    return <Failed onRetry={() => void q.refetch()} retrying={q.isFetching} />;
   const items = q.data?.pages.flatMap((p) => p.items) ?? [];
   return (
-    <Loading pending={q.isPending}>
+    <Loading pending={!q.data}>
       {items.length === 0 ? (
         <EmptyState title={t("settlements.empty")} />
       ) : (
@@ -528,9 +600,11 @@ function Settlements() {
                     <p className="text-lg font-semibold">
                       <Money paise={r.amount_paise} />
                     </p>
-                    <span className="rounded-full border border-border bg-muted px-3 py-1 text-sm font-medium">
-                      {t(`status.${r.status}` as never)}
-                    </span>
+                    <FinanceStatus
+                      machine="settlement_request"
+                      status={r.status}
+                      labelKey={`status.${r.status}`}
+                    />
                   </div>
                   <p className="text-xs text-muted-foreground">
                     {t("settlements.requested", { when: formatDateTime(r.requested_at, locale) })}
@@ -540,7 +614,7 @@ function Settlements() {
                       {t("settlements.paid", {
                         method: r.payout.method.toUpperCase(),
                         utr: r.payout.utr,
-                        date: r.payout.transfer_date,
+                        date: formatDate(r.payout.transfer_date, locale),
                       })}
                     </p>
                   ) : null}
@@ -553,16 +627,12 @@ function Settlements() {
               </li>
             ))}
           </ul>
-          {q.hasNextPage ? (
-            <Button
-              variant="outline"
-              className="w-full"
-              disabled={q.isFetchingNextPage}
-              onClick={() => void q.fetchNextPage()}
-            >
-              {q.isFetchingNextPage ? t("loading") : t("loadMore")}
-            </Button>
-          ) : null}
+          <LoadMore
+            hasNextPage={q.hasNextPage}
+            isFetchingNextPage={q.isFetchingNextPage}
+            isFetchNextPageError={q.isFetchNextPageError}
+            fetchNextPage={() => q.fetchNextPage()}
+          />
         </div>
       )}
     </Loading>
@@ -572,8 +642,9 @@ function Settlements() {
 // ---------------------------------------------------------------------------------------------------------
 function CodAccount() {
   const t = useTranslations("finance");
+  const locale = useLocale() === "hi" ? "hi" : "en";
   const q = useCod();
-  if (q.isError) return <Failed onRetry={() => void q.refetch()} />;
+  if (q.isError) return <Failed onRetry={() => void q.refetch()} retrying={q.isFetching} />;
   return (
     <Loading pending={q.isPending}>
       {q.data ? (
@@ -607,6 +678,7 @@ function CodAccount() {
             </dl>
             <p className="text-sm text-muted-foreground">{t("cod.howToPay")}</p>
           </Card>
+          <h2 className="text-base font-semibold">{t("cod.ordersTitle")}</h2>
           {q.data.receivables.length === 0 ? (
             <EmptyState title={t("cod.empty")} />
           ) : (
@@ -617,16 +689,18 @@ function CodAccount() {
                     <div>
                       <p className="font-medium">{t("statement.order", { order: r.order_no })}</p>
                       <p className="text-sm text-muted-foreground">
-                        {t("cod.row", { collected: formatPaise(r.collected_paise, "en") })}
+                        {t("cod.row", { collected: formatPaise(r.collected_paise, locale) })}
                       </p>
                     </div>
-                    <div className="text-right">
+                    <div className="space-y-1 text-right">
                       <p className="font-semibold">
                         <Money paise={r.outstanding_paise} />
                       </p>
-                      <p className="text-xs text-muted-foreground">
-                        {t(`cod.status.${r.status}` as never)}
-                      </p>
+                      <FinanceStatus
+                        machine="cod_remittance"
+                        status={r.status}
+                        labelKey={`cod.status.${r.status}`}
+                      />
                     </div>
                   </Card>
                 </li>
@@ -635,15 +709,27 @@ function CodAccount() {
           )}
           {q.data.remittances.length > 0 ? (
             <Card className="space-y-2 p-4">
-              <h3 className="text-base font-semibold">{t("cod.paymentsTitle")}</h3>
-              <ul className="space-y-1 text-sm">
+              <h2 className="text-base font-semibold">{t("cod.paymentsTitle")}</h2>
+              <ul className="divide-y divide-border text-sm">
                 {q.data.remittances.map((m) => (
-                  <li key={m.id} className="flex justify-between gap-2">
-                    <span>
-                      {m.method.toUpperCase()} · {m.reference} · {m.received_on}
+                  <li key={m.id} className="flex items-start justify-between gap-3 py-2">
+                    <span className="min-w-0">
+                      <span className="block break-words">
+                        {m.method.toUpperCase()} · {m.reference}
+                      </span>
+                      <span className="block text-muted-foreground">
+                        {formatDate(m.received_on, locale)}
+                      </span>
                     </span>
-                    <span>
-                      <Money paise={m.amount_paise} /> · {t(`cod.remit.${m.status}` as never)}
+                    <span className="shrink-0 text-right">
+                      <span className="block font-medium">
+                        <Money paise={m.amount_paise} />
+                      </span>
+                      <span className="block text-muted-foreground">
+                        {t.has(`cod.remit.${m.status}` as never)
+                          ? t(`cod.remit.${m.status}` as never)
+                          : t("statusUnknown")}
+                      </span>
                     </span>
                   </li>
                 ))}
@@ -659,41 +745,49 @@ function CodAccount() {
 // ---------------------------------------------------------------------------------------------------------
 function Deposit() {
   const t = useTranslations("finance");
+  const locale = useLocale() === "hi" ? "hi" : "en";
+  const { toast } = useSellerToast();
+  const formRef = useRef<HTMLFormElement>(null);
   const q = useDeposit();
   const refund = useRequestDepositRefund();
   const [formId] = useState(() => crypto.randomUUID());
-  const [amount, setAmount] = useState("");
+  const [amount, setAmount] = useState<number | null>(null);
   const [reason, setReason] = useState("");
   const [errors, setErrors] = useState<{ amount?: boolean; reason?: boolean }>({});
   const [error, setError] = useState<FinanceErrorKey | null>(null);
   const [done, setDone] = useState(false);
-  if (q.isError) return <Failed onRetry={() => void q.refetch()} />;
+  if (q.isError) return <Failed onRetry={() => void q.refetch()} retrying={q.isFetching} />;
   return (
     <Loading pending={q.isPending}>
       {q.data
         ? (() => {
             const d = q.data;
+            const max = formatPaise(d.refundable_paise, locale);
             const submit = async (e: FormEvent) => {
               e.preventDefault();
               setError(null);
               setDone(false);
-              const paise = rupeesToPaise(amount);
+              const paise = amount;
               const r = reason.trim();
               const errs = {
                 amount: paise === null || paise < 1 || paise > d.refundable_paise,
                 reason: r.length < 3 || r.length > 500,
               };
               setErrors(errs);
-              if (errs.amount || errs.reason || paise === null) return;
+              if (errs.amount || errs.reason || paise === null) {
+                requestAnimationFrame(() => focusFirstInvalid(formRef.current));
+                return;
+              }
               try {
                 await refund.mutateAsync({
                   amountPaise: paise,
                   reason: r,
                   key: `${formId}-${hashOf([paise, r])}`,
                 });
-                setAmount("");
+                setAmount(null);
                 setReason("");
                 setDone(true);
+                toast({ message: t("deposit.refundSent"), tone: "success" });
               } catch (err) {
                 setError(mapFinanceError(err));
               }
@@ -727,24 +821,26 @@ function Deposit() {
 
                 {d.refundable_paise > 0 ? (
                   <Card className="space-y-2 p-4">
-                    <h3 className="text-base font-semibold">{t("deposit.refundTitle")}</h3>
-                    <form onSubmit={(e) => void submit(e)} noValidate className="space-y-2">
-                      {error ? (
-                        <Alert variant="error">{t(`errors.${error}` as never)}</Alert>
-                      ) : null}
-                      {done ? <Alert variant="success">{t("deposit.refundSent")}</Alert> : null}
+                    <h2 className="text-base font-semibold">{t("deposit.refundTitle")}</h2>
+                    <form
+                      ref={formRef}
+                      onSubmit={(e) => void submit(e)}
+                      noValidate
+                      className="space-y-2"
+                    >
                       <Field
                         label={t("deposit.refundAmount")}
                         required
-                        {...(errors.amount ? { error: t("request.amountInvalid") } : {})}
+                        {...(errors.amount
+                          ? { error: t("deposit.refundAmountInvalid", { max }) }
+                          : {})}
                       >
                         {(control) => (
-                          <Input
+                          <MoneyInput
                             size="lg"
-                            inputMode="decimal"
                             {...control}
-                            value={amount}
-                            onChange={(e) => setAmount(e.target.value)}
+                            valuePaise={amount}
+                            onValuePaiseChange={setAmount}
                           />
                         )}
                       </Field>
@@ -763,6 +859,13 @@ function Deposit() {
                           />
                         )}
                       </Field>
+                      <FormMessage tone={error ? "error" : "success"}>
+                        {error
+                          ? t(`errors.${error}` as never)
+                          : done
+                            ? t("deposit.refundSent")
+                            : null}
+                      </FormMessage>
                       <Button type="submit" size="lg" disabled={refund.isPending}>
                         {refund.isPending ? t("request.sending") : t("deposit.refundSend")}
                       </Button>
@@ -772,15 +875,22 @@ function Deposit() {
 
                 {d.requests.length > 0 ? (
                   <Card className="space-y-2 p-4">
-                    <h3 className="text-base font-semibold">{t("deposit.requestsTitle")}</h3>
-                    <ul className="space-y-1 text-sm">
+                    <h2 className="text-base font-semibold">{t("deposit.requestsTitle")}</h2>
+                    <ul className="divide-y divide-border text-sm">
                       {d.requests.map((r) => (
-                        <li key={r.id} className="flex justify-between gap-2">
-                          <span>
+                        <li key={r.id} className="flex items-start justify-between gap-3 py-2">
+                          <span className="min-w-0 break-words">
                             {t(`deposit.kind.${r.kind}` as never)} · {r.reason}
                           </span>
-                          <span>
-                            <Money paise={r.amount_paise} /> · {t(`status.${r.status}` as never)}
+                          <span className="shrink-0 space-y-1 text-right">
+                            <span className="block font-medium">
+                              <Money paise={r.amount_paise} />
+                            </span>
+                            <FinanceStatus
+                              machine="settlement_request"
+                              status={r.status}
+                              labelKey={`status.${r.status}`}
+                            />
                           </span>
                         </li>
                       ))}
@@ -790,7 +900,7 @@ function Deposit() {
 
                 {d.movements.length > 0 ? (
                   <Card className="space-y-2 p-4">
-                    <h3 className="text-base font-semibold">{t("deposit.historyTitle")}</h3>
+                    <h2 className="text-base font-semibold">{t("deposit.historyTitle")}</h2>
                     <ul className="space-y-1 text-sm">
                       {d.movements.map((m) => (
                         <li key={m.id} className="flex justify-between gap-2">
@@ -817,68 +927,38 @@ function Deposit() {
 }
 
 // ---------------------------------------------------------------------------------------------------------
-/** The seller's Payments screen: balances, a settlement request, the statement, COD account and deposit. Everything here is a manual bank transfer. */
-export function PaymentsView() {
+/**
+ * The seller's Payments screen: balances, a settlement request, the statement, COD account and deposit. Everything
+ * here is a manual bank transfer. One shared Tabs strip (a single scrolling row, not two wrapped rows); the selected
+ * tab lives in the URL (?tab=) so Back and a reload keep it.
+ */
+export function PaymentsView({
+  tab = "overview",
+  onTabChange,
+}: {
+  tab?: PaymentsTab;
+  onTabChange?: (tab: PaymentsTab) => void;
+}) {
   const t = useTranslations("finance");
-  const [tab, setTab] = useState<Tab>("overview");
-  const base = useId();
-  const tabId = (k: Tab) => `${base}-tab-${k}`;
-  // One panel draws the selected tab's content, so every tab controls that one panel (a per-tab id would point
-  // five of the six tabs at an element that is not in the page).
-  const panelId = `${base}-panel`;
-  const refs = useRef<Partial<Record<Tab, HTMLButtonElement | null>>>({});
-
-  // Arrow keys, Home and End move between the tabs (WAI-ARIA tabs pattern); only the selected tab is a tab stop.
-  const onKeyDown = (e: KeyboardEvent<HTMLButtonElement>) => {
-    const i = TABS.indexOf(tab);
-    let next = -1;
-    if (e.key === "ArrowRight") next = (i + 1) % TABS.length;
-    else if (e.key === "ArrowLeft") next = (i - 1 + TABS.length) % TABS.length;
-    else if (e.key === "Home") next = 0;
-    else if (e.key === "End") next = TABS.length - 1;
-    if (next < 0) return;
-    e.preventDefault();
-    const k = TABS[next] as Tab;
-    setTab(k);
-    refs.current[k]?.focus();
-  };
-
+  const [own, setOwn] = useState<PaymentsTab>(tab);
+  const current = onTabChange ? tab : own;
   return (
     <div className="space-y-4">
       <LinkedAccountNotice />
-      <div role="tablist" aria-label={t("title")} className="flex flex-wrap gap-2">
-        {TABS.map((k) => (
-          <button
-            key={k}
-            ref={(el) => {
-              refs.current[k] = el;
-            }}
-            id={tabId(k)}
-            type="button"
-            role="tab"
-            aria-selected={tab === k}
-            aria-controls={panelId}
-            tabIndex={tab === k ? 0 : -1}
-            onClick={() => setTab(k)}
-            onKeyDown={onKeyDown}
-            className={`min-h-12 rounded-full border px-4 text-sm font-medium ${
-              tab === k
-                ? "border-primary bg-primary text-primary-foreground"
-                : "border-border bg-background"
-            }`}
-          >
-            {t(`tabs.${k}` as never)}
-          </button>
-        ))}
-      </div>
-      <div role="tabpanel" id={panelId} aria-labelledby={tabId(tab)} className="space-y-4">
-        {tab === "overview" ? <Overview /> : null}
-        {tab === "statement" ? <Statement /> : null}
-        {tab === "settlements" ? <Settlements /> : null}
-        {tab === "cod" ? <CodAccount /> : null}
-        {tab === "deposit" ? <Deposit /> : null}
-        {tab === "activity" ? <Activity /> : null}
-      </div>
+      <Tabs
+        label={t("title")}
+        tabs={PAYMENT_TABS.map((k) => ({ value: k, label: t(`tabs.${k}` as never) }))}
+        value={current}
+        onValueChange={onTabChange ?? setOwn}
+        panelClassName="space-y-4"
+      >
+        {current === "overview" ? <Overview /> : null}
+        {current === "statement" ? <Statement /> : null}
+        {current === "settlements" ? <Settlements /> : null}
+        {current === "cod" ? <CodAccount /> : null}
+        {current === "deposit" ? <Deposit /> : null}
+        {current === "activity" ? <Activity /> : null}
+      </Tabs>
     </div>
   );
 }
