@@ -7,7 +7,7 @@
     "pending": "{count} pending",
     "oldest": "Oldest has waited {age}",
     "empty": "No applications waiting",
-    "cta": "Open KYC queue",
+    "cta": "Open seller applications",
     "errorTitle": "Could not load the KYC queue",
     "errorForbidden": "You do not have permission to review seller applications."
   },

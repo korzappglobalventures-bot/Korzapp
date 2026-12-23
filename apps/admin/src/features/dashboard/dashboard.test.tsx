@@ -107,7 +107,7 @@ describe("admin dashboard", () => {
     renderApp("/");
     expect(await screen.findByText("2 pending")).toBeTruthy();
     expect(screen.getByText("Oldest has waited 30 hours")).toBeTruthy();
-    const link = screen.getByRole("link", { name: "Open KYC queue" });
+    const link = screen.getByRole("link", { name: "Open seller applications" });
     expect(link.getAttribute("href")).toBe("/kyc");
   });
 

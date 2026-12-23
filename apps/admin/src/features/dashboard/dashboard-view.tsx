@@ -231,7 +231,7 @@ function OrdersCard() {
             {t("orders.count", { count: q.data.total })}
           </p>
           {latest ? (
-            <p className="flex items-center gap-2 text-sm text-muted-foreground">
+            <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted-foreground">
               <span className="tabular-nums">{t("orders.latest", { no: latest.order_no })}</span>
               <StatusChip
                 machine="order"

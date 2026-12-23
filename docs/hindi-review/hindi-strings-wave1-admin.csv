@@ -720,3 +720,4 @@ orders.admin.shipmentStatus.capacity_rejected,Seller could not take it,विक
 orders.admin.shipmentStatus.confirmed,Awaiting seller,विक्रेता का इंतज़ार,staff wording; seller wording is 'Awaiting your confirmation'
 orders.admin.shipmentStatus.returned_to_seller,Returned to seller,विक्रेता को वापस मिला,staff wording; seller wording is 'Returned to you'
 orders.admin.shipmentStatus.rto_in_transit,Returning to seller,विक्रेता के पास वापस आ रहा है,staff wording; seller wording is 'Returning to you'
+adminDashboard.kyc.cta,Open seller applications,विक्रेता आवेदन खोलें,T11 one name per desk
