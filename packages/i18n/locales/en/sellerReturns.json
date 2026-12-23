@@ -17,7 +17,7 @@
     "rejected": "You have not rejected any return.",
     "closed": "No closed returns yet."
   },
-  "errorTitle": "We could not load this. Try again.",
+  "errorTitle": "Could not load your returns",
   "notFound": "This return was not found.",
   "retry": "Try again",
   "loading": "Loading…",
@@ -84,7 +84,7 @@
     "customerChose": "{choice}.",
     "accept": "Accept return",
     "rejectStart": "Reject return",
-    "reject": "Reject return",
+    "reject": "Continue to reject",
     "back": "Go back",
     "reasonLabel": "Why are you rejecting it?",
     "reasonHint": "The customer can see this. Write {min} to {max} characters.",
@@ -110,8 +110,8 @@
     "rejectBody": "The customer will see this reason. You cannot change your answer afterwards.",
     "cancel": "Go back",
     "working": "Sending…",
-    "acceptYes": "Yes, accept",
-    "rejectYes": "Yes, reject"
+    "acceptYes": "Accept return",
+    "rejectYes": "Reject return"
   },
   "errors": {
     "network": "Could not reach the server. Check your connection and try again.",
@@ -154,7 +154,9 @@
     "confirm": "Confirm hand-over",
     "dialogTitle": "Confirm hand-over of {code}?",
     "dialogBody": "This records that you have the item back. You cannot undo it.",
-    "dialogYes": "Yes, confirm"
+    "dialogYes": "Yes, confirm",
+    "choosePhotos": "Take or choose photos",
+    "noPhotos": "No photo chosen yet"
   },
   "qc": {
     "title": "Check the item",
@@ -230,5 +232,8 @@
     "track": "Track the rider",
     "rider": "Rider: {name}",
     "tries": "Attempts used: {n} of 2"
-  }
+  },
+  "statusUnknown": "Other status",
+  "errorHint": "Check your connection and try again.",
+  "detailErrorTitle": "Could not load this return"
 }
