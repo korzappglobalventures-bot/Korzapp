@@ -47,8 +47,16 @@ describe("message settings screen", () => {
     expect(html).not.toMatch(/\+91|@/);
     expect(render("en", { ...view, hasPhone: false })).toContain("no mobile number");
   });
-  it("is honest that the choice is used when messages are switched on", () => {
-    expect(render("en")).toContain("used when these messages are switched on");
+  it("says one thing about what is sent, and offers Email as not available yet", () => {
+    const html = render("en");
+    expect(html).toContain("We use it for every message we send you");
+    expect(html).not.toContain("always sent");
+    expect(render("en", { ...view, hasEmail: true })).toContain(
+      "Email messages are not available yet.",
+    );
+    expect(html).toMatch(
+      /<input[^>]*disabled[^>]*aria-label="Use Email"|aria-label="Use Email"[^>]*disabled/,
+    );
   });
   it("renders in Hindi with the same structure", () => {
     const html = render("hi");

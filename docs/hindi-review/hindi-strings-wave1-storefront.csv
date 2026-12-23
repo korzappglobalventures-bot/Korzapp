@@ -1,0 +1,6 @@
+key,en,hi_draft,note
+"legal.grievance.form.categoryPlaceholder","Choose one","एक चुनें","same words as the ticket form"
+"notifyPrefs.intro","Choose where Korzapp sends messages about your orders and your account, and in which order. Order, delivery and legal messages cannot be switched off here.","चुनें कि Korzapp आपके ऑर्डर और अकाउंट के संदेश कहाँ और किस क्रम में भेजे। ऑर्डर, डिलीवरी और कानूनी संदेश यहाँ से बंद नहीं किए जा सकते।","T11: one truthful statement; email is not sent today"
+"notifyPrefs.emailUnavailable","Email messages are not available yet.","ईमेल से संदेश अभी उपलब्ध नहीं हैं।","T11: one truthful statement; email is not sent today"
+"notifyPrefs.savedNote","Your choice is saved at once. We use it for every message we send you.","आपकी पसंद तुरंत सहेज ली जाती है। हम आपको भेजे जाने वाले हर संदेश में इसी का इस्तेमाल करते हैं।","T11: one truthful statement; email is not sent today"
+"returns.form.photoChoose","Add photos","फ़ोटो जोड़ें","T3: file button words"

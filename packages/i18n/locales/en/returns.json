@@ -36,6 +36,7 @@
     "photosRequired": "Photos (needed for this request)",
     "photosHint": "Show the item and the problem. Up to {max} pictures. They are kept private and only you, the seller and our team can see them.",
     "photoRemove": "Remove",
+    "photoChoose": "Add photos",
     "choiceLegend": "How will the item come back",
     "choice": {
       "pickup": "Please collect it from me",

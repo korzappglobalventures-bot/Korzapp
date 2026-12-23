@@ -149,6 +149,10 @@ describe("Textarea", () => {
   it("lets a caller override rows", () => {
     expect(html(<Textarea rows={6} />)).toContain('rows="6"');
   });
+
+  it("is a block box, so its hint sits as close as an Input's", () => {
+    expect(html(<Textarea />)).toMatch(/class="block /);
+  });
 });
 
 describe("Alert", () => {

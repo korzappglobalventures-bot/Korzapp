@@ -1,9 +1,8 @@
 "use client";
 
-import { Button, Card, Field, Input } from "@korza/ui";
+import { Button, Card, Field, focusFirstInvalid, FormMessage, Input } from "@korza/ui";
 import { useTranslations } from "next-intl";
 import { useActionState, useEffect, useRef, useState } from "react";
-import { ActionMessage } from "../cart/action-message";
 import { signOut } from "../auth/actions";
 import { setDefaultAddress, signOutEverywhere, updateProfile } from "./actions";
 import type { ActionState, Profile } from "./types";
@@ -33,23 +32,30 @@ function showPhone(e164: string | null): string {
 export function ProfileForm({ profile, locale }: { profile: Profile; locale: string }) {
   const t = useTranslations("privacy");
   const [state, action, pending] = useActionState(updateProfile, IDLE);
-  const nameRef = useRef<HTMLInputElement>(null);
-  const emailRef = useRef<HTMLInputElement>(null);
+  const formRef = useRef<HTMLFormElement>(null);
   const field =
     state.status === "error" && state.code === "invalid_input" ? state.field : undefined;
   const seq = state.status === "idle" ? 0 : state.seq;
+  // A field the server refused: focus it (wave 1 T1).
   useEffect(() => {
-    if (field === "display_name") nameRef.current?.focus();
-    else if (field === "email") emailRef.current?.focus();
+    if (field) focusFirstInvalid(formRef.current);
   }, [seq, field]);
 
   return (
     <Card className="p-4">
-      <form action={action} noValidate className="flex flex-col gap-4">
+      <form ref={formRef} action={action} noValidate className="flex flex-col gap-4">
         <input type="hidden" name="locale" value={locale} />
         <h2 className="text-lg font-semibold">{t("profile.heading")}</h2>
         <Field label={t("profile.phone")} hint={t("profile.phoneHint")}>
-          {(c) => <Input {...c} value={showPhone(profile.phoneE164)} readOnly />}
+          {/* Read only: a muted fill and no border emphasis, so it does not look editable. */}
+          {(c) => (
+            <Input
+              {...c}
+              value={showPhone(profile.phoneE164)}
+              readOnly
+              className="max-w-sm border-transparent bg-muted text-muted-foreground"
+            />
+          )}
         </Field>
         <Field
           label={t("profile.name")}
@@ -59,11 +65,11 @@ export function ProfileForm({ profile, locale }: { profile: Profile; locale: str
           {(c) => (
             <Input
               {...c}
-              ref={nameRef}
               name="name"
               autoComplete="name"
               maxLength={80}
               defaultValue={profile.displayName ?? ""}
+              className="max-w-md"
             />
           )}
         </Field>
@@ -79,29 +85,27 @@ export function ProfileForm({ profile, locale }: { profile: Profile; locale: str
           {(c) => (
             <Input
               {...c}
-              ref={emailRef}
               name="email"
               type="email"
               autoComplete="email"
               maxLength={254}
               defaultValue={profile.email ?? ""}
+              className="max-w-md"
             />
           )}
         </Field>
-        {state.status === "error" && !field ? (
-          <ActionMessage key={state.seq} variant="error">
-            {t(errorKey(state.code))}
-          </ActionMessage>
-        ) : null}
-        {state.status === "ok" ? (
-          <ActionMessage key={state.seq} variant="success">
-            {t("profile.saved")}
-          </ActionMessage>
-        ) : null}
-        <div>
+        {/* The result sits beside the button that was pressed (wave 1 T1). */}
+        <div className="flex flex-wrap items-center gap-3">
           <Button type="submit" loading={pending}>
             {pending ? t("profile.saving") : t("profile.save")}
           </Button>
+          <FormMessage key={seq} tone={state.status === "ok" ? "success" : "error"}>
+            {state.status === "ok"
+              ? t("profile.saved")
+              : state.status === "error" && !field
+                ? t(errorKey(state.code))
+                : null}
+          </FormMessage>
         </div>
       </form>
     </Card>

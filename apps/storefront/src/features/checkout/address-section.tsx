@@ -2,10 +2,18 @@
 
 import type { Locale } from "@korza/i18n";
 import { toNationalDigits } from "@korza/shared";
-import { Button, DigitsInput, Field, Input, inputClassName } from "@korza/ui";
+import {
+  Button,
+  Checkbox,
+  DigitsInput,
+  Field,
+  focusFirstInvalid,
+  FormMessage,
+  Input,
+  Select,
+} from "@korza/ui";
 import { useTranslations } from "next-intl";
 import { useActionState, useEffect, useMemo, useRef, useState } from "react";
-import { ActionMessage } from "../cart/action-message";
 import { errorMessageKey } from "../cart/errors";
 import { deleteAddress, saveAddress } from "./address-actions";
 import {
@@ -158,13 +166,14 @@ export function AddressForm({
     if (editing) refs.current.name?.focus();
   }, [editing]);
 
-  // Errors: focus the first invalid field (document order); a general error focuses its own message.
+  // Errors: focus and centre the first invalid field (wave 1 T1); a general error is announced beside the button.
+  const formRef = useRef<HTMLFormElement>(null);
   const seq = state.status === "idle" ? 0 : state.seq;
   const fieldErrors = state.status === "error" ? state.fieldErrors : undefined;
   useEffect(() => {
-    if (!fieldErrors) return;
-    const first = ADDRESS_FIELDS.find((f) => fieldErrors[f]);
-    if (first) refs.current[first]?.focus();
+    if (fieldErrors && ADDRESS_FIELDS.some((f) => fieldErrors[f])) {
+      focusFirstInvalid(formRef.current);
+    }
   }, [seq, fieldErrors]);
 
   // Saved: hand the saved address to the picker.
@@ -184,6 +193,7 @@ export function AddressForm({
 
   return (
     <form
+      ref={formRef}
       action={formAction}
       noValidate
       className="flex flex-col gap-4 rounded-md border border-border p-4"
@@ -288,14 +298,13 @@ export function AddressForm({
 
       <Field label={t("address.state")} required error={err("state")}>
         {(c) => (
-          <select
+          <Select
             {...c}
             ref={bind("state")}
             name="state"
             autoComplete="address-level1"
             value={values.state}
             onChange={(e) => set("state")(e.target.value)}
-            className={inputClassName}
           >
             <option value="">{t("address.statePlaceholder")}</option>
             {states.map((s) => (
@@ -303,7 +312,7 @@ export function AddressForm({
                 {locale === "hi" ? s.nameHi : s.name} ({s.code})
               </option>
             ))}
-          </select>
+          </Select>
         )}
       </Field>
 
@@ -367,33 +376,29 @@ export function AddressForm({
       </fieldset>
 
       {editing ? (
-        <label className="flex min-h-11 items-center gap-3 text-sm">
-          <input
-            type="checkbox"
-            name="makeDefault"
-            defaultChecked={address.isDefault}
-            disabled={address.isDefault}
-            className="size-5 shrink-0 accent-primary"
-          />
-          {t("address.makeDefault")}
-        </label>
+        <Checkbox
+          name="makeDefault"
+          defaultChecked={address.isDefault}
+          disabled={address.isDefault}
+          label={t("address.makeDefault")}
+        />
       ) : null}
 
-      {generalError ? (
-        <ActionMessage key={seq} variant="error">
-          <p>{t(errorMessageKey(generalError))}</p>
-        </ActionMessage>
-      ) : null}
-
-      <div className="flex flex-wrap gap-2">
-        <Button type="submit" loading={pending}>
-          {pending ? t("address.saving") : editing ? t("address.saveEdit") : t("address.save")}
-        </Button>
-        {onCancel ? (
-          <Button type="button" variant="outline" onClick={onCancel}>
-            {t("address.cancel")}
+      <div className="flex flex-col gap-2">
+        <div className="flex flex-wrap gap-2">
+          <Button type="submit" loading={pending}>
+            {pending ? t("address.saving") : editing ? t("address.saveEdit") : t("address.save")}
           </Button>
-        ) : null}
+          {onCancel ? (
+            <Button type="button" variant="outline" onClick={onCancel}>
+              {t("address.cancel")}
+            </Button>
+          ) : null}
+        </div>
+        {/* A general failure is announced right under the buttons (wave 1 T1). */}
+        <FormMessage key={seq} tone="error">
+          {generalError ? t(errorMessageKey(generalError)) : null}
+        </FormMessage>
       </div>
     </form>
   );

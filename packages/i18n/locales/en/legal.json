@@ -64,6 +64,7 @@
       "contactHint": "We use this only to update you on this grievance.",
       "orderNumber": "Order number (optional)",
       "category": "What is this about?",
+      "categoryPlaceholder": "Choose one",
       "categoryOptions": {
         "seller": "A seller",
         "platform": "Korzapp (the platform)",

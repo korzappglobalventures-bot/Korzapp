@@ -61,6 +61,7 @@
       "contactHint": "हम इसका उपयोग केवल इस शिकायत पर अपडेट देने के लिए करेंगे।",
       "orderNumber": "ऑर्डर नंबर (वैकल्पिक)",
       "category": "यह किससे संबंधित है?",
+      "categoryPlaceholder": "एक चुनें",
       "categoryOptions": {
         "seller": "एक विक्रेता",
         "platform": "Korzapp (प्लेटफ़ॉर्म)",
