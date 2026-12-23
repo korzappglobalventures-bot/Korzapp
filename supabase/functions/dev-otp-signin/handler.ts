@@ -9,7 +9,8 @@
 // Guards (all must hold, every request; each fails closed):
 //   1. APP_ENV = dev and DEV_OTP_ENABLED = true (function secrets)
 //   2. the database carries the dev marker row (api.dev_otp_marker, service role only)
-//   3. the account is new or was created by this function (app_metadata.dev_otp = true). An account made any other way (a real seller,
+//   3. the account is new, was created by this function (app_metadata.dev_otp = true), or is an abandoned empty signup (never confirmed,
+//      never signed in, no role: `claimable`, migration 0219; it is flagged dev_otp when claimed). An account made any other way (a real seller,
 //      staff, the fixed test numbers) is never signed in here: the answer is mode "normal" and the app uses the SMS flow.
 // Not a real login: when any guard fails, `start` answers { mode: "normal" } and `verify` refuses. Remove before launch (LAUNCH-READINESS).
 //
@@ -168,9 +169,11 @@ export function createHandler(deps: Deps) {
       const found = (await lookup.json()) as {
         exists?: boolean;
         dev_otp?: boolean;
+        claimable?: boolean;
         id?: string | null;
       };
-      const usable = !found.exists || found.dev_otp === true;
+      // New, made by this function, or an abandoned empty signup (never confirmed, never signed in, holds nothing: api.dev_otp_user).
+      const usable = !found.exists || found.dev_otp === true || found.claimable === true;
 
       if (body.action === "start") {
         return json(200, { mode: usable ? "dev" : "normal" }, cors);
@@ -190,7 +193,11 @@ export function createHandler(deps: Deps) {
         ? await doFetch(`${config.supabaseUrl}/auth/v1/admin/users/${found.id}`, {
             method: "PUT",
             headers: service,
-            body: JSON.stringify({ password, phone_confirm: true }),
+            body: JSON.stringify({
+              password,
+              phone_confirm: true,
+              app_metadata: { dev_otp: true },
+            }),
           })
         : await doFetch(`${config.supabaseUrl}/auth/v1/admin/users`, {
             method: "POST",

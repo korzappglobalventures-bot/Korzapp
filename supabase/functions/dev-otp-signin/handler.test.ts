@@ -12,7 +12,7 @@ const BASE_ENV = {
 
 interface World {
   marker?: boolean;
-  user?: { exists: boolean; dev_otp: boolean; id: string | null };
+  user?: { exists: boolean; dev_otp: boolean; claimable?: boolean; id: string | null };
   adminStatus?: number;
 }
 
@@ -142,6 +142,23 @@ describe("dev-otp-signin", () => {
     expect(r.status).toBe(200);
     const put = calls.find((c) => c.url.endsWith("/auth/v1/admin/users/u1"));
     expect(put?.method).toBe("PUT");
+  });
+
+  it("claims an abandoned empty signup and flags it dev_otp", async () => {
+    const { call, calls } = setup({
+      user: { exists: true, dev_otp: false, claimable: true, id: "old" },
+    });
+    expect(await (await call({ action: "start", phone: "9876543210" })).json()).toEqual({
+      mode: "dev",
+    });
+    const r = await call({ action: "verify", phone: "9876543210", code: "123456" });
+    expect(r.status).toBe(200);
+    const put = calls.find((c) => c.url.endsWith("/auth/v1/admin/users/old"));
+    expect(put?.body).toEqual({
+      password: "pw-random",
+      phone_confirm: true,
+      app_metadata: { dev_otp: true },
+    });
   });
 
   it("never signs in an account it did not create", async () => {
