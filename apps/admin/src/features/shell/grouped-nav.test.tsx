@@ -44,28 +44,34 @@ describe("GroupedNav", () => {
     const finance = screen.getByRole("button", { name: /Finance & payments/ });
     expect(sellers.getAttribute("aria-expanded")).toBe("true");
     expect(finance.getAttribute("aria-expanded")).toBe("false");
-    const current = screen.getByRole("link", { name: "KYC queue" });
+    const current = screen.getByRole("link", { name: "Seller applications" });
     expect(current.getAttribute("aria-current")).toBe("page");
   });
 
   it("expands and collapses a group", async () => {
     await renderNav("/");
     const finance = screen.getByRole("button", { name: /Finance & payments/ });
-    expect(screen.queryByRole("link", { name: "Fees" })).toBeNull();
+    expect(screen.queryByRole("link", { name: "Fees and commission" })).toBeNull();
     await userEvent.setup().click(finance);
     expect(finance.getAttribute("aria-expanded")).toBe("true");
-    expect(screen.getByRole("link", { name: "Fees" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Fees and commission" })).toBeTruthy();
     await userEvent.setup().click(finance);
-    expect(screen.queryByRole("link", { name: "Fees" })).toBeNull();
+    expect(screen.queryByRole("link", { name: "Fees and commission" })).toBeNull();
   });
 
   it("shows a queue count on the item and on a collapsed group", async () => {
-    await renderNav("/", { kyc: 3 });
+    await renderNav("/", { kyc: { count: 3 } });
     const sellers = screen.getByRole("button", { name: /Sellers & catalog/ });
     expect(within(sellers).getByText("3")).toBeTruthy();
     await userEvent.setup().click(sellers);
-    const link = screen.getByRole("link", { name: /KYC queue/ });
+    const link = screen.getByRole("link", { name: /Seller applications/ });
     expect(within(link).getByText("3")).toBeTruthy();
     expect(within(sellers).queryByText("3")).toBeNull();
+  });
+
+  it("marks a count of only the loaded pages with a plus", async () => {
+    await renderNav("/kyc", { kyc: { count: 20, more: true } });
+    const link = screen.getByRole("link", { name: /Seller applications/ });
+    expect(within(link).getByText("20+")).toBeTruthy();
   });
 });

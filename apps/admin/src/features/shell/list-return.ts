@@ -10,9 +10,14 @@ const lastSearch = new Map<string, Record<string, unknown>>();
 
 /** Call in a list view: records the current search params under the list's path. */
 export function useRememberListSearch(listPath: string): void {
-  const search = useRouterState({ select: (s) => s.location.search as Record<string, unknown> });
+  // Read pathname and search together: the router moves `location` to a detail URL while the list is still
+  // mounted, and that detail's (empty) search must not overwrite the list's last filters.
+  const search = useRouterState({
+    select: (s) =>
+      s.location.pathname === listPath ? (s.location.search as Record<string, unknown>) : null,
+  });
   useEffect(() => {
-    lastSearch.set(listPath, search);
+    if (search) lastSearch.set(listPath, search);
   }, [listPath, search]);
 }
 
