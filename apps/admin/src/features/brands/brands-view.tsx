@@ -2,15 +2,21 @@ import {
   Alert,
   Button,
   Card,
+  ConfirmDialog,
+  EmptyState,
   Field,
   Input,
+  Select,
   Skeleton,
+  StatusChip,
   Textarea,
   formatDateTime,
-  inputClassName,
+  humaniseCode,
+  useDelayed,
 } from "@korza/ui";
-import { useState } from "react";
-import { useTranslations } from "use-intl";
+import { useRef, useState } from "react";
+import { useLocale, useTranslations } from "use-intl";
+import { DeskForbidden, DeskLoadError, isForbidden } from "../shell/admin-page";
 import { mapBrandError } from "./api";
 import { useBrandDetail, useBrands, useSetVerified } from "./hooks";
 import type { Brand, BrandFilter } from "./schema";
@@ -21,7 +27,7 @@ const REASON_MAX = 500;
 function Chip({ verified, label }: { verified: boolean; label: string }) {
   return (
     <span
-      className={`inline-flex rounded-full border px-2 py-0.5 text-xs font-medium ${
+      className={`inline-flex rounded-full border px-2 py-0.5 text-sm font-medium ${
         verified ? "border-success text-success" : "border-border text-muted-foreground"
       }`}
     >
@@ -38,13 +44,35 @@ function ErrorLine({ error }: { error: unknown }) {
 
 function Review({ id, onClose }: { id: string; onClose: () => void }) {
   const t = useTranslations("adminBrands");
+  const o = useTranslations("orders");
+  const locale = useLocale() === "hi" ? "hi" : "en";
   const detail = useBrandDetail(id);
   const set = useSetVerified();
   const [reason, setReason] = useState("");
   const [showError, setShowError] = useState(false);
+  const [confirming, setConfirming] = useState(false);
+  const reasonRef = useRef<HTMLTextAreaElement>(null);
   const d = detail.data;
   const b = d?.brand;
   const tooShort = reason.trim().length < REASON_MIN;
+  const productStatus = (status: string) =>
+    o.has(`status.product.${status}` as never)
+      ? o(`status.product.${status}` as never)
+      : humaniseCode(status);
+
+  const check = () => {
+    if (!tooShort) return true;
+    setShowError(true);
+    requestAnimationFrame(() => reasonRef.current?.focus());
+    return false;
+  };
+  const save = (verified: boolean) =>
+    b
+      ? set.mutateAsync({ id: b.id, verified, reason }).then(() => {
+          setReason("");
+          setShowError(false);
+        })
+      : Promise.resolve();
 
   return (
     <Card className="space-y-3 border-primary p-4" role="region" aria-label={t("review.title")}>
@@ -54,7 +82,7 @@ function Review({ id, onClose }: { id: string; onClose: () => void }) {
           {t("review.close")}
         </Button>
       </div>
-      {detail.isLoading ? <Skeleton className="h-20 w-full" /> : null}
+      {detail.isLoading ? <Skeleton className="h-64 w-full" /> : null}
       <ErrorLine error={detail.error} />
       {d && b ? (
         <>
@@ -69,13 +97,12 @@ function Review({ id, onClose }: { id: string; onClose: () => void }) {
             {t("usage", { products: b.products, live: b.live_products, shops: b.other_shops })}
           </p>
           {d.products.length > 0 ? (
-            <ul className="list-disc space-y-0.5 pl-5 text-sm">
+            <ul className="space-y-1 text-sm">
               {d.products.map((p) => (
-                <li key={p.id}>
-                  {p.title}{" "}
-                  <span className="text-muted-foreground">
-                    · {p.shop} · {p.status}
-                  </span>
+                <li key={p.id} className="flex flex-wrap items-center gap-2">
+                  <span>{p.title}</span>
+                  <span className="text-muted-foreground">· {p.shop}</span>
+                  <StatusChip machine="product" status={p.status} label={productStatus(p.status)} />
                 </li>
               ))}
             </ul>
@@ -84,7 +111,7 @@ function Review({ id, onClose }: { id: string; onClose: () => void }) {
           {b.verified && b.other_shops > 0 ? (
             <Alert variant="error">{t("explain.inUse", { shops: b.other_shops })}</Alert>
           ) : null}
-          <ErrorLine error={set.error} />
+          {!confirming ? <ErrorLine error={set.error} /> : null}
           <Field
             label={t("review.reason")}
             hint={t("review.reasonHint", { min: REASON_MIN })}
@@ -96,37 +123,58 @@ function Review({ id, onClose }: { id: string; onClose: () => void }) {
             {(c) => (
               <Textarea
                 {...c}
+                ref={reasonRef}
                 value={reason}
                 maxLength={REASON_MAX}
                 onChange={(e) => setReason(e.target.value)}
               />
             )}
           </Field>
-          <Button
-            type="button"
-            disabled={set.isPending}
-            onClick={() => {
-              if (tooShort) return setShowError(true);
-              set.mutate(
-                { id: b.id, verified: !b.verified, reason },
-                {
-                  onSuccess: () => {
-                    setReason("");
-                    setShowError(false);
-                  },
-                },
-              );
-            }}
-          >
-            {b.verified ? t("review.unverify") : t("review.verify")}
-          </Button>
+          {b.verified ? (
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => {
+                set.reset();
+                if (check()) setConfirming(true);
+              }}
+            >
+              {t("review.unverify")}
+            </Button>
+          ) : (
+            <Button
+              type="button"
+              loading={set.isPending}
+              onClick={() => {
+                if (check()) void save(true).catch(() => undefined);
+              }}
+            >
+              {t("review.verify")}
+            </Button>
+          )}
+          <ConfirmDialog
+            open={confirming}
+            onOpenChange={setConfirming}
+            tone="destructive"
+            title={t("review.unverifyTitle", { name: b.name })}
+            description={
+              b.other_shops > 0
+                ? t("explain.inUse", { shops: b.other_shops })
+                : t("explain.unverify")
+            }
+            confirmLabel={t("review.unverify")}
+            cancelLabel={t("review.cancel")}
+            pending={set.isPending}
+            error={set.error ? t(`errors.${mapBrandError(set.error)}`) : null}
+            onConfirm={() => save(false)}
+          />
           {d.history.length > 0 ? (
             <div className="space-y-1">
               <h3 className="text-sm font-semibold">{t("history.title")}</h3>
               <ul className="space-y-1 text-sm">
                 {d.history.map((h, i) => (
                   <li key={`${h.at}-${i}`}>
-                    <span className="text-muted-foreground">{formatDateTime(h.at, "en")}</span>{" "}
+                    <span className="text-muted-foreground">{formatDateTime(h.at, locale)}</span>{" "}
                     {h.action === "catalog.brand.verify"
                       ? t("history.verify")
                       : t("history.unverify")}
@@ -149,7 +197,7 @@ function Row({ b, open, onOpen }: { b: Brand; open: boolean; onOpen: () => void 
     <li className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-border p-3">
       <div className="min-w-0 space-y-0.5">
         <p className="truncate font-medium">{b.name}</p>
-        <p className="text-xs text-muted-foreground">
+        <p className="text-sm text-muted-foreground">
           {b.owner.kind === "platform"
             ? t("owner.platform")
             : t("owner.seller", { shop: b.owner.display_name })}
@@ -159,7 +207,7 @@ function Row({ b, open, onOpen }: { b: Brand; open: boolean; onOpen: () => void 
       </div>
       <div className="flex items-center gap-2">
         <Chip verified={b.verified} label={b.verified ? t("verified") : t("unverified")} />
-        <Button type="button" variant="secondary" aria-expanded={open} onClick={onOpen}>
+        <Button type="button" variant="outline" aria-expanded={open} onClick={onOpen}>
           {t("review.open")}
         </Button>
       </div>
@@ -169,35 +217,38 @@ function Row({ b, open, onOpen }: { b: Brand; open: boolean; onOpen: () => void 
 
 export function BrandsView() {
   const t = useTranslations("adminBrands");
+  const c = useTranslations("common.adminStates");
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<BrandFilter>("pending");
   const [openId, setOpenId] = useState<string | null>(null);
   const list = useBrands({ query, filter });
+  const showSkeleton = useDelayed(list.isPending);
   const items = list.data?.pages.flatMap((p) => p.items) ?? [];
   const total = list.data?.pages[0]?.total ?? 0;
+  const filtered = query.trim() !== "" || filter !== "pending";
+
+  if (list.isError && !list.data && isForbidden(list.error)) return <DeskForbidden />;
 
   return (
     <div className="space-y-4">
       {openId ? <Review key={openId} id={openId} onClose={() => setOpenId(null)} /> : null}
       <Card className="space-y-3 p-4">
-        <div className="flex flex-wrap items-end gap-2">
-          <div className="min-w-56 flex-1">
-            <Field label={t("filters.search")}>
-              {(c) => (
-                <Input
-                  {...c}
-                  value={query}
-                  maxLength={60}
-                  onChange={(e) => setQuery(e.target.value)}
-                />
-              )}
-            </Field>
-          </div>
-          <Field label={t("filters.show")}>
-            {(c) => (
-              <select
-                {...c}
-                className={inputClassName}
+        <div className="flex flex-wrap items-start gap-3">
+          <Field label={t("filters.search")} className="w-full max-w-md">
+            {(ctl) => (
+              <Input
+                {...ctl}
+                type="search"
+                value={query}
+                maxLength={60}
+                onChange={(e) => setQuery(e.target.value)}
+              />
+            )}
+          </Field>
+          <Field label={t("filters.show")} className="w-full max-w-sm">
+            {(ctl) => (
+              <Select
+                {...ctl}
                 value={filter}
                 onChange={(e) => setFilter(e.target.value as BrandFilter)}
               >
@@ -205,38 +256,69 @@ export function BrandsView() {
                 <option value="verified">{t("filters.verified")}</option>
                 <option value="platform">{t("filters.platform")}</option>
                 <option value="all">{t("filters.all")}</option>
-              </select>
+              </Select>
             )}
           </Field>
         </div>
-        {list.isLoading ? <Skeleton className="h-24 w-full" /> : null}
-        <ErrorLine error={list.error} />
-        {list.isSuccess ? (
+        {list.isError && !list.data ? (
+          <DeskLoadError
+            title={t("errorTitle")}
+            onRetry={() => void list.refetch()}
+            retrying={list.isFetching}
+          />
+        ) : list.isPending ? (
+          <div aria-busy="true" className="space-y-2">
+            {showSkeleton
+              ? [0, 1, 2].map((i) => <Skeleton key={i} className="h-16 w-full" />)
+              : null}
+          </div>
+        ) : items.length === 0 ? (
+          <EmptyState
+            title={t("empty")}
+            hint={filtered ? t("emptyFilteredHint") : t("emptyHint")}
+            secondaryAction={
+              filtered ? (
+                <Button
+                  variant="outline"
+                  onClick={() => {
+                    setQuery("");
+                    setFilter("pending");
+                  }}
+                >
+                  {c("clearFilters")}
+                </Button>
+              ) : undefined
+            }
+          />
+        ) : (
           <>
-            <p className="text-sm text-muted-foreground" role="status">
-              {t("count", { n: total })}
-            </p>
-            {items.length === 0 ? (
-              <p className="text-sm text-muted-foreground">{t("empty")}</p>
-            ) : (
-              <ul className="space-y-2">
-                {items.map((b) => (
-                  <Row key={b.id} b={b} open={openId === b.id} onOpen={() => setOpenId(b.id)} />
-                ))}
-              </ul>
-            )}
-            {list.hasNextPage ? (
-              <Button
-                type="button"
-                variant="secondary"
-                disabled={list.isFetchingNextPage}
-                onClick={() => void list.fetchNextPage()}
-              >
-                {t("more")}
-              </Button>
-            ) : null}
+            <ul className="space-y-2">
+              {items.map((b) => (
+                <Row key={b.id} b={b} open={openId === b.id} onOpen={() => setOpenId(b.id)} />
+              ))}
+            </ul>
+            <div className="flex flex-col items-center gap-2">
+              <p className="text-sm text-muted-foreground" role="status">
+                {t("showing", { count: items.length, total })}
+              </p>
+              {list.hasNextPage ? (
+                <Button
+                  type="button"
+                  variant="outline"
+                  loading={list.isFetchingNextPage}
+                  onClick={() => void list.fetchNextPage()}
+                >
+                  {t("more")}
+                </Button>
+              ) : null}
+              {list.isFetchNextPageError ? (
+                <p role="alert" className="text-sm text-destructive">
+                  {t("loadMoreFailed")}
+                </p>
+              ) : null}
+            </div>
           </>
-        ) : null}
+        )}
       </Card>
     </div>
   );

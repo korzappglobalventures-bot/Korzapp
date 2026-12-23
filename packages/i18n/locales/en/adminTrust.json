@@ -1,13 +1,9 @@
 {
   "title": "Trust and safety",
   "intro": "Cases staff opened against a customer. You can freeze cash on delivery or suspend reviews for that customer. Nothing is flagged automatically.",
-  "errorTitle": "Could not load this",
-  "errorHint": "Check your connection and try again.",
-  "retry": "Try again",
+  "errorTitle": "Could not load the cases",
   "loadMore": "Show more",
-  "working": "Working…",
   "cancel": "Cancel",
-  "confirm": "Yes, confirm",
   "tabFilterLabel": "Case status",
   "typeFilter": "Case type",
   "allTypes": "All types",
@@ -71,7 +67,11 @@
     "actions": "Actions",
     "closed": "This case is dismissed. Open a new case if there is a new problem.",
     "note": "Note (kept in the case history)",
-    "history": "History"
+    "history": "History",
+    "title": "Trust case",
+    "heading": "Case {caseNo}",
+    "notFoundHint": "Check the case number, or go back to the list of cases.",
+    "errorTitle": "Could not load this case"
   },
   "facts": {
     "orders": "Orders placed",
@@ -93,32 +93,38 @@
     "flag": {
       "button": "Flag",
       "title": "Flag this case?",
-      "body": "The case moves to Flagged. Nothing is blocked for the customer."
+      "body": "The case moves to Flagged. Nothing is blocked for the customer.",
+      "confirm": "Flag case"
     },
     "freeze_cod": {
       "button": "Freeze cash on delivery",
       "title": "Freeze cash on delivery?",
-      "body": "This customer will only be able to pay online from now on. Orders already placed are not changed."
+      "body": "This customer will only be able to pay online from now on. Orders already placed are not changed.",
+      "confirm": "Freeze cash on delivery"
     },
     "lift_cod": {
       "button": "Unfreeze cash on delivery",
       "title": "Unfreeze cash on delivery?",
-      "body": "This customer can use cash on delivery again."
+      "body": "This customer can use cash on delivery again.",
+      "confirm": "Unfreeze cash on delivery"
     },
     "suspend_reviews": {
       "button": "Suspend reviews",
       "title": "Suspend reviews?",
-      "body": "This customer cannot write a new review or change a rating or the words of an existing one."
+      "body": "This customer cannot write a new review or change a rating or the words of an existing one.",
+      "confirm": "Suspend reviews"
     },
     "lift_reviews": {
       "button": "Allow reviews again",
       "title": "Allow reviews again?",
-      "body": "This customer can write and change reviews again."
+      "body": "This customer can write and change reviews again.",
+      "confirm": "Allow reviews again"
     },
     "dismiss": {
       "button": "Dismiss",
       "title": "Dismiss this case?",
-      "body": "Any freeze or suspension ends. A dismissed case cannot be reopened; open a new case instead."
+      "body": "Any freeze or suspension ends. A dismissed case cannot be reopened; open a new case instead.",
+      "confirm": "Dismiss case"
     }
   },
   "errors": {
@@ -131,5 +137,19 @@
     "own_account": "You cannot open a case about your own account.",
     "invalid_input": "Please check the values and try again.",
     "unknown": "Something went wrong. Please try again."
-  }
+  },
+  "unknown": "Other",
+  "tableLabel": "Trust and safety cases",
+  "columns": {
+    "case": "Case",
+    "customer": "Customer",
+    "type": "Type",
+    "opened": "Opened",
+    "restrictions": "Restrictions",
+    "status": "Risk and status"
+  },
+  "emptyFiltered": "No cases match these filters",
+  "emptyFilteredHint": "Clear the filters to see every case.",
+  "showing": "{count, plural, one {Showing # case} other {Showing # cases}}",
+  "loadMoreFailed": "Could not load more cases. Try again."
 }

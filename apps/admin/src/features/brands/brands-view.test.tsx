@@ -1,4 +1,4 @@
-import { screen, waitFor } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { clearAccessCache } from "../auth/access";
@@ -107,5 +107,37 @@ describe("brands", () => {
     await user.type(await screen.findByLabelText(/Reason/), "Checked the name");
     await user.click(screen.getByRole("button", { name: "Verify this brand" }));
     expect(await screen.findByText("You do not have access to this.")).toBeTruthy();
+  });
+
+  it("shows the product's status in words and no Try again when access is refused", async () => {
+    const user = userEvent.setup();
+    renderApp("/brands");
+    await user.click(await screen.findByRole("button", { name: "Review" }));
+    expect(await screen.findByText("Published")).toBeTruthy();
+    expect(screen.queryByText("published")).toBeNull();
+  });
+
+  it("refuses the desk without a Try again", async () => {
+    supabaseMock.rpc.mockImplementation(async (name) => {
+      if (name === "holds_permission") return { data: true, error: null };
+      return { data: null, error: { message: "forbidden" } };
+    });
+    renderApp("/brands");
+    expect(await screen.findByText("You do not have access to this desk")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
+  });
+
+  it("asks for a confirmation before removing verification", async () => {
+    current = brand({ verified: true });
+    const user = userEvent.setup();
+    renderApp("/brands");
+    await user.click(await screen.findByRole("button", { name: "Review" }));
+    await user.type(await screen.findByLabelText(/Reason/), "Trademark belongs to another firm");
+    await user.click(screen.getByRole("button", { name: "Remove verification" }));
+    const dialog = await screen.findByRole("alertdialog");
+    expect(calls("admin_brand_set_verified")).toHaveLength(0);
+    await user.click(within(dialog).getByRole("button", { name: "Remove verification" }));
+    await waitFor(() => expect(calls("admin_brand_set_verified")).toHaveLength(1));
+    expect(calls("admin_brand_set_verified")[0]![1]).toMatchObject({ p_verified: false });
   });
 });

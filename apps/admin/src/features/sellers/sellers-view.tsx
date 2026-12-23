@@ -3,14 +3,20 @@ import {
   Card,
   EmptyState,
   Field,
+  FilterPills,
+  FormMessage,
   Input,
+  Select,
   Skeleton,
   StatusChip,
-  cn,
+  formatDate,
+  humaniseCode,
   useDelayed,
 } from "@korza/ui";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useLocale, useTranslations } from "use-intl";
+import { useSegmentLabel } from "../kyc/kyc-view";
+import { DeskQueryError } from "../shell/admin-page";
 import {
   SELLERS_SEARCH_MAX,
   SELLER_SEGMENTS,
@@ -53,7 +59,7 @@ export function useSellerStatusLabel() {
   const ordersT = useTranslations("orders");
   return (status: string) => {
     const key = `status.seller.${status}`;
-    return ordersT.has(key as never) ? ordersT(key as never) : status;
+    return ordersT.has(key as never) ? ordersT(key as never) : humaniseCode(status);
   };
 }
 
@@ -66,15 +72,12 @@ export function VerifiedMakerBadge() {
   );
 }
 
-const segmentLabel = (t: ReturnType<typeof useTranslations>, segment: string) =>
-  t.has(`segment.${segment}` as never) ? t(`segment.${segment}` as never) : segment;
-
 function Rows({ items }: { items: SellerItem[] }) {
   const t = useTranslations("adminSellers");
   const statusLabel = useSellerStatusLabel();
-  const locale = useLocale();
-  const date = (iso: string) =>
-    new Date(iso).toLocaleDateString(locale === "hi" ? "hi-IN" : "en-IN", { dateStyle: "medium" });
+  const segmentLabel = useSegmentLabel();
+  const locale = useLocale() === "hi" ? "hi" : "en";
+  const date = (iso: string) => formatDate(iso, locale);
   return (
     <>
       <Card className="hidden overflow-x-auto md:block">
@@ -96,13 +99,13 @@ function Rows({ items }: { items: SellerItem[] }) {
                   <Link
                     to="/sellers/$sellerId"
                     params={{ sellerId: s.seller_id }}
-                    className="rounded-sm underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                    className="inline-flex min-h-11 items-center rounded-sm underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                   >
                     {s.display_name}
                   </Link>
                 </th>
                 <td className="px-3 py-2">{s.city ?? "—"}</td>
-                <td className="px-3 py-2">{segmentLabel(t, s.tax_segment)}</td>
+                <td className="px-3 py-2">{segmentLabel(s.tax_segment)}</td>
                 <td className="px-3 py-2">
                   <StatusChip machine="seller" status={s.status} label={statusLabel(s.status)} />
                 </td>
@@ -134,7 +137,7 @@ function Rows({ items }: { items: SellerItem[] }) {
                 <StatusChip machine="seller" status={s.status} label={statusLabel(s.status)} />
               </div>
               <p className="text-sm text-muted-foreground">
-                {s.city ?? "—"} · {segmentLabel(t, s.tax_segment)} · {date(s.created_at)}
+                {s.city ?? "—"} · {segmentLabel(s.tax_segment)} · {date(s.created_at)}
               </p>
               {s.verified_maker ? <VerifiedMakerBadge /> : null}
             </Card>
@@ -145,177 +148,170 @@ function Rows({ items }: { items: SellerItem[] }) {
   );
 }
 
-function pillClass(active: boolean) {
-  return cn(
-    "min-h-11 content-center rounded-full border px-4 text-sm font-medium",
-    active ? "border-primary bg-primary text-primary-foreground" : "border-border bg-background",
-  );
-}
+const ALL = "all" as const;
 
-function Pills<V extends string>({
-  label,
-  values,
-  current,
-  text,
-  hrefFor,
-}: {
-  label: string;
-  values: readonly V[];
-  current: V | undefined;
-  text: (v: V) => string;
-  hrefFor: (v: V | undefined) => SellersSearch;
-}) {
-  const t = useTranslations("adminSellers");
-  return (
-    <div role="group" aria-label={label} className="flex flex-wrap gap-2">
-      <Link
-        to="/sellers"
-        search={hrefFor(undefined)}
-        aria-current={current === undefined ? "true" : undefined}
-        className={pillClass(current === undefined)}
-      >
-        {t("directory.filterAll")}
-      </Link>
-      {values.map((v) => (
-        <Link
-          key={v}
-          to="/sellers"
-          search={hrefFor(v)}
-          aria-current={current === v ? "true" : undefined}
-          className={pillClass(current === v)}
-        >
-          {text(v)}
-        </Link>
-      ))}
-    </div>
-  );
-}
-
+/**
+ * Search first, then the filters, each group with a visible label (people-catalog-10, -11): the Search button sits on
+ * the same row as the box and the hint runs under both; sort is a select, not a third row of pills.
+ */
 function Controls({ search }: { search: SellersSearch }) {
   const t = useTranslations("adminSellers");
+  const segmentLabel = useSegmentLabel();
   const navigate = useNavigate();
+  const go = (next: SellersSearch) => void navigate({ to: "/sellers", search: next });
   return (
     <div className="space-y-3">
       <form
-        className="flex flex-wrap items-end gap-2"
+        role="search"
+        className="max-w-xl"
         onSubmit={(e) => {
           e.preventDefault();
           const value = new FormData(e.currentTarget).get("q");
           const q = typeof value === "string" ? value.trim() : "";
-          void navigate({ to: "/sellers", search: directorySearch(search, { q: q || undefined }) });
+          go(directorySearch(search, { q: q || undefined }));
         }}
       >
         <Field label={t("directory.searchLabel")} hint={t("directory.searchHint")}>
           {(c) => (
-            <Input
-              {...c}
-              type="search"
-              name="q"
-              maxLength={SELLERS_SEARCH_MAX}
-              defaultValue={search.q ?? ""}
-            />
+            <div className="flex gap-2">
+              <Input
+                {...c}
+                type="search"
+                name="q"
+                className="min-w-0 flex-1"
+                maxLength={SELLERS_SEARCH_MAX}
+                defaultValue={search.q ?? ""}
+              />
+              <Button type="submit" variant="outline" className="shrink-0">
+                {t("directory.searchButton")}
+              </Button>
+            </div>
           )}
         </Field>
-        <Button type="submit" variant="outline">
-          {t("directory.searchButton")}
-        </Button>
       </form>
-      <Pills
+      <FilterPills
         label={t("directory.statusFilterLabel")}
-        values={SELLER_STATUSES}
-        current={search.status}
-        text={(v) => t(`status.${v}`)}
-        hrefFor={(status) => directorySearch(search, { status })}
+        options={[
+          { value: ALL, label: t("directory.filterAll") },
+          ...SELLER_STATUSES.map((v) => ({ value: v, label: t(`status.${v}`) })),
+        ]}
+        value={search.status ?? ALL}
+        onValueChange={(v) => go(directorySearch(search, { status: v === ALL ? undefined : v }))}
       />
-      <Pills
+      <FilterPills
         label={t("directory.segmentFilterLabel")}
-        values={SELLER_SEGMENTS}
-        current={search.segment}
-        text={(v) => t(`segment.${v}`)}
-        hrefFor={(segment) => directorySearch(search, { segment })}
+        options={[
+          { value: ALL, label: t("directory.filterAll") },
+          ...SELLER_SEGMENTS.map((v) => ({ value: v, label: segmentLabel(v) })),
+        ]}
+        value={search.segment ?? ALL}
+        onValueChange={(v) => go(directorySearch(search, { segment: v === ALL ? undefined : v }))}
       />
-      <div role="group" aria-label={t("directory.sortLabel")} className="flex flex-wrap gap-2">
-        {SELLER_SORTS.map((sort) => {
-          const active = (search.sort ?? "newest") === sort;
-          return (
-            <Link
-              key={sort}
-              to="/sellers"
-              search={directorySearch(search, { sort })}
-              aria-current={active ? "true" : undefined}
-              className={pillClass(active)}
-            >
-              {t(`directory.sort.${sort}`)}
-            </Link>
-          );
-        })}
-      </div>
+      <Field label={t("directory.sortLabel")} className="max-w-xs">
+        {(c) => (
+          <Select
+            {...c}
+            value={search.sort ?? "newest"}
+            onChange={(e) => {
+              const sort = SELLER_SORTS.find((s) => s === e.target.value);
+              go(directorySearch(search, { sort }));
+            }}
+          >
+            {SELLER_SORTS.map((s) => (
+              <option key={s} value={s}>
+                {t(`directory.sort.${s}`)}
+              </option>
+            ))}
+          </Select>
+        )}
+      </Field>
     </div>
   );
 }
 
-/** /sellers: the post-KYC directory. Error before empty: a failed or forbidden load never reads as "no sellers". */
+/**
+ * /sellers: the post-KYC directory. Search and filters come first, the funnel after the list (people-catalog-8). Error
+ * before empty: a failed or forbidden load never reads as "no sellers"; a failed "Load more" keeps the rows shown.
+ */
 export function SellersView({ search }: { search: SellersSearch }) {
   const t = useTranslations("adminSellers");
+  const tStates = useTranslations("common.adminStates");
+  const navigate = useNavigate();
   const q = useSellers(search);
   const showSkeleton = useDelayed(q.isPending);
+  const filtered = Boolean(search.q || search.status || search.segment);
 
   let body;
-  if (q.isError) {
-    const forbidden = q.error.message === "forbidden";
+  if (q.isError && !q.data) {
     body = (
-      <EmptyState
-        role="alert"
+      <DeskQueryError
+        error={q.error}
         title={t("errorTitle")}
-        hint={forbidden ? t("errorForbidden") : t("errorHint")}
-        action={
-          forbidden ? undefined : <Button onClick={() => void q.refetch()}>{t("retry")}</Button>
-        }
+        onRetry={() => void q.refetch()}
+        retrying={q.isRefetching}
       />
     );
   } else if (q.isPending) {
-    body = showSkeleton ? (
-      <div className="space-y-2" aria-busy="true">
-        {[0, 1, 2, 3].map((i) => (
-          <Skeleton key={i} className="h-10 w-full" />
+    body = (
+      <div className={showSkeleton ? "space-y-2" : "invisible space-y-2"} aria-busy="true">
+        {[0, 1, 2, 3, 4].map((i) => (
+          <Skeleton key={i} className="h-12 w-full" />
         ))}
       </div>
-    ) : null;
+    );
   } else {
-    const items = q.data.pages.flatMap((p) => p.items);
-    const first = q.data.pages[0];
+    const items = q.data?.pages.flatMap((p) => p.items) ?? [];
+    const first = q.data?.pages[0];
     body =
       items.length === 0 ? (
-        <EmptyState title={t("directory.empty")} hint={t("directory.emptyHint")} />
+        filtered ? (
+          <EmptyState
+            title={t("directory.empty")}
+            hint={t("directory.emptyHint")}
+            secondaryAction={
+              <Button
+                variant="outline"
+                onClick={() => void navigate({ to: "/sellers", search: {} })}
+              >
+                {tStates("clearFilters")}
+              </Button>
+            }
+          />
+        ) : (
+          <EmptyState title={t("directory.emptyAll")} hint={t("directory.emptyAllHint")} />
+        )
       ) : (
         <>
           <Rows items={items} />
-          <p className="text-sm text-muted-foreground" aria-live="polite">
-            {first?.total_capped
-              ? t("showingCapped", { shown: items.length, total: first.total })
-              : t("showing", { shown: items.length, total: first?.total ?? items.length })}
-          </p>
-          {q.hasNextPage ? (
-            <div className="flex justify-center">
+          <div className="flex flex-col items-center gap-2">
+            <p className="text-sm text-muted-foreground" aria-live="polite">
+              {first?.total_capped
+                ? t("showingCapped", { shown: items.length, total: first.total })
+                : t("showing", { shown: items.length, total: first?.total ?? items.length })}
+            </p>
+            {q.isFetchNextPageError ? (
+              <FormMessage tone="error">{t("loadMoreFailed")}</FormMessage>
+            ) : null}
+            {q.hasNextPage ? (
               <Button
                 variant="outline"
                 size="lg"
-                disabled={q.isFetchingNextPage}
+                loading={q.isFetchingNextPage}
                 onClick={() => void q.fetchNextPage()}
               >
                 {q.isFetchingNextPage ? t("loadingMore") : t("loadMore")}
               </Button>
-            </div>
-          ) : null}
+            ) : null}
+          </div>
         </>
       );
   }
 
   return (
-    <div className="space-y-4">
-      <FunnelPanel />
+    <div className="space-y-6">
       <Controls search={search} />
       {body}
+      <FunnelPanel />
     </div>
   );
 }

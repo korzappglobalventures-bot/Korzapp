@@ -1,4 +1,4 @@
-import { screen } from "@testing-library/react";
+import { screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { clearAccessCache } from "../auth/access";
 import { renderApp } from "../../test/render-app";
@@ -48,7 +48,7 @@ beforeEach(() => {
 });
 
 describe("Category waves list", () => {
-  it("shows real counts and filters by wave from the URL, with the not-built list", async () => {
+  it("shows real counts and filters by wave from the URL, with two labelled filter groups", async () => {
     serve({
       admin_categories_list: () => ({
         data: {
@@ -66,9 +66,10 @@ describe("Category waves list", () => {
     expect(await screen.findByRole("link", { name: "Food" })).toBeTruthy();
     expect(screen.queryByRole("link", { name: "Textiles" })).toBeNull();
     expect(screen.getByText(/FSSAI/)).toBeTruthy();
-    expect(
-      screen.getByText("A licence checklist per seller, and compliant-seller counts."),
-    ).toBeTruthy();
+    expect(screen.getByRole("group", { name: "Wave" })).toBeTruthy();
+    expect(screen.getByRole("group", { name: "Status" })).toBeTruthy();
+    expect(screen.getByText("Showing 1 of 2 categories")).toBeTruthy();
+    expect(screen.queryByText("Not built yet")).toBeNull();
   });
 
   it("says in words when there are no categories", async () => {
@@ -79,7 +80,7 @@ describe("Category waves list", () => {
       }),
     });
     renderApp("/catalog-waves");
-    expect(await screen.findByText("No categories")).toBeTruthy();
+    expect(await screen.findByText("No categories yet")).toBeTruthy();
   });
 });
 
@@ -108,13 +109,20 @@ describe("Category wave detail", () => {
     renderApp("/catalog-waves/c1");
     expect(await screen.findByRole("heading", { name: "Textiles" })).toBeTruthy();
     expect(screen.getByText("Category changed")).toBeTruthy();
-    expect(screen.getByText("wave: 1 -> 2")).toBeTruthy();
+    expect(screen.getByText("Wave: 1 -> 2")).toBeTruthy();
+    const main = within(screen.getByRole("main"));
+    expect(main.getByRole("link", { name: "Category waves" }).getAttribute("href")).toBe(
+      "/catalog-waves",
+    );
     expect(screen.getByText("Reason: client asked")).toBeTruthy();
   });
 
   it("shows not found in words", async () => {
     serve({ admin_category_detail: () => ({ data: null, error: { message: "not_found" } }) });
     renderApp("/catalog-waves/zzz");
-    expect(await screen.findByText("That category was not found.")).toBeTruthy();
+    expect(await screen.findByText("This category was not found")).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 1, name: "Category" })).toBeTruthy();
+    expect(screen.getAllByRole("main")).toHaveLength(1);
+    expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
   });
 });

@@ -163,7 +163,7 @@ describe("HSN and GST master tab", () => {
     ...over,
   });
 
-  it("shows the [VERIFY - CA] banner and empty states, and lets another person approve", async () => {
+  it("shows the banner and empty states, and lets another person approve", async () => {
     const user = userEvent.setup();
     serve({
       admin_hsn_rates: ok({ items: [], next: null }),
@@ -215,15 +215,29 @@ describe("HSN and GST master tab", () => {
     });
   });
 
-  it("lists the tabs that were removed as not built, in words", async () => {
-    serve({
-      admin_categories_list: ok({ categories: [], licence_codes: LICENCES, truncated: false }),
+  it("lands a finance role (HSN keys, no catalog.govern) on the HSN tab, with no roadmap card", async () => {
+    supabaseMock.rpc.mockImplementation(async (name, args) => {
+      if (name === "holds_permission")
+        return { data: (args as { p_key: string }).p_key !== "catalog.govern", error: null };
+      if (name === "admin_hsn_rates") return { data: { items: [], next: null }, error: null };
+      if (name === "admin_hsn_proposals") return { data: { items: [] }, error: null };
+      return { data: null, error: { message: "forbidden" } };
     });
     renderApp("/catalog-governance");
-    expect(await screen.findByText("Not built yet")).toBeTruthy();
-    expect(
-      screen.getByText("Banned keywords, and the IP and counterfeit takedown desk."),
-    ).toBeTruthy();
-    expect(screen.queryByRole("tab", { name: /Takedowns/ })).toBeNull();
+    expect(await screen.findByText("No approved rates yet")).toBeTruthy();
+    expect(screen.queryByRole("tab", { name: "Categories and attributes" })).toBeNull();
+    expect(calls("admin_categories_list")).toHaveLength(0);
+    expect(screen.queryByText("Not built yet")).toBeNull();
+  });
+
+  it("shows a refused category list as no access, without Try again", async () => {
+    supabaseMock.rpc.mockImplementation(async (name) =>
+      name === "holds_permission"
+        ? { data: true, error: null }
+        : { data: null, error: { message: "forbidden" } },
+    );
+    renderApp("/catalog-governance");
+    expect(await screen.findByText("You do not have access to this desk")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
   });
 });

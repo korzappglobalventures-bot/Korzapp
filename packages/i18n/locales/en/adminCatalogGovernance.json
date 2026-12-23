@@ -17,7 +17,7 @@
     "invalid_input": "Something in the form is not valid. Check each field.",
     "slug_taken": "Another category already uses that slug.",
     "reason_required": "A reason is required for this change.",
-    "category_has_live_products": "This category, or one below it, still has products that are published, in review or paused. Move or archive them first. Whether live products may be hidden is a client decision.",
+    "category_has_live_products": "This category, or one below it, still has products that are published, in review or paused. Move or archive them first.",
     "category_has_active_children": "This category still has active child categories. Deactivate them first.",
     "parent_cycle": "A category cannot be moved under itself or one of its own children.",
     "parent_inactive": "The parent category is inactive. Activate it first.",
@@ -47,7 +47,7 @@
     "new": "New category",
     "truncated": "Only the first 500 categories are shown.",
     "empty": "No categories yet",
-    "emptyHint": "The client decides the category tree. Add the first category to start.",
+    "emptyHint": "Add the first category to start.",
     "treeLabel": "Category tree",
     "inactive": "inactive",
     "restricted": "restricted",
@@ -57,7 +57,7 @@
     "slugHint": "Lower-case letters, digits and hyphens. It is used in web addresses and cannot be changed later.",
     "slugFixed": "Slug: {slug} (fixed)",
     "waveLabel": "Wave",
-    "waveHint": "A label only. Nothing blocks listing by wave yet.",
+    "waveHint": "A label only: it does not block listing.",
     "statusLabel": "Status",
     "licencesLabel": "Required licences",
     "licencesHint": "While a category has a licence or is restricted, products in it cannot be submitted for review.",
@@ -75,13 +75,14 @@
     "deactivateImpact": "A category with published, in-review or paused products cannot be deactivated. The server will refuse.",
     "nameRequired": "Enter a name of at least two characters.",
     "slugInvalid": "Use lower-case letters, digits and single hyphens in the slug.",
-    "reasonRequired": "Enter a reason for this change."
+    "reasonRequired": "Enter a reason for this change.",
+    "loadError": "Could not load the categories"
   },
   "attributes": {
     "heading": "Attributes sellers fill in",
     "add": "Add attribute",
     "empty": "No attributes defined yet",
-    "emptyHint": "Sellers see no extra fields for this category. The client decides which attributes each category needs.",
+    "emptyHint": "Sellers see no extra fields for this category.",
     "type": {
       "text": "Text",
       "number": "Number",
@@ -103,22 +104,24 @@
     "codeLabel": "Code",
     "codeHint": "Lower-case letters, digits and underscores, starting with a letter. Fixed after it is created.",
     "labelLabel": "Label",
-    "labelHint": "What the seller sees. English only for now.",
+    "labelHint": "What the seller sees, in English.",
     "typeLabel": "Type",
     "optionsLabel": "Options",
     "optionsHint": "One option per line.",
     "requiredLabel": "Required before a product is sent for review",
     "requiredHint": "Only applies the next time a seller submits. Products already live are not touched.",
     "filterableLabel": "Filterable",
-    "filterableHint": "Stored for later. Search has no filters by attribute yet.",
+    "filterableHint": "Kept with the attribute. Search does not filter by attributes.",
     "codeInvalid": "The code must start with a letter and use lower-case letters, digits and underscores (2 to 40 characters).",
     "labelRequired": "Enter a label.",
     "optionsRequired": "Enter at least one option.",
     "removeTitle": "Remove {label}?",
-    "removeBody": "{count} products hold a value for it. The values stay on the products; sellers just stop being asked."
+    "removeBody": "{count} products hold a value for it. The values stay on the products; sellers just stop being asked.",
+    "loadError": "Could not load the attributes",
+    "removeConfirm": "Remove attribute"
   },
   "hsn": {
-    "banner": "GST rates are not confirmed yet [VERIFY - CA]. No rate is preloaded, and orders do not use this table yet: GST is still a placeholder. A rate takes effect only after a different person approves it.",
+    "banner": "No rate is preloaded, and orders do not use these rates. A rate takes effect only after a different person approves it.",
     "propose": "Propose a rate",
     "pendingHeading": "Waiting for approval",
     "pendingHint": "The person who proposed a rate cannot approve it.",
@@ -141,7 +144,7 @@
       "expired": "Expired"
     },
     "ratesEmpty": "No approved rates yet",
-    "ratesEmptyHint": "Rates are added only after the chartered accountant confirms them.",
+    "ratesEmptyHint": "A proposed rate appears here once a different person approves it.",
     "tableLabel": "Approved HSN rates",
     "columns": {
       "code": "HSN code",
@@ -170,13 +173,15 @@
     "cessInvalid": "Enter a cess between 0 and 28, or leave it empty.",
     "dateInvalid": "Choose a start date.",
     "sourceRequired": "Enter the source of this rate.",
-    "submitProposal": "Send for approval"
-  },
-  "notBuilt": {
-    "title": "Not built yet",
-    "intro": "These parts of catalog governance have no data behind them yet and are not on this screen:",
-    "takedowns": "Banned keywords, and the IP and counterfeit takedown desk.",
-    "duplicates": "Merging duplicate products.",
-    "brands": "Brand authorisation."
+    "submitProposal": "Send for approval",
+    "rejectConfirm": "Reject proposal",
+    "withdrawTitle": "Withdraw the proposal for {code}?",
+    "withdrawBody": "It leaves the approval list. You can propose the rate again later.",
+    "withdrawConfirm": "Withdraw proposal",
+    "keepProposal": "Keep proposal",
+    "pendingLoadError": "Could not load the proposals",
+    "ratesLoadError": "Could not load the approved rates",
+    "loadMoreFailed": "Could not load more rates",
+    "showing": "Showing {count} rates"
   }
 }

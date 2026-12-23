@@ -1,4 +1,4 @@
-import { screen, waitFor } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { clearAccessCache } from "../auth/access";
@@ -83,11 +83,12 @@ describe("moderation queue", () => {
       }),
     });
     renderApp("/moderation");
-    expect(await screen.findByText("Waiting 1")).toBeTruthy();
+    expect(await screen.findAllByText("Waiting 1")).not.toHaveLength(0);
     expect(screen.getAllByText(/Img One · Pottery/)).toHaveLength(2);
     expect(screen.getAllByText(/2 variants/).length).toBeGreaterThan(0);
-    expect(screen.getByText("Resubmitted")).toBeTruthy();
-    expect(screen.getByText("2 waiting")).toBeTruthy();
+    expect(screen.getAllByText("Resubmitted").length).toBeGreaterThan(0);
+    expect(screen.getByText("Showing 2 of 2")).toBeTruthy();
+    expect(screen.getByRole("columnheader", { name: "Waiting" })).toBeTruthy(); // how long each has waited
     expect(calls("moderation_queue")[0]![1]).toEqual({ p_limit: 25, p_after: null });
   });
 
@@ -102,8 +103,11 @@ describe("moderation queue", () => {
     const user = userEvent.setup();
     renderApp("/moderation");
     await user.click(await screen.findByRole("button", { name: "Load more" }));
-    expect(await screen.findByText("Waiting 2")).toBeTruthy();
-    expect(calls("moderation_queue")[1]![1]).toMatchObject({ p_after: cursor });
+    expect(await screen.findAllByText("Waiting 2")).not.toHaveLength(0);
+    expect(screen.getAllByText("Waiting 1").length).toBeGreaterThan(0); // page 1 stays
+    expect(
+      calls("moderation_queue").find((c) => (c[1] as Record<string, unknown>).p_after)?.[1],
+    ).toMatchObject({ p_after: cursor });
   });
 
   it("says when nothing is waiting, and shows an error rather than an empty queue", async () => {
@@ -113,7 +117,8 @@ describe("moderation queue", () => {
     unmount();
     serve({ moderation_queue: () => new Error("forbidden") });
     renderApp("/moderation");
-    expect(await screen.findByText("You do not have access to review listings.")).toBeTruthy();
+    expect(await screen.findByText("You do not have access to this desk")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
     expect(screen.queryByText("Nothing is waiting for review.")).toBeNull();
   });
 });
@@ -122,7 +127,9 @@ describe("moderation review", () => {
   it("shows the photos, details and variants", async () => {
     serve({ moderation_product: () => prod() });
     renderApp(`/moderation/${PID}`);
-    expect(await screen.findByText("Blue Pot")).toBeTruthy();
+    expect(await screen.findByRole("heading", { level: 1, name: "Blue Pot" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Listings waiting for review" })).toBeTruthy();
+    expect(screen.getByText("India")).toBeTruthy(); // country of origin in words, not "IN"
     expect(screen.getByText("Hand made clay pot")).toBeTruthy();
     expect(screen.getByText("6912")).toBeTruthy();
     expect(screen.getByText(/POT-1/)).toBeTruthy();
@@ -159,9 +166,16 @@ describe("moderation review", () => {
     renderApp(`/moderation/${PID}`);
     await user.click(await screen.findByRole("button", { name: "Reject" }));
     expect(await screen.findByText("Write a reason first.")).toBeTruthy();
+    const box = screen.getByLabelText("Reason (shown to the seller)");
+    expect(box.getAttribute("aria-invalid")).toBe("true");
+    expect(document.activeElement).toBe(box);
     expect(calls("review_product")).toHaveLength(0);
-    await user.type(screen.getByLabelText("Reason (shown to the seller)"), "Photos are blurry");
+    await user.type(box, "Photos are blurry");
     await user.click(screen.getByRole("button", { name: "Reject" }));
+    const dialog = await screen.findByRole("alertdialog");
+    expect(within(dialog).getByText("Photos are blurry")).toBeTruthy();
+    expect(calls("review_product")).toHaveLength(0); // nothing is sent before the red confirmation
+    await user.click(within(dialog).getByRole("button", { name: "Reject listing" }));
     await waitFor(() => expect(calls("review_product")).toHaveLength(1));
     expect(calls("review_product")[0]![1]).toMatchObject({
       p_decision: "reject",

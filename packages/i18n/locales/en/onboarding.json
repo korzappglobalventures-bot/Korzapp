@@ -132,18 +132,29 @@
       "B": "Composition",
       "C": "Unregistered"
     },
-    "age": "{hours}h",
     "documentsCount": "{count} documents",
     "documentsPending": "{count} to review",
     "agent": "Added by a field agent",
     "notAdded": "Not added",
     "masked": "ending {last4}",
-    "empty": "Nothing waiting here.",
+    "empty": "No applications in this list",
     "loadMore": "Load more",
     "loadingMore": "Loading…",
-    "errorTitle": "We could not load the applications.",
-    "errorHint": "Check your connection and try again.",
-    "errorForbidden": "You do not have permission to review seller applications."
+    "errorTitle": "Could not load the applications",
+    "waiting": {
+      "underHour": "Under an hour",
+      "hours": "{count, plural, one {# hour} other {# hours}}",
+      "days": "{count, plural, one {# day} other {# days}}"
+    },
+    "showing": "{count, plural, one {Showing # application} other {Showing # applications}}",
+    "showingMore": "Showing the first {count}. Load more to see the rest.",
+    "loadMoreFailed": "Could not load more applications. Try again.",
+    "emptyHint": {
+      "kyc_pending": "New applications appear here when a seller submits one.",
+      "kyc_info_needed": "Applications sent back for more information appear here.",
+      "approved": "Approved applications appear here.",
+      "rejected": "Applications that were not approved appear here."
+    }
   },
   "actions": {
     "title": "Complete your application",
@@ -245,13 +256,11 @@
     "optionalBoth": "You have not added a bank account or a pickup address yet. You can submit without them, but you need both before payouts and pickups."
   },
   "review": {
-    "back": "Back to the queue",
+    "back": "All applications",
     "loadError": "Could not load this application",
     "notFound": "This application was not found",
-    "forbidden": "You do not have access to review applications.",
     "own": "This is your own application. Another reviewer must decide it.",
-    "notPending": "This application is not waiting for review (status: {status}).",
-    "agent": "Created by a field agent",
+    "notPending": "This application is not waiting for review.",
     "detailsTitle": "Application",
     "legalName": "Legal name",
     "segment": "Tax segment",
@@ -268,15 +277,12 @@
     "viewing": "Opening…",
     "verify": "Verify",
     "reject": "Reject",
-    "confirmReject": "Confirm rejection",
+    "confirmReject": "Reject document",
     "cancel": "Cancel",
     "docReason": "Reason for the seller",
     "decisionTitle": "Decision",
     "reason": "Reason (shown to the seller)",
     "reasonHint": "Required to reject or to ask for more information.",
-    "approve": "Approve",
-    "askInfo": "Ask for more information",
-    "rejectApplication": "Reject application",
     "working": "Saving…",
     "done": "Decision saved.",
     "docStatus": {
@@ -297,7 +303,6 @@
       "unknown": "Something went wrong. Try again."
     },
     "sellerId": "Seller ID",
-    "status": "Status",
     "submittedAt": "Submitted on",
     "bankTitle": "Bank account",
     "bankHolder": "Account holder",
@@ -326,20 +331,36 @@
     "previewLoading": "Loading the document…",
     "previewHint": "The link works for about a minute. If the preview is blank or says it expired, choose Reload preview.",
     "confirm": {
-      "action": "Yes, confirm",
-      "unverified": "{count, plural, one {# document is} other {# documents are}} not verified yet. The database may refuse the approval.",
+      "unverified": "{count, plural, one {# document is} other {# documents are}} not verified yet. Approval may be refused until every document is verified.",
       "approve": {
         "title": "Approve this seller?",
-        "body": "{name} will be able to list products and sell. Check every document first."
+        "body": "{name} will be able to list products and sell. Check every document first.",
+        "action": "Approve seller"
       },
       "reject": {
         "title": "Reject this application?",
-        "body": "{name} will see the reason below and the application will be closed."
+        "body": "{name} will see the reason below and the application will be closed.",
+        "action": "Reject application"
       },
       "request_info": {
         "title": "Ask for more information?",
-        "body": "{name} will see the reason below and can edit and resubmit the application."
-      }
+        "body": "{name} will see the reason below and can edit and resubmit the application.",
+        "action": "Send request"
+      },
+      "reasonLabel": "Reason the seller will read"
+    },
+    "pageTitle": "Seller application",
+    "notFoundHint": "Check the link, or go back to the applications.",
+    "statusOther": "Other status",
+    "docStatusOther": "Other status",
+    "copyId": "Copy",
+    "copyIdLabel": "Copy the full seller ID",
+    "copied": "Copied",
+    "docReasonHint": "The seller will read this.",
+    "actions": {
+      "approve": "Approve",
+      "request_info": "Ask for more information",
+      "reject": "Reject application"
     }
   }
 }

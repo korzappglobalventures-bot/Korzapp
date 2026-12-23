@@ -2,16 +2,20 @@ import {
   Alert,
   Button,
   Card,
+  ConfirmDialog,
   EmptyState,
   Field,
+  FilterPills,
   Skeleton,
+  Tabs,
   Textarea,
   formatDateTime,
   useDelayed,
 } from "@korza/ui";
 import { Link } from "@tanstack/react-router";
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useRef, useState } from "react";
 import { useLocale, useTranslations } from "use-intl";
+import { DeskForbidden, DeskLoadError, isForbidden } from "../shell/admin-page";
 import { mapReviewsError, type ReviewsErrorKey } from "./errors";
 import { useDismissReports, useModerate, useReviewQueue } from "./hooks";
 import {
@@ -32,10 +36,6 @@ function Item({ kind, mode, item }: { kind: ReviewKind; mode: ReviewMode; item: 
   const dismiss = useDismissReports();
   const [rejecting, setRejecting] = useState(false);
   const reasonRef = useRef<HTMLTextAreaElement>(null);
-  // The form appears where the button was; move focus into it so a keyboard or screen-reader user lands on the field.
-  useEffect(() => {
-    if (rejecting) reasonRef.current?.focus();
-  }, [rejecting]);
   const [reason, setReason] = useState("");
   const [badReason, setBadReason] = useState(false);
   const [error, setError] = useState<ReviewsErrorKey | null>(null);
@@ -60,15 +60,33 @@ function Item({ kind, mode, item }: { kind: ReviewKind; mode: ReviewMode; item: 
       setError(mapReviewsError(e));
     }
   };
-  const reject = (e: FormEvent) => {
-    e.preventDefault();
+  const startReject = () => {
+    setError(null);
+    setReason("");
+    setBadReason(false);
+    setRejecting(true);
+  };
+  // A promise: the dialog stays open and busy while it runs, and stays open when it throws.
+  const reject = async () => {
     const why = reason.trim();
     if (why.length < REASON_MIN || why.length > REASON_MAX) {
       setBadReason(true);
-      return;
+      requestAnimationFrame(() => reasonRef.current?.focus());
+      throw new Error("invalid_reason");
     }
     setBadReason(false);
-    void run(published ? "remove" : "reject", why);
+    setError(null);
+    try {
+      await moderate.mutateAsync({
+        kind,
+        id: item.id,
+        action: published ? "remove" : "reject",
+        reason: why,
+      });
+    } catch (e) {
+      setError(mapReviewsError(e));
+      throw e;
+    }
   };
 
   return (
@@ -78,7 +96,7 @@ function Item({ kind, mode, item }: { kind: ReviewKind; mode: ReviewMode; item: 
           <Link
             to="/moderation/$productId"
             params={{ productId: item.product_id }}
-            className="underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+            className="inline-flex min-h-11 items-center underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
           >
             {item.product_title}
           </Link>
@@ -114,7 +132,10 @@ function Item({ kind, mode, item }: { kind: ReviewKind; mode: ReviewMode; item: 
             <ul className="list-disc pl-5">
               {Object.entries(item.reasons ?? {}).map(([reason, count]) => (
                 <li key={reason}>
-                  {t(`reportReasons.${reason}` as never)}: {count}
+                  {t.has(`reportReasons.${reason}` as never)
+                    ? t(`reportReasons.${reason}` as never)
+                    : t("reportReasons.other")}
+                  : {count}
                 </li>
               ))}
             </ul>
@@ -133,165 +154,164 @@ function Item({ kind, mode, item }: { kind: ReviewKind; mode: ReviewMode; item: 
           </div>
         ) : null}
         {own ? <Alert variant="info">{t("item.own")}</Alert> : null}
-        {error ? <Alert variant="error">{t(`errors.${error}` as never)}</Alert> : null}
-        {rejecting ? (
-          <form onSubmit={reject} noValidate className="space-y-2">
-            <Field
-              label={t("item.reasonLabel")}
-              error={
-                badReason
-                  ? t("item.reasonInvalid", { min: REASON_MIN, max: REASON_MAX })
-                  : undefined
-              }
-            >
-              {(c) => (
-                <Textarea
-                  {...c}
-                  ref={reasonRef}
-                  value={reason}
-                  maxLength={REASON_MAX}
-                  onChange={(e) => setReason(e.target.value)}
-                />
-              )}
-            </Field>
-            <div className="flex gap-2">
-              <Button type="submit" variant="destructive" disabled={moderate.isPending}>
-                {published ? t("item.confirmRemove") : t("item.confirmReject")}
-              </Button>
-              <Button type="button" variant="ghost" onClick={() => setRejecting(false)}>
-                {t("cancel")}
-              </Button>
-            </div>
-          </form>
-        ) : published ? (
+        {error && !rejecting ? (
+          <Alert variant="error">{t(`errors.${error}` as never)}</Alert>
+        ) : null}
+        {published ? (
           <div className="flex flex-wrap gap-2">
             {reported ? (
-              <Button disabled={own || dismiss.isPending} onClick={() => void keep()}>
+              <Button disabled={own} loading={dismiss.isPending} onClick={() => void keep()}>
                 {t("item.keep")}
               </Button>
             ) : null}
-            <Button
-              variant="outline"
-              disabled={own || moderate.isPending}
-              onClick={() => setRejecting(true)}
-            >
+            <Button variant="outline" disabled={own || moderate.isPending} onClick={startReject}>
               {t("item.remove")}
             </Button>
           </div>
         ) : (
           <div className="flex flex-wrap gap-2">
-            <Button disabled={own || moderate.isPending} onClick={() => void run("publish", null)}>
+            <Button
+              disabled={own}
+              loading={moderate.isPending && !rejecting}
+              onClick={() => void run("publish", null)}
+            >
               {t("item.publish")}
             </Button>
-            <Button
-              variant="outline"
-              disabled={own || moderate.isPending}
-              onClick={() => setRejecting(true)}
-            >
+            <Button variant="outline" disabled={own || moderate.isPending} onClick={startReject}>
               {t("item.reject")}
             </Button>
           </div>
         )}
+        <ConfirmDialog
+          open={rejecting}
+          onOpenChange={(o) => {
+            if (!o) {
+              setRejecting(false);
+              setError(null);
+            }
+          }}
+          tone="destructive"
+          title={t(`item.${published ? "removeTitle" : "rejectTitle"}.${kind}` as never)}
+          description={published ? t("item.removeBody") : t("item.rejectBody")}
+          confirmLabel={published ? t("item.confirmRemove") : t("item.confirmReject")}
+          cancelLabel={t("cancel")}
+          pending={moderate.isPending}
+          error={error ? t(`errors.${error}` as never) : null}
+          onConfirm={reject}
+        >
+          <Field
+            label={t("item.reasonLabel")}
+            required
+            error={
+              badReason ? t("item.reasonInvalid", { min: REASON_MIN, max: REASON_MAX }) : undefined
+            }
+          >
+            {(c) => (
+              <Textarea
+                {...c}
+                ref={reasonRef}
+                value={reason}
+                maxLength={REASON_MAX}
+                onChange={(e) => setReason(e.target.value)}
+              />
+            )}
+          </Field>
+        </ConfirmDialog>
       </Card>
     </li>
   );
 }
 
-/** The pending queue of reviews, questions and answers, one tab per kind. */
+/** The moderation queue: one tab per list (waiting, published, reported), filtered by kind of content. */
 export function ReviewsView() {
   const t = useTranslations("adminReviews");
   const [kind, setKind] = useState<ReviewKind>("review");
   const [mode, setMode] = useState<ReviewMode>("pending");
   // the reported tab lists reviews only
-  const q = useReviewQueue(mode === "reported" ? "review" : kind, mode);
+  const shownKind: ReviewKind = mode === "reported" ? "review" : kind;
+  const q = useReviewQueue(shownKind, mode);
   const showSkeleton = useDelayed(q.isPending);
   const items = q.data?.pages.flatMap((p) => p.items) ?? [];
+  const total = q.data?.pages[0]?.total ?? 0;
+
+  let panel;
+  if (q.isError && !q.data) {
+    panel = isForbidden(q.error) ? (
+      <DeskForbidden />
+    ) : (
+      <DeskLoadError
+        title={t("errorTitle")}
+        onRetry={() => void q.refetch()}
+        retrying={q.isFetching}
+      />
+    );
+  } else if (q.isPending) {
+    panel = (
+      <div className="space-y-3" aria-busy="true">
+        {showSkeleton ? (
+          <>
+            <Skeleton className="h-40 w-full" />
+            <Skeleton className="h-40 w-full" />
+          </>
+        ) : null}
+      </div>
+    );
+  } else if (items.length === 0) {
+    panel = (
+      <EmptyState
+        title={t(
+          mode === "published" ? "emptyPublished" : mode === "reported" ? "emptyReported" : "empty",
+        )}
+      />
+    );
+  } else {
+    panel = (
+      <div className="space-y-4">
+        <ul className="space-y-3">
+          {items.map((i) => (
+            <Item key={`${mode}-${i.id}`} kind={shownKind} mode={mode} item={i} />
+          ))}
+        </ul>
+        <div className="flex flex-col items-center gap-2">
+          <p className="text-sm text-muted-foreground" role="status">
+            {t("showing", { count: items.length, total })}
+          </p>
+          {q.hasNextPage ? (
+            <Button
+              variant="outline"
+              loading={q.isFetchingNextPage}
+              onClick={() => void q.fetchNextPage()}
+            >
+              {t("loadMore")}
+            </Button>
+          ) : null}
+          {q.isFetchNextPageError ? (
+            <p role="alert" className="text-sm text-destructive">
+              {t("loadMoreFailed")}
+            </p>
+          ) : null}
+        </div>
+      </div>
+    );
+  }
 
   return (
-    <div className="space-y-4">
-      <div role="tablist" aria-label={t("modesLabel")} className="flex flex-wrap gap-2">
-        {REVIEW_MODES.map((m) => (
-          <button
-            key={m}
-            type="button"
-            role="tab"
-            aria-selected={m === mode}
-            onClick={() => setMode(m)}
-            className={`inline-flex min-h-11 items-center rounded-md border px-3 text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring ${
-              m === mode ? "border-primary bg-primary/10" : "border-border hover:bg-muted"
-            }`}
-          >
-            {t(`modes.${m}` as never)}
-            {m === mode && mode === "reported" && q.data ? ` (${q.data.pages[0]!.total})` : ""}
-          </button>
-        ))}
-      </div>
+    <Tabs
+      label={t("modesLabel")}
+      tabs={REVIEW_MODES.map((m) => ({ value: m, label: t(`modes.${m}` as never) }))}
+      value={mode}
+      onValueChange={setMode}
+      panelClassName="space-y-4"
+    >
       {mode === "reported" ? null : (
-        <div role="tablist" aria-label={t("tabsLabel")} className="flex flex-wrap gap-2">
-          {REVIEW_KINDS.map((k) => (
-            <button
-              key={k}
-              type="button"
-              role="tab"
-              aria-selected={k === kind}
-              onClick={() => setKind(k)}
-              className={`inline-flex min-h-11 items-center rounded-md border px-3 text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring ${
-                k === kind ? "border-primary bg-primary/10" : "border-border hover:bg-muted"
-              }`}
-            >
-              {t(`tabs.${k}` as never)}
-              {k === kind && q.data ? ` (${q.data.pages[0]!.total})` : ""}
-            </button>
-          ))}
-        </div>
-      )}
-      {q.isError ? (
-        <EmptyState
-          role="alert"
-          title={t(q.error.message === "forbidden" ? "forbidden" : "errorTitle")}
-          action={<Button onClick={() => void q.refetch()}>{t("retry")}</Button>}
+        <FilterPills
+          label={t("tabsLabel")}
+          options={REVIEW_KINDS.map((k) => ({ value: k, label: t(`tabs.${k}` as never) }))}
+          value={kind}
+          onValueChange={setKind}
         />
-      ) : q.isPending ? (
-        showSkeleton ? (
-          <div className="space-y-3" aria-busy="true">
-            <Skeleton className="h-24 w-full" />
-            <Skeleton className="h-24 w-full" />
-          </div>
-        ) : null
-      ) : items.length === 0 ? (
-        <EmptyState
-          title={t(
-            mode === "published"
-              ? "emptyPublished"
-              : mode === "reported"
-                ? "emptyReported"
-                : "empty",
-          )}
-        />
-      ) : (
-        <div role="tabpanel">
-          <ul className="space-y-3">
-            {items.map((i) => (
-              <Item
-                key={`${mode}-${i.id}`}
-                kind={mode === "reported" ? "review" : kind}
-                mode={mode}
-                item={i}
-              />
-            ))}
-          </ul>
-        </div>
       )}
-      {q.hasNextPage ? (
-        <Button
-          variant="outline"
-          className="w-full"
-          disabled={q.isFetchingNextPage}
-          onClick={() => void q.fetchNextPage()}
-        >
-          {q.isFetchingNextPage ? t("working") : t("loadMore")}
-        </Button>
-      ) : null}
-    </div>
+      {panel}
+    </Tabs>
   );
 }
