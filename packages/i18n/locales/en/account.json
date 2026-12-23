@@ -6,10 +6,11 @@
   "noAccessTitle": "No access to this app",
   "noSellerTitle": "No seller account yet",
   "noAccessAdmin": "This account is not an admin account. Sign in with an admin number, or sign out.",
-  "noAccessSeller": "This number isn't linked to a seller account yet. Contact Korzapp to get set up, or sign in with a different number.",
+  "noAccessSeller": "This number isn't linked to a seller account yet. Create your store to get started, or sign in with a different number.",
   "checkFailedTitle": "Could not check your access",
   "checkFailedBody": "Something went wrong while checking your access. Check your connection and try again.",
   "retry": "Try again",
   "ordersLink": "Your orders",
-  "contactKorza": "Contact Korzapp"
+  "contactKorza": "Contact Korzapp",
+  "createStore": "Create your store"
 }

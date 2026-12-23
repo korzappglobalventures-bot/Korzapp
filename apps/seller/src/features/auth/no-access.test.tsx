@@ -47,6 +47,17 @@ describe("seller NoAccess: denied (no seller account)", () => {
     expect(screen.queryByRole("alert")).toBeNull();
   });
 
+  it("offers Create your store, which opens the onboarding form", async () => {
+    show("denied");
+    await userEvent.click(screen.getByRole("button", { name: "Create your store" }));
+    expect(navigate).toHaveBeenCalledWith({ to: "/onboarding" });
+  });
+
+  it("does not offer Create your store when the access check itself failed", () => {
+    show("error");
+    expect(screen.queryByRole("button", { name: "Create your store" })).toBeNull();
+  });
+
   it("offers no Retry, because trying again cannot help", () => {
     show("denied");
     expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();

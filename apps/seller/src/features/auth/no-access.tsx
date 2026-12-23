@@ -44,6 +44,14 @@ export function NoAccess({ reason }: { reason: "denied" | "error" }) {
       {denied ? (
         <>
           <Alert variant="info">{t("noAccessSeller")}</Alert>
+          <Button
+            type="button"
+            size="lg"
+            block
+            onClick={() => void navigate({ to: "/onboarding" })}
+          >
+            {t("createStore")}
+          </Button>
           {SUPPORT_CONTACT ? (
             <a href={SUPPORT_CONTACT.href} className={buttonVariants({ size: "lg", block: true })}>
               {t("contactKorza")}
