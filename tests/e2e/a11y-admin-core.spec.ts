@@ -38,6 +38,10 @@ import {
 import AxeBuilder from "@axe-core/playwright";
 import { failWith, installMockBackend, never, type MockFixture } from "./helpers/mock-backend";
 import { gateToCore } from "./helpers/core-set";
+import { registerAuditCapture } from "./helpers/audit-capture";
+
+// UI audit: no-op unless AUDIT_RUN is set (tools/ui-audit).
+registerAuditCapture();
 
 // Core set only by default (helpers/core-set.ts); E2E_SIGNED_IN_FULL=1 runs every case.
 gateToCore([

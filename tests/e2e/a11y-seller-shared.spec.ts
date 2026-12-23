@@ -11,6 +11,10 @@ import {
   sellerBase,
   trend,
 } from "./helpers/fixtures-seller";
+import { registerAuditCapture } from "./helpers/audit-capture";
+
+// UI audit: no-op unless AUDIT_RUN is set (tools/ui-audit).
+registerAuditCapture();
 
 // Behaviour shared by every seller screen: the shell's skip link, focus after a route change, the chart's text
 // alternative. Mocked backend only (helpers/mock-backend.ts).

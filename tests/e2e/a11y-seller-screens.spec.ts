@@ -10,6 +10,10 @@ import {
   sellerBase,
   trend,
 } from "./helpers/fixtures-seller";
+import { registerAuditCapture } from "./helpers/audit-capture";
+
+// UI audit: no-op unless AUDIT_RUN is set (tools/ui-audit).
+registerAuditCapture();
 
 const SCREENS: ScreenCase[] = [
   {
