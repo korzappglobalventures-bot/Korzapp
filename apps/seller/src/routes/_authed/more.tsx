@@ -1,22 +1,29 @@
 import {
   BadgeCheck,
+  Button,
   Card,
   ChartLine,
   ChevronRight,
+  cn,
+  EmptyState,
   FileText,
+  Input,
   LifeBuoy,
   MessageSquare,
   Package,
   Percent,
   RotateCcw,
+  Search,
+  SlidersHorizontal,
   Star,
   Store,
   TicketPercent,
   Truck,
+  User,
   Wallet,
 } from "@korza/ui";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import type { ComponentType, SVGProps } from "react";
+import { useState, type ComponentType, type SVGProps } from "react";
 import { useTranslations } from "use-intl";
 import { useAgentOnly } from "../../features/auth/seller-role";
 
@@ -42,11 +49,12 @@ type Item = {
   title: string;
   hint: string;
 };
+type Group = { key: string; heading: string; tint: string; icon: Icon; items: Item[] };
 
 /**
  * The "More" destination of the bottom bar: everything without a tab of its own, in four groups (store, sales and money,
- * customers, settings) so a seller scans a heading instead of thirteen cards. Each row is one link whose text is the
- * title and the hint, the same accessible name as before the grouping.
+ * customers, settings), laid out as a 2x2 grid on wide screens so a seller scans a heading instead of thirteen cards.
+ * Each row is one link whose text is the title and the hint, the same accessible name as before the grouping.
  */
 function MorePage() {
   const t = useTranslations("store");
@@ -63,14 +71,16 @@ function MorePage() {
   const cp = useTranslations("sellerCoupons");
   const np = useTranslations("notifyPrefs");
   const { agentOnly } = useAgentOnly();
+  const [query, setQuery] = useState("");
+
   if (agentOnly) {
     return (
       <main
         id="main-content"
         tabIndex={-1}
-        className="mx-auto w-full max-w-2xl space-y-4 p-4 outline-none"
+        className="mx-auto w-full max-w-5xl space-y-4 p-4 outline-none md:p-6"
       >
-        <h1 className="text-xl font-semibold">{t("more.title")}</h1>
+        <h1 className="text-2xl font-semibold">{t("more.title")}</h1>
         <Card className="p-4">
           <p className="text-base">{t("more.agentNote")}</p>
         </Card>
@@ -78,10 +88,12 @@ function MorePage() {
     );
   }
 
-  const groups: { key: string; heading: string; items: Item[] }[] = [
+  const groups: Group[] = [
     {
       key: "shop",
       heading: t("more.groupShop"),
+      tint: "bg-primary/10 text-primary",
+      icon: Store,
       items: [
         {
           to: "/settings/store",
@@ -98,6 +110,8 @@ function MorePage() {
     {
       key: "money",
       heading: t("more.groupMoney"),
+      tint: "bg-success/10 text-success",
+      icon: Wallet,
       items: [
         { to: "/payments", icon: Wallet, title: f("more.title"), hint: f("more.hint") },
         { to: "/earnings", icon: ChartLine, title: e("more.title"), hint: e("more.hint") },
@@ -113,6 +127,8 @@ function MorePage() {
     {
       key: "customers",
       heading: t("more.groupCustomers"),
+      tint: "bg-info/10 text-info",
+      icon: User,
       items: [
         { to: "/reviews", icon: Star, title: r("more.title"), hint: r("more.hint") },
         { to: "/returns", icon: RotateCcw, title: rt("more.title"), hint: rt("more.hint") },
@@ -122,53 +138,121 @@ function MorePage() {
     {
       key: "settings",
       heading: t("more.groupSettings"),
+      tint: "bg-warning/10 text-warning",
+      icon: SlidersHorizontal,
       items: [
         { to: "/settings/messages", icon: MessageSquare, title: np("title"), hint: np("moreHint") },
       ],
     },
   ];
 
+  const needle = query.trim().toLowerCase();
+  const filteredGroups = needle
+    ? groups
+        .map((g) => ({
+          ...g,
+          items: g.items.filter(
+            (i) => i.title.toLowerCase().includes(needle) || i.hint.toLowerCase().includes(needle),
+          ),
+        }))
+        .filter((g) => g.items.length > 0)
+    : groups;
+  const totalMatches = filteredGroups.reduce((n, g) => n + g.items.length, 0);
+
   return (
     <main
       id="main-content"
       tabIndex={-1}
-      className="mx-auto w-full max-w-2xl space-y-6 p-4 outline-none"
+      className="mx-auto w-full max-w-5xl space-y-6 p-4 outline-none md:p-6"
     >
-      <h1 className="text-xl font-semibold">{t("more.title")}</h1>
-      {groups.map((g) => (
-        <section key={g.key} aria-labelledby={`more-${g.key}`} className="space-y-2">
-          <h2 id={`more-${g.key}`} className="px-1 text-sm font-semibold text-muted-foreground">
-            {g.heading}
-          </h2>
-          <Card className="overflow-hidden rounded-2xl p-0">
-            <ul className="divide-y divide-border">
-              {g.items.map(({ to, icon: ItemIcon, title, hint }) => (
-                <li key={to}>
-                  <Link
-                    to={to}
-                    className="flex min-h-14 items-center gap-3 px-4 py-3 outline-offset-[-2px] hover:bg-secondary focus-visible:outline-2 focus-visible:outline-ring"
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+        <div>
+          <h1 className="text-2xl font-semibold">{t("more.title")}</h1>
+          <p className="text-sm text-muted-foreground">{t("more.subtitle")}</p>
+        </div>
+        <div className="relative sm:w-64">
+          <Search
+            aria-hidden="true"
+            className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
+          />
+          <Input
+            type="search"
+            aria-label={t("more.searchLabel")}
+            placeholder={t("more.searchPlaceholder")}
+            value={query}
+            onChange={(ev) => setQuery(ev.target.value)}
+            className="pl-9"
+          />
+        </div>
+      </div>
+
+      {totalMatches === 0 ? (
+        <EmptyState
+          icon={<Search aria-hidden="true" />}
+          title={t("more.noMatches")}
+          hint={t("more.noMatchesHint")}
+          action={
+            <Button type="button" variant="outline" size="lg" onClick={() => setQuery("")}>
+              {t("more.clearSearch")}
+            </Button>
+          }
+        />
+      ) : (
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+          {filteredGroups.map((g) => {
+            const GroupIcon = g.icon;
+            return (
+              <section key={g.key} aria-labelledby={`more-${g.key}`} className="space-y-2">
+                <h2
+                  id={`more-${g.key}`}
+                  className="flex items-center gap-2 px-1 text-sm font-semibold text-muted-foreground"
+                >
+                  <span
+                    aria-hidden="true"
+                    className={cn(
+                      "flex size-6 shrink-0 items-center justify-center rounded-full",
+                      g.tint,
+                    )}
                   >
-                    <span
-                      aria-hidden="true"
-                      className="flex size-10 shrink-0 items-center justify-center rounded-full bg-secondary text-primary"
-                    >
-                      <ItemIcon className="size-5" />
-                    </span>
-                    <span className="min-w-0 flex-1">
-                      <span className="block text-base font-medium">{title}</span>
-                      <span className="block text-sm text-muted-foreground">{hint}</span>
-                    </span>
-                    <ChevronRight
-                      aria-hidden="true"
-                      className="size-5 shrink-0 text-muted-foreground"
-                    />
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </Card>
-        </section>
-      ))}
+                    <GroupIcon className="size-3.5" />
+                  </span>
+                  {g.heading}
+                  <span aria-hidden="true" className="font-normal text-muted-foreground">
+                    {g.items.length}
+                  </span>
+                </h2>
+                <Card className="overflow-hidden rounded-2xl p-0">
+                  <ul className="divide-y divide-border">
+                    {g.items.map(({ to, icon: ItemIcon, title, hint }) => (
+                      <li key={to}>
+                        <Link
+                          to={to}
+                          className="flex min-h-14 items-center gap-3 px-4 py-3 outline-offset-[-2px] hover:bg-secondary/50 focus-visible:outline-2 focus-visible:outline-ring"
+                        >
+                          <span
+                            aria-hidden="true"
+                            className="flex size-10 shrink-0 items-center justify-center rounded-full bg-secondary text-primary"
+                          >
+                            <ItemIcon className="size-5" />
+                          </span>
+                          <span className="min-w-0 flex-1">
+                            <span className="block text-base font-medium">{title}</span>
+                            <span className="block text-sm text-muted-foreground">{hint}</span>
+                          </span>
+                          <ChevronRight
+                            aria-hidden="true"
+                            className="size-5 shrink-0 text-muted-foreground"
+                          />
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                </Card>
+              </section>
+            );
+          })}
+        </div>
+      )}
     </main>
   );
 }
