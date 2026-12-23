@@ -147,7 +147,7 @@ describe("brand on a new product", () => {
     await user.type(screen.getByLabelText(/Your brand name/), "x");
     await user.click(screen.getByRole("button", { name: "Add brand" }));
     expect(
-      (await screen.findAllByText("Please check the values and try again.")).length,
+      (await screen.findAllByText("Enter a brand name of 2 to 60 characters.")).length,
     ).toBeGreaterThan(0);
     expect(calls("seller_create_brand")).toHaveLength(0);
   });

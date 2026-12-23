@@ -137,11 +137,11 @@ describe("products list", () => {
     );
     const user = userEvent.setup();
     renderApp("/products");
-    await user.click(await screen.findByRole("button", { name: "Load more" }));
+    await user.click(await screen.findByRole("button", { name: "Show more" }));
     expect(await screen.findByText("Product 2")).toBeTruthy();
     expect(productCalls()[1]?.p_after).toEqual(cursor);
     expect(screen.getByText("Product 1")).toBeTruthy();
-    expect(screen.queryByRole("button", { name: "Load more" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Show more" })).toBeNull();
   });
 
   it("says so when there are no products, and when a filter matches none", async () => {
