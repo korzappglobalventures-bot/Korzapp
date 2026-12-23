@@ -22,3 +22,4 @@ key,en,hi_draft,note
 "legal.policy.contact.intro","For help with an order, go to Help and support. For a complaint about an order, a seller or Korzapp, use the grievance form.","किसी ऑर्डर में मदद के लिए ""सहायता और सपोर्ट"" पर जाएँ। किसी ऑर्डर, विक्रेता या Korzapp के बारे में शिकायत के लिए शिकायत फ़ॉर्म इस्तेमाल करें।","T11: contact links to help and grievance"
 "legal.policy.contact.helpLink","Help and support","सहायता और सपोर्ट","T11: contact links to help and grievance"
 "catalog.notFound.search","Search products","उत्पाद खोजें","T7: not-found offers search, not only home"
+"orders.invoice.deliveryCharge","Delivery charge","डिलीवरी शुल्क","T10: the fee line on the invoice, translated in the view"

@@ -465,6 +465,7 @@
     "issuedOn": "{date} को जारी",
     "orderNo": "ऑर्डर {orderNo}",
     "billTo": "डिलीवरी का पता",
+    "deliveryCharge": "डिलीवरी शुल्क",
     "placeOfSupply": "आपूर्ति का स्थान (राज्य कोड): {state}",
     "colItem": "सामान",
     "colHsn": "एचएसएन कोड",

@@ -465,6 +465,7 @@
     "issuedOn": "Issued on {date}",
     "orderNo": "Order {orderNo}",
     "billTo": "Delivered to",
+    "deliveryCharge": "Delivery charge",
     "placeOfSupply": "Place of supply (state code): {state}",
     "colItem": "Item",
     "colHsn": "HSN",
