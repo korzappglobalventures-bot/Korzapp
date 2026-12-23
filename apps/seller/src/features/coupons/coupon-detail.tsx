@@ -271,7 +271,8 @@ function Body({ c }: { c: Coupon }) {
               <li key={i}>
                 {formatDay(h.at, locale)} ·{" "}
                 {KNOWN_ACTIONS.includes(h.action)
-                  ? t(`history.${h.action}` as never)
+                  ? // message keys cannot hold a dot (use-intl INVALID_KEY), so coupon.create is stored as coupon_create
+                    t(`history.${h.action.replace(/\./g, "_")}` as never)
                   : t("history.other")}
                 {h.by_staff ? ` (${t("detail.byStaff")})` : ""}
                 {h.reason ? ` · ${h.reason}` : ""}
