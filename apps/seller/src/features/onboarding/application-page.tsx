@@ -1,10 +1,11 @@
 import { GST_STATES } from "@korza/shared";
 import {
   Alert,
-  Button,
   Card,
   EmptyState,
+  ErrorState,
   Skeleton,
+  StatusChip,
   buttonVariants,
   formatDateTime,
   useDelayed,
@@ -54,6 +55,9 @@ function Tracker({ status }: { status: string }) {
   );
 }
 
+const nextLink =
+  "mt-1 inline-flex min-h-12 items-center font-medium text-primary underline underline-offset-4";
+
 function Banner({ app }: { app: Application }) {
   const t = useTranslations("onboarding");
   switch (app.status) {
@@ -73,6 +77,9 @@ function Banner({ app }: { app: Application }) {
           {app.decision?.reason ? (
             <p>{t("status.rejectedReason", { reason: app.decision.reason })}</p>
           ) : null}
+          <Link to="/support" className={nextLink}>
+            {t("status.contactSupport")}
+          </Link>
         </Alert>
       );
     case "closed":
@@ -80,6 +87,9 @@ function Banner({ app }: { app: Application }) {
         <Alert variant="error">
           <p className="font-medium">{t("status.closedTitle")}</p>
           <p>{t("status.closedHint")}</p>
+          <Link to="/support" className={nextLink}>
+            {t("status.contactSupport")}
+          </Link>
         </Alert>
       );
     case "approved":
@@ -89,6 +99,14 @@ function Banner({ app }: { app: Application }) {
         <Alert variant="success">
           <p className="font-medium">{t("status.approvedTitle")}</p>
           <p>{t("status.approvedHint")}</p>
+          <div className="flex flex-wrap gap-x-4">
+            <Link to="/products/new" className={nextLink}>
+              {t("status.addFirstProduct")}
+            </Link>
+            <Link to="/settings/delivery" className={nextLink}>
+              {t("status.deliverySettings")}
+            </Link>
+          </div>
         </Alert>
       );
     case "kyc_pending":
@@ -187,17 +205,13 @@ function Documents({ app }: { app: Application }) {
                   <p className="text-sm text-destructive">{d.reason}</p>
                 ) : null}
               </div>
-              <span
-                className={`rounded-full border px-2.5 py-1 text-xs font-medium ${
-                  d.status === "verified"
-                    ? "border-success/50 bg-success/10"
-                    : d.status === "rejected" || d.status === "expired"
-                      ? "border-destructive/50 bg-destructive/10"
-                      : "border-border bg-muted"
-                }`}
-              >
-                {statusLabel(d.status)}
-              </span>
+              <StatusChip
+                machine="kyc_document"
+                status={d.status}
+                label={statusLabel(d.status)}
+                fallbackLabel={t("status.statusUnknown")}
+                className="shrink-0"
+              />
             </li>
           ))}
         </ul>
@@ -225,15 +239,12 @@ export function ApplicationPage() {
         }
       />
     ) : (
-      <EmptyState
-        role="alert"
+      <ErrorState
         title={t("status.loadError")}
         hint={t("status.loadErrorHint")}
-        action={
-          <Button size="lg" onClick={() => void q.refetch()}>
-            {t("retry")}
-          </Button>
-        }
+        retryLabel={t("retry")}
+        onRetry={() => void q.refetch()}
+        retrying={q.isFetching}
       />
     );
   }
@@ -250,22 +261,48 @@ export function ApplicationPage() {
   const app = q.data;
   const badge = t.has(`status.badge.${app.status}` as never)
     ? t(`status.badge.${app.status}` as never)
-    : app.status;
+    : undefined;
+  const header = (
+    <div className="flex flex-wrap items-center justify-between gap-3">
+      <p className="text-lg font-semibold">{app.display_name}</p>
+      <StatusChip
+        machine="seller"
+        status={app.status}
+        label={badge}
+        fallbackLabel={t("status.statusUnknown")}
+      />
+    </div>
+  );
+  if (app.can_edit) {
+    // While the seller can still edit (D5): the step to work on comes first, and what was already added sits in
+    // a closed disclosure below it, so a phone shows the form at once instead of about 1,000 px of status.
+    return (
+      <div className="space-y-4">
+        {header}
+        <Banner app={app} />
+        <ApplicationActions app={app} />
+        <details className="group rounded-lg border border-border bg-card">
+          <summary className="flex min-h-12 cursor-pointer items-center px-4 font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
+            {t("status.summaryToggle")}
+          </summary>
+          <div className="space-y-4 px-4 pb-4">
+            <Tracker status={app.status} />
+            <Details app={app} />
+            <Documents app={app} />
+          </div>
+        </details>
+      </div>
+    );
+  }
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between gap-3">
-        <p className="text-lg font-semibold">{app.display_name}</p>
-        <span className="rounded-full border border-border bg-muted px-3 py-1 text-sm font-medium">
-          {badge}
-        </span>
-      </div>
+      {header}
       <Banner app={app} />
       <Card className="p-4">
         <Tracker status={app.status} />
       </Card>
       <Details app={app} />
       <Documents app={app} />
-      {app.can_edit ? <ApplicationActions app={app} /> : null}
     </div>
   );
 }

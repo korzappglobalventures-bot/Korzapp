@@ -1,10 +1,22 @@
-import { Alert, Button, Card, Field, Input, inputClassName } from "@korza/ui";
+import {
+  Alert,
+  Button,
+  Card,
+  Checkbox,
+  Field,
+  FileInput,
+  FormMessage,
+  Input,
+  Select,
+  focusFirstInvalid,
+} from "@korza/ui";
 import { useEffect, useRef, useState, type FormEvent, type Ref } from "react";
 import { useTranslations } from "use-intl";
 import { encryptPan, type DetailsPatch } from "./api";
 import { BankForm, PickupForm } from "./bank-pickup-forms";
 import { clearDrafts, useDraft } from "./drafts";
 import { mapActionError, type ActionErrorKey } from "./create-error";
+import { StepMessage } from "./step-message";
 import {
   useRecordConsent,
   useSubmitApplication,
@@ -34,11 +46,6 @@ function hash(value: unknown): string {
   return h.toString(16);
 }
 
-function ErrorLine({ error }: { error: ActionErrorKey | null }) {
-  const t = useTranslations("onboarding");
-  return error ? <Alert variant="error">{t(`actions.errors.${error}` as never)}</Alert> : null;
-}
-
 function DetailsForm({ app, onSaved }: { app: Application; onSaved?: () => void }) {
   const t = useTranslations("onboarding");
   const update = useUpdateApplication();
@@ -50,19 +57,21 @@ function DetailsForm({ app, onSaved }: { app: Application; onSaved?: () => void 
   const [pan, setPan] = useDraft(app.seller_id, "d.pan", "");
   const [error, setError] = useState<ActionErrorKey | null>(null);
   const [fieldError, setFieldError] = useState<{ gstin?: string; pan?: string }>({});
-  const [done, setDone] = useState(false);
+  const formRef = useRef<HTMLFormElement>(null);
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     setError(null);
-    setDone(false);
     const panValue = pan.trim().toUpperCase();
     const gstinValue = gstin.trim().toUpperCase();
     const errors: { gstin?: string; pan?: string } = {};
     if (panValue && !PAN.test(panValue)) errors.pan = t("actions.errors.panInvalid");
     if (gstinValue && !GSTIN.test(gstinValue)) errors.gstin = t("actions.errors.gstinInvalid");
     setFieldError(errors);
-    if (errors.pan || errors.gstin) return;
+    if (errors.pan || errors.gstin) {
+      requestAnimationFrame(() => focusFirstInvalid(formRef.current));
+      return;
+    }
 
     const patch: DetailsPatch = {};
     const same = (a: string, b: string | null) => a.trim() === (b ?? "");
@@ -74,7 +83,8 @@ function DetailsForm({ app, onSaved }: { app: Application; onSaved?: () => void 
     try {
       if (panValue) patch.pan = await encryptPan(app.seller_id, panValue);
       if (Object.keys(patch).length === 0) {
-        setDone(true);
+        // nothing changed: "Save and continue" just moves on
+        onSaved?.();
         return;
       }
       await update.mutateAsync({
@@ -85,7 +95,6 @@ function DetailsForm({ app, onSaved }: { app: Application; onSaved?: () => void 
       });
       clearDrafts(app.seller_id, ["d.legal", "d.gstin", "d.enrol", "d.udyam", "d.pan"]);
       setPan("");
-      setDone(true);
       onSaved?.();
     } catch (err) {
       setError(mapActionError(err));
@@ -96,9 +105,7 @@ function DetailsForm({ app, onSaved }: { app: Application; onSaved?: () => void 
     <Card className="p-4">
       <h2 className="mb-1 text-base font-semibold">{t("actions.detailsTitle")}</h2>
       <p className="mb-3 text-sm text-muted-foreground">{t("actions.detailsHint")}</p>
-      <form onSubmit={(e) => void submit(e)} noValidate className="space-y-4">
-        <ErrorLine error={error} />
-        {done ? <Alert variant="success">{t("actions.saved")}</Alert> : null}
+      <form ref={formRef} onSubmit={(e) => void submit(e)} noValidate className="space-y-4">
         <Field label={t("actions.legalName")}>
           {(control) => (
             <Input
@@ -160,8 +167,9 @@ function DetailsForm({ app, onSaved }: { app: Application; onSaved?: () => void 
             />
           )}
         </Field>
+        <StepMessage error={error} checkFields={Boolean(fieldError.gstin || fieldError.pan)} />
         <Button type="submit" size="lg" className="w-full" disabled={update.isPending}>
-          {update.isPending ? t("actions.saving") : t("actions.save")}
+          {update.isPending ? t("actions.saving") : t("actions.saveAndContinue")}
         </Button>
       </form>
     </Card>
@@ -174,15 +182,18 @@ function UploadForm({ app }: { app: Application }) {
   const [formId] = useState(() => crypto.randomUUID());
   const [docType, setDocType] = useState<string>(app.required_documents[0] ?? "pan");
   const [file, setFile] = useState<File | null>(null);
-  const [error, setError] = useState<ActionErrorKey | "fileMissing" | null>(null);
+  const [error, setError] = useState<ActionErrorKey | "uploadUnknown" | null>(null);
+  const [fileMissing, setFileMissing] = useState(false);
   const [done, setDone] = useState(false);
+  const formRef = useRef<HTMLFormElement>(null);
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     setError(null);
     setDone(false);
     if (!file) {
-      setError("fileMissing");
+      setFileMissing(true);
+      requestAnimationFrame(() => focusFirstInvalid(formRef.current));
       return;
     }
     try {
@@ -195,7 +206,8 @@ function UploadForm({ app }: { app: Application }) {
       setFile(null);
       setDone(true);
     } catch (err) {
-      setError(mapActionError(err));
+      const key = mapActionError(err);
+      setError(key === "unknown" ? "uploadUnknown" : key);
     }
   };
 
@@ -215,13 +227,11 @@ function UploadForm({ app }: { app: Application }) {
           })}
         </p>
       ) : null}
-      <form onSubmit={(e) => void submit(e)} noValidate className="space-y-4">
-        {error ? <Alert variant="error">{t(`actions.errors.${error}` as never)}</Alert> : null}
-        {done ? <Alert variant="success">{t("actions.uploaded")}</Alert> : null}
-        <Field label={t("actions.docType")}>
+      <form ref={formRef} onSubmit={(e) => void submit(e)} noValidate className="space-y-4">
+        <Field label={t("actions.docType")} required>
           {(control) => (
-            <select
-              className={`${inputClassName} h-12`}
+            <Select
+              size="lg"
               {...control}
               value={docType}
               onChange={(e) => setDocType(e.target.value)}
@@ -231,21 +241,37 @@ function UploadForm({ app }: { app: Application }) {
                   {t(`status.documents.types.${d}` as never)}
                 </option>
               ))}
-            </select>
+            </Select>
           )}
         </Field>
-        <Field label={t("actions.file")} hint={t("actions.fileHint")}>
+        <Field
+          label={t("actions.file")}
+          hint={t("actions.fileHint")}
+          required
+          error={fileMissing && !file ? t("actions.errors.fileMissing") : undefined}
+        >
           {(control) => (
-            <input
-              type="file"
-              accept="application/pdf,image/jpeg,image/png,image/webp"
-              className={`${inputClassName} h-12 py-2`}
+            <FileInput
               {...control}
-              onChange={(e) => setFile(e.target.files?.[0] ?? null)}
+              size="lg"
+              buttonLabel={t("actions.chooseFile")}
+              noFileLabel={t("actions.noFile")}
+              fileName={file ? file.name : ""}
+              accept="application/pdf,image/jpeg,image/png,image/webp"
+              onFilesChange={(files) => setFile(files[0] ?? null)}
             />
           )}
         </Field>
-        <Button type="submit" size="lg" className="w-full" disabled={upload.isPending}>
+        <FormMessage tone={error ? "error" : "success"}>
+          {error ? t(`actions.errors.${error}` as never) : done ? t("actions.uploaded") : null}
+        </FormMessage>
+        <Button
+          type="submit"
+          size="lg"
+          variant={file ? "default" : "outline"}
+          className="w-full"
+          disabled={upload.isPending}
+        >
           {upload.isPending ? t("actions.uploading") : t("actions.upload")}
         </Button>
       </form>
@@ -305,7 +331,6 @@ function SubmitPanel({
     <Card className="p-4">
       <h2 className="mb-2 text-base font-semibold">{t("actions.submitTitle")}</h2>
       <div className="space-y-4">
-        <ErrorLine error={error} />
         {gaps.length > 0 ? (
           <div role="status" aria-label={t("actions.missingTitle")}>
             <p className="text-sm font-medium">{t("actions.missingTitle")}</p>
@@ -325,16 +350,13 @@ function SubmitPanel({
                 : t("actions.optionalPickup")}
           </Alert>
         ) : null}
-        <label className="flex min-h-12 cursor-pointer items-start gap-3">
-          <input
-            type="checkbox"
-            className="mt-1 size-5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-            checked={ticked}
-            disabled={app.consent.recorded}
-            onChange={(e) => setTicked(e.target.checked)}
-          />
-          <span className="text-sm">{t("actions.consent")}</span>
-        </label>
+        <Checkbox
+          label={<span className="text-sm">{t("actions.consent")}</span>}
+          checked={ticked}
+          disabled={app.consent.recorded}
+          onChange={(e) => setTicked(e.target.checked)}
+        />
+        <StepMessage error={error} />
         <Button
           size="lg"
           className="w-full"
@@ -455,6 +477,8 @@ export function ApplicationActions({ app }: { app: Application }) {
           optional={{ bank: !done.bank, pickup: !done.pickup }}
         />
       ) : null}
+      {/* One filled button per step (the step's own "Save and continue" or "Upload document"); moving without
+          saving is a quiet, explicit choice. Typed values stay in the in-memory draft when the seller moves. */}
       <div className="flex gap-3">
         <Button
           type="button"
@@ -467,8 +491,14 @@ export function ApplicationActions({ app }: { app: Application }) {
           {t("actions.steps.back")}
         </Button>
         {step < STEP_KEYS.length - 1 ? (
-          <Button type="button" size="lg" className="flex-1" onClick={() => go(step + 1)}>
-            {t("actions.steps.next")}
+          <Button
+            type="button"
+            variant={key === "documents" ? "outline" : "ghost"}
+            size="lg"
+            className="flex-1"
+            onClick={() => go(step + 1)}
+          >
+            {key === "documents" ? t("actions.steps.nextStep") : t("actions.steps.next")}
           </Button>
         ) : null}
       </div>
