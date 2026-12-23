@@ -170,7 +170,7 @@ export function ErasureSection() {
                   <td className="px-3 py-2">
                     <button
                       type="button"
-                      className="inline-flex min-h-11 items-center rounded-sm px-1 text-primary underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2"
+                      className="relative inline-flex min-h-11 items-center rounded-sm px-1 text-primary underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2"
                       onClick={() => setOpenId(e.request_id)}
                     >
                       {t("erasure.open")}

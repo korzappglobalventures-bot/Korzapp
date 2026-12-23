@@ -29,7 +29,7 @@ export function AdminMain({
     <main
       id="main-content"
       tabIndex={-1}
-      className={cn("w-full max-w-6xl space-y-4 p-4 outline-none md:p-6", className)}
+      className={cn("w-full min-w-0 max-w-6xl space-y-4 p-4 outline-none md:p-6", className)}
     >
       {narrow ? <div className="max-w-3xl space-y-4">{children}</div> : children}
     </main>

@@ -117,13 +117,14 @@ function Controls({ ticket }: { ticket: Ticket }) {
             </Select>
           )}
         </Field>
-        {staff.isSuccess ? (
+        {/* Drawn at once (disabled until the staff list arrives), so the row does not grow and push the thread. */}
+        {!staff.isError ? (
           <Field label={t("controls.assignTo")} className="w-full sm:w-56">
             {(c) => (
               <Select
                 {...c}
                 value={ticket.assigned_to ?? ""}
-                disabled={busy}
+                disabled={busy || !staff.isSuccess}
                 onChange={(e) =>
                   void run("assignee", () => assign.mutateAsync(e.target.value || null))
                 }
@@ -312,7 +313,14 @@ export function TicketView({ ticketId }: { ticketId: string }) {
   }
   if (q.isPending) {
     return (
-      <AdminPage narrow back={back} title={t("ticketLoadingTitle")}>
+      <AdminPage
+        narrow
+        back={back}
+        title={t("ticketLoadingTitle")}
+        // Reserve the chips and the requester line the loaded ticket shows, so nothing below jumps.
+        meta={<span aria-hidden="true" className="block h-7 w-48" />}
+        description={<span aria-hidden="true" className="block h-6" />}
+      >
         <div className="space-y-3" aria-busy="true">
           {showSkeleton ? (
             <>

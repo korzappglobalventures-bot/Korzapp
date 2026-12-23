@@ -300,8 +300,10 @@ describe("admin ticket thread", () => {
     });
     const user = userEvent.setup();
     renderApp(`/support/${TICKET}`);
+    // The picker is drawn at once and filled when the staff list arrives.
     const picker = await screen.findByLabelText("Assign to");
-    expect(screen.getByRole("option", { name: "Dev Kumar" })).toBeTruthy();
+    expect(await screen.findByRole("option", { name: "Dev Kumar" })).toBeTruthy();
+    await waitFor(() => expect((picker as HTMLSelectElement).disabled).toBe(false));
     expect(screen.getByRole("option", { name: "Staff · …a1b2" })).toBeTruthy();
     await user.selectOptions(picker, "aaaa0000-0000-7000-8000-000000009f3c");
     await waitFor(() => expect(calls("assign_ticket")).toHaveLength(1));

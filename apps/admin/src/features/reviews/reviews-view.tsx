@@ -170,7 +170,9 @@ function Item({ kind, mode, item }: { kind: ReviewKind; mode: ReviewMode; item: 
           </div>
         ) : (
           <div className="flex flex-wrap gap-2">
+            {/* One Publish per row in a feed: outline, so no view shows several filled primaries (wave 1 T2). */}
             <Button
+              variant="outline"
               disabled={own}
               loading={moderate.isPending && !rejecting}
               onClick={() => void run("publish", null)}
