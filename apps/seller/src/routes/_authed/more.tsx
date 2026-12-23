@@ -7,6 +7,7 @@ import {
   LifeBuoy,
   MessageSquare,
   Package,
+  PageHeader,
   Percent,
   RotateCcw,
   Star,
@@ -70,7 +71,7 @@ function MorePage() {
         tabIndex={-1}
         className="mx-auto w-full max-w-2xl space-y-4 p-4 outline-none"
       >
-        <h1 className="text-xl font-semibold">{t("more.title")}</h1>
+        <PageHeader title={t("more.title")} className="mb-2" />
         <Card className="p-4">
           <p className="text-base">{t("more.agentNote")}</p>
         </Card>
@@ -134,7 +135,7 @@ function MorePage() {
       tabIndex={-1}
       className="mx-auto w-full max-w-2xl space-y-6 p-4 outline-none"
     >
-      <h1 className="text-xl font-semibold">{t("more.title")}</h1>
+      <PageHeader title={t("more.title")} className="mb-2" />
       {groups.map((g) => (
         <section key={g.key} aria-labelledby={`more-${g.key}`} className="space-y-2">
           <h2 id={`more-${g.key}`} className="px-1 text-sm font-semibold text-muted-foreground">

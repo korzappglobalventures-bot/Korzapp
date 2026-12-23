@@ -1,5 +1,5 @@
 import { formatPaise } from "@korza/shared";
-import { Alert, Button, Card, EmptyState, Skeleton, useDelayed } from "@korza/ui";
+import { Alert, Button, Card, EmptyState, Skeleton, buttonVariants, useDelayed } from "@korza/ui";
 import { Link } from "@tanstack/react-router";
 import { useLocale, useTranslations } from "use-intl";
 import { useAgentOnly } from "../auth/seller-role";
@@ -49,10 +49,7 @@ export function CouponsPage() {
       {rules && !rules.self_serve ? (
         <p className="text-sm text-muted-foreground">{t("needsApproval")}</p>
       ) : null}
-      <Link
-        to="/coupons/new"
-        className="inline-flex min-h-12 items-center rounded-md bg-primary px-4 text-base font-medium text-primary-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-      >
+      <Link to="/coupons/new" className={buttonVariants({ size: "lg" })}>
         {t("new")}
       </Link>
       {q.isError ? (
@@ -80,7 +77,7 @@ export function CouponsPage() {
                   <Link
                     to="/coupons/$couponId"
                     params={{ couponId: c.id }}
-                    className="text-base font-semibold text-primary underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                    className="inline-flex min-h-12 items-center text-base font-semibold text-primary underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                   >
                     {c.code}
                   </Link>
@@ -91,10 +88,12 @@ export function CouponsPage() {
                   {c.title ? ` · ${c.title}` : ""}
                 </p>
                 <p className="text-sm text-muted-foreground">
-                  {t("budgetLine", {
-                    used: formatPaise(c.used_paise, locale),
-                    total: c.budget_paise === null ? "-" : formatPaise(c.budget_paise, locale),
-                  })}
+                  {c.budget_paise === null
+                    ? t("budgetLineNoLimit", { used: formatPaise(c.used_paise, locale) })
+                    : t("budgetLine", {
+                        used: formatPaise(c.used_paise, locale),
+                        total: formatPaise(c.budget_paise, locale),
+                      })}
                 </p>
               </Card>
             </li>
