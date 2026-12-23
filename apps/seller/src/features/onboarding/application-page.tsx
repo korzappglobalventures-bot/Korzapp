@@ -55,8 +55,9 @@ function Tracker({ status }: { status: string }) {
   );
 }
 
+// Inside a tinted alert the link takes the text colour (teal on the tint falls short of 4.5:1), underlined.
 const nextLink =
-  "mt-1 inline-flex min-h-12 items-center font-medium text-primary underline underline-offset-4";
+  "mt-1 inline-flex min-h-12 items-center font-medium text-foreground underline underline-offset-4";
 
 function Banner({ app }: { app: Application }) {
   const t = useTranslations("onboarding");

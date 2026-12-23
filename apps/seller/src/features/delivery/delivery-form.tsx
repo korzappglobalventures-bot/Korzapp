@@ -128,7 +128,9 @@ function Form({ settings }: { settings: DeliverySettings }) {
   };
 
   const cap = settings.self_fee_cap_paise;
-  const timeClass = "h-12 w-full min-w-0";
+  // A time field's focus sits in its inner hour/minute parts, where :focus-visible does not reach the field itself in
+  // Chromium: show the ring on :focus so a keyboard user always sees where they are.
+  const timeClass = "h-12 w-full min-w-0 focus:outline-2 focus:outline-offset-2 focus:outline-ring";
   return (
     <div className="space-y-4">
       <form
@@ -261,7 +263,7 @@ function Form({ settings }: { settings: DeliverySettings }) {
                 <Input
                   type="time"
                   {...control}
-                  className="h-12 w-40"
+                  className="h-12 w-40 focus:outline-2 focus:outline-offset-2 focus:outline-ring"
                   value={cutoff}
                   disabled={readOnly}
                   onChange={(e) => setCutoff(e.target.value)}

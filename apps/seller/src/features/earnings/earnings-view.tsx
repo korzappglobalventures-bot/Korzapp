@@ -210,7 +210,7 @@ export function EarningsView() {
         <p>{t("notAPayout")}</p>
         <Link
           to="/payments"
-          className="mt-1 inline-flex min-h-12 items-center font-medium text-primary underline underline-offset-4"
+          className="mt-1 inline-flex min-h-12 items-center font-medium text-foreground underline underline-offset-4"
         >
           {t("goToPayments")}
         </Link>
