@@ -58,7 +58,7 @@ export default defineConfig({
     ...(AUDIT_APPS.includes("seller")
       ? [
           {
-            command: `pnpm --filter @korza/seller exec vite --port ${PORT.seller} --strictPort`,
+            command: `pnpm --filter @korza/seller exec vite --port ${PORT.seller} --strictPort --bypass-lock`,
             url: `http://localhost:${PORT.seller}/login`,
             reuseExistingServer: false,
             env: FAKE_SUPABASE_ENV,
@@ -69,7 +69,7 @@ export default defineConfig({
     ...(AUDIT_APPS.includes("admin")
       ? [
           {
-            command: `pnpm --filter @korza/admin exec vite --port ${PORT.admin} --strictPort`,
+            command: `pnpm --filter @korza/admin exec vite --port ${PORT.admin} --strictPort --bypass-lock`,
             url: `http://localhost:${PORT.admin}/login`,
             reuseExistingServer: false,
             env: FAKE_SUPABASE_ENV,
