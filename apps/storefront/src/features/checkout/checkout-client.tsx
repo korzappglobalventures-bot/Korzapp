@@ -224,6 +224,22 @@ export function CheckoutClient({
   }
 
   const money = (p: number) => formatPaise(p, locale);
+  // Why Place order is disabled, in the order the button's aria-describedby picks it (shown in the phone bar).
+  const disabledReason = !addressId
+    ? t("checkout.needAddress")
+    : closed
+      ? t("checkout.closed")
+      : cannotPay
+        ? hasCustomised
+          ? t("checkout.customisedNoOnline")
+          : prepaidShopOff
+            ? t("checkout.codOffOnlineShopOff")
+            : t("checkout.codOffNoOnline")
+        : cannotDeliver
+          ? blocked
+            ? t("checkout.delivery.blocked")
+            : null
+          : null;
 
   // One definition, drawn in two places: inside the review step from 1024 px, and in the phone bottom bar below that.
   // Exactly one copy is displayed at any width (the other is display:none), and both submit the same form by id.
@@ -472,7 +488,8 @@ export function CheckoutClient({
             </div>
           ))}
 
-          <p className="flex justify-between text-base font-semibold">
+          {/* Beside the wide-screen button only: on a phone the bottom bar already carries the total (it was shown three times). */}
+          <p className="hidden justify-between text-base font-semibold lg:flex">
             <span>{t("checkout.total")}</span>
             <span className="tabular-nums">{money(expected)}</span>
           </p>
@@ -527,15 +544,26 @@ export function CheckoutClient({
         </form>
       </div>
 
-      {/* Phone and tablet: the total and Place order stay in reach while the steps scroll. */}
-      <div aria-hidden="true" className="h-20 lg:hidden" />
-      <div className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-background px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] lg:hidden">
-        <div className="mx-auto flex max-w-6xl items-center gap-3">
-          <p className="flex flex-col">
-            <span className="text-xs text-muted-foreground">{t("checkout.total")}</span>
-            <span className="text-lg font-bold tabular-nums">{money(expected)}</span>
-          </p>
-          <div className="flex-1">{placeButton("")}</div>
+      {/* Phone and tablet: the total and Place order stay in reach while the steps scroll. The page reserves the bar's height
+          under the footer (data-buy-bar, globals.css), so no spacer is needed. When Place order cannot be pressed, the reason
+          sits right above it (the same words as in the review step, which the button's aria-describedby already reads). */}
+      <div
+        data-buy-bar="lg"
+        className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-background px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] lg:hidden"
+      >
+        <div className="mx-auto flex max-w-6xl flex-col gap-2">
+          {disabledReason ? (
+            <p aria-hidden="true" className="text-sm font-medium">
+              {disabledReason}
+            </p>
+          ) : null}
+          <div className="flex items-center gap-3">
+            <p className="flex flex-col">
+              <span className="text-xs text-muted-foreground">{t("checkout.total")}</span>
+              <span className="text-lg font-bold tabular-nums">{money(expected)}</span>
+            </p>
+            <div className="flex-1">{placeButton("")}</div>
+          </div>
         </div>
       </div>
     </div>

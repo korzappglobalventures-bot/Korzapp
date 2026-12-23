@@ -11,11 +11,13 @@
   "total": "Total {total}",
   "view": "View order",
   "viewLabel": "View order {orderNo}",
+  "partlyDelivered": "Partly delivered",
   "pagination": {
     "label": "Orders pages",
     "previous": "Newer orders",
     "next": "Older orders",
-    "status": "Page {page}"
+    "status": "Page {page}",
+    "range": "{from} to {to} of {total} orders"
   },
   "detail": {
     "back": "All orders",
@@ -463,6 +465,7 @@
     "issuedOn": "Issued on {date}",
     "orderNo": "Order {orderNo}",
     "billTo": "Delivered to",
+    "deliveryCharge": "Delivery charge",
     "placeOfSupply": "Place of supply (state code): {state}",
     "colItem": "Item",
     "colHsn": "HSN",

@@ -1,7 +1,7 @@
 import { isLocale, type Locale } from "@korza/i18n";
 import { getMessages } from "@korza/i18n";
 import { formatPaise } from "@korza/shared";
-import { Alert, buttonVariants, Card, Skeleton } from "@korza/ui";
+import { addressLines, Alert, BackLink, Card, formatDate, Skeleton } from "@korza/ui";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -10,7 +10,7 @@ import { localePath } from "../../../../../../features/catalog/paths";
 import { stateName } from "../../../../../../features/checkout/india-states";
 import { ordersT } from "../../../../../../features/orders/orders-t";
 import { PrintButton } from "../../../../../../features/orders/print-button";
-import { getOrderInvoices } from "../../../../../../features/orders/tracking-api";
+import { getOrderInvoices, getOrderTimeline } from "../../../../../../features/orders/tracking-api";
 import { withSignIn } from "../../../../../../lib/auth-guard";
 
 type Params = Promise<{ locale: string; id: string }>;
@@ -22,12 +22,8 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   return { title: ordersT(locale)("invoice.heading"), robots: { index: false } };
 }
 
-function formatDate(iso: string, locale: Locale): string {
-  return new Intl.DateTimeFormat(locale === "hi" ? "hi-IN" : "en-IN", {
-    dateStyle: "medium",
-    timeZone: "Asia/Kolkata",
-  }).format(new Date(iso));
-}
+/** The fee line the database adds to an invoice (0118) in a fixed English text; shown in the page's language. */
+const DELIVERY_CHARGE = "Delivery charge";
 
 /**
  * Printable invoice (browser print / "Save as PDF"; the shop header and footer are hidden in print).
@@ -42,19 +38,24 @@ async function InvoiceBody({ params }: { params: Params }) {
   const money = (p: number) => formatPaise(p, locale);
   const brand = getMessages(locale, ["common"]).common.brand;
 
-  const data = await withSignIn(locale, `/orders/${id}/invoice`, () => getOrderInvoices(id));
+  // The invoice keeps only name, city, state and pincode of the customer; the order's frozen ship-to has the street
+  // (decision D6: "Delivered to" shows the full address). A failed timeline read falls back to the short form.
+  const [data, timeline] = await withSignIn(locale, `/orders/${id}/invoice`, () =>
+    Promise.all([getOrderInvoices(id), getOrderTimeline(id).catch(() => null)]),
+  );
   if (!data) notFound();
+  const shipTo = timeline?.shipTo;
   const docLabel = { INV: t("invoice.docInv"), BOS: t("invoice.docBos"), SIM: t("invoice.docSim") };
 
   return (
     <>
-      <div className="flex flex-wrap items-center justify-between gap-3 print:hidden">
-        <Link
-          href={localePath(locale, `/orders/${id}`)}
-          className={buttonVariants({ variant: "outline" })}
-        >
-          {t("invoice.back")}
-        </Link>
+      <div
+        data-print="hide"
+        className="flex flex-wrap items-center justify-between gap-3 print:hidden"
+      >
+        <BackLink asChild>
+          <Link href={localePath(locale, `/orders/${id}`)}>{t("invoice.back")}</Link>
+        </BackLink>
         {data.invoices.length > 0 ? <PrintButton label={t("invoice.print")} /> : null}
       </div>
 
@@ -104,12 +105,28 @@ async function InvoiceBody({ params }: { params: Params }) {
 
             <section aria-label={t("invoice.billTo")} className="text-sm">
               <p className="font-medium">{t("invoice.billTo")}</p>
-              <p>{v.billTo.name}</p>
-              <p>
-                {v.billTo.city}
-                {v.billTo.stateCode ? `, ${stateName(v.billTo.stateCode, locale)}` : ""}{" "}
-                {v.billTo.pincode}
-              </p>
+              {/* One line each, in reading order (addressLines): name, street, landmark, city, state and pincode. */}
+              {addressLines(
+                shipTo
+                  ? {
+                      name: shipTo.name,
+                      line1: shipTo.line1,
+                      line2: shipTo.line2,
+                      landmark: shipTo.landmark,
+                      city: shipTo.city,
+                      state: stateName(shipTo.stateCode, locale),
+                      pincode: shipTo.pincode,
+                    }
+                  : {
+                      name: v.billTo.name,
+                      city: v.billTo.city,
+                      state: v.billTo.stateCode ? stateName(v.billTo.stateCode, locale) : "",
+                      pincode: v.billTo.pincode,
+                    },
+                { includePhone: false },
+              ).map((line, n) => (
+                <p key={n}>{line}</p>
+              ))}
             </section>
 
             <table className="w-full text-left text-sm">
@@ -133,9 +150,17 @@ async function InvoiceBody({ params }: { params: Params }) {
                 </tr>
               </thead>
               <tbody>
-                {v.lines.map((l, n) => (
+                {/* Goods first, the delivery charge after them, in the page's language. */}
+                {[
+                  ...v.lines.filter((l) => l.description !== DELIVERY_CHARGE),
+                  ...v.lines.filter((l) => l.description === DELIVERY_CHARGE),
+                ].map((l, n) => (
                   <tr key={n} className="border-b border-border">
-                    <td className="py-2 pr-2">{l.description}</td>
+                    <td className="py-2 pr-2">
+                      {l.description === DELIVERY_CHARGE
+                        ? t("invoice.deliveryCharge")
+                        : l.description}
+                    </td>
                     <td className="py-2 pr-2">{l.hsn}</td>
                     <td className="py-2 pr-2 text-right tabular-nums">{l.qty}</td>
                     <td className="py-2 pr-2 text-right tabular-nums">{money(l.taxablePaise)}</td>
@@ -169,8 +194,8 @@ async function InvoiceBody({ params }: { params: Params }) {
 
 export default function InvoicePage({ params }: { params: Params }) {
   return (
-    <div className="mx-auto flex w-full max-w-3xl flex-col gap-6 px-4 pb-8 pt-8 print:max-w-none print:px-0 print:pt-0">
-      <Suspense fallback={<Skeleton className="h-96 w-full" />}>
+    <div className="mx-auto flex w-full max-w-3xl flex-col gap-6 px-4 pt-6 pb-8 sm:pt-8 print:max-w-none print:px-0 print:pt-0">
+      <Suspense fallback={<Skeleton className="h-[48rem] w-full" />}>
         <InvoiceBody params={params} />
       </Suspense>
     </div>

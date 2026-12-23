@@ -11,11 +11,13 @@
   "total": "कुल {total}",
   "view": "ऑर्डर देखें",
   "viewLabel": "ऑर्डर {orderNo} देखें",
+  "partlyDelivered": "कुछ सामान डिलीवर हुआ",
   "pagination": {
     "label": "ऑर्डर के पेज",
     "previous": "नए ऑर्डर",
     "next": "पुराने ऑर्डर",
-    "status": "पेज {page}"
+    "status": "पेज {page}",
+    "range": "{total} में से {from} से {to} ऑर्डर"
   },
   "detail": {
     "back": "सभी ऑर्डर",
@@ -463,6 +465,7 @@
     "issuedOn": "{date} को जारी",
     "orderNo": "ऑर्डर {orderNo}",
     "billTo": "डिलीवरी का पता",
+    "deliveryCharge": "डिलीवरी शुल्क",
     "placeOfSupply": "आपूर्ति का स्थान (राज्य कोड): {state}",
     "colItem": "सामान",
     "colHsn": "एचएसएन कोड",

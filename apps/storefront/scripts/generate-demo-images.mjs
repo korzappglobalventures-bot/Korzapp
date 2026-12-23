@@ -29,6 +29,8 @@ const PRODUCTS = [
   ["masala-makhana", "Roasted Masala Makhana 100 g", "food"],
   ["block-print-cushion", "Block Print Cotton Cushion Cover", "decor"],
   ["jute-shopping-bag", "Natural Jute Shopping Bag", "decor"],
+  // supabase/seed/dev_demo_customised.sql (the customisation e2e product).
+  ["personalised-name-plate", "Personalised Name Plate", "decor"],
 ];
 
 const esc = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;");

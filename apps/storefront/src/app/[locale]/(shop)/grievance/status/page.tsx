@@ -5,6 +5,7 @@ import { IntlProvider } from "../../../../../i18n/intl-provider";
 import { pageAlternates, socialMeta } from "../../../../../lib/seo";
 import { legalT } from "../../../../../features/legal/legal-t";
 import { StatusForm } from "../../../../../features/legal/status-form";
+import { PageFrame } from "../../../../../features/layout/page-frame";
 
 type Params = Promise<{ locale: string }>;
 
@@ -30,12 +31,10 @@ export default async function GrievanceStatusPage({ params }: { params: Params }
   const t = legalT(locale);
 
   return (
-    <div className="mx-auto flex w-full max-w-2xl flex-col gap-4 px-4 py-8">
-      <h1 className="text-3xl font-bold">{t("grievance.status.heading")}</h1>
-      <p className="text-muted-foreground">{t("grievance.status.intro")}</p>
+    <PageFrame title={t("grievance.status.heading")} description={t("grievance.status.intro")}>
       <IntlProvider locale={locale} messages={getMessages(locale, ["legal"])}>
         <StatusForm />
       </IntlProvider>
-    </div>
+    </PageFrame>
   );
 }

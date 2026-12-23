@@ -1,6 +1,6 @@
 "use client";
 
-import { Button, Field, Input } from "@korza/ui";
+import { Button, Field, FormMessage, Input } from "@korza/ui";
 import { useLocale, useTranslations } from "next-intl";
 import { legalDate } from "./legal-date";
 import { useActionState } from "react";
@@ -52,19 +52,18 @@ export function StatusForm() {
           {(c) => <Input {...c} name="contact" required />}
         </Field>
 
-        {state.status === "error" ? (
-          <ActionMessage key={state.seq} variant="error">
-            {t(statusFormErrorKey(state.code))}
-          </ActionMessage>
-        ) : null}
         <p className="sr-only" role="status">
           {pending ? t("grievance.status.form.submitting") : ""}
         </p>
 
-        <div>
+        {/* The result sits beside the button that was pressed (wave 1 T1). */}
+        <div className="flex flex-wrap items-center gap-3">
           <Button type="submit" loading={pending}>
             {t("grievance.status.form.submit")}
           </Button>
+          <FormMessage key={state.status === "error" ? state.seq : 0} tone="error">
+            {state.status === "error" ? t(statusFormErrorKey(state.code)) : null}
+          </FormMessage>
         </div>
       </form>
 

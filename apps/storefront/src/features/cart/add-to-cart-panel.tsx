@@ -38,6 +38,7 @@ export function AddToCartPanel({
   fields = [],
   showOptions,
   optionsHeading,
+  mrpPrefix,
 }: {
   locale: Locale;
   slug: string;
@@ -46,6 +47,8 @@ export function AddToCartPanel({
   fields?: CustomisationField[];
   showOptions: boolean;
   optionsHeading: string;
+  /** The word before the struck price in the phone bar ("MRP"), as in the price block. */
+  mrpPrefix?: string;
 }) {
   const t = useTranslations("checkout");
   const formId = useId();
@@ -254,14 +257,18 @@ export function AddToCartPanel({
 
       {/* Mobile sticky bar: same form, same state. The message above the button is hidden at md+
           (display:none is not announced), so exactly one copy is read out per viewport. */}
-      <div className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-background px-3 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] md:hidden">
+      <div
+        data-buy-bar="md"
+        className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-background px-3 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] md:hidden"
+      >
         <div className="mx-auto flex max-w-6xl flex-col gap-2">
           {message}
           <div className="flex items-center gap-3">
             <div className="flex flex-col">
               {selected.mrpLabel ? (
-                <span className="text-xs text-muted-foreground line-through">
-                  {selected.mrpLabel}
+                <span className="text-xs text-muted-foreground">
+                  {mrpPrefix ? `${mrpPrefix} ` : null}
+                  <s>{selected.mrpLabel}</s>
                 </span>
               ) : null}
               <span className="text-lg font-bold tabular-nums">

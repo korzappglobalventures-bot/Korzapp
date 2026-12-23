@@ -1,3 +1,5 @@
+"use client";
+
 import { AlertCircle, CheckCircle2, Info, X } from "lucide-react";
 import {
   createContext,

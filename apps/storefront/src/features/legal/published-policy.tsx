@@ -1,11 +1,11 @@
 import type { Locale } from "@korza/i18n";
-import Link from "next/link";
-import { localePath } from "../catalog/paths";
+import type { ReactNode } from "react";
+import { PageFrame } from "../layout/page-frame";
 import { legalDate } from "./legal-date";
 import { getPublishedPage } from "../content/api";
 import { splitParagraphs } from "../content/parse";
 import { legalT } from "./legal-t";
-import { PolicyPlaceholder } from "./policy-placeholder";
+import { HomeBackLink, PolicyPlaceholder } from "./policy-placeholder";
 
 /**
  * A policy page: the published text from the admin Content desk (migration 0207) when there is one for this language, otherwise the
@@ -15,32 +15,41 @@ export async function PublishedPolicy({
   locale,
   pageKey,
   heading,
+  children,
 }: {
   locale: Locale;
-  pageKey: "terms" | "privacy" | "shipping";
+  pageKey: "terms" | "privacy" | "shipping" | "returns";
   heading: string;
+  /** Extra links under the text, on the placeholder too (the returns page's "Your returns"). */
+  children?: ReactNode;
 }) {
   const page = await getPublishedPage(pageKey, locale);
-  if (!page) return <PolicyPlaceholder locale={locale} heading={heading} />;
+  if (!page) {
+    return (
+      <PolicyPlaceholder locale={locale} heading={heading}>
+        {children}
+      </PolicyPlaceholder>
+    );
+  }
   const t = legalT(locale);
   return (
-    <div className="mx-auto flex w-full max-w-3xl flex-col gap-4 px-4 py-8">
-      <h1 className="text-3xl font-bold">{page.title}</h1>
-      {splitParagraphs(page.body).map((p, i) => (
-        <p key={i} className="whitespace-pre-line">
-          {p}
-        </p>
-      ))}
-      {page.publishedAt ? (
-        <p className="text-sm text-muted-foreground">
-          {t("policy.lastUpdated", { date: legalDate(page.publishedAt, locale) })}
-        </p>
-      ) : null}
-      <p>
-        <Link href={localePath(locale, "/")} className="underline underline-offset-4">
-          {t("policy.back")}
-        </Link>
-      </p>
-    </div>
+    <PageFrame
+      title={page.title}
+      back={<HomeBackLink locale={locale} label={t("policy.back")} />}
+      description={
+        page.publishedAt
+          ? t("policy.lastUpdated", { date: legalDate(page.publishedAt, locale) })
+          : undefined
+      }
+    >
+      <div className="flex max-w-prose flex-col gap-4">
+        {splitParagraphs(page.body).map((p, i) => (
+          <p key={i} className="whitespace-pre-line">
+            {p}
+          </p>
+        ))}
+      </div>
+      {children}
+    </PageFrame>
   );
 }

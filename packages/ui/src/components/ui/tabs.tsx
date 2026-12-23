@@ -1,3 +1,5 @@
+"use client";
+
 import { useEffect, useId, useRef, type KeyboardEvent, type ReactNode } from "react";
 import { cn } from "../../lib/cn";
 

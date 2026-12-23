@@ -34,31 +34,38 @@ export function PincodeBox({
     <form
       action={setPincodeAction}
       aria-label={t("pincode.label")}
-      className={cn("flex flex-col gap-2", !collapsed && "rounded-xl bg-secondary px-3 py-2.5")}
+      className={cn(
+        "flex flex-col gap-2",
+        !collapsed && "w-full max-w-xl rounded-xl bg-secondary px-3 py-2.5",
+      )}
     >
       <input type="hidden" name="returnTo" value={returnTo} />
+      {/* One shape on every page (wave 1 T12): the label on its own row, then the field with Check beside it, which never
+          drops alone to a row of its own; Check is outline, so it does not compete with the page's one primary action. */}
+      <Label htmlFor="pincode-input" className="inline-flex items-center gap-1.5 font-semibold">
+        {collapsed ? null : <MapPin aria-hidden="true" className="size-5 text-primary" />}
+        {t("pincode.label")}
+      </Label>
       <div className="flex flex-wrap items-center gap-2">
-        <Label htmlFor="pincode-input" className="inline-flex items-center gap-1.5 font-semibold">
-          {collapsed ? null : <MapPin aria-hidden="true" className="size-5 text-primary" />}
-          {t("pincode.label")}
-        </Label>
-        <input
-          id="pincode-input"
-          name="pincode"
-          type="text"
-          inputMode="numeric"
-          autoComplete="postal-code"
-          maxLength={7}
-          pattern="\s*[1-9][0-9]{2}\s?[0-9]{3}\s*"
-          defaultValue={pincode?.pincode ?? ""}
-          placeholder={t("pincode.placeholder")}
-          aria-invalid={invalid ? true : undefined}
-          aria-describedby={invalid ? errorId : undefined}
-          className={cn(inputClassName, "w-32 bg-background tabular-nums")}
-        />
-        <button type="submit" className={buttonVariants()}>
-          {t("pincode.submit")}
-        </button>
+        <span className="flex items-center gap-2">
+          <input
+            id="pincode-input"
+            name="pincode"
+            type="text"
+            inputMode="numeric"
+            autoComplete="postal-code"
+            maxLength={7}
+            pattern="\s*[1-9][0-9]{2}\s?[0-9]{3}\s*"
+            defaultValue={pincode?.pincode ?? ""}
+            placeholder={t("pincode.placeholder")}
+            aria-invalid={invalid ? true : undefined}
+            aria-describedby={invalid ? errorId : undefined}
+            className={cn(inputClassName, "w-32 bg-background tabular-nums")}
+          />
+          <button type="submit" className={buttonVariants({ variant: "outline" })}>
+            {t("pincode.submit")}
+          </button>
+        </span>
         {pincode?.source === "chosen" ? (
           <button
             type="submit"
@@ -81,7 +88,7 @@ export function PincodeBox({
   );
   if (!collapsed) return form;
   return (
-    <details className="rounded-xl bg-secondary">
+    <details className="w-full max-w-xl rounded-xl bg-secondary">
       <summary className="flex min-h-11 cursor-pointer list-none flex-wrap items-center gap-x-2 gap-y-1 px-3 py-2 text-sm [&::-webkit-details-marker]:hidden">
         <MapPin aria-hidden="true" className="size-5 shrink-0 text-primary" />
         <span>{status}</span>

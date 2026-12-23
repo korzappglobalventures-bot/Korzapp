@@ -218,7 +218,7 @@ async function ProductBody({
   ];
   // PLACEHOLDER [VERIFY - CA]: the GST label ("inclusive of GST" or similar) goes here once the
   // CA confirms tax_mode; the RPC currently returns 'placeholder_no_gst', so no tax wording is shown.
-  const mrpProps = mrpLabel ? { mrpLabel } : {};
+  const mrpProps = mrpLabel ? { mrpLabel, mrpPrefix: t("product.mrpLabel") } : {};
   // Prior price: only a real, recent drop (api.get_product, 0069). Absent = show nothing.
   const priorProps =
     lowest.priorPricePaise !== null
@@ -304,6 +304,7 @@ async function ProductBody({
                 fields={product.customisationFields}
                 showOptions={showVariants}
                 optionsHeading={t("product.variantsHeading")}
+                mrpPrefix={t("product.mrpLabel")}
               />
             </IntlProvider>
             <div>
@@ -447,7 +448,7 @@ export default function ProductPage({
   searchParams: SearchParams;
 }) {
   return (
-    <div className="mx-auto flex w-full max-w-6xl flex-col gap-5 px-4 pb-40 pt-5 sm:gap-6 sm:pt-8 md:pb-8">
+    <div className="mx-auto flex w-full max-w-6xl flex-col gap-5 px-4 pt-5 pb-8 sm:gap-6 sm:pt-8">
       <Suspense fallback={<ProductSkeleton />}>
         <ProductBody params={params} searchParams={searchParams} />
       </Suspense>

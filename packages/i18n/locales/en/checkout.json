@@ -67,7 +67,7 @@
     "step2Shop": "Shop {n}",
     "step2Items": "{count, plural, one {# item} other {# items}}",
     "step2Fee": "Delivery fee: {fee}",
-    "step2Note": "Choose how each shop gets your order to you. Delivery fees are not charged yet. The final delivery fee, if any, is shown here before you place the order.",
+    "step2Note": "Choose how each shop gets your order to you. The delivery fee shown for each shop is added to your total.",
     "step3": "Payment",
     "step3Cod": "Cash on delivery",
     "step3CodHint": "Pay in cash when your order arrives. Please keep the exact amount ready.",

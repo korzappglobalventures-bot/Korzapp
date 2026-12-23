@@ -1,10 +1,9 @@
 import { getMessages, isLocale, type Locale } from "@korza/i18n";
-import { Skeleton } from "@korza/ui";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { createTranslator } from "next-intl";
 import { Suspense } from "react";
-import { AccountNav } from "../../../../../features/account/account-nav";
+import { AccountFrame, AccountSkeleton } from "../../../../../features/account/account-frame";
 import { getMyNotificationPrefs } from "../../../../../features/notifications/api";
 import { NotificationPrefsCard } from "../../../../../features/notifications/prefs-panel";
 import { IntlProvider } from "../../../../../i18n/intl-provider";
@@ -39,13 +38,10 @@ export default async function NotificationsPage({ params }: { params: Params }) 
   if (!isLocale(locale)) notFound();
   const t = tr(locale);
   return (
-    <div className="mx-auto flex w-full max-w-3xl flex-col gap-6 px-4 pb-8 pt-8">
-      <h1 className="text-2xl font-bold md:text-3xl">{t("title")}</h1>
-      <AccountNav locale={locale} current="notifications" />
-      <p className="text-sm text-muted-foreground">{t("intro")}</p>
-      <Suspense fallback={<Skeleton className="h-64 w-full" />}>
+    <AccountFrame locale={locale} current="notifications" title={t("title")} intro={t("intro")}>
+      <Suspense fallback={<AccountSkeleton />}>
         <Body locale={locale} />
       </Suspense>
-    </div>
+    </AccountFrame>
   );
 }

@@ -79,14 +79,16 @@ export function HeaderPincode({ strings }: { strings: HeaderStrings }) {
         aria-expanded={showing}
         aria-controls={panelId}
         onClick={() => (showing ? close() : setOpenedWith({ pin }))}
-        className="inline-flex min-h-11 max-w-[9.5rem] items-center gap-1 rounded-md px-1.5 text-left text-sm font-semibold hover:bg-accent sm:max-w-none"
+        // Below 1024 px it takes the room left between the logo and the account links (basis 0, so it never pushes them to
+        // a second row at 360 px) and its words shorten with an ellipsis instead; from 1024 px it is as wide as its words.
+        className="inline-flex min-h-11 min-w-0 flex-[1_1_0%] items-center gap-1 rounded-md px-1.5 text-left text-sm font-semibold hover:bg-accent lg:flex-none"
       >
         <MapPin aria-hidden="true" className="size-5 shrink-0 text-primary" />
         {pin ? (
           <>
             {/* Narrow screens show only the digits (the part that matters); the full words stay the accessible name. */}
             <span className="sr-only">{t("header.deliverTo", { pincode: pin })}</span>
-            <span aria-hidden="true" className="tabular-nums sm:hidden">
+            <span aria-hidden="true" className="truncate tabular-nums sm:hidden">
               {pin}
             </span>
             <span aria-hidden="true" className="hidden truncate sm:inline">
@@ -96,7 +98,10 @@ export function HeaderPincode({ strings }: { strings: HeaderStrings }) {
         ) : (
           <span className="truncate">{t("header.add")}</span>
         )}
-        <ChevronDown aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
+        <ChevronDown
+          aria-hidden="true"
+          className="hidden size-4 shrink-0 text-muted-foreground sm:inline"
+        />
       </button>
       {showing ? (
         <div id={panelId} className="order-last w-full">

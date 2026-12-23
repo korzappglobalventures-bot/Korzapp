@@ -8,6 +8,7 @@ import { GrievanceForm } from "../../../../features/legal/grievance-form";
 import { parseGrievancePrefill } from "../../../../features/legal/prefill";
 import { legalT } from "../../../../features/legal/legal-t";
 import { getGrievanceOfficerContact } from "../../../../features/legal/officer";
+import { PageFrame } from "../../../../features/layout/page-frame";
 
 type Params = Promise<{ locale: string }>;
 
@@ -74,12 +75,7 @@ export default async function GrievancePage({
   const t = legalT(locale);
 
   return (
-    <div className="mx-auto flex w-full max-w-2xl flex-col gap-6 px-4 py-8">
-      <div className="flex flex-col gap-2">
-        <h1 className="text-3xl font-bold">{t("grievance.heading")}</h1>
-        <p className="text-muted-foreground">{t("grievance.intro")}</p>
-      </div>
-
+    <PageFrame title={t("grievance.heading")} description={t("grievance.intro")}>
       <div className="rounded-md border border-border p-4">
         <h2 className="font-semibold">{t("grievance.officer.heading")}</h2>
         <Suspense
@@ -102,6 +98,6 @@ export default async function GrievancePage({
       >
         <PrefilledForm locale={locale} searchParams={searchParams} />
       </Suspense>
-    </div>
+    </PageFrame>
   );
 }

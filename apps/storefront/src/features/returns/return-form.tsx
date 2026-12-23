@@ -1,10 +1,19 @@
 "use client";
 
-import { Button, Card, Field, cn, inputClassName } from "@korza/ui";
+import {
+  Button,
+  Card,
+  Checkbox,
+  Field,
+  FileInput,
+  FormMessage,
+  RadioGroup,
+  Select,
+  Textarea,
+} from "@korza/ui";
 import { useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
 import { useId, useRef, useState } from "react";
-import { ActionMessage } from "../cart/action-message";
 import { localePath } from "../catalog/paths";
 import { requestReturn } from "./actions";
 import {
@@ -156,22 +165,17 @@ export function ReturnForm({
                   key={l.orderItemId}
                   className="flex flex-col gap-2 rounded-lg border border-border p-3"
                 >
-                  <label className="flex min-h-11 items-center gap-3">
-                    <input
-                      type="checkbox"
-                      className="size-5"
-                      checked={p.on}
-                      onChange={(e) => setPick(l.orderItemId, { on: e.target.checked })}
-                    />
-                    <span className="font-medium">{l.title}</span>
-                  </label>
+                  <Checkbox
+                    checked={p.on}
+                    onChange={(e) => setPick(l.orderItemId, { on: e.target.checked })}
+                    label={<span className="font-medium">{l.title}</span>}
+                  />
                   {p.on ? (
                     <div className="grid gap-3 sm:grid-cols-2">
                       <Field label={t("form.qty", { max: l.qtyAvailable })}>
                         {(c) => (
-                          <select
+                          <Select
                             {...c}
-                            className={inputClassName}
                             value={p.qty}
                             onChange={(e) =>
                               setPick(l.orderItemId, { qty: Number(e.target.value) })
@@ -182,14 +186,13 @@ export function ReturnForm({
                                 {n}
                               </option>
                             ))}
-                          </select>
+                          </Select>
                         )}
                       </Field>
                       <Field label={t("form.reason")} required>
                         {(c) => (
-                          <select
+                          <Select
                             {...c}
-                            className={inputClassName}
                             value={p.reason}
                             onChange={(e) => setPick(l.orderItemId, { reason: e.target.value })}
                           >
@@ -206,7 +209,7 @@ export function ReturnForm({
                                 </optgroup>
                               );
                             })}
-                          </select>
+                          </Select>
                         )}
                       </Field>
                     </div>
@@ -219,13 +222,13 @@ export function ReturnForm({
 
         <Field label={t("form.note")} hint={t("form.noteHint", { max: MAX_NOTE })}>
           {(c) => (
-            <textarea
+            <Textarea
               {...c}
               rows={3}
               maxLength={MAX_NOTE}
               value={note}
               onChange={(e) => setNote(e.target.value)}
-              className={cn(inputClassName, "h-auto min-h-24 py-2")}
+              className="min-h-24"
             />
           )}
         </Field>
@@ -237,15 +240,16 @@ export function ReturnForm({
           <p className="text-sm text-muted-foreground">
             {t("form.photosHint", { max: MAX_PHOTOS })}
           </p>
-          <input
+          {/* The chosen files are listed below with a Remove each, so the picker shows no name of its own. */}
+          <FileInput
             ref={fileInput}
-            type="file"
             accept="image/*"
             multiple
-            aria-labelledby={`${uid}-photos`}
+            buttonLabel={t("form.photoChoose")}
+            fileName=""
+            aria-describedby={`${uid}-photos`}
             disabled={files.length >= MAX_PHOTOS || busy !== "idle"}
             onChange={(e) => addFiles(e.target.files)}
-            className="min-h-11 text-sm"
           />
           {files.length > 0 ? (
             <ul className="flex flex-col gap-1 text-sm">
@@ -269,27 +273,17 @@ export function ReturnForm({
           ) : null}
         </div>
 
-        <fieldset className="flex flex-col gap-2">
-          <legend className="font-medium">{t("form.choiceLegend")}</legend>
-          {(["pickup", "dropoff"] as const).map((c) => (
-            <label key={c} className="flex min-h-11 items-center gap-3">
-              <input
-                type="radio"
-                name={`${uid}-choice`}
-                className="size-5"
-                checked={choice === c}
-                onChange={() => setChoice(c)}
-              />
-              <span>{t(`form.choice.${c}`)}</span>
-            </label>
-          ))}
-        </fieldset>
+        <RadioGroup
+          legend={t("form.choiceLegend")}
+          name={`${uid}-choice`}
+          options={(["pickup", "dropoff"] as const).map((c) => ({
+            value: c,
+            label: t(`form.choice.${c}`),
+          }))}
+          value={choice === "" ? null : choice}
+          onValueChange={setChoice}
+        />
 
-        {error ? (
-          <ActionMessage key={error.seq} variant="error">
-            {t(errorKey("form", error.code))}
-          </ActionMessage>
-        ) : null}
         <p className="sr-only" role="status">
           {busy === "uploading" ? t("form.uploading") : busy === "sending" ? t("form.sending") : ""}
         </p>
@@ -305,6 +299,10 @@ export function ReturnForm({
             {t("form.close")}
           </Button>
         </div>
+        {/* The result sits right under the button that was pressed (wave 1 T1). */}
+        <FormMessage key={error?.seq ?? 0} tone="error">
+          {error ? t(errorKey("form", error.code)) : null}
+        </FormMessage>
       </form>
     </Card>
   );

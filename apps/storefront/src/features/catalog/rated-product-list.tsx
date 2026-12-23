@@ -18,6 +18,8 @@ export async function RatedProductList(props: {
   liveDelivery?: boolean;
   /** False on a shop page: no shop name or maker mark on the cards, so the maker-mark read is skipped too. */
   showSeller?: boolean;
+  /** See ProductList. */
+  gridClassName?: string;
 }) {
   const [ratings, makers] = await Promise.all([
     getCardRatings(props.items.map((p) => p.productId)),

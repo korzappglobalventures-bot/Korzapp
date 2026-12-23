@@ -1,6 +1,6 @@
 {
   "title": "Message settings",
-  "intro": "Choose how Korzapp reaches you about your orders and your account. Order, delivery and legal messages are always sent. You only choose where, and in which order.",
+  "intro": "Choose where Korzapp sends messages about your orders and your account, and in which order. Order, delivery and legal messages cannot be switched off here.",
   "heading": "Where should we message you?",
   "hint": "We try the first channel that is ticked. If it fails, we try the next one.",
   "channel": {
@@ -14,7 +14,8 @@
   "moveDown": "Move {channel} down",
   "needPhone": "There is no mobile number on this account, so this channel cannot be used.",
   "needEmail": "There is no email on this account. You can add one on your profile.",
-  "savedNote": "Your choice is saved now and is used when these messages are switched on.",
+  "emailUnavailable": "Email messages are not available yet.",
+  "savedNote": "Your choice is saved at once. We use it for every message we send you.",
   "marketing": "Offers and promotions are separate and are off until you say yes. You can change them under Privacy and your data.",
   "save": "Save",
   "saving": "Saving",

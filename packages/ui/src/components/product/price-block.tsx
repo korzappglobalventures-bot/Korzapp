@@ -7,6 +7,7 @@ import { cn } from "../../lib/cn";
 export function PriceBlock({
   priceLabel,
   mrpLabel,
+  mrpPrefix,
   fromLabel,
   taxNote,
   priorLabel,
@@ -14,6 +15,8 @@ export function PriceBlock({
 }: {
   priceLabel: string;
   mrpLabel?: string;
+  /** The word before the struck price, e.g. "MRP", so it reads as the MRP and not as a second price. Only the number is struck. */
+  mrpPrefix?: string;
   fromLabel?: string;
   taxNote?: string;
   priorLabel?: string;
@@ -24,7 +27,12 @@ export function PriceBlock({
       <div className="flex flex-wrap items-baseline gap-x-2">
         {fromLabel ? <span className="text-sm text-muted-foreground">{fromLabel}</span> : null}
         <span className="text-3xl font-bold">{priceLabel}</span>
-        {mrpLabel ? <s className="text-base text-muted-foreground">{mrpLabel}</s> : null}
+        {mrpLabel ? (
+          <span className="text-base text-muted-foreground">
+            {mrpPrefix ? `${mrpPrefix} ` : null}
+            <s className="tabular-nums">{mrpLabel}</s>
+          </span>
+        ) : null}
       </div>
       {priorLabel ? <span className="text-sm text-muted-foreground">{priorLabel}</span> : null}
       {taxNote ? <span className="text-xs text-muted-foreground">{taxNote}</span> : null}

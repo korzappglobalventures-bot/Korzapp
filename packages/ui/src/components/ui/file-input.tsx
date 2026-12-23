@@ -1,3 +1,5 @@
+"use client";
+
 import { Paperclip } from "lucide-react";
 import { useId, useRef, useState, type InputHTMLAttributes, type ReactNode, type Ref } from "react";
 import { cn } from "../../lib/cn";
