@@ -22,7 +22,9 @@ beforeEach(() => {
 
 /** The two navigation lists (side bar on desktop, bottom bar on phones) share one item list; each has its own landmark. */
 const navs = () =>
-  screen.getAllByRole("navigation").filter((n) => within(n).queryByRole("link", { name: "Home" }));
+  screen
+    .getAllByRole("navigation")
+    .filter((n) => within(n).queryByRole("link", { name: "Dashboard" }));
 const current = (nav: HTMLElement) =>
   within(nav)
     .queryAllByRole("link")
@@ -30,14 +32,14 @@ const current = (nav: HTMLElement) =>
     .map((a) => a.textContent?.trim());
 
 describe("seller navigation", () => {
-  it("offers Home, Orders, Products, Payments and More once each in every bar", async () => {
+  it("offers Dashboard, Orders, Products, Payments and More once each in every bar", async () => {
     renderApp("/more");
     await screen.findByRole("heading", { name: /More|और/i });
     for (const nav of navs()) {
       const labels = within(nav)
         .getAllByRole("link")
         .map((a) => a.textContent?.trim());
-      expect(labels).toEqual(["Home", "Orders", "Products", "Payments", "More"]);
+      expect(labels).toEqual(["Dashboard", "Orders", "Products", "Payments", "More"]);
     }
   });
 
@@ -74,7 +76,7 @@ describe("seller navigation for a delivery agent", () => {
         const labels = within(nav)
           .getAllByRole("link")
           .map((a) => a.textContent?.trim());
-        expect(labels).toEqual(["Home", "Orders", "More"]);
+        expect(labels).toEqual(["Dashboard", "Orders", "More"]);
       }
     });
   });

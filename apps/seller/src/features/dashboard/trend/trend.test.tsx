@@ -17,8 +17,11 @@ vi.mock("../../../lib/supabase", async () => ({
 }));
 // recharts needs a layout engine jsdom does not have; the chart module is replaced, the data it gets is what is under test
 vi.mock("./trend-chart", () => ({
-  default: ({ trend }: { trend: Trend }) => (
-    <div data-testid="chart">{trend.days.length} days drawn</div>
+  SalesChart: ({ points }: { points: unknown[] }) => (
+    <div data-testid="chart">{points.length} days drawn</div>
+  ),
+  OrdersChart: ({ points }: { points: unknown[] }) => (
+    <div data-testid="orders-chart">{points.length} days drawn</div>
   ),
 }));
 
@@ -92,7 +95,7 @@ describe("sales trend card", () => {
   it("shows the totals from the server and the best sellers, and draws the chart", async () => {
     serve();
     renderApp("/");
-    expect(await screen.findByText("Sales and orders")).toBeTruthy();
+    expect(await screen.findByText("Sales overview")).toBeTruthy();
     expect(await screen.findByTestId("chart")).toBeTruthy();
     expect(screen.getByText("Blue Pot × 2")).toBeTruthy();
     expect(screen.getAllByText(/₹800/).length).toBeGreaterThan(0);
@@ -136,7 +139,7 @@ describe("sales trend card", () => {
       .findByText(/Needs your action|Action needed|Catalog|Your catalog/i)
       .catch(() => null);
     await waitFor(() => expect(calls().length).toBeGreaterThan(0));
-    expect(screen.queryByText("Sales and orders")).toBeNull();
+    expect(screen.queryByText("Sales overview")).toBeNull();
     expect(screen.queryByText("We could not load your sales. Try again.")).toBeNull();
   });
 });

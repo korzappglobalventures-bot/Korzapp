@@ -1,8 +1,6 @@
 import { formatPaise } from "@korza/shared";
-import { ChartData } from "@korza/ui";
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import { dayPoints, statusBars } from "./model";
-import type { Trend } from "./schema";
+import type { DayPoint } from "./model";
 
 const AXIS = { fontSize: 11, fill: "var(--muted-foreground)" } as const;
 const TOOLTIP = {
@@ -16,181 +14,129 @@ const TOOLTIP = {
   cursor: { fill: "var(--muted)", opacity: 0.4 },
 } as const;
 
-/** The two charts of the seller dashboard: sales per day and orders per day, plus the status mix. Colours are theme variables, so Light and Dark both work. */
-export default function TrendChart({
-  trend,
-  locale,
-  labels,
-}: {
-  trend: Trend;
+function tickInterval(count: number) {
+  return Math.max(0, Math.ceil(count / 7) - 1);
+}
+
+/**
+ * One bar of the sales chart. The day with the highest sales carries its own small dark callout
+ * (amount + date) drawn right above it, always visible rather than hover-only, so the headline
+ * number in the mockup reads at a glance. Every other bar is the plain brand fill.
+ */
+function SalesBar(props: {
+  x?: number;
+  y?: number;
+  width?: number;
+  height?: number;
+  payload?: DayPoint;
+  peakDay?: string | undefined;
   locale: "en" | "hi";
-  labels: {
-    sales: string;
-    orders: string;
-    statusName: (s: string) => string;
-    salesChart: string;
-    ordersChart: string;
-    statusChart: string;
-    showData: string;
-    day: string;
-    statusHead: string;
-    peak: (name: string, value: string) => string;
-  };
 }) {
-  const points = dayPoints(trend, locale);
-  const bars = statusBars(trend.status).map((b) => ({ ...b, name: labels.statusName(b.status) }));
-  const top = (rows: { name: string; n: number; text: string }[]) => {
-    const best = rows.reduce<(typeof rows)[number] | null>(
-      (b, r) => (!b || r.n > b.n ? r : b),
-      null,
-    );
-    return best ? labels.peak(best.name, best.text) : "";
-  };
-  const salesSummary = top(
-    points.map((p) => ({
-      name: p.label,
-      n: p.salesPaise,
-      text: formatPaise(p.salesPaise, locale),
-    })),
-  );
-  const ordersSummary = top(
-    points.map((p) => ({ name: p.label, n: p.orders, text: String(p.orders) })),
-  );
-  const statusSummary = top(bars.map((b) => ({ name: b.name, n: b.count, text: String(b.count) })));
-  const tick = Math.max(0, Math.ceil(points.length / 7) - 1);
+  const { x = 0, y = 0, width = 0, height = 0, payload, peakDay, locale } = props;
+  const isPeak = payload !== undefined && payload.day === peakDay;
+  if (!payload || !isPeak) {
+    return <rect x={x} y={y} width={width} height={height} fill="var(--primary)" rx={3} ry={3} />;
+  }
+  const amount = formatPaise(payload.salesPaise, locale);
+  const bubbleW = Math.max(60, Math.max(amount.length, payload.label.length) * 7 + 16);
+  const bubbleX = x + width / 2 - bubbleW / 2;
+  const bubbleY = Math.max(0, y - 34);
   return (
-    <div className="space-y-4">
-      <figure aria-label={labels.salesChart} className="space-y-1">
-        <figcaption className="text-sm font-medium">{labels.salesChart}</figcaption>
-        <div
-          className="h-48 w-full"
-          role="img"
-          aria-label={`${labels.salesChart}. ${salesSummary}`}
-        >
-          <ResponsiveContainer width="100%" height="100%">
-            <BarChart data={points} margin={{ top: 4, right: 4, bottom: 0, left: 0 }}>
-              <CartesianGrid stroke="var(--border)" vertical={false} />
-              <XAxis
-                dataKey="label"
-                tick={AXIS}
-                interval={tick}
-                tickLine={false}
-                axisLine={{ stroke: "var(--border)" }}
-              />
-              <YAxis
-                tick={AXIS}
-                width={48}
-                tickLine={false}
-                axisLine={false}
-                allowDecimals={false}
-              />
-              <Tooltip
-                {...TOOLTIP}
-                formatter={(_v, _n, item) => [
-                  formatPaise((item.payload as { salesPaise: number }).salesPaise, locale),
-                  labels.sales,
-                ]}
-              />
-              <Bar
-                dataKey="salesRupees"
-                fill="var(--primary)"
-                radius={[3, 3, 0, 0]}
-                isAnimationActive={false}
-              />
-            </BarChart>
-          </ResponsiveContainer>
-        </div>
-        <ChartData
-          summary={salesSummary}
-          caption={labels.salesChart}
-          toggle={labels.showData}
-          columns={[labels.day, labels.sales]}
-          rows={points.map((p) => [p.label, formatPaise(p.salesPaise, locale)])}
-        />
-      </figure>
-      <figure aria-label={labels.ordersChart} className="space-y-1">
-        <figcaption className="text-sm font-medium">{labels.ordersChart}</figcaption>
-        <div
-          className="h-36 w-full"
-          role="img"
-          aria-label={`${labels.ordersChart}. ${ordersSummary}`}
-        >
-          <ResponsiveContainer width="100%" height="100%">
-            <BarChart data={points} margin={{ top: 4, right: 4, bottom: 0, left: 0 }}>
-              <CartesianGrid stroke="var(--border)" vertical={false} />
-              <XAxis
-                dataKey="label"
-                tick={AXIS}
-                interval={tick}
-                tickLine={false}
-                axisLine={{ stroke: "var(--border)" }}
-              />
-              <YAxis
-                tick={AXIS}
-                width={32}
-                tickLine={false}
-                axisLine={false}
-                allowDecimals={false}
-              />
-              <Tooltip {...TOOLTIP} formatter={(v) => [String(v), labels.orders]} />
-              <Bar
-                dataKey="orders"
-                fill="var(--success)"
-                radius={[3, 3, 0, 0]}
-                isAnimationActive={false}
-              />
-            </BarChart>
-          </ResponsiveContainer>
-        </div>
-        <ChartData
-          summary={ordersSummary}
-          caption={labels.ordersChart}
-          toggle={labels.showData}
-          columns={[labels.day, labels.orders]}
-          rows={points.map((p) => [p.label, String(p.orders)])}
-        />
-      </figure>
-      <figure aria-label={labels.statusChart} className="space-y-1">
-        <figcaption className="text-sm font-medium">{labels.statusChart}</figcaption>
-        <div
-          className="w-full"
-          style={{ height: Math.max(80, bars.length * 32) }}
-          role="img"
-          aria-label={`${labels.statusChart}. ${statusSummary}`}
-        >
-          <ResponsiveContainer width="100%" height="100%">
-            <BarChart
-              data={bars}
-              layout="vertical"
-              margin={{ top: 0, right: 8, bottom: 0, left: 0 }}
-            >
-              <XAxis type="number" hide allowDecimals={false} />
-              <YAxis
-                type="category"
-                dataKey="name"
-                tick={AXIS}
-                width={110}
-                tickLine={false}
-                axisLine={false}
-              />
-              <Tooltip {...TOOLTIP} />
-              <Bar
-                dataKey="count"
-                fill="var(--primary)"
-                radius={[0, 3, 3, 0]}
-                isAnimationActive={false}
-              />
-            </BarChart>
-          </ResponsiveContainer>
-        </div>
-        <ChartData
-          summary={statusSummary}
-          caption={labels.statusChart}
-          toggle={labels.showData}
-          columns={[labels.statusHead, labels.orders]}
-          rows={bars.map((b) => [b.name, String(b.count)])}
-        />
-      </figure>
+    <g>
+      <rect x={x} y={y} width={width} height={height} fill="var(--primary-hover)" rx={3} ry={3} />
+      <rect x={bubbleX} y={bubbleY} width={bubbleW} height={28} rx={6} fill="var(--foreground)" />
+      <text
+        x={bubbleX + bubbleW / 2}
+        y={bubbleY + 12}
+        textAnchor="middle"
+        fontSize={10}
+        fontWeight={600}
+        fill="var(--background)"
+      >
+        {amount}
+      </text>
+      <text
+        x={bubbleX + bubbleW / 2}
+        y={bubbleY + 23}
+        textAnchor="middle"
+        fontSize={9}
+        fill="var(--background)"
+        opacity={0.75}
+      >
+        {payload.label}
+      </text>
+    </g>
+  );
+}
+
+/** Sales per day: teal bars, the tallest one called out with its exact amount and date (docs/DESIGN.md 6.4: role="img" + a text summary). */
+export function SalesChart({
+  points,
+  locale,
+  label,
+}: {
+  points: DayPoint[];
+  locale: "en" | "hi";
+  label: string;
+}) {
+  const peak = points.reduce<DayPoint | null>(
+    (best, p) => (!best || p.salesPaise > best.salesPaise ? p : best),
+    null,
+  );
+  return (
+    <div className="h-56 w-full" role="img" aria-label={label}>
+      <ResponsiveContainer width="100%" height="100%">
+        <BarChart data={points} margin={{ top: 28, right: 4, bottom: 0, left: 0 }}>
+          <CartesianGrid stroke="var(--border)" vertical={false} />
+          <XAxis
+            dataKey="label"
+            tick={AXIS}
+            interval={tickInterval(points.length)}
+            tickLine={false}
+            axisLine={{ stroke: "var(--border)" }}
+          />
+          <YAxis tick={AXIS} width={48} tickLine={false} axisLine={false} allowDecimals={false} />
+          <Tooltip
+            {...TOOLTIP}
+            formatter={(_v, _n, item) => [
+              formatPaise((item.payload as DayPoint).salesPaise, locale),
+              label,
+            ]}
+          />
+          <Bar
+            dataKey="salesRupees"
+            isAnimationActive={false}
+            shape={(p: object) => <SalesBar {...p} peakDay={peak?.day} locale={locale} />}
+          />
+        </BarChart>
+      </ResponsiveContainer>
+    </div>
+  );
+}
+
+/** Orders per day: green bars, no tooltip (the mockup reads it alongside the sales chart above). */
+export function OrdersChart({ points, label }: { points: DayPoint[]; label: string }) {
+  return (
+    <div className="h-36 w-full" role="img" aria-label={label}>
+      <ResponsiveContainer width="100%" height="100%">
+        <BarChart data={points} margin={{ top: 4, right: 4, bottom: 0, left: 0 }}>
+          <CartesianGrid stroke="var(--border)" vertical={false} />
+          <XAxis
+            dataKey="label"
+            tick={AXIS}
+            interval={tickInterval(points.length)}
+            tickLine={false}
+            axisLine={{ stroke: "var(--border)" }}
+          />
+          <YAxis tick={AXIS} width={32} tickLine={false} axisLine={false} allowDecimals={false} />
+          <Bar
+            dataKey="orders"
+            fill="var(--success)"
+            radius={[3, 3, 0, 0]}
+            isAnimationActive={false}
+          />
+        </BarChart>
+      </ResponsiveContainer>
     </div>
   );
 }

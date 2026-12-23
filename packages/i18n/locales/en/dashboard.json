@@ -1,6 +1,12 @@
 {
   "title": "Dashboard",
   "greeting": "Signed in as {phone}",
+  "hero": {
+    "welcome": "Welcome back",
+    "subtitle": "Track your orders, payouts and catalog — all in one place.",
+    "reviewOrders": "Review orders ({count})",
+    "ordersPending": "{count, plural, one {# order} other {# orders}} pending"
+  },
   "actionNeeded": {
     "title": "Needs your action",
     "pending": "{count, plural, one {# order is} other {# orders are}} waiting for you to accept or reject",
@@ -25,11 +31,13 @@
     "pending": "{amount} pending",
     "cta": "View earnings",
     "errorTitle": "Could not load your earnings",
-    "noStore": "Set up your store to start earning"
+    "noStore": "Set up your store to start earning",
+    "cycleNote": "Owed to you this cycle"
   },
   "retry": "Try again",
   "trend": {
-    "title": "Sales and orders",
+    "title": "Sales overview",
+    "inLast": "in the last {count} days",
     "window": "Time period",
     "days": "{count} days",
     "error": "We could not load your sales. Try again.",

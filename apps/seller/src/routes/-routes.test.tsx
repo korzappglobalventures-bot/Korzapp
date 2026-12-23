@@ -112,12 +112,12 @@ describe("authed layout", () => {
     return { bottom, side };
   };
 
-  it("has Home and Orders in both the bottom nav and the sidebar, with Home current on /", async () => {
+  it("has Dashboard and Orders in both the bottom nav and the sidebar, with Dashboard current on /", async () => {
     signedInSeller();
     renderApp("/");
     const { bottom, side } = await navs();
     for (const nav of [bottom, side]) {
-      const home = within(nav).getByRole("link", { name: "Home" });
+      const home = within(nav).getByRole("link", { name: "Dashboard" });
       const orders = within(nav).getByRole("link", { name: "Orders" });
       expect(orders.getAttribute("href")).toBe("/orders");
       expect(home.getAttribute("aria-current")).toBe("page");
@@ -136,7 +136,7 @@ describe("authed layout", () => {
           "page",
         );
         expect(
-          within(nav).getByRole("link", { name: "Home" }).getAttribute("aria-current"),
+          within(nav).getByRole("link", { name: "Dashboard" }).getAttribute("aria-current"),
         ).toBeNull();
       }
     },

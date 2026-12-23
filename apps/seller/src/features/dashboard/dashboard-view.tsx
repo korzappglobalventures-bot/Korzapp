@@ -1,33 +1,29 @@
-import { formatPaise } from "@korza/shared";
-import {
-  Card,
-  Skeleton,
-  buttonVariants,
-  navIcons,
-  useDelayed,
-  type BottomNavItem,
-} from "@korza/ui";
+import { maskIndianMobile } from "@korza/shared";
+import { Card, Skeleton, buttonVariants, navIcons, useDelayed } from "@korza/ui";
 import { Link } from "@tanstack/react-router";
-import { useLocale, useTranslations } from "use-intl";
+import { useState } from "react";
+import { useTranslations } from "use-intl";
 import { useAgentOnly } from "../auth/seller-role";
 import { useEarnings } from "../earnings/hooks";
-import type { Earnings } from "../earnings/schema";
 import { useSellerOrders } from "../orders/hooks";
-import { useSellerProductsSummary } from "../products/hooks";
-import { TrendCard } from "./trend/trend-card";
-
-type IconComponent = BottomNavItem["icon"];
-
-function Money({ paise }: { paise: number }) {
-  const locale = useLocale() === "hi" ? "hi" : "en";
-  return <span className="tabular-nums">{formatPaise(paise, locale)}</span>;
-}
+import { HeroBanner } from "./hero-banner";
+import { KpiRow } from "./kpi-row";
+import { OrdersPerDayCard } from "./trend/orders-per-day-card";
+import { SalesOverviewCard } from "./trend/sales-overview-card";
+import { useTrend } from "./trend/use-trend";
+import { WINDOWS, type Window } from "./trend/model";
 
 function CardSkeleton() {
   return <Skeleton className="h-32 w-full" />;
 }
 
-function CardHeading({ icon: Icon, children }: { icon: IconComponent; children: string }) {
+function CardHeading({
+  icon: Icon,
+  children,
+}: {
+  icon: (typeof navIcons)[keyof typeof navIcons];
+  children: string;
+}) {
   return (
     <h2 className="flex items-center gap-2 text-base font-semibold">
       <Icon aria-hidden="true" className="size-5 text-primary" />
@@ -36,8 +32,8 @@ function CardHeading({ icon: Icon, children }: { icon: IconComponent; children: 
   );
 }
 
-/** The seller's most urgent task: shipments waiting on an accept/reject decision (migration 0038). */
-function ActionNeededCard() {
+/** Compact version of the old "needs your action" card, for the bottom-right stack next to Earnings. */
+function ActionNeededCompact() {
   const t = useTranslations("dashboard");
   const q = useSellerOrders("confirmed", 1);
   const showSkeleton = useDelayed(q.isPending);
@@ -45,125 +41,28 @@ function ActionNeededCard() {
   if (q.isPending) return showSkeleton ? <CardSkeleton /> : null;
 
   return (
-    <Card className="space-y-3 rounded-2xl p-4">
+    <Card className="space-y-2 rounded-2xl p-4">
       <CardHeading icon={navIcons.orders}>{t("actionNeeded.title")}</CardHeading>
       {q.isError ? (
         <p className="text-sm text-muted-foreground">{t("actionNeeded.errorTitle")}</p>
       ) : q.data.total > 0 ? (
         <>
-          <p>{t("actionNeeded.pending", { count: q.data.total })}</p>
-          <Link
-            to="/orders"
-            search={{ status: "confirmed" }}
-            className={buttonVariants({ size: "lg", block: true })}
-          >
+          <p className="text-sm text-muted-foreground">
+            {t("actionNeeded.pending", { count: q.data.total })}
+          </p>
+          <Link to="/orders" search={{ status: "confirmed" }} className={buttonVariants()}>
             {t("actionNeeded.cta")}
           </Link>
         </>
       ) : (
-        <p className="text-muted-foreground">{t("actionNeeded.none")}</p>
+        <p className="text-sm text-muted-foreground">{t("actionNeeded.none")}</p>
       )}
     </Card>
   );
 }
 
-function CatalogBody({ counts }: { counts: Record<string, number> }) {
-  const t = useTranslations("dashboard");
-  const published = counts.published ?? 0;
-  const inReview = counts.in_review ?? 0;
-  const draft = counts.draft ?? 0;
-  const rejected = counts.rejected ?? 0;
-  const hasAny = Object.values(counts).some((n) => n > 0);
-
-  if (!hasAny) {
-    return (
-      <>
-        <p className="text-muted-foreground">{t("catalog.empty")}</p>
-        <Link to="/products/new" className={buttonVariants({ size: "lg", block: true })}>
-          {t("catalog.ctaAdd")}
-        </Link>
-      </>
-    );
-  }
-
-  return (
-    <>
-      {/* One row of tiles instead of a list of lines: the counts are the point of this card. */}
-      <ul className="grid grid-cols-3 gap-2 text-center text-sm">
-        <li className="rounded-xl bg-secondary px-2 py-3 font-medium">
-          {t("catalog.live", { count: published })}
-        </li>
-        <li className="rounded-xl bg-secondary px-2 py-3 font-medium">
-          {t("catalog.inReview", { count: inReview })}
-        </li>
-        <li className="rounded-xl bg-secondary px-2 py-3 font-medium">
-          {t("catalog.draft", { count: draft })}
-        </li>
-        {rejected > 0 ? (
-          <li className="col-span-3 rounded-xl bg-warning/10 px-2 py-2 font-medium text-warning">
-            {t("catalog.rejected", { count: rejected })}
-          </li>
-        ) : null}
-      </ul>
-      <Link
-        to="/products"
-        className={buttonVariants({ variant: "outline", size: "lg", block: true })}
-      >
-        {t("catalog.cta")}
-      </Link>
-    </>
-  );
-}
-
-/** Status counts from the product list's own RPC (migration 0056); archived is left out, matching that screen. */
-function CatalogCard() {
-  const t = useTranslations("dashboard");
-  const q = useSellerProductsSummary();
-  const showSkeleton = useDelayed(q.isPending);
-
-  if (q.isPending) return showSkeleton ? <CardSkeleton /> : null;
-
-  return (
-    <Card className="space-y-3 rounded-2xl p-4">
-      <CardHeading icon={navIcons.catalog}>{t("catalog.title")}</CardHeading>
-      {q.isError ? (
-        <p className="text-sm text-muted-foreground">{t("catalog.errorTitle")}</p>
-      ) : (
-        <CatalogBody counts={q.data.counts} />
-      )}
-    </Card>
-  );
-}
-
-function EarningsBody({ balances }: { balances: Earnings["balances"] }) {
-  const t = useTranslations("dashboard");
-  const locale = useLocale() === "hi" ? "hi" : "en";
-  const payable = balances.seller_payable;
-  return (
-    <>
-      <div>
-        <p className="text-sm text-muted-foreground">{t("earnings.owedToYou")}</p>
-        <p className="text-xl font-semibold">
-          <Money paise={payable?.posted_paise ?? 0} />
-        </p>
-        {payable && payable.pending_paise > 0 ? (
-          <p className="text-sm text-muted-foreground">
-            {t("earnings.pending", { amount: formatPaise(payable.pending_paise, locale) })}
-          </p>
-        ) : null}
-      </div>
-      <Link
-        to="/earnings"
-        className={buttonVariants({ variant: "outline", size: "lg", block: true })}
-      >
-        {t("earnings.cta")}
-      </Link>
-    </>
-  );
-}
-
-/** Reuses /earnings' own query (migration 0063): same cache key, no extra network call if that screen was open. */
-function EarningsCard() {
+/** Compact version of the old earnings card: the amount itself now lives in the hero banner, this is just the way to the full screen. */
+function EarningsCompact() {
   const t = useTranslations("dashboard");
   const q = useEarnings();
   const showSkeleton = useDelayed(q.isPending);
@@ -171,14 +70,19 @@ function EarningsCard() {
   if (q.isPending) return showSkeleton ? <CardSkeleton /> : null;
 
   return (
-    <Card className="space-y-3 rounded-2xl p-4">
+    <Card className="space-y-2 rounded-2xl p-4">
       <CardHeading icon={navIcons.payments}>{t("earnings.title")}</CardHeading>
       {q.isError ? (
         <p className="text-sm text-muted-foreground">
           {q.error.message === "not_found" ? t("earnings.noStore") : t("earnings.errorTitle")}
         </p>
       ) : (
-        <EarningsBody balances={q.data.pages[0]!.balances} />
+        <>
+          <p className="text-sm text-muted-foreground">{t("earnings.cycleNote")}</p>
+          <Link to="/earnings" className={buttonVariants({ variant: "outline" })}>
+            {t("earnings.cta")}
+          </Link>
+        </>
       )}
     </Card>
   );
@@ -211,26 +115,54 @@ function DeliveriesCard() {
   );
 }
 
-/** The seller's home screen: the one thing that needs a decision today, then a glance at catalog and earnings. A delivery agent gets deliveries only. */
-export function DashboardView() {
+/** The seller owner's home screen: hero banner, the Orders/Sales/Catalog KPI row, the Sales overview chart, then orders-per-day beside the two compact follow-up cards. One shared 7/30/90-day window drives the KPI row and both charts. */
+function SellerHome({ phone }: { phone: string }) {
+  const [days, setDays] = useState<Window>(WINDOWS[1]);
+  const trendQuery = useTrend(days);
+
+  return (
+    <div className="space-y-6">
+      <HeroBanner phone={phone} />
+      <KpiRow trendQuery={trendQuery} days={days} />
+      <SalesOverviewCard trendQuery={trendQuery} days={days} setDays={setDays} />
+      <div className="grid gap-4 lg:grid-cols-[1.3fr_1fr]">
+        <OrdersPerDayCard trendQuery={trendQuery} />
+        <div className="space-y-4">
+          <ActionNeededCompact />
+          <EarningsCompact />
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/** The seller's home screen. A delivery agent gets deliveries only; everyone else gets the hero/KPI/trend layout above. */
+export function DashboardView({ phone }: { phone: string }) {
   const { agentOnly, ready } = useAgentOnly();
-  if (!ready) return <CardSkeleton />;
+  const t = useTranslations("dashboard");
+  // Always visible on the very first render, never gated behind an async check: the hero banner
+  // carries this same line once the owner's view is ready, but until then (or for an agent, who
+  // never sees the hero banner) this plain line is the only place it appears.
+  const greeting = (
+    <p className="text-sm text-muted-foreground">
+      {t("greeting", { phone: maskIndianMobile(phone) })}
+    </p>
+  );
+  if (!ready) {
+    return (
+      <div className="space-y-4">
+        {greeting}
+        <CardSkeleton />
+      </div>
+    );
+  }
   if (agentOnly) {
     return (
       <div className="space-y-4">
+        {greeting}
         <DeliveriesCard />
       </div>
     );
   }
-  // Phone: one column. From 768 px the three summary cards share a row and the trend chart spans it below.
-  return (
-    <div className="grid gap-4 md:grid-cols-3">
-      <ActionNeededCard />
-      <CatalogCard />
-      <EarningsCard />
-      <div className="md:col-span-3">
-        <TrendCard />
-      </div>
-    </div>
-  );
+  return <SellerHome phone={phone} />;
 }
