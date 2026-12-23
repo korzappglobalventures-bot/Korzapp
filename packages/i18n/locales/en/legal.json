@@ -13,7 +13,7 @@
     "sell": "Become a Seller"
   },
   "policy": {
-    "draftBanner": "Draft: this page is a placeholder. The legal text has not been written yet, and will be published here once the client and a lawyer have approved it.",
+    "draftBanner": "This page is being prepared.",
     "lastUpdated": "Last updated {date}",
     "back": "Back to home",
     "terms": {
@@ -34,6 +34,14 @@
       },
       "heading": "Shipping policy"
     },
+    "returns": {
+      "seo": {
+        "title": "Return and refund policy",
+        "description": "Korzapp's return and refund policy."
+      },
+      "heading": "Return and refund policy",
+      "yourReturns": "Your returns"
+    },
     "about": {
       "seo": {
         "title": "About Korzapp",
@@ -42,9 +50,14 @@
       "heading": "About Korzapp"
     },
     "contact": {
-      "seo": { "title": "Contact us", "description": "How to reach Korzapp (coming soon)." },
+      "seo": {
+        "title": "Contact us",
+        "description": "How to reach Korzapp for help or a complaint."
+      },
       "heading": "Contact us",
-      "intro": "A dedicated contact page is coming soon. For a grievance about an order, a seller or this platform, use the grievance form."
+      "intro": "For help with an order, go to Help and support. For a complaint about an order, a seller or Korzapp, use the grievance form.",
+      "helpLink": "Help and support",
+      "grievanceLink": "Open the grievance form"
     }
   },
   "grievance": {

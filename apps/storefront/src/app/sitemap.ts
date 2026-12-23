@@ -18,6 +18,7 @@ const STATIC_PATHS = [
   "/how-we-rank",
   "/privacy",
   "/shipping",
+  "/returns",
   "/terms",
   "/grievance",
   "/help",

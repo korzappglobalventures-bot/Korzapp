@@ -12,6 +12,7 @@ import { supportT } from "../../../../../features/support/support-t";
 import { TicketForm } from "../../../../../features/support/ticket-form";
 import { IntlProvider } from "../../../../../i18n/intl-provider";
 import { withSignIn } from "../../../../../lib/auth-guard";
+import { PageFrame } from "../../../../../features/layout/page-frame";
 
 type Params = Promise<{ locale: string }>;
 type Search = Promise<{
@@ -82,12 +83,10 @@ export default async function NewTicketPage(props: { params: Params; searchParam
   if (!isLocale(locale)) notFound();
   const t = supportT(locale);
   return (
-    <div className="mx-auto flex w-full max-w-2xl flex-col gap-6 px-4 pb-8 pt-8">
-      <h1 className="text-2xl font-bold md:text-3xl">{t("form.title")}</h1>
-      <p className="text-muted-foreground">{t("form.intro")}</p>
-      <Suspense fallback={<Skeleton className="h-64 w-full" />}>
+    <PageFrame title={t("form.title")} description={t("form.intro")}>
+      <Suspense fallback={<Skeleton className="h-[36rem] w-full" />}>
         <NewTicketBody {...props} />
       </Suspense>
-    </div>
+    </PageFrame>
   );
 }

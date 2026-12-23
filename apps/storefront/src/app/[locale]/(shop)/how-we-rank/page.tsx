@@ -8,6 +8,8 @@ import { getRankDisclosure } from "../../../../features/search/ranking-api";
 import type { RankDisclosure } from "../../../../features/search/ranking";
 import { searchT, type SearchT } from "../../../../features/search/search-t";
 import { pageAlternates, socialMeta } from "../../../../lib/seo";
+import { BackLink } from "@korza/ui";
+import { PageFrame } from "../../../../features/layout/page-frame";
 
 type Params = Promise<{ locale: string }>;
 
@@ -76,9 +78,15 @@ export default async function HowWeRankPage({ params }: { params: Params }) {
   if (!isLocale(locale)) notFound();
   const t = searchT(locale);
   return (
-    <div className="mx-auto flex w-full max-w-3xl flex-col gap-6 px-4 py-8">
-      <h1 className="text-3xl font-bold">{t("rank.heading")}</h1>
-      <p className="text-lg">{t("rank.intro")}</p>
+    <PageFrame
+      title={t("rank.heading")}
+      description={t("rank.intro")}
+      back={
+        <BackLink asChild>
+          <Link href={localePath(locale, "/search")}>{t("rank.back")}</Link>
+        </BackLink>
+      }
+    >
       <section className="flex flex-col gap-2">
         <h2 className="text-xl font-semibold">{t("rank.matchHeading")}</h2>
         <p>{t("rank.matchBody")}</p>
@@ -94,11 +102,6 @@ export default async function HowWeRankPage({ params }: { params: Params }) {
         <h2 className="text-xl font-semibold">{t("rank.payHeading")}</h2>
         <p>{t("rank.payBody")}</p>
       </section>
-      <p>
-        <Link href={localePath(locale, "/search")} className="underline underline-offset-4">
-          {t("rank.back")}
-        </Link>
-      </p>
-    </div>
+    </PageFrame>
   );
 }

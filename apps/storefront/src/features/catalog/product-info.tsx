@@ -1,8 +1,7 @@
-import { Alert, RotateCcw, Truck } from "@korza/ui";
+import { RotateCcw, Truck } from "@korza/ui";
 import type { ReactNode } from "react";
 import type { Locale } from "@korza/i18n";
 import Link from "next/link";
-import { legalT } from "../legal/legal-t";
 import { catalogT } from "./catalog-t";
 import { localePath } from "./paths";
 import type { DeliveryModes, Sku } from "./types";
@@ -12,7 +11,7 @@ import type { DeliveryModes, Sku } from "./types";
 //    and zones are not built; docs/STOREFRONT-BACKLOG.md section 2).
 //  - returns: the PRD 5.5 positions (perishable and made-to-order are not returnable for change of
 //    mind; defects, not-as-described and late delivery stay covered). The window in days is [TBD] and
-//    is never shown; the draft banner is the same one the other placeholder policy pages use.
+//    is never shown; one neutral line says the full policy is being prepared (decision D3, no banner).
 
 export function DeliveryOptions({
   locale,
@@ -50,7 +49,6 @@ export function DeliveryOptions({
 
 export function ReturnTerms({ locale, skus }: { locale: Locale; skus: Sku[] }) {
   const t = catalogT(locale);
-  const banner = legalT(locale)("policy.draftBanner");
   const perishable = skus.some((s) => s.perishable);
   const madeToOrder = skus.some((s) => s.stockType === "made_to_order");
   return (
@@ -76,7 +74,6 @@ export function ReturnTerms({ locale, skus }: { locale: Locale; skus: Sku[] }) {
           {t("product.returnsReadPolicy")}
         </Link>
       </p>
-      <Alert variant="info">{banner}</Alert>
     </section>
   );
 }

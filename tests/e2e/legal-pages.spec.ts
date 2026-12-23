@@ -26,6 +26,7 @@ test.describe("footer", () => {
       { name: /terms of use/i, path: "/terms", heading: /terms of use/i },
       { name: /privacy policy/i, path: "/privacy", heading: /privacy policy/i },
       { name: /shipping policy/i, path: "/shipping", heading: /shipping policy/i },
+      { name: /return and refund policy/i, path: "/returns", heading: /return and refund policy/i },
       { name: /grievance officer/i, path: "/grievance", heading: /raise a grievance/i },
       { name: /^contact us$/i, path: "/contact", heading: /contact us/i },
       { name: /about us/i, path: "/about", heading: /about korza/i },
@@ -43,23 +44,38 @@ test.describe("footer", () => {
     }
   });
 
-  test("the return and refund link moves on to the customer's returns, through sign-in when signed out", async ({
+  test("the return and refund link opens a public policy page, with a link to the customer's own returns", async ({
     page,
   }) => {
     await page.goto("/", { waitUntil: "networkidle" });
     const nav = page.getByRole("navigation", { name: /legal and support/i });
     await nav.getByRole("link", { name: /return and refund policy/i }).click();
-    await expect(page).toHaveURL(/\/login\?next=.*account%2Freturns/, { timeout: 45_000 });
+    await expect(page).toHaveURL(/\/returns$/, { timeout: 45_000 });
+    await expect(page.getByRole("link", { name: /your returns/i })).toHaveAttribute(
+      "href",
+      /\/account\/returns$/,
+    );
   });
 
-  test("placeholder pages show the draft banner and a last-updated date, never invented legal text", async ({
+  test("unpublished pages say only that they are being prepared: no internal wording, no invented date", async ({
     page,
   }) => {
-    await page.goto("/terms", { waitUntil: "networkidle" });
-    await expect(page.getByRole("status").filter({ hasText: /draft/i })).toBeVisible({
+    await page.goto("/about", { waitUntil: "networkidle" });
+    await expect(page.getByRole("status").filter({ hasText: /being prepared/i })).toBeVisible({
       timeout: 45_000,
     });
-    await expect(page.getByText(/last updated/i)).toBeVisible();
+    await expect(page.getByText(/placeholder|lawyer|last updated/i)).toHaveCount(0);
+  });
+
+  test("the contact page links to help and to the grievance form", async ({ page }) => {
+    await page.goto("/contact", { waitUntil: "networkidle" });
+    await expect(page.getByRole("link", { name: /open the grievance form/i })).toHaveAttribute(
+      "href",
+      /\/grievance$/,
+    );
+    await expect(
+      page.getByRole("main").getByRole("link", { name: /help and support/i }),
+    ).toBeVisible();
   });
 });
 
