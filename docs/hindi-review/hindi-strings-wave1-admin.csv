@@ -1,0 +1,722 @@
+key,en,hi_draft,note
+adminAdminUsers.confirm.remove.action,Remove role,भूमिका हटाएँ,confirm label
+adminAdminUsers.confirm.restore.action,Request restore,बहाली का अनुरोध करें,confirm label
+adminAdminUsers.confirm.suspend.action,Suspend role,भूमिका निलंबित करें,confirm label names the act
+adminAdminUsers.detail.loadError,Could not load this staff member,इस स्टाफ़ सदस्य की जानकारी लोड नहीं हो सकी,load error
+adminAdminUsers.matrix.columns.permission,Permission,अनुमति,column
+adminAdminUsers.matrix.intro,Which permissions each platform role holds. This list is read only.,हर प्लेटफ़ॉर्म भूमिका के पास कौन-सी अनुमतियाँ हैं। यह सूची सिर्फ़ देखने के लिए है।,no 'read from the database'
+adminAdminUsers.matrix.loadError,Could not load the role list,भूमिकाओं की सूची लोड नहीं हो सकी,load error
+adminAdminUsers.permission.admins_manage,Manage staff access,स्टाफ़ एक्सेस संभालना,plain name of permission key admins.manage
+adminAdminUsers.permission.audit_view,See the audit log,ऑडिट लॉग देखना,plain name of permission key audit.view
+adminAdminUsers.permission.catalog_govern,"Manage categories, attributes and brands","श्रेणियाँ, गुण और ब्रांड संभालना",plain name of permission key catalog.govern
+adminAdminUsers.permission.claims_decide,Decide claims after a failed return check,रिटर्न जाँच विफल होने पर दावों का फ़ैसला करना,plain name of permission key claims.decide
+adminAdminUsers.permission.cms_edit,"Edit the home page, pages and FAQs","होम पेज, पेज और FAQ बदलना",plain name of permission key cms.edit
+adminAdminUsers.permission.cod_limit_edit,Change cash on delivery limits,कैश ऑन डिलीवरी की सीमाएँ बदलना,plain name of permission key cod.limit.edit
+adminAdminUsers.permission.compliance_audit_manage,Record dark-pattern audits,डार्क-पैटर्न ऑडिट दर्ज करना,plain name of permission key compliance.audit_manage
+adminAdminUsers.permission.compliance_view,See the compliance desk,कंप्लायंस डेस्क देखना,plain name of permission key compliance.view
+adminAdminUsers.permission.config_edit,Change platform settings,प्लेटफ़ॉर्म सेटिंग बदलना,plain name of permission key config.edit
+adminAdminUsers.permission.coupons_approve,Approve coupons,कूपन मंज़ूर करना,plain name of permission key coupons.approve
+adminAdminUsers.permission.coupons_manage,Create and run coupons,कूपन बनाना और चलाना,plain name of permission key coupons.manage
+adminAdminUsers.permission.customers_view,See customers,ग्राहक देखना,plain name of permission key customers.view
+adminAdminUsers.permission.delivery_exceptions,Handle delivery problems,डिलीवरी की समस्याएँ संभालना,plain name of permission key delivery.exceptions
+adminAdminUsers.permission.delivery_mode_override,Change a shipment's delivery mode,शिपमेंट का डिलीवरी तरीका बदलना,plain name of permission key delivery.mode_override
+adminAdminUsers.permission.deposits_manage,Record security deposits,सिक्योरिटी डिपॉज़िट दर्ज करना,plain name of permission key deposits.manage
+adminAdminUsers.permission.deposits_refund_approve,Approve deposit refunds,डिपॉज़िट वापसी मंज़ूर करना,plain name of permission key deposits.refund.approve
+adminAdminUsers.permission.fees_approve,Approve commission changes,कमीशन के बदलाव मंज़ूर करना,plain name of permission key fees.approve
+adminAdminUsers.permission.fees_edit,Prepare commission changes,कमीशन के बदलाव तैयार करना,plain name of permission key fees.edit
+adminAdminUsers.permission.flags_manage,Use switches and the site notice,स्विच और साइट सूचना चलाना,plain name of permission key flags.manage
+adminAdminUsers.permission.fraud_review,Open and handle trust cases,ट्रस्ट केस खोलना और संभालना,plain name of permission key fraud.review
+adminAdminUsers.permission.grievance_manage,Handle grievances,शिकायतें संभालना,plain name of permission key grievance.manage
+adminAdminUsers.permission.hsn_approve,Approve HSN tax rates,HSN टैक्स दरें मंज़ूर करना,plain name of permission key hsn.approve
+adminAdminUsers.permission.hsn_edit,Prepare HSN tax rates,HSN टैक्स दरें तैयार करना,plain name of permission key hsn.edit
+adminAdminUsers.permission.listings_moderate,"Review listings, reviews and questions","लिस्टिंग, रिव्यू और सवालों की समीक्षा करना",plain name of permission key listings.moderate
+adminAdminUsers.permission.notifications_view,See sent messages,भेजे गए संदेश देखना,plain name of permission key notifications.view
+adminAdminUsers.permission.orders_override_status,Change an order's status by hand,ऑर्डर की स्थिति हाथ से बदलना,plain name of permission key orders.override_status
+adminAdminUsers.permission.orders_view,See orders,ऑर्डर देखना,plain name of permission key orders.view
+adminAdminUsers.permission.payments_linked_account_manage,Manage sellers' linked payment accounts,विक्रेताओं के जुड़े भुगतान खाते संभालना,plain name of permission key payments.linked_account.manage
+adminAdminUsers.permission.payments_payout_mode_manage,Change how a seller is paid,विक्रेता को भुगतान का तरीका बदलना,plain name of permission key payments.payout_mode.manage
+adminAdminUsers.permission.reports_view,See reports,रिपोर्ट देखना,plain name of permission key reports.view
+adminAdminUsers.permission.returns_manage,Decide returns and refunds,रिटर्न और रिफ़ंड का फ़ैसला करना,plain name of permission key returns.manage
+adminAdminUsers.permission.returns_view,See returns,रिटर्न देखना,plain name of permission key returns.view
+adminAdminUsers.permission.search_synonyms_manage,Edit search synonyms,सर्च के समानार्थी शब्द बदलना,plain name of permission key search.synonyms.manage
+adminAdminUsers.permission.sellers_kyc_review,Review seller applications,विक्रेता आवेदनों की समीक्षा करना,plain name of permission key sellers.kyc.review
+adminAdminUsers.permission.sellers_onboard_assisted,Create a store for a seller,विक्रेता के लिए दुकान बनाना,plain name of permission key sellers.onboard_assisted
+adminAdminUsers.permission.sellers_suspend,Close or delete a seller,विक्रेता को बंद करना या हटाना,plain name of permission key sellers.suspend
+adminAdminUsers.permission.sellers_verify_maker,Decide Verified Maker requests,वेरिफ़ाइड मेकर अनुरोधों का फ़ैसला करना,plain name of permission key sellers.verify_maker
+adminAdminUsers.permission.sellers_view,See sellers,विक्रेता देखना,plain name of permission key sellers.view
+adminAdminUsers.permission.settlement_approve,Approve seller payouts,विक्रेता भुगतान मंज़ूर करना,plain name of permission key settlement.approve
+adminAdminUsers.permission.settlement_prepare,Prepare seller payouts,विक्रेता भुगतान तैयार करना,plain name of permission key settlement.prepare
+adminAdminUsers.permission.tickets_manage,Answer support tickets,सपोर्ट टिकट का जवाब देना,plain name of permission key tickets.manage
+adminAdminUsers.permission.wallet_adjust,Adjust a wallet balance,वॉलेट बैलेंस समायोजित करना,plain name of permission key wallet.adjust
+adminAdminUsers.requests.approveAction,Approve request,अनुरोध मंज़ूर करें,confirm label
+adminAdminUsers.requests.empty.closed,No decided requests yet,अभी तक कोई अनुरोध तय नहीं हुआ,empty
+adminAdminUsers.requests.empty.open,Nothing is waiting for approval,मंज़ूरी के लिए कुछ भी इंतज़ार में नहीं है,empty
+adminAdminUsers.requests.emptyHint.closed,"Approved, rejected, withdrawn and expired requests are listed here.","मंज़ूर, अस्वीकार, वापस लिए गए और समाप्त अनुरोध यहाँ दिखते हैं।",empty hint
+adminAdminUsers.requests.emptyHint.open,Requests sent with Request access wait here until a second person decides them.,'एक्सेस का अनुरोध' से भेजे गए अनुरोध यहाँ तब तक रहते हैं जब तक कोई दूसरा व्यक्ति फ़ैसला न करे।,empty hint
+adminAdminUsers.requests.loadError,Could not load the requests,अनुरोध लोड नहीं हो सके,load error
+adminAdminUsers.requests.rejectAction,Reject request,अनुरोध अस्वीकार करें,"confirm label, destructive"
+adminAdminUsers.requests.viewLabel,Show,दिखाएँ,visible filter label
+adminAdminUsers.requests.withdrawDialog.action,Withdraw request,अनुरोध वापस लें,withdraw confirm label
+adminAdminUsers.requests.withdrawDialog.title,Withdraw this request?,यह अनुरोध वापस लें?,withdraw confirm
+adminAdminUsers.sectionTabsLabel,Staff access sections,स्टाफ़ एक्सेस के भाग,tablist name
+adminAdminUsers.staff.loadError,Could not load the staff list,स्टाफ़ की सूची लोड नहीं हो सकी,load error
+adminAdminUsers.title,Staff access,स्टाफ़ पहुँच,T11
+adminAudit.clearFilters,Clear filters,फ़िल्टर हटाएँ,filtered empty action
+adminAudit.detail.actionLabel,Action code,काम का कोड,exact code kept as evidence
+adminAudit.detail.copied,Copied,कॉपी हो गया,button after copy
+adminAudit.detail.copyId,Copy ID,ID कॉपी करें,button
+adminAudit.detail.description,One recorded action. Personal data is masked in the before and after values.,एक दर्ज काम। पहले और बाद के मानों में निजी जानकारी छिपाई गई है।,sheet description
+adminAudit.detail.targetIdLabel,Target ID,लक्ष्य ID,full id with copy
+adminAudit.emptyAll,No audit entries yet,अभी कोई ऑडिट प्रविष्टि नहीं,unfiltered empty
+adminAudit.emptyAllHint,Staff and system actions appear here as they happen.,स्टाफ़ और सिस्टम के काम होते ही यहाँ दिखते हैं।,unfiltered empty hint
+adminBrands.empty,No brands to show,दिखाने के लिए कोई ब्रांड नहीं,empty list title
+adminBrands.emptyFilteredHint,"Try another name, or clear the filters.","दूसरा नाम आज़माएँ, या फ़िल्टर हटाएँ।",filtered empty hint (T7)
+adminBrands.emptyHint,Brands that shops add and that wait for a check appear here.,"दुकानों के जोड़े हुए जो ब्रांड जाँच की प्रतीक्षा में हैं, वे यहाँ दिखते हैं।","empty hint, default filter"
+adminBrands.errorTitle,Could not load the brands,ब्रांड नहीं दिखा पाए,load error names the thing (T7)
+adminBrands.loadMoreFailed,Could not load more brands. Try again.,और ब्रांड नहीं दिखा पाए। फिर से कोशिश करें।,failed load more keeps rows
+adminBrands.review.cancel,Cancel,रद्द करें,dialog cancel
+adminBrands.review.unverifyTitle,Remove verification of {name}?,{name} का सत्यापन हटाएँ?,confirm dialog title (T2)
+adminBrands.showing,Showing {count} of {total},{total} में से {count} दिख रहे हैं,list count (T9)
+adminCatalogGovernance.attributes.emptyHint,Sellers see no extra fields for this category.,इस श्रेणी के लिए विक्रेता को कोई अतिरिक्त फ़ील्ड नहीं दिखती।,'the client decides' removed
+adminCatalogGovernance.attributes.filterableHint,Kept with the attribute. Search does not filter by attributes.,एट्रिब्यूट के साथ रखा जाता है। खोज में एट्रिब्यूट से फ़िल्टर नहीं होता।,'stored for later / yet' removed
+adminCatalogGovernance.attributes.labelHint,"What the seller sees, in English.","विक्रेता को यही दिखता है, अंग्रेज़ी में।",'for now' removed
+adminCatalogGovernance.attributes.loadError,Could not load the attributes,एट्रिब्यूट लोड नहीं हो सके,load error title with retry
+adminCatalogGovernance.attributes.removeConfirm,Remove attribute,एट्रिब्यूट हटाएँ,destructive confirm label names the act (T2)
+adminCatalogGovernance.categories.emptyHint,Add the first category to start.,शुरू करने के लिए पहली श्रेणी जोड़ें।,'the client decides' removed
+adminCatalogGovernance.categories.loadError,Could not load the categories,श्रेणियाँ लोड नहीं हो सकीं,load error title with a real Try again button (T7)
+adminCatalogGovernance.categories.waveHint,A label only: it does not block listing.,सिर्फ़ एक लेबल: इससे लिस्टिंग नहीं रुकती।,roadmap 'yet' removed (admin-platform-14)
+adminCatalogGovernance.error.category_has_live_products,"This category, or one below it, still has products that are published, in review or paused. Move or archive them first.","इस श्रेणी में, या इसके नीचे, अब भी प्रकाशित, समीक्षा में या रुके हुए प्रोडक्ट हैं। पहले उन्हें हटाएँ या आर्काइव करें।",'a client decision' removed
+adminCatalogGovernance.hsn.banner,"No rate is preloaded, and orders do not use these rates. A rate takes effect only after a different person approves it.","कोई दर पहले से नहीं भरी गई है, और ऑर्डर इन दरों का उपयोग नहीं करते। कोई दर तभी लागू होती है जब कोई दूसरा व्यक्ति उसे मंज़ूर करे।",[VERIFY - CA] and 'placeholder' removed
+adminCatalogGovernance.hsn.keepProposal,Keep proposal,प्रस्ताव रखें,cancel label of the withdraw dialog
+adminCatalogGovernance.hsn.loadMoreFailed,Could not load more rates,और दरें लोड नहीं हो सकीं,failed Load more keeps the rows (T9)
+adminCatalogGovernance.hsn.pendingLoadError,Could not load the proposals,प्रस्ताव लोड नहीं हो सके,load error title with retry
+adminCatalogGovernance.hsn.ratesEmptyHint,A proposed rate appears here once a different person approves it.,प्रस्तावित दर किसी दूसरे व्यक्ति के मंज़ूर करने के बाद यहाँ दिखती है।,states the decided rule only
+adminCatalogGovernance.hsn.ratesLoadError,Could not load the approved rates,मंज़ूर दरें लोड नहीं हो सकीं,load error title with retry
+adminCatalogGovernance.hsn.rejectConfirm,Reject proposal,प्रस्ताव अस्वीकार करें,destructive confirm label (T2)
+adminCatalogGovernance.hsn.showing,Showing {count} rates,{count} दरें दिख रही हैं,count above the centred Load more (T9)
+adminCatalogGovernance.hsn.withdrawBody,It leaves the approval list. You can propose the rate again later.,यह मंज़ूरी की सूची से हट जाएगा। आप बाद में यह दर फिर से प्रस्तावित कर सकते हैं।,withdraw confirm body
+adminCatalogGovernance.hsn.withdrawConfirm,Withdraw proposal,प्रस्ताव वापस लें,destructive confirm label
+adminCatalogGovernance.hsn.withdrawTitle,Withdraw the proposal for {code}?,{code} का प्रस्ताव वापस लें?,withdraw confirm (T2)
+adminCatalogGovernance.title,Catalog governance,कैटलॉग नियंत्रण,one name per desk: Hindi title now matches the side nav (admin-platform-11)
+adminCatalogWaves.action.other,Change recorded,बदलाव दर्ज हुआ,fallback for an unknown audit action (no raw code)
+adminCatalogWaves.back,Category waves,श्रेणी चरण,back link above the h1 names the list (admin-platform-23)
+adminCatalogWaves.detail.heading,Category,श्रेणी,h1 while loading or on an error
+adminCatalogWaves.detail.loadError,Could not load this category,यह श्रेणी लोड नहीं हो सकी,detail load error names the record
+adminCatalogWaves.editInGovernance,Edit in Catalog governance,कैटलॉग नियंत्रण में बदलें,desk name as in the side nav
+adminCatalogWaves.empty,No categories yet,अभी कोई श्रेणी नहीं,unfiltered empty list
+adminCatalogWaves.emptyFiltered,No categories match these filters,इन फ़िल्टर से कोई श्रेणी नहीं मिली,filtered empty (T7)
+adminCatalogWaves.emptyFilteredHint,"Change a filter, or clear them to see every category.","कोई फ़िल्टर बदलें, या सभी श्रेणियाँ देखने के लिए फ़िल्टर हटाएँ।",filtered empty hint
+adminCatalogWaves.emptyHint,Categories are added in Catalog governance.,श्रेणियाँ कैटलॉग नियंत्रण में जोड़ी जाती हैं।,next step for the empty list
+adminCatalogWaves.field.active,Active,चालू,history field label
+adminCatalogWaves.field.name,Name,नाम,history field label (T4)
+adminCatalogWaves.field.parent_id,Parent category,मूल श्रेणी,history field label
+adminCatalogWaves.field.required_licences,Required licences,ज़रूरी लाइसेंस,history field label
+adminCatalogWaves.field.restricted,Restricted,प्रतिबंधित,history field label
+adminCatalogWaves.field.slug,Slug,स्लग,history field label
+adminCatalogWaves.field.sort_order,Position in the list,सूची में क्रम,history field label
+adminCatalogWaves.field.wave,Wave,वेव,history field label
+adminCatalogWaves.loadError,Could not load the categories,श्रेणियाँ लोड नहीं हो सकीं,load error title; the shared state adds the hint and a Try again button (T7)
+adminCatalogWaves.notFound,This category was not found,यह श्रेणी नहीं मिली,not-found title
+adminCatalogWaves.notFoundHint,It may have been removed. Go back to the list of categories.,हो सकता है इसे हटा दिया गया हो। श्रेणियों की सूची पर वापस जाएँ।,not-found next step
+adminCatalogWaves.note,"Read only. To change a category, open it and choose Edit in Catalog governance. The wave is a label: it does not block listing.",सिर्फ़ देखने के लिए। किसी श्रेणी को बदलने के लिए उसे खोलें और कैटलॉग नियंत्रण में बदलें चुनें। वेव एक लेबल है: इससे लिस्टिंग नहीं रुकती।,roadmap 'for now' removed (admin-platform-14)
+adminCatalogWaves.openGovernance,Open Catalog governance,कैटलॉग नियंत्रण खोलें,empty-state action
+adminCatalogWaves.restricted,Restricted,प्रतिबंधित,shown beside the status chip
+adminCatalogWaves.showing,Showing {shown} of {total} categories,{total} में से {shown} श्रेणियाँ दिख रही हैं,list count (T9)
+adminCatalogWaves.statusFilterLabel,Status,स्थिति,visible label of the status filter
+adminCatalogWaves.title,Category waves,श्रेणी चरण,T11
+adminCatalogWaves.value.anotherCategory,another category,दूसरी श्रेणी,history value instead of a parent category id
+adminCatalogWaves.value.no,no,नहीं,history value for false
+adminCatalogWaves.value.none,none,कोई नहीं,history value for an empty licence list
+adminCatalogWaves.value.topLevel,top level,सबसे ऊपर,history value: no parent category
+adminCatalogWaves.value.yes,yes,हाँ,history value for true
+adminCatalogWaves.waveFilterLabel,Wave,वेव,visible label of the wave filter (admin-platform-7: split into two groups)
+adminCms.banners.emptyHint,"Add a banner, then activate it to show it on the home page.","बैनर जोड़ें, फिर होम पेज पर दिखाने के लिए उसे चालू करें।",empty hint
+adminCms.banners.window,From {from} until {to},{from} से {to} तक,both ends set
+adminCms.banners.windowFrom,"From {from}, with no end date","{from} से, कोई अंतिम तारीख नहीं",only start set
+adminCms.banners.windowHint,Optional. Leave both empty to show it until you deactivate it. Times are India time (IST).,वैकल्पिक। दोनों खाली छोड़ें तो यह तब तक दिखेगा जब तक आप इसे बंद न करें। समय भारतीय समय (IST) में है।,picker now reads and writes IST
+adminCms.banners.windowUntil,Until {to},{to} तक,only end set
+adminCms.collections.emptyHint,"Add a collection, pick its products, then activate it.","संग्रह जोड़ें, उसके उत्पाद चुनें, फिर उसे चालू करें।",empty hint
+adminCms.errorTitle,Could not load the home page content,होम पेज की सामग्री लोड नहीं हो सकी,names the thing; retry is the button
+adminCompliance.audit.reportStored,Stored privately.,निजी रूप से रखा गया।,no 'not built yet'
+adminCompliance.erasure.detail.noActions,No action can be taken from here.,यहाँ से कोई कार्रवाई नहीं की जा सकती।,no roadmap wording
+adminCompliance.erasure.hint,"Requests to delete an account. The person is shown only as a phone number with the last two digits. This desk shows the requests; it does not run, cancel or unblock them.","खाता मिटाने के अनुरोध। व्यक्ति सिर्फ़ फ़ोन नंबर के आख़िरी दो अंकों से दिखता है। यह डेस्क अनुरोध दिखाता है; उन्हें चलाता, रद्द या अनब्लॉक नहीं करता।",no 'not built'
+adminCompliance.errorTitle,Could not load this section,यह भाग लोड नहीं हो सका,load error title; hint comes from shared states
+adminCompliance.filteredNone,Nothing matches this status. Choose All to see every request.,इस स्थिति से कुछ मेल नहीं खाता। सारे अनुरोध देखने के लिए 'सभी' चुनें।,filtered empty
+adminCompliance.intro,"Erasure and export requests, consent counts, recorded deadline breaches and the yearly dark-pattern audit register. Nothing here changes a customer's data.","मिटाने और एक्सपोर्ट के अनुरोध, सहमति की गिनती, दर्ज समय-सीमा उल्लंघन और सालाना डार्क-पैटर्न ऑडिट रजिस्टर। यहाँ से किसी ग्राहक का डेटा नहीं बदलता।",dropped 'shows what the database holds'
+adminCompliance.notSet.coolingOff.devDefault,{days} days. This is the built-in default; no approved setting exists yet.,{days} दिन। यह पहले से तय डिफ़ॉल्ट है; अभी कोई मंज़ूर सेटिंग नहीं है।,no doc reference
+adminCompliance.notSet.hint,Facts that have not been decided or approved yet. This desk does not guess them.,ऐसी बातें जो अभी तय या मंज़ूर नहीं हुईं। यह डेस्क इनका अनुमान नहीं लगाता।,
+adminCompliance.notSet.items.actions.text,"Staff cannot run, cancel or unblock an erasure or export from this desk.","स्टाफ़ इस डेस्क से मिटाने या एक्सपोर्ट को चला, रद्द या अनब्लॉक नहीं कर सकता।",
+adminCompliance.notSet.items.darkPattern.text,The audit certificate is not shown to the public.,ऑडिट प्रमाणपत्र जनता को नहीं दिखाया जाता।,
+adminCompliance.notSet.items.policies.text,Policy versions and customer acceptance are not recorded on this desk.,पॉलिसी के संस्करण और ग्राहक की स्वीकृति इस डेस्क पर दर्ज नहीं होती।,
+adminCompliance.notSet.items.priorPrice.text,No prior-price check log is kept.,पिछली कीमत की जाँच का कोई लॉग नहीं रखा जाता।,
+adminCompliance.notSet.items.ranking.text,"No version of the ""How we rank"" disclosure is published.","""हम रैंक कैसे करते हैं"" का कोई संस्करण प्रकाशित नहीं है।",
+adminCompliance.notSet.items.retention.text,"How long orders, invoices and logs are kept. Not decided yet.","ऑर्डर, इनवॉइस और लॉग कितने समय रखे जाएँ। अभी तय नहीं।",no doc reference
+adminCompliance.title,Compliance,अनुपालन,T11
+adminContent.editor.confirm.discard.action,Discard draft,ड्राफ़्ट हटाएँ,"confirm label, destructive"
+adminContent.editor.confirm.publish.action,Publish text,लेख प्रकाशित करें,confirm label names the act
+adminContent.errorTitle,Could not load the pages,पेज लोड नहीं हो सके,names the thing
+adminContent.faq.deleteAction,Delete FAQ,FAQ हटाएँ,"confirm label, destructive"
+adminContent.faqLoadError,Could not load the FAQs,FAQ लोड नहीं हो सके,faq load error
+adminContent.lang.en,English,अंग्रेज़ी,"language column, instead of EN"
+adminContent.lang.hi,Hindi,हिंदी,"language column, instead of HI"
+adminContent.pageLoadError,Could not load this page,यह पेज लोड नहीं हो सका,editor load error
+adminContent.pagesIntro,"Each page has an English and a Hindi text. Until a text is published, shoppers see a short notice in its place.","हर पेज का एक अंग्रेज़ी और एक हिंदी लेख होता है। जब तक लेख प्रकाशित नहीं होता, ग्राहकों को उसकी जगह एक छोटी सूचना दिखती है।",dropped process wording
+adminContent.row.openLabel,Open {page} in {lang},{page} को {lang} में खोलें,cell button name
+adminContent.row.published,"Version {version}, {date}","संस्करण {version}, {date}",under the chip
+adminContent.row.publishedShort,Published,प्रकाशित,status chip
+adminContent.table.caption,Legal and static pages by language,भाषा के अनुसार कानूनी और स्थिर पेज,table caption
+adminContent.table.page,Page,पेज,column
+adminContent.title,Pages and FAQs,पेज और सवाल-जवाब,T11
+adminCoupons.clearFilters,Clear filters,फ़िल्टर हटाएँ,
+adminCoupons.confirmAction.activate,Start coupon,कूपन शुरू करें,confirm label
+adminCoupons.confirmAction.approve,Approve coupon,कूपन मंज़ूर करें,confirm label
+adminCoupons.detail.loadError,Could not load this coupon,यह कूपन लोड नहीं हो सका,detail load error
+adminCoupons.detail.windowBoth,{from} to {to},{from} से {to} तक,was hard-coded English 'to'
+adminCoupons.detail.windowFrom,"From {from}, with no end date","{from} से, कोई अंतिम तारीख नहीं",
+adminCoupons.detail.windowNone,No dates set,कोई तारीख तय नहीं,
+adminCoupons.detail.windowUntil,Until {to},{to} तक,
+adminCoupons.duplicate.action,Create copy,कॉपी बनाएँ,confirm label
+adminCoupons.empty,No coupons yet,अभी कोई कूपन नहीं,empty title
+adminCoupons.emptyFiltered,No coupon matches,कोई कूपन मेल नहीं खाता,filtered empty
+adminCoupons.emptyFilteredHint,"Try another state or search, or clear the filters.","दूसरी स्थिति या खोज आज़माएँ, या फ़िल्टर हटाएँ।",filtered empty hint
+adminCoupons.emptyHint,Coupons you or a shop create appear here.,आपके या किसी दुकान के बनाए कूपन यहाँ दिखेंगे।,empty hint
+adminCoupons.intro,"Create, approve and run discount codes. A staff coupon is paid for by Korzapp; a shop's own coupon is paid for by the shop. Customers can use a coupon while it is active.","डिस्काउंट कोड बनाएँ, मंज़ूर करें और चलाएँ। स्टाफ़ का कूपन Korzapp देता है; दुकान का अपना कूपन दुकान देती है। कूपन चालू रहने तक ग्राहक उसका इस्तेमाल कर सकते हैं।",pricing is built; removed 'ships later'
+adminCoupons.loadError,Could not load the coupons,कूपन लोड नहीं हो सके,list load error
+adminCoupons.reasonAction.end,End coupon,कूपन ख़त्म करें,"confirm label, destructive"
+adminCoupons.reasonAction.pause,Pause coupon,कूपन रोकें,"confirm label, destructive"
+adminCoupons.reasonAction.reject,Reject coupon,कूपन अस्वीकार करें,"confirm label, destructive"
+adminCoupons.reasonAction.release,Lift hold,रोक हटाएँ,confirm label
+adminCoupons.reasonAction.resume,Resume coupon,कूपन फिर चालू करें,confirm label
+adminCoupons.signals.error,Could not load the signals,संकेत लोड नहीं हो सके,load error title
+adminCoupons.signals.limits,Limits now: {perMinute} tries a minute and {perHour} refused tries an hour for each signed-in person. Tries are forgotten after {hours} hours.,अभी की सीमाएँ: हर साइन-इन व्यक्ति के लिए एक मिनट में {perMinute} कोशिशें और एक घंटे में {perHour} नामंज़ूर कोशिशें। कोशिशें {hours} घंटे बाद भुला दी जाती हैं।,dropped developer sentence
+adminCoupons.tabs.label,State,स्थिति,visible filter label
+adminCustomers.detail.backToList,All customers,सभी ग्राहक,back link above the h1 (T6)
+adminCustomers.detail.elsewhereNote,"Account actions and the full phone number are not available here. To flag this customer or stop cash on delivery for them, use Trust and safety. Returns are handled on the Returns desk.","खाते पर कार्रवाई और पूरा फ़ोन नंबर यहाँ उपलब्ध नहीं हैं। इस ग्राहक को फ़्लैग करने या उनके लिए COD रोकने के लिए भरोसा और सुरक्षा खोलें। रिटर्न, वापसी डेस्क पर संभाले जाते हैं।",people-catalog-1: links to /trust and /returns instead of a roadmap
+adminCustomers.detail.errorTitle,Could not load this customer,यह ग्राहक लोड नहीं हो सका,detail load error names the one customer
+adminCustomers.detail.headingAccount,Account,खाता,section heading; status chip moved out of the heading (people-catalog-13)
+adminCustomers.detail.headingElsewhere,Not on this page,इस पेज पर नहीं,replaces the 'Not available yet' roadmap (people-catalog-1)
+adminCustomers.detail.openReturns,Open Returns,वापसी खोलें,link to /returns
+adminCustomers.detail.openTrust,Open Trust and safety,भरोसा और सुरक्षा खोलें,link to /trust
+adminCustomers.detail.ticketCategory.account,Account,खाता,ticket category label
+adminCustomers.detail.ticketCategory.delivery,Delivery,डिलीवरी,ticket category label
+adminCustomers.detail.ticketCategory.order,An order,एक ऑर्डर,ticket category label (people-catalog-2)
+adminCustomers.detail.ticketCategory.other,Something else,कुछ और,ticket category label
+adminCustomers.detail.ticketCategory.payment_refund,Payment or refund,भुगतान या रिफ़ंड,ticket category label
+adminCustomers.detail.ticketCategory.product,A product,एक प्रोडक्ट,ticket category label
+adminCustomers.emptyAll,No customers yet,अभी कोई ग्राहक नहीं,unfiltered empty list
+adminCustomers.emptyAllHint,A customer is listed here once they save a delivery address.,डिलीवरी का पता सेव करने के बाद ग्राहक यहाँ दिखता है।,unfiltered empty list hint
+adminCustomers.errorHint,Check your connection and try again.,अपना कनेक्शन जाँचें और फिर से कोशिश करें।,what to do (T7)
+adminCustomers.errorInvalidTitle,This search cannot be run,यह खोज नहीं चल सकती,title for a refused search
+adminCustomers.errorRateLimitedTitle,Too many number lookups this hour,इस घंटे में बहुत ज़्यादा नंबर खोजे गए,title for the hourly lookup limit
+adminCustomers.errorTitle,Could not load the customers,ग्राहक लोड नहीं हो सके,load error title names the list (T7)
+adminCustomers.loadMoreFailed,Could not load more customers. The ones above are still here; try again.,और ग्राहक लोड नहीं हो सके। ऊपर वाले ग्राहक यहीं हैं; फिर से कोशिश करें।,failed Load more keeps loaded rows (T9)
+adminCustomers.statusFilterLabel,Account status,खाते की स्थिति,visible FilterPills label (people-catalog-11)
+adminDashboard.age.days,"{count, plural, one {# day} other {# days}}","{count, plural, other {# दिन}}",plural form matches en placeholders
+adminDashboard.age.hours,"{count, plural, one {# hour} other {# hours}}","{count, plural, other {# घंटे}}",plural form matches en placeholders
+adminDashboard.age.underHour,under an hour,एक घंटे से कम,waiting time
+adminDashboard.kyc.oldest,Oldest has waited {age},सबसे पुराना {age} से इंतज़ार में,age is a phrase like '13 days'
+adminDashboard.kyc.title,Seller applications,विक्रेता आवेदन,T11
+adminDashboard.moderation.title,Listing review,लिस्टिंग समीक्षा,T11 sentence case
+adminDashboard.operations.none,No desks are open to your role yet,आपकी भूमिका के लिए अभी कोई डेस्क खुला नहीं है,role with no desk
+adminDashboard.operations.noneHint,"If you need one for your work, ask the person who manages staff access.","अगर काम के लिए किसी डेस्क की ज़रूरत है, तो स्टाफ़ एक्सेस संभालने वाले व्यक्ति से पूछें।",
+adminDashboard.operations.title,Your desks,आपके डेस्क,role-aware list of desks
+adminDashboard.orders.title,Orders,ऑर्डर,T11
+adminDashboard.queue.columns.item,Item,चीज़,column holds a product or 'Seller application'
+adminDashboard.queue.emptyHint,"New seller applications and listings sent for review appear here, oldest first.","नए विक्रेता आवेदन और समीक्षा के लिए भेजी गई लिस्टिंग यहाँ दिखेंगी, सबसे पुरानी पहले।",empty hint
+adminDashboard.queue.errorHint,Use Try again on the cards above.,ऊपर के कार्ड पर 'फिर से कोशिश करें' दबाएँ।,no second retry here
+adminDashboard.title,Dashboard,डैशबोर्ड,T11 same as nav
+adminDashboard.trend.error,Could not load orders and sales.,ऑर्डर और बिक्री लोड नहीं हो सकी।,title no longer repeats Try again
+adminDashboard.trend.unnamedShop,Shop without a name,बिना नाम की दुकान,instead of a raw seller id
+adminDashboard.twoFaVerified,2FA verified,2FA सत्यापित,sentence case
+adminDashboard.unknownStatus,Other status,अन्य स्थिति,fallback chip label
+adminDeliveryExceptions.clearFilters,Clear filters,फ़िल्टर हटाएँ,filtered empty
+adminDeliveryExceptions.courier.details,Accounts and the last 24 hours,खाते और पिछले 24 घंटे,disclosure summary
+adminDeliveryExceptions.courier.intro,"Parcels sent through a courier, newest first.","कूरियर से भेजे गए पार्सल, नए सबसे ऊपर।",T11: no 'mock courier'
+adminDeliveryExceptions.courier.noBands,"No weight bands are approved, so no shop can offer a courier.","कोई वज़न श्रेणी स्वीकृत नहीं है, इसलिए कोई दुकान कूरियर नहीं दे सकती।",drops 'yet'
+adminDeliveryExceptions.courier.stateKill,Courier delivery is stopped by its switch.,कूरियर डिलीवरी उसके स्विच से रोकी गई है।,plain words
+adminDeliveryExceptions.courier.stateOff,Courier delivery is off.,कूरियर डिलीवरी बंद है।,T11
+adminDeliveryExceptions.courier.testSystem,"This is the test system: parcels move on by themselves about once a minute, and the test buttons are shown.","यह टेस्ट सिस्टम है: पार्सल लगभग हर मिनट अपने आप आगे बढ़ते हैं, और टेस्ट बटन दिखते हैं।",test-only note moved from the intro
+adminDeliveryExceptions.detail.auditNote,This is recorded in the audit log under your account.,यह आपके खाते के नाम से ऑडिट लॉग में दर्ज होता है।,operations-2: no second reviewer exists
+adminDeliveryExceptions.detail.confirmLabel.retry,Send out again,दोबारा भेजें,confirm label names the act
+adminDeliveryExceptions.detail.confirmLabel.unlock_code,Unlock code,कोड खोलें,confirm label names the act
+adminDeliveryExceptions.detail.loadError,Could not load this exception,यह अपवाद लोड नहीं हो सका,sheet load error
+adminDeliveryExceptions.detail.title,Exception for order {orderNo},ऑर्डर {orderNo} का अपवाद,sheet title
+adminDeliveryExceptions.emptyFilteredHint,Show all exceptions to see the other kind.,दूसरी तरह के अपवाद देखने के लिए सभी अपवाद दिखाएँ।,filtered empty
+adminDeliveryExceptions.emptyHint,"New exceptions appear here when a seller reports a failed self-delivery, or a code gets locked.","जब कोई विक्रेता स्वयं डिलीवरी को विफल बताता है, या कोई कोड लॉक हो जाता है, तो नए अपवाद यहाँ दिखेंगे।",unchanged en
+adminDeliveryExceptions.filterLabel,Exception,अपवाद,visible FilterPills label
+adminDeliveryExceptions.intro,Problems with deliveries and the courier and rider desks. Open an exception to send the parcel out again or unlock its code.,"डिलीवरी की समस्याएँ, और कूरियर व राइडर डेस्क। पार्सल दोबारा भेजने या उसका कोड खोलने के लिए अपवाद खोलें।",page intro covers the three tabs; no 'SELF' code
+adminDeliveryExceptions.loadError,Could not load delivery exceptions,डिलीवरी अपवाद लोड नहीं हो सके,names what failed
+adminDeliveryExceptions.loadMoreFailed,Could not load more exceptions. Try again.,और अपवाद लोड नहीं हो सके। फिर कोशिश करें।,failed Show more keeps rows
+adminDeliveryExceptions.loadingMore,Loading…,लोड हो रहा है…,Show more busy
+adminDeliveryExceptions.noOrderNo,No order number,ऑर्डर नंबर नहीं,never show a shipment id
+adminDeliveryExceptions.notFound,We could not find this exception,यह अपवाद नहीं मिला,sheet not found title
+adminDeliveryExceptions.notFoundHint,It may already be solved. Go back to the list.,हो सकता है यह सुलझ चुका हो। सूची पर वापस जाएँ।,sheet not found hint
+adminDeliveryExceptions.rider.details,"Health, accounts and settings","स्थिति, खाते और सेटिंग",disclosure summary
+adminDeliveryExceptions.rider.filter,Booking status,बुकिंग की स्थिति,"label (was 'Show', twice on one page)"
+adminDeliveryExceptions.rider.intro,"Rider bookings, newest first. The platform pays the delivery partner; sellers never see the fare.","राइडर बुकिंग, नई सबसे ऊपर। डिलीवरी पार्टनर को प्लैटफ़ॉर्म भुगतान करता है; विक्रेता किराया नहीं देखते।",T11: no 'HYPERLOCAL' or 'config rows'
+adminDeliveryExceptions.rider.no,No,नहीं,setting value
+adminDeliveryExceptions.rider.noConfig,No rider setting is approved yet.,अभी कोई राइडर सेटिंग स्वीकृत नहीं है।,plain words
+adminDeliveryExceptions.rider.ready.items.enabled_row,Rider delivery is switched on in the approved settings,स्वीकृत सेटिंग में राइडर डिलीवरी चालू है,T11: no config key
+adminDeliveryExceptions.rider.ready.items.fee_model,The rider fee model is approved,राइडर शुल्क मॉडल स्वीकृत है,T11: no code value
+adminDeliveryExceptions.rider.ready.items.kill_switch_off,The rider switch is not stopping it,राइडर स्विच इसे नहीं रोक रहा,plain words
+adminDeliveryExceptions.rider.ready.items.retention_row,How long raw partner messages are kept is approved,"पार्टनर के कच्चे संदेश कितने समय रखे जाएँ, यह स्वीकृत है",plain words
+adminDeliveryExceptions.rider.ready.items.webhook_secret,The partner's webhook secret is set (this cannot be checked from here),पार्टनर का वेबहुक सीक्रेट लगा है (यह यहाँ से जाँचा नहीं जा सकता),T11: no 'Edge Function settings'
+adminDeliveryExceptions.rider.returnPickups.all,All pickups,सभी पिकअप,select option
+adminDeliveryExceptions.rider.returnPickups.filter,Pickup status,पिकअप की स्थिति,own label (was 'Show')
+adminDeliveryExceptions.rider.stateKill,Rider delivery is stopped by its switch.,राइडर डिलीवरी उसके स्विच से रोकी गई है।,plain words
+adminDeliveryExceptions.rider.stateOff,Rider delivery is off.,राइडर डिलीवरी बंद है।,T11: no config key
+adminDeliveryExceptions.rider.yes,Yes,हाँ,setting value
+adminDeliveryExceptions.scopeNote,"Self-deliveries the seller reported failed, and delivery or pickup codes locked after too many wrong tries. Courier and rider delivery have their own tabs.","वे स्वयं डिलीवरी जिन्हें विक्रेता ने विफल बताया, और वे डिलीवरी या पिकअप कोड जो बहुत बार गलत डालने से लॉक हो गए। कूरियर और राइडर डिलीवरी के अपने टैब हैं।","operations-4: note scoped to the table, no contradiction"
+adminDeliveryExceptions.showing,Showing {shown},{shown} दिख रहे हैं,queue count
+adminDeliveryExceptions.tabs.courier,Courier,कूरियर,tab
+adminDeliveryExceptions.tabs.exceptions,Exceptions,अपवाद,tab
+adminDeliveryExceptions.tabs.rider,Rider,राइडर,tab
+adminDeliveryExceptions.tabsLabel,Delivery desks,डिलीवरी डेस्क,accessible name of the tab strip
+adminFees.approvals.approveConfirm,Approve change,बदलाव मंज़ूर करें,confirm label names the act
+adminFees.approvals.empty,Nothing is waiting for approval.,मंज़ूरी के लिए कुछ बाकी नहीं है।,empty state
+adminFees.approvals.emptyFiltered,Nothing with this status.,इस स्थिति में कुछ नहीं है।,filtered empty state
+adminFees.approvals.keep,Keep request,अनुरोध रखें,cancel label
+adminFees.approvals.rejectConfirm,Reject change,बदलाव अस्वीकार करें,confirm label names the act
+adminFees.approvals.showPending,Show what is waiting,बाकी अनुरोध दिखाएँ,filtered empty next step
+adminFees.approvals.statusLabel,Status,स्थिति,filter pills label (was Show)
+adminFees.approvals.withdrawConfirm,Withdraw request,अनुरोध वापस लें,confirm label
+adminFees.approvals.withdrawTitle,Withdraw your request for {target}?,{target} के लिए अपना अनुरोध वापस लें?,destructive confirm
+adminFees.bulk.approveConfirm,Approve bulk change,थोक बदलाव मंज़ूर करें,confirm label names the act
+adminFees.bulk.empty,No bulk change is waiting.,कोई थोक बदलाव बाकी नहीं है।,empty state
+adminFees.bulk.idHint,Paste the full id of the seller or brand.,विक्रेता या ब्रांड की पूरी आईडी चिपकाएँ।,no 'not built yet' wording
+adminFees.bulk.rejectConfirm,Reject bulk change,थोक बदलाव अस्वीकार करें,confirm label names the act
+adminFees.bulk.withdrawTitle,Withdraw your bulk change for {target}?,{target} के लिए अपना थोक बदलाव वापस लें?,destructive confirm
+adminFees.calculator.notIncluded,"GST, TCS, TDS and delivery are not included in this figure.","इस रकम में GST, TCS, TDS और डिलीवरी शामिल नहीं हैं।",no roadmap or [VERIFY] wording
+adminFees.loadFailed.approvals,Could not load rate changes,दर बदलाव नहीं दिखा सके,tab load error
+adminFees.loadFailed.bulk,Could not load bulk changes,थोक बदलाव नहीं दिखा सके,tab load error
+adminFees.loadFailed.members,Could not load the products in this batch,इस बैच के उत्पाद नहीं दिखा सके,detail load error
+adminFees.loadFailed.rates,Could not load commission rates,कमीशन दरें नहीं दिखा सके,tab load error
+adminFees.loadFailed.requests,Could not load seller requests,विक्रेता अनुरोध नहीं दिखा सके,tab load error
+adminFees.loadMoreFailed,Could not load more. Try again.,और नहीं दिखा सके। फिर से कोशिश करें।,failed next page
+adminFees.rates.clearFilters,Clear filters,फ़िल्टर हटाएँ,filtered empty next step
+adminFees.rates.loadMore,Show more,और दिखाएँ,same paging words as other desks
+adminFees.rates.statusLabel,Status,स्थिति,filter pills label (was Show)
+adminFees.reasonTooShort,Write a reason of 3 to 500 characters.,3 से 500 अक्षरों में कारण लिखें।,reason error under the field
+adminFees.requests.approveConfirm,Approve request,अनुरोध मंज़ूर करें,confirm label names the act
+adminFees.requests.empty,No seller request is waiting.,कोई विक्रेता अनुरोध बाकी नहीं है।,empty state
+adminFees.requests.rejectConfirm,Reject request,अनुरोध अस्वीकार करें,confirm label names the act
+adminFinance.accountEnding,account ending {last4},खाता जिसके आखिरी अंक {last4} हैं,one masking pattern for accounts
+adminFinance.alerts.deadLetters,"{count} messages from the payment partner could not be read and were set aside (oldest: {since}). One may be a dispute notice, which has a deadline. Tell the technical team today.","भुगतान पार्टनर के {count} संदेश पढ़े नहीं जा सके और अलग रखे गए (सबसे पुराना: {since})। इनमें विवाद की सूचना हो सकती है, जिसकी समय-सीमा होती है। आज ही तकनीकी टीम को बताएँ।",glossary: भुगतान
+adminFinance.audit.badRange,The end date must be on or after the start date.,आखिरी तारीख शुरुआती तारीख के बराबर या बाद की हो।,date range error
+adminFinance.audit.by,"{role}, staff ref {ref}","{role}, स्टाफ़ रेफ़ {ref}",actor line
+adminFinance.audit.clear,Clear filters,फ़िल्टर हटाएँ,filtered empty next step
+adminFinance.audit.emptyFiltered,No money actions match these filters.,इन फ़िल्टर से कोई लेन-देन नहीं मिला।,filtered empty state
+adminFinance.audit.filtersLabel,Filter the money history,पैसों का इतिहास छाँटें,form name
+adminFinance.audit.seller,Shop,दुकान,was Seller ID (optional)
+adminFinance.audit.utr,UTR {utr},UTR संख्या {utr},hi must differ from en
+adminFinance.banks.accountLine,"{holder}, {ifsc}, {account}","खाताधारक {holder}, {ifsc}, {account}",hi must differ from en
+adminFinance.banks.pending,Waiting for check: {account},जाँच बाकी: {account},uses the account line
+adminFinance.banks.rejectTitle,Reject the new bank account of {shop}?,{shop} का नया बैंक खाता अस्वीकार करें?,destructive confirm
+adminFinance.banks.shop,Shop,दुकान,shop picker label
+adminFinance.cod.amount,Amount received,मिली रकम,money field (₹ shown in field)
+adminFinance.cod.confirmed,Amount found in the bank or cash book,बैंक या कैश बुक में मिली रकम,money field (₹ shown in field)
+adminFinance.cod.netConfirm,Net balances,बकाया घटाएँ,confirm label
+adminFinance.cod.netTitle,Net what {shop} owes against what Korzapp owes it?,"{shop} का बकाया, Korzapp के देय से घटाएँ?",confirm before netting
+adminFinance.cod.note,Note,नोट,optional mark is shown by the field
+adminFinance.cod.payment,{method} · {reference} · received {date},{method} · {reference} · {date} को मिला,method label and formatted date
+adminFinance.cod.reconcileTitle,Reconcile {amount} from {shop},{shop} के {amount} का मिलान करें,form title
+adminFinance.cod.recordTitle,Record a COD payment from {shop},{shop} से COD भुगतान दर्ज करें,form title names the shop
+adminFinance.cod.row,"{count} open orders, oldest from {since}. Korzapp owes them {payable}.","{count} खुले ऑर्डर, सबसे पुराना {since} का। Korzapp को इन्हें {payable} देने हैं।",date now formatted
+adminFinance.deposits.act.deduct,Propose deduction,कटौती का प्रस्ताव दें,row action
+adminFinance.deposits.act.received,Record deposit received,मिली जमा दर्ज करें,row action
+adminFinance.deposits.act.required,Set required deposit,ज़रूरी जमा तय करें,row action
+adminFinance.deposits.approveConfirm,Approve deduction,कटौती मंज़ूर करें,confirm label
+adminFinance.deposits.approveTitle,Approve the deduction of {amount} from the deposit of {shop}?,{shop} की जमा राशि से {amount} की कटौती मंज़ूर करें?,confirm before a money act
+adminFinance.deposits.asked,Asked {when},{when} को माँगा,request date
+adminFinance.deposits.deductAmount,Deduction,कटौती,money field (₹ in field)
+adminFinance.deposits.deductTitle,Propose a deduction from the deposit of {shop},{shop} की जमा राशि से कटौती का प्रस्ताव दें,form title names the shop
+adminFinance.deposits.otherShop,Choose another shop,दूसरी दुकान चुनें,opens the shop picker
+adminFinance.deposits.otherShopTitle,A shop not listed above,ऊपर न दिखी दुकान,section heading
+adminFinance.deposits.receivedAmount,Amount received,मिली रकम,money field (₹ in field)
+adminFinance.deposits.receivedOn,Received on,मिलने की तारीख,date field
+adminFinance.deposits.receivedTitle,Record a deposit received from {shop},{shop} से मिली जमा राशि दर्ज करें,form title names the shop
+adminFinance.deposits.refundTitle,Approve the refund of {amount} to {shop} and record the transfer,{shop} को {amount} का रिफ़ंड मंज़ूर करें और ट्रांसफ़र दर्ज करें,form title
+adminFinance.deposits.rejectConfirm,Reject request,अनुरोध अस्वीकार करें,confirm label
+adminFinance.deposits.rejectTitle,Reject the deposit request of {amount} for {shop}?,{shop} के लिए {amount} का जमा अनुरोध अस्वीकार करें?,destructive confirm
+adminFinance.deposits.requiredAmount,Required deposit,ज़रूरी जमा,money field (₹ in field)
+adminFinance.deposits.setRequiredTitle,Set the required deposit for {shop},{shop} के लिए ज़रूरी जमा तय करें,form title names the shop
+adminFinance.deposits.shop,Shop,दुकान,shop picker label
+adminFinance.desk.hide,Hide details,विवरण छिपाएँ,row toggle
+adminFinance.desk.noBreaksFiltered,Nothing found with these filters.,इन फ़िल्टर से कुछ नहीं मिला।,filtered empty
+adminFinance.desk.noDisputesFiltered,No disputes with this status.,इस स्थिति वाला कोई विवाद नहीं।,filtered empty
+adminFinance.desk.open,Show details,विवरण दिखाएँ,row toggle; 'Open' clashed with the Open status filter
+adminFinance.desk.pollerFailing,A background check keeps failing. Tell the technical team today.,एक बैकग्राउंड जाँच बार-बार विफल हो रही है। आज ही तकनीकी टीम को बताएँ।,no developer wording
+adminFinance.desk.showAction,Show disputes that need action,कार्रवाई वाले विवाद दिखाएँ,clear filter
+adminFinance.desk.showOpen,Show open findings,खुली खामियाँ दिखाएँ,clear filters
+adminFinance.desk.statusFilter,Status,स्थिति,filter pills label (was Show)
+adminFinance.form.chooseFile,Choose file,फ़ाइल चुनें,file picker button
+adminFinance.form.enterAmount,Enter an amount above ₹0.,₹0 से ज़्यादा रकम लिखें।,money field error
+adminFinance.form.enterReason,"Write the reason, at least 3 characters.","कारण लिखें, कम से कम 3 अक्षर।",reason field error
+adminFinance.form.enterReference,Enter the UTR or reference.,UTR या रेफ़रेंस लिखें।,reference field error
+adminFinance.form.futureDate,The date cannot be in the future.,तारीख आगे की नहीं हो सकती।,date field error
+adminFinance.form.noFile,No file chosen,कोई फ़ाइल नहीं चुनी,file picker empty
+adminFinance.form.optional,(optional),(ज़रूरी नहीं),optional field mark
+adminFinance.form.pickDate,Choose the date.,तारीख चुनें।,date field error
+adminFinance.form.reasonLabel,Reason,कारण,reason box in confirm dialogs
+adminFinance.form.required,Fill in this field.,यह खाना भरें।,generic required error
+adminFinance.form.tooShort,Write at least {min} characters.,कम से कम {min} अक्षर लिखें।,text field error
+adminFinance.goLive.intro,Where the switch-over checklist for live payments stands. A pass is not a go: the steps marked 'By hand' still need a person. Nothing on this screen changes anything.,लाइव भुगतान शुरू करने की चेकलिस्ट कहाँ तक पहुँची। पास होना शुरू करने की मंज़ूरी नहीं है: 'हाथ से' वाले काम अभी भी किसी व्यक्ति को करने हैं। इस स्क्रीन से कुछ नहीं बदलता।,no 'database' wording
+adminFinance.goLive.step,Runbook step {step},रनबुक चरण {step},no file path
+adminFinance.held.ackTitle,Mark the problem with the transfer to {shop} as looked at,"{shop} के ट्रांसफ़र की समस्या देख ली, दर्ज करें",form title
+adminFinance.held.cancelConfirm,Cancel transfer plan,ट्रांसफ़र योजना रद्द करें,confirm label
+adminFinance.held.cancelTitle,Cancel the planned transfer to {shop}?,{shop} को तय ट्रांसफ़र रद्द करें?,destructive confirm
+adminFinance.held.keepPlan,Keep plan,योजना रखें,cancel label of the dialog
+adminFinance.held.retryTitle,Try the release to {shop} again,{shop} को रकम छोड़ने की फिर कोशिश करें,form title
+adminFinance.held.totalLine,Held in total: {amount} ({count}),कुल रोका गया: {amount} ({count}),replaces held.total
+adminFinance.held.transfersOff,Transfers through the payment partner are not in use.,भुगतान पार्टनर से ट्रांसफ़र अभी इस्तेमाल में नहीं हैं।,glossary: भुगतान
+adminFinance.linked.emptyFiltered,No linked accounts in this state.,इस स्थिति में कोई जुड़ा खाता नहीं।,filtered empty
+adminFinance.linked.filter,State,स्थिति,filter pills label (was Show)
+adminFinance.linked.showAll,Show all states,सभी स्थितियाँ दिखाएँ,clear filter
+adminFinance.loadFailed.alerts,Could not load alerts,अलर्ट नहीं दिखा सके,tab load error
+adminFinance.loadFailed.audit,Could not load the money history,पैसों का इतिहास नहीं दिखा सके,tab load error
+adminFinance.loadFailed.break,Could not load this finding,यह खामी नहीं दिखा सके,detail load error
+adminFinance.loadFailed.cod,Could not load COD balances,COD बकाया नहीं दिखा सके,tab load error
+adminFinance.loadFailed.deposits,Could not load deposits,जमा राशि नहीं दिखा सके,tab load error
+adminFinance.loadFailed.dispute,Could not load this dispute,यह विवाद नहीं दिखा सके,detail load error
+adminFinance.loadFailed.disputes,Could not load disputes,विवाद नहीं दिखा सके,tab load error
+adminFinance.loadFailed.golive,Could not load the go-live checks,गो-लाइव जाँच नहीं दिखा सके,tab load error
+adminFinance.loadFailed.held,Could not load held money and disputes,रोकी गई रकम और विवाद नहीं दिखा सके,tab load error
+adminFinance.loadFailed.linked,Could not load linked accounts,जुड़े खाते नहीं दिखा सके,tab load error
+adminFinance.loadFailed.recon,Could not load reconciliation findings,मिलान की खामियाँ नहीं दिखा सके,tab load error
+adminFinance.loadFailed.refunds,Could not load refunds,रिफ़ंड नहीं दिखा सके,tab load error
+adminFinance.loadFailed.seller,Could not load the balances of {shop},{shop} का हिसाब नहीं दिखा सके,bank tab load error
+adminFinance.loadFailed.settlements,Could not load payout requests,भुगतान अनुरोध नहीं दिखा सके,tab load error
+adminFinance.loadMoreFailed,Could not load more. Try again.,और नहीं दिखा सके। फिर से कोशिश करें।,failed next page keeps rows
+adminFinance.methods.cash,Cash,नकद,payment method label
+adminFinance.methods.cod,Cash on delivery,डिलीवरी पर नकद,order payment method label
+adminFinance.methods.prepaid,Paid online,ऑनलाइन भुगतान,order payment method label
+adminFinance.refunds.confirmConfirm,Book refund as paid,रिफ़ंड भुगतान हुआ दर्ज करें,confirm label
+adminFinance.refunds.confirmTitle,Book this refund of {amount} as paid?,{amount} का यह रिफ़ंड भुगतान हुआ दर्ज करें?,confirm before booking
+adminFinance.refunds.noteLabel,Note,नोट,optional mark shown by the field
+adminFinance.refunds.recordTrigger,Record reference,रेफ़रेंस दर्ज करें,opens the record form
+adminFinance.roles.finance_checker,Finance checker,फ़ाइनेंस चेकर,audit actor role
+adminFinance.roles.finance_maker,Finance maker,फ़ाइनेंस मेकर,audit actor role
+adminFinance.roles.ops_admin,Ops admin,ऑप्स एडमिन,audit actor role
+adminFinance.roles.seller,Seller,विक्रेता,audit actor role
+adminFinance.roles.super_admin,Super admin,सुपर एडमिन,audit actor role
+adminFinance.roles.system,System,सिस्टम,audit actor role
+adminFinance.roles.unknown,Role not recorded,भूमिका दर्ज नहीं,audit actor role missing
+adminFinance.settlements.bank,"Pay to {holder}, {ifsc}, {account}","{holder} को भुगतान, {ifsc}, {account}",one masking pattern
+adminFinance.settlements.decisionReason,Reason: {reason},कारण: {reason},decision reason line
+adminFinance.settlements.empty,No payout requests with the status {status}.,'{status}' स्थिति वाला कोई भुगतान अनुरोध नहीं।,filtered empty names the status
+adminFinance.settlements.failConfirm,Mark payout failed,भुगतान विफल मानें,confirm label names the act
+adminFinance.settlements.failTitle,Mark the payout of {amount} to {shop} as failed?,{shop} को {amount} का भुगतान विफल मानें?,destructive confirm
+adminFinance.settlements.filter,Status,स्थिति,filter pills label (was Show)
+adminFinance.settlements.payoutTitle,Record the payout of {amount} to {shop},{shop} को {amount} का भुगतान दर्ज करें,form title names the shop
+adminFinance.settlements.proof,Proof of transfer,ट्रांसफ़र का सबूत,label; limits moved to hint
+adminFinance.settlements.proofHint,"PDF or image, up to 2 MB.","PDF या फ़ोटो, 2 MB तक।",file hint
+adminFinance.settlements.rejectConfirm,Reject request,अनुरोध अस्वीकार करें,confirm label names the act
+adminFinance.settlements.rejectTitle,Reject the payout request of {amount} from {shop}?,{shop} का {amount} का भुगतान अनुरोध अस्वीकार करें?,destructive confirm
+adminFinance.settlements.showPending,Show pending requests,बाकी अनुरोध दिखाएँ,empty state next step
+adminFinance.shopPicker.change,Change shop,दुकान बदलें,shop picker
+adminFinance.shopPicker.hintKnown,Type part of the shop name. The list holds the shops that already appear on this desk.,दुकान के नाम का हिस्सा लिखें। सूची में वे दुकानें हैं जो इस डेस्क पर पहले से दिखती हैं।,shop picker for finance roles without sellers.view
+adminFinance.shopPicker.hintSearch,Type at least 2 letters of the shop name.,दुकान के नाम के कम से कम 2 अक्षर लिखें।,"shop picker, full search"
+adminFinance.shopPicker.noKnown,No shops appear on this desk yet.,इस डेस्क पर अभी कोई दुकान नहीं है।,"shop picker, nothing known"
+adminFinance.shopPicker.none,No shop matches that name.,इस नाम की कोई दुकान नहीं मिली।,shop picker empty
+adminFinance.shopPicker.results,Matching shops,मिलती दुकानें,shop picker list name
+adminFinance.unnamedShop,Shop without a name,बिना नाम की दुकान,shown instead of a seller id
+adminFlags.banner.save,Save notice text,सूचना का लेख सहेजें,confirm label for editing banner text
+adminFlags.loadError,Could not load the switches,स्विच लोड नहीं हो सके,desk load error title
+adminFlags.sellerSwitch.applyTitle,Switch off for {shop}?,{shop} के लिए बंद करें?,destructive confirm title
+adminFlags.sellerSwitch.cod.applyBody,New customers of this shop cannot choose cash on delivery and pay online instead. Orders already placed are not changed.,"इस दुकान के नए ग्राहक कैश ऑन डिलीवरी नहीं चुन सकेंगे, उन्हें ऑनलाइन भुगतान करना होगा। पहले से दिए गए ऑर्डर नहीं बदलते।",confirm body
+adminFlags.sellerSwitch.loadError,Could not load the shops switched off,बंद की गई दुकानें लोड नहीं हो सकीं,per-shop switch list load error
+adminFlags.sellerSwitch.self_delivery.applyBody,New orders cannot choose this shop's own delivery. Pickup stays if the shop has it set up. Orders already placed are not changed.,नए ऑर्डर में इस दुकान की अपनी डिलीवरी नहीं चुनी जा सकेगी। अगर दुकान ने पिकअप चालू किया है तो वह रहेगा। पहले से दिए गए ऑर्डर नहीं बदलते।,confirm body
+adminFlags.title,Switches and notices,स्विच और सूचनाएँ,T11
+adminGrievances.clearFilters,Clear filters,फ़िल्टर हटाएँ,filtered empty
+adminGrievances.detail.assignSaved,Saved. The assignment is updated.,सेव हो गया। ज़िम्मेदारी अपडेट हो गई।,operations-11 polite saved line
+adminGrievances.detail.breachNote,Written once by the system and never edited or deleted. A clock stops when the grievance leaves Received (acknowledge clock) or is resolved or rejected (resolve clock). Escalation does not stop the resolve clock.,"सिस्टम इसे एक बार लिखता है; इसे न बदला जा सकता है, न हटाया जा सकता है। स्वीकृति की घड़ी तब रुकती है जब शिकायत ""प्राप्त"" से आगे बढ़ती है; समाधान की घड़ी तब रुकती है जब शिकायत सुलझाई या ख़ारिज की जाती है। आगे भेजने (एस्केलेशन) से समाधान की घड़ी नहीं रुकती।",T11: dropped 'awaiting review by counsel' (roadmap wording)
+adminGrievances.detail.confirmLabel.acknowledge,Acknowledge grievance,शिकायत स्वीकार करें,confirm label names the act
+adminGrievances.detail.confirmLabel.escalate,Escalate grievance,शिकायत आगे भेजें,confirm label names the act
+adminGrievances.detail.confirmLabel.investigate,Start investigating,जाँच शुरू करें,confirm label names the act
+adminGrievances.detail.confirmLabel.reject,Reject grievance,शिकायत ख़ारिज करें,confirm label names the act (destructive)
+adminGrievances.detail.confirmLabel.resolve,Record resolution,समाधान दर्ज करें,confirm label names the act
+adminGrievances.detail.copyNotSent,Complaint copy not sent.,शिकायत की प्रति नहीं भेजी गई।,T11: dropped 'email and SMS are not set up yet'
+adminGrievances.detail.loadError,Could not load this grievance,यह शिकायत लोड नहीं हो सकी,grievance sheet load error
+adminGrievances.emptyAll,No open grievances.,कोई खुली शिकायत नहीं है।,unfiltered empty
+adminGrievances.emptyFilteredHint,"Try another status or person, or clear the filters.","कोई दूसरी स्थिति या व्यक्ति चुनें, या फ़िल्टर हटाएँ।",filtered empty
+adminGrievances.loadError,Could not load grievances,शिकायतें लोड नहीं हो सकीं,queue load error; title no longer repeats 'Try again'
+adminGrievances.loadMoreFailed,Could not load more grievances. Try again.,और शिकायतें लोड नहीं हो सकीं। फिर कोशिश करें।,failed Show more keeps rows
+adminGrievances.loadingMore,Loading…,लोड हो रहा है…,Show more busy
+adminGrievances.notFoundHint,"Check the grievance number, or go back to Grievances.","शिकायत नंबर जाँचें, या शिकायतों की सूची पर वापस जाएँ।",grievance sheet not found
+adminGrievances.scopeFilterLabel,Who has it,किसके पास है,visible FilterPills label
+adminGrievances.showing,Showing {shown},{shown} दिख रही हैं,queue count
+adminGrievances.tabFilterLabel,Status,स्थिति,visible FilterPills label
+adminGrievances.title,Grievances,शिकायतें,T11
+adminMaker.decision.confirmReject,Reject request,अनुरोध अस्वीकार करें,names the act (T2)
+adminMaker.decision.reasonHint,The seller will read this reason.,विक्रेता यह कारण पढ़ेगा।,reject hint (item 22: no longer reused by withdraw)
+adminMaker.decision.rejectBody,The shop does not get the badge. The seller sees your reason.,दुकान को बैज नहीं मिलेगा। विक्रेता आपका कारण देखेगा।,reject confirm dialog body
+adminMaker.decision.rejectTitle,Reject this request?,यह अनुरोध अस्वीकार करें?,reject confirm dialog title
+adminMaker.detail.errorTitle,Could not load this request,यह अनुरोध नहीं दिखा पाए,detail load error names the record
+adminMaker.detail.subtitle,Verified Maker request: {status},सत्यापित कारीगर अनुरोध: {status},under the h1 (shop name)
+adminMaker.empty,No requests in this list,इस सूची में कोई अनुरोध नहीं,empty queue title
+adminMaker.emptyHint.failed,Rejected requests appear here.,अस्वीकार किए गए अनुरोध यहाँ दिखते हैं।,empty hint per tab
+adminMaker.emptyHint.passed,Approved requests appear here.,मंज़ूर किए गए अनुरोध यहाँ दिखते हैं।,empty hint per tab
+adminMaker.emptyHint.pending,New requests appear here when a seller asks for the badge.,"जब कोई विक्रेता बैज माँगता है, तो नया अनुरोध यहाँ दिखता है।",empty hint per tab
+adminMaker.emptyHint.revoked,Requests whose badge was withdrawn appear here.,"जिन अनुरोधों का बैज वापस लिया गया, वे यहाँ दिखते हैं।",empty hint per tab
+adminMaker.errorTitle,Could not load the requests,अनुरोध नहीं दिखा पाए,"load error title, no Try again in title"
+adminMaker.errors.reasonRequired,Write the reason the seller will read.,वह कारण लिखें जो विक्रेता पढ़ेगा।,says what to do (T3)
+adminMaker.loadMoreFailed,Could not load more requests. Try again.,और अनुरोध नहीं दिखा पाए। फिर से कोशिश करें।,failed load more keeps rows
+adminMaker.methods.other,Other check,दूसरी जाँच,fallback for an unknown method code (T4)
+adminMaker.revoke.confirm,Withdraw badge,बैज वापस लें,names the act (T2)
+adminMaker.revoke.reasonHint,The seller will read this reason.,विक्रेता यह कारण पढ़ेगा।,separate withdraw hint (item 22)
+adminMaker.revoke.title,Withdraw the badge?,बैज वापस लें?,withdraw confirm dialog title
+adminMaker.showing,"{count, plural, one {Showing # request} other {Showing # requests}}","{count, plural, one {# अनुरोध दिख रहा है} other {# अनुरोध दिख रहे हैं}}",list count (T9)
+adminNotifications.duration.days,"{count, plural, one {# day} other {# days}}","{count, plural, other {# दिन}}",plural form
+adminNotifications.duration.hours,"{count, plural, one {# hour} other {# hours}}","{count, plural, other {# घंटे}}",plural form
+adminNotifications.duration.minutes,"{count, plural, one {# minute} other {# minutes}}","{count, plural, other {# मिनट}}",plural form
+adminNotifications.duration.seconds,"{count, plural, one {# second} other {# seconds}}","{count, plural, other {# सेकंड}}",plural form
+adminNotifications.errors.load,Could not load the notification figures,सूचनाओं के आँकड़े लोड नहीं हो सके,load error title
+adminNotifications.failure.attempts_used_up,All tries used,सारी कोशिशें हो चुकीं,failure code attempts_used_up
+adminNotifications.failure.provider_timeout,Provider did not answer in time,प्रोवाइडर ने समय पर जवाब नहीं दिया,failure code provider_timeout
+adminNotifications.failure.provider_unavailable,Provider not available,प्रोवाइडर उपलब्ध नहीं,failure code provider_unavailable
+adminNotifications.failure.sandbox_permanent,Test provider refused it,टेस्ट प्रोवाइडर ने मना किया,failure code sandbox_permanent
+adminNotifications.failure.sandbox_transient,Test provider failed for now,टेस्ट प्रोवाइडर अभी विफल रहा,failure code sandbox_transient
+adminNotifications.failure.send_exception,Sending failed,भेजना विफल रहा,failure code send_exception
+adminNotifications.failure.send_timeout,Sending timed out,भेजने का समय ख़त्म हो गया,failure code send_timeout
+adminNotifications.failure.template_vars_missing,Message details missing,संदेश की जानकारी अधूरी,failure code template_vars_missing
+adminNotifications.gates.noProvider,None,कोई नहीं,
+adminNotifications.gates.off_,Off,बंद,
+adminNotifications.gates.on_,On,चालू,
+adminNotifications.gates.sendEnabled,Sending switched on,भेजना चालू,dropped 'approved config row'
+adminNotifications.providers.sandbox,Test provider,टेस्ट प्रोवाइडर,provider code 'sandbox'
+adminNotifications.templates.export_ready,Data export ready,डेटा एक्सपोर्ट तैयार,message template export_ready
+adminNotifications.templates.grievance_acknowledged,Grievance acknowledged,शिकायत स्वीकार की गई,message template grievance_acknowledged
+adminNotifications.templates.grievance_received,Grievance received,शिकायत मिली,message template grievance_received
+adminNotifications.templates.grievance_resolved,Grievance resolved,शिकायत हल हुई,message template grievance_resolved
+adminNotifications.templates.order_cancelled,Order cancelled,ऑर्डर रद्द हुआ,message template order_cancelled
+adminNotifications.templates.order_confirmed,Order confirmed,ऑर्डर पक्का हुआ,message template order_confirmed
+adminNotifications.templates.order_delivered,Order delivered,ऑर्डर डिलीवर हुआ,message template order_delivered
+adminNotifications.templates.order_dispatched,Order on its way,ऑर्डर रास्ते में,message template order_dispatched
+adminNotifications.templates.order_dispatched_code,"Order on its way, with delivery code","ऑर्डर रास्ते में, डिलीवरी कोड के साथ",message template order_dispatched_code
+adminNotifications.templates.order_packed,Order packed,ऑर्डर पैक हुआ,message template order_packed
+adminNotifications.templates.order_placed,Order placed,ऑर्डर दिया गया,message template order_placed
+adminNotifications.templates.seller_new_order,New order for a shop,दुकान के लिए नया ऑर्डर,message template seller_new_order
+adminNotifications.templates.seller_new_review,New review for a shop,दुकान के लिए नया रिव्यू,message template seller_new_review
+adminNotifications.templates.ticket_reply,Reply to a support ticket,सपोर्ट टिकट का जवाब,message template ticket_reply
+adminReports.common.error,Could not load this report,यह रिपोर्ट लोड नहीं हो सकी,load error title
+adminReports.common.peak,"Highest: {name}, {value}","सबसे ज़्यादा: {name}, {value}",chart summary for screen readers
+adminReports.supply.segmentA,Regular GST,नियमित GST,one name for the tax segment across desks
+adminReports.supply.segmentB,Composition,कंपोज़िशन,one name for the tax segment across desks
+adminReports.supply.segmentC,Unregistered,अपंजीकृत,one name for the tax segment across desks
+adminReports.title,Reports,रिपोर्ट,T11
+adminReturns.actions.acceptConfirm,Accept return,रिटर्न स्वीकार करें,confirm label names the act
+adminReturns.actions.manualRequired,This is a cash order. It cannot be refunded from this screen.,यह कैश ऑर्डर है। इसका रिफ़ंड इस स्क्रीन से नहीं हो सकता।,replaces 'not built yet'
+adminReturns.actions.none,No staff action is needed in this state.,इस स्थिति में स्टाफ़ को कुछ नहीं करना है।,operations-3: staff wording
+adminReturns.actions.pickedUpConfirm,Mark as picked up,पिकअप हुआ मानें,confirm label names the act
+adminReturns.actions.rejectConfirm,Reject return,रिटर्न अस्वीकार करें,confirm label names the act (destructive)
+adminReturns.cashNote,Cash orders cannot be refunded from this screen.,कैश ऑर्डर का रिफ़ंड इस स्क्रीन से नहीं हो सकता।,replaces roadmap 'not built yet'; shown on a cash order's return only
+adminReturns.claim.confirmLabel.deny,Deny refund,रिफ़ंड से मना करें,claim confirm label (destructive)
+adminReturns.claim.confirmLabel.refund,Refund the customer,ग्राहक को रिफ़ंड दें,claim confirm label
+adminReturns.clearFilters,Clear filters,फ़िल्टर हटाएँ,filtered empty
+adminReturns.detail.errorTitle,Could not load this return,यह रिटर्न लोड नहीं हो सका,return sheet load error
+adminReturns.detail.notFoundHint,"Check the return code, or go back to Returns.","रिटर्न कोड जाँचें, या रिटर्न की सूची पर वापस जाएँ।",return sheet not found
+adminReturns.detail.title,Return {code},रिटर्न {code},return sheet title
+adminReturns.emptyFilteredHint,"Try another group or seller, or clear the filters.","कोई दूसरा समूह या विक्रेता चुनें, या फ़िल्टर हटाएँ।",filtered empty
+adminReturns.errorTitle,Could not load returns,रिटर्न लोड नहीं हो सके,"names what failed, no 'Try again' in the title"
+adminReturns.errors.claimCashOrder,Cash orders cannot be refunded from this screen.,कैश ऑर्डर का रिफ़ंड इस स्क्रीन से नहीं हो सकता।,replaces 'yet'
+adminReturns.loadMore,Show more,और दिखाएँ,one paging word across queues
+adminReturns.loadMoreFailed,Could not load more returns. Try again.,और रिटर्न लोड नहीं हो सके। फिर कोशिश करें।,failed Show more keeps rows
+adminReturns.riderPickup.keep,Keep the rider,राइडर रहने दें,cancel button next to 'Cancel the rider'
+adminReviews.errorTitle,Could not load the moderation queue,मॉडरेशन की सूची नहीं दिखा पाए,"names what failed, no Try again in the title (item 17)"
+adminReviews.item.rejectBody,It will not be published on the product page.,यह प्रोडक्ट पेज पर नहीं दिखेगा।,reject dialog body
+adminReviews.item.rejectTitle.answer,Reject this answer?,यह जवाब अस्वीकार करें?,reject dialog title
+adminReviews.item.rejectTitle.question,Reject this question?,यह सवाल अस्वीकार करें?,reject dialog title
+adminReviews.item.rejectTitle.review,Reject this review?,यह समीक्षा अस्वीकार करें?,reject dialog title
+adminReviews.item.removeBody,It is taken off the product page.,इसे प्रोडक्ट पेज से हटा दिया जाएगा।,remove dialog body
+adminReviews.item.removeTitle.answer,Remove this answer?,यह जवाब हटाएँ?,remove dialog title
+adminReviews.item.removeTitle.question,Remove this question?,यह सवाल हटाएँ?,remove dialog title
+adminReviews.item.removeTitle.review,Remove this review?,यह समीक्षा हटाएँ?,remove dialog title
+adminReviews.loadMoreFailed,Could not load more. Try again.,और नहीं दिखा पाए। फिर से कोशिश करें।,failed load more keeps rows
+adminReviews.modesLabel,Which list,कौन-सी सूची,tab list name
+adminReviews.showing,Showing {count} of {total},{total} में से {count} दिख रहे हैं,list count (T9)
+adminReviews.tabsLabel,Kind of content,सामग्री का प्रकार,visible filter label (unchanged en)
+adminSearchSynonyms.clearFilters,Clear filters,फ़िल्टर हटाएँ,
+adminSearchSynonyms.delete.confirm,Delete word,शब्द हटाएँ,confirm label names the act
+adminSearchSynonyms.empty,No word matches,कोई शब्द मेल नहीं खाता,filtered empty title
+adminSearchSynonyms.emptyAll,No words yet,अभी कोई शब्द नहीं,unfiltered empty
+adminSearchSynonyms.emptyAllHint,Add a word and the words that should find the same products.,एक शब्द जोड़ें और वे शब्द भी जो वही उत्पाद ढूँढें।,
+adminSearchSynonyms.emptyHint,"Try another search, language or check state, or clear the filters.","दूसरी खोज, भाषा या जाँच की स्थिति आज़माएँ, या फ़िल्टर हटाएँ।",filtered empty hint
+adminSearchSynonyms.historyLoadError,Could not load the recent changes,हाल के बदलाव लोड नहीं हो सके,history load error
+adminSearchSynonyms.loadError,Could not load the words,शब्द लोड नहीं हो सके,list load error
+adminSearchSynonyms.title,Search synonyms,खोज पर्यायवाची,T11
+adminSellers.detail.backToList,All sellers,सभी विक्रेता,back link above the h1
+adminSellers.detail.grievancesOpenLabel,Open grievances about this seller,इस विक्रेता के बारे में खुली शिकायतें,activity fact label
+adminSellers.detail.headingAbout,About the seller,विक्रेता के बारे में,first fact card heading (people-catalog-13)
+adminSellers.detail.historyNote,Shows application and Verified Maker events.,आवेदन और सत्यापित कारीगर से जुड़ी घटनाएँ दिखती हैं।,roadmap wording removed (T11)
+adminSellers.detail.identifiersNote,"Only the last four characters are shown. The KYC review shows the GSTIN, Udyam and enrolment numbers in full.","सिर्फ़ आख़िरी चार अक्षर दिखते हैं। KYC समीक्षा में GSTIN, उद्यम और एनरोलमेंट नंबर पूरे दिखते हैं।",corrected: KYC review shows PAN and bank as last four only (people-catalog-22)
+adminSellers.detail.loadError,Could not load this seller,यह विक्रेता लोड नहीं हो सका,names the one seller (T7)
+adminSellers.detail.notFoundTitle,Seller not found,विक्रेता नहीं मिला,"heading, no full stop"
+adminSellers.detail.orders30Label,Orders in the last 30 days,पिछले 30 दिनों के ऑर्डर,activity fact label
+adminSellers.detail.shipments30Label,Shipments in the last 30 days,पिछले 30 दिनों के शिपमेंट,activity fact label
+adminSellers.detail.state,State,राज्य,"state name, not the GST code (people-catalog-2)"
+adminSellers.detail.ticketsOpenLabel,Open support tickets raised by this seller,इस विक्रेता के खुले सपोर्ट टिकट,activity fact label
+adminSellers.directory.emptyAll,No sellers yet,अभी कोई विक्रेता नहीं,unfiltered empty
+adminSellers.directory.emptyAllHint,Sellers appear here once their application is approved in the KYC queue.,KYC कतार में आवेदन मंज़ूर होते ही विक्रेता यहाँ दिखेंगे।,next step
+adminSellers.directory.segmentFilterLabel,Tax segment,कर खंड,visible filter label
+adminSellers.directory.sortLabel,Sort by,क्रम,sort is a select now
+adminSellers.directory.statusFilterLabel,Status,स्थिति,visible filter label (people-catalog-11)
+adminSellers.errorTitle,Could not load the sellers,विक्रेता लोड नहीं हो सके,load error (T7)
+adminSellers.funnel.notAvailable,Not recorded,दर्ज नहीं,T11: no 'yet'
+adminSellers.funnel.note,"Counts of sellers, no names. KYC submitted, KYC approved, first listing and first sale count sellers that ever reached the stage. Live with 5 products counts sellers in it now: approved or live, with 5 or more published products. The last two rows are not nested: a seller can sell before reaching five products, so a share can be above 100%. Leads are not recorded.","सिर्फ़ विक्रेताओं की गिनती, नाम नहीं। KYC जमा, KYC मंज़ूर, पहली लिस्टिंग और पहली बिक्री में वे विक्रेता गिने जाते हैं जो कभी उस चरण तक पहुँचे। 5 प्रोडक्ट के साथ लाइव में वे विक्रेता गिने जाते हैं जो अभी इसमें हैं: मंज़ूर या लाइव, 5 या ज़्यादा प्रकाशित प्रोडक्ट के साथ। आख़िरी दो पंक्तियाँ एक-दूसरे के भीतर नहीं हैं: विक्रेता पाँच प्रोडक्ट से पहले भी बेच सकता है, इसलिए हिस्सा 100% से ज़्यादा हो सकता है। लीड दर्ज नहीं की जाती।",T11: dropped 'not recorded anywhere yet'
+adminSellers.intro,Sellers that have passed KYC. Applications still in KYC are in the KYC queue.,"KYC पूरा कर चुके विक्रेता। जिनका KYC अभी चल रहा है, वे KYC कतार में हैं।",dropped 'read only': close and delete exist
+adminSellers.loadMoreFailed,Could not load more sellers. Try again.,और विक्रेता लोड नहीं हो सके। फिर कोशिश करें।,failed Load more keeps the rows
+adminSellers.removal.confirmClose,Close seller,विक्रेता बंद करें,confirm label names the act (T2)
+adminSellers.removal.confirmDelete,Delete seller,विक्रेता हटाएँ,confirm label names the act (T2)
+adminSellers.removal.deleteBlocked,"Delete is not available: this seller has products, orders, tickets or grievances. Close the seller instead.","हटाना संभव नहीं: इस विक्रेता के प्रोडक्ट, ऑर्डर, टिकट या शिकायतें हैं। इसकी जगह विक्रेता को बंद करें।",why Delete is disabled (people-catalog-7)
+adminSupport.categories.account,Account,खाता,ticket category label
+adminSupport.categories.delivery,Delivery,डिलीवरी,ticket category label
+adminSupport.categories.order,Order,ऑर्डर,ticket category label (operations-12)
+adminSupport.categories.other,Other,अन्य,ticket category label and fallback for any unknown code
+adminSupport.categories.payment_refund,Payment or refund,भुगतान या रिफ़ंड,ticket category label
+adminSupport.categories.product,Product,प्रोडक्ट,ticket category label
+adminSupport.controls.assignedToMeShort,You,आप,queue assignee cell
+adminSupport.controls.closeConfirm,Close ticket,टिकट बंद करें,confirm label names the act
+adminSupport.controls.closeTitle,Close this ticket?,क्या यह टिकट बंद करें?,confirm before ending the conversation
+adminSupport.controls.endBody,The ticket stops taking new messages. You can reopen it from the status list.,टिकट पर नए संदेश नहीं आ सकेंगे। आप इसे स्थिति की सूची से फिर खोल सकते हैं।,confirm body; matches thread.closedNote
+adminSupport.controls.keepOpen,Keep it open,खुला रहने दें,cancel label
+adminSupport.controls.resolveConfirm,Mark resolved,हल हुआ मानें,confirm label names the act
+adminSupport.controls.resolveTitle,Mark this ticket resolved?,क्या इस टिकट को हल हुआ मानें?,confirm before ending the conversation
+adminSupport.controls.saved.assignee,Assignment saved.,ज़िम्मेदारी सेव हो गई।,operations-11
+adminSupport.controls.saved.priority,Priority saved.,प्राथमिकता सेव हो गई।,operations-11
+adminSupport.controls.saved.status,Status saved.,स्थिति सेव हो गई।,operations-11 polite saved line
+adminSupport.errorTitle,Could not load support tickets,सपोर्ट टिकट लोड नहीं हो सके,names what failed; no 'Try again' in the title
+adminSupport.loadMoreFailed,Could not load more tickets. Try again.,और टिकट लोड नहीं हो सके। फिर कोशिश करें।,failed Show more keeps rows
+adminSupport.loadingMore,Loading…,लोड हो रहा है…,Show more busy
+adminSupport.notFoundHint,"Check the ticket link, or go back to all tickets.","टिकट का लिंक जाँचें, या सभी टिकट पर वापस जाएँ।",ticket not found
+adminSupport.priority.other,Other,अन्य,chip fallback
+adminSupport.queue.clearFilters,Clear filters,फ़िल्टर हटाएँ,filtered empty
+adminSupport.queue.columns.about,Order or shop,ऑर्डर या दुकान,column
+adminSupport.queue.columns.assignee,Assigned to,किसे सौंपा,"column (says to whom, operations-6)"
+adminSupport.queue.columns.category,Category,श्रेणी,column
+adminSupport.queue.columns.priority,Priority,प्राथमिकता,column
+adminSupport.queue.columns.raised,Raised,बनाया गया,column
+adminSupport.queue.columns.requester,Raised by,किसने बनाया,column
+adminSupport.queue.columns.status,Status,स्थिति,column
+adminSupport.queue.columns.ticket,Ticket,टिकट,column
+adminSupport.queue.emptyAll,No open tickets.,कोई खुला टिकट नहीं है।,unfiltered empty
+adminSupport.queue.emptyFilteredHint,"Try another status, view or seller, or clear the filters.","कोई दूसरी स्थिति, व्यू या विक्रेता चुनें, या फ़िल्टर हटाएँ।",filtered empty
+adminSupport.queue.emptyHint,New tickets appear here when customers or sellers raise them.,"जब ग्राहक या विक्रेता टिकट बनाते हैं, तो नए टिकट यहाँ दिखते हैं।",unfiltered empty hint
+adminSupport.queue.sellerUnknown,Selected seller,चुना हुआ विक्रेता,seller picked by URL before options load
+adminSupport.queue.showing,Showing {shown},{shown} दिख रहे हैं,queue count
+adminSupport.queue.tableLabel,Support tickets,सपोर्ट टिकट,table caption
+adminSupport.status.other,Other status,अन्य स्थिति,chip fallback
+adminSupport.ticketErrorTitle,Could not load this ticket,यह टिकट लोड नहीं हो सका,ticket page load error
+adminSupport.ticketLoadingTitle,Support ticket,सपोर्ट टिकट,ticket page h1 while loading
+adminTrust.actions.dismiss.confirm,Dismiss case,केस खारिज करें,confirm names the act (T2)
+adminTrust.actions.flag.confirm,Flag case,केस फ़्लैग करें,confirm names the act (T2)
+adminTrust.actions.freeze_cod.confirm,Freeze cash on delivery,कैश ऑन डिलीवरी रोकें,confirm names the act (T2)
+adminTrust.actions.lift_cod.confirm,Unfreeze cash on delivery,कैश ऑन डिलीवरी फिर से चालू करें,confirm names the act (T2)
+adminTrust.actions.lift_reviews.confirm,Allow reviews again,रिव्यू फिर से चालू करें,confirm names the act (T2)
+adminTrust.actions.suspend_reviews.confirm,Suspend reviews,रिव्यू रोकें,confirm names the act (T2)
+adminTrust.columns.case,Case,केस,table column
+adminTrust.columns.customer,Customer,ग्राहक,table column
+adminTrust.columns.opened,Opened,खोला गया,table column
+adminTrust.columns.restrictions,Restrictions,रोक,table column: COD frozen / reviews suspended
+adminTrust.columns.status,Risk and status,जोखिम और स्थिति,table column
+adminTrust.columns.type,Type,प्रकार,table column
+adminTrust.detail.errorTitle,Could not load this case,यह केस नहीं दिखा पाए,detail load error names the record
+adminTrust.detail.heading,Case {caseNo},केस {caseNo},h1 names the record (T6)
+adminTrust.detail.notFoundHint,"Check the case number, or go back to the list of cases.","केस का नंबर जाँचें, या केसों की सूची पर वापस जाएँ।",not found hint
+adminTrust.detail.title,Trust case,विश्वास और सुरक्षा का केस,h1 while the case loads
+adminTrust.emptyFiltered,No cases match these filters,इन फ़िल्टर से कोई केस नहीं मिला,filtered empty (T7)
+adminTrust.emptyFilteredHint,Clear the filters to see every case.,सभी केस देखने के लिए फ़िल्टर हटाएँ।,filtered empty hint
+adminTrust.errorTitle,Could not load the cases,केस नहीं दिखा पाए,names what failed (T7)
+adminTrust.loadMoreFailed,Could not load more cases. Try again.,और केस नहीं दिखा पाए। फिर से कोशिश करें।,failed load more keeps rows
+adminTrust.showing,"{count, plural, one {Showing # case} other {Showing # cases}}","{count, plural, one {# केस दिख रहा है} other {# केस दिख रहे हैं}}",list count (T9)
+adminTrust.tableLabel,Trust and safety cases,विश्वास और सुरक्षा के केस,table caption
+adminTrust.unknown,Other,अन्य,readable fallback for an unknown code (T4)
+auth.phone.adminHint,"We'll send a {length}-digit code by SMS. Staff accounts are not created here: if you need access, ask the person who manages staff access.","हम SMS से {length} अंकों का कोड भेजेंगे। स्टाफ़ खाते यहाँ नहीं बनते: अगर आपको एक्सेस चाहिए, तो स्टाफ़ एक्सेस संभालने वाले व्यक्ति से पूछें।","admin login only; staff access is granted, not self-created"
+common.adminNav.items.catalogGovernance,Catalog governance,कैटलॉग नियंत्रण,T11 unchanged en; hi aligned with tile
+common.adminNav.items.catalogWaves,Category waves,श्रेणी चरण,T11
+common.adminNav.items.fees,Fees and commission,शुल्क और कमीशन,T11
+common.adminNav.items.flags,Switches and notices,स्विच और सूचनाएँ,T11
+common.adminNav.items.kyc,Seller applications,विक्रेता आवेदन,T11 one name per screen
+common.adminNav.items.maker,Verified Maker requests,सत्यापित कारीगर अनुरोध,T11
+common.adminNav.items.moderation,Listing review,लिस्टिंग समीक्षा,T11
+common.adminNav.items.reviews,Reviews and questions,समीक्षाएँ और सवाल,T11
+common.adminStates.backToDashboard,Back to the dashboard,डैशबोर्ड पर वापस,T7
+common.adminStates.clearFilters,Clear filters,फ़िल्टर हटाएँ,T7 filtered empty state
+common.adminStates.forbiddenHint,"Your role does not include it. If you need it for your work, ask the person who manages staff access.",आपकी भूमिका में यह शामिल नहीं है। काम के लिए ज़रूरत हो तो स्टाफ़ पहुँच संभालने वाले व्यक्ति से कहें।,T7
+common.adminStates.forbiddenTitle,You do not have access to this desk,इस डेस्क तक आपकी पहुँच नहीं है,T7 shared no-access state
+common.adminStates.loadFailedHint,Check your connection and try again.,अपना कनेक्शन जाँचें और फिर से कोशिश करें।,T7
+common.adminStates.tryAgain,Try again,फिर से कोशिश करें,T7
+common.navKyc,Applications,आवेदन,T11 bottom nav short name of Seller applications
+common.navMaker,Verified Maker requests,सत्यापित कारीगर अनुरोध,T11
+common.navModeration,Listing review,लिस्टिंग समीक्षा,T11
+moderation.back,Listings waiting for review,समीक्षा के इंतज़ार में लिस्टिंग,back link above the h1
+moderation.cancel,Cancel,रद्द करें,dialog cancel
+moderation.columns.category,Category,श्रेणी,column
+moderation.columns.price,Price,कीमत,column
+moderation.columns.product,Product,प्रोडक्ट,column
+moderation.columns.seller,Seller,विक्रेता,column
+moderation.columns.waiting,Waiting,इंतज़ार,column: how long it waited
+moderation.emptyHint,New listings appear here when a seller sends one for review.,विक्रेता के समीक्षा के लिए भेजते ही नई लिस्टिंग यहाँ दिखेगी।,empty next step
+moderation.errorTitle,Could not load this listing,यह लिस्टिंग लोड नहीं हो सकी,names the thing (people-catalog-18)
+moderation.loadMoreFailed,Could not load more listings. Try again.,और लिस्टिंग लोड नहीं हो सकीं। फिर कोशिश करें।,failed Load more keeps the rows
+moderation.notFoundHint,It may have been deleted. Go back to the listings waiting for review.,शायद इसे हटा दिया गया है। समीक्षा के इंतज़ार वाली लिस्टिंग पर वापस जाएँ।,not-found next step
+moderation.notInReview,This product is not waiting for review.,यह प्रोडक्ट समीक्षा की प्रतीक्षा में नहीं है।,"status shown as a chip, no raw code"
+moderation.pageTitle,Listing,लिस्टिंग,h1 while a listing loads
+moderation.queueErrorTitle,Could not load the listings waiting for review,समीक्षा के इंतज़ार वाली लिस्टिंग लोड नहीं हो सकीं,queue load error
+moderation.rejectConfirm.action,Reject listing,लिस्टिंग अस्वीकार करें,names the act
+moderation.rejectConfirm.body,{seller} will see the reason below and can change the listing and send it again.,{seller} को नीचे दिया कारण दिखेगा और वह लिस्टिंग बदलकर दोबारा भेज सकेगा।,what happens
+moderation.rejectConfirm.reasonLabel,Reason the seller will read,विक्रेता यह कारण पढ़ेगा,caption of the reason preview
+moderation.rejectConfirm.title,Reject this listing?,यह लिस्टिंग अस्वीकार करें?,red confirmation (T2)
+moderation.showing,Showing {shown} of {total},{total} में से {shown} दिखाए गए,one count pattern (T9)
+moderation.statusOther,Other status,दूसरी स्थिति,fallback for an unknown product status
+moderation.tableLabel,Listings waiting for review,समीक्षा के इंतज़ार में लिस्टिंग,table caption (people-catalog-16)
+moderation.waitingFor,Waiting {time},{time} से इंतज़ार,phone card waiting time
+onboarding.kyc.empty,No applications in this list,इस सूची में कोई आवेदन नहीं,empty state works on every status tab
+onboarding.kyc.emptyHint.approved,Approved applications appear here.,मंज़ूर हुए आवेदन यहाँ दिखेंगे।,"empty hint, Approved"
+onboarding.kyc.emptyHint.kyc_info_needed,Applications sent back for more information appear here.,"जिन आवेदनों के लिए और जानकारी माँगी गई है, वे यहाँ दिखेंगे।","empty hint, Needs info"
+onboarding.kyc.emptyHint.kyc_pending,New applications appear here when a seller submits one.,विक्रेता के आवेदन जमा करते ही नए आवेदन यहाँ दिखेंगे।,"empty hint, In review"
+onboarding.kyc.emptyHint.rejected,Applications that were not approved appear here.,"जो आवेदन मंज़ूर नहीं हुए, वे यहाँ दिखेंगे।","empty hint, Not approved"
+onboarding.kyc.errorTitle,Could not load the applications,आवेदन लोड नहीं हो सके,load error names the thing (T7)
+onboarding.kyc.loadMoreFailed,Could not load more applications. Try again.,और आवेदन लोड नहीं हो सके। फिर कोशिश करें।,failed Load more keeps the rows
+onboarding.kyc.showing,"{count, plural, one {Showing # application} other {Showing # applications}}","{count, plural, one {# आवेदन दिखाया गया} other {# आवेदन दिखाए गए}}",queue count (T9); the queue has no total
+onboarding.kyc.showingMore,Showing the first {count}. Load more to see the rest.,पहले {count} दिखाए गए। बाकी देखने के लिए और दिखाएँ चुनें।,count while more pages exist
+onboarding.kyc.waiting.days,"{count, plural, one {# day} other {# days}}","{count, plural, one {# दिन} other {# दिन}}",waiting time from a day on
+onboarding.kyc.waiting.hours,"{count, plural, one {# hour} other {# hours}}","{count, plural, one {# घंटा} other {# घंटे}}",waiting time under a day
+onboarding.kyc.waiting.underHour,Under an hour,एक घंटे से कम,"KYC queue waiting time as words, not raw hours (people-catalog-23)"
+onboarding.review.actions.approve,Approve,मंज़ूर करें,decision button
+onboarding.review.actions.reject,Reject application,आवेदन अस्वीकार करें,"decision button, outline; red only in the dialog"
+onboarding.review.actions.request_info,Ask for more information,और जानकारी माँगें,decision button
+onboarding.review.back,All applications,सभी आवेदन,back link above the h1 (T6)
+onboarding.review.confirm.approve.action,Approve seller,विक्रेता मंज़ूर करें,confirm label names the act (T2)
+onboarding.review.confirm.reasonLabel,Reason the seller will read,विक्रेता यह कारण पढ़ेगा,caption of the reason preview (people-catalog-24)
+onboarding.review.confirm.reject.action,Reject application,आवेदन अस्वीकार करें,confirm label names the act (T2)
+onboarding.review.confirm.request_info.action,Send request,अनुरोध भेजें,confirm label names the act (T2)
+onboarding.review.confirm.unverified,"{count, plural, one {# document is} other {# documents are}} not verified yet. Approval may be refused until every document is verified.","{count, plural, one {# दस्तावेज़ की} other {# दस्तावेज़ों की}} जाँच अभी बाकी है। हर दस्तावेज़ की जाँच होने तक मंज़ूरी रुक सकती है।",no 'database' wording (people-catalog-22)
+onboarding.review.confirmReject,Reject document,दस्तावेज़ अस्वीकार करें,names the act (T2)
+onboarding.review.copied,Copied,कॉपी हो गई,after copying the id
+onboarding.review.copyId,Copy,कॉपी करें,copy the full seller id (people-catalog-24)
+onboarding.review.copyIdLabel,Copy the full seller ID,पूरी विक्रेता ID कॉपी करें,accessible name of the copy button
+onboarding.review.docReasonHint,The seller will read this.,विक्रेता इसे पढ़ेगा।,document rejection reason hint
+onboarding.review.docStatusOther,Other status,दूसरी स्थिति,fallback for an unknown document status
+onboarding.review.notFoundHint,"Check the link, or go back to the applications.","लिंक जाँचें, या आवेदनों की सूची पर वापस जाएँ।",not-found next step
+onboarding.review.notPending,This application is not waiting for review.,यह आवेदन समीक्षा के इंतज़ार में नहीं है।,"status now shown as a chip, no raw code (people-catalog-2)"
+onboarding.review.pageTitle,Seller application,विक्रेता आवेदन,h1 while the application loads
+onboarding.review.statusOther,Other status,दूसरी स्थिति,fallback for an unknown seller status
+orders.admin.clearFilters,Clear filters,फ़िल्टर हटाएँ,filtered empty orders list action
+orders.admin.detail.dataNote,"Customer, items, price and shipments of this order.","इस ऑर्डर का ग्राहक, सामान, कीमत और शिपमेंट।",order sheet description; override preview is hidden (D9)
+orders.admin.detail.errorTitle,Could not load this order,यह ऑर्डर लोड नहीं हो सका,order sheet load error
+orders.admin.detail.notFoundHint,"Check the order number, or go back to Orders.","ऑर्डर नंबर जाँचें, या ऑर्डर की सूची पर वापस जाएँ।",order sheet not found
+orders.admin.detail.overrides.cancel,Go back,वापस जाएँ,override dialog cancel (not 'Cancel' next to force cancel)
+orders.admin.detail.overrides.fixAddressConfirm,Save address,पता सेव करें,confirm label names the act
+orders.admin.detail.overrides.forceCancelConfirm,Force cancel order,ऑर्डर ज़बरन रद्द करें,confirm label names the act
+orders.admin.detail.overrides.makerCheckerNote,Preview only: nothing is saved and the order does not change.,सिर्फ़ पूर्वावलोकन: कुछ भी सेव नहीं होता और ऑर्डर नहीं बदलता।,hidden override preview note
+orders.admin.detail.overrides.overrideDeliveryModeConfirm,Change delivery mode,डिलीवरी का तरीका बदलें,confirm label names the act
+orders.admin.detail.overrides.overrideStatusConfirm,Change status,स्थिति बदलें,confirm label names the act
+orders.admin.detail.overrides.reasonHint,Required.,ज़रूरी है।,"removes the false 'kept with the order' (overrides are hidden, D9)"
+orders.admin.detail.taxPlaceholderNote,Tax is not shown separately on this order.,इस ऑर्डर पर टैक्स अलग से नहीं दिखाया गया है।,replaces developer wording 'GST placeholder'
+orders.admin.detail.title,Order {orderNo},ऑर्डर {orderNo},order sheet title
+orders.admin.emptyFilteredHint,"Try another status or seller, or clear the filters.","कोई दूसरी स्थिति या विक्रेता चुनें, या फ़िल्टर हटाएँ।",filtered empty orders list
+orders.admin.intro,"Every order placed on the platform. Open one to see its items, payment and shipments.","प्लेटफ़ॉर्म पर दिया गया हर ऑर्डर। उसका सामान, भुगतान और शिपमेंट देखने के लिए उसे खोलें।",admin orders page intro (replaces the 'Read-only list' tag)
+orders.admin.shipmentStatus.capacity_rejected,Seller could not take it,विक्रेता इसे नहीं ले सका,staff wording; seller wording is 'Could not take order'
+orders.admin.shipmentStatus.confirmed,Awaiting seller,विक्रेता का इंतज़ार,staff wording; seller wording is 'Awaiting your confirmation'
+orders.admin.shipmentStatus.returned_to_seller,Returned to seller,विक्रेता को वापस मिला,staff wording; seller wording is 'Returned to you'
+orders.admin.shipmentStatus.rto_in_transit,Returning to seller,विक्रेता के पास वापस आ रहा है,staff wording; seller wording is 'Returning to you'
