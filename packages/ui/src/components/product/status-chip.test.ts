@@ -19,6 +19,31 @@ describe("statusAppearance", () => {
   });
 });
 
+describe("seller money, ticket and review machines (wave 1b)", () => {
+  it("give rejected and paid different looks, and know every status the seller app shows", () => {
+    expect(statusAppearance("settlement_request", "rejected").token).toBe("destructive");
+    expect(statusAppearance("settlement_request", "completed").token).toBe("success");
+    expect(statusAppearance("ticket", "pending_seller").token).toBe("warning");
+    expect(statusAppearance("review", "removed").token).toBe("muted");
+    expect(statusAppearance("cod_remittance", "settled").token).toBe("success");
+    for (const [machine, codes] of [
+      [
+        "settlement_request",
+        ["pending", "approved", "processing", "completed", "rejected", "failed", "cancelled"],
+      ],
+      [
+        "ticket",
+        ["open", "pending_customer", "pending_seller", "pending_internal", "resolved", "closed"],
+      ],
+      ["review", ["pending", "published", "rejected", "removed"]],
+      ["cod_remittance", ["open", "partially_netted", "settled"]],
+    ] as const) {
+      for (const code of codes)
+        expect(statusAppearance(machine, code).labelKey).not.toBe("status.unknown");
+    }
+  });
+});
+
 describe("chip words never show a raw code", () => {
   it("detects codes and message keys", () => {
     expect(isRawCode("kyc_pending")).toBe(true);

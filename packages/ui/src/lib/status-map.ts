@@ -58,7 +58,11 @@ export type Machine =
   | "feature_flag"
   | "staff_membership"
   | "customer_account"
-  | "content_page";
+  | "content_page"
+  | "settlement_request"
+  | "ticket"
+  | "review"
+  | "cod_remittance";
 
 /**
  * machine -> status -> appearance. Status values are the exact CHECK-constraint values from
@@ -457,6 +461,54 @@ export const statusMap: Record<Machine, Record<string, StatusEntry>> = {
   content_page: {
     draft: { token: "muted", icon: MinusCircle, labelKey: "status.content_page.draft" },
     published: { token: "success", icon: CheckCircle2, labelKey: "status.content_page.published" },
+  },
+  // A seller's payout (settlement) request: api.seller_finance / admin settlement queue (0073, C-74).
+  settlement_request: {
+    pending: { token: "warning", icon: Clock, labelKey: "status.settlement_request.pending" },
+    approved: { token: "info", icon: CheckCircle2, labelKey: "status.settlement_request.approved" },
+    processing: { token: "info", icon: Clock, labelKey: "status.settlement_request.processing" },
+    completed: {
+      token: "success",
+      icon: CheckCircle2,
+      labelKey: "status.settlement_request.completed",
+    },
+    rejected: {
+      token: "destructive",
+      icon: XCircle,
+      labelKey: "status.settlement_request.rejected",
+    },
+    failed: { token: "destructive", icon: XCircle, labelKey: "status.settlement_request.failed" },
+    cancelled: { token: "muted", icon: Ban, labelKey: "status.settlement_request.cancelled" },
+  },
+  // support.ticket.status CHECK values (0076, C-76).
+  ticket: {
+    open: { token: "info", icon: Clock, labelKey: "status.ticket.open" },
+    pending_customer: { token: "muted", icon: Clock, labelKey: "status.ticket.pending_customer" },
+    pending_seller: {
+      token: "warning",
+      icon: AlertTriangle,
+      labelKey: "status.ticket.pending_seller",
+    },
+    pending_internal: { token: "info", icon: Clock, labelKey: "status.ticket.pending_internal" },
+    resolved: { token: "success", icon: CheckCircle2, labelKey: "status.ticket.resolved" },
+    closed: { token: "muted", icon: MinusCircle, labelKey: "status.ticket.closed" },
+  },
+  // reviews.review.status CHECK values (0077, C-78).
+  review: {
+    pending: { token: "warning", icon: Clock, labelKey: "status.review.pending" },
+    published: { token: "success", icon: CheckCircle2, labelKey: "status.review.published" },
+    rejected: { token: "destructive", icon: XCircle, labelKey: "status.review.rejected" },
+    removed: { token: "muted", icon: Ban, labelKey: "status.review.removed" },
+  },
+  // A COD remittance owed by the seller (0073, C-74): open, partly netted, settled.
+  cod_remittance: {
+    open: { token: "warning", icon: Clock, labelKey: "status.cod_remittance.open" },
+    partially_netted: {
+      token: "info",
+      icon: PauseCircle,
+      labelKey: "status.cod_remittance.partially_netted",
+    },
+    settled: { token: "success", icon: CheckCircle2, labelKey: "status.cod_remittance.settled" },
   },
 };
 
