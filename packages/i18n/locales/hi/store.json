@@ -31,6 +31,7 @@
     "groupSettings": "सेटिंग"
   },
   "fields": {
+    "storeDetailsTitle": "स्टोर का विवरण",
     "name": "स्टोर का नाम",
     "nameWarning": "नया नाम आपकी सभी लिस्टिंग पर और ग्राहकों को दिखेगा।",
     "description": "छोटा विवरण",

@@ -31,6 +31,7 @@
     "groupSettings": "Settings"
   },
   "fields": {
+    "storeDetailsTitle": "Store details",
     "name": "Store name",
     "nameWarning": "The new name will show on all your listings and to customers.",
     "description": "Short description",

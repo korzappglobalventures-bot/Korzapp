@@ -1,10 +1,14 @@
 import {
   Alert,
+  BadgeCheck,
   Button,
   Card,
+  cn,
   EmptyState,
   Field,
+  Plus,
   Skeleton,
+  Textarea,
   inputClassName,
   useDelayed,
 } from "@korza/ui";
@@ -22,6 +26,17 @@ const NOTE_MAX = 500;
 const textareaClass = `${inputClassName} h-auto min-h-24 py-2 leading-relaxed`;
 
 type Photo = { id: string; blob: Blob; previewUrl: string };
+
+/** The badge icon's tint by state: success once verified, info while a request is open, destructive
+ * when turned down or taken back, muted otherwise (never asked, or a badge that has lapsed). */
+const STATE_TONE: Record<MakerStatus["state"], string> = {
+  verified: "bg-success/10 text-success",
+  pending: "bg-info/10 text-info",
+  rejected: "bg-destructive/10 text-destructive",
+  revoked: "bg-destructive/10 text-destructive",
+  not_requested: "bg-secondary text-muted-foreground",
+  expired: "bg-secondary text-muted-foreground",
+};
 
 function useDateText() {
   const locale = useLocale();
@@ -46,8 +61,21 @@ function StatusCard({ status }: { status: MakerStatus }) {
   const reason = status.last_decision?.reason;
   const showReason = (status.state === "rejected" || status.state === "revoked") && reason;
   return (
-    <Card className="space-y-2 p-4" role="status">
-      <h2 className="text-lg font-semibold">{t(`state.${status.state}.title`, { date: shown })}</h2>
+    <Card className="space-y-3 rounded-2xl p-5" role="status">
+      <div className="flex items-center gap-3">
+        <span
+          aria-hidden="true"
+          className={cn(
+            "flex size-10 shrink-0 items-center justify-center rounded-full",
+            STATE_TONE[status.state],
+          )}
+        >
+          <BadgeCheck className="size-5" />
+        </span>
+        <h2 className="text-lg font-semibold">
+          {t(`state.${status.state}.title`, { date: shown })}
+        </h2>
+      </div>
       <p>{t(`state.${status.state}.body`, { date: shown })}</p>
       {showReason ? <p className="font-medium">{t("reason", { reason })}</p> : null}
       {status.state === "verified" && status.expiring ? (
@@ -149,31 +177,45 @@ function RequestForm({ status, renew }: { status: MakerStatus; renew: boolean })
   };
 
   return (
-    <Card className="p-4">
+    <Card className="rounded-2xl p-5">
       <form onSubmit={(e) => void submit(e)} className="space-y-5" noValidate>
         <h2 className="text-lg font-semibold">{renew ? t("form.titleRenew") : t("form.title")}</h2>
         {error ? <Alert variant="error">{t(`errors.${error}`)}</Alert> : null}
         <fieldset className="space-y-2">
           <legend className="text-base font-medium">{t("form.method")}</legend>
           <p className="text-sm text-muted-foreground">{t("form.methodHint")}</p>
-          {MAKER_METHODS.map((m) => (
-            <label key={m} className="flex min-h-12 cursor-pointer items-center gap-3">
-              <input
-                type="radio"
-                name="maker-method"
-                className="size-5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-                checked={method === m}
-                onChange={() => setMethod(m)}
-              />
-              {t(`form.methods.${m}`)}
-            </label>
-          ))}
+          <div className="space-y-2">
+            {MAKER_METHODS.map((m) => {
+              const selected = method === m;
+              return (
+                <label
+                  key={m}
+                  className={cn(
+                    "flex min-h-12 cursor-pointer items-center gap-3 rounded-xl border p-3.5",
+                    selected
+                      ? "border-primary bg-primary/5 ring-1 ring-primary/20"
+                      : "border-border",
+                  )}
+                >
+                  <input
+                    type="radio"
+                    name="maker-method"
+                    className="size-5 shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                    checked={selected}
+                    onChange={() => setMethod(m)}
+                  />
+                  {t(`form.methods.${m}`)}
+                </label>
+              );
+            })}
+          </div>
         </fieldset>
 
         <Field label={t("form.note")} hint={t("form.noteHint")}>
           {(p) => (
-            <textarea
+            <Textarea
               {...p}
+              rows={4}
               className={textareaClass}
               maxLength={NOTE_MAX}
               value={note}
@@ -182,7 +224,7 @@ function RequestForm({ status, renew }: { status: MakerStatus; renew: boolean })
           )}
         </Field>
 
-        <div className="space-y-2">
+        <div className="space-y-3">
           <p className="text-base font-medium">{t("form.photos")}</p>
           <p className="text-sm text-muted-foreground">
             {method === "sample_review"
@@ -190,18 +232,19 @@ function RequestForm({ status, renew }: { status: MakerStatus; renew: boolean })
               : t("form.photosHint", { max: MAX_PHOTOS })}
           </p>
           {photos.length > 0 ? (
-            <ul className="grid grid-cols-3 gap-2">
+            <ul className="grid grid-cols-3 gap-2 sm:grid-cols-4">
               {photos.map((p, i) => (
-                <li key={p.id} className="space-y-1">
+                <li key={p.id} className="relative">
                   <img
                     src={p.previewUrl}
                     alt={t("form.photoAlt", { n: i + 1 })}
-                    className="aspect-square w-full rounded-md border border-border object-cover"
+                    className="aspect-square w-full rounded-xl border border-border object-cover"
                   />
                   <Button
                     type="button"
                     variant="outline"
-                    block
+                    size="sm"
+                    className="absolute right-1 top-1 size-7 rounded-full bg-background p-0 text-sm leading-none"
                     onClick={() => removePhoto(p.id)}
                     aria-label={t("form.removePhoto", { n: i + 1 })}
                   >
@@ -216,7 +259,8 @@ function RequestForm({ status, renew }: { status: MakerStatus; renew: boolean })
               {t("errors.tooManyPhotos", { max: MAX_PHOTOS })}
             </p>
           ) : null}
-          <label className="inline-flex min-h-12 cursor-pointer items-center rounded-md border border-border px-4 font-medium hover:bg-muted focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-ring">
+          <label className="flex min-h-24 cursor-pointer flex-col items-center justify-center gap-1 rounded-xl border border-dashed border-border px-4 py-4 text-center text-sm font-medium text-muted-foreground hover:bg-muted/50 focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-ring">
+            <Plus aria-hidden="true" className="size-5" />
             {t("form.addPhotos")}
             <input
               type="file"
@@ -231,43 +275,45 @@ function RequestForm({ status, renew }: { status: MakerStatus; renew: boolean })
           </label>
         </div>
 
-        <Field label={t("form.video")} hint={t("form.videoHint")}>
-          {(p) => (
-            <input
-              {...p}
-              type="url"
-              inputMode="url"
-              className={inputClassName}
-              value={video}
-              maxLength={300}
-              onChange={(e) => setVideo(e.target.value)}
-            />
-          )}
-        </Field>
+        <div className="space-y-4 rounded-xl border border-border p-4">
+          <Field label={t("form.video")} hint={t("form.videoHint")}>
+            {(p) => (
+              <input
+                {...p}
+                type="url"
+                inputMode="url"
+                className={inputClassName}
+                value={video}
+                maxLength={300}
+                onChange={(e) => setVideo(e.target.value)}
+              />
+            )}
+          </Field>
 
-        <div className="space-y-2">
-          <p className="text-base font-medium">{t("form.location")}</p>
-          <p className="text-sm text-muted-foreground">{t("form.locationHint")}</p>
-          {location ? (
-            <div className="flex flex-wrap items-center gap-3">
-              <p role="status">{t("form.locationSaved")}</p>
-              <Button type="button" variant="outline" onClick={() => setLocation(null)}>
-                {t("form.locationRemove")}
+          <div className="space-y-2">
+            <p className="text-base font-medium">{t("form.location")}</p>
+            <p className="text-sm text-muted-foreground">{t("form.locationHint")}</p>
+            {location ? (
+              <div className="flex flex-wrap items-center gap-3">
+                <p role="status">{t("form.locationSaved")}</p>
+                <Button type="button" variant="outline" onClick={() => setLocation(null)}>
+                  {t("form.locationRemove")}
+                </Button>
+              </div>
+            ) : (
+              <Button
+                type="button"
+                variant="outline"
+                disabled={locating}
+                onClick={() => void locate()}
+              >
+                {locating ? t("form.locating") : t("form.location")}
               </Button>
-            </div>
-          ) : (
-            <Button
-              type="button"
-              variant="outline"
-              disabled={locating}
-              onClick={() => void locate()}
-            >
-              {locating ? t("form.locating") : t("form.location")}
-            </Button>
-          )}
-          {locationDenied ? (
-            <p className="text-sm text-muted-foreground">{t("form.locationDenied")}</p>
-          ) : null}
+            )}
+            {locationDenied ? (
+              <p className="text-sm text-muted-foreground">{t("form.locationDenied")}</p>
+            ) : null}
+          </div>
         </div>
 
         <Button type="submit" size="lg" block disabled={busy}>
@@ -310,15 +356,21 @@ export function MakerPage() {
   return (
     <div className="space-y-4">
       <p className="text-muted-foreground">{t("intro")}</p>
-      <StatusCard status={s} />
-      {s.can_request ? (
-        <RequestForm status={s} renew={renew} />
-      ) : s.state === "not_requested" ||
-        s.state === "rejected" ||
-        s.state === "revoked" ||
-        s.state === "expired" ? (
-        <Alert variant="info">{t("ownerOnly")}</Alert>
-      ) : null}
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
+        <div className="lg:sticky lg:top-20 lg:col-span-5 lg:self-start">
+          <StatusCard status={s} />
+        </div>
+        <div className="lg:col-span-7">
+          {s.can_request ? (
+            <RequestForm status={s} renew={renew} />
+          ) : s.state === "not_requested" ||
+            s.state === "rejected" ||
+            s.state === "revoked" ||
+            s.state === "expired" ? (
+            <Alert variant="info">{t("ownerOnly")}</Alert>
+          ) : null}
+        </div>
+      </div>
     </div>
   );
 }
