@@ -8,18 +8,21 @@ import {
   DialogTitle,
   EmptyState,
   Field,
+  FilterPills,
   Input,
+  Select,
   Skeleton,
   Textarea,
-  inputClassName,
 } from "@korza/ui";
 import { useState } from "react";
 import { useTranslations } from "use-intl";
 import type { Target } from "./api";
 import { bpsToPercent, percentToBps, rupeesToPaise, startOfDayIst } from "./helpers";
 import { usePermission, usePreview, useProposeChange, useRates } from "./hooks";
+import { DeskQueryError } from "../shell/admin-page";
 import {
   CategorySelect,
+  FeeStatus,
   PanelHeading,
   ProductPicker,
   useDate,
@@ -175,9 +178,8 @@ function ChangeDialog({ onClose }: { onClose: () => void }) {
         >
           <Field label={t("form.scopeLabel")} required>
             {(c) => (
-              <select
+              <Select
                 {...c}
-                className={inputClassName}
                 value={f.scope}
                 onChange={(e) => set({ scope: e.target.value as Scope })}
               >
@@ -186,7 +188,7 @@ function ChangeDialog({ onClose }: { onClose: () => void }) {
                     {t(`scope.${s}`)}
                   </option>
                 ))}
-              </select>
+              </Select>
             )}
           </Field>
           {f.scope === "category" || f.scope === "category_band" ? (
@@ -231,10 +233,9 @@ function ChangeDialog({ onClose }: { onClose: () => void }) {
           </Field>
           <Field label={t("form.fromLabel")} hint={t("form.fromHint")}>
             {(c) => (
-              <input
+              <Input
                 {...c}
                 type="date"
-                className={inputClassName}
                 value={f.from}
                 onChange={(e) => set({ from: e.target.value })}
               />
@@ -292,50 +293,56 @@ export function RatesTab({ focus }: { focus: boolean }) {
       <PanelHeading id="fees-rates" focus={focus}>
         {t("rates.heading")}
       </PanelHeading>
-      <div className="flex flex-wrap items-end gap-2">
-        <Field label={t("rates.statusLabel")}>
+      <FilterPills
+        label={t("rates.statusLabel")}
+        options={(["current", "scheduled", "expired", "all"] as const).map((v) => ({
+          value: v,
+          label: t(`rates.statusOption.${v}`),
+        }))}
+        value={status}
+        onValueChange={setStatus}
+      />
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <Field label={t("rates.scopeLabel")} className="w-full max-w-xs">
           {(c) => (
-            <select
-              {...c}
-              className={inputClassName}
-              value={status}
-              onChange={(e) => setStatus(e.target.value)}
-            >
-              {(["current", "scheduled", "expired", "all"] as const).map((s) => (
-                <option key={s} value={s}>
-                  {t(`rates.statusOption.${s}`)}
-                </option>
-              ))}
-            </select>
-          )}
-        </Field>
-        <Field label={t("rates.scopeLabel")}>
-          {(c) => (
-            <select
-              {...c}
-              className={inputClassName}
-              value={scope}
-              onChange={(e) => setScope(e.target.value)}
-            >
+            <Select {...c} value={scope} onChange={(e) => setScope(e.target.value)}>
               <option value="">{t("rates.scopeAll")}</option>
               {scopes.map((s) => (
                 <option key={s} value={s}>
                   {t(`scope.${s}`)}
                 </option>
               ))}
-            </select>
+            </Select>
           )}
         </Field>
         {canEdit.data ? <Button onClick={() => setCreating(true)}>{t("rates.new")}</Button> : null}
       </div>
-      {rates.isPending ? <Skeleton className="h-16 w-full" /> : null}
-      {rates.isError ? (
-        <Alert variant="error">
-          {rates.error.message === "forbidden" ? t("error.forbidden") : t("error.unknown")}
-        </Alert>
+      {rates.isPending ? <Skeleton className="h-48 w-full" /> : null}
+      {rates.isError && !rates.data ? (
+        <DeskQueryError
+          error={rates.error}
+          title={t("loadFailed.rates")}
+          onRetry={() => void rates.refetch()}
+        />
       ) : null}
       {rates.data && items.length === 0 ? (
-        <EmptyState title={t("rates.empty")} hint={t("rates.emptyHint")} />
+        <EmptyState
+          title={t("rates.empty")}
+          hint={t("rates.emptyHint")}
+          secondaryAction={
+            status !== "current" || scope !== "" ? (
+              <Button
+                variant="outline"
+                onClick={() => {
+                  setStatus("current");
+                  setScope("");
+                }}
+              >
+                {t("rates.clearFilters")}
+              </Button>
+            ) : undefined
+          }
+        />
       ) : null}
       {items.length > 0 ? (
         <Card className="overflow-x-auto">
@@ -367,9 +374,7 @@ export function RatesTab({ focus }: { focus: boolean }) {
                     {r.valid_to ? date(r.valid_to) : t("rates.openEnded")}
                   </td>
                   <td className="px-3 py-2">
-                    <span className="rounded-full border border-border px-2 py-0.5 text-xs">
-                      {t(`status.${r.status}`)}
-                    </span>
+                    <FeeStatus machine="commission_rate" status={r.status} />
                   </td>
                   <td className="px-3 py-2">{r.reason ?? "—"}</td>
                   <td className="px-3 py-2">{t(`madeBy.${r.made_by}`)}</td>
@@ -380,13 +385,16 @@ export function RatesTab({ focus }: { focus: boolean }) {
         </Card>
       ) : null}
       {rates.hasNextPage ? (
-        <Button
-          variant="outline"
-          disabled={rates.isFetchingNextPage}
-          onClick={() => void rates.fetchNextPage()}
-        >
-          {t("rates.loadMore")}
-        </Button>
+        <div className="flex flex-col items-center gap-2">
+          {rates.isFetchNextPageError ? <Alert variant="error">{t("loadMoreFailed")}</Alert> : null}
+          <Button
+            variant="outline"
+            loading={rates.isFetchingNextPage}
+            onClick={() => void rates.fetchNextPage()}
+          >
+            {t("rates.loadMore")}
+          </Button>
+        </div>
       ) : null}
       {creating ? <ChangeDialog onClose={() => setCreating(false)} /> : null}
     </section>

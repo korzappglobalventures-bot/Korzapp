@@ -1,8 +1,20 @@
-import { formatPaise } from "@korza/shared";
-import { Alert, Button, EmptyState, Skeleton, formatDateTime, useDelayed } from "@korza/ui";
+import {
+  Alert,
+  Button,
+  EmptyState,
+  Field,
+  FilterPills,
+  Input,
+  Select,
+  Skeleton,
+  humaniseCode,
+  useDelayed,
+} from "@korza/ui";
 import { useState } from "react";
 import { useTranslations } from "use-intl";
+import { DeskLoadError, DeskQueryError } from "../shell/admin-page";
 import * as api from "./api";
+import { useFinanceFormat } from "./form-kit";
 import { ActionForm } from "./linked-accounts";
 import {
   useDispute,
@@ -18,11 +30,6 @@ import type { DisputeListItem, ReconBreak } from "./schema";
 // The reconciliation break desk and the dispute response desk (docs/RAZORPAY-PLAN.md S6 and S7, DBSCHEMA C-204).
 // Nothing here talks to the payment partner and nothing moves money. A break clears only when a later run no longer finds it;
 // a dispute is answered in the partner's dashboard and RECORDED here. Notes are append-only.
-
-const money = (p: number) => formatPaise(p, "en");
-const when = (v: string) => formatDateTime(v, "en");
-const selectClass =
-  "w-full rounded-md border border-border bg-background px-3 py-2 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
 
 const BREAK_TYPES = [
   "unknown_payment",
@@ -55,6 +62,7 @@ function Notes({
   }[];
 }) {
   const t = useTranslations("adminFinance");
+  const { when } = useFinanceFormat();
   if (notes.length === 0)
     return <p className="text-sm text-muted-foreground">{t("desk.noNotes")}</p>;
   return (
@@ -62,7 +70,10 @@ function Notes({
       {notes.map((n) => (
         <li key={n.id} className="rounded-md border border-border p-2 text-sm">
           <p className="text-xs text-muted-foreground">
-            {t(`desk.noteKind.${n.kind}` as never)} · {n.by} · {when(n.created_at)}
+            {t.has(`desk.noteKind.${n.kind}` as never)
+              ? t(`desk.noteKind.${n.kind}` as never)
+              : humaniseCode(n.kind)}{" "}
+            · {n.by} · {when(n.created_at)}
           </p>
           <p className="whitespace-pre-wrap">{n.body}</p>
           {n.reference ? (
@@ -78,18 +89,30 @@ function Notes({
 
 function BreakDetail({ id }: { id: number }) {
   const t = useTranslations("adminFinance");
+  const { money, when } = useFinanceFormat();
   const q = useReconBreak(id);
   const act = useFinanceAction(api.noteReconBreak);
   const [form, setForm] = useState<"note" | "ack" | null>(null);
-  if (q.isError) return <Alert variant="error">{t("errorTitle")}</Alert>;
-  if (!q.data) return <Skeleton className="h-16 w-full" />;
+  if (q.isError) {
+    return (
+      <DeskLoadError
+        title={t("loadFailed.break")}
+        headingLevel={3}
+        onRetry={() => void q.refetch()}
+      />
+    );
+  }
+  if (!q.data) return <Skeleton className="h-40 w-full" />;
   const b = q.data;
   return (
     <div className="space-y-3 border-t border-border pt-3">
       <dl className="grid grid-cols-2 gap-x-3 gap-y-1 text-sm">
         <dt className="text-muted-foreground">{t("desk.subject")}</dt>
         <dd className="break-all">
-          {t(`desk.subjectType.${b.subject_type}` as never)} · {b.subject_id}
+          {t.has(`desk.subjectType.${b.subject_type}` as never)
+            ? t(`desk.subjectType.${b.subject_type}` as never)
+            : humaniseCode(b.subject_type)}{" "}
+          · {b.subject_id}
         </dd>
         {b.expected_paise !== null && b.actual_paise !== null ? (
           <>
@@ -125,7 +148,7 @@ function BreakDetail({ id }: { id: number }) {
         ) : (
           <div className="flex flex-wrap gap-2">
             {!b.acked_by_me ? (
-              <Button type="button" variant="secondary" onClick={() => setForm("ack")}>
+              <Button type="button" variant="outline" onClick={() => setForm("ack")}>
                 {t("desk.ack")}
               </Button>
             ) : (
@@ -133,7 +156,7 @@ function BreakDetail({ id }: { id: number }) {
                 {t("desk.ackedByMe")}
               </span>
             )}
-            <Button type="button" variant="ghost" onClick={() => setForm("note")}>
+            <Button type="button" variant="outline" onClick={() => setForm("note")}>
               {t("desk.addNote")}
             </Button>
           </div>
@@ -155,6 +178,7 @@ function BreakRow({
   mark: { notes: number; acks: number } | undefined;
 }) {
   const t = useTranslations("adminFinance");
+  const { money } = useFinanceFormat();
   const [open, setOpen] = useState(false);
   const panel = `break-${b.id}`;
   return (
@@ -169,7 +193,9 @@ function BreakRow({
         <span
           className={b.severity === "critical" ? "text-sm font-medium text-destructive" : "text-sm"}
         >
-          {t(`desk.severity.${b.severity}` as never)}
+          {t.has(`desk.severity.${b.severity}` as never)
+            ? t(`desk.severity.${b.severity}` as never)
+            : humaniseCode(b.severity)}
         </span>
       </div>
       <p className="break-all text-sm text-muted-foreground">{b.subject_id}</p>
@@ -185,7 +211,7 @@ function BreakRow({
       ) : null}
       <Button
         type="button"
-        variant="ghost"
+        variant="outline"
         aria-expanded={open}
         aria-controls={panel}
         onClick={() => setOpen(!open)}
@@ -200,6 +226,7 @@ function BreakRow({
 /** Breaks found by reconciliation, with an overview of the runs. A person can write notes and say "I am looking at it"; nothing here clears a break. */
 export function Reconciliation() {
   const t = useTranslations("adminFinance");
+  const { money, when } = useFinanceFormat();
   const [status, setStatus] = useState("open");
   const [severity, setSeverity] = useState("");
   const ov = useReconOverview();
@@ -209,8 +236,8 @@ export function Reconciliation() {
   const markOf = new Map((marks.data ?? []).map((m) => [m.break_id, m]));
   const show = useDelayed(q.isPending);
   return (
-    <div className="space-y-3">
-      <p className="text-sm text-muted-foreground">{t("desk.reconIntro")}</p>
+    <div className="space-y-4">
+      <p className="max-w-prose text-sm text-muted-foreground">{t("desk.reconIntro")}</p>
       {ov.data ? (
         <section
           aria-labelledby="recon-overview"
@@ -238,8 +265,8 @@ export function Reconciliation() {
             ov.data.last_runs.map((r) => (
               <p key={r.kind} className="text-muted-foreground">
                 {t("desk.lastRun", {
-                  kind: r.kind,
-                  status: r.status,
+                  kind: humaniseCode(r.kind).toLowerCase(),
+                  status: humaniseCode(r.status).toLowerCase(),
                   when: r.finished_at ? when(r.finished_at) : "-",
                 })}
               </p>
@@ -250,53 +277,75 @@ export function Reconciliation() {
           ) : null}
         </section>
       ) : null}
-      <div className="grid max-w-md grid-cols-2 gap-3">
-        <label className="space-y-1 text-sm">
-          <span className="font-medium">{t("desk.statusFilter")}</span>
-          <select
-            className={selectClass}
-            value={status}
-            onChange={(e) => setStatus(e.target.value)}
-          >
-            <option value="open">{t("desk.statusOpen")}</option>
-            <option value="cleared">{t("desk.statusCleared")}</option>
-          </select>
-        </label>
-        <label className="space-y-1 text-sm">
-          <span className="font-medium">{t("desk.severityFilter")}</span>
-          <select
-            className={selectClass}
-            value={severity}
-            onChange={(e) => setSeverity(e.target.value)}
-          >
-            <option value="">{t("desk.anySeverity")}</option>
-            {["critical", "warning", "info"].map((s) => (
-              <option key={s} value={s}>
-                {t(`desk.severity.${s}` as never)}
-              </option>
-            ))}
-          </select>
-        </label>
+      <div className="space-y-3">
+        <FilterPills
+          label={t("desk.statusFilter")}
+          options={[
+            { value: "open", label: t("desk.statusOpen") },
+            { value: "cleared", label: t("desk.statusCleared") },
+          ]}
+          value={status}
+          onValueChange={setStatus}
+        />
+        <FilterPills
+          label={t("desk.severityFilter")}
+          options={[
+            { value: "", label: t("desk.anySeverity") },
+            ...["critical", "warning", "info"].map((s) => ({
+              value: s,
+              label: t(`desk.severity.${s}` as never),
+            })),
+          ]}
+          value={severity}
+          onValueChange={setSeverity}
+        />
       </div>
-      {q.isError ? (
-        <EmptyState
-          role="alert"
-          title={t("errorTitle")}
-          action={<Button onClick={() => void q.refetch()}>{t("retry")}</Button>}
+      {q.isError && !q.data ? (
+        <DeskQueryError
+          error={q.error}
+          title={t("loadFailed.recon")}
+          onRetry={() => void q.refetch()}
         />
       ) : q.isPending ? (
         show ? (
-          <Skeleton className="h-32 w-full" />
-        ) : null
+          <Skeleton className="h-48 w-full" />
+        ) : (
+          <div className="h-48" />
+        )
       ) : items.length === 0 ? (
-        <EmptyState title={t("desk.noBreaks")} />
+        <EmptyState
+          title={
+            status === "open" && severity === "" ? t("desk.noBreaks") : t("desk.noBreaksFiltered")
+          }
+          secondaryAction={
+            status !== "open" || severity !== "" ? (
+              <Button
+                variant="outline"
+                onClick={() => {
+                  setStatus("open");
+                  setSeverity("");
+                }}
+              >
+                {t("desk.showOpen")}
+              </Button>
+            ) : undefined
+          }
+        />
       ) : (
         items.map((b) => <BreakRow key={b.id} b={b} mark={markOf.get(b.id)} />)
       )}
       {q.hasNextPage ? (
-        <Button type="button" variant="ghost" onClick={() => void q.fetchNextPage()}>
-          {t("desk.more")}
-        </Button>
+        <div className="flex flex-col items-center gap-2">
+          {q.isFetchNextPageError ? <Alert variant="error">{t("loadMoreFailed")}</Alert> : null}
+          <Button
+            type="button"
+            variant="outline"
+            loading={q.isFetchingNextPage}
+            onClick={() => void q.fetchNextPage()}
+          >
+            {t("loadMore")}
+          </Button>
+        </div>
       ) : null}
     </div>
   );
@@ -323,8 +372,17 @@ function DisputeDetail({ id }: { id: string }) {
   const [form, setForm] = useState(false);
   const [reference, setReference] = useState("");
   const [reviewForm, setReviewForm] = useState(false);
-  if (q.isError) return <Alert variant="error">{t("errorTitle")}</Alert>;
-  if (!q.data) return <Skeleton className="h-24 w-full" />;
+  const { money, when, method } = useFinanceFormat();
+  if (q.isError) {
+    return (
+      <DeskLoadError
+        title={t("loadFailed.dispute")}
+        headingLevel={3}
+        onRetry={() => void q.refetch()}
+      />
+    );
+  }
+  if (!q.data) return <Skeleton className="h-64 w-full" />;
   const { dispute: d, evidence: ev, checklist, notes } = q.data;
   return (
     <div className="space-y-3 border-t border-border pt-3">
@@ -348,7 +406,7 @@ function DisputeDetail({ id }: { id: string }) {
           <h3 className="font-semibold">{t("desk.evidence")}</h3>
           <p>
             {ev.order.order_no} · {t("desk.placed", { when: when(ev.order.placed_at) })} ·{" "}
-            {money(ev.order.grand_total_paise)} · {ev.order.payment_method}
+            {money(ev.order.grand_total_paise)} · {method(ev.order.payment_method)}
           </p>
           <p className="text-muted-foreground">
             {t("desk.shipTo", {
@@ -373,13 +431,18 @@ function DisputeDetail({ id }: { id: string }) {
           </ul>
           {ev.shipments.map((s, n) => (
             <p key={n}>
-              {t("desk.shipment", { mode: s.delivery_mode, status: s.status })}
+              {t("desk.shipment", {
+                mode: humaniseCode(s.delivery_mode).toLowerCase(),
+                status: humaniseCode(s.status).toLowerCase(),
+              })}
               {s.delivered_at ? ` · ${when(s.delivered_at)}` : ""}
               {s.proof
                 ? ` · ${t("desk.proofLine", {
                     code: s.proof.code_verified ? t("desk.yes") : t("desk.no"),
                     photo: s.proof.photo_attached ? t("desk.yes") : t("desk.no"),
-                    gps: s.proof.gps_verdict ?? "-",
+                    gps: s.proof.gps_verdict
+                      ? humaniseCode(s.proof.gps_verdict).toLowerCase()
+                      : "-",
                   })}`
                 : ` · ${t("desk.noProof")}`}
               {s.invoice_number ? ` · ${s.invoice_number}` : ""}
@@ -388,7 +451,9 @@ function DisputeDetail({ id }: { id: string }) {
           {ev.refunds.length > 0 ? (
             <p>
               {t("desk.refunds", {
-                list: ev.refunds.map((r) => `${money(r.amount_paise)} (${r.status})`).join(", "),
+                list: ev.refunds
+                  .map((r) => `${money(r.amount_paise)} (${humaniseCode(r.status).toLowerCase()})`)
+                  .join(", "),
               })}
             </p>
           ) : null}
@@ -411,38 +476,43 @@ function DisputeDetail({ id }: { id: string }) {
             onCancel={() => setReviewForm(false)}
           />
         ) : (
-          <Button type="button" variant="secondary" onClick={() => setReviewForm(true)}>
+          <Button type="button" variant="outline" onClick={() => setReviewForm(true)}>
             {t("desk.reviewDone")}
           </Button>
         )
       ) : null}
       {form ? (
-        <div className="space-y-2">
-          <label className="block max-w-xs space-y-1 text-sm">
-            <span className="font-medium">{t("desk.kind")}</span>
-            <select
-              className={selectClass}
-              value={kind}
-              onChange={(e) => setKind(e.target.value as (typeof NOTE_KINDS)[number])}
-            >
-              {NOTE_KINDS.map((k) => (
-                <option key={k} value={k}>
-                  {t(`desk.noteKind.${k}` as never)}
-                </option>
-              ))}
-            </select>
-          </label>
+        <div className="space-y-3">
+          <Field label={t("desk.kind")} className="max-w-xs">
+            {(c) => (
+              <Select
+                {...c}
+                value={kind}
+                onChange={(e) => setKind(e.target.value as (typeof NOTE_KINDS)[number])}
+              >
+                {NOTE_KINDS.map((k) => (
+                  <option key={k} value={k}>
+                    {t(`desk.noteKind.${k}` as never)}
+                  </option>
+                ))}
+              </Select>
+            )}
+          </Field>
           {kind === "responded" ? (
-            <label className="block max-w-xs space-y-1 text-sm">
-              <span className="font-medium">{t("desk.reference")}</span>
-              <input
-                className={selectClass}
-                type="text"
-                maxLength={200}
-                value={reference}
-                onChange={(e) => setReference(e.target.value)}
-              />
-            </label>
+            <Field
+              label={t("desk.reference")}
+              optionalLabel={t("form.optional")}
+              className="max-w-xs"
+            >
+              {(c) => (
+                <Input
+                  {...c}
+                  maxLength={200}
+                  value={reference}
+                  onChange={(e) => setReference(e.target.value)}
+                />
+              )}
+            </Field>
           ) : null}
           <ActionForm
             label={t(`desk.noteHelp.${kind}` as never)}
@@ -461,7 +531,7 @@ function DisputeDetail({ id }: { id: string }) {
           />
         </div>
       ) : (
-        <Button type="button" variant="ghost" onClick={() => setForm(true)}>
+        <Button type="button" variant="outline" onClick={() => setForm(true)}>
           {t("desk.addNote")}
         </Button>
       )}
@@ -471,6 +541,7 @@ function DisputeDetail({ id }: { id: string }) {
 
 function DisputeRow({ d }: { d: DisputeListItem }) {
   const t = useTranslations("adminFinance");
+  const { money, when } = useFinanceFormat();
   const [open, setOpen] = useState(false);
   const panel = `dispute-${d.id}`;
   return (
@@ -483,8 +554,10 @@ function DisputeRow({ d }: { d: DisputeListItem }) {
         <span className="text-sm tabular-nums">{money(d.amount_paise)}</span>
       </div>
       <p className="text-sm text-muted-foreground">
-        {t(`disputes.status.${d.status}` as never)}
-        {d.phase ? ` · ${d.phase}` : ""}
+        {t.has(`disputes.status.${d.status}` as never)
+          ? t(`disputes.status.${d.status}` as never)
+          : humaniseCode(d.status)}
+        {d.phase ? ` · ${humaniseCode(d.phase)}` : ""}
         {d.respond_by ? ` · ${t("desk.respondBy", { when: when(d.respond_by) })}` : ""}
       </p>
       {d.overdue ? (
@@ -496,7 +569,7 @@ function DisputeRow({ d }: { d: DisputeListItem }) {
       {d.responded ? <p className="text-sm">{t("desk.respondedBadge")}</p> : null}
       <Button
         type="button"
-        variant="ghost"
+        variant="outline"
         aria-expanded={open}
         aria-controls={panel}
         onClick={() => setOpen(!open)}
@@ -515,30 +588,40 @@ export function DisputeDesk() {
   const q = useDisputes(status);
   const show = useDelayed(q.isPending);
   return (
-    <div className="space-y-3">
-      <p className="text-sm text-muted-foreground">{t("desk.disputesIntro")}</p>
-      <label className="block max-w-xs space-y-1 text-sm">
-        <span className="font-medium">{t("desk.statusFilter")}</span>
-        <select className={selectClass} value={status} onChange={(e) => setStatus(e.target.value)}>
-          {["action", "review", "won", "lost", "closed", "all"].map((s) => (
-            <option key={s} value={s}>
-              {t(`desk.disputeFilter.${s}` as never)}
-            </option>
-          ))}
-        </select>
-      </label>
+    <div className="space-y-4">
+      <p className="max-w-prose text-sm text-muted-foreground">{t("desk.disputesIntro")}</p>
+      <FilterPills
+        label={t("desk.statusFilter")}
+        options={["action", "review", "won", "lost", "closed", "all"].map((s) => ({
+          value: s,
+          label: t(`desk.disputeFilter.${s}` as never),
+        }))}
+        value={status}
+        onValueChange={setStatus}
+      />
       {q.isError ? (
-        <EmptyState
-          role="alert"
-          title={t("errorTitle")}
-          action={<Button onClick={() => void q.refetch()}>{t("retry")}</Button>}
+        <DeskQueryError
+          error={q.error}
+          title={t("loadFailed.disputes")}
+          onRetry={() => void q.refetch()}
         />
       ) : q.isPending ? (
         show ? (
-          <Skeleton className="h-32 w-full" />
-        ) : null
+          <Skeleton className="h-48 w-full" />
+        ) : (
+          <div className="h-48" />
+        )
       ) : (q.data ?? []).length === 0 ? (
-        <EmptyState title={t("desk.noDisputes")} />
+        <EmptyState
+          title={status === "action" ? t("desk.noDisputes") : t("desk.noDisputesFiltered")}
+          secondaryAction={
+            status !== "action" ? (
+              <Button variant="outline" onClick={() => setStatus("action")}>
+                {t("desk.showAction")}
+              </Button>
+            ) : undefined
+          }
+        />
       ) : (
         (q.data ?? []).map((d) => <DisputeRow key={d.id} d={d} />)
       )}

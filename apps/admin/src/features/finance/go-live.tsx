@@ -1,6 +1,8 @@
-import { Alert, Button, Card, EmptyState, Skeleton, formatDateTime, useDelayed } from "@korza/ui";
+import { Alert, Button, Card, Skeleton, StatusChip, useDelayed, type Machine } from "@korza/ui";
 import { useState } from "react";
 import { useTranslations } from "use-intl";
+import { DeskQueryError } from "../shell/admin-page";
+import { useFinanceFormat } from "./form-kit";
 import { useGoLive } from "./hooks";
 import type { GoLive as GoLiveData, GoLiveGate } from "./schema";
 
@@ -39,18 +41,27 @@ const GATES = [
 ];
 const STEP = /^C\d{2}$/;
 
+// No go-live machine in the shared status map: pass borrows a green entry, fail a red one, "by hand" an amber one.
+const GATE_CHIP: Record<GoLiveGate["state"], [Machine, string]> = {
+  pass: ["settlement_run", "completed"],
+  fail: ["settlement_run", "failed"],
+  not_checkable: ["commission_rate_request", "pending"],
+};
+
 function GateRow({ g }: { g: GoLiveGate }) {
   const t = useTranslations("adminFinance");
   const known = GATES.includes(g.key);
   return (
     <li>
       <Card className="space-y-1 p-4">
-        <p className="font-medium">
-          <span className="mr-2 rounded border border-border px-2 py-0.5 text-xs uppercase tracking-wide">
-            {t(`goLive.state.${g.state}` as never)}
-          </span>
-          {known ? t(`goLive.gate.${g.key}` as never) : g.key}
-        </p>
+        <div className="flex flex-wrap items-center gap-2">
+          <StatusChip
+            machine={GATE_CHIP[g.state][0]}
+            status={GATE_CHIP[g.state][1]}
+            label={t(`goLive.state.${g.state}` as never)}
+          />
+          <p className="font-medium">{known ? t(`goLive.gate.${g.key}` as never) : g.key}</p>
+        </div>
         <p className="text-sm">{g.reason}</p>
         {STEP.test(g.step) ? (
           <p className="text-xs text-muted-foreground">{t("goLive.step", { step: g.step })}</p>
@@ -78,6 +89,7 @@ export function goLiveText(
 /** Admin Finance "Go-live" tab: what the database can say about the production cutover checklist, and what a person still has to do by hand. */
 export function GoLive() {
   const t = useTranslations("adminFinance");
+  const fmt = useFinanceFormat();
   const q = useGoLive();
   const show = useDelayed(q.isPending);
   const [copied, setCopied] = useState<"ok" | "failed" | null>(null);
@@ -97,18 +109,20 @@ export function GoLive() {
     }
   };
   return (
-    <div className="space-y-3">
-      <p className="text-sm text-muted-foreground">{t("goLive.intro")}</p>
-      {q.isError ? (
-        <EmptyState
-          role="alert"
-          title={t("errorTitle")}
-          action={<Button onClick={() => void q.refetch()}>{t("retry")}</Button>}
+    <div className="space-y-4">
+      <p className="max-w-prose text-sm text-muted-foreground">{t("goLive.intro")}</p>
+      {q.isError && !d ? (
+        <DeskQueryError
+          error={q.error}
+          title={t("loadFailed.golive")}
+          onRetry={() => void q.refetch()}
         />
       ) : !d ? (
         show ? (
-          <Skeleton className="h-32 w-full" />
-        ) : null
+          <Skeleton className="h-64 w-full" />
+        ) : (
+          <div className="h-64" />
+        )
       ) : (
         <>
           <Alert variant={d.summary.fail === 0 ? "success" : "error"}>
@@ -119,13 +133,13 @@ export function GoLive() {
             })}
           </Alert>
           <p className="text-xs text-muted-foreground">
-            {t("goLive.asOf", { time: formatDateTime(d.generated_at, "en") })}
+            {t("goLive.asOf", { time: fmt.when(d.generated_at) })}
           </p>
           <div className="flex flex-wrap gap-2">
             <Button type="button" onClick={() => void copy()}>
               {t("goLive.copy")}
             </Button>
-            <Button type="button" variant="ghost" onClick={() => void q.refetch()}>
+            <Button type="button" variant="outline" onClick={() => void q.refetch()}>
               {t("goLive.refresh")}
             </Button>
           </div>

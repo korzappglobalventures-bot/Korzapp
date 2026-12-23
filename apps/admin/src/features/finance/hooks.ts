@@ -5,23 +5,30 @@ import type { Audit, LinkedAccounts, Queue } from "./schema";
 const retry = (count: number, err: Error) =>
   /fetch|network|timeout/i.test(err.message) && count < 1;
 
-export const useQueue = (status: string | null) =>
+export const useQueue = (status: string | null, enabled = true) =>
   useInfiniteQuery({
     queryKey: ["admin-finance", "queue", status],
+    enabled,
     queryFn: ({ pageParam }) => api.fetchQueue(status, pageParam),
     initialPageParam: null as Queue["next"],
     getNextPageParam: (last) => last.next,
     retry,
   });
-export const useCodAccounts = () =>
-  useQuery({ queryKey: ["admin-finance", "cod"], queryFn: api.fetchCod, retry });
-export const useDepositQueue = () =>
-  useQuery({ queryKey: ["admin-finance", "deposits"], queryFn: api.fetchDeposits, retry });
+export const useCodAccounts = (enabled = true) =>
+  useQuery({ queryKey: ["admin-finance", "cod"], queryFn: api.fetchCod, retry, enabled });
+export const useDepositQueue = (enabled = true) =>
+  useQuery({
+    queryKey: ["admin-finance", "deposits"],
+    queryFn: api.fetchDeposits,
+    retry,
+    enabled,
+  });
 export const useManualRefunds = () =>
   useQuery({ queryKey: ["admin-finance", "refunds"], queryFn: api.fetchManualRefunds, retry });
-export const usePaymentsAlerts = () =>
+export const usePaymentsAlerts = (enabled = true) =>
   useQuery({
     queryKey: ["admin-finance", "alerts"],
+    enabled,
     queryFn: api.fetchPaymentsAlerts,
     retry,
     refetchInterval: 60_000,
@@ -122,9 +129,10 @@ export const useDispute = (id: string | null) =>
     retry: false,
   });
 
-export const useDeadLetters = () =>
+export const useDeadLetters = (enabled = true) =>
   useQuery({
     queryKey: ["admin-finance", "dead-letters"],
+    enabled,
     queryFn: api.fetchDeadLetters,
     retry,
     refetchInterval: 60_000,

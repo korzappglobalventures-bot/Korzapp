@@ -1,4 +1,4 @@
-import { Alert, Button, Card, Field, Input, inputClassName } from "@korza/ui";
+import { Alert, Button, Card, Field, Input, Select } from "@korza/ui";
 import { useState } from "react";
 import { useTranslations } from "use-intl";
 import { bpsToPercent, rupeesToPaise } from "./helpers";
@@ -60,15 +60,14 @@ export function CalculatorTab({ focus }: { focus: boolean }) {
       >
         <Field label={t("calculator.modeLabel")}>
           {(c) => (
-            <select
+            <Select
               {...c}
-              className={inputClassName}
               value={mode}
               onChange={(e) => setMode(e.target.value as "product" | "category")}
             >
               <option value="product">{t("calculator.modeProduct")}</option>
               <option value="category">{t("calculator.modeCategory")}</option>
-            </select>
+            </Select>
           )}
         </Field>
         {mode === "product" ? (

@@ -1,4 +1,4 @@
-import { screen, waitFor } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { clearAccessCache } from "../auth/access";
@@ -167,7 +167,7 @@ describe("admin finance: reconciliation tab", () => {
   it("opens a finding, shows its notes and sends an acknowledgement", async () => {
     serve({ ...reconHandlers, admin_recon_break_note: () => ({ id: 2, duplicate: false }) });
     const user = await openTab("Reconciliation");
-    await user.click(await screen.findByRole("button", { name: "Open" }));
+    await user.click(await screen.findByRole("button", { name: "Show details" }));
     expect(await screen.findByText("Asked the bank")).toBeTruthy();
     await user.click(screen.getByRole("button", { name: "I am looking at it" }));
     await user.type(
@@ -185,9 +185,10 @@ describe("admin finance: reconciliation tab", () => {
   it("shows no way to close a finding", async () => {
     serve(reconHandlers);
     const user = await openTab("Reconciliation");
-    await user.click(await screen.findByRole("button", { name: "Open" }));
+    await user.click(await screen.findByRole("button", { name: "Show details" }));
     await screen.findByText("Asked the bank");
-    expect(screen.queryByRole("button", { name: /clear|close|resolve|accept/i })).toBeNull();
+    const finding = within(document.querySelector("article")!);
+    expect(finding.queryByRole("button", { name: /clear|close|resolve|accept/i })).toBeNull();
   });
   it("says so when nothing is found", async () => {
     serve({
@@ -210,7 +211,7 @@ describe("admin finance: dispute desk", () => {
     serve(handlers);
     const user = await openTab("Disputes");
     expect(await screen.findByText("KZ-1001")).toBeTruthy();
-    await user.click(screen.getByRole("button", { name: "Open" }));
+    await user.click(screen.getByRole("button", { name: "Show details" }));
     expect(await screen.findByText("The dispute is matched to an order")).toBeTruthy();
     expect(screen.getByText("A delivery photo is attached")).toBeTruthy();
     expect(screen.getByText(/Delivery area: Jaipur 302021/)).toBeTruthy();
@@ -219,10 +220,10 @@ describe("admin finance: dispute desk", () => {
   it("records that an answer was given, with its reference", async () => {
     serve({ ...handlers, admin_dispute_note: () => ({ id: 1 }) });
     const user = await openTab("Disputes");
-    await user.click(await screen.findByRole("button", { name: "Open" }));
+    await user.click(await screen.findByRole("button", { name: "Show details" }));
     await user.click(await screen.findByRole("button", { name: "Add a note" }));
     await user.selectOptions(screen.getByLabelText("Kind of note"), "responded");
-    await user.type(screen.getByLabelText("Reference"), "case-123");
+    await user.type(screen.getByLabelText(/^Reference/), "case-123");
     await user.type(
       screen.getByLabelText(/What did you send in the dashboard/),
       "Sent proof of delivery",
@@ -246,7 +247,7 @@ describe("admin finance: dispute desk", () => {
       }),
     });
     const user = await openTab("Disputes");
-    await user.click(await screen.findByRole("button", { name: "Open" }));
+    await user.click(await screen.findByRole("button", { name: "Show details" }));
     expect(await screen.findByRole("button", { name: "Mark as looked at" })).toBeTruthy();
   });
   it("says so when there are none", async () => {

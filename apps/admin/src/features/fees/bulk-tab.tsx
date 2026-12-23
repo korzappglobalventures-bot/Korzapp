@@ -1,4 +1,4 @@
-import { Alert, Button, Card, Field, Input, Textarea, inputClassName } from "@korza/ui";
+import { Alert, Button, Card, Field, Input, Select, Textarea } from "@korza/ui";
 import { percentTextToBps } from "@korza/shared";
 import { useState } from "react";
 import { useTranslations } from "use-intl";
@@ -170,9 +170,8 @@ export function BulkTab({ focus }: { focus: boolean }) {
         >
           <Field label={t("bulk.kindLabel")} required>
             {(c) => (
-              <select
+              <Select
                 {...c}
-                className={inputClassName}
                 value={f.kind}
                 onChange={(e) => set({ kind: e.target.value as BulkKind, target: "" })}
               >
@@ -181,7 +180,7 @@ export function BulkTab({ focus }: { focus: boolean }) {
                     {t(`bulk.kind.${k}`)}
                   </option>
                 ))}
-              </select>
+              </Select>
             )}
           </Field>
           {f.kind === "category" ? (
@@ -218,10 +217,9 @@ export function BulkTab({ focus }: { focus: boolean }) {
           </Field>
           <Field label={t("form.fromLabel")} hint={t("form.fromHint")}>
             {(c) => (
-              <input
+              <Input
                 {...c}
                 type="date"
-                className={inputClassName}
                 value={f.from}
                 onChange={(e) => set({ from: e.target.value })}
               />

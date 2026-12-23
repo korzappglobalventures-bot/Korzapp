@@ -74,7 +74,7 @@ beforeEach(() => {
 });
 
 describe("Fees desk, Rates tab", () => {
-  it("lists rates as percentages, shows the not-built note, and proposes a platform rate after a preview", async () => {
+  it("lists rates as percentages with their status, shows no roadmap note, and proposes a platform rate after a preview", async () => {
     const user = userEvent.setup();
     serve({
       fees_list_rates: ok({
@@ -110,7 +110,8 @@ describe("Fees desk, Rates tab", () => {
     expect((await screen.findAllByText("1.5%")).length).toBeGreaterThan(0);
     expect(screen.getByText("0.05%")).toBeTruthy();
     expect(screen.getByText(/Textiles · ₹500 and above/)).toBeTruthy();
-    expect(screen.getByText("Not built yet")).toBeTruthy();
+    expect(screen.queryByText("Not built yet")).toBeNull();
+    expect(screen.getAllByText("Active").length).toBeGreaterThan(0);
     expect(calls("fees_list_rates")[0]).toMatchObject({ p_status: "current", p_scope: null });
 
     await user.click(await screen.findByRole("button", { name: "New rate" }));
@@ -157,7 +158,7 @@ describe("Fees desk, Approvals tab", () => {
     expect(screen.getByText(/You made this request/)).toBeTruthy();
     await user.click(screen.getByRole("button", { name: "Approve" }));
     const dialog = within(await screen.findByRole("alertdialog"));
-    await user.click(dialog.getByRole("button", { name: "Approve" }));
+    await user.click(dialog.getByRole("button", { name: "Approve change" }));
     await waitFor(() => expect(calls("fees_decide")).toHaveLength(1));
     expect(calls("fees_decide")[0]).toEqual({
       p_proposal_id: 7,
@@ -188,7 +189,9 @@ describe("Fees desk, Calculator tab", () => {
     });
     renderApp("/fees");
     await user.click(await screen.findByRole("tab", { name: "Calculator" }));
-    expect(screen.getByText(/GST, TCS, TDS and delivery are not included yet/)).toBeTruthy();
+    expect(
+      screen.getByText(/GST, TCS, TDS and delivery are not included in this figure/),
+    ).toBeTruthy();
     await user.selectOptions(screen.getByLabelText(/^Calculate for/), "category");
     await user.selectOptions(await screen.findByLabelText(/^Category/), "c1");
     await user.type(screen.getByLabelText(/^Selling price/), "500");

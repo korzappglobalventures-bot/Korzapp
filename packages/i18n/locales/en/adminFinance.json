@@ -1,12 +1,8 @@
 {
   "title": "Finance",
   "intro": "Settlement requests, manual payouts, COD payments, security deposits and bank checks. Every transfer is recorded by hand with its reference; nothing here moves money.",
-  "errorTitle": "We could not load this. Try again.",
-  "retry": "Try again",
   "loadMore": "Show more",
-  "working": "Saving…",
   "cancel": "Cancel",
-  "invalidField": "Check this value.",
   "tabs": {
     "settlements": "Settlements",
     "cod": "COD",
@@ -31,10 +27,10 @@
     "cancelled": "Cancelled"
   },
   "settlements": {
-    "filter": "Show",
-    "empty": "No requests with this status.",
+    "filter": "Status",
+    "empty": "No payout requests with the status {status}.",
     "requestedAt": "Requested {when}",
-    "bank": "Pay to {holder}, {ifsc}, account ending {last4}",
+    "bank": "Pay to {holder}, {ifsc}, {account}",
     "payable": "Korzapp owes this seller {amount}",
     "paid": "Paid by {method}, UTR {utr}, on {date}",
     "flash": "Pay now (test)",
@@ -49,33 +45,46 @@
     "method": "Method",
     "utr": "UTR / reference",
     "date": "Transfer date",
-    "proof": "Proof of transfer (optional, PDF or image up to 2 MB)",
+    "proof": "Proof of transfer",
     "viewProof": "View proof",
     "proofFailed": "Could not open the proof.",
-    "bankChangePending": "This seller has a bank account change waiting for verification. Verify or reject it before approving a payout."
+    "bankChangePending": "This seller has a bank account change waiting for verification. Verify or reject it before approving a payout.",
+    "showPending": "Show pending requests",
+    "decisionReason": "Reason: {reason}",
+    "rejectTitle": "Reject the payout request of {amount} from {shop}?",
+    "rejectConfirm": "Reject request",
+    "failTitle": "Mark the payout of {amount} to {shop} as failed?",
+    "failConfirm": "Mark payout failed",
+    "payoutTitle": "Record the payout of {amount} to {shop}",
+    "proofHint": "PDF or image, up to 2 MB."
   },
   "cod": {
     "owing": "Sellers who owe commission",
     "none": "No seller owes anything.",
-    "row": "{count} open orders, oldest {since}. Korzapp owes them {payable}.",
+    "row": "{count} open orders, oldest from {since}. Korzapp owes them {payable}.",
     "record": "Record payment",
     "net": "Net against payable",
-    "amount": "Amount (₹)",
+    "amount": "Amount received",
     "method": "Method",
     "reference": "Reference or receipt number",
     "date": "Received on",
-    "note": "Note (optional)",
+    "note": "Note",
     "toReconcile": "Payments to reconcile",
     "nothingToReconcile": "Nothing to reconcile.",
     "ownRecord": "You recorded this, so someone else must reconcile it.",
-    "confirmed": "Amount found in the bank or cash book (₹)",
+    "confirmed": "Amount found in the bank or cash book",
     "differenceNote": "If different, what is the difference?",
     "reconcile": "Reconcile",
     "state": {
       "recorded": "Recorded",
       "discrepancy": "Discrepancy",
       "reconciled": "Reconciled"
-    }
+    },
+    "recordTitle": "Record a COD payment from {shop}",
+    "netTitle": "Net what {shop} owes against what Korzapp owes it?",
+    "netConfirm": "Net balances",
+    "reconcileTitle": "Reconcile {amount} from {shop}",
+    "payment": "{method} · {reference} · received {date}"
   },
   "deposits": {
     "pending": "Waiting for approval",
@@ -95,31 +104,47 @@
     "noSellers": "No deposits recorded yet.",
     "row": "Held {balance}, required {required}",
     "notSet": "not set",
-    "tools": "Deposit tools",
-    "toolsHint": "Use the seller ID shown above or from the seller's page. Amounts are decided with the client; nothing is assumed here.",
-    "sellerId": "Seller ID",
-    "requiredAmount": "Required deposit (₹)",
-    "receivedAmount": "Amount received (₹)",
-    "deductAmount": "Deduction (₹)",
+    "requiredAmount": "Required deposit",
+    "receivedAmount": "Amount received",
+    "deductAmount": "Deduction",
     "method": "Method",
     "reference": "UTR / reference",
     "reasonLabel": "Reason",
     "setRequired": "Set required deposit",
     "recordReceived": "Record deposit received",
-    "proposeDeduction": "Propose deduction"
+    "proposeDeduction": "Propose deduction",
+    "asked": "Asked {when}",
+    "approveTitle": "Approve the deduction of {amount} from the deposit of {shop}?",
+    "approveConfirm": "Approve deduction",
+    "rejectTitle": "Reject the deposit request of {amount} for {shop}?",
+    "rejectConfirm": "Reject request",
+    "refundTitle": "Approve the refund of {amount} to {shop} and record the transfer",
+    "setRequiredTitle": "Set the required deposit for {shop}",
+    "receivedTitle": "Record a deposit received from {shop}",
+    "deductTitle": "Propose a deduction from the deposit of {shop}",
+    "act": {
+      "required": "Set required deposit",
+      "received": "Record deposit received",
+      "deduct": "Propose deduction"
+    },
+    "otherShopTitle": "A shop not listed above",
+    "otherShop": "Choose another shop",
+    "shop": "Shop",
+    "receivedOn": "Received on"
   },
   "banks": {
-    "sellerId": "Seller ID",
-    "load": "Load",
     "payable": "Korzapp owes",
     "receivable": "Seller owes",
     "available": "Can be requested",
     "verified": "Verified account",
     "none": "None",
-    "pending": "Waiting for check: {holder}, {ifsc}, account ending {last4}",
+    "pending": "Waiting for check: {account}",
     "checkNote": "Verify only after the account has been checked against the seller's document.",
     "verify": "Mark verified",
-    "reject": "Reject account"
+    "reject": "Reject account",
+    "shop": "Shop",
+    "accountLine": "{holder}, {ifsc}, {account}",
+    "rejectTitle": "Reject the new bank account of {shop}?"
   },
   "errors": {
     "network": "Could not reach the server. Try again.",
@@ -143,7 +168,7 @@
     "duplicateAccount": "That account is already tied to another shop."
   },
   "audit": {
-    "seller": "Seller ID (optional)",
+    "seller": "Shop",
     "action": "Action",
     "anyAction": "Any money action",
     "from": "From date",
@@ -174,7 +199,13 @@
       "finance_bank_account_change_requested": "Bank account change requested",
       "finance_bank_account_verify": "Bank account verified",
       "finance_bank_account_reject": "Bank account rejected"
-    }
+    },
+    "filtersLabel": "Filter the money history",
+    "badRange": "The end date must be on or after the start date.",
+    "clear": "Clear filters",
+    "emptyFiltered": "No money actions match these filters.",
+    "by": "{role}, staff ref {ref}",
+    "utr": "UTR {utr}"
   },
   "refunds": {
     "intro": "Refunds the payment partner could not finish on its own. Refund the customer in the partner's dashboard, record its reference here, and a different person confirms. Nothing here moves money.",
@@ -192,7 +223,7 @@
     "recordedByOther": "Recorded by a colleague",
     "recordTitle": "Record the manual refund",
     "referenceLabel": "Partner refund reference",
-    "noteLabel": "Note (optional)",
+    "noteLabel": "Note",
     "record": "Record",
     "confirm": "Confirm refund done",
     "confirmNote": "Confirming books the refund as paid. A different person from the one who recorded it must confirm.",
@@ -208,10 +239,13 @@
       "goodwill": "Goodwill",
       "claim": "Claim",
       "other": "Other"
-    }
+    },
+    "recordTrigger": "Record reference",
+    "confirmTitle": "Book this refund of {amount} as paid?",
+    "confirmConfirm": "Book refund as paid"
   },
   "alerts": {
-    "deadLetters": "{count} messages from the payment partner could not be read and were set aside (oldest: {since}). One may be a dispute notice, which has a deadline. Ask the developer to look at the worker log today.",
+    "deadLetters": "{count} messages from the payment partner could not be read and were set aside (oldest: {since}). One may be a dispute notice, which has a deadline. Tell the technical team today.",
     "intro": "Everything here is waiting for a person and is shown nowhere else. Nothing on this tab moves money.",
     "empty": "Nothing needs attention.",
     "tabWithCount": "Alerts ({count})",
@@ -246,15 +280,11 @@
   "held": {
     "intro": "Money the payment partner holds for sellers, and every dispute. Read only.",
     "heldTitle": "Held for sellers",
-    "total": "Held in total",
     "heldEmpty": "Nothing is held.",
     "age": "{days} days",
     "disputesTitle": "Disputes",
     "disputesEmpty": "No disputes.",
     "transfersTitle": "Transfers",
-    "reconTitle": "Reconciliation breaks",
-    "reconSoon": "Breaks will be listed here.",
-    "notAvailable": "Not available yet.",
     "transfersEmpty": "No transfers waiting.",
     "transfersCount": "{open} not finished, {attention} need a person.",
     "transferRestore": "restored after a failed refund",
@@ -301,16 +331,22 @@
       "open_grievance": "open grievance",
       "open_dispute": "open dispute",
       "other": "another reason"
-    }
+    },
+    "totalLine": "Held in total: {amount} ({count})",
+    "transfersOff": "Transfers through the payment partner are not in use.",
+    "retryTitle": "Try the release to {shop} again",
+    "ackTitle": "Mark the problem with the transfer to {shop} as looked at",
+    "cancelTitle": "Cancel the planned transfer to {shop}?",
+    "cancelConfirm": "Cancel transfer plan",
+    "keepPlan": "Keep plan"
   },
   "linked": {
     "intro": "One row per shop that is linked to the payment partner so that its prepaid orders can be paid out. A shop cannot take prepaid orders until its account is active and the waiting period after a change has passed. Cash on delivery is never affected.",
     "notInForce": "The payment partner's Route model is not switched on, so no shop is blocked from prepaid orders yet. These rows show how far each shop has got.",
     "jobOff": "Linking is switched off, so no new shop is being sent to the payment partner.",
-    "filter": "Show",
+    "filter": "State",
     "allStates": "All states",
     "empty": "No linked accounts yet.",
-    "more": "Show more",
     "unnamedSeller": "Shop",
     "reasonLabel": "Why",
     "errorLabel": "Last problem",
@@ -385,17 +421,19 @@
       "idempotency_conflict": "The request changed while it was running",
       "too_many_attempts": "Too many tries",
       "other": "Other"
-    }
+    },
+    "emptyFiltered": "No linked accounts in this state.",
+    "showAll": "Show all states"
   },
   "goLive": {
-    "intro": "What the database can say about the production cutover checklist. A pass here is not a go: the paper and environment steps marked 'by hand' are still yours. Nothing on this screen changes anything.",
+    "intro": "Where the switch-over checklist for live payments stands. A pass is not a go: the steps marked 'By hand' still need a person. Nothing on this screen changes anything.",
     "summary": "{pass} pass, {fail} fail, {manual} to do by hand.",
     "asOf": "Checked {time}",
     "copy": "Copy as text",
     "refresh": "Check again",
     "copied": "Copied. Paste it into the cutover record.",
     "copyFailed": "Could not copy. Select the list and copy it by hand.",
-    "step": "Runbook step {step} (docs/runbooks/razorpay-cutover.md)",
+    "step": "Runbook step {step}",
     "state": {
       "pass": "Pass",
       "fail": "Fail",
@@ -461,15 +499,14 @@
     "clearedAt": "Cleared by a later check on {when}.",
     "difference": "Difference: {amount}",
     "marks": "{notes} notes, {acks} people looking",
-    "hide": "Hide",
-    "open": "Open",
-    "statusFilter": "Show",
+    "hide": "Hide details",
+    "open": "Show details",
+    "statusFilter": "Status",
     "statusOpen": "Open",
     "statusCleared": "Cleared",
     "severityFilter": "Severity",
     "anySeverity": "Any",
     "noBreaks": "Nothing found.",
-    "more": "Show more",
     "severity": {
       "critical": "Critical",
       "warning": "Warning",
@@ -480,7 +517,7 @@
     "awaiting": "{count} captured payments not in a settlement report yet ({amount})",
     "noRuns": "No reconciliation check has run yet.",
     "lastRun": "Last {kind} check: {status}, {when}",
-    "pollerFailing": "A background check keeps failing. Ask the developer to look at the worker logs.",
+    "pollerFailing": "A background check keeps failing. Tell the technical team today.",
     "breakType": {
       "unknown_payment": "Payment we do not know",
       "amount_mismatch": "Amount differs",
@@ -552,6 +589,64 @@
     },
     "reviewDone": "Mark as looked at",
     "reviewLabel": "What did you check?",
-    "reviewSubmit": "Mark as looked at"
+    "reviewSubmit": "Mark as looked at",
+    "noBreaksFiltered": "Nothing found with these filters.",
+    "showOpen": "Show open findings",
+    "noDisputesFiltered": "No disputes with this status.",
+    "showAction": "Show disputes that need action"
+  },
+  "accountEnding": "account ending {last4}",
+  "unnamedShop": "Shop without a name",
+  "loadMoreFailed": "Could not load more. Try again.",
+  "methods": {
+    "cash": "Cash",
+    "cod": "Cash on delivery",
+    "prepaid": "Paid online"
+  },
+  "roles": {
+    "finance_maker": "Finance maker",
+    "finance_checker": "Finance checker",
+    "seller": "Seller",
+    "super_admin": "Super admin",
+    "ops_admin": "Ops admin",
+    "system": "System",
+    "unknown": "Role not recorded"
+  },
+  "form": {
+    "required": "Fill in this field.",
+    "enterAmount": "Enter an amount above ₹0.",
+    "pickDate": "Choose the date.",
+    "futureDate": "The date cannot be in the future.",
+    "tooShort": "Write at least {min} characters.",
+    "enterReason": "Write the reason, at least 3 characters.",
+    "enterReference": "Enter the UTR or reference.",
+    "optional": "(optional)",
+    "chooseFile": "Choose file",
+    "noFile": "No file chosen",
+    "reasonLabel": "Reason"
+  },
+  "shopPicker": {
+    "change": "Change shop",
+    "hintSearch": "Type at least 2 letters of the shop name.",
+    "hintKnown": "Type part of the shop name. The list holds the shops that already appear on this desk.",
+    "none": "No shop matches that name.",
+    "noKnown": "No shops appear on this desk yet.",
+    "results": "Matching shops"
+  },
+  "loadFailed": {
+    "settlements": "Could not load payout requests",
+    "cod": "Could not load COD balances",
+    "deposits": "Could not load deposits",
+    "seller": "Could not load the balances of {shop}",
+    "audit": "Could not load the money history",
+    "refunds": "Could not load refunds",
+    "alerts": "Could not load alerts",
+    "held": "Could not load held money and disputes",
+    "linked": "Could not load linked accounts",
+    "recon": "Could not load reconciliation findings",
+    "disputes": "Could not load disputes",
+    "dispute": "Could not load this dispute",
+    "break": "Could not load this finding",
+    "golive": "Could not load the go-live checks"
   }
 }
