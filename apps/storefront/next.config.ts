@@ -2,6 +2,11 @@ import { createRequire } from "node:module";
 import path from "node:path";
 import type { NextConfig } from "next";
 import { razorpayPayCsp } from "./src/features/checkout/razorpay-csp";
+import { assertProductionEnv } from "./src/lib/production-env";
+
+// A production deploy on Vercel stops here when SITE_URL or SELLER_APP_URL is missing or is a
+// localhost address (src/lib/production-env.ts). Other builds are not affected.
+assertProductionEnv(process.env);
 
 // Precompiled messages (docs/05-system-design.md 8.2): what next-intl's `messages.precompile` does,
 // set up by hand because its plugin also demands an i18n/request.ts, which this app avoids on
