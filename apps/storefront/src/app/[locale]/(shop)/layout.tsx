@@ -5,6 +5,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense, type ReactNode } from "react";
 import { CartLink, CartLinkPlain } from "../../../features/cart/cart-link";
+import { BrokenImageGuard } from "../../../features/catalog/broken-image-guard";
 import { catalogT } from "../../../features/catalog/catalog-t";
 import { LanguageSwitch } from "../../../features/catalog/language-switch";
 import { StatusStringsProvider } from "../../../features/catalog/status-strings";
@@ -105,7 +106,7 @@ export default async function ShopLayout({
               <SearchBox locale={locale} strings={searchStrings} />
             </Suspense>
           </div>
-          <div className="ml-auto flex items-center gap-0.5 sm:gap-1 lg:ml-0">
+          <div className="ml-auto flex shrink-0 items-center gap-0.5 sm:gap-1 lg:ml-0">
             <Suspense
               fallback={
                 <Link
@@ -144,6 +145,7 @@ export default async function ShopLayout({
         </nav>
       </header>
       <main id="main-content" className="flex-1">
+        <BrokenImageGuard />
         {/* The saved-items state for the hearts: client-side, loaded on first use, so the pages stay static. */}
         <WishlistProvider>
           <StatusStringsProvider
@@ -173,7 +175,7 @@ export default async function ShopLayout({
           </StatusStringsProvider>
         </WishlistProvider>
       </main>
-      <footer className="mt-8 border-t border-border bg-secondary print:hidden">
+      <footer data-site-footer="" className="mt-8 border-t border-border bg-secondary print:hidden">
         <div className="mx-auto grid w-full max-w-6xl gap-8 px-4 py-8 text-sm lg:grid-cols-4">
           <div className="flex flex-col gap-3">
             <BrandMark name={brand} className="h-12" />

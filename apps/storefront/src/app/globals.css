@@ -10,3 +10,32 @@
 html {
   font-family: "Noto Sans Devanagari", var(--font-latin), system-ui, sans-serif;
 }
+
+/* Pages with a fixed bottom bar (the product buy bar below 768 px, the cart and checkout totals below 1024 px; marked
+ * data-buy-bar="md" | "lg"): the footer reserves the bar's height so its last links (Grievance officer) can be scrolled
+ * clear of it, and focused fields stop above it. One variable for the bar's height (one row of button plus padding; a
+ * message line above the button adds to it, hence the margin). Wave 1 T12. */
+:root {
+  --buy-bar-h: 7.5rem;
+}
+@media (width < 48rem) {
+  html:has([data-buy-bar="md"]) {
+    scroll-padding-bottom: calc(var(--buy-bar-h) + 0.5rem);
+  }
+  body:has([data-buy-bar="md"]) [data-site-footer] {
+    padding-bottom: calc(var(--buy-bar-h) + env(safe-area-inset-bottom));
+  }
+}
+@media (width < 64rem) {
+  html:has([data-buy-bar="lg"]) {
+    scroll-padding-bottom: calc(var(--buy-bar-h) + 0.5rem);
+  }
+  body:has([data-buy-bar="lg"]) [data-site-footer] {
+    padding-bottom: calc(var(--buy-bar-h) + env(safe-area-inset-bottom));
+  }
+}
+
+/* A photo that failed to load shows the frame's placeholder colour, not a broken icon with alt text (BrokenImageGuard). */
+img[data-broken] {
+  opacity: 0;
+}
