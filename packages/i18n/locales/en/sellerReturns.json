@@ -1,5 +1,6 @@
 {
   "title": "Returns",
+  "subtitle": "See what customers want to return, and answer each request.",
   "more": {
     "title": "Returns",
     "hint": "Answer customer return requests"
@@ -16,6 +17,24 @@
     "in_progress": "No returns in progress.",
     "rejected": "You have not rejected any return.",
     "closed": "No closed returns yet."
+  },
+  "emptyHint": {
+    "needs_answer": "New return requests will show up here for you to accept or reject.",
+    "in_progress": "Accepted returns stay here until the pickup or drop-off is done.",
+    "rejected": "Returns you have turned down stay here for your records.",
+    "closed": "Refunded or finished returns will show up here."
+  },
+  "columns": {
+    "return": "Return",
+    "items": "Items",
+    "method": "Method",
+    "status": "Status",
+    "requested": "Requested",
+    "action": "Action"
+  },
+  "method": {
+    "pickup": "Pickup",
+    "dropoff": "Dropoff"
   },
   "errorTitle": "We could not load this. Try again.",
   "notFound": "This return was not found.",
@@ -46,7 +65,9 @@
   "list": {
     "aboutOrder": "Order {orderNo}",
     "items": "Items: {count}",
-    "fault": "Fault reported"
+    "fault": "Fault reported",
+    "answerAction": "Answer",
+    "openAction": "Open"
   },
   "detail": {
     "title": "Return request",

@@ -9,17 +9,25 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
   Button,
+  buttonVariants,
   Card,
+  CheckCircle2,
+  ChevronRight,
+  cn,
   EmptyState,
   Field,
+  MessageSquare,
+  Package,
+  RotateCcw,
   Skeleton,
   StatusChip,
   Textarea,
+  X,
   formatDateTime,
   useDelayed,
 } from "@korza/ui";
 import { Link } from "@tanstack/react-router";
-import { useState } from "react";
+import { useState, type ComponentType, type SVGProps } from "react";
 import { useLocale, useTranslations } from "use-intl";
 import * as api from "./api";
 import { useAgentOnly } from "../auth/seller-role";
@@ -33,6 +41,20 @@ const asLocale = (l: string) => (l === "hi" ? "hi" : "en");
 /** Same limits as api.seller_reject_return. */
 export const REJECT_MIN = 3;
 export const REJECT_MAX = 300;
+
+type Icon = ComponentType<SVGProps<SVGSVGElement>>;
+const GROUP_ICON: Record<ReturnGroup, Icon> = {
+  needs_answer: MessageSquare,
+  in_progress: Package,
+  rejected: X,
+  closed: CheckCircle2,
+};
+const GROUP_TONE: Record<ReturnGroup, string> = {
+  needs_answer: "bg-warning/10 text-warning",
+  in_progress: "bg-info/10 text-info",
+  rejected: "bg-destructive/10 text-destructive",
+  closed: "bg-success/10 text-success",
+};
 
 function useStatusLabel() {
   const t = useTranslations("sellerReturns");
@@ -52,19 +74,51 @@ export function ReturnsListView() {
   const counts = q.data?.pages[0]?.counts ?? {};
 
   return (
-    <div className="space-y-4">
-      <div role="group" aria-label={t("groupsLabel")} className="flex flex-wrap gap-2">
-        {RETURN_GROUPS.map((g) => (
-          <Button
-            key={g}
-            variant={group === g ? "default" : "outline"}
-            aria-pressed={group === g}
-            onClick={() => setGroup(g)}
-          >
-            {t(`groups.${g}` as never)}
-            {typeof counts[g] === "number" ? ` (${counts[g]})` : ""}
-          </Button>
-        ))}
+    <div className="space-y-5">
+      <div
+        role="group"
+        aria-label={t("groupsLabel")}
+        className="grid grid-cols-2 gap-3 lg:grid-cols-4"
+      >
+        {RETURN_GROUPS.map((g) => {
+          const GroupIcon = GROUP_ICON[g];
+          const active = group === g;
+          const count = typeof counts[g] === "number" ? counts[g] : "—";
+          return (
+            <Button
+              key={g}
+              type="button"
+              variant="outline"
+              aria-pressed={active}
+              onClick={() => setGroup(g)}
+              className={cn(
+                "h-auto flex-col items-stretch justify-start gap-2 whitespace-normal rounded-2xl p-4 text-left",
+                active ? "border-primary bg-primary/5 ring-1 ring-primary/25" : undefined,
+              )}
+            >
+              <span className="sr-only">
+                {t(`groups.${g}` as never)}
+                {typeof counts[g] === "number" ? ` (${counts[g]})` : ""}
+              </span>
+              <span aria-hidden="true" className="flex w-full items-center justify-between gap-2">
+                <span className="text-sm font-medium text-muted-foreground">
+                  {t(`groups.${g}` as never)}
+                </span>
+                <span
+                  className={cn(
+                    "flex size-8 shrink-0 items-center justify-center rounded-full",
+                    GROUP_TONE[g],
+                  )}
+                >
+                  <GroupIcon className="size-4" />
+                </span>
+              </span>
+              <span aria-hidden="true" className="text-2xl font-semibold tabular-nums">
+                {count}
+              </span>
+            </Button>
+          );
+        })}
       </div>
       {q.isError ? (
         <EmptyState
@@ -77,35 +131,144 @@ export function ReturnsListView() {
           <Skeleton className="h-20 w-full" aria-busy="true" />
         ) : null
       ) : items.length === 0 ? (
-        <EmptyState title={t(`empty.${group}` as never)} />
+        <Card className="rounded-2xl border-dashed p-8">
+          <EmptyState
+            icon={<RotateCcw aria-hidden="true" />}
+            title={t(`empty.${group}` as never)}
+            hint={t(`emptyHint.${group}` as never)}
+          />
+        </Card>
       ) : (
-        <ul className="space-y-3">
-          {items.map((r) => (
-            <li key={r.return_id}>
-              <Link
-                to="/returns/$returnId"
-                params={{ returnId: r.return_id }}
-                className="block rounded-lg outline-offset-2 focus-visible:outline-2 focus-visible:outline-ring"
-              >
-                <Card className="space-y-2 p-4">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <p className="text-base font-medium">
-                      {r.short_code}
-                      {r.order_no ? ` · ${t("list.aboutOrder", { orderNo: r.order_no })}` : ""}
+        <>
+          <Card className="hidden overflow-hidden rounded-2xl md:block">
+            <table className="w-full text-sm">
+              <caption className="sr-only">{t("groupsLabel")}</caption>
+              <thead>
+                <tr className="border-b border-border text-left text-muted-foreground">
+                  <th scope="col" className="px-4 py-3 font-medium">
+                    {t("columns.return")}
+                  </th>
+                  <th scope="col" className="px-4 py-3 font-medium">
+                    {t("columns.items")}
+                  </th>
+                  <th scope="col" className="px-4 py-3 font-medium">
+                    {t("columns.method")}
+                  </th>
+                  <th scope="col" className="px-4 py-3 font-medium">
+                    {t("columns.status")}
+                  </th>
+                  <th scope="col" className="px-4 py-3 font-medium">
+                    {t("columns.requested")}
+                  </th>
+                  <th scope="col" className="px-4 py-3 text-right font-medium">
+                    {t("columns.action")}
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {items.map((r) => (
+                  <tr
+                    key={r.return_id}
+                    className="border-b border-border transition-colors last:border-0 hover:bg-secondary/30"
+                  >
+                    <th scope="row" className="px-4 py-3 text-left font-medium">
+                      <Link
+                        to="/returns/$returnId"
+                        params={{ returnId: r.return_id }}
+                        className="font-semibold text-foreground underline-offset-4 hover:text-primary hover:underline"
+                      >
+                        {r.short_code}
+                      </Link>
+                      {r.order_no ? (
+                        <p className="mt-0.5 text-xs font-normal text-muted-foreground">
+                          {t("list.aboutOrder", { orderNo: r.order_no })}
+                        </p>
+                      ) : null}
+                    </th>
+                    <td className="px-4 py-3 tabular-nums">{r.item_count}</td>
+                    <td className="px-4 py-3">
+                      <div className="space-y-1">
+                        <p>
+                          {t(
+                            `method.${r.customer_choice === "dropoff" ? "dropoff" : "pickup"}` as never,
+                          )}
+                        </p>
+                        {r.has_fault ? (
+                          <p className="inline-block rounded bg-warning/10 px-1.5 py-0.5 text-xs font-medium text-warning">
+                            {t("list.fault")}
+                          </p>
+                        ) : null}
+                      </div>
+                    </td>
+                    <td className="px-4 py-3">
+                      <StatusChip
+                        machine="return"
+                        status={r.status}
+                        label={statusLabel(r.status)}
+                      />
+                    </td>
+                    <td className="px-4 py-3 tabular-nums">
+                      {formatDateTime(r.created_at, locale)}
+                    </td>
+                    <td className="px-4 py-3 text-right">
+                      <Link
+                        to="/returns/$returnId"
+                        params={{ returnId: r.return_id }}
+                        className={cn(
+                          buttonVariants({
+                            variant: group === "needs_answer" ? "default" : "outline",
+                            size: "sm",
+                          }),
+                          "min-h-9",
+                        )}
+                      >
+                        {group === "needs_answer" ? t("list.answerAction") : t("list.openAction")}
+                      </Link>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </Card>
+
+          <ul className="space-y-3 md:hidden">
+            {items.map((r) => (
+              <li key={r.return_id}>
+                <Link
+                  to="/returns/$returnId"
+                  params={{ returnId: r.return_id }}
+                  className="block rounded-2xl outline-offset-2 focus-visible:outline-2 focus-visible:outline-ring"
+                >
+                  <Card className="space-y-2 rounded-2xl p-4">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <p className="text-base font-medium">
+                        {r.short_code}
+                        {r.order_no ? ` · ${t("list.aboutOrder", { orderNo: r.order_no })}` : ""}
+                      </p>
+                      <div className="flex items-center gap-2">
+                        <StatusChip
+                          machine="return"
+                          status={r.status}
+                          label={statusLabel(r.status)}
+                        />
+                        <ChevronRight
+                          aria-hidden="true"
+                          className="size-5 shrink-0 text-muted-foreground"
+                        />
+                      </div>
+                    </div>
+                    <p className="text-sm text-muted-foreground">
+                      {t("list.items", { count: r.item_count })}
+                      {` · ${t(`choice.${r.customer_choice === "dropoff" ? "dropoff" : "pickup"}` as never)}`}
+                      {r.has_fault ? ` · ${t("list.fault")}` : ""}
+                      {` · ${formatDateTime(r.created_at, locale)}`}
                     </p>
-                    <StatusChip machine="return" status={r.status} label={statusLabel(r.status)} />
-                  </div>
-                  <p className="text-sm text-muted-foreground">
-                    {t("list.items", { count: r.item_count })}
-                    {` · ${t(`choice.${r.customer_choice === "dropoff" ? "dropoff" : "pickup"}` as never)}`}
-                    {r.has_fault ? ` · ${t("list.fault")}` : ""}
-                    {` · ${formatDateTime(r.created_at, locale)}`}
-                  </p>
-                </Card>
-              </Link>
-            </li>
-          ))}
-        </ul>
+                  </Card>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </>
       )}
       {q.hasNextPage ? (
         <Button
@@ -199,7 +362,7 @@ function AnswerPanel({
   };
 
   return (
-    <Card className="space-y-4 p-4">
+    <Card className="space-y-4 rounded-2xl p-5">
       <h2 className="text-lg font-semibold">{t("answer.title")}</h2>
       {error ? (
         <Alert variant="error">
@@ -361,147 +524,156 @@ export function ReturnDetailView({ returnId }: { returnId: string }) {
       >
         {t("detail.back")}
       </Link>
-      <Card className="space-y-2 p-4">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-lg font-semibold">{r.short_code}</h2>
-          <StatusChip machine="return" status={r.status} label={statusLabel(r.status)} />
-        </div>
-        <p className="text-sm text-muted-foreground">
-          {r.order_no ? `${t("list.aboutOrder", { orderNo: r.order_no })} · ` : ""}
-          {t("detail.requested", { date: formatDateTime(r.created_at, locale) })}
-        </p>
-        <p className="text-sm">
-          {t("detail.customerChose", {
-            choice: t(`choice.${r.customer_choice === "dropoff" ? "dropoff" : "pickup"}` as never),
-          })}
-        </p>
-        {r.window_ends_at ? (
-          <p className="text-sm text-muted-foreground">
-            {t("detail.windowEnds", { date: formatDateTime(r.window_ends_at, locale) })}
-          </p>
-        ) : null}
-        {r.decision_reason ? (
-          <p className="text-sm">{t("detail.decisionReason", { reason: r.decision_reason })}</p>
-        ) : null}
-      </Card>
 
-      {r.claim ? (
-        <Card className="space-y-1 p-4" data-testid="return-claim">
-          <h2 className="text-lg font-semibold">{t("claim.heading")}</h2>
-          <p className="text-sm">
-            {r.claim.decision === "refund"
-              ? t(
-                  r.claim.cost_bearer === "platform"
-                    ? "claim.refundPlatform"
-                    : "claim.refundSeller",
-                )
-              : t("claim.deny")}
-          </p>
-          {r.claim.reason ? (
-            <p className="text-sm">{t("claim.reason", { reason: r.claim.reason })}</p>
-          ) : null}
-          {r.claim.at ? (
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+        <div className="space-y-4 lg:col-span-7">
+          <Card className="space-y-2 rounded-2xl p-5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="text-lg font-semibold">{r.short_code}</h2>
+              <StatusChip machine="return" status={r.status} label={statusLabel(r.status)} />
+            </div>
             <p className="text-sm text-muted-foreground">
-              {t("claim.at", { date: formatDateTime(r.claim.at, locale) })}
+              {r.order_no ? `${t("list.aboutOrder", { orderNo: r.order_no })} · ` : ""}
+              {t("detail.requested", { date: formatDateTime(r.created_at, locale) })}
             </p>
-          ) : null}
-        </Card>
-      ) : null}
+            <p className="text-sm">
+              {t("detail.customerChose", {
+                choice: t(
+                  `choice.${r.customer_choice === "dropoff" ? "dropoff" : "pickup"}` as never,
+                ),
+              })}
+            </p>
+            {r.window_ends_at ? (
+              <p className="text-sm text-muted-foreground">
+                {t("detail.windowEnds", { date: formatDateTime(r.window_ends_at, locale) })}
+              </p>
+            ) : null}
+            {r.decision_reason ? (
+              <p className="text-sm">{t("detail.decisionReason", { reason: r.decision_reason })}</p>
+            ) : null}
+          </Card>
 
-      <section aria-labelledby="return-items" className="space-y-2">
-        <h2 id="return-items" className="text-lg font-semibold">
-          {t("detail.items")}
-        </h2>
-        <ul className="space-y-2">
-          {r.lines.map((l) => (
-            <li key={l.order_item_id}>
-              <Card className="space-y-1 p-3">
-                <p className="text-base font-medium">
-                  {l.title} · {t("detail.qty", { qty: l.qty })}
-                </p>
+          {r.claim ? (
+            <Card className="space-y-1 rounded-2xl p-5" data-testid="return-claim">
+              <h2 className="text-lg font-semibold">{t("claim.heading")}</h2>
+              <p className="text-sm">
+                {r.claim.decision === "refund"
+                  ? t(
+                      r.claim.cost_bearer === "platform"
+                        ? "claim.refundPlatform"
+                        : "claim.refundSeller",
+                    )
+                  : t("claim.deny")}
+              </p>
+              {r.claim.reason ? (
+                <p className="text-sm">{t("claim.reason", { reason: r.claim.reason })}</p>
+              ) : null}
+              {r.claim.at ? (
                 <p className="text-sm text-muted-foreground">
-                  {l.reason?.[locale] ?? l.reason?.en ?? l.reason_code}
-                  {` · ${t(`kind.${l.reason_kind === "fault" ? "fault" : "change_of_mind"}` as never)}`}
+                  {t("claim.at", { date: formatDateTime(r.claim.at, locale) })}
                 </p>
-              </Card>
-            </li>
-          ))}
-        </ul>
-      </section>
+              ) : null}
+            </Card>
+          ) : null}
 
-      {r.customer_note ? (
-        <Card className="space-y-1 p-4">
-          <h2 className="text-sm font-medium">{t("detail.note")}</h2>
-          <p className="whitespace-pre-wrap text-sm">{r.customer_note}</p>
-        </Card>
-      ) : null}
+          <section aria-labelledby="return-items" className="space-y-2">
+            <h2 id="return-items" className="text-lg font-semibold">
+              {t("detail.items")}
+            </h2>
+            <ul className="space-y-2">
+              {r.lines.map((l) => (
+                <li key={l.order_item_id}>
+                  <Card className="space-y-1 rounded-xl p-3">
+                    <p className="text-base font-medium">
+                      {l.title} · {t("detail.qty", { qty: l.qty })}
+                    </p>
+                    <p className="text-sm text-muted-foreground">
+                      {l.reason?.[locale] ?? l.reason?.en ?? l.reason_code}
+                      {` · ${t(`kind.${l.reason_kind === "fault" ? "fault" : "change_of_mind"}` as never)}`}
+                    </p>
+                  </Card>
+                </li>
+              ))}
+            </ul>
+          </section>
 
-      <section aria-labelledby="return-photos" className="space-y-2">
-        <h2 id="return-photos" className="text-lg font-semibold">
-          {t("photos.title")}
-        </h2>
-        {r.photos.length === 0 ? (
-          <p className="text-sm text-muted-foreground">{t("photos.none")}</p>
-        ) : (
-          <ul className="flex flex-wrap gap-2">
-            {r.photos.map((p, i) => (
-              <li key={p}>
-                <EvidencePhoto path={p} index={i} />
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
+          {r.customer_note ? (
+            <Card className="space-y-1 rounded-2xl p-5">
+              <h2 className="text-sm font-medium">{t("detail.note")}</h2>
+              <p className="whitespace-pre-wrap text-sm">{r.customer_note}</p>
+            </Card>
+          ) : null}
 
-      {addrLines.length > 0 ? (
-        <Card className="space-y-1 p-4">
-          <h2 className="text-lg font-semibold">{t("detail.pickupAddress")}</h2>
-          {addrLines.map((l) => (
-            <p key={l} className="text-sm">
-              {l}
-            </p>
-          ))}
-        </Card>
-      ) : r.status === "return_requested" ? (
-        <p className="text-sm text-muted-foreground">{t("detail.addressAfterAccept")}</p>
-      ) : null}
+          <section aria-labelledby="return-photos" className="space-y-2">
+            <h2 id="return-photos" className="text-lg font-semibold">
+              {t("photos.title")}
+            </h2>
+            {r.photos.length === 0 ? (
+              <p className="text-sm text-muted-foreground">{t("photos.none")}</p>
+            ) : (
+              <ul className="flex flex-wrap gap-2">
+                {r.photos.map((p, i) => (
+                  <li key={p}>
+                    <EvidencePhoto path={p} index={i} />
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
 
-      <section aria-labelledby="return-timeline" className="space-y-2">
-        <h2 id="return-timeline" className="text-lg font-semibold">
-          {t("timeline.title")}
-        </h2>
-        <ol className="space-y-2">
-          {r.events.map((e, i) => (
-            <li key={`${e.at}-${i}`}>
-              <Card className="space-y-1 p-3">
-                <p className="text-sm font-medium">
-                  {statusLabel(e.status)}{" "}
-                  <span className="text-xs font-normal text-muted-foreground">
-                    {t(`timeline.by.${by(e.by)}` as never)} · {formatDateTime(e.at, locale)}
-                  </span>
+          {addrLines.length > 0 ? (
+            <Card className="space-y-1 rounded-2xl p-5">
+              <h2 className="text-lg font-semibold">{t("detail.pickupAddress")}</h2>
+              {addrLines.map((l) => (
+                <p key={l} className="text-sm">
+                  {l}
                 </p>
-                {e.reason ? <p className="whitespace-pre-wrap text-sm">{e.reason}</p> : null}
-              </Card>
-            </li>
-          ))}
-        </ol>
-      </section>
+              ))}
+            </Card>
+          ) : r.status === "return_requested" ? (
+            <p className="text-sm text-muted-foreground">{t("detail.addressAfterAccept")}</p>
+          ) : null}
 
-      <QcAndRefundSummary r={r} />
+          <section aria-labelledby="return-timeline" className="space-y-2">
+            <h2 id="return-timeline" className="text-lg font-semibold">
+              {t("timeline.title")}
+            </h2>
+            <ol className="space-y-2">
+              {r.events.map((e, i) => (
+                <li key={`${e.at}-${i}`}>
+                  <Card className="space-y-1 rounded-xl p-3">
+                    <p className="text-sm font-medium">
+                      {statusLabel(e.status)}{" "}
+                      <span className="text-xs font-normal text-muted-foreground">
+                        {t(`timeline.by.${by(e.by)}` as never)} · {formatDateTime(e.at, locale)}
+                      </span>
+                    </p>
+                    {e.reason ? <p className="whitespace-pre-wrap text-sm">{e.reason}</p> : null}
+                  </Card>
+                </li>
+              ))}
+            </ol>
+          </section>
+        </div>
 
-      {r.status === "pickup_scheduled" && !agentOnly ? (
-        <RiderPickupPanel returnId={r.return_id} />
-      ) : null}
-      {r.can_confirm_pickup && !agentOnly ? <HandoverPanel r={r} /> : null}
-      {r.can_record_qc && !agentOnly ? <QcPanel r={r} /> : null}
+        <div className="space-y-4 lg:col-span-5">
+          <QcAndRefundSummary r={r} />
 
-      {r.can_answer ? (
-        <AnswerPanel
-          returnId={r.return_id}
-          customerChoice={r.customer_choice}
-          shortCode={r.short_code}
-        />
-      ) : null}
+          {r.status === "pickup_scheduled" && !agentOnly ? (
+            <RiderPickupPanel returnId={r.return_id} />
+          ) : null}
+          {r.can_confirm_pickup && !agentOnly ? <HandoverPanel r={r} /> : null}
+          {r.can_record_qc && !agentOnly ? <QcPanel r={r} /> : null}
+
+          {r.can_answer ? (
+            <AnswerPanel
+              returnId={r.return_id}
+              customerChoice={r.customer_choice}
+              shortCode={r.short_code}
+            />
+          ) : null}
+        </div>
+      </div>
     </div>
   );
 }
