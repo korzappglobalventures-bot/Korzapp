@@ -13,6 +13,8 @@ const before = opt("before", "baseline");
 const after = opt("after", "latest");
 const only = opt("only", "");
 const ROOT = join(import.meta.dirname, "out");
+// A run is a name under out/ or a full path to a run folder (a worktree compares against the main checkout's baseline).
+const dirOf = (run) => (/[\\/:]/.test(run) ? run : join(ROOT, run));
 
 const load = (run) => {
   const map = new Map();
@@ -27,11 +29,11 @@ const load = (run) => {
       }
     }
   };
-  walk(join(ROOT, run));
+  walk(dirOf(run));
   return map;
 };
 const findingsOf = (run) => {
-  const p = join(ROOT, run, "findings.json");
+  const p = join(dirOf(run), "findings.json");
   const set = new Set();
   if (!existsSync(p)) return set;
   for (const f of JSON.parse(readFileSync(p, "utf8")).findings)
@@ -95,7 +97,7 @@ const report = {
   opened,
   moved,
 };
-writeFileSync(join(ROOT, after, `compare-${before}.json`), JSON.stringify(report, null, 1));
+writeFileSync(join(dirOf(after), "compare.json"), JSON.stringify(report, null, 1));
 console.log(
   `compared ${report.captures.compared} captures: ${closed.length} findings closed, ${opened.length} opened, ${moved.length} captures with layout movement`,
 );
