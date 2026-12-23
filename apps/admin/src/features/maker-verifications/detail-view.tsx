@@ -333,6 +333,9 @@ function Decision({ d }: { d: MakerDetail }) {
               {...c}
               ref={reasonRef}
               rows={4}
+              // The dialog exists to take this reason: focus starts here, not on Cancel (DESIGN 3.7).
+              // eslint-disable-next-line jsx-a11y/no-autofocus
+              autoFocus
               value={reason}
               maxLength={2000}
               onChange={(e) => setReason(e.target.value)}

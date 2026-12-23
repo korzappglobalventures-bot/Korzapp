@@ -345,7 +345,13 @@ export function RatesTab({ focus }: { focus: boolean }) {
         />
       ) : null}
       {items.length > 0 ? (
-        <Card className="overflow-x-auto">
+        <Card
+          // A table wider than a tablet scrolls sideways: the scroller is a named, focusable region (keyboard scroll).
+          className="overflow-x-auto focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+          role="region"
+          aria-label={t("rates.tableLabel")}
+          tabIndex={0}
+        >
           <table className="w-full text-sm">
             <caption className="sr-only">{t("rates.tableLabel")}</caption>
             <thead>

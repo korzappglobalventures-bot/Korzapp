@@ -261,10 +261,11 @@ export function PagesTab() {
     return (
       <button
         type="button"
-        aria-label={t("row.openLabel", { page: name, lang })}
         onClick={() => setOpen({ key, locale: loc })}
         className="flex min-h-11 w-full flex-col items-start gap-1 rounded-md px-2 py-1.5 text-left hover:bg-secondary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
       >
+        {/* The visible status words stay part of the name (WCAG 2.5.3); the page and language come first. */}
+        <span className="sr-only">{t("row.openLabel", { page: name, lang })}: </span>
         <StatusChip
           machine="content_page"
           status={r?.published ? "published" : "draft"}

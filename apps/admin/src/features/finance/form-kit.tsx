@@ -313,6 +313,9 @@ export function ReasonDialog({
         {(c) => (
           <Textarea
             {...c}
+            // The dialog exists to take this reason: focus starts here, not on Cancel (DESIGN 3.7).
+            // eslint-disable-next-line jsx-a11y/no-autofocus
+            autoFocus
             rows={3}
             maxLength={500}
             value={reason}

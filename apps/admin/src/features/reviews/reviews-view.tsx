@@ -211,6 +211,9 @@ function Item({ kind, mode, item }: { kind: ReviewKind; mode: ReviewMode; item: 
                 {...c}
                 ref={reasonRef}
                 value={reason}
+                // The dialog exists to take this reason: focus starts here, not on Cancel (DESIGN 3.7).
+                // eslint-disable-next-line jsx-a11y/no-autofocus
+                autoFocus
                 maxLength={REASON_MAX}
                 onChange={(e) => setReason(e.target.value)}
               />
