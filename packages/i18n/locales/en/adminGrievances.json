@@ -1,7 +1,7 @@
 {
   "title": "Grievances",
   "intro": "Formal grievances and National Consumer Helpline intake, with the legal 48-hour acknowledge and one-month resolve clocks. The nearest deadline comes first.",
-  "tabFilterLabel": "Filter by status",
+  "tabFilterLabel": "Status",
   "tabs": {
     "open": "Open",
     "ack_due": "Acknowledge due",
@@ -55,7 +55,6 @@
     "heading": "Grievance",
     "backToList": "Back to list",
     "cancel": "Cancel",
-    "confirm": "Confirm",
     "complainantLabel": "Complainant",
     "againstLabel": "Against",
     "orderLabel": "Order",
@@ -67,7 +66,7 @@
     "ackedOnLine": "acknowledged {when}",
     "resolveDueLine": "Resolve due {when}",
     "copySentLine": "Complaint copy sent {when}",
-    "copyNotSent": "Complaint copy not sent: email and SMS are not set up yet",
+    "copyNotSent": "Complaint copy not sent.",
     "headingActions": "Actions",
     "headingResolution": "Resolution",
     "headingHistory": "Case history",
@@ -117,7 +116,7 @@
     "lastHandledBy": "Last acted on by {name}",
     "headingBreaches": "Recorded SLA breaches",
     "breachNone": "No breach recorded.",
-    "breachNote": "Written once by the system and never edited or deleted. A clock stops when the grievance leaves Received (acknowledge clock) or is resolved or rejected (resolve clock). Escalation does not stop the resolve clock. These rules are awaiting review by counsel.",
+    "breachNote": "Written once by the system and never edited or deleted. A clock stops when the grievance leaves Received (acknowledge clock) or is resolved or rejected (resolve clock). Escalation does not stop the resolve clock.",
     "breachKind": {
       "acknowledge": "Acknowledge clock ran out (due {due})",
       "resolve": "Resolve clock ran out (due {due})"
@@ -127,12 +126,19 @@
     "breachFoundBy": {
       "sweeper": "Recorded {when} by the scheduled check.",
       "transition": "Recorded {when} at the status change."
-    }
+    },
+    "loadError": "Could not load this grievance",
+    "confirmLabel": {
+      "acknowledge": "Acknowledge grievance",
+      "investigate": "Start investigating",
+      "resolve": "Record resolution",
+      "escalate": "Escalate grievance",
+      "reject": "Reject grievance"
+    },
+    "assignSaved": "Saved. The assignment is updated."
   },
-  "forbidden": "You do not have access to grievances.",
   "notFound": "That grievance was not found.",
-  "loadError": "We could not load this. Try again.",
-  "retry": "Try again",
+  "loadError": "Could not load grievances",
   "loadMore": "Show more",
   "working": "Saving…",
   "errors": {
@@ -146,7 +152,7 @@
     "unknown": "Something went wrong. Please try again.",
     "closed": "A closed grievance cannot be assigned."
   },
-  "scopeFilterLabel": "Filter by who has it",
+  "scopeFilterLabel": "Who has it",
   "scopes": {
     "all": "Everyone",
     "mine": "Mine",
@@ -161,5 +167,12 @@
   "assignedToMe": "You",
   "unassigned": "Not assigned",
   "assignedToOther": "Another officer",
-  "staffNoName": "Staff · …{suffix}"
+  "staffNoName": "Staff · …{suffix}",
+  "notFoundHint": "Check the grievance number, or go back to Grievances.",
+  "loadingMore": "Loading…",
+  "loadMoreFailed": "Could not load more grievances. Try again.",
+  "showing": "Showing {shown}",
+  "emptyAll": "No open grievances.",
+  "emptyFilteredHint": "Try another status or person, or clear the filters.",
+  "clearFilters": "Clear filters"
 }

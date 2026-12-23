@@ -1,7 +1,6 @@
 {
   "title": "Returns",
   "intro": "Return requests from customers and how each seller answered. Staff can step in when a seller has not answered or has refused.",
-  "notBuilt": "Refunds on cash orders and disputes are not built yet.",
   "searchLabel": "Search returns",
   "searchHint": "An order number or a return code.",
   "searchButton": "Search",
@@ -67,11 +66,8 @@
   "emptyHint": "New returns appear as customers ask for them.",
   "emptySearch": "No returns match this search.",
   "emptySearchHint": "Check the order number or the return code.",
-  "errorTitle": "We could not load this.",
-  "errorHint": "Check your connection and try again.",
-  "errorForbidden": "You do not have access to returns.",
-  "retry": "Try again",
-  "loadMore": "Load more",
+  "errorTitle": "Could not load returns",
+  "loadMore": "Show more",
   "loadingMore": "Loading…",
   "showing": "Showing {shown}",
   "detail": {
@@ -100,7 +96,10 @@
     "historyEmpty": "Nothing has happened yet.",
     "headingPickup": "Pickup",
     "headingQc": "Quality check",
-    "headingRefund": "Refund"
+    "headingRefund": "Refund",
+    "title": "Return {code}",
+    "errorTitle": "Could not load this return",
+    "notFoundHint": "Check the return code, or go back to Returns."
   },
   "photos": {
     "none": "The customer sent no photos.",
@@ -114,7 +113,7 @@
     "reject": "Reject for the seller",
     "overrule": "Overrule and accept",
     "overruleNote": "The seller refused this return. Staff can overrule a refusal and send it on to pickup or drop-off.",
-    "none": "No answer is needed from you in this state.",
+    "none": "No staff action is needed in this state.",
     "cannot": "You can read returns but you cannot answer them.",
     "acceptTitle": "Accept this return?",
     "acceptBody": "The return goes ahead, and the seller is told that staff accepted it.",
@@ -127,7 +126,6 @@
     "reasonHint": "Required, {min} to {max} characters. Kept in the return's history.",
     "reasonRequired": "Write a reason of at least {min} characters.",
     "cancel": "Cancel",
-    "confirm": "Confirm",
     "saved": {
       "accepted": "Saved. The return was accepted.",
       "rejected": "Saved. The return was rejected.",
@@ -142,7 +140,10 @@
     "retryTitle": "Ask for the refund again?",
     "retryBody": "This asks for the refund of this return again. Asking twice never pays twice.",
     "retryConfirm": "Retry refund",
-    "manualRequired": "This is a cash order: a refund by hand is not built yet."
+    "manualRequired": "This is a cash order. It cannot be refunded from this screen.",
+    "acceptConfirm": "Accept return",
+    "rejectConfirm": "Reject return",
+    "pickedUpConfirm": "Mark as picked up"
   },
   "errors": {
     "forbidden": "You are not allowed to do this.",
@@ -151,7 +152,7 @@
     "invalidInput": "That could not be saved. Check the reason and try again.",
     "network": "We could not save this. Check your connection and try again.",
     "reasonRequired": "Write a reason of 3 to 300 characters.",
-    "claimCashOrder": "Cash orders cannot be refunded here yet.",
+    "claimCashOrder": "Cash orders cannot be refunded from this screen.",
     "claimAlreadyDecided": "This claim was already decided or has moved on. The page was refreshed."
   },
   "pickup": {
@@ -226,6 +227,10 @@
     "saved": {
       "refund": "Saved. The refund was decided and asked for.",
       "deny": "Saved. The refund was denied."
+    },
+    "confirmLabel": {
+      "refund": "Refund the customer",
+      "deny": "Deny refund"
     }
   },
   "riderPickup": {
@@ -290,10 +295,15 @@
         "cancel_pending": "A cancel was asked {minutes} minutes ago and the partner has not confirmed it.",
         "rider_failed": "The last rider attempt failed or was cancelled. Ask again, use the staff override, or choose drop-off."
       }
-    }
+    },
+    "keep": "Keep the rider"
   },
   "sellerFilterLabel": "Seller",
   "sellerFilterAll": "All sellers",
   "sellerFilterUnknown": "Selected seller",
-  "emptySeller": "No returns for this seller here."
+  "emptySeller": "No returns for this seller here.",
+  "cashNote": "Cash orders cannot be refunded from this screen.",
+  "loadMoreFailed": "Could not load more returns. Try again.",
+  "clearFilters": "Clear filters",
+  "emptyFilteredHint": "Try another group or seller, or clear the filters."
 }

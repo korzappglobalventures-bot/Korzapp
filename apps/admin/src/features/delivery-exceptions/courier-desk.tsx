@@ -1,4 +1,14 @@
-import { Alert, Button, Card, Skeleton, formatDateTime } from "@korza/ui";
+import {
+  Alert,
+  Button,
+  Card,
+  Field,
+  Select,
+  Skeleton,
+  formatDateTime,
+  formatMoney,
+  humaniseCode,
+} from "@korza/ui";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { useLocale, useTranslations } from "use-intl";
@@ -43,26 +53,24 @@ export function CourierDesk() {
     }
   };
   const o = overview.data;
-  const money = (p: number | null | undefined) =>
-    p == null
-      ? "-"
-      : new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR" }).format(p / 100);
+  const money = (p: number | null | undefined) => (p == null ? "—" : formatMoney(p, locale));
   const label = (s: string) =>
     (COURIER_STATUSES as readonly string[]).includes(s)
       ? t(`courier.status.${s}` as never)
       : t("courier.status.unknown");
 
   return (
-    <section aria-labelledby="courier-desk-title" className="space-y-3 pt-4">
+    <section aria-labelledby="courier-desk-title" className="space-y-4">
       <div className="space-y-1">
         <h2 id="courier-desk-title" className="text-lg font-semibold">
           {t("courier.title")}
         </h2>
-        <p className="text-sm text-muted-foreground">{t("courier.intro")}</p>
+        <p className="max-w-[70ch] text-sm text-muted-foreground">{t("courier.intro")}</p>
       </div>
-      {overview.isPending ? <Skeleton className="h-24 w-full" /> : null}
+      {overview.isPending ? <Skeleton className="h-16 w-full" /> : null}
       {overview.isError ? <Alert variant="error">{t("courier.loadError")}</Alert> : null}
       {o ? (
+        // One status line; the details sit behind a disclosure so the parcels stay above the fold.
         <Card className="space-y-2 p-4">
           <p className="font-medium">
             {o.on
@@ -71,38 +79,43 @@ export function CourierDesk() {
                 ? t("courier.stateKill")
                 : t("courier.stateOff")}
           </p>
-          {!o.bands_ok ? <Alert variant="info">{t("courier.noBands")}</Alert> : null}
-          {o.dev_ok ? <Alert variant="info">{t("courier.testSystem")}</Alert> : null}
-          <ul className="text-sm text-muted-foreground">
-            {o.accounts.map((a) => (
-              <li key={`${a.provider}-${a.status}`}>
-                {t("courier.account", { provider: a.provider, status: a.status })}
-              </li>
-            ))}
-            <li>{t("courier.openQuestions", { count: o.open_ndr })}</li>
-            {Object.entries(o.awb_24h).map(([k, n]) => (
-              <li key={k}>
-                {label(k)}: {n}
-              </li>
-            ))}
-          </ul>
+          {!o.bands_ok ? <p className="text-sm">{t("courier.noBands")}</p> : null}
+          {o.dev_ok ? <p className="text-sm">{t("courier.testSystem")}</p> : null}
+          <details className="text-sm">
+            <summary className="inline-flex min-h-11 cursor-pointer items-center font-medium text-primary">
+              {t("courier.details")}
+            </summary>
+            <ul className="space-y-1 pt-1 text-muted-foreground">
+              {o.accounts.map((a) => (
+                <li key={`${a.provider}-${a.status}`}>
+                  {t("courier.account", {
+                    provider: humaniseCode(a.provider),
+                    status: humaniseCode(a.status),
+                  })}
+                </li>
+              ))}
+              <li>{t("courier.openQuestions", { count: o.open_ndr })}</li>
+              {Object.entries(o.awb_24h).map(([k, n]) => (
+                <li key={k}>
+                  {label(k)}: {n}
+                </li>
+              ))}
+            </ul>
+          </details>
         </Card>
       ) : null}
-      <label className="flex items-center gap-2 text-sm">
-        {t("courier.filter")}
-        <select
-          className="h-11 rounded-md border border-border bg-background px-2"
-          value={status}
-          onChange={(e) => setStatus(e.target.value)}
-        >
-          <option value="">{t("courier.all")}</option>
-          {COURIER_STATUSES.map((s) => (
-            <option key={s} value={s}>
-              {label(s)}
-            </option>
-          ))}
-        </select>
-      </label>
+      <Field label={t("courier.filter")} className="w-full sm:w-64">
+        {(c) => (
+          <Select {...c} value={status} onChange={(e) => setStatus(e.target.value)}>
+            <option value="">{t("courier.all")}</option>
+            {COURIER_STATUSES.map((s) => (
+              <option key={s} value={s}>
+                {label(s)}
+              </option>
+            ))}
+          </Select>
+        )}
+      </Field>
       {failed ? <Alert variant="error">{t("courier.advanceFailed")}</Alert> : null}
       {list.isPending ? <Skeleton className="h-24 w-full" /> : null}
       {list.isError ? <Alert variant="error">{t("courier.loadError")}</Alert> : null}

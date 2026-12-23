@@ -13,6 +13,7 @@ import {
   CheckCircle2,
   Circle,
   Field,
+  NotFoundState,
   Sheet,
   SheetContent,
   SheetDescription,
@@ -24,10 +25,12 @@ import {
   Textarea,
   buttonVariants,
   formatDateTime,
+  humaniseCode,
   useDelayed,
 } from "@korza/ui";
 import { useRef, useState, type ReactNode } from "react";
 import { useLocale, useTranslations } from "use-intl";
+import { DeskForbidden, DeskLoadError, isForbidden } from "../shell/admin-page";
 import { mapExceptionError, type ExceptionErrorKey } from "./errors";
 import { useDeliveryExceptionDetail, useRetryDelivery, useUnlockDeliveryCode } from "./hooks";
 import type { Detail, ExceptionAction } from "./schema";
@@ -41,8 +44,10 @@ function Section({ heading, children }: { heading: ReactNode; children: ReactNod
   );
 }
 
-/** The mandatory-reason + maker-checker confirmation shared by every write action on this desk
- * (same pattern as ../grievances/grievance-detail-view.tsx's ActionDialog). */
+/** The mandatory-reason confirmation shared by every write action on this desk (same pattern as
+ * ../grievances/grievance-detail-view.tsx's ActionDialog). One person decides: api.admin_retry_delivery and
+ * api.admin_unlock_delivery_code apply at once and write an audit row under the caller; there is no second
+ * reviewer step (migration 0107). */
 function ConfirmActionDialog({
   action,
   busy,
@@ -93,7 +98,7 @@ function ConfirmActionDialog({
             />
           )}
         </Field>
-        <p className="text-sm text-muted-foreground">{t("detail.makerCheckerNote")}</p>
+        <p className="text-sm text-muted-foreground">{t("detail.auditNote")}</p>
         <AlertDialogFooter>
           <AlertDialogCancel>{t("detail.cancel")}</AlertDialogCancel>
           <AlertDialogAction
@@ -108,7 +113,7 @@ function ConfirmActionDialog({
               onConfirm(trimmed);
             }}
           >
-            {busy ? t("working") : t("detail.confirm")}
+            {busy ? t("working") : t(`detail.confirmLabel.${action}`)}
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>
@@ -238,8 +243,18 @@ function ProofCard({ ex }: { ex: Detail }) {
   );
 }
 
+/** Staff words for a shipment status; an unknown one reads as words, never a code or a message key. */
+function useShipmentLabel() {
+  const t = useTranslations("adminDeliveryExceptions");
+  return (status: string) =>
+    t.has(`shipmentStatus.${status}` as never)
+      ? t(`shipmentStatus.${status}` as never)
+      : humaniseCode(status);
+}
+
 function Timeline({ ex }: { ex: Detail }) {
   const t = useTranslations("adminDeliveryExceptions");
+  const label = useShipmentLabel();
   const locale = useLocale() === "hi" ? "hi" : "en";
   if (ex.timeline.length === 0) {
     return <p className="text-sm text-muted-foreground">{t("detail.historyEmpty")}</p>;
@@ -250,8 +265,8 @@ function Timeline({ ex }: { ex: Detail }) {
         <li key={i} className="rounded-md border border-border p-2 text-sm">
           <p className="font-medium">
             {t("detail.moved", {
-              from: e.from ? t(`shipmentStatus.${e.from}`) : t("detail.none"),
-              to: t(`shipmentStatus.${e.to}`),
+              from: e.from ? label(e.from) : t("detail.none"),
+              to: label(e.to),
             })}
           </p>
           {e.reason ? <p className="whitespace-pre-wrap">{e.reason}</p> : null}
@@ -264,28 +279,23 @@ function Timeline({ ex }: { ex: Detail }) {
 
 function Body({ ex }: { ex: Detail }) {
   const t = useTranslations("adminDeliveryExceptions");
+  const label = useShipmentLabel();
   return (
     <div className="space-y-6">
       <Section
-        heading={
-          <StatusChip
-            machine="shipment"
-            status={ex.status}
-            label={t(`shipmentStatus.${ex.status}`)}
-          />
-        }
+        heading={<StatusChip machine="shipment" status={ex.status} label={label(ex.status)} />}
       >
         <p className="text-sm text-muted-foreground">{ex.seller_name ?? t("detail.none")}</p>
         <p className="text-sm text-muted-foreground">{t(`deliveryMode.${ex.delivery_mode}`)}</p>
+      </Section>
+      <Section heading={t("detail.headingActions")}>
+        <ActionsPanel ex={ex} />
       </Section>
       <Section heading={t("detail.headingCode")}>
         <CodeCard ex={ex} />
       </Section>
       <Section heading={t("detail.headingProof")}>
         <ProofCard ex={ex} />
-      </Section>
-      <Section heading={t("detail.headingActions")}>
-        <ActionsPanel ex={ex} />
       </Section>
       <Section heading={t("detail.headingHistory")}>
         <Timeline ex={ex} />
@@ -308,28 +318,41 @@ export function ExceptionDetailView({
   return (
     <Sheet open onOpenChange={(next) => !next && onClose()}>
       <SheetContent side="right" className="sm:max-w-xl">
-        <SheetHeader>
-          <div className="flex items-center gap-2">
-            <SheetTitle>{t("detail.headingSummary")}</SheetTitle>
-            <span className="tabular-nums">{q.data?.order_no ?? exceptionId}</span>
-          </div>
+        <SheetHeader className="pr-10">
+          {/* The title names the order once it is known; never the shipment id (operations-18). */}
+          <SheetTitle className="tabular-nums">
+            {q.data?.order_no
+              ? t("detail.title", { orderNo: q.data.order_no })
+              : t("detail.headingSummary")}
+          </SheetTitle>
           <SheetDescription>{t("detail.description")}</SheetDescription>
         </SheetHeader>
         {q.isError ? (
-          <div className="space-y-3">
-            <Alert variant="error">
-              {t(
-                q.error.message === "forbidden"
-                  ? "forbidden"
-                  : q.error.message === "not_found"
-                    ? "notFound"
-                    : "loadError",
-              )}
-            </Alert>
-            <Button variant="outline" onClick={() => void q.refetch()}>
-              {t("retry")}
-            </Button>
-          </div>
+          q.error.message === "not_found" ? (
+            <NotFoundState
+              title={t("notFound")}
+              hint={t("notFoundHint")}
+              headingLevel={3}
+              back={
+                <button
+                  type="button"
+                  className={buttonVariants({ variant: "outline" })}
+                  onClick={onClose}
+                >
+                  {t("detail.backToList")}
+                </button>
+              }
+            />
+          ) : isForbidden(q.error) ? (
+            <DeskForbidden headingLevel={3} />
+          ) : (
+            <DeskLoadError
+              title={t("detail.loadError")}
+              headingLevel={3}
+              onRetry={() => void q.refetch()}
+              retrying={q.isRefetching}
+            />
+          )
         ) : q.isPending ? (
           showSkeleton ? (
             <div className="space-y-3" aria-busy="true">
@@ -340,7 +363,7 @@ export function ExceptionDetailView({
         ) : (
           <Body ex={q.data} />
         )}
-        <SheetFooter>
+        <SheetFooter className="sticky -bottom-6 z-10 -mx-6 -mb-6 border-t border-border bg-card px-6 py-3">
           <button
             type="button"
             className={buttonVariants({ variant: "outline" })}

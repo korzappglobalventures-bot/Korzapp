@@ -97,8 +97,8 @@ describe("DeliveryExceptionsView", () => {
     const user = userEvent.setup();
     const { router } = renderApp("/delivery-exceptions");
     await screen.findByRole("heading", { name: "Delivery exceptions" });
-    await user.click(screen.getByRole("link", { name: "Code locked" }));
-    expect(router.state.location.search).toEqual({ kind: "code_locked" });
+    await user.click(screen.getByRole("button", { name: "Code locked" }));
+    await waitFor(() => expect(router.state.location.search).toEqual({ kind: "code_locked" }));
     await waitFor(() =>
       expect(
         calls("admin_delivery_exceptions_queue").some(
@@ -149,13 +149,33 @@ describe("DeliveryExceptionsView", () => {
   it("shows a no-access message when the server refuses", async () => {
     serve({ admin_delivery_exceptions_queue: () => new Error("forbidden") });
     renderApp("/delivery-exceptions");
-    expect(await screen.findByText("You do not have access to delivery exceptions.")).toBeTruthy();
+    expect(await screen.findByText("You do not have access to this desk")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
   });
 
-  it("names the desk's scope limit to self-delivery and pickup", async () => {
+  it("names the table's scope without contradicting the courier and rider tabs", async () => {
     serve({ admin_delivery_exceptions_queue: () => ({ items: [queueItem()], next: null }) });
     renderApp("/delivery-exceptions");
     await screen.findAllByText("KZ-100037");
-    expect(screen.getByText(/only covers self-delivery and pickup today/)).toBeTruthy();
+    expect(screen.getByText(/Courier and rider delivery have their own tabs/)).toBeTruthy();
+    expect(screen.queryByText(/integrations first/)).toBeNull();
+  });
+
+  it("splits the page into Exceptions, Courier and Rider tabs kept in the URL", async () => {
+    serve({
+      admin_delivery_exceptions_queue: () => ({ items: [queueItem()], next: null }),
+      admin_courier_overview: () => null,
+      admin_courier_list: () => [],
+    });
+    const user = userEvent.setup();
+    const { router } = renderApp("/delivery-exceptions");
+    await screen.findAllByText("KZ-100037");
+    expect(screen.getByRole("tab", { name: "Exceptions" }).getAttribute("aria-selected")).toBe(
+      "true",
+    );
+    await user.click(screen.getByRole("tab", { name: "Courier" }));
+    await waitFor(() => expect(router.state.location.search).toEqual({ tab: "courier" }));
+    expect(await screen.findByRole("heading", { name: "Courier delivery" })).toBeTruthy();
+    expect(screen.queryByRole("table", { name: "Delivery exceptions" })).toBeNull();
   });
 });

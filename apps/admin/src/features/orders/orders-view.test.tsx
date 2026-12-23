@@ -124,4 +124,30 @@ describe("OrdersView", () => {
       expect.objectContaining({ p_seller_id: null }),
     );
   });
+
+  it("opens an order over the list and goes back to the same filters (wave 1 T8)", async () => {
+    const user = userEvent.setup();
+    const { router } = renderApp(`/orders?status=confirmed&seller=${SELLER_A}`);
+    const [link] = await screen.findAllByRole("link", { name: "Open order KZ-000001" });
+    await user.click(link!);
+    await waitFor(() => expect(router.state.location.pathname).toBe(`/orders/${ORDER.order_id}`));
+    // The list stays drawn behind the sheet: the page keeps its one main landmark and h1.
+    expect(document.querySelectorAll("main")).toHaveLength(1);
+    expect(document.querySelectorAll("h1")).toHaveLength(1);
+    await user.click(await screen.findByRole("button", { name: "Back to orders" }));
+    await waitFor(() => expect(router.state.location.pathname).toBe("/orders"));
+    expect(router.state.location.search).toEqual({ status: "confirmed", seller: SELLER_A });
+  });
+
+  it("offers Clear filters when a filtered list is empty", async () => {
+    supabaseMock.rpc.mockImplementation(async (name) => {
+      if (name === "holds_permission") return { data: true, error: null };
+      if (name === "admin_order_seller_options") return { data: OPTIONS, error: null };
+      return { data: { total: 0, limit: 25, offset: 0, items: [] }, error: null };
+    });
+    const { router } = renderApp("/orders?status=closed");
+    expect(await screen.findByText("No orders match these filters")).toBeTruthy();
+    await userEvent.setup().click(screen.getByRole("link", { name: "Clear filters" }));
+    await waitFor(() => expect(router.state.location.search).toEqual({}));
+  });
 });

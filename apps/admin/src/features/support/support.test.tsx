@@ -1,4 +1,4 @@
-import { screen, waitFor } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { clearAccessCache } from "../auth/access";
@@ -102,9 +102,12 @@ describe("admin support queue", () => {
     });
     const user = userEvent.setup();
     renderApp("/support");
-    expect(await screen.findByText("T-1001 · Parcel never came")).toBeTruthy();
-    expect(screen.getByText("T-1002 · Parcel never came")).toBeTruthy();
-    expect(screen.getByText("Urgent")).toBeTruthy();
+    // A table with one row per ticket (operations-6) plus the phone cards; priority is a chip, never a code.
+    const table = await screen.findByRole("table", { name: "Support tickets" });
+    expect(within(table).getByText("T-1001 · Parcel never came")).toBeTruthy();
+    expect(within(table).getByText("T-1002 · Parcel never came")).toBeTruthy();
+    expect(within(table).getByText("Urgent")).toBeTruthy();
+    expect(within(table).getAllByText("Delivery").length).toBe(2);
     await user.selectOptions(screen.getByLabelText("Show"), "mine");
     await user.selectOptions(screen.getByLabelText("Status"), "resolved");
     await waitFor(() =>
@@ -132,7 +135,7 @@ describe("admin support queue", () => {
     });
     const user = userEvent.setup();
     renderApp("/support");
-    expect(await screen.findByText(/Seller: Rangoli Home Studio/)).toBeTruthy();
+    expect((await screen.findAllByText(/Seller: Rangoli Home Studio/)).length).toBeGreaterThan(0);
     await screen.findByRole("option", { name: "Annapurna Pantry" });
     expect(calls("support_queue")[0]?.[1]).toMatchObject({ p_seller_id: null });
     await user.selectOptions(screen.getByLabelText("Seller"), SELLER);
@@ -145,16 +148,43 @@ describe("admin support queue", () => {
     );
   });
 
-  it("shows an empty message and a clear no-access message", async () => {
+  it("shows an empty message, and a filtered one with Clear filters", async () => {
     serve({ support_queue: () => ({ items: [], next: null }) });
-    renderApp("/support");
+    const { router } = renderApp("/support");
+    expect(await screen.findByText("No open tickets.")).toBeTruthy();
+    await userEvent.setup().selectOptions(screen.getByLabelText("Show"), "mine");
     expect(await screen.findByText("No tickets match.")).toBeTruthy();
+    await userEvent.setup().click(screen.getByRole("link", { name: "Clear filters" }));
+    await waitFor(() => expect(router.state.location.search).toEqual({}));
+  });
+
+  it("keeps the filters in the address, so back and reload restore them (operations-7)", async () => {
+    serve({ support_queue: () => ({ items: [ticket()], next: null }) });
+    const user = userEvent.setup();
+    const { router } = renderApp("/support?status=pending_seller&scope=mine");
+    expect(await screen.findByLabelText("Status")).toHaveProperty("value", "pending_seller");
+    expect(screen.getByLabelText("Show")).toHaveProperty("value", "mine");
+    expect(calls("support_queue")[0]![1]).toMatchObject({
+      p_status: "pending_seller",
+      p_scope: "mine",
+    });
+    await user.click((await screen.findAllByRole("link", { name: /Open ticket T-1001/ }))[0]!);
+    await waitFor(() => expect(router.state.location.pathname).toBe(`/support/${TICKET}`));
+  });
+
+  it("names an unknown category in words, never as a code (operations-12)", async () => {
+    serve({ support_queue: () => ({ items: [ticket({ category: "made_up_code" })], next: null }) });
+    renderApp("/support");
+    const table = await screen.findByRole("table", { name: "Support tickets" });
+    expect(within(table).getByText("Other")).toBeTruthy();
+    expect(screen.queryByText(/made_up_code/)).toBeNull();
   });
 
   it("shows a no-access message when the server refuses", async () => {
     serve({ support_queue: () => new Error("forbidden") });
     renderApp("/support");
-    expect(await screen.findByText("You do not have access to support tickets.")).toBeTruthy();
+    expect(await screen.findByText("You do not have access to this desk")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
   });
 });
 
@@ -165,6 +195,12 @@ describe("admin ticket thread", () => {
     expect(await screen.findByText("Where is my parcel?")).toBeTruthy();
     expect(screen.getByText("Checking with the courier")).toBeTruthy();
     expect(screen.getAllByText("Internal note").length).toBeGreaterThan(0);
+    // The ticket itself is the page's one h1 (operations-19), with a way back to the queue above it.
+    expect(
+      screen.getByRole("heading", { level: 1, name: "T-1001 · Parcel never came" }),
+    ).toBeTruthy();
+    expect(document.querySelectorAll("h1")).toHaveLength(1);
+    expect(screen.getByRole("link", { name: "All tickets" }).getAttribute("href")).toBe("/support");
   });
 
   it("sends a public reply, and an internal note when the toggle is on", async () => {
@@ -229,7 +265,12 @@ describe("admin ticket thread", () => {
       p_ticket_id: TICKET,
       p_priority: "high",
     });
+    expect(await screen.findByText("Priority saved.")).toBeTruthy();
+    // Closing ends the conversation, so it is confirmed first (operations-11).
     await user.selectOptions(screen.getByLabelText("Status"), "closed");
+    const dialog = await screen.findByRole("alertdialog", { name: "Close this ticket?" });
+    expect(calls("set_ticket_status")).toHaveLength(0);
+    await user.click(within(dialog).getByRole("button", { name: "Close ticket" }));
     expect(
       await screen.findByText("A ticket cannot move to that status from where it is now."),
     ).toBeTruthy();

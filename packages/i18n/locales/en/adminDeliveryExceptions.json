@@ -1,15 +1,13 @@
 {
   "title": "Delivery exceptions",
-  "intro": "SELF deliveries the seller reported failed, and SELF or pickup codes locked after too many wrong attempts.",
-  "scopeNote": "This desk only covers self-delivery and pickup today. Partner and courier delivery need those integrations first.",
-  "retry": "Try again",
+  "intro": "Problems with deliveries and the courier and rider desks. Open an exception to send the parcel out again or unlock its code.",
+  "scopeNote": "Self-deliveries the seller reported failed, and delivery or pickup codes locked after too many wrong tries. Courier and rider delivery have their own tabs.",
   "loadMore": "Show more",
   "working": "Saving…",
-  "forbidden": "You do not have access to delivery exceptions.",
-  "notFound": "That shipment was not found.",
-  "loadError": "We could not load this. Try again.",
+  "notFound": "We could not find this exception",
+  "loadError": "Could not load delivery exceptions",
   "filterAll": "All",
-  "filterLabel": "Filter by exception",
+  "filterLabel": "Exception",
   "kinds": {
     "delivery_failed": "Delivery failed",
     "code_locked": "Code locked"
@@ -88,10 +86,15 @@
     "reasonLabel": "Reason for this action",
     "reasonHint": "Kept with the shipment's audit trail.",
     "reasonRequired": "Write a reason (at least 3 characters) before continuing.",
-    "makerCheckerNote": "This action is logged against your admin account for a second reviewer.",
     "cancel": "Cancel",
-    "confirm": "Confirm",
-    "backToList": "Back to delivery exceptions"
+    "backToList": "Back to delivery exceptions",
+    "title": "Exception for order {orderNo}",
+    "loadError": "Could not load this exception",
+    "auditNote": "This is recorded in the audit log under your account.",
+    "confirmLabel": {
+      "retry": "Send out again",
+      "unlock_code": "Unlock code"
+    }
   },
   "errors": {
     "network": "We could not reach the server. Check the connection and try again.",
@@ -104,11 +107,11 @@
   },
   "rider": {
     "title": "Rider delivery",
-    "intro": "Rider (HYPERLOCAL) bookings, newest first. The platform pays the partner; sellers never see the fare. Settings come from approved config rows, read only here.",
+    "intro": "Rider bookings, newest first. The platform pays the delivery partner; sellers never see the fare.",
     "loadError": "Could not load the rider delivery data.",
     "stateOn": "Rider delivery is on.",
-    "stateKill": "Rider delivery is switched off by the kill switch.",
-    "stateOff": "Rider delivery is off (no approved hyperlocal.enabled row, or no usable provider).",
+    "stateKill": "Rider delivery is stopped by its switch.",
+    "stateOff": "Rider delivery is off.",
     "feeModel": "Fee model",
     "feeModelOk": "Approved",
     "feeModelMissing": "Not approved, so checkout offers no rider option",
@@ -120,10 +123,9 @@
     "accounts": "Provider accounts",
     "noAccounts": "No provider account exists.",
     "priority": "priority {n}",
-    "secretName": "secret {name}",
     "config": "Approved settings",
-    "noConfig": "No approved hyperlocal setting exists.",
-    "filter": "Show",
+    "noConfig": "No rider setting is approved yet.",
+    "filter": "Booking status",
     "all": "All bookings",
     "empty": "No bookings.",
     "tableLabel": "Rider bookings",
@@ -168,16 +170,16 @@
       "open": "Open",
       "items": {
         "provider_account": "A provider account exists (active or sandbox)",
-        "enabled_row": "The approved setting hyperlocal.enabled is true",
-        "kill_switch_off": "The rider kill switch is off",
-        "fee_model": "The approved fee model is fare_plus_buffer",
+        "enabled_row": "Rider delivery is switched on in the approved settings",
+        "kill_switch_off": "The rider switch is not stopping it",
+        "fee_model": "The rider fee model is approved",
         "shop_with_mode": "At least one shop offers rider delivery",
         "shop_ready": "At least one such shop has an active pickup point",
         "prepaid_open": "Online payment is open (a rider delivery cannot be paid in cash)",
-        "retention_row": "A retention period for raw partner events is approved",
+        "retention_row": "How long raw partner messages are kept is approved",
         "fee_cap_row": "A cap on the rider fee is approved",
         "fee_buffer_row": "A buffer on the rider fee is approved",
-        "webhook_secret": "The webhook secret is set in the Edge Function settings (cannot be seen from here)"
+        "webhook_secret": "The partner's webhook secret is set (this cannot be checked from here)"
       }
     },
     "returnPickups": {
@@ -203,18 +205,23 @@
           "rider_failed": "The last rider attempt failed or was cancelled. Ask again, use the staff override, or choose drop-off."
         },
         "stuckNote": "Stuck"
-      }
-    }
+      },
+      "filter": "Pickup status",
+      "all": "All pickups"
+    },
+    "details": "Health, accounts and settings",
+    "yes": "Yes",
+    "no": "No"
   },
   "courier": {
     "title": "Courier delivery",
-    "intro": "Parcels sent through a courier. On the test system a mock courier moves them on by itself about once a minute.",
+    "intro": "Parcels sent through a courier, newest first.",
     "loadError": "Could not load the courier desk.",
     "stateOn": "Courier delivery is on.",
-    "stateKill": "Courier delivery is switched off by the kill switch.",
-    "stateOff": "Courier delivery is off (no approved setting yet).",
-    "noBands": "No approved weight bands yet, so no shop can offer a courier.",
-    "testSystem": "This is the test system: the Advance now tools are available.",
+    "stateKill": "Courier delivery is stopped by its switch.",
+    "stateOff": "Courier delivery is off.",
+    "noBands": "No weight bands are approved, so no shop can offer a courier.",
+    "testSystem": "This is the test system: parcels move on by themselves about once a minute, and the test buttons are shown.",
     "account": "Courier account: {provider} ({status})",
     "openQuestions": "Failed deliveries waiting for the customer: {count}",
     "filter": "Parcel status",
@@ -241,6 +248,20 @@
       "lost": "Lost",
       "damaged": "Damaged",
       "unknown": "Update"
-    }
-  }
+    },
+    "details": "Accounts and the last 24 hours"
+  },
+  "tabsLabel": "Delivery desks",
+  "tabs": {
+    "exceptions": "Exceptions",
+    "courier": "Courier",
+    "rider": "Rider"
+  },
+  "emptyFilteredHint": "Show all exceptions to see the other kind.",
+  "clearFilters": "Clear filters",
+  "notFoundHint": "It may already be solved. Go back to the list.",
+  "noOrderNo": "No order number",
+  "showing": "Showing {shown}",
+  "loadingMore": "Loading…",
+  "loadMoreFailed": "Could not load more exceptions. Try again."
 }

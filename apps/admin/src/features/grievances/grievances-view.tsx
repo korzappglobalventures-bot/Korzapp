@@ -1,17 +1,20 @@
 import {
   Alert,
-  Button,
   Card,
   EmptyState,
+  FilterPills,
   Skeleton,
   StatusChip,
+  buttonVariants,
   cn,
   formatDateTime,
   useDelayed,
 } from "@korza/ui";
-import { Link } from "@tanstack/react-router";
+import { Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { useLocale, useTranslations } from "use-intl";
+import { QueueFooter } from "../shell/queue-footer";
+import { AdminPage, DeskQueryError } from "../shell/admin-page";
 import {
   SCOPES,
   STATUS_FOR_TAB,
@@ -34,47 +37,30 @@ function grievancesSearch(tab: GrievanceTabFilter, scope: GrievanceScopeFilter):
   };
 }
 
-function pillClass(active: boolean) {
-  return cn(
-    "min-h-11 content-center rounded-full border px-4 text-sm font-medium",
-    active ? "border-primary bg-primary text-primary-foreground" : "border-border bg-background",
-  );
-}
-
-function FilterTabs({ search }: { search: GrievancesSearch }) {
+/** Two labelled filter groups (status, who has it); both live in the URL (DESIGN 2.4). */
+function Filters({ search }: { search: GrievancesSearch }) {
   const t = useTranslations("adminGrievances");
+  const navigate = useNavigate();
   const current: GrievanceTabFilter = search.tab ?? "open";
   const scope: GrievanceScopeFilter = search.scope ?? "all";
   return (
-    <div className="space-y-2">
-      <div role="tablist" aria-label={t("tabFilterLabel")} className="flex flex-wrap gap-2">
-        {TABS.map((tab) => (
-          <Link
-            key={tab}
-            to="/grievances"
-            search={grievancesSearch(tab, scope)}
-            role="tab"
-            aria-selected={current === tab}
-            className={pillClass(current === tab)}
-          >
-            {t(`tabs.${tab}`)}
-          </Link>
-        ))}
-      </div>
-      <div role="tablist" aria-label={t("scopeFilterLabel")} className="flex flex-wrap gap-2">
-        {SCOPES.map((s) => (
-          <Link
-            key={s}
-            to="/grievances"
-            search={grievancesSearch(current, s)}
-            role="tab"
-            aria-selected={scope === s}
-            className={pillClass(scope === s)}
-          >
-            {t(`scopes.${s}`)}
-          </Link>
-        ))}
-      </div>
+    <div className="space-y-3">
+      <FilterPills
+        label={t("tabFilterLabel")}
+        options={TABS.map((tab) => ({ value: tab, label: t(`tabs.${tab}`) }))}
+        value={current}
+        onValueChange={(tab) =>
+          void navigate({ to: "/grievances", search: grievancesSearch(tab, scope) })
+        }
+      />
+      <FilterPills
+        label={t("scopeFilterLabel")}
+        options={SCOPES.map((s) => ({ value: s, label: t(`scopes.${s}`) }))}
+        value={scope}
+        onValueChange={(s) =>
+          void navigate({ to: "/grievances", search: grievancesSearch(current, s) })
+        }
+      />
     </div>
   );
 }
@@ -170,9 +156,12 @@ function restoreOpenedFocus() {
   }
 }
 
-function Rows({ items }: { items: QueueItem[] }) {
+function Rows({ items, behindSheet }: { items: QueueItem[]; behindSheet: boolean }) {
   const t = useTranslations("adminGrievances");
-  useEffect(restoreOpenedFocus, []);
+  // Behind an open sheet the list stays put; focus goes back to the row once the sheet closes and the list remounts.
+  useEffect(() => {
+    if (!behindSheet) restoreOpenedFocus();
+  }, [behindSheet]);
   const locale = useLocale() === "hi" ? "hi" : "en";
   const me = useCurrentUserId().data;
   const staff = useGrievanceStaff().data ?? [];
@@ -296,7 +285,14 @@ function Rows({ items }: { items: QueueItem[] }) {
 
 /** Open grievances by tab, nearest resolution deadline first (the order comes from the RPC).
  * The list carries no personal data; the complainant's name and contact are on the audited detail. */
-export function GrievancesView({ search }: { search: GrievancesSearch }) {
+export function GrievancesView({
+  search,
+  behindSheet = false,
+}: {
+  search: GrievancesSearch;
+  /** True when drawn behind an open grievance's sheet. */
+  behindSheet?: boolean;
+}) {
   const t = useTranslations("adminGrievances");
   const tab: GrievanceTabFilter = search.tab ?? "open";
   const scope: GrievanceScopeFilter = search.scope ?? "all";
@@ -304,41 +300,74 @@ export function GrievancesView({ search }: { search: GrievancesSearch }) {
   const showSkeleton = useDelayed(q.isPending);
   const items = q.data?.pages.flatMap((p) => p.items) ?? [];
   const breachedCount = q.data?.pages[0]?.breached_count ?? 0;
+  const filtered = search.tab !== undefined || search.scope !== undefined;
 
   return (
     <div className="space-y-4">
-      <FilterTabs search={search} />
+      <Filters search={search} />
       {breachedCount > 0 ? (
         <Alert variant="error">{t("breachedBanner", { count: breachedCount })}</Alert>
       ) : null}
-      {q.isError ? (
-        <EmptyState
-          role="alert"
-          title={t(q.error.message === "forbidden" ? "forbidden" : "loadError")}
-          action={<Button onClick={() => void q.refetch()}>{t("retry")}</Button>}
+      {q.isError && !q.data ? (
+        <DeskQueryError
+          error={q.error}
+          title={t("loadError")}
+          onRetry={() => void q.refetch()}
+          retrying={q.isRefetching}
         />
       ) : q.isPending ? (
         showSkeleton ? (
-          <div className="space-y-3" aria-busy="true">
-            <Skeleton className="h-20 w-full" />
-            <Skeleton className="h-20 w-full" />
+          <div className="space-y-2" aria-busy="true">
+            {[0, 1, 2, 3].map((i) => (
+              <Skeleton key={i} className="h-14 w-full" />
+            ))}
           </div>
-        ) : null
+        ) : (
+          <div className="h-64" aria-hidden="true" />
+        )
       ) : items.length === 0 ? (
-        <EmptyState title={t("empty")} hint={t("emptyHint")} />
+        <EmptyState
+          title={filtered ? t("empty") : t("emptyAll")}
+          hint={filtered ? t("emptyFilteredHint") : t("emptyHint")}
+          secondaryAction={
+            filtered ? (
+              <Link to="/grievances" search={{}} className={buttonVariants({ variant: "outline" })}>
+                {t("clearFilters")}
+              </Link>
+            ) : undefined
+          }
+        />
       ) : (
-        <Rows items={items} />
+        <>
+          <Rows items={items} behindSheet={behindSheet} />
+          <QueueFooter
+            status={t("showing", { shown: items.length })}
+            hasMore={q.hasNextPage}
+            loading={q.isFetchingNextPage}
+            failed={q.isFetchNextPageError}
+            onMore={() => void q.fetchNextPage()}
+            moreLabel={t("loadMore")}
+            loadingLabel={t("loadingMore")}
+            failedLabel={t("loadMoreFailed")}
+          />
+        </>
       )}
-      {q.hasNextPage ? (
-        <Button
-          variant="outline"
-          className="w-full"
-          disabled={q.isFetchingNextPage}
-          onClick={() => void q.fetchNextPage()}
-        >
-          {q.isFetchingNextPage ? t("working") : t("loadMore")}
-        </Button>
-      ) : null}
     </div>
+  );
+}
+
+/** /grievances: the page (heading, intro and queue). Also drawn behind an open grievance's sheet, with its filters. */
+export function GrievancesPage({
+  search,
+  behindSheet = false,
+}: {
+  search: GrievancesSearch;
+  behindSheet?: boolean;
+}) {
+  const t = useTranslations("adminGrievances");
+  return (
+    <AdminPage title={t("title")} description={t("intro")}>
+      <GrievancesView search={search} behindSheet={behindSheet} />
+    </AdminPage>
   );
 }

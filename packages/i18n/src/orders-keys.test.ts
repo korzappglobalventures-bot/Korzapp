@@ -135,7 +135,7 @@ describe("orders namespace used by seller and admin", () => {
   it("scans real source files and finds keys", () => {
     expect(SOURCES.length).toBeGreaterThan(10);
     expect(literalKeys).toContain("seller.title");
-    expect(literalKeys).toContain("admin.readOnly");
+    expect(literalKeys).toContain("admin.intro");
   });
 
   it.each(["en", "hi"] as const)("%s defines every key the views use", (locale) => {

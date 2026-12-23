@@ -1,25 +1,26 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { useTranslations } from "use-intl";
+import { DeliveryExceptionsPage } from "../../features/delivery-exceptions/delivery-exceptions-view";
 import { ExceptionDetailView } from "../../features/delivery-exceptions/exception-detail-view";
+import { parseDeliveryExceptionsSearch } from "../../features/delivery-exceptions/filters";
+import { listSearchFor } from "../../features/shell/list-return";
 
 export const Route = createFileRoute("/_authed/delivery-exceptions/$exceptionId")({
   component: ExceptionDetailPage,
 });
 
+/** The exception opens in a sheet over the queue it came from (its kind kept), never over a blank page. */
 function ExceptionDetailPage() {
   const { exceptionId } = Route.useParams();
   const navigate = useNavigate();
-  const t = useTranslations("adminDeliveryExceptions");
-  // The sheet is modal and its page behind it is the (not drawn) list: keep a main landmark and the page's one h1 in
-  // the document so a deep link has both. The sheet itself is the visible content.
+  // The sheet belongs to the exceptions tab, so the page behind it always shows that tab.
+  const { kind } = parseDeliveryExceptionsSearch(listSearchFor("/delivery-exceptions") ?? {});
+  const listSearch = kind ? { kind } : {};
   return (
     <>
-      <main id="main-content" tabIndex={-1} className="outline-none">
-        <h1 className="sr-only">{t("title")}</h1>
-      </main>
+      <DeliveryExceptionsPage search={listSearch} behindSheet />
       <ExceptionDetailView
         exceptionId={exceptionId}
-        onClose={() => void navigate({ to: "/delivery-exceptions" })}
+        onClose={() => void navigate({ to: "/delivery-exceptions", search: listSearch })}
       />
     </>
   );
