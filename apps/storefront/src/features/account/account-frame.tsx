@@ -45,7 +45,8 @@ export function AccountFrame({
 
 /**
  * A loading shape about as tall as an account page, so the footer does not jump when the content arrives. `kind` picks a
- * shape closer to a page: "list" (a short list or its empty state) or "grid" (the wishlist cards).
+ * shape closer to a page: "list" (a short list or its empty state, also the wishlist, which the test customer and most new
+ * customers have empty) or "grid" (a page of cards).
  */
 export function AccountSkeleton({ kind = "cards" }: { kind?: "cards" | "list" | "grid" }) {
   if (kind === "list") return <Skeleton className="h-72 w-full" aria-hidden="true" />;
