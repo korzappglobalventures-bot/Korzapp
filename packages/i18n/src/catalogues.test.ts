@@ -40,10 +40,28 @@ describe("message catalogues", () => {
     }
   });
 
+  const LATIN_IN_HINDI = new Set([
+    "MRP",
+    "HSN",
+    "GST",
+    "UPI",
+    "NEFT",
+    "IMPS",
+    "RTGS",
+    "UTR",
+    "COD",
+    "KYC",
+    "OTP",
+    "PAN",
+    "CSV",
+  ]);
   it("keeps Hindi free of Latin-only copies of the English text", () => {
     const hi = flatten(catalogues.hi as unknown as Tree);
     for (const key of Object.keys(en)) {
       if (key === "common.brand") continue; // the brand name is not translated
+      // docs/HINDI-GLOSSARY.md: these abbreviations stay in Latin script in Hindi, so a message that is only one of them
+      // is the same in both languages on purpose.
+      if (LATIN_IN_HINDI.has(en[key] ?? "")) continue;
       expect(hi[key], `${key} is still English`).not.toBe(en[key]);
     }
   });
