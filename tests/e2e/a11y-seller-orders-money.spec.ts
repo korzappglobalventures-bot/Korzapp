@@ -291,9 +291,10 @@ const SCREENS: ScreenCase[] = [
     path: ORDER,
     fixtures: withActions("out_for_delivery", DELIVERY_STATES["outForDelivery"]),
     act: async (page) => {
-      // the "report" button sits after the confirm form
+      // the "report" button sits after the confirm form; reporting replaces the code form (one task at a time)
       await page.locator("form").first().locator("xpath=following-sibling::button").click();
-      await expect(page.locator("form").nth(1)).toBeVisible();
+      await expect(page.locator("main form textarea")).toBeVisible();
+      await expect(page.locator("main form")).toHaveCount(1);
     },
   },
   {
@@ -302,7 +303,7 @@ const SCREENS: ScreenCase[] = [
     fixtures: withActions("out_for_delivery", DELIVERY_STATES["outForDelivery"]),
     act: async (page) => {
       await page.locator("form").first().locator("xpath=following-sibling::button").click();
-      await page.locator("form").nth(1).locator("button[type=submit]").click();
+      await page.locator("main form:has(textarea)").locator("button[type=submit]").click();
       await expectFieldErrors(page);
     },
   },
