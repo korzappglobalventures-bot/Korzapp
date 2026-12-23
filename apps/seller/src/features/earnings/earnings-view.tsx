@@ -1,5 +1,16 @@
 import { formatPaise } from "@korza/shared";
-import { Alert, Button, Card, EmptyState, Skeleton, formatDateTime, useDelayed } from "@korza/ui";
+import {
+  Alert,
+  Card,
+  EmptyState,
+  ErrorState,
+  NotFoundState,
+  Skeleton,
+  buttonVariants,
+  formatDateTime,
+  useDelayed,
+} from "@korza/ui";
+import { failedBeforeData, LoadMore } from "../shell/load-more";
 import { Link } from "@tanstack/react-router";
 import { useLocale, useTranslations } from "use-intl";
 import { useEarnings } from "./hooks";
@@ -12,6 +23,7 @@ function Money({ paise, className }: { paise: number; className?: string }) {
 
 function Balances({ balances }: { balances: Earnings["balances"] }) {
   const t = useTranslations("earnings");
+  const locale = useLocale() === "hi" ? "hi" : "en";
   const payable = balances.seller_payable;
   const receivable = balances.seller_receivable;
   const reserve = balances.seller_reserve;
@@ -27,7 +39,7 @@ function Balances({ balances }: { balances: Earnings["balances"] }) {
           </dd>
           {payable && payable.pending_paise > 0 ? (
             <dd className="text-sm text-muted-foreground">
-              {t("balances.pending")} <Money paise={payable.pending_paise} />
+              {t("balances.pendingAmount", { amount: formatPaise(payable.pending_paise, locale) })}
             </dd>
           ) : null}
         </div>
@@ -38,7 +50,9 @@ function Balances({ balances }: { balances: Earnings["balances"] }) {
           </dd>
           {receivable && receivable.pending_paise > 0 ? (
             <dd className="text-sm text-muted-foreground">
-              {t("balances.pending")} <Money paise={receivable.pending_paise} />
+              {t("balances.pendingAmount", {
+                amount: formatPaise(receivable.pending_paise, locale),
+              })}
             </dd>
           ) : null}
           <dd className="text-sm text-muted-foreground">{t("balances.youOweHint")}</dd>
@@ -153,29 +167,34 @@ function Row({ item }: { item: EarningsItem }) {
 /** /earnings: what the ledger holds for the seller, and an estimate from orders. Read only, not a payout. Error before empty. */
 export function EarningsView() {
   const t = useTranslations("earnings");
+  const c = useTranslations("common");
   const q = useEarnings();
   const showSkeleton = useDelayed(q.isPending);
 
-  if (q.isError) {
-    const notFound = q.error.message === "not_found";
+  if (failedBeforeData(q)) {
+    if (q.error?.message === "not_found") {
+      return (
+        <NotFoundState
+          title={t("noStore")}
+          back={
+            <Link to="/more" className={buttonVariants({ variant: "outline", size: "lg" })}>
+              {c("sellerUi.backToMore")}
+            </Link>
+          }
+        />
+      );
+    }
     return (
-      <EmptyState
-        role="alert"
-        title={notFound ? t("noStore") : t("errorTitle")}
-        {...(notFound
-          ? {}
-          : {
-              hint: t("errorHint"),
-              action: (
-                <Button size="lg" onClick={() => void q.refetch()}>
-                  {t("retry")}
-                </Button>
-              ),
-            })}
+      <ErrorState
+        title={t("errorTitle")}
+        hint={t("errorHint")}
+        retryLabel={t("retry")}
+        onRetry={() => void q.refetch()}
+        retrying={q.isFetching}
       />
     );
   }
-  if (q.isPending) {
+  if (!q.data) {
     return showSkeleton ? (
       <div className="space-y-3" aria-busy="true">
         <Skeleton className="h-32 w-full" />
@@ -187,7 +206,15 @@ export function EarningsView() {
   const items = q.data.pages.flatMap((p) => p.items);
   return (
     <div className="space-y-4">
-      <Alert variant="info">{t("notAPayout")}</Alert>
+      <Alert variant="info">
+        <p>{t("notAPayout")}</p>
+        <Link
+          to="/payments"
+          className="mt-1 inline-flex min-h-12 items-center font-medium text-primary underline underline-offset-4"
+        >
+          {t("goToPayments")}
+        </Link>
+      </Alert>
       <Balances balances={first.balances} />
       <Totals totals={first.totals} />
       <section className="space-y-3">
@@ -203,18 +230,12 @@ export function EarningsView() {
             ))}
           </ul>
         )}
-        {q.hasNextPage ? (
-          <div className="flex justify-center">
-            <Button
-              variant="outline"
-              size="lg"
-              disabled={q.isFetchingNextPage}
-              onClick={() => void q.fetchNextPage()}
-            >
-              {q.isFetchingNextPage ? t("loadingMore") : t("loadMore")}
-            </Button>
-          </div>
-        ) : null}
+        <LoadMore
+          hasNextPage={q.hasNextPage}
+          isFetchingNextPage={q.isFetchingNextPage}
+          isFetchNextPageError={q.isFetchNextPageError}
+          fetchNextPage={() => q.fetchNextPage()}
+        />
       </section>
       <p className="text-xs text-muted-foreground">{t("estimateNote")}</p>
     </div>
