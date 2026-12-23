@@ -1,5 +1,5 @@
 {
-  "title": "Admin users and roles",
+  "title": "Staff access",
   "intro": "Who holds which platform role. A new role needs a second person to approve it, and the person must finish two-step sign-in before it takes effect.",
   "sectionTabsLabel": "Admin users sections",
   "sectionTabs": {

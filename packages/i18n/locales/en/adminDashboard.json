@@ -1,9 +1,9 @@
 {
-  "title": "Operations overview",
+  "title": "Dashboard",
   "retry": "Try again",
-  "twoFaVerified": "2FA Verified",
+  "twoFaVerified": "2FA verified",
   "kyc": {
-    "title": "Seller KYC",
+    "title": "Seller applications",
     "pending": "{count} pending",
     "oldest": "Oldest {hours}h",
     "empty": "No applications waiting",
@@ -12,7 +12,7 @@
     "errorForbidden": "You do not have permission to review seller applications."
   },
   "moderation": {
-    "title": "Listing Moderation",
+    "title": "Listing review",
     "inReview": "{count} in review",
     "resubmitted": "{count} resubmitted",
     "empty": "No listings waiting",
@@ -21,7 +21,7 @@
     "errorForbidden": "You do not have access to review listings."
   },
   "orders": {
-    "title": "Platform Orders",
+    "title": "Orders",
     "count": "{count} orders",
     "latest": "Latest {no}",
     "empty": "No orders yet",
@@ -32,22 +32,22 @@
   "operations": {
     "title": "Operations",
     "deliveryExceptions": "Delivery exceptions",
-    "returns": "Returns, disputes and claims",
+    "returns": "Returns",
     "fees": "Fees and commission",
     "sellers": "Sellers",
     "catalogGovernance": "Catalog governance",
-    "catalogWaves": "Category waves and gates",
-    "grievances": "Grievance workbench",
+    "catalogWaves": "Category waves",
+    "grievances": "Grievances",
     "trust": "Trust and safety",
-    "compliance": "Compliance centre",
+    "compliance": "Compliance",
     "coupons": "Coupons",
-    "flags": "Kill switches and feature flags",
-    "adminUsers": "Admin users and roles",
+    "flags": "Switches and notices",
+    "adminUsers": "Staff access",
     "customers": "Customers",
     "audit": "Audit log",
     "cms": "Home page",
-    "reports": "Reports & analytics",
-    "content": "Content, FAQs & templates",
+    "reports": "Reports",
+    "content": "Pages and FAQs",
     "notifications": "Notifications",
     "searchSynonyms": "Search synonyms",
     "brands": "Brands"
