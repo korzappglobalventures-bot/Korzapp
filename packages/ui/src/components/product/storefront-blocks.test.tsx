@@ -267,4 +267,11 @@ describe("PaginationNav", () => {
   it("renders nothing when neither side exists", () => {
     expect(renderToStaticMarkup(<PaginationNav label="Pages" />)).toBe("");
   });
+  it("keeps the status in a centre column of three, even with one side missing", () => {
+    const out = renderToStaticMarkup(
+      <PaginationNav label="Pages" status="1 to 10 of 23" next={{ href: "?p=2", label: "Next" }} />,
+    );
+    expect(out).toContain("grid-cols-[1fr_auto_1fr]");
+    expect(out).toMatch(/<span><\/span><span class="text-center[^"]*">1 to 10 of 23<\/span><a /);
+  });
 });

@@ -1,10 +1,9 @@
 import { isLocale, type Locale } from "@korza/i18n";
-import { Skeleton } from "@korza/ui";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { AccountNav } from "../../../../../features/account/account-nav";
+import { AccountFrame, AccountSkeleton } from "../../../../../features/account/account-frame";
 import { localePath } from "../../../../../features/catalog/paths";
 import { getListDelivery, ListPincode } from "../../../../../features/search/list-delivery";
 import { getWishlist } from "../../../../../features/wishlist/api";
@@ -87,13 +86,16 @@ export default async function WishlistPage({
   if (!isLocale(locale)) notFound();
   const t = wishlistT(locale);
   return (
-    <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 pb-8 pt-8">
-      <h1 className="text-2xl font-bold md:text-3xl">{t("page.title")}</h1>
-      <AccountNav locale={locale} current="wishlist" />
-      <p className="text-sm text-muted-foreground">{t("page.intro")}</p>
-      <Suspense fallback={<Skeleton className="h-64 w-full" />}>
+    <AccountFrame
+      locale={locale}
+      current="wishlist"
+      title={t("page.title")}
+      intro={t("page.intro")}
+      wide
+    >
+      <Suspense fallback={<AccountSkeleton />}>
         <Body locale={locale} search={searchParams} />
       </Suspense>
-    </div>
+    </AccountFrame>
   );
 }

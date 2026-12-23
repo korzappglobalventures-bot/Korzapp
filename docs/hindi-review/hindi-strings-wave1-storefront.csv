@@ -4,3 +4,7 @@ key,en,hi_draft,note
 "notifyPrefs.emailUnavailable","Email messages are not available yet.","ईमेल से संदेश अभी उपलब्ध नहीं हैं।","T11: one truthful statement; email is not sent today"
 "notifyPrefs.savedNote","Your choice is saved at once. We use it for every message we send you.","आपकी पसंद तुरंत सहेज ली जाती है। हम आपको भेजे जाने वाले हर संदेश में इसी का इस्तेमाल करते हैं।","T11: one truthful statement; email is not sent today"
 "returns.form.photoChoose","Add photos","फ़ोटो जोड़ें","T3: file button words"
+"orders.pagination.range","{from} to {to} of {total} orders","{total} में से {from} से {to} ऑर्डर","T9: page status with a total"
+"orders.partlyDelivered","Partly delivered","कुछ सामान डिलीवर हुआ","D1: some shipments of an order delivered, others not yet"
+"returns.list.emptyHint","To send something back, open the order it came in.","कुछ वापस भेजने के लिए वह ऑर्डर खोलें जिसमें वह आया था।","T7: empty state with a next step"
+"returns.list.emptyAction","View your orders","अपने ऑर्डर देखें","T7: empty state with a next step"

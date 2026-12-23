@@ -1,10 +1,10 @@
 import { isLocale, type Locale } from "@korza/i18n";
-import { EmptyState, RotateCcw, Skeleton } from "@korza/ui";
+import { buttonVariants, EmptyState, formatDate, RotateCcw } from "@korza/ui";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { AccountNav } from "../../../../../features/account/account-nav";
+import { AccountFrame, AccountSkeleton } from "../../../../../features/account/account-frame";
 import { localePath } from "../../../../../features/catalog/paths";
 import { listMyReturns } from "../../../../../features/returns/api";
 import { parseCursor, statusMessage } from "../../../../../features/returns/core";
@@ -21,13 +21,6 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   return { title: returnsT(locale)("list.title"), robots: { index: false } };
 }
 
-function formatDate(iso: string, locale: Locale): string {
-  return new Intl.DateTimeFormat(locale === "hi" ? "hi-IN" : "en-IN", {
-    dateStyle: "medium",
-    timeZone: "Asia/Kolkata",
-  }).format(new Date(iso));
-}
-
 async function List({
   locale,
   t,
@@ -41,7 +34,18 @@ async function List({
   const cursor = parseCursor(Array.isArray(sp.after) ? sp.after[0] : sp.after);
   const page = await withSignIn(locale, "/account/returns", () => listMyReturns(cursor));
   if (page.items.length === 0 && !cursor) {
-    return <EmptyState icon={<RotateCcw />} title={t("list.empty")} />;
+    return (
+      <EmptyState
+        icon={<RotateCcw />}
+        title={t("list.empty")}
+        hint={t("list.emptyHint")}
+        action={
+          <Link href={localePath(locale, "/orders")} className={buttonVariants()}>
+            {t("list.emptyAction")}
+          </Link>
+        }
+      />
+    );
   }
   return (
     <>
@@ -94,13 +98,10 @@ export default async function ReturnsListPage({
   if (!isLocale(locale)) notFound();
   const t = returnsT(locale);
   return (
-    <div className="mx-auto flex w-full max-w-3xl flex-col gap-6 px-4 pb-8 pt-8">
-      <h1 className="text-2xl font-bold md:text-3xl">{t("list.title")}</h1>
-      <AccountNav locale={locale} current="returns" />
-      <p className="text-muted-foreground">{t("list.intro")}</p>
-      <Suspense fallback={<Skeleton className="h-40 w-full" />}>
+    <AccountFrame locale={locale} current="returns" title={t("list.title")} intro={t("list.intro")}>
+      <Suspense fallback={<AccountSkeleton />}>
         <List locale={locale} t={t} searchParams={searchParams} />
       </Suspense>
-    </div>
+    </AccountFrame>
   );
 }
