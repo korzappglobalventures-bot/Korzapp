@@ -19,6 +19,7 @@ import {
   trend,
 } from "../../tests/e2e/helpers/fixtures-seller";
 import type { MockFixture } from "../../tests/e2e/helpers/mock-backend";
+import { PASS2 } from "./pass2/index";
 
 export type App = "storefront" | "seller" | "admin";
 export type Lang = "en" | "hi";
@@ -43,6 +44,16 @@ export interface AuditEntry {
   signedOut?: boolean;
   /** Storefront: open as the test customer (signed in by signin.setup.ts; read-only, nothing is submitted). */
   customer?: boolean;
+  /**
+   * Capture while a held request is still open (the loading skeleton), instead of waiting for the network to go
+   * idle. Give the main read a `hold()` fixture (pass2/shared.ts), which never answers.
+   */
+  holdLoading?: boolean;
+  /**
+   * What to wait for before capturing, when the screen has no <main> landmark in this state (a sheet-only route, a
+   * state drawn outside <main>). Default `main, [role='main']`. A screen that needs this has a landmark finding of its own.
+   */
+  ready?: string;
   /** Override the app's default languages or widths for this entry. */
   langs?: Lang[];
   viewports?: Viewport[];
@@ -169,4 +180,5 @@ export const MANIFEST: AuditEntry[] = [
       admin_ops_trend: opsTrend,
     },
   },
+  ...PASS2,
 ];
