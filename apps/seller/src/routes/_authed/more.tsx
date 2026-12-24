@@ -1,5 +1,6 @@
 import {
   BadgeCheck,
+  BookOpen,
   Button,
   Card,
   ChartLine,
@@ -38,6 +39,7 @@ type Item = {
     | "/settings/delivery"
     | "/settings/commission"
     | "/settings/messages"
+    | "/settings/agreement"
     | "/products"
     | "/onboarding/status"
     | "/coupons"
@@ -143,6 +145,12 @@ function MorePage() {
       icon: SlidersHorizontal,
       items: [
         { to: "/settings/messages", icon: MessageSquare, title: np("title"), hint: np("moreHint") },
+        {
+          to: "/settings/agreement",
+          icon: BookOpen,
+          title: t("agreement.title"),
+          hint: t("agreement.moreHint"),
+        },
       ],
     },
   ];
