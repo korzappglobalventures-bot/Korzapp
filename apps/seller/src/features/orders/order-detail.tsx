@@ -88,6 +88,12 @@ export function OrderDetail({ shipmentId }: { shipmentId: string }) {
         {t("seller.placedExact", { when: formatDateTime(d.placed_at, locale) })}
       </p>
 
+      {/* The step of the moment comes before the items and the summary, so it is on the first screen (orders-7). */}
+      <ShipmentActions shipmentId={shipmentId} status={d.status} />
+      <FulfilmentPanel shipmentId={shipmentId} />
+      <RiderBooking shipmentId={shipmentId} mode={d.delivery_mode} />
+      <CourierPanel shipmentId={shipmentId} mode={d.delivery_mode} />
+
       <Card className="p-4">
         <h2 className="text-lg font-semibold">{t("seller.itemsHeading")}</h2>
         <ul className="mt-2 divide-y divide-border">
@@ -170,11 +176,6 @@ export function OrderDetail({ shipmentId }: { shipmentId: string }) {
           ) : null}
         </dl>
       </Card>
-
-      <ShipmentActions shipmentId={shipmentId} status={d.status} />
-      <FulfilmentPanel shipmentId={shipmentId} />
-      <RiderBooking shipmentId={shipmentId} mode={d.delivery_mode} />
-      <CourierPanel shipmentId={shipmentId} mode={d.delivery_mode} />
     </div>
   );
 }

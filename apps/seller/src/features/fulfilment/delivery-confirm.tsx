@@ -250,7 +250,7 @@ export function DeliveryConfirm({ shipmentId, a }: { shipmentId: string; a: Ship
           </Field>
           {outcome === "noGps" ? <Alert variant="info">{t("delivery.noGpsNote")}</Alert> : null}
           <FormMessage tone="error">{error ? t(`errors.${error}` as never) : null}</FormMessage>
-          <Button type="submit" size="lg" disabled={busy || locked}>
+          <Button type="submit" size="xl" block className="sm:w-auto" disabled={busy || locked}>
             {uploading
               ? t("proof.uploading")
               : locating
@@ -311,7 +311,13 @@ export function DeliveryConfirm({ shipmentId, a }: { shipmentId: string; a: Ship
           {!a.next.includes("confirm_delivery") ? (
             <FormMessage tone="error">{error ? t(`errors.${error}` as never) : null}</FormMessage>
           ) : null}
-          <Button size="lg" disabled={busy} onClick={() => void doRetry()}>
+          <Button
+            size="xl"
+            block
+            className="sm:w-auto"
+            disabled={busy}
+            onClick={() => void doRetry()}
+          >
             {t("delivery.retry")}
           </Button>
         </>

@@ -67,3 +67,6 @@ products.import.addPickupAddress,Add the pickup address in Delivery settings,ड
 products.import.problemRows,"{count, plural, one {# row with problems} other {# rows with problems}}","{count, plural, one {दिक्कत वाली # पंक्ति} other {दिक्कत वाली # पंक्तियाँ}}",
 products.import.readyRows,"{count, plural, one {Show the # ready row} other {Show the # ready rows}}","{count, plural, one {तैयार # पंक्ति दिखाएँ} other {तैयार # पंक्तियाँ दिखाएँ}}",
 products.import.leftOutRows,"{count, plural, one {Show the # row left out} other {Show the # rows left out}}","{count, plural, one {छोड़ी गई # पंक्ति दिखाएँ} other {छोड़ी गई # पंक्तियाँ दिखाएँ}}",
+fulfilment.headings.deliver,Deliver the order,ऑर्डर पहुँचाएँ,order page step card title by stage
+fulfilment.headings.handOver,Hand over at your store,अपने स्टोर पर सौंपें,
+fulfilment.headings.done,Delivery done,डिलीवरी हो गई,
