@@ -165,7 +165,7 @@ function cases(lang: Lang): ScreenCase[] {
     store({ ...(args["p_patch"] as object), version: 2 });
   const edit = async (page: Page) => {
     await page.locator("main button").first().click();
-    await expect(page.locator("main form")).toBeVisible();
+    await expect(page.locator("main form").first()).toBeVisible();
   };
   const storeCases: ScreenCase[] = [
     {
@@ -279,7 +279,7 @@ function cases(lang: Lang): ScreenCase[] {
         await submitOf(page, 0).click();
         await expectAlert(page);
         // the error box takes focus so it is read out
-        await expect(page.locator("main form > div[tabindex='-1']")).toBeFocused();
+        await expect(page.locator("main form > div[tabindex='-1']").first()).toBeFocused();
       },
     },
     {
