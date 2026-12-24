@@ -84,8 +84,10 @@ describe("the More hub", () => {
     expect(main.getByRole("link", { name: /^Notifications/ }).getAttribute("href")).toBe(
       "/notifications",
     );
-    // The deliveries screen is listed only once its route exists in the generated route tree.
-    expect(screen.queryByRole("link", { name: /My deliveries/ })).toBeNull();
+    // The deliveries screen (delivery mode) exists since wave 2.
+    expect(screen.getByRole("link", { name: /My deliveries/ }).getAttribute("href")).toBe(
+      "/deliveries",
+    );
   });
 
   it("shows the agent note, not an error, on a screen typed into the address bar", async () => {

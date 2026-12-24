@@ -41,6 +41,14 @@ export function SellerShell({
       active: ORDERS_PATHS.some((p) => pathname === p || pathname.startsWith(`${p}/`)),
     },
     {
+      key: "deliveries",
+      label: t("navDeliveries"),
+      icon: navIcons.delivery,
+      href: "/deliveries",
+      // the drop list and one drop (wave 2, delivery mode); shown only to a delivery agent
+      active: pathname === "/deliveries" || pathname.startsWith("/deliveries/"),
+    },
+    {
       key: "products",
       label: t("navProducts"),
       icon: navIcons.catalog,
@@ -72,7 +80,7 @@ export function SellerShell({
     ? []
     : agentOnly
       ? allItems.filter((item) => item.key !== "products" && item.key !== "payments")
-      : allItems;
+      : allItems.filter((item) => item.key !== "deliveries");
 
   return (
     <AppShell
@@ -96,13 +104,15 @@ export function SellerShell({
           to={
             item.key === "orders"
               ? "/orders"
-              : item.key === "products"
-                ? "/products"
-                : item.key === "payments"
-                  ? "/payments"
-                  : item.key === "more"
-                    ? "/more"
-                    : "/"
+              : item.key === "deliveries"
+                ? "/deliveries"
+                : item.key === "products"
+                  ? "/products"
+                  : item.key === "payments"
+                    ? "/payments"
+                    : item.key === "more"
+                      ? "/more"
+                      : "/"
           }
           className={className}
           aria-current={item.active ? "page" : undefined}
