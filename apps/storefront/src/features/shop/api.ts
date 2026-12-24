@@ -3,6 +3,7 @@ import { cacheLife, cacheTag } from "next/cache";
 import { createAnonClient } from "../../lib/supabase/anon";
 import { CatalogError, arr, bool, optStr, parseProductItem, rec, str } from "../catalog/api";
 import { PAGE_SIZE } from "../catalog/paths";
+import { parsePickupHours } from "../seller-notices/pickup-hours";
 import type { ShopSort } from "./params";
 import type { Shop, ShopProductsPage } from "./types";
 
@@ -21,7 +22,22 @@ function parseShop(data: unknown): Shop {
     makerStory: optStr(o["maker_story"], "shop.maker_story"),
     city: optStr(o["city"], "shop.city"),
     verifiedMaker: bool(o["verified_maker"], "shop.verified_maker"),
+    holiday: parseHoliday(o["holiday"]),
+    pickupHours: parsePickupHours(o["pickup_hours"]),
   };
+}
+
+// Migration 0233. Absent (an older database) or malformed means no notice: this never breaks the shop page.
+function parseHoliday(v: unknown): Shop["holiday"] {
+  if (typeof v !== "object" || v === null) return null;
+  const h = v as Record<string, unknown>;
+  const day = /^\d{4}-\d{2}-\d{2}$/;
+  const from = h["from_day"];
+  const to = h["to_day"];
+  if (typeof from !== "string" || typeof to !== "string" || !day.test(from) || !day.test(to))
+    return null;
+  const m = h["message"];
+  return { fromDay: from, toDay: to, message: typeof m === "string" && m.trim() ? m : null };
 }
 
 export async function getShop(slug: string): Promise<Shop | null> {

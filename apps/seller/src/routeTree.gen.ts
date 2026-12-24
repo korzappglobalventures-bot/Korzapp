@@ -17,6 +17,7 @@ import { Route as AuthedEarningsRouteImport } from './routes/_authed/earnings'
 import { Route as AuthedMoreRouteImport } from './routes/_authed/more'
 import { Route as AuthedNotificationsRouteImport } from './routes/_authed/notifications'
 import { Route as AuthedPaymentsRouteImport } from './routes/_authed/payments'
+import { Route as AuthedPerformanceRouteImport } from './routes/_authed/performance'
 import { Route as AuthedReviewsRouteImport } from './routes/_authed/reviews'
 import { Route as AuthedCouponsIndexRouteImport } from './routes/_authed/coupons.index'
 import { Route as AuthedCouponsCouponIdRouteImport } from './routes/_authed/coupons.$couponId'
@@ -80,6 +81,11 @@ const AuthedNotificationsRoute = AuthedNotificationsRouteImport.update({
 const AuthedPaymentsRoute = AuthedPaymentsRouteImport.update({
   id: '/payments',
   path: '/payments',
+  getParentRoute: () => AuthedRoute,
+} as any)
+const AuthedPerformanceRoute = AuthedPerformanceRouteImport.update({
+  id: '/performance',
+  path: '/performance',
   getParentRoute: () => AuthedRoute,
 } as any)
 const AuthedReviewsRoute = AuthedReviewsRouteImport.update({
@@ -223,6 +229,7 @@ export interface FileRoutesByFullPath {
   '/more': typeof AuthedMoreRoute
   '/notifications': typeof AuthedNotificationsRoute
   '/payments': typeof AuthedPaymentsRoute
+  '/performance': typeof AuthedPerformanceRoute
   '/reviews': typeof AuthedReviewsRoute
   '/coupons/$couponId': typeof AuthedCouponsCouponIdRoute
   '/coupons/new': typeof AuthedCouponsNewRoute
@@ -257,6 +264,7 @@ export interface FileRoutesByTo {
   '/more': typeof AuthedMoreRoute
   '/notifications': typeof AuthedNotificationsRoute
   '/payments': typeof AuthedPaymentsRoute
+  '/performance': typeof AuthedPerformanceRoute
   '/reviews': typeof AuthedReviewsRoute
   '/coupons/$couponId': typeof AuthedCouponsCouponIdRoute
   '/coupons/new': typeof AuthedCouponsNewRoute
@@ -293,6 +301,7 @@ export interface FileRoutesById {
   '/_authed/more': typeof AuthedMoreRoute
   '/_authed/notifications': typeof AuthedNotificationsRoute
   '/_authed/payments': typeof AuthedPaymentsRoute
+  '/_authed/performance': typeof AuthedPerformanceRoute
   '/_authed/reviews': typeof AuthedReviewsRoute
   '/_authed/': typeof AuthedIndexRoute
   '/_authed/coupons/$couponId': typeof AuthedCouponsCouponIdRoute
@@ -330,6 +339,7 @@ export interface FileRouteTypes {
     | '/more'
     | '/notifications'
     | '/payments'
+    | '/performance'
     | '/reviews'
     | '/coupons/$couponId'
     | '/coupons/new'
@@ -364,6 +374,7 @@ export interface FileRouteTypes {
     | '/more'
     | '/notifications'
     | '/payments'
+    | '/performance'
     | '/reviews'
     | '/coupons/$couponId'
     | '/coupons/new'
@@ -399,6 +410,7 @@ export interface FileRouteTypes {
     | '/_authed/more'
     | '/_authed/notifications'
     | '/_authed/payments'
+    | '/_authed/performance'
     | '/_authed/reviews'
     | '/_authed/'
     | '/_authed/coupons/$couponId'
@@ -490,6 +502,13 @@ declare module '@tanstack/react-router' {
       path: '/payments'
       fullPath: '/payments'
       preLoaderRoute: typeof AuthedPaymentsRouteImport
+      parentRoute: typeof AuthedRoute
+    }
+    '/_authed/performance': {
+      id: '/_authed/performance'
+      path: '/performance'
+      fullPath: '/performance'
+      preLoaderRoute: typeof AuthedPerformanceRouteImport
       parentRoute: typeof AuthedRoute
     }
     '/_authed/reviews': {
@@ -682,6 +701,7 @@ interface AuthedRouteChildren {
   AuthedMoreRoute: typeof AuthedMoreRoute
   AuthedNotificationsRoute: typeof AuthedNotificationsRoute
   AuthedPaymentsRoute: typeof AuthedPaymentsRoute
+  AuthedPerformanceRoute: typeof AuthedPerformanceRoute
   AuthedReviewsRoute: typeof AuthedReviewsRoute
   AuthedIndexRoute: typeof AuthedIndexRoute
   AuthedCouponsCouponIdRoute: typeof AuthedCouponsCouponIdRoute
@@ -715,6 +735,7 @@ const AuthedRouteChildren: AuthedRouteChildren = {
   AuthedMoreRoute: AuthedMoreRoute,
   AuthedNotificationsRoute: AuthedNotificationsRoute,
   AuthedPaymentsRoute: AuthedPaymentsRoute,
+  AuthedPerformanceRoute: AuthedPerformanceRoute,
   AuthedReviewsRoute: AuthedReviewsRoute,
   AuthedIndexRoute: AuthedIndexRoute,
   AuthedCouponsCouponIdRoute: AuthedCouponsCouponIdRoute,

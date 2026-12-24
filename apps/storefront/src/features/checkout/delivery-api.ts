@@ -1,3 +1,4 @@
+import { parsePickupHours } from "../seller-notices/pickup-hours";
 import "server-only";
 import { arr, bool, callRpc, optStr, rec, str } from "../../lib/rpc";
 import type { CheckoutSwitches, DeliveryMode, DeliveryOffer, DeliveryView } from "./delivery";
@@ -94,6 +95,7 @@ export function parseDelivery(preview: unknown): DeliveryView | null {
       fees: parseFees(s["fee_paise"]),
       hyperlocal: parseHyperlocal(s["hyperlocal"]),
       courier: parseCourier(s["courier"]),
+      pickupHours: parsePickupHours(s["pickup_hours"]),
     };
   });
   const switches = parseSwitches(preview);

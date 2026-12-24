@@ -44,6 +44,14 @@
       "title": "Order {order_no} updated",
       "body": "Status: {status}"
     },
+    "low_stock": {
+      "title": "Low stock",
+      "body": "{title} ({sku}): {available} left. Your alert level is {threshold}."
+    },
+    "auto_paused": {
+      "title": "Listing paused: out of stock",
+      "body": "{title} was hidden because nothing is left. It goes live again when you add stock."
+    },
     "review_new": {
       "title": "New review",
       "body": "{title}: {rating} out of 5 stars. It is now live."

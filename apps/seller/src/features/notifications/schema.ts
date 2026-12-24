@@ -20,6 +20,8 @@ export const NOTIFICATION_KINDS = [
   "commission_change",
   "commission_request_decided",
   "coupon_decided",
+  "low_stock",
+  "auto_paused",
 ] as const;
 
 export const notificationSchema = z.object({

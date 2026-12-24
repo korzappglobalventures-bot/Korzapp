@@ -35,6 +35,8 @@ import { PincodeBox } from "../../../../../features/search/pincode-box";
 import { ProductPincode } from "../../../../../features/search/product-delivery";
 import { searchT } from "../../../../../features/search/search-t";
 import { ProductSkeleton } from "../../../../../features/catalog/product-skeleton";
+import { HolidayNotice } from "../../../../../features/seller-notices/holiday-notice";
+import { ReadyByLine } from "../../../../../features/seller-notices/ready-by-line";
 import { getShop } from "../../../../../features/shop/api";
 import { shopPath } from "../../../../../features/shop/params";
 import type { Product, Sku } from "../../../../../features/catalog/types";
@@ -316,6 +318,10 @@ async function ProductBody({
             <PriceBlock priceLabel={priceLabel} {...mrpProps} {...fromProps} {...priorProps} />
             <StockBadge label={stock.label} tone={stock.tone} className="text-sm" />
           </div>
+          <HolidayNotice holiday={shop?.holiday ?? null} locale={locale} />
+          <Suspense fallback={null}>
+            <ReadyByLine productId={product.id} locale={locale} />
+          </Suspense>
 
           <div className="flex flex-col gap-4 rounded-2xl border border-border p-4">
             <IntlProvider locale={locale} messages={getMessages(locale, ["checkout"])}>

@@ -22,6 +22,8 @@ import { imageUrl } from "../../../../../features/catalog/image-url";
 import { localePath } from "../../../../../features/catalog/paths";
 import { RatedProductList } from "../../../../../features/catalog/rated-product-list";
 import { getListDelivery, ListPincode } from "../../../../../features/search/list-delivery";
+import { HolidayNotice } from "../../../../../features/seller-notices/holiday-notice";
+import { PickupHoursBlock } from "../../../../../features/seller-notices/pickup-hours-block";
 import { getShop, getShopProducts, getShopRating } from "../../../../../features/shop/api";
 import { ShopStory } from "../../../../../features/shop/shop-story";
 import {
@@ -179,6 +181,10 @@ async function ShopBody({ params, searchParams }: { params: Params; searchParams
           ) : null}
         </div>
       </header>
+
+      <HolidayNotice holiday={shop.holiday} locale={locale} />
+
+      <PickupHoursBlock hours={shop.pickupHours} locale={locale} />
 
       <ShopStory
         heading={t("shop.storyHeading")}

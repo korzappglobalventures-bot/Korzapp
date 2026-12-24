@@ -23,6 +23,7 @@ export const KNOWN_ERROR_CODES = [
   "delivery_mode_unavailable",
   "delivery_choice_invalid",
   "delivery_slot_invalid",
+  "capacity_exceeded",
   "idempotency_conflict",
   "request_in_progress",
   "checkout_disabled",

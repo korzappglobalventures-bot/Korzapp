@@ -55,6 +55,7 @@ import enSellerReturns from "../locales/en/sellerReturns.json";
 import enSellerSupport from "../locales/en/sellerSupport.json";
 import enSellerMaker from "../locales/en/sellerMaker.json";
 import enSellerCommission from "../locales/en/sellerCommission.json";
+import enWave3Seller from "../locales/en/wave3Seller.json";
 import enSellerCoupons from "../locales/en/sellerCoupons.json";
 import enWave3Storefront from "../locales/en/wave3Storefront.json";
 import enAuth from "../locales/en/auth.json";
@@ -113,6 +114,7 @@ import hiSellerReturns from "../locales/hi/sellerReturns.json";
 import hiSellerSupport from "../locales/hi/sellerSupport.json";
 import hiSellerMaker from "../locales/hi/sellerMaker.json";
 import hiSellerCommission from "../locales/hi/sellerCommission.json";
+import hiWave3Seller from "../locales/hi/wave3Seller.json";
 import hiSellerCoupons from "../locales/hi/sellerCoupons.json";
 import hiWave3Storefront from "../locales/hi/wave3Storefront.json";
 import hiAuth from "../locales/hi/auth.json";
@@ -184,6 +186,7 @@ export const catalogues = {
     sellerSupport: enSellerSupport,
     sellerMaker: enSellerMaker,
     sellerCommission: enSellerCommission,
+    wave3Seller: enWave3Seller,
     sellerCoupons: enSellerCoupons,
     wave3Storefront: enWave3Storefront,
   },
@@ -244,6 +247,7 @@ export const catalogues = {
     sellerSupport: hiSellerSupport,
     sellerMaker: hiSellerMaker,
     sellerCommission: hiSellerCommission,
+    wave3Seller: hiWave3Seller,
     sellerCoupons: hiSellerCoupons,
     wave3Storefront: hiWave3Storefront,
   },

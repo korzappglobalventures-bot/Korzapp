@@ -15,6 +15,9 @@ export function paramsOf(n: SellerNotification): Record<string, string> {
     rating: str(n.params.rating),
     date: str(n.params.badge_valid_to),
     code: str(n.params.code),
+    sku: str(n.params.sku),
+    available: str(n.params.available),
+    threshold: str(n.params.threshold),
   };
 }
 
