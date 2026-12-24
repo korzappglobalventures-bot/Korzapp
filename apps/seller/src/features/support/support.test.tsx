@@ -79,6 +79,28 @@ describe("seller support", () => {
     expect(screen.getByText(/Waiting for your reply/)).toBeTruthy();
   });
 
+  it("opens the form filled in from another screen (?new=1), every word editable", async () => {
+    serve({ list_my_tickets: () => ({ items: [], next: null }) });
+    renderApp(
+      "/support?new=1&category=payment_refund&subject=Question%20about%20a%20line&body=Order%3A%20KZ-77",
+    );
+    expect(((await screen.findByLabelText(/^What is it about/)) as HTMLSelectElement).value).toBe(
+      "payment_refund",
+    );
+    expect((screen.getByLabelText(/^Subject/) as HTMLInputElement).value).toBe(
+      "Question about a line",
+    );
+    expect((screen.getByLabelText(/^Details/) as HTMLTextAreaElement).value).toBe("Order: KZ-77");
+  });
+
+  it("ignores an unknown category in the address", async () => {
+    serve({ list_my_tickets: () => ({ items: [], next: null }) });
+    renderApp("/support?new=1&category=nonsense");
+    expect(((await screen.findByLabelText(/^What is it about/)) as HTMLSelectElement).value).toBe(
+      "",
+    );
+  });
+
   it("shows an empty list", async () => {
     serve({ list_my_tickets: () => ({ items: [], next: null }) });
     renderApp("/support");

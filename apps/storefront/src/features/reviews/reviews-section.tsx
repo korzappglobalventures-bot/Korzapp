@@ -1,4 +1,5 @@
 import { getMessages, type Locale } from "@korza/i18n";
+import { cn } from "@korza/ui";
 import { IntlProvider } from "../../i18n/intl-provider";
 import { localePath } from "../catalog/paths";
 import { getEligibility, getMyReviews, getQuestions, isSignedIn } from "./api";
@@ -41,6 +42,10 @@ export async function ReviewsSection({
     signedInRead.then((yes) => (yes ? getMyReviews(productId) : [])),
   ]);
 
+  // No reviews yet: one column, with the "Write a review" card as wide as the "Ask a question" card below it (two empty
+  // blocks of different widths read as a broken layout).
+  const noReviews = reviews !== null && reviews.summary.count === 0 && mine.length === 0;
+
   return (
     <IntlProvider locale={locale} messages={getMessages(locale, ["reviews"])}>
       <section
@@ -53,8 +58,13 @@ export async function ReviewsSection({
 
         {/* Phone: summary, then the reviews, then "Write a review" (an open form must not push the reviews a screen down).
             From 1024 px: summary and the form in the left column, the reviews on the right, by grid placement only. */}
-        <div className="grid gap-6 lg:grid-cols-[20rem_minmax(0,1fr)] lg:items-start">
-          <div className="flex flex-col gap-4 lg:col-start-1 lg:row-start-1">
+        <div
+          className={cn(
+            "grid gap-6",
+            !noReviews && "lg:grid-cols-[20rem_minmax(0,1fr)] lg:items-start",
+          )}
+        >
+          <div className={cn("flex flex-col gap-4", !noReviews && "lg:col-start-1 lg:row-start-1")}>
             {reviews === null ? (
               <p role="status">{t("list.unavailable")}</p>
             ) : reviews.summary.count === 0 ? (
@@ -110,7 +120,12 @@ export async function ReviewsSection({
             )}
           </div>
 
-          <div className="flex min-w-0 flex-col gap-4 lg:col-start-2 lg:row-span-2 lg:row-start-1">
+          <div
+            className={cn(
+              "flex min-w-0 flex-col gap-4",
+              noReviews ? "empty:hidden" : "lg:col-start-2 lg:row-span-2 lg:row-start-1",
+            )}
+          >
             {reviews === null ? null : (
               <ReviewList
                 productId={productId}
@@ -125,7 +140,12 @@ export async function ReviewsSection({
             <MyReviews reviews={mine} locale={locale} />
           </div>
 
-          <div className="flex flex-col gap-3 rounded-2xl border border-border p-4 lg:col-start-1 lg:row-start-2">
+          <div
+            className={cn(
+              "flex flex-col gap-3 rounded-2xl border border-border p-4",
+              noReviews ? "lg:max-w-xl" : "lg:col-start-1 lg:row-start-2",
+            )}
+          >
             <h3 className="text-base font-semibold">{t("write.heading")}</h3>
             <WriteReview locale={locale} eligibility={eligibility} loginHref={loginHref} />
           </div>

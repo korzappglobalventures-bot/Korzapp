@@ -10,14 +10,18 @@
     "help": "Help and support",
     "contact": "Contact us",
     "about": "About us",
-    "sell": "Become a Seller"
+    "sell": "Become a Seller",
+    "grievancePolicy": "Grievance policy"
   },
   "policy": {
     "draftBanner": "This page is being prepared.",
     "lastUpdated": "Last updated {date}",
     "back": "Back to home",
     "terms": {
-      "seo": { "title": "Terms of use", "description": "Korzapp's terms of use (coming soon)." },
+      "seo": {
+        "title": "Terms of use",
+        "description": "Korzapp's terms of use (coming soon)."
+      },
       "heading": "Terms of use"
     },
     "privacy": {
@@ -58,6 +62,15 @@
       "intro": "For help with an order, go to Help and support. For a complaint about an order, a seller or Korzapp, use the grievance form.",
       "helpLink": "Help and support",
       "grievanceLink": "Open the grievance form"
+    },
+    "grievance": {
+      "seo": {
+        "title": "Grievance redressal policy",
+        "description": "How Korzapp handles grievances."
+      },
+      "heading": "Grievance redressal policy",
+      "raise": "Raise a grievance",
+      "read": "Read the grievance redressal policy"
     }
   },
   "grievance": {
@@ -69,7 +82,7 @@
     "intro": "If something has gone wrong with an order, a seller or this platform, tell us here. We acknowledge every grievance within 48 hours and aim to resolve it within one month.",
     "officer": {
       "heading": "Grievance officer",
-      "placeholder": "Draft: the grievance officer's name and contact details will be published here once confirmed."
+      "placeholder": "The grievance officer's name and contact details will be published here."
     },
     "form": {
       "name": "Your name",

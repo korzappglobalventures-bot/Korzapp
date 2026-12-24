@@ -73,5 +73,25 @@
     "unknown": "We could not save your changes. Try again in a minute.",
     "logoFailed": "We could not prepare or upload the logo. Try another photo.",
     "logoType": "Choose a photo file (JPG, PNG or WebP)."
+  },
+  "agreement": {
+    "title": "Seller agreement",
+    "moreHint": "The terms you sell under on Korzapp",
+    "published": "Published {date}, version {version}",
+    "englishOnly": "This text is not available in Hindi yet, so it is shown in English.",
+    "notPublished": "The seller agreement is not published yet",
+    "notPublishedHint": "When Korzapp publishes it, you can read it here.",
+    "loadError": "Could not load the seller agreement",
+    "loadErrorHint": "Check your connection and try again.",
+    "retry": "Try again"
+  },
+  "agent": {
+    "hiddenTitle": "This page is for the shop owner and staff",
+    "toOrders": "Go to Orders",
+    "toMore": "Back to More",
+    "deliveries": "My deliveries",
+    "deliveriesHint": "Today's drops in order",
+    "notifications": "Notifications",
+    "notificationsHint": "Messages about your deliveries"
   }
 }

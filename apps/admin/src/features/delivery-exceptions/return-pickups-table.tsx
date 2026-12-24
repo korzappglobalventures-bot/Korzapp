@@ -14,10 +14,19 @@ import { useLocale, useTranslations } from "use-intl";
 import { RETURN_PICKUP_STATUSES, fetchReturnPickupStuck, fetchReturnPickups } from "./rider-api";
 
 /** Rider pickups of returns for staff (migration 0195). Read only: the return itself is opened from here, where a rider can be asked for or cancelled. */
-export function ReturnPickupsTable() {
+export function ReturnPickupsTable({
+  status: statusProp,
+  onStatusChange,
+}: {
+  /** The status filter from the URL; without it the table keeps its own (tests). */
+  status?: string | undefined;
+  onStatusChange?: ((status: string) => void) | undefined;
+} = {}) {
   const t = useTranslations("adminDeliveryExceptions");
   const locale = useLocale() === "hi" ? "hi" : "en";
-  const [status, setStatus] = useState("");
+  const [ownStatus, setOwnStatus] = useState("");
+  const status = onStatusChange ? (statusProp ?? "") : ownStatus;
+  const setStatus = onStatusChange ?? setOwnStatus;
   const list = useQuery({
     queryKey: ["admin-rider", "return-pickups", status],
     queryFn: () => fetchReturnPickups(status || null),

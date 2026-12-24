@@ -142,6 +142,8 @@ const STOREFRONT: AuditEntry[] = [
   sf("help.new", "/help/new", "Raise a ticket", { customer: true }),
   sf("grievance.form", "/grievance", "Grievance form"),
   sf("grievance.status", "/grievance/status", "Grievance status lookup"),
+  sf("grievance.policy", "/grievance/policy", "Grievance policy"),
+  sf("collection.unknown", "/collections/none", "Collection page, unknown id (404)"),
   sf("legal.terms", "/terms", "Terms"),
   sf("legal.privacy", "/privacy", "Privacy policy"),
   sf("legal.shipping", "/shipping", "Shipping policy"),

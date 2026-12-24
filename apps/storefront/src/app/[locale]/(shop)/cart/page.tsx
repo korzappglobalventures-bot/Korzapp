@@ -44,7 +44,9 @@ export default async function CartPage({ params }: { params: Params }) {
   if (!isLocale(locale)) notFound();
   const t = checkoutT(locale);
   return (
-    <div className="mx-auto flex w-full max-w-6xl flex-col gap-5 px-4 pb-8 pt-5 sm:gap-6 sm:pt-8">
+    // At least a screen tall: the footer stays below the fold while the cart loads, so neither a filled cart (taller than
+    // the skeleton) nor an empty one moves it in view (CLS 0.24 to 0.33 with items in the cart).
+    <div className="mx-auto flex min-h-dvh w-full max-w-6xl flex-col gap-5 px-4 pb-8 pt-5 sm:gap-6 sm:pt-8">
       <h1 className="text-2xl font-bold md:text-3xl">{t("cart.title")}</h1>
       {/* About as tall as the empty cart with its category tiles, so the footer does not jump on a phone. */}
       <Suspense fallback={<Skeleton className="h-[28rem] w-full" />}>

@@ -76,7 +76,7 @@ describe("seller navigation for a delivery agent", () => {
         const labels = within(nav)
           .getAllByRole("link")
           .map((a) => a.textContent?.trim());
-        expect(labels).toEqual(["Dashboard", "Orders", "More"]);
+        expect(labels).toEqual(["Dashboard", "Orders", "Deliveries", "More"]);
       }
     });
   });

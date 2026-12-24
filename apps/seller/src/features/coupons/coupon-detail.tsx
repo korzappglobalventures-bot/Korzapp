@@ -109,6 +109,15 @@ function Body({ c }: { c: Coupon }) {
             <dd>{formatDay(c.valid_from, locale)}</dd>
             <dt className="text-muted-foreground">{t("detail.to")}</dt>
             <dd>{formatDay(c.valid_to, locale)}</dd>
+            <dt className="text-muted-foreground">{t("detail.scope")}</dt>
+            <dd>
+              {c.category_ids.length + c.product_ids.length === 0
+                ? t("scope.all")
+                : t("detail.scopeSome", {
+                    categories: c.category_ids.length,
+                    products: c.product_ids.length,
+                  })}
+            </dd>
             <dt className="text-muted-foreground">{t("detail.used")}</dt>
             <dd>{t("detail.usedCounts", { ...c.redemptions })}</dd>
           </dl>

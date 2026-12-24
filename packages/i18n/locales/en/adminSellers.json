@@ -166,5 +166,37 @@
     "confirmDelete": "Delete seller",
     "deleteBlocked": "Delete is not available: this seller has products, orders, tickets or grievances. Close the seller instead."
   },
-  "loadMoreFailed": "Could not load more sellers. Try again."
+  "loadMoreFailed": "Could not load more sellers. Try again.",
+  "assisted": {
+    "title": "Add a seller",
+    "intro": "With the seller beside you, create their account for their own mobile number and their store application. They then sign in to the seller app with that number and finish the application.",
+    "phone": "Seller's mobile number",
+    "phoneHint": "10 digits. The seller's own number: they sign in with it.",
+    "name": "Store name",
+    "segment": "Tax registration",
+    "segmentPlaceholder": "Choose the tax registration",
+    "statePlaceholder": "Choose the state",
+    "consentNote": "Documents and consent are added by the seller in the seller app. You are recorded as the person who created the application.",
+    "submit": "Create account and application",
+    "errors": {
+      "phone": "Enter a 10-digit mobile number that starts with 6, 7, 8 or 9.",
+      "segment": "Choose the tax registration.",
+      "phoneTaken": "This number already has a Korzapp account. Ask the seller to sign in to the seller app and create the store there.",
+      "phoneInvalid": "This mobile number was not accepted. Check it and try again.",
+      "alreadyHasStore": "This seller already has a store application.",
+      "forbidden": "You do not have permission to add sellers.",
+      "invalid": "Some details were not accepted. Check them and try again.",
+      "unavailable": "Adding a seller is not available right now. Try again later.",
+      "network": "Check your connection and try again. Nothing is created twice.",
+      "unknown": "We could not add this seller. Try again."
+    },
+    "done": {
+      "title": "Application created for {name}",
+      "created": "Account created for {phone}.",
+      "step1": "The seller opens the seller app and signs in with this number (a code comes by SMS).",
+      "step2": "They add the business details, documents and consent, and send the application.",
+      "step3": "The application then waits in Seller applications for a review.",
+      "another": "Add another seller"
+    }
+  }
 }

@@ -225,9 +225,12 @@ function PreviewFrame({ documentId, label }: { documentId: string; label: string
   if (failed) return <Alert variant="error">{t("review.errors.viewFailed")}</Alert>;
   if (!url) {
     return (
-      <p className="text-sm text-muted-foreground" role="status">
-        {t("review.previewLoading")}
-      </p>
+      // The frame's own height is kept while the link loads, so the page below does not jump (layout shift).
+      <div className="flex h-[70vh] w-full items-center justify-center rounded-md border border-border bg-muted">
+        <p className="text-sm text-muted-foreground" role="status">
+          {t("review.previewLoading")}
+        </p>
+      </div>
     );
   }
   return (

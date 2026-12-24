@@ -40,7 +40,29 @@ export function AddressBook({ locale, addresses }: { locale: Locale; addresses: 
         <p className="rounded-md border border-border bg-muted/50 p-3 text-sm">
           {t("addresses.none")}
         </p>
+      ) : null}
+      {/* Add first: on a phone the end of a long list is far down (storefront-buy-help-14). */}
+      {showForm ? (
+        <AddressForm
+          locale={locale}
+          t={tc}
+          onSaved={saved}
+          onCancel={addresses.length > 0 ? () => setAdding(false) : null}
+        />
       ) : (
+        <Button
+          type="button"
+          variant="outline"
+          className="self-start"
+          onClick={() => {
+            setEditingId(null);
+            setAdding(true);
+          }}
+        >
+          {tc("address.add")}
+        </Button>
+      )}
+      {addresses.length === 0 ? null : (
         <ul className="flex flex-col gap-2">
           {addresses.map((a) => (
             <li key={a.addressId}>
@@ -85,34 +107,15 @@ export function AddressBook({ locale, addresses }: { locale: Locale; addresses: 
                     >
                       {tc("address.edit")}
                     </Button>
-                    <DeleteAddress addressId={a.addressId} name={a.name} t={tc} />
+                    <div className="ml-auto sm:ml-4">
+                      <DeleteAddress addressId={a.addressId} name={a.name} t={tc} />
+                    </div>
                   </div>
                 </div>
               )}
             </li>
           ))}
         </ul>
-      )}
-
-      {showForm ? (
-        <AddressForm
-          locale={locale}
-          t={tc}
-          onSaved={saved}
-          onCancel={addresses.length > 0 ? () => setAdding(false) : null}
-        />
-      ) : (
-        <Button
-          type="button"
-          variant="outline"
-          className="self-start"
-          onClick={() => {
-            setEditingId(null);
-            setAdding(true);
-          }}
-        >
-          {tc("address.add")}
-        </Button>
       )}
     </div>
   );

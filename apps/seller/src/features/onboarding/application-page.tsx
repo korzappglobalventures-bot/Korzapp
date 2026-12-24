@@ -25,29 +25,48 @@ function Tracker({ status }: { status: string }) {
   const steps = trackerSteps(status);
   return (
     <ol aria-label={t("status.steps.label")} className="space-y-2">
-      {steps.map((s) => (
+      {steps.map((s, i) => (
         <li key={s.key} className="flex min-h-11 items-center gap-3">
           <span
             aria-hidden="true"
             className={`flex size-6 items-center justify-center rounded-full border text-xs ${
               s.state === "done"
                 ? "border-success bg-success/15"
-                : s.state === "current"
-                  ? "border-primary bg-primary/15"
-                  : "border-border"
+                : s.state === "failed"
+                  ? "border-destructive bg-destructive/15 text-destructive"
+                  : s.state === "current"
+                    ? "border-primary bg-primary/15"
+                    : "border-border"
             }`}
           >
-            {s.state === "done" ? "✓" : s.state === "current" ? "●" : ""}
+            {/* A draft's current step shows its number, not a filled dot that reads as "done". */}
+            {s.state === "done"
+              ? "✓"
+              : s.state === "failed"
+                ? "✕"
+                : s.state === "current"
+                  ? i + 1
+                  : ""}
           </span>
-          <span className={s.state === "todo" ? "text-muted-foreground" : "font-medium"}>
-            {t(`status.steps.${s.key}` as never)}
+          <span
+            className={
+              s.state === "todo"
+                ? "text-muted-foreground"
+                : s.state === "failed"
+                  ? "font-medium text-destructive"
+                  : "font-medium"
+            }
+          >
+            {t(`status.steps.${s.label}` as never)}
           </span>
           <span className="sr-only">
             {s.state === "done"
               ? t("status.steps.done")
-              : s.state === "current"
-                ? t("status.steps.current")
-                : t("status.steps.todo")}
+              : s.state === "failed"
+                ? t("status.steps.stopped")
+                : s.state === "current"
+                  ? t("status.steps.current")
+                  : t("status.steps.todo")}
           </span>
         </li>
       ))}

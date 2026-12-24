@@ -73,6 +73,7 @@ type Replies = {
 };
 
 let stuckCount: number | undefined;
+let breached = 0;
 /** null: every permission is held; otherwise only these keys. */
 let held: Set<string> | null = null;
 function serve({ kyc, moderation, orders }: Replies) {
@@ -89,12 +90,19 @@ function serve({ kyc, moderation, orders }: Replies) {
     if (name === "admin_return_pickup_stuck" && stuckCount !== undefined)
       return pick({ count: stuckCount, items: [] });
     if (name === "admin_orders") return pick(orders ?? orderPage());
+    // the role cards (class A 18): nothing waiting unless a test says otherwise
+    if (name === "grievance_queue")
+      return pick({ items: [], next: null, breached_count: breached });
+    if (name === "support_queue") return pick({ items: [], next: null });
+    if (name === "admin_settlement_queue") return pick({ items: [], next: null });
+    if (name === "maker_verification_queue") return pick({ items: [], next: null });
     return { data: null, error: { message: "unexpected rpc " + name } };
   });
 }
 
 beforeEach(() => {
   stuckCount = undefined;
+  breached = 0;
   held = null;
   resetSupabaseMock();
   clearAccessCache();
@@ -229,6 +237,20 @@ describe("admin dashboard", () => {
     expect(screen.queryByText("Seller applications", { selector: "h2" })).toBeNull();
     const called = supabaseMock.rpc.mock.calls.map(([n]) => n);
     for (const rpc of ["kyc_queue", "moderation_queue", "admin_orders", "admin_ops_trend"]) {
+      expect(called).not.toContain(rpc);
+    }
+  });
+
+  it("gives a grievance officer a home card with the grievances past a deadline (class A 18)", async () => {
+    held = new Set(["grievance.manage"]);
+    breached = 2;
+    serve({});
+    renderApp("/");
+    expect(await screen.findByText("2 past a deadline")).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Open grievances" })).toBeTruthy();
+    expect(screen.queryByRole("link", { name: "Open Finance" })).toBeNull();
+    const called = supabaseMock.rpc.mock.calls.map(([n]) => n);
+    for (const rpc of ["support_queue", "admin_settlement_queue", "maker_verification_queue"]) {
       expect(called).not.toContain(rpc);
     }
   });

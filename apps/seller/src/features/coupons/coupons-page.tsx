@@ -127,7 +127,7 @@ export function CouponsPage() {
                       <Link
                         to="/coupons/$couponId"
                         params={{ couponId: c.id }}
-                        className="font-semibold text-foreground underline-offset-4 hover:text-primary hover:underline"
+                        className="inline-flex min-h-12 items-center font-semibold text-foreground underline-offset-4 hover:text-primary hover:underline"
                       >
                         {c.code}
                       </Link>
@@ -153,10 +153,7 @@ export function CouponsPage() {
                       <Link
                         to="/coupons/$couponId"
                         params={{ couponId: c.id }}
-                        className={cn(
-                          buttonVariants({ variant: "outline", size: "sm" }),
-                          "min-h-9",
-                        )}
+                        className={cn(buttonVariants({ variant: "outline", size: "lg" }))}
                       >
                         {t("openAction")}
                       </Link>

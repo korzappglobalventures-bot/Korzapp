@@ -370,11 +370,13 @@ export function CollectionsPanel() {
   const ids = cols.map((c) => c.id);
   return (
     <div className="space-y-3">
-      <p className="text-sm text-muted-foreground">{t("collections.intro")}</p>
+      <p className="max-w-prose text-sm text-muted-foreground">{t("collections.intro")}</p>
       {adding ? (
         <TitleForm collection={null} onDone={() => setAdding(false)} />
       ) : (
-        <Button onClick={() => setAdding(true)}>{t("collections.add")}</Button>
+        <Button variant="outline" onClick={() => setAdding(true)}>
+          {t("collections.add")}
+        </Button>
       )}
       {cols.length === 0 ? (
         <Card>

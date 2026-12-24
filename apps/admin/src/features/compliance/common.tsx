@@ -62,7 +62,7 @@ export function SectionCard({
     <Card className="space-y-3 p-4">
       <div className="space-y-1">
         <h2 className="text-base font-semibold">{heading}</h2>
-        {hint ? <p className="text-sm text-muted-foreground">{hint}</p> : null}
+        {hint ? <p className="max-w-prose text-sm text-muted-foreground">{hint}</p> : null}
       </div>
       {children}
     </Card>

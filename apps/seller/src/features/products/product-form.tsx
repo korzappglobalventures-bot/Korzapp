@@ -249,10 +249,12 @@ export function ProductForm({ product }: { product?: ProductDetail }) {
       <FormMessage tone={message ? "error" : "success"}>
         {message ?? (saved ? t("form.saved") : null)}
       </FormMessage>
+      {/* On the product page "Send for review" is the one filled action, so saving the details is outline there (products-6). */}
       <Button
         type="submit"
         size="lg"
-        className="w-full"
+        variant={product ? "outline" : "default"}
+        className="w-full sm:w-auto"
         disabled={busy || (!product && !sellerId.data)}
       >
         {product

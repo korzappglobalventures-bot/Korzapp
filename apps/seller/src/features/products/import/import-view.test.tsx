@@ -1,0 +1,161 @@
+import { screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { clearAccessCache } from "../../auth/access";
+import { renderApp } from "../../../test/render-app";
+import {
+  fakeSession,
+  resetSupabaseMock,
+  setSession,
+  supabaseMock,
+} from "../../../test/supabase-mock";
+import { alreadyInShop, titleKey } from "./existing";
+import { DESCRIPTION_MAX, parseImport } from "./model";
+
+vi.mock("../../../lib/supabase", async () => ({
+  supabase: (await import("../../../test/supabase-mock")).supabaseMock,
+}));
+
+const SELLER = "56710000-0000-7000-8000-0000000000b1";
+const HEAD =
+  "product_ref,title,category,description,hsn_code,origin_country,made_by_me,sku_code,stock_type,lead_time_days,mrp,selling_price,stock_qty";
+const SHEET = [
+  HEAD,
+  "P1,Blue clay pot,Pottery,,6912,IN,yes,POT-S,ready,,1000,799,0",
+  "P2,Painted lamp,Pottery,,6913,IN,yes,LAMP-1,ready,,2500,2200,0",
+].join("\n");
+
+let hasAddress = true;
+let existing: string[] = ["Blue Clay  Pot"];
+let productsFail = false;
+function serve() {
+  supabaseMock.rpc.mockImplementation(async (name) => {
+    if (name === "current_seller_ids") return { data: [SELLER], error: null };
+    if (name === "list_categories")
+      return {
+        data: { categories: [{ id: "cat-1", parent_id: null, name: "Pottery", depth: 0 }] },
+        error: null,
+      };
+    if (name === "list_category_attributes") return { data: { attributes: [] }, error: null };
+    if (name === "seller_brands") return { data: [], error: null };
+    if (name === "get_pickup_address")
+      return {
+        data: {
+          seller_id: SELLER,
+          label: null,
+          address: null,
+          pincode: null,
+          version: 0,
+          has_address: hasAddress,
+          can_edit: true,
+          updated_at: null,
+        },
+        error: null,
+      };
+    if (name === "seller_products")
+      return productsFail
+        ? { data: null, error: { message: "boom" } }
+        : {
+            data: {
+              items: existing.map((title, i) => ({
+                product_id: `p${i}`,
+                title,
+                status: "draft",
+                listing_status: null,
+                category: { id: "cat-1", name: "Pottery" },
+                image: null,
+                sku_count: 1,
+                price_min_paise: null,
+                price_max_paise: null,
+                stock_available: 0,
+                has_made_to_order: false,
+                low_stock: false,
+                updated_at: "2026-12-01T00:00:00Z",
+              })),
+              next: null,
+              counts: {},
+            },
+            error: null,
+          };
+    return { data: null, error: { message: "unexpected rpc " + name } };
+  });
+}
+
+beforeEach(() => {
+  resetSupabaseMock();
+  clearAccessCache();
+  setSession(fakeSession());
+  hasAddress = true;
+  existing = ["Blue Clay  Pot"];
+  productsFail = false;
+  serve();
+});
+
+async function upload(text: string) {
+  const user = userEvent.setup();
+  renderApp("/products/import");
+  const button = await screen.findByLabelText(/Your sheet/);
+  const input = button.parentElement!.querySelector("input[type=file]") as HTMLInputElement;
+  await waitFor(() => expect(input.disabled).toBe(false));
+  await user.upload(input, new File([text], "sheet.csv", { type: "text/csv" }));
+  return user;
+}
+
+describe("sheet checks", () => {
+  it("refuses a description longer than the server keeps", () => {
+    const long = "x".repeat(DESCRIPTION_MAX + 1);
+    const p = parseImport(
+      [HEAD, `P1,Pot,Pottery,${long},6912,IN,yes,S1,ready,,10,9,0`].join("\n"),
+      [{ id: "cat-1", name: "Pottery" }],
+    );
+    expect(p.rows[0]!.errors).toContainEqual({ code: "description", param: "5000" });
+  });
+
+  it("finds sheet products whose name is already a product of the shop", () => {
+    const refs = alreadyInShop(
+      [
+        { ref: "P1", title: "Blue clay pot" },
+        { ref: "P2", title: "Lamp" },
+      ],
+      new Set([titleKey("  BLUE  clay pot ")]),
+    );
+    expect([...refs]).toEqual(["P1"]);
+  });
+});
+
+describe("bulk upload screen", () => {
+  it("leaves out a product already in the shop unless the seller asks for it", async () => {
+    const user = await upload(SHEET);
+    expect(
+      await screen.findByText(/already have a product with the same name|already has a product/),
+    ).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Import 1 row" })).toBeTruthy();
+    await user.click(screen.getByRole("checkbox", { name: "Import them anyway as new products" }));
+    expect(screen.getByRole("button", { name: "Import 2 rows" })).toBeTruthy();
+  });
+
+  it("says when the check for names already in the shop could not run, and still imports", async () => {
+    productsFail = true;
+    await upload(SHEET);
+    expect(await screen.findByText(/Could not check which products are already/)).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Import 2 rows" })).toBeTruthy();
+  });
+
+  it("points at the pickup address when the shop has none", async () => {
+    hasAddress = false;
+    existing = [];
+    renderApp("/products/import");
+    expect(await screen.findByText(/no pickup address yet/)).toBeTruthy();
+    expect(
+      screen.getByRole("link", { name: "Add the pickup address in Delivery settings" }),
+    ).toBeTruthy();
+  });
+
+  it("puts rows with problems first and folds the ready ones away", async () => {
+    existing = [];
+    await upload([SHEET, "P3,X,Pottery,,6912,IN,yes,BAD-1,ready,,10,9,0"].join("\n"));
+    const problems = await screen.findByRole("list", { name: "1 row with problems" });
+    expect(problems.textContent).toContain("Row 4");
+    expect(screen.getByText("Show the 2 ready rows").closest("details")?.open).toBe(false);
+  });
+});

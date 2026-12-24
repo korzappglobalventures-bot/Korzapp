@@ -58,7 +58,7 @@
     "notActive": "Your store is not approved yet.",
     "unknown": "Something went wrong. Try again.",
     "duplicateZone": "You already have an area with this name.",
-    "pincodeInOtherZone": "One of these pincodes is already in another active area.",
+    "pincodeInOtherZone": "One of these PIN codes is already in another active area.",
     "tooManyZones": "You can have up to 20 delivery areas.",
     "zoneGone": "This area no longer exists. Reload and try again.",
     "checkFields": "Some fields need a change. The first one is selected."
@@ -79,14 +79,14 @@
   },
   "zones": {
     "title": "Delivery areas",
-    "hint": "Add the pincodes you deliver to. You can set a different fee for each area.",
+    "hint": "Add the PIN codes you deliver to. You can set a different fee for each area.",
     "empty": "No delivery area yet.",
     "add": "Add a delivery area",
     "name": "Area name",
     "nameInvalid": "Enter a name of 2 to 60 characters.",
-    "pincodes": "Pincodes",
-    "pincodesHint": "Six-digit pincodes separated by commas or spaces. Up to 50.",
-    "pincodesInvalid": "Enter valid six-digit pincodes.",
+    "pincodes": "PIN codes",
+    "pincodesHint": "Six-digit PIN codes separated by commas or spaces. Up to 50.",
+    "pincodesInvalid": "Enter valid six-digit PIN codes.",
     "fee": "Fee for this area (₹)",
     "feeHint": "Leave empty to use your delivery fee above.",
     "active": "Deliver to this area",
@@ -98,12 +98,13 @@
     "inactive": "(paused)",
     "defaultFee": "Uses your delivery fee",
     "confirmTitle": "Delete the area {name}?",
-    "confirmBody": "Customers in these pincodes can no longer choose your delivery. This cannot be undone.",
+    "confirmBody": "Customers in these PIN codes can no longer choose your delivery. This cannot be undone.",
     "keep": "Keep area",
     "deleting": "Deleting…",
     "saved": "Area saved.",
     "deleted": "Area deleted.",
-    "feeInvalid": "Enter the fee in rupees, like 30 or 30.50."
+    "feeInvalid": "Enter the fee in rupees, like 30 or 30.50.",
+    "defaultFeeAmount": "Uses your delivery fee ({fee})"
   },
   "pickupAddress": {
     "title": "Pickup address",
@@ -133,5 +134,6 @@
       "unknown": "Something went wrong. Try again."
     }
   },
-  "optional": "(optional)"
+  "optional": "(optional)",
+  "readOnlyBoth": "You can change delivery settings and your pickup address once your store is approved."
 }

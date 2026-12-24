@@ -161,7 +161,7 @@ function Evidence({ d }: { d: MakerDetail }) {
         {place ? (
           <>
             <p className="tabular-nums">{place}</p>
-            <p className="text-sm text-muted-foreground">{t("detail.locationNote")}</p>
+            <p className="max-w-prose text-sm text-muted-foreground">{t("detail.locationNote")}</p>
           </>
         ) : (
           <p className="text-sm text-muted-foreground">{t("detail.locationNone")}</p>

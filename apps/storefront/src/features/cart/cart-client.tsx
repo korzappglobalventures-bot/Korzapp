@@ -145,9 +145,10 @@ function Line({
           <div className="min-w-0 flex-1">
             <p className="font-medium [overflow-wrap:anywhere]">
               {line.card?.productSlug ? (
+                // Vertical padding on the inline link makes a 44 px target without moving the text (WCAG 2.5.8).
                 <Link
                   href={productPath(locale, line.card.productSlug)}
-                  className="underline-offset-4 hover:underline"
+                  className="py-3 underline-offset-4 hover:underline"
                 >
                   {line.title}
                 </Link>
@@ -281,7 +282,11 @@ export function CartClient({ locale, cart }: { locale: Locale; cart: CartView })
           </span>
           <p className="text-lg font-semibold">{t("cart.empty")}</p>
           <p className="max-w-prose text-muted-foreground">{t("cart.emptyHint")}</p>
-          <Link href={localePath(locale, "/")} className={buttonVariants({ className: "mt-2" })}>
+          {/* Outline: the header Cart stays the one filled control on the page (as on the other empty states). */}
+          <Link
+            href={localePath(locale, "/")}
+            className={buttonVariants({ variant: "outline", className: "mt-2" })}
+          >
             {t("cart.emptyAction")}
           </Link>
         </div>
@@ -305,7 +310,7 @@ export function CartClient({ locale, cart }: { locale: Locale; cart: CartView })
                 {g.sellerName && g.sellerSlug ? (
                   <Link
                     href={shopPath(locale, g.sellerSlug)}
-                    className="underline-offset-4 hover:underline"
+                    className="py-2.5 underline-offset-4 hover:underline"
                   >
                     {g.sellerName}
                   </Link>
@@ -338,7 +343,6 @@ export function CartClient({ locale, cart }: { locale: Locale; cart: CartView })
             <Button
               type="submit"
               variant="ghost"
-              size="sm"
               loading={pending}
               className="text-muted-foreground hover:text-destructive"
             >

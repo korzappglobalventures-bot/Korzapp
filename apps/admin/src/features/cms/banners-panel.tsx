@@ -260,13 +260,15 @@ export function BannersPanel() {
   const ids = banners.map((b) => b.id);
   return (
     <div className="space-y-3">
-      <p className="text-sm text-muted-foreground">
+      <p className="max-w-prose text-sm text-muted-foreground">
         {t("banners.intro", { max: q.data.limits.max_active_banners })}
       </p>
       {adding ? (
         <BannerForm banner={null} onDone={() => setAdding(false)} />
       ) : (
-        <Button onClick={() => setAdding(true)}>{t("banners.add")}</Button>
+        <Button variant="outline" onClick={() => setAdding(true)}>
+          {t("banners.add")}
+        </Button>
       )}
       {banners.length === 0 ? (
         <Card>

@@ -26,12 +26,21 @@ import {
   useDelayed,
   type Machine,
 } from "@korza/ui";
+import { Link } from "@tanstack/react-router";
 import { useRef, useState, type FormEvent, type ReactNode } from "react";
 import { useLocale, useTranslations } from "use-intl";
 import { hashOf } from "../products/errors";
 import { failedBeforeData, LoadMore } from "../shell/load-more";
 import { useSellerToast } from "../shell/seller-page";
+import { useNotOwnerHint } from "../auth/owner-hint";
 import { LinkedAccountNotice } from "./linked-account-notice";
+import {
+  downloadText,
+  fetchWholeStatement,
+  istStamp,
+  statementCsv,
+  type StatementLine,
+} from "./statement-csv";
 import { mapFinanceError, type FinanceErrorKey } from "./errors";
 import {
   useActivity,
@@ -199,6 +208,7 @@ function Overview() {
   const cancel = useCancelSettlement();
   const flashOn = useFlashEnabled();
   const flash = useFlashPayout();
+  const notOwner = useNotOwnerHint();
   const [flashDone, setFlashDone] = useState(false);
   const [formId] = useState(() => crypto.randomUUID());
   const [amount, setAmount] = useState<number | null>(null);
@@ -319,7 +329,7 @@ function Overview() {
                             status: statusWord(s.open_request.status),
                           })}
                         </Alert>
-                        {s.open_request.status === "pending" ? (
+                        {s.open_request.status === "pending" && !notOwner ? (
                           <Button
                             variant="outline"
                             disabled={cancel.isPending}
@@ -340,6 +350,9 @@ function Overview() {
                           </p>
                         ) : null}
                       </div>
+                    ) : notOwner ? (
+                      // Staff see why there is no form instead of a request that fails on submit (class A 14).
+                      <p className="text-sm text-muted-foreground">{t("ownerOnly.request")}</p>
                     ) : blocked || s.available_paise < 1 ? (
                       // Say why a payout cannot be asked for now, instead of a greyed-out form (wave 1 T7).
                       <p className="text-sm text-muted-foreground">
@@ -433,6 +446,7 @@ function Overview() {
 function BankCard({ summary: s }: { summary: import("./schema").Summary }) {
   const t = useTranslations("finance");
   const change = useChangeBank();
+  const notOwner = useNotOwnerHint();
   const [open, setOpen] = useState(false);
   const [formId] = useState(() => crypto.randomUUID());
   const [f, setF] = useState({ holder: "", ifsc: "", account: "", again: "" });
@@ -570,6 +584,8 @@ function BankCard({ summary: s }: { summary: import("./schema").Summary }) {
             </Button>
           </div>
         </form>
+      ) : notOwner ? (
+        <p className="text-sm text-muted-foreground">{t("ownerOnly.bank")}</p>
       ) : (
         <Button
           variant="outline"
@@ -697,9 +713,110 @@ function Activity() {
 }
 
 // ---------------------------------------------------------------------------------------------------------
+/** The prefilled ticket a statement line opens (class A 11): payment category, the line's facts, the seller writes the question. */
+function useQuestionSearch() {
+  const t = useTranslations("finance");
+  const locale = useLocale() === "hi" ? "hi" : "en";
+  const kindOf = useStatementKind();
+  return (l: StatementLine) => {
+    const date = formatDateTime(l.at, locale);
+    return {
+      new: true as const,
+      category: "payment_refund",
+      subject: t("statement.questionSubject", { date }),
+      body: t("statement.questionBody", {
+        date,
+        kind: kindOf(l),
+        amount: `${l.direction === "C" ? "+" : "−"}${formatPaise(l.amount_paise, locale)}`,
+        order: l.order_no ?? "—",
+        ref: l.reference ?? "—",
+      }),
+    };
+  };
+}
+
+function useStatementKind() {
+  const t = useTranslations("finance");
+  return (l: StatementLine) =>
+    t.has(`statement.kind.${l.account}.${l.direction}` as never)
+      ? t(`statement.kind.${l.account}.${l.direction}` as never)
+      : t("statement.kind.other");
+}
+
+/** "Download statement (CSV)": every line, not only the loaded pages, read page by page when asked. */
+function StatementDownload() {
+  const t = useTranslations("finance");
+  const kindOf = useStatementKind();
+  const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const run = async () => {
+    setBusy(true);
+    setFailed(false);
+    try {
+      const { lines, truncated } = await fetchWholeStatement();
+      const csv = statementCsv(
+        lines,
+        {
+          header: [
+            t("statement.csv.date"),
+            t("statement.csv.entry"),
+            t("statement.csv.order"),
+            t("statement.csv.reference"),
+            t("statement.csv.amount"),
+            t("statement.csv.status"),
+          ],
+          kind: kindOf,
+          status: (l) =>
+            l.status === "pending" ? t("statement.pending") : t("statement.csv.recorded"),
+          truncatedNote: t("statement.csv.truncated", { count: lines.length }),
+        },
+        truncated,
+      );
+      downloadText(csv, `statement-${istStamp(new Date().toISOString()).slice(0, 10)}.csv`);
+    } catch {
+      setFailed(true);
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <div className="space-y-2">
+      <Button type="button" variant="outline" size="lg" disabled={busy} onClick={() => void run()}>
+        {busy ? t("statement.downloading") : t("statement.download")}
+      </Button>
+      <FormMessage tone="error">{failed ? t("statement.downloadFailed") : null}</FormMessage>
+    </div>
+  );
+}
+
+function QuestionLink({ line, className }: { line: StatementLine; className?: string }) {
+  const t = useTranslations("finance");
+  const locale = useLocale() === "hi" ? "hi" : "en";
+  const kindOf = useStatementKind();
+  const searchFor = useQuestionSearch();
+  return (
+    <Link
+      to="/support"
+      search={searchFor(line)}
+      // The visible words start the name; the rest says which line (several links share the visible words).
+      aria-label={t("statement.questionLabel", {
+        kind: kindOf(line),
+        date: formatDateTime(line.at, locale),
+      })}
+      className={cn(
+        "inline-flex min-h-12 items-center text-sm font-medium text-primary underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+        className,
+      )}
+    >
+      {t("statement.question")}
+    </Link>
+  );
+}
+
 function Statement() {
   const t = useTranslations("finance");
   const locale = useLocale() === "hi" ? "hi" : "en";
+  const kindOf = useStatementKind();
   const q = useStatement();
   if (failedBeforeData(q))
     return <Failed onRetry={() => void q.refetch()} retrying={q.isFetching} />;
@@ -710,6 +827,10 @@ function Statement() {
         <EmptyState title={t("statement.empty")} />
       ) : (
         <div className="space-y-3">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <p className="max-w-prose text-sm text-muted-foreground">{t("statement.intro")}</p>
+            <StatementDownload />
+          </div>
           <Card className="hidden overflow-hidden rounded-2xl md:block">
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
@@ -728,6 +849,9 @@ function Statement() {
                     <th scope="col" className="px-4 py-3 text-right font-medium">
                       {t("columns.amount")}
                     </th>
+                    <th scope="col" className="px-4 py-3 font-medium">
+                      <span className="sr-only">{t("columns.help")}</span>
+                    </th>
                   </tr>
                 </thead>
                 <tbody>
@@ -741,11 +865,7 @@ function Statement() {
                           <p className="text-xs text-muted-foreground">{t("statement.pending")}</p>
                         ) : null}
                       </td>
-                      <td className="px-4 py-3">
-                        {t.has(`statement.kind.${l.account}.${l.direction}` as never)
-                          ? t(`statement.kind.${l.account}.${l.direction}` as never)
-                          : t("statement.kind.other")}
-                      </td>
+                      <td className="px-4 py-3">{kindOf(l)}</td>
                       <td className="px-4 py-3 text-muted-foreground">
                         {l.order_no ? t("statement.order", { order: l.order_no }) : null}
                         {l.reference ? ` ${t("statement.ref", { ref: l.reference })}` : null}
@@ -759,6 +879,9 @@ function Statement() {
                         {l.direction === "C" ? "+" : "−"}
                         <Money paise={l.amount_paise} />
                       </td>
+                      <td className="px-4 py-1 text-right">
+                        <QuestionLink line={l} />
+                      </td>
                     </tr>
                   ))}
                 </tbody>
@@ -769,26 +892,25 @@ function Statement() {
           <ul className="space-y-2 md:hidden">
             {items.map((l) => (
               <li key={l.line_id}>
-                <Card className="flex items-start justify-between gap-3 rounded-2xl p-3">
-                  <div className="space-y-0.5">
-                    <p className="font-medium">
-                      {t.has(`statement.kind.${l.account}.${l.direction}` as never)
-                        ? t(`statement.kind.${l.account}.${l.direction}` as never)
-                        : t("statement.kind.other")}
-                    </p>
-                    <p className="text-sm text-muted-foreground">
-                      {l.order_no ? t("statement.order", { order: l.order_no }) : null}
-                      {l.reference ? ` ${t("statement.ref", { ref: l.reference })}` : null}
-                    </p>
-                    <p className="text-xs text-muted-foreground">
-                      {formatDateTime(l.at, locale)}
-                      {l.status === "pending" ? ` · ${t("statement.pending")}` : ""}
+                <Card className="space-y-1 rounded-2xl p-3">
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="space-y-0.5">
+                      <p className="font-medium">{kindOf(l)}</p>
+                      <p className="text-sm text-muted-foreground">
+                        {l.order_no ? t("statement.order", { order: l.order_no }) : null}
+                        {l.reference ? ` ${t("statement.ref", { ref: l.reference })}` : null}
+                      </p>
+                      <p className="text-xs text-muted-foreground">
+                        {formatDateTime(l.at, locale)}
+                        {l.status === "pending" ? ` · ${t("statement.pending")}` : ""}
+                      </p>
+                    </div>
+                    <p className="font-semibold">
+                      {l.direction === "C" ? "+" : "−"}
+                      <Money paise={l.amount_paise} />
                     </p>
                   </div>
-                  <p className="font-semibold">
-                    {l.direction === "C" ? "+" : "−"}
-                    <Money paise={l.amount_paise} />
-                  </p>
+                  <QuestionLink line={l} />
                 </Card>
               </li>
             ))}
@@ -1061,6 +1183,7 @@ function Deposit() {
   const formRef = useRef<HTMLFormElement>(null);
   const q = useDeposit();
   const refund = useRequestDepositRefund();
+  const notOwner = useNotOwnerHint();
   const [formId] = useState(() => crypto.randomUUID());
   const [amount, setAmount] = useState<number | null>(null);
   const [reason, setReason] = useState("");
@@ -1149,7 +1272,12 @@ function Deposit() {
                   <p className="text-sm text-muted-foreground">{t("deposit.howToPay")}</p>
                 </div>
 
-                {d.refundable_paise > 0 ? (
+                {d.refundable_paise > 0 && notOwner ? (
+                  <Card className="space-y-2 rounded-2xl p-5 md:p-6">
+                    <h2 className="text-base font-semibold">{t("deposit.refundTitle")}</h2>
+                    <p className="text-sm text-muted-foreground">{t("ownerOnly.deposit")}</p>
+                  </Card>
+                ) : d.refundable_paise > 0 ? (
                   <Card className="space-y-2 rounded-2xl p-5 md:p-6">
                     <h2 className="text-base font-semibold">{t("deposit.refundTitle")}</h2>
                     <form

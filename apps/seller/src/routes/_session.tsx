@@ -19,7 +19,7 @@ export const Route = createFileRoute("/_session")({
 
 function SessionLayout() {
   return (
-    <SellerShell>
+    <SellerShell bare>
       <Outlet />
     </SellerShell>
   );

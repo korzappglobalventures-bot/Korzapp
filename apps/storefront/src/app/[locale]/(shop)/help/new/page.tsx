@@ -3,6 +3,7 @@ import { Skeleton } from "@korza/ui";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { connection } from "next/server";
 import { Suspense } from "react";
 import { randomUUID } from "node:crypto";
 import { localePath } from "../../../../../features/catalog/paths";
@@ -52,6 +53,8 @@ async function NewTicketBody({ params, searchParams }: { params: Params; searchP
     orderNo = order.orderNo;
   }
   const shipmentId = orderId && rawShipment && UUID.test(rawShipment) ? rawShipment : null;
+  // A fresh key per page view is request data: say so before reading the clock-like value (no prerender error in the log).
+  await connection();
   const defaultCategory = isTicketCategory(rawCategory) ? rawCategory : orderId ? "order" : "";
 
   return (

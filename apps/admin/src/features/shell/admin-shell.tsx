@@ -18,6 +18,7 @@ import { GroupedNav, badgeText, type NavBadge, type NavBadges } from "./grouped-
 import { isActivePath } from "./nav-config";
 import { useNavGroups } from "./use-nav-access";
 import { RouteFocus } from "./route-focus";
+import { ThemeSwitch, usePanelTheme } from "./theme";
 import { useSession } from "../auth/session";
 import { SignOutButton } from "../auth/sign-out-button";
 import { useKycQueue } from "../kyc/hooks";
@@ -46,6 +47,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
   const t = useTranslations("common");
   const pathname = useRouterState({ select: (state) => state.location.pathname });
   const [menuOpen, setMenuOpen] = useState(false);
+  const [theme, setTheme] = usePanelTheme();
   const groups = useNavGroups();
   // Badge queries run only for desks this person can open, so a role never makes calls it would be refused.
   const shownKeys = new Set(groups.flatMap((g) => g.items.map((i) => i.key)));
@@ -134,6 +136,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
           actions={
             <>
               <TwoFaChip />
+              <ThemeSwitch theme={theme} onChange={setTheme} />
               <SignOutButton />
             </>
           }

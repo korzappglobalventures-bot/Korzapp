@@ -12,6 +12,7 @@ import {
   type FormValues,
 } from "./model";
 import type { Coupon } from "./schema";
+import { ScopePicker } from "./scope-picker";
 
 function PreviewCard({ f }: { f: FormValues }) {
   const t = useTranslations("sellerCoupons");
@@ -29,7 +30,7 @@ function PreviewCard({ f }: { f: FormValues }) {
       <div className="space-y-2 rounded-xl border border-dashed border-border bg-secondary/30 p-4">
         <div className="flex items-center gap-2">
           <TicketPercent aria-hidden="true" className="size-5 shrink-0 text-primary" />
-          <span className="rounded-md bg-primary/10 px-2 py-1 font-mono text-sm font-semibold tracking-wide text-primary">
+          <span className="rounded-md bg-primary/10 px-2 py-1 font-mono text-sm font-semibold tracking-wide text-foreground">
             {f.code.trim() !== "" ? f.code.toUpperCase() : t("preview.codePlaceholder")}
           </span>
         </div>
@@ -213,6 +214,15 @@ export function CouponForm({ coupon }: { coupon?: Coupon }) {
               )}
             </Field>
           </div>
+        </Card>
+
+        <Card className="space-y-4 rounded-2xl p-5">
+          <h2 className="text-base font-semibold">{t("form.sections.scope")}</h2>
+          <ScopePicker
+            value={{ scope: f.scope, categoryIds: f.categoryIds, productIds: f.productIds }}
+            onChange={patch}
+            error={err("scope")}
+          />
         </Card>
 
         <Card className="space-y-4 rounded-2xl p-5">

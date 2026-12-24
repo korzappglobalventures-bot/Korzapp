@@ -39,7 +39,8 @@
     "sections": {
       "codeName": "Code & name",
       "discountBudget": "Discount & budget",
-      "schedule": "Schedule & rules"
+      "schedule": "Schedule & rules",
+      "scope": "Where it applies"
     },
     "code": "Coupon code",
     "codeHint": "4 to 20 capital letters or numbers. Customers type this at checkout.",
@@ -76,7 +77,8 @@
       "budget": "Enter a valid budget in rupees.",
       "perUser": "Enter a whole number from 1 to 1000.",
       "validFrom": "Choose a valid start time.",
-      "validTo": "Choose an end time after the start."
+      "validTo": "Choose an end time after the start.",
+      "scope": "Choose at least one category or product (at most 50 of each)."
     }
   },
   "preview": {
@@ -120,7 +122,9 @@
     "redemptionsError": "The orders could not be loaded.",
     "redemptionLine": "Order {order}: {amount} off ({status})",
     "history": "Steps so far",
-    "byStaff": "by Korzapp"
+    "byStaff": "by Korzapp",
+    "scope": "Works on",
+    "scopeSome": "{categories, plural, one {# category} other {# categories}}, {products, plural, one {# product} other {# products}}"
   },
   "redemptionStatus": {
     "held": "order placed",
@@ -193,5 +197,24 @@
     "hint": "Discounts you give your customers, paid by you"
   },
   "budgetLineNoLimit": "Used {used}, no budget limit",
-  "noBudget": "No limit"
+  "noBudget": "No limit",
+  "scope": {
+    "legend": "The coupon works on",
+    "all": "Everything in your shop",
+    "some": "Only some categories or products",
+    "someHint": "Pick up to {max} categories and up to {max} of your products.",
+    "categories": "Categories ({count} chosen)",
+    "products": "Products ({count} chosen)",
+    "filterCategories": "Find a category",
+    "noCategoryMatch": "No category matches.",
+    "categoriesError": "Could not load the categories.",
+    "findProduct": "Find one of your products by name",
+    "noProductMatch": "No product of yours matches.",
+    "productsError": "Could not load your products.",
+    "chosenProducts": "Chosen products",
+    "productUnknown": "A product of yours",
+    "removeProduct": "Remove {name}",
+    "loading": "Loading…",
+    "full": "You have chosen {max}, the most one coupon can hold."
+  }
 }

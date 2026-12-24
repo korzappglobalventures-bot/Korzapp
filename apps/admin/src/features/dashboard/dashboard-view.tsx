@@ -19,6 +19,7 @@ import { useModerationQueue } from "../moderation/hooks";
 import { useAdminOrders, useOrderStatusLabel } from "../orders/hooks";
 import { DeskLoadError } from "../shell/admin-page";
 import { useCanOpen, useNavGroups } from "../shell/use-nav-access";
+import { RoleQueueCards } from "./role-cards";
 import { TrendCard } from "./trend/trend-card";
 
 type IconComponent = typeof navIcons.kyc;
@@ -607,6 +608,14 @@ export function DashboardView() {
           {moderationOpen ? <ModerationCard /> : null}
           {ordersOpen ? <OrdersCard /> : null}
         </div>
+      ) : null}
+      {ready ? (
+        <RoleQueueCards
+          support={canOpen("/support")}
+          grievances={canOpen("/grievances")}
+          settlements={has("settlement.prepare") || has("settlement.approve")}
+          maker={canOpen("/maker-verifications")}
+        />
       ) : null}
       {ready && (kycOpen || moderationOpen) ? (
         <WaitingQueue kycOpen={kycOpen} moderationOpen={moderationOpen} />

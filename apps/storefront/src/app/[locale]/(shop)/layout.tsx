@@ -1,10 +1,11 @@
 import { getMessages, isLocale } from "@korza/i18n";
-import { BrandMark, cn, Package, Store, User } from "@korza/ui";
+import { BrandMark, cn, Package, Store } from "@korza/ui";
 import { createTranslator } from "next-intl";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense, type ReactNode } from "react";
 import { CartLink, CartLinkPlain } from "../../../features/cart/cart-link";
+import { AccountLinkPlain, AccountMenu } from "../../../features/layout/account-menu";
 import { BrokenImageGuard } from "../../../features/catalog/broken-image-guard";
 import { catalogT } from "../../../features/catalog/catalog-t";
 import { LanguageSwitch } from "../../../features/catalog/language-switch";
@@ -68,6 +69,7 @@ export default async function ShopLayout({
         { href: "/privacy", label: tLegal("footer.privacy") },
         { href: "/returns", label: tLegal("footer.returns") },
         { href: "/shipping", label: tLegal("footer.shipping") },
+        { href: "/grievance/policy", label: tLegal("footer.grievancePolicy") },
         { href: "/how-we-rank", label: tLegal("footer.rank") },
       ],
     },
@@ -134,10 +136,10 @@ export default async function ShopLayout({
               <Store aria-hidden="true" className="size-5" />
               {t("nav.sell")}
             </a>
-            <Link href={localePath(locale, "/account")} className={headerLink}>
-              <User aria-hidden="true" className="size-5" />
-              <span className="sr-only sm:not-sr-only">{t("nav.account")}</span>
-            </Link>
+            {/* Sign in, or the account menu (orders, account sections, sign out) once the session is known. */}
+            <Suspense fallback={<AccountLinkPlain locale={locale} />}>
+              <AccountMenu locale={locale} />
+            </Suspense>
             <Suspense fallback={<CartLinkPlain locale={locale} />}>
               <CartLink locale={locale} />
             </Suspense>

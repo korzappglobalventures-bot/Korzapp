@@ -22,11 +22,11 @@
     "promptTitle": "आप क्या खोज रहे हैं?",
     "promptHint": "खोज बॉक्स में कोई उत्पाद, कारीगर या श्रेणी लिखें। आप हिन्दी, अंग्रेज़ी या दोनों में खोज सकते हैं।",
     "promptAction": "सभी उत्पाद देखें",
-    "status": "“{query}” के लिए इस पृष्ठ पर {count, plural, =0 {कोई उत्पाद नहीं} one {# उत्पाद} other {# उत्पाद}}। {hasMore, select, true {और परिणाम उपलब्ध हैं।} other {यह आख़िरी पृष्ठ है।}}",
+    "status": "{count, plural, =0 {कोई परिणाम नहीं} one {# परिणाम} other {# परिणाम}}{hasMore, select, true {। अगले पृष्ठ पर और हैं।} other {।}}",
     "invalidTitle": "हम इसे खोज नहीं पाए",
     "invalidHint": "सादे शब्दों में छोटी खोज आज़माएँ, जैसे “दीया” या “लड्डू”।",
     "emptyTitle": "“{query}” के लिए कोई उत्पाद नहीं मिला",
-    "emptyHint": "वर्तनी जाँचें, कोई छोटा या सामान्य शब्द आज़माएँ, या कुछ फ़िल्टर हटाएँ।",
+    "emptyHint": "वर्तनी जाँचें या कोई छोटा, सामान्य शब्द आज़माएँ।",
     "emptyFilteredHint": "कोई उत्पाद आपके फ़िल्टर से मेल नहीं खाता। कोई फ़िल्टर हटाएँ या सामान्य शब्द आज़माएँ।",
     "emptyAction": "सभी उत्पाद देखें",
     "clearFiltersAction": "फ़िल्टर हटाएँ",
@@ -42,7 +42,7 @@
     "category": "श्रेणी",
     "categoryAny": "सभी श्रेणियाँ",
     "categoryOption": "{name}: {count}",
-    "priceHeading": "रुपयों में कीमत",
+    "priceHeading": "कीमत (₹)",
     "priceMin": "न्यूनतम कीमत (₹)",
     "priceMax": "अधिकतम कीमत (₹)",
     "priceRange": "मेल खाने वाली कीमतें {min} से {max} तक हैं।",
@@ -78,7 +78,9 @@
     "chipDeliverableAny": "डिलीवरी हो सकती है",
     "removeChip": "फ़िल्टर हटाएँ: {label}",
     "clearAll": "सब हटाएँ",
-    "toggle": "फ़िल्टर और क्रम"
+    "toggle": "फ़िल्टर और क्रम",
+    "priceMinShort": "न्यूनतम",
+    "priceMaxShort": "अधिकतम"
   },
   "pagination": {
     "label": "खोज परिणाम पृष्ठ",

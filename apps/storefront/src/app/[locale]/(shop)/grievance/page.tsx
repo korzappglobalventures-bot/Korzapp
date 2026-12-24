@@ -9,6 +9,8 @@ import { parseGrievancePrefill } from "../../../../features/legal/prefill";
 import { legalT } from "../../../../features/legal/legal-t";
 import { getGrievanceOfficerContact } from "../../../../features/legal/officer";
 import { PageFrame } from "../../../../features/layout/page-frame";
+import { localePath } from "../../../../features/catalog/paths";
+import Link from "next/link";
 
 type Params = Promise<{ locale: string }>;
 
@@ -76,6 +78,14 @@ export default async function GrievancePage({
 
   return (
     <PageFrame title={t("grievance.heading")} description={t("grievance.intro")}>
+      <p>
+        <Link
+          href={localePath(locale, "/grievance/policy")}
+          className="inline-flex min-h-11 items-center font-semibold text-primary underline underline-offset-4"
+        >
+          {t("policy.grievance.read")}
+        </Link>
+      </p>
       <div className="rounded-md border border-border p-4">
         <h2 className="font-semibold">{t("grievance.officer.heading")}</h2>
         <Suspense

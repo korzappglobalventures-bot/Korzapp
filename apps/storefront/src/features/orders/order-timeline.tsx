@@ -1,6 +1,7 @@
 import { Card } from "@korza/ui";
 import type { Locale } from "@korza/i18n";
 import { shipmentNextKey } from "./next-step";
+import { closeStepGaps } from "./timeline-steps";
 import type { OrdersT } from "./orders-t";
 import type { OrderTimeline } from "./tracking-api";
 
@@ -33,7 +34,8 @@ export function OrderTimelineView({
         {t("timeline.heading")}
       </h2>
       {timeline.shipments.map((s) => {
-        const shown = s.terminal ? s.steps.filter((x) => x.state === "done") : s.steps;
+        const steps = closeStepGaps(s.steps);
+        const shown = s.terminal ? steps.filter((x) => x.state === "done") : steps;
         return (
           <Card key={s.shipmentId} className="flex flex-col gap-3 p-4">
             {timeline.shipments.length > 1 || s.sellerName ? (
@@ -55,6 +57,9 @@ export function OrderTimelineView({
                         <span className="sr-only">{t("timeline.done")}: </span>
                         <time dateTime={x.at}>{formatDate(x.at, locale)}</time>
                       </>
+                    ) : x.state === "done" ? (
+                      // Done, but the event was not recorded (a gap closed by closeStepGaps): no date to show.
+                      t("timeline.done")
                     ) : x.state === "current" ? (
                       t("timeline.next")
                     ) : (

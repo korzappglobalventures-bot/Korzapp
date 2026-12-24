@@ -53,6 +53,7 @@ import type {
   TransferRow,
 } from "./schema";
 import { ShopPicker, type Shop } from "./shop-picker";
+import { DepositDetail, PayoutModeSection } from "./shop-money";
 
 // ---------------------------------------------------------------------------------------------------------
 // Shared states
@@ -921,6 +922,7 @@ function Deposits() {
                           </p>
                         </div>
                         {canManage ? toolFor(shop) : null}
+                        <DepositDetail shop={shop} />
                       </Card>
                     </li>
                   );
@@ -947,6 +949,7 @@ function Deposits() {
                     known={known}
                   />
                   {other ? toolFor(other) : null}
+                  {other ? <DepositDetail key={other.id} shop={other} /> : null}
                 </Card>
               ) : (
                 <Button variant="outline" onClick={() => setOtherOpen(true)}>
@@ -1050,6 +1053,7 @@ function Banks() {
               ) : null}
             </div>
           ) : null}
+          <PayoutModeSection shop={shop} data={data} />
         </Card>
       ) : null}
     </div>
