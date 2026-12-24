@@ -8,7 +8,8 @@
     "cartWithCount": "कार्ट, {count, plural, one {# सामान} other {# सामान}}",
     "orders": "ऑर्डर",
     "sell": "विक्रेता बनें",
-    "deliveryPrompt": "कोटा में डिलीवरी"
+    "deliveryPrompt": "कोटा में डिलीवरी",
+    "signIn": "साइन इन करें"
   },
   "footer": {
     "tagline": "Korzapp पूरे भारत के स्थानीय विक्रेताओं और कारीगरों का बाज़ार है।",

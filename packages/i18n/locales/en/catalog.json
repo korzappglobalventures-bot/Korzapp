@@ -8,7 +8,8 @@
     "cartWithCount": "Cart, {count, plural, one {# item} other {# items}}",
     "orders": "Orders",
     "sell": "Become a Seller",
-    "deliveryPrompt": "Delivery in Kota"
+    "deliveryPrompt": "Delivery in Kota",
+    "signIn": "Sign in"
   },
   "footer": {
     "tagline": "Korzapp is a marketplace for local sellers and makers across India.",
