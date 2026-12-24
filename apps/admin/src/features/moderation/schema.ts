@@ -124,3 +124,26 @@ export const duplicateGroupsSchema = z.object({
 });
 export type DuplicateGroups = z.infer<typeof duplicateGroupsSchema>;
 export type DuplicateGroup = DuplicateGroups["groups"][number];
+
+/** api.admin_seller_licences (migration 0254). */
+export const licenceRowSchema = z.object({
+  code: z.string(),
+  name: z.string(),
+  required: z.boolean(),
+  required_count: z.number(),
+  categories: z.array(z.string()),
+  status: z.enum(["missing", "unverified", "verified", "expired"]),
+  number: z.string().nullable(),
+  expires_on: z.string().nullable(),
+  note: z.string().nullable(),
+  entered_at: z.string().nullable(),
+  verified_at: z.string().nullable(),
+  verified_by_you: z.boolean().nullable(),
+});
+export const sellerLicencesSchema = z.object({
+  seller: z.object({ id: z.string(), display_name: z.string() }),
+  checklist: z.array(licenceRowSchema),
+  codes: z.array(z.string()),
+});
+export type SellerLicences = z.infer<typeof sellerLicencesSchema>;
+export type LicenceRow = z.infer<typeof licenceRowSchema>;

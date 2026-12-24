@@ -37,6 +37,7 @@ import { Route as AuthedReturnsReturnIdRouteImport } from './routes/_authed/retu
 import { Route as AuthedSettingsAgreementRouteImport } from './routes/_authed/settings.agreement'
 import { Route as AuthedSettingsCommissionRouteImport } from './routes/_authed/settings.commission'
 import { Route as AuthedSettingsDeliveryRouteImport } from './routes/_authed/settings.delivery'
+import { Route as AuthedSettingsLicencesRouteImport } from './routes/_authed/settings.licences'
 import { Route as AuthedSettingsMakerRouteImport } from './routes/_authed/settings.maker'
 import { Route as AuthedSettingsMessagesRouteImport } from './routes/_authed/settings.messages'
 import { Route as AuthedSettingsStoreRouteImport } from './routes/_authed/settings.store'
@@ -185,6 +186,11 @@ const AuthedSettingsDeliveryRoute = AuthedSettingsDeliveryRouteImport.update({
   path: '/settings/delivery',
   getParentRoute: () => AuthedRoute,
 } as any)
+const AuthedSettingsLicencesRoute = AuthedSettingsLicencesRouteImport.update({
+  id: '/settings/licences',
+  path: '/settings/licences',
+  getParentRoute: () => AuthedRoute,
+} as any)
 const AuthedSettingsMakerRoute = AuthedSettingsMakerRouteImport.update({
   id: '/settings/maker',
   path: '/settings/maker',
@@ -238,6 +244,7 @@ export interface FileRoutesByFullPath {
   '/settings/agreement': typeof AuthedSettingsAgreementRoute
   '/settings/commission': typeof AuthedSettingsCommissionRoute
   '/settings/delivery': typeof AuthedSettingsDeliveryRoute
+  '/settings/licences': typeof AuthedSettingsLicencesRoute
   '/settings/maker': typeof AuthedSettingsMakerRoute
   '/settings/messages': typeof AuthedSettingsMessagesRoute
   '/settings/store': typeof AuthedSettingsStoreRoute
@@ -272,6 +279,7 @@ export interface FileRoutesByTo {
   '/settings/agreement': typeof AuthedSettingsAgreementRoute
   '/settings/commission': typeof AuthedSettingsCommissionRoute
   '/settings/delivery': typeof AuthedSettingsDeliveryRoute
+  '/settings/licences': typeof AuthedSettingsLicencesRoute
   '/settings/maker': typeof AuthedSettingsMakerRoute
   '/settings/messages': typeof AuthedSettingsMessagesRoute
   '/settings/store': typeof AuthedSettingsStoreRoute
@@ -309,6 +317,7 @@ export interface FileRoutesById {
   '/_authed/settings/agreement': typeof AuthedSettingsAgreementRoute
   '/_authed/settings/commission': typeof AuthedSettingsCommissionRoute
   '/_authed/settings/delivery': typeof AuthedSettingsDeliveryRoute
+  '/_authed/settings/licences': typeof AuthedSettingsLicencesRoute
   '/_authed/settings/maker': typeof AuthedSettingsMakerRoute
   '/_authed/settings/messages': typeof AuthedSettingsMessagesRoute
   '/_authed/settings/store': typeof AuthedSettingsStoreRoute
@@ -345,6 +354,7 @@ export interface FileRouteTypes {
     | '/settings/agreement'
     | '/settings/commission'
     | '/settings/delivery'
+    | '/settings/licences'
     | '/settings/maker'
     | '/settings/messages'
     | '/settings/store'
@@ -379,6 +389,7 @@ export interface FileRouteTypes {
     | '/settings/agreement'
     | '/settings/commission'
     | '/settings/delivery'
+    | '/settings/licences'
     | '/settings/maker'
     | '/settings/messages'
     | '/settings/store'
@@ -415,6 +426,7 @@ export interface FileRouteTypes {
     | '/_authed/settings/agreement'
     | '/_authed/settings/commission'
     | '/_authed/settings/delivery'
+    | '/_authed/settings/licences'
     | '/_authed/settings/maker'
     | '/_authed/settings/messages'
     | '/_authed/settings/store'
@@ -632,6 +644,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthedSettingsDeliveryRouteImport
       parentRoute: typeof AuthedRoute
     }
+    '/_authed/settings/licences': {
+      id: '/_authed/settings/licences'
+      path: '/settings/licences'
+      fullPath: '/settings/licences'
+      preLoaderRoute: typeof AuthedSettingsLicencesRouteImport
+      parentRoute: typeof AuthedRoute
+    }
     '/_authed/settings/maker': {
       id: '/_authed/settings/maker'
       path: '/settings/maker'
@@ -698,6 +717,7 @@ interface AuthedRouteChildren {
   AuthedSettingsAgreementRoute: typeof AuthedSettingsAgreementRoute
   AuthedSettingsCommissionRoute: typeof AuthedSettingsCommissionRoute
   AuthedSettingsDeliveryRoute: typeof AuthedSettingsDeliveryRoute
+  AuthedSettingsLicencesRoute: typeof AuthedSettingsLicencesRoute
   AuthedSettingsMakerRoute: typeof AuthedSettingsMakerRoute
   AuthedSettingsMessagesRoute: typeof AuthedSettingsMessagesRoute
   AuthedSettingsStoreRoute: typeof AuthedSettingsStoreRoute
@@ -731,6 +751,7 @@ const AuthedRouteChildren: AuthedRouteChildren = {
   AuthedSettingsAgreementRoute: AuthedSettingsAgreementRoute,
   AuthedSettingsCommissionRoute: AuthedSettingsCommissionRoute,
   AuthedSettingsDeliveryRoute: AuthedSettingsDeliveryRoute,
+  AuthedSettingsLicencesRoute: AuthedSettingsLicencesRoute,
   AuthedSettingsMakerRoute: AuthedSettingsMakerRoute,
   AuthedSettingsMessagesRoute: AuthedSettingsMessagesRoute,
   AuthedSettingsStoreRoute: AuthedSettingsStoreRoute,

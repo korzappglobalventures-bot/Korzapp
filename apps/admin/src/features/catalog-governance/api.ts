@@ -1,6 +1,7 @@
 import { supabase } from "../../lib/supabase";
 import {
   bannedKeywordsSchema,
+  licenceKindsSchema,
   attributesSchema,
   categoriesSchema,
   categoryDetailSchema,
@@ -8,6 +9,7 @@ import {
   hsnRatesSchema,
   type AttributesData,
   type BannedKeyword,
+  type LicenceKinds,
   type CategoriesData,
   type CategoryDetail,
   type HsnCursor,
@@ -139,3 +141,16 @@ export const addBannedKeyword = (a: { word: string; note: string }) =>
 
 export const removeBannedKeyword = (a: { id: string; reason: string }) =>
   rpc("admin_banned_keyword_remove", { p_id: a.id, p_reason: a.reason.trim() });
+
+export const fetchLicenceKinds = async (): Promise<LicenceKinds> =>
+  licenceKindsSchema.parse(await rpc("admin_licence_kinds"));
+
+export const saveLicenceKind = (a: { code: string; name: string; note: string }) =>
+  rpc("admin_licence_kind_save", {
+    p_code: a.code.trim(),
+    p_name: a.name.trim(),
+    p_note: a.note.trim() || null,
+  });
+
+export const deleteLicenceKind = (a: { code: string; reason: string }) =>
+  rpc("admin_licence_kind_delete", { p_code: a.code, p_reason: a.reason.trim() });

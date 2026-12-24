@@ -12,6 +12,9 @@ import {
   fetchHsnRates,
   proposeHsn,
   removeBannedKeyword,
+  deleteLicenceKind,
+  fetchLicenceKinds,
+  saveLicenceKind,
   saveAttribute,
   setCategoryNameHi,
   updateCategory,
@@ -87,3 +90,8 @@ export const useBannedKeywords = () =>
   useQuery({ queryKey: ["gov-banned"], queryFn: fetchBannedKeywords, retry: noRetry });
 export const useAddBannedKeyword = () => useWrite(addBannedKeyword, ["gov-banned"]);
 export const useRemoveBannedKeyword = () => useWrite(removeBannedKeyword, ["gov-banned"]);
+
+export const useLicenceKinds = () =>
+  useQuery({ queryKey: ["gov-licence-kinds"], queryFn: fetchLicenceKinds, retry: noRetry });
+export const useSaveLicenceKind = () => useWrite(saveLicenceKind, ["gov-licence-kinds"]);
+export const useDeleteLicenceKind = () => useWrite(deleteLicenceKind, ["gov-licence-kinds"]);

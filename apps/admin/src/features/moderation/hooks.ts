@@ -2,6 +2,10 @@ import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tansta
 import {
   fetchDuplicateGroups,
   fetchFlags,
+  fetchSellerLicences,
+  removeSellerLicence,
+  saveSellerLicence,
+  verifySellerLicence,
   fetchQueue,
   fetchReviewProduct,
   fetchTakedownState,
@@ -110,3 +114,22 @@ export function useMarkDuplicate() {
     },
   });
 }
+
+const LIC_KEY = (sellerId: string) => ["moderation-licences", sellerId];
+export const useSellerLicences = (sellerId: string) =>
+  useQuery({
+    queryKey: LIC_KEY(sellerId),
+    queryFn: () => fetchSellerLicences(sellerId),
+    retry: (count, err) => !["forbidden", "not_found"].includes(err.message) && count < 1,
+  });
+
+function useLicenceWrite<A extends { sellerId: string }>(fn: (a: A) => Promise<unknown>) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: fn,
+    onSettled: (_d, _e, a) => void qc.invalidateQueries({ queryKey: LIC_KEY(a.sellerId) }),
+  });
+}
+export const useSaveSellerLicence = () => useLicenceWrite(saveSellerLicence);
+export const useVerifySellerLicence = () => useLicenceWrite(verifySellerLicence);
+export const useRemoveSellerLicence = () => useLicenceWrite(removeSellerLicence);

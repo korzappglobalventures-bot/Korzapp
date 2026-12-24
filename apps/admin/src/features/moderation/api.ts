@@ -2,12 +2,14 @@ import { supabase } from "../../lib/supabase";
 import {
   duplicateGroupsSchema,
   flagsSchema,
+  sellerLicencesSchema,
   foundProductsSchema,
   takedownStateSchema,
   queuePageSchema,
   reviewProductSchema,
   type DuplicateGroups,
   type FoundProduct,
+  type SellerLicences,
   type QueueCursor,
   type QueuePage,
   type ReviewProduct,
@@ -103,4 +105,32 @@ export const markDuplicate = (a: {
     p_kept_id: a.keptId,
     p_reason: a.reason.trim(),
     p_expected_version: a.expectedVersion,
+  });
+
+export const fetchSellerLicences = async (sellerId: string): Promise<SellerLicences> =>
+  sellerLicencesSchema.parse(await call("admin_seller_licences", { p_seller_id: sellerId }));
+
+export const saveSellerLicence = (a: {
+  sellerId: string;
+  code: string;
+  number: string;
+  expiresOn: string;
+  note: string;
+}) =>
+  call("admin_seller_licence_save", {
+    p_seller_id: a.sellerId,
+    p_code: a.code,
+    p_number: a.number.trim(),
+    p_expires_on: a.expiresOn || null,
+    p_note: a.note.trim() || null,
+  });
+
+export const verifySellerLicence = (a: { sellerId: string; code: string }) =>
+  call("admin_seller_licence_verify", { p_seller_id: a.sellerId, p_code: a.code });
+
+export const removeSellerLicence = (a: { sellerId: string; code: string; reason: string }) =>
+  call("admin_seller_licence_remove", {
+    p_seller_id: a.sellerId,
+    p_code: a.code,
+    p_reason: a.reason.trim(),
   });

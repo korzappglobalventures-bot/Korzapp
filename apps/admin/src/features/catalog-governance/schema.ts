@@ -125,3 +125,22 @@ export const bannedKeywordsSchema = z.object({
   limit: z.number(),
 });
 export type BannedKeyword = z.infer<typeof bannedKeywordSchema>;
+
+/** api.admin_licence_kinds (migration 0254). */
+export const licenceKindsSchema = z.object({
+  fixed: z.array(z.string()),
+  kinds: z.array(
+    z.object({
+      code: z.string(),
+      name: z.string(),
+      note: z.string().nullable(),
+      created_at: z.string(),
+      by_you: z.boolean(),
+      categories: z.number(),
+      shops: z.number(),
+    }),
+  ),
+  limit: z.number(),
+});
+export type LicenceKinds = z.infer<typeof licenceKindsSchema>;
+export type LicenceKind = LicenceKinds["kinds"][number];

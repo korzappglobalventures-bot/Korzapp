@@ -6,8 +6,9 @@ import { usePermissions } from "../shell/use-nav-access";
 import { BannedWordsTab } from "./banned-words-tab";
 import { CategoriesTab } from "./categories-tab";
 import { HsnTab } from "./hsn-tab";
+import { LicenceKindsTab } from "./licence-kinds-tab";
 
-const TABS = ["categories", "hsn", "banned"] as const;
+const TABS = ["categories", "hsn", "banned", "licences"] as const;
 type Tab = (typeof TABS)[number];
 
 export type GovernanceSearch = { tab?: Tab };
@@ -23,6 +24,7 @@ const TAB_KEYS: Record<Tab, readonly string[]> = {
   categories: ["catalog.govern"],
   hsn: ["hsn.edit", "hsn.approve"],
   banned: ["catalog.govern"],
+  licences: ["catalog.govern"],
 };
 const ALL_KEYS = ["catalog.govern", "hsn.edit", "hsn.approve"] as const;
 
@@ -42,7 +44,15 @@ export function CatalogGovernanceView({ search }: { search: GovernanceSearch }) 
   if (open.length === 0) return <DeskForbidden />;
   const tab: Tab = search.tab && open.includes(search.tab) ? search.tab : (open[0] as Tab);
   const panel =
-    tab === "categories" ? <CategoriesTab /> : tab === "banned" ? <BannedWordsTab /> : <HsnTab />;
+    tab === "categories" ? (
+      <CategoriesTab />
+    ) : tab === "banned" ? (
+      <BannedWordsTab />
+    ) : tab === "licences" ? (
+      <LicenceKindsTab />
+    ) : (
+      <HsnTab />
+    );
 
   if (open.length === 1) return <div className="space-y-4">{panel}</div>;
   return (
@@ -50,7 +60,12 @@ export function CatalogGovernanceView({ search }: { search: GovernanceSearch }) 
       label={t("title")}
       tabs={open.map((k) => ({
         value: k,
-        label: k === "banned" ? w3("bannedWords.tab") : t(`tabs.${k}`),
+        label:
+          k === "banned"
+            ? w3("bannedWords.tab")
+            : k === "licences"
+              ? w3("licenceKinds.tab")
+              : t(`tabs.${k}`),
       }))}
       value={tab}
       onValueChange={(next) =>

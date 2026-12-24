@@ -27,6 +27,7 @@ import {
 } from "../shell/admin-page";
 import { listSearchFor } from "../shell/list-return";
 import { useDecision, useModerationFlags, useReviewProduct } from "./hooks";
+import { LicencesPanel } from "./licences-panel";
 import { TakedownPanel } from "./takedown-panel";
 
 type ErrorKey =
@@ -319,6 +320,7 @@ export function ModerationReview({ productId }: { productId: string }) {
             </div>
           </Card>
         ) : null}
+        {p.seller?.id && !p.own_product ? <LicencesPanel sellerId={p.seller.id} /> : null}
         <TakedownPanel
           productId={productId}
           status={p.status}
