@@ -93,7 +93,7 @@ test.describe.serial("seller bulk upload", () => {
     await expect(page.getByRole("heading", { name: "Import finished" })).toBeVisible({
       timeout: 180_000,
     });
-    return page.getByText(/variants imported into/).innerText();
+    return page.getByText(/imported into/).innerText();
   };
 
   const row = (ref: string, name: string, over: Partial<SheetRow> = {}): SheetRow => ({
@@ -167,14 +167,14 @@ test.describe.serial("seller bulk upload", () => {
       row("B5", "Pricey", { mrp: "100", selling: "150" }),
     ]);
     await pick(text);
-    await expect(a.getByText("1 rows are ready, 4 rows have problems.")).toBeVisible();
+    await expect(a.getByText("1 row is ready, 4 rows have problems.")).toBeVisible();
     await expect(a.getByText("Category not found: Nowhere-xyz.")).toBeVisible();
     await expect(a.getByText("Selling price must be an amount in rupees.")).toBeVisible();
     await expect(a.getByText("The same variant code is already used in row 2.")).toBeVisible();
     await expect(a.getByText("Selling price cannot be more than the MRP.")).toBeVisible();
-    await a.getByRole("button", { name: "Import 1 rows" }).click();
+    await a.getByRole("button", { name: "Import 1 row" }).click();
     expect(await summaryOf()).toBe(
-      "1 variants imported into 1 new draft products. 4 skipped, 0 failed.",
+      "1 variant imported into 1 new draft product. 4 skipped, 0 failed.",
     );
     const after = await api.listByPrefix(PREFIX);
     expect(after).toHaveLength(before + 1);
@@ -255,7 +255,7 @@ test.describe.serial("seller bulk upload", () => {
     for (const p of made) {
       expect(p).toMatchObject({ status: "draft", sku_count: 1, price_min_paise: 79900 });
     }
-    const text = await a.getByText(/variants imported into/).innerText();
+    const text = await a.getByText(/imported into/).innerText();
     expect(text).toContain(
       `${made.length} variants imported into ${made.length} new draft products`,
     );
@@ -317,19 +317,27 @@ test.describe.serial("seller bulk upload", () => {
   });
 
   // ---------------------------------------------------------------------------------------------------------------
-  test("(g) importing the same sheet again creates the same products again (documented behaviour)", async () => {
+  test("(g) importing the same sheet again leaves out the products already in the shop, unless the seller asks", async () => {
     const count = async () =>
       (await api.listByPrefix(PREFIX)).filter((p) => p.title === title("Template pot")).length;
     expect(await count()).toBe(1);
-    // same page: "Import another sheet", same file
+    // same page: "Import another sheet", same file. Both products already exist by name, so nothing is offered.
     await a.getByRole("button", { name: "Import another sheet" }).click();
     await pick(templateText, "template.csv");
+    await expect(
+      a.getByText(/2 products in this sheet already have a product with the same name/),
+    ).toBeVisible();
+    await expect(a.getByRole("button", { name: /^Import \d+ rows?$/ })).toHaveCount(0);
+    // asked for: they are made again
+    await a.getByRole("checkbox", { name: "Import them anyway as new products" }).check();
     await a.getByRole("button", { name: "Import 3 rows" }).click();
     await summaryOf();
     expect(await count()).toBe(2);
-    // a new visit to the screen
+    // a new visit to the screen: left out again by default
     await open();
     await pick(templateText, "template.csv");
+    await expect(a.getByText(/already have a product with the same name/)).toBeVisible();
+    await a.getByRole("checkbox", { name: "Import them anyway as new products" }).check();
     await a.getByRole("button", { name: "Import 3 rows" }).click();
     await summaryOf();
     expect(await count()).toBe(3);

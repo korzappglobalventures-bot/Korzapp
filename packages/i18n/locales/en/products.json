@@ -349,10 +349,21 @@
       "productMismatch": "Name, category or HSN differs from row {value} of the same product_ref.",
       "attributeRequired": "The attribute {value} is required for this category.",
       "attributeInvalid": "The value of the attribute {value} is not valid.",
-      "attributeUnknown": "The attribute {value} is not used by this category."
+      "attributeUnknown": "The attribute {value} is not used by this category.",
+      "description": "Description is too long: at most {value} characters."
     },
     "chooseFile": "Choose CSV file",
-    "noFile": "No file chosen yet"
+    "noFile": "No file chosen yet",
+    "rowAlreadyInShop": "Already in your shop with this name, so it is left out.",
+    "alreadyInShop": "{count, plural, one {# product in this sheet already has a product with the same name in your shop. It is left out, so it is not made twice.} other {# products in this sheet already have a product with the same name in your shop. They are left out, so they are not made twice.}}",
+    "includeAlreadyInShop": "Import them anyway as new products",
+    "dupCheckPartial": "Only your first 1,000 products were checked for the same name.",
+    "dupCheckFailed": "Could not check which products are already in your shop. Importing the same sheet again makes the products again.",
+    "noPickupAddress": "Your shop has no pickup address yet. You can import now; add the address where couriers and riders collect parcels.",
+    "addPickupAddress": "Add the pickup address in Delivery settings",
+    "problemRows": "{count, plural, one {# row with problems} other {# rows with problems}}",
+    "readyRows": "{count, plural, one {Show the # ready row} other {Show the # ready rows}}",
+    "leftOutRows": "{count, plural, one {Show the # row left out} other {Show the # rows left out}}"
   },
   "customisation": {
     "title": "Customisation options",
