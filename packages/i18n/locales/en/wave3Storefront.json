@@ -83,5 +83,19 @@
     "signedOut": "Please sign in to mark a review helpful.",
     "rateLimited": "You have marked a lot of reviews in the last hour. Please try again a little later.",
     "error": "Could not save this. Please try again."
+  },
+  "ticketPhotos": {
+    "label": "Pictures (optional)",
+    "hint": "Add up to {max} pictures. They are shrunk on your device and only you, the shop and Korzapp support can see them.",
+    "choose": "Choose pictures",
+    "remove": "Remove",
+    "uploading": "Uploading pictures",
+    "alt": "Picture {n} attached to this message",
+    "errors": {
+      "photo_type": "Please choose an image file.",
+      "photo_decode": "We could not read that picture. Please try another one.",
+      "photo_too_large": "That picture is too large even after shrinking. Please try another one.",
+      "photo_upload": "We could not upload a picture. Please try again."
+    }
   }
 }

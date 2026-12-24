@@ -6,6 +6,8 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { localePath } from "../../../../../../features/catalog/paths";
 import { getTicket } from "../../../../../../features/support/api";
+import { getTicketPictures } from "../../../../../../features/support/pictures";
+import { wave3T } from "../../../../../../features/wave3/wave3-t";
 import { ReplyForm } from "../../../../../../features/support/reply-form";
 import { StatusPill } from "../../../../../../features/support/status-pill";
 import { supportT } from "../../../../../../features/support/support-t";
@@ -43,6 +45,8 @@ async function Thread({ params, searchParams }: { params: Params; searchParams: 
   const thread = await withSignIn(locale, `/help/tickets/${id}`, () => getTicket(id, after));
   if (!thread) notFound();
   const { ticket, messages } = thread;
+  const pictures = await getTicketPictures(ticket.id);
+  const w3 = wave3T(locale);
   const open = ticket.status !== "resolved" && ticket.status !== "closed";
   const author = (m: (typeof messages)[number]) =>
     m.mine ? t("thread.you") : m.authorType === "seller" ? t("thread.seller") : t("thread.korza");
@@ -78,6 +82,25 @@ async function Thread({ params, searchParams }: { params: Params; searchParams: 
                 {formatDateTime(m.createdAt, locale)}
               </p>
               <p className="whitespace-pre-wrap break-words">{m.body}</p>
+              {(pictures.get(m.id) ?? []).length > 0 ? (
+                <ul className="flex flex-wrap gap-2">
+                  {(pictures.get(m.id) ?? []).map((p, n) => (
+                    <li key={n}>
+                      <a href={p.url} target="_blank" rel="noreferrer" className="inline-block">
+                        <img
+                          src={p.url}
+                          alt={w3("ticketPhotos.alt", { n: n + 1 })}
+                          width={96}
+                          height={96}
+                          loading="lazy"
+                          decoding="async"
+                          className="size-24 rounded-lg border border-border object-cover"
+                        />
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              ) : null}
             </li>
           ))}
         </ol>
@@ -94,7 +117,15 @@ async function Thread({ params, searchParams }: { params: Params; searchParams: 
       </section>
 
       {open ? (
-        <IntlProvider locale={locale} messages={getMessages(locale, ["support"])}>
+        <IntlProvider
+          locale={locale}
+          messages={{
+            ...getMessages(locale, ["support"]),
+            wave3Storefront: {
+              ticketPhotos: getMessages(locale, ["wave3Storefront"]).wave3Storefront.ticketPhotos,
+            },
+          }}
+        >
           <ReplyForm ticketId={ticket.id} />
         </IntlProvider>
       ) : (
