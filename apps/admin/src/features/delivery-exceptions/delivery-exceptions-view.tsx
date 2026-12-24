@@ -269,6 +269,13 @@ export function DeliveryExceptionsPage({
   const t = useTranslations("adminDeliveryExceptions");
   const navigate = useNavigate();
   const tab: DeskTab = search.tab ?? "exceptions";
+  // A filter change replaces the history entry; an empty value leaves the key out of the URL.
+  const setFilter = (next: Record<string, string | undefined>) =>
+    void navigate({
+      to: "/delivery-exceptions",
+      search: Object.fromEntries(Object.entries(next).filter(([, v]) => v)) as never,
+      replace: true,
+    });
   return (
     <AdminPage title={t("title")} description={t("intro")}>
       <Tabs
@@ -283,9 +290,19 @@ export function DeliveryExceptionsPage({
         }
       >
         {tab === "courier" ? (
-          <CourierDesk />
+          <CourierDesk
+            status={search.status}
+            onStatusChange={(status) => setFilter({ tab: "courier", status })}
+          />
         ) : tab === "rider" ? (
-          <RiderDesk />
+          <RiderDesk
+            status={search.rider}
+            onStatusChange={(rider) => setFilter({ tab: "rider", rider, pickup: search.pickup })}
+            pickupStatus={search.pickup}
+            onPickupStatusChange={(pickup) =>
+              setFilter({ tab: "rider", rider: search.rider, pickup })
+            }
+          />
         ) : (
           <DeliveryExceptionsView search={search} behindSheet={behindSheet} />
         )}
