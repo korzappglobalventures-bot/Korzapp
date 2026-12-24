@@ -51,6 +51,8 @@ export function parseReviewItem(raw: unknown): ReviewItem {
     reviewer: optStr(r["reviewer"], "reviewer"),
     createdAt: str(r["created_at"], "created_at"),
     sellerReply: optStr(r["seller_reply"], "seller_reply"),
+    helpfulCount:
+      typeof r["helpful_count"] === "number" && r["helpful_count"] > 0 ? r["helpful_count"] : 0,
   };
 }
 
@@ -185,6 +187,18 @@ export function parseMyReview(raw: unknown): MyReview {
     authorRemoved: bool(r["author_removed"], "author_removed"),
     editable: bool(r["editable"], "editable"),
   };
+}
+
+/** Which of these reviews the signed-in caller already marked helpful (api.my_helpful_votes, 0225). Any failure: none, so the button shows its default state. */
+export async function getMyHelpfulVotes(reviewIds: readonly string[]): Promise<string[]> {
+  if (reviewIds.length === 0 || reviewIds.length > 100) return [];
+  try {
+    return arr(await callRpc("my_helpful_votes", { p_review_ids: reviewIds }), "helpful votes").map(
+      (x) => str(x, "review id"),
+    );
+  } catch {
+    return [];
+  }
 }
 
 export async function getMyReviews(productId: string): Promise<MyReview[]> {

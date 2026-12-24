@@ -74,5 +74,14 @@
   "cartWarnings": {
     "categoryOff": "This item is not on sale right now. Please remove it from your cart to continue.",
     "deliveryPaused": "{shop} has paused home delivery for now. Pick-up may still be offered at checkout, or you can come back later."
+  },
+  "helpful": {
+    "mark": "Helpful",
+    "marked": "Marked helpful",
+    "count": "Helpful to {count}",
+    "signIn": "Sign in to mark this helpful",
+    "signedOut": "Please sign in to mark a review helpful.",
+    "rateLimited": "You have marked a lot of reviews in the last hour. Please try again a little later.",
+    "error": "Could not save this. Please try again."
   }
 }
