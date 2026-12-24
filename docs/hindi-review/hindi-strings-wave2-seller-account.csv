@@ -39,7 +39,6 @@ My question: ","मेरे स्टेटमेंट की इस पंक
 "finance.statement.csv.recorded","Recorded","दर्ज","CSV status of a posted line"
 "finance.statement.csv.truncated","This file has only the newest {count} lines.","इस फ़ाइल में सिर्फ़ सबसे नई {count} पंक्तियाँ हैं।","last CSV row when the 5,000-line guard stops the download"
 "finance.statement.question","Question this line","इस पंक्ति पर सवाल पूछें","opens a prefilled support ticket (class A 11)"
-"finance.statement.questionContext",": {kind}, {date}",": {kind}, {date}","screen-reader end of the link name, after 'Question this line'"
 "finance.statement.questionSubject","Question about a statement line ({date})","स्टेटमेंट की एक पंक्ति पर सवाल ({date})","prefilled ticket subject"
 "finance.statement.questionBody","I have a question about this line of my statement.
 Date: {date}
@@ -76,3 +75,4 @@ My question: ","मेरे स्टेटमेंट की इस पंक
 "finance.ownerOnly.request","Only the shop owner can ask for a payout.","भुगतान का अनुरोध सिर्फ़ स्टोर का मालिक कर सकता है।","staff label for an owner-only action (class A 14)"
 "finance.ownerOnly.bank","Only the shop owner can add or change the bank account.","बैंक खाता सिर्फ़ स्टोर का मालिक जोड़ या बदल सकता है।","staff label for an owner-only action (class A 14)"
 "finance.ownerOnly.deposit","Only the shop owner can ask for a deposit refund.","सिक्योरिटी डिपॉज़िट की वापसी का अनुरोध सिर्फ़ स्टोर का मालिक कर सकता है।","staff label for an owner-only action (class A 14)"
+"finance.statement.questionLabel","Question this line: {kind}, {date}","इस पंक्ति पर सवाल पूछें: {kind}, {date}","accessible name of the 'Question this line' link, naming the line"

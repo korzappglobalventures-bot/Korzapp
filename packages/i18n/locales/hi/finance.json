@@ -129,9 +129,9 @@
       "truncated": "इस फ़ाइल में सिर्फ़ सबसे नई {count} पंक्तियाँ हैं।"
     },
     "question": "इस पंक्ति पर सवाल पूछें",
-    "questionContext": ": {kind}, {date}",
     "questionSubject": "स्टेटमेंट की एक पंक्ति पर सवाल ({date})",
-    "questionBody": "मेरे स्टेटमेंट की इस पंक्ति पर मेरा एक सवाल है।\nतारीख़: {date}\nप्रविष्टि: {kind}\nरकम: {amount}\nऑर्डर: {order}\nरेफ़रेंस: {ref}\n\nमेरा सवाल: "
+    "questionBody": "मेरे स्टेटमेंट की इस पंक्ति पर मेरा एक सवाल है।\nतारीख़: {date}\nप्रविष्टि: {kind}\nरकम: {amount}\nऑर्डर: {order}\nरेफ़रेंस: {ref}\n\nमेरा सवाल: ",
+    "questionLabel": "इस पंक्ति पर सवाल पूछें: {kind}, {date}"
   },
   "settlements": {
     "empty": "आपने अभी तक भुगतान नहीं माँगा है।",

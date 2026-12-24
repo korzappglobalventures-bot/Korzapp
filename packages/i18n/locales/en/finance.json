@@ -129,9 +129,9 @@
       "truncated": "This file has only the newest {count} lines."
     },
     "question": "Question this line",
-    "questionContext": ": {kind}, {date}",
     "questionSubject": "Question about a statement line ({date})",
-    "questionBody": "I have a question about this line of my statement.\nDate: {date}\nEntry: {kind}\nAmount: {amount}\nOrder: {order}\nReference: {ref}\n\nMy question: "
+    "questionBody": "I have a question about this line of my statement.\nDate: {date}\nEntry: {kind}\nAmount: {amount}\nOrder: {order}\nReference: {ref}\n\nMy question: ",
+    "questionLabel": "Question this line: {kind}, {date}"
   },
   "settlements": {
     "empty": "You have not asked for a payout yet.",

@@ -798,18 +798,17 @@ function QuestionLink({ line, className }: { line: StatementLine; className?: st
     <Link
       to="/support"
       search={searchFor(line)}
+      // The visible words start the name; the rest says which line (several links share the visible words).
+      aria-label={t("statement.questionLabel", {
+        kind: kindOf(line),
+        date: formatDateTime(line.at, locale),
+      })}
       className={cn(
         "inline-flex min-h-11 items-center text-sm font-medium text-primary underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
         className,
       )}
     >
       {t("statement.question")}
-      <span className="sr-only">
-        {t("statement.questionContext", {
-          kind: kindOf(line),
-          date: formatDateTime(line.at, locale),
-        })}
-      </span>
     </Link>
   );
 }
