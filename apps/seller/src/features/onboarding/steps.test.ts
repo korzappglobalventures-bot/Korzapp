@@ -11,10 +11,20 @@ describe("trackerSteps", () => {
     expect(states("kyc_pending")).toEqual(["done", "current", "todo"]);
     expect(states("kyc_info_needed")).toEqual(["done", "current", "todo"]);
   });
-  it("every decided status is complete", () => {
-    for (const s of ["approved", "rejected", "live", "warned", "on_hold", "suspended", "closed"]) {
+  it("a positive decision is complete", () => {
+    for (const s of ["approved", "live", "warned", "on_hold", "suspended"]) {
       expect(states(s)).toEqual(["done", "done", "done"]);
     }
+  });
+  it("a refusal or a closed application ends at a stopped decision, never a tick", () => {
+    expect(states("rejected")).toEqual(["done", "done", "failed"]);
+    expect(states("closed")).toEqual(["done", "done", "failed"]);
+    expect(trackerSteps("rejected")[2]!.label).toBe("notApproved");
+    expect(trackerSteps("closed")[2]!.label).toBe("closed");
+  });
+  it("a draft asks for the submission instead of saying it is submitted", () => {
+    expect(trackerSteps("applied")[0]!.label).toBe("submitNow");
+    expect(trackerSteps("kyc_pending")[0]!.label).toBe("submitted");
   });
   it("keeps the three steps in order", () => {
     expect(trackerSteps("applied").map((s) => s.key)).toEqual([

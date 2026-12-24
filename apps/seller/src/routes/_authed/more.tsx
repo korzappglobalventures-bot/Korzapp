@@ -1,5 +1,6 @@
 import {
   BadgeCheck,
+  BookOpen,
   Button,
   Card,
   ChartLine,
@@ -23,7 +24,7 @@ import {
   User,
   Wallet,
 } from "@korza/ui";
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
 import { useState, type ComponentType, type SVGProps } from "react";
 import { useTranslations } from "use-intl";
 import { useAgentOnly } from "../../features/auth/seller-role";
@@ -38,6 +39,7 @@ type Item = {
     | "/settings/delivery"
     | "/settings/commission"
     | "/settings/messages"
+    | "/settings/agreement"
     | "/products"
     | "/onboarding/status"
     | "/coupons"
@@ -51,6 +53,39 @@ type Item = {
   hint: string;
 };
 type Group = { key: string; heading: string; tint: string; icon: Icon; items: Item[] };
+
+/** One row of More: icon, title and hint as one link (the accessible name is the title and the hint). */
+function MoreLink({
+  to,
+  icon: ItemIcon,
+  title,
+  hint,
+}: {
+  to: string;
+  icon: Icon;
+  title: string;
+  hint: string;
+}) {
+  return (
+    <Link
+      // `to` is a known route: either typed in Item, or checked against the route tree (the agent's deliveries).
+      to={to as never}
+      className="flex min-h-14 items-center gap-3 px-4 py-3 outline-offset-[-2px] hover:bg-secondary/50 focus-visible:outline-2 focus-visible:outline-ring"
+    >
+      <span
+        aria-hidden="true"
+        className="flex size-10 shrink-0 items-center justify-center rounded-full bg-secondary text-primary"
+      >
+        <ItemIcon className="size-5" />
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="block text-base font-medium">{title}</span>
+        <span className="block text-sm text-muted-foreground">{hint}</span>
+      </span>
+      <ChevronRight aria-hidden="true" className="size-5 shrink-0 text-muted-foreground" />
+    </Link>
+  );
+}
 
 /**
  * The "More" destination of the bottom bar: everything without a tab of its own, in four groups (store, sales and money,
@@ -72,9 +107,34 @@ function MorePage() {
   const cp = useTranslations("sellerCoupons");
   const np = useTranslations("notifyPrefs");
   const { agentOnly } = useAgentOnly();
+  const router = useRouter();
+  const hasDeliveriesRoute = "/deliveries" in router.routesByPath;
   const [query, setQuery] = useState("");
 
   if (agentOnly) {
+    // A delivery agent keeps the screens that are theirs (class A 14): their deliveries, returns, their own support
+    // tickets and their notifications. The deliveries screen is another worker's route; it is listed only once the
+    // generated route tree has it, so this page never links to a 404.
+    const agentItems: { to: string; icon: Icon; title: string; hint: string }[] = [
+      ...(hasDeliveriesRoute
+        ? [
+            {
+              to: "/deliveries",
+              icon: Truck,
+              title: t("agent.deliveries"),
+              hint: t("agent.deliveriesHint"),
+            },
+          ]
+        : []),
+      { to: "/returns", icon: RotateCcw, title: rt("more.title"), hint: rt("more.hint") },
+      { to: "/support", icon: LifeBuoy, title: h("more.title"), hint: h("more.hint") },
+      {
+        to: "/notifications",
+        icon: MessageSquare,
+        title: t("agent.notifications"),
+        hint: t("agent.notificationsHint"),
+      },
+    ];
     return (
       <main
         id="main-content"
@@ -84,6 +144,15 @@ function MorePage() {
         <PageHeader title={t("more.title")} className="mb-2" />
         <Card className="p-4">
           <p className="text-base">{t("more.agentNote")}</p>
+        </Card>
+        <Card className="overflow-hidden rounded-2xl p-0">
+          <ul className="divide-y divide-border">
+            {agentItems.map(({ to, icon: ItemIcon, title, hint }) => (
+              <li key={to}>
+                <MoreLink to={to} icon={ItemIcon} title={title} hint={hint} />
+              </li>
+            ))}
+          </ul>
         </Card>
       </main>
     );
@@ -143,6 +212,12 @@ function MorePage() {
       icon: SlidersHorizontal,
       items: [
         { to: "/settings/messages", icon: MessageSquare, title: np("title"), hint: np("moreHint") },
+        {
+          to: "/settings/agreement",
+          icon: BookOpen,
+          title: t("agreement.title"),
+          hint: t("agreement.moreHint"),
+        },
       ],
     },
   ];
@@ -227,25 +302,7 @@ function MorePage() {
                   <ul className="divide-y divide-border">
                     {g.items.map(({ to, icon: ItemIcon, title, hint }) => (
                       <li key={to}>
-                        <Link
-                          to={to}
-                          className="flex min-h-14 items-center gap-3 px-4 py-3 outline-offset-[-2px] hover:bg-secondary/50 focus-visible:outline-2 focus-visible:outline-ring"
-                        >
-                          <span
-                            aria-hidden="true"
-                            className="flex size-10 shrink-0 items-center justify-center rounded-full bg-secondary text-primary"
-                          >
-                            <ItemIcon className="size-5" />
-                          </span>
-                          <span className="min-w-0 flex-1">
-                            <span className="block text-base font-medium">{title}</span>
-                            <span className="block text-sm text-muted-foreground">{hint}</span>
-                          </span>
-                          <ChevronRight
-                            aria-hidden="true"
-                            className="size-5 shrink-0 text-muted-foreground"
-                          />
-                        </Link>
+                        <MoreLink to={to} icon={ItemIcon} title={title} hint={hint} />
                       </li>
                     ))}
                   </ul>

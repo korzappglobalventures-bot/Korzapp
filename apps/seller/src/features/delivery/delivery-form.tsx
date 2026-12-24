@@ -155,8 +155,14 @@ function Form({
   const timeClass =
     "h-12 w-full min-w-0 focus:outline-2 focus:outline-offset-2 focus:outline-ring focus:ring-2 focus:ring-ring [&::-webkit-calendar-picker-indicator]:hidden";
   const areaCount = settings.zones.length;
+  // One read-only notice at the top of the page (backlog seller-onboarding-settings-23): when both the settings and the
+  // pickup address are closed for changes, one sentence covers both and the address card does not repeat it.
+  const addressReadOnly = address.data ? !address.data.can_edit : false;
   return (
     <div className="space-y-5">
+      {readOnly ? (
+        <Alert variant="info">{addressReadOnly ? t("readOnlyBoth") : t("readOnly")}</Alert>
+      ) : null}
       <div className="flex flex-wrap items-center gap-2">
         <StatusPill on={selfOn}>
           {t("summary.selfDelivery")}: {selfOn ? t("summary.on") : t("summary.off")}
@@ -176,8 +182,6 @@ function Form({
             noValidate
             className="space-y-4"
           >
-            {readOnly ? <Alert variant="info">{t("readOnly")}</Alert> : null}
-
             <Card className="space-y-3 rounded-2xl p-5">
               <Checkbox
                 label={<span className="font-medium">{t("self.toggle")}</span>}
@@ -426,7 +430,7 @@ function Form({
             settings form (a form cannot contain a form) in their own column. The page reads the address
             once and hands the query in, so one skeleton covers the page. */}
         <div className="space-y-4 lg:col-span-5">
-          <PickupAddressCard query={address} />
+          <PickupAddressCard query={address} readOnlyNoteAbove={readOnly && addressReadOnly} />
           <ZonesCard settings={settings} />
         </div>
       </div>

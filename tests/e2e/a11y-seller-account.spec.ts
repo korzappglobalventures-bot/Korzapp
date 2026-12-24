@@ -1203,8 +1203,56 @@ function cases(lang: Lang): ScreenCase[] {
     { name: "status not found", path: status, fixtures: appFix(failWith(404, "not_found")) },
   ];
 
+  // ----- /settings/agreement (class A 12) and the agent's typed addresses (class A 14) -----
+  const agreementCases: ScreenCase[] = [
+    {
+      name: "agreement published",
+      path: "/settings/agreement",
+      fixtures: {
+        ...base,
+        get_static_page: {
+          title: "Seller terms",
+          body: "First paragraph of the published text.\n\nSecond paragraph.",
+          version: 2,
+          published_at: "2026-12-20T10:00:00Z",
+        },
+      },
+    },
+    {
+      name: "agreement not published",
+      path: "/settings/agreement",
+      fixtures: { ...base, get_static_page: null },
+    },
+    {
+      name: "agreement error",
+      path: "/settings/agreement",
+      fixtures: { ...base, get_static_page: failWith(500, "boom") },
+      act: async (page) => expectAlert(page),
+    },
+    {
+      name: "support new ticket (prefilled from the statement)",
+      path: "/support?new=1&category=payment_refund&subject=Question%20about%20a%20statement%20line&body=Order%3A%20KZ-77",
+      fixtures: { ...base, list_my_tickets: tickets([]) },
+      act: async (page) => {
+        await expect(page.locator("main select")).toHaveValue("payment_refund");
+        await expectNamedControls(page);
+      },
+    },
+    {
+      name: "store (delivery agent typed the address)",
+      path: "/settings/store",
+      fixtures: { ...base, my_seller_access: { seller_count: 1, agent_only: true } },
+    },
+    {
+      name: "reviews (delivery agent typed the address)",
+      path: "/reviews",
+      fixtures: { ...base, my_seller_access: { seller_count: 1, agent_only: true } },
+    },
+  ];
+
   return [
     ...more,
+    ...agreementCases,
     ...storeCases,
     ...deliveryCases,
     ...makerCases,
@@ -1253,6 +1301,7 @@ const LOADING: { name: string; path: string; rpc: string; extra?: Record<string,
   { name: "support ticket", path: `/support/${ticket(1).id}`, rpc: "get_ticket" },
   { name: "reviews", path: "/reviews", rpc: "seller_reviews" },
   { name: "onboarding status", path: "/onboarding/status", rpc: "get_my_application" },
+  { name: "agreement", path: "/settings/agreement", rpc: "get_static_page" },
 ];
 
 test.describe("loading skeletons (en)", () => {

@@ -1,6 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useTranslations } from "use-intl";
 import { PAYMENT_TABS, PaymentsView, type PaymentsTab } from "../../features/finance/payments-view";
+import { AgentGate } from "../../features/auth/agent-gate";
 import { SellerPage } from "../../features/shell/seller-page";
 
 type PaymentsSearch = { tab?: PaymentsTab };
@@ -33,12 +34,14 @@ function PaymentsPage() {
         </Link>
       }
     >
-      <PaymentsView
-        tab={tab ?? "overview"}
-        onTabChange={(next) =>
-          void navigate({ search: next === "overview" ? {} : { tab: next }, replace: true })
-        }
-      />
+      <AgentGate>
+        <PaymentsView
+          tab={tab ?? "overview"}
+          onTabChange={(next) =>
+            void navigate({ search: next === "overview" ? {} : { tab: next }, replace: true })
+          }
+        />
+      </AgentGate>
     </SellerPage>
   );
 }

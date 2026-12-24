@@ -185,6 +185,45 @@ describe("delivery settings", () => {
     );
   });
 
+  it("says once, under the title, that settings and pickup address are closed for changes", async () => {
+    serve({
+      get_delivery_settings: () => settings({ can_edit: false }),
+      get_pickup_address: () => ({
+        seller_id: SELLER,
+        label: "Main pickup",
+        address: { line1: "12 Market Rd", city: "Jaipur", state_code: "08", state: "Rajasthan" },
+        pincode: "302001",
+        version: 1,
+        has_address: true,
+        can_edit: false,
+        updated_at: null,
+      }),
+    });
+    renderApp("/settings/delivery");
+    expect(
+      await screen.findByText(
+        "You can change delivery settings and your pickup address once your store is approved.",
+      ),
+    ).toBeTruthy();
+    expect(screen.queryAllByText(/once your store is approved/)).toHaveLength(1);
+  });
+
+  it("shows the amount an area without its own fee uses", async () => {
+    serve({
+      get_delivery_settings: () =>
+        settings({
+          self_enabled: true,
+          self_fee_paise: 3000,
+          zone_count: 1,
+          zones: [
+            { id: "z1", name: "Old city", pincodes: ["302001"], fee_paise: null, active: true },
+          ],
+        }),
+    });
+    renderApp("/settings/delivery");
+    expect(await screen.findByText("Uses your delivery fee (₹30)")).toBeTruthy();
+  });
+
   it("shows the pickup address card, pre-filled, above the settings", async () => {
     serve({ get_delivery_settings: () => settings() });
     renderApp("/settings/delivery");
@@ -234,7 +273,7 @@ describe("zones, cut-off and slots", () => {
     renderApp("/settings/delivery");
     await user.click(await screen.findByRole("button", { name: "Add a delivery area" }));
     await user.type(screen.getByLabelText(/^Area name/), "Old city");
-    await user.type(screen.getByLabelText(/^Pincodes/), "302001, 302002");
+    await user.type(screen.getByLabelText(/^PIN codes/), "302001, 302002");
     await user.type(screen.getByLabelText(/Fee for this area/), "30");
     await user.click(screen.getByRole("button", { name: "Save area" }));
     await waitFor(() => expect(calls("upsert_self_delivery_zone")).toHaveLength(1));
@@ -255,9 +294,9 @@ describe("zones, cut-off and slots", () => {
     renderApp("/settings/delivery");
     await user.click(await screen.findByRole("button", { name: "Add a delivery area" }));
     await user.type(screen.getByLabelText(/^Area name/), "Old city");
-    await user.type(screen.getByLabelText(/^Pincodes/), "12345");
+    await user.type(screen.getByLabelText(/^PIN codes/), "12345");
     await user.click(screen.getByRole("button", { name: "Save area" }));
-    expect(await screen.findByText("Enter valid six-digit pincodes.")).toBeTruthy();
+    expect(await screen.findByText("Enter valid six-digit PIN codes.")).toBeTruthy();
     expect(calls("upsert_self_delivery_zone")).toHaveLength(0);
   });
 
