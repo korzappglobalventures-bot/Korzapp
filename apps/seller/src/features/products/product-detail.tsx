@@ -71,6 +71,38 @@ function AttributesSummary({ product }: { product: ProductDetail }) {
   );
 }
 
+/** What was sent for review, read only, when the product cannot be edited (live, in review, paused, archived). */
+function DetailsSummary({ product }: { product: ProductDetail }) {
+  const t = useTranslations("products");
+  const rows: [string, string][] = [
+    [t("form.category"), product.category.name],
+    [t("form.brand"), product.brand?.name ?? t("form.brandNone")],
+    [t("form.hsn"), product.hsn_code],
+    [t("summary.origin"), product.origin_country],
+    [t("summary.maker"), t(product.is_maker_made ? "attributes.yes" : "attributes.no")],
+  ];
+  return (
+    <Card className="space-y-3 p-4">
+      <h2 className="text-base font-semibold">{t("form.title")}</h2>
+      <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
+        {rows.map(([label, value]) => (
+          <div key={label} className="contents">
+            <dt className="text-muted-foreground">{label}</dt>
+            <dd className="break-words">{value}</dd>
+          </div>
+        ))}
+      </dl>
+      <div className="space-y-1 text-sm">
+        <p className="text-muted-foreground">{t("form.description")}</p>
+        <p className="whitespace-pre-wrap break-words">
+          {product.description?.trim() ? product.description : t("summary.noDescription")}
+        </p>
+      </div>
+      <p className="text-sm text-muted-foreground">{t("summary.locked")}</p>
+    </Card>
+  );
+}
+
 function Actions({ product }: { product: ProductDetail }) {
   const t = useTranslations("products");
   const submit = useSubmitProduct();
@@ -304,17 +336,27 @@ export function ProductDetailView({ productId }: { productId: string }) {
       </div>
       <Actions product={product} />
       {product.can_edit ? (
-        <Card className="p-4">
-          <h2 className="mb-3 text-base font-semibold">{t("form.title")}</h2>
-          <ProductForm product={product} />
-        </Card>
+        <>
+          <Card className="p-4">
+            <h2 className="mb-3 text-base font-semibold">{t("form.title")}</h2>
+            <ProductForm product={product} />
+          </Card>
+          <ImageSection product={product} />
+          <CommissionPanel product={product} />
+          <SkuSection product={product} />
+          <CustomisationSection product={product} />
+        </>
       ) : (
-        <AttributesSummary product={product} />
+        // A product that cannot be edited is mostly about price and stock (the daily task): they come first (products-7).
+        <>
+          <SkuSection product={product} />
+          <DetailsSummary product={product} />
+          <AttributesSummary product={product} />
+          <ImageSection product={product} />
+          <CommissionPanel product={product} />
+          <CustomisationSection product={product} />
+        </>
       )}
-      <ImageSection product={product} />
-      <CommissionPanel product={product} />
-      <SkuSection product={product} />
-      <CustomisationSection product={product} />
     </div>
   );
 }

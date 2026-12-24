@@ -70,3 +70,7 @@ products.import.leftOutRows,"{count, plural, one {Show the # row left out} other
 fulfilment.headings.deliver,Deliver the order,ऑर्डर पहुँचाएँ,order page step card title by stage
 fulfilment.headings.handOver,Hand over at your store,अपने स्टोर पर सौंपें,
 fulfilment.headings.done,Delivery done,डिलीवरी हो गई,
+products.summary.origin,Country of origin,मूल देश,read-only product details
+products.summary.maker,Made by the seller,विक्रेता ने खुद बनाया,
+products.summary.noDescription,No description.,कोई विवरण नहीं।,
+products.summary.locked,These details cannot be changed in the product's current state.,प्रोडक्ट की अभी की स्थिति में ये विवरण बदले नहीं जा सकते।,

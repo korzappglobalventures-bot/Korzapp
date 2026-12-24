@@ -252,10 +252,10 @@ function FieldForm({
       )}
       <FormMessage tone="error">{error ? t(`errors.${error}` as never) : null}</FormMessage>
       <div className="flex flex-wrap gap-2">
-        <Button type="submit" size="lg" disabled={save.isPending}>
+        <Button type="submit" size="lg" variant="outline" disabled={save.isPending}>
           {save.isPending ? t("customisation.saving") : t("customisation.save")}
         </Button>
-        <Button type="button" size="lg" variant="outline" onClick={onDone}>
+        <Button type="button" size="lg" variant="ghost" onClick={onDone}>
           {t("customisation.cancel")}
         </Button>
       </div>

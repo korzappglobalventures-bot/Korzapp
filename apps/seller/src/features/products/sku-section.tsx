@@ -197,10 +197,10 @@ function SkuForm({
       />
       <Result error={error} saved={null} />
       <div className="flex flex-wrap gap-2">
-        <Button type="submit" size="lg" disabled={save.isPending}>
+        <Button type="submit" size="lg" variant="outline" disabled={save.isPending}>
           {save.isPending ? t("sku.saving") : t("sku.save")}
         </Button>
-        <Button type="button" size="lg" variant="outline" onClick={onDone}>
+        <Button type="button" size="lg" variant="ghost" onClick={onDone}>
           {t("sku.cancel")}
         </Button>
       </div>
@@ -411,9 +411,10 @@ export function SkuSection({ product }: { product: ProductDetail }) {
       <ul className="space-y-4">
         {product.skus.map((s) => (
           <li key={s.sku_id} className="space-y-3 border-b border-border pb-4 last:border-0">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div>
-                <p className="font-medium">
+            {/* Edit stays pinned to the right whatever the length of the text (products-21). */}
+            <div className="flex items-start justify-between gap-2">
+              <div className="min-w-0">
+                <p className="font-medium break-words">
                   {s.seller_sku}
                   {!s.active ? (
                     <span className="ml-2 text-sm text-muted-foreground">
@@ -445,7 +446,10 @@ export function SkuSection({ product }: { product: ProductDetail }) {
             {editing === s.sku_id ? (
               <SkuForm product={product} sku={s} onDone={() => setEditing(null)} />
             ) : null}
-            <PriceStock sku={s} productId={product.product_id} archived={archived} />
+            {/* While the variant is being edited, its price and stock forms wait below the editor's own buttons. */}
+            {editing !== s.sku_id ? (
+              <PriceStock sku={s} productId={product.product_id} archived={archived} />
+            ) : null}
           </li>
         ))}
       </ul>

@@ -21,7 +21,8 @@ function ProductsPage() {
       wide
       description={t("subtitle")}
       actions={
-        <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+        // one row on a phone too, so the list starts higher (products-19)
+        <div className="flex flex-wrap items-center gap-2">
           <Link to="/products/new" className={cn(buttonVariants({ size: "lg" }), "gap-2")}>
             <Plus aria-hidden="true" className="size-4" />
             {t("addProduct")}

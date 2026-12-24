@@ -418,5 +418,11 @@
   "pageTitle": "Product details",
   "statusUnknown": "Other status",
   "emptyFilteredHint": "Try another word, or show all your products.",
-  "clearFilters": "Clear search and filters"
+  "clearFilters": "Clear search and filters",
+  "summary": {
+    "origin": "Country of origin",
+    "maker": "Made by the seller",
+    "noDescription": "No description.",
+    "locked": "These details cannot be changed in the product's current state."
+  }
 }
