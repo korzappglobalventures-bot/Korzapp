@@ -366,7 +366,7 @@ export function ProductsList({ search }: { search: ProductsSearch }) {
     body = showSkeleton ? (
       <div className="space-y-3" aria-busy="true">
         {[0, 1, 2].map((i) => (
-          <Skeleton key={i} className="h-24 w-full rounded-2xl" />
+          <Skeleton key={i} className="h-30 w-full rounded-2xl" />
         ))}
       </div>
     ) : null;

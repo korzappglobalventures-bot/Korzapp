@@ -32,10 +32,27 @@ export function OrdersList({ search }: { search: OrdersSearch }) {
     body = showSkeleton ? (
       <div className="space-y-3">
         {[0, 1, 2].map((i) => (
-          <Skeleton key={i} className="h-28 w-full rounded-xl" />
+          <Skeleton key={i} className="h-40 w-full rounded-2xl" />
         ))}
       </div>
     ) : null;
+  } else if (q.data.items.length === 0 && q.data.total > 0) {
+    // A page past the end (an old link, or orders that left this status meanwhile): a way back, never "No orders yet".
+    body = (
+      <EmptyState
+        title={t("seller.pastEndTitle")}
+        hint={t("seller.pastEndHint", { total: q.data.total })}
+        action={
+          <Link
+            to="/orders"
+            search={status ? { status } : {}}
+            className={buttonVariants({ variant: "outline", size: "lg" })}
+          >
+            {t("pager.first")}
+          </Link>
+        }
+      />
+    );
   } else if (q.data.items.length === 0) {
     body = (
       <EmptyState
@@ -71,7 +88,11 @@ export function OrdersList({ search }: { search: OrdersSearch }) {
               {t("pager.previous")}
             </Link>
             <span className="text-sm text-muted-foreground">
-              {t("pager.pageOf", { page })} · {Math.min(offset + PAGE_SIZE, total)}/{total}
+              {t("pager.range", {
+                from: offset + 1,
+                to: Math.min(offset + PAGE_SIZE, total),
+                total,
+              })}
             </span>
             <Link
               to="/orders"

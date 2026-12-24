@@ -29,6 +29,15 @@ export const couponSchema = z.object({
   auto_apply: z.boolean(),
   valid_from: z.string().nullable(),
   valid_to: z.string().nullable(),
+  /** Where it applies (migration 0163): empty lists mean the whole shop. */
+  category_ids: z
+    .array(z.string())
+    .nullish()
+    .transform((v) => v ?? []),
+  product_ids: z
+    .array(z.string())
+    .nullish()
+    .transform((v) => v ?? []),
   status: z.enum(COUPON_STATES),
   /** status, but an active coupon past its end reads "expired" and one not yet started reads "scheduled". */
   state: z.string(),

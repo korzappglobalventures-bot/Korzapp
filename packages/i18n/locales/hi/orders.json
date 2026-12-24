@@ -234,7 +234,9 @@
     "slot": "डिलीवरी का समय",
     "codOnDelivery": "कैश ऑन डिलीवरी: {amount}",
     "codPaidLabel": "कैश ऑन डिलीवरी",
-    "allOrders": "सभी ऑर्डर"
+    "allOrders": "सभी ऑर्डर",
+    "pastEndTitle": "इस पेज पर कोई ऑर्डर नहीं",
+    "pastEndHint": "{total, plural, one {# ऑर्डर है। वह पिछले पेज पर है।} other {# ऑर्डर हैं। वे पिछले पेजों पर हैं।}}"
   },
   "admin": {
     "title": "ऑर्डर",
@@ -402,7 +404,8 @@
     "label": "पेज",
     "previous": "पिछला",
     "next": "अगला",
-    "pageOf": "पेज {page}"
+    "first": "पहले पेज पर वापस जाएँ",
+    "range": "{total} में से {from}–{to}"
   },
   "paymentMethod": {
     "cod": "कैश ऑन डिलीवरी",

@@ -23,6 +23,17 @@ const KNOWN = [
   "pickup_missed",
 ];
 
+/** The read behind this panel; the order page waits for it too, so the panel does not push the items down when it lands. */
+export function useCourierQuery(shipmentId: string, enabled: boolean) {
+  return useQuery({
+    queryKey: ["courier", shipmentId],
+    queryFn: () => fetchCourier(shipmentId),
+    enabled,
+    refetchInterval: 15_000,
+    retry: false,
+  });
+}
+
 /** The courier waybill of a COURIER shipment: the system books after "packed"; the seller prints the label and watches. A tester can move it on ("Advance now", dev only). */
 export function CourierPanel({
   shipmentId,
@@ -36,13 +47,7 @@ export function CourierPanel({
   const dateLocale = useLocale() === "hi" ? "hi" : "en";
   const qc = useQueryClient();
   const enabled = mode === "COURIER";
-  const q = useQuery({
-    queryKey: ["courier", shipmentId],
-    queryFn: () => fetchCourier(shipmentId),
-    enabled,
-    refetchInterval: 15_000,
-    retry: false,
-  });
+  const q = useCourierQuery(shipmentId, enabled);
   const advance = useMutation({
     mutationFn: (assume: "reattempt" | "return" | null) => advanceCourier(shipmentId, assume),
     onSuccess: () => {

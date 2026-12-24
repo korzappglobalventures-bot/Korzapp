@@ -21,6 +21,8 @@ import { Route as AuthedReviewsRouteImport } from './routes/_authed/reviews'
 import { Route as AuthedCouponsIndexRouteImport } from './routes/_authed/coupons.index'
 import { Route as AuthedCouponsCouponIdRouteImport } from './routes/_authed/coupons.$couponId'
 import { Route as AuthedCouponsNewRouteImport } from './routes/_authed/coupons.new'
+import { Route as AuthedDeliveriesIndexRouteImport } from './routes/_authed/deliveries.index'
+import { Route as AuthedDeliveriesShipmentIdRouteImport } from './routes/_authed/deliveries.$shipmentId'
 import { Route as AuthedInvoicesShipmentIdRouteImport } from './routes/_authed/invoices.$shipmentId'
 import { Route as AuthedLabelsShipmentIdRouteImport } from './routes/_authed/labels.$shipmentId'
 import { Route as AuthedOnboardingStatusRouteImport } from './routes/_authed/onboarding.status'
@@ -99,6 +101,17 @@ const AuthedCouponsNewRoute = AuthedCouponsNewRouteImport.update({
   path: '/coupons/new',
   getParentRoute: () => AuthedRoute,
 } as any)
+const AuthedDeliveriesIndexRoute = AuthedDeliveriesIndexRouteImport.update({
+  id: '/deliveries/',
+  path: '/deliveries/',
+  getParentRoute: () => AuthedRoute,
+} as any)
+const AuthedDeliveriesShipmentIdRoute =
+  AuthedDeliveriesShipmentIdRouteImport.update({
+    id: '/deliveries/$shipmentId',
+    path: '/deliveries/$shipmentId',
+    getParentRoute: () => AuthedRoute,
+  } as any)
 const AuthedInvoicesShipmentIdRoute =
   AuthedInvoicesShipmentIdRouteImport.update({
     id: '/invoices/$shipmentId',
@@ -207,6 +220,7 @@ export interface FileRoutesByFullPath {
   '/reviews': typeof AuthedReviewsRoute
   '/coupons/$couponId': typeof AuthedCouponsCouponIdRoute
   '/coupons/new': typeof AuthedCouponsNewRoute
+  '/deliveries/$shipmentId': typeof AuthedDeliveriesShipmentIdRoute
   '/invoices/$shipmentId': typeof AuthedInvoicesShipmentIdRoute
   '/labels/$shipmentId': typeof AuthedLabelsShipmentIdRoute
   '/onboarding/status': typeof AuthedOnboardingStatusRoute
@@ -222,6 +236,7 @@ export interface FileRoutesByFullPath {
   '/settings/store': typeof AuthedSettingsStoreRoute
   '/support/$ticketId': typeof AuthedSupportTicketIdRoute
   '/coupons/': typeof AuthedCouponsIndexRoute
+  '/deliveries/': typeof AuthedDeliveriesIndexRoute
   '/orders/': typeof AuthedOrdersIndexRoute
   '/products/': typeof AuthedProductsIndexRoute
   '/returns/': typeof AuthedReturnsIndexRoute
@@ -238,6 +253,7 @@ export interface FileRoutesByTo {
   '/reviews': typeof AuthedReviewsRoute
   '/coupons/$couponId': typeof AuthedCouponsCouponIdRoute
   '/coupons/new': typeof AuthedCouponsNewRoute
+  '/deliveries/$shipmentId': typeof AuthedDeliveriesShipmentIdRoute
   '/invoices/$shipmentId': typeof AuthedInvoicesShipmentIdRoute
   '/labels/$shipmentId': typeof AuthedLabelsShipmentIdRoute
   '/onboarding/status': typeof AuthedOnboardingStatusRoute
@@ -253,6 +269,7 @@ export interface FileRoutesByTo {
   '/settings/store': typeof AuthedSettingsStoreRoute
   '/support/$ticketId': typeof AuthedSupportTicketIdRoute
   '/coupons': typeof AuthedCouponsIndexRoute
+  '/deliveries': typeof AuthedDeliveriesIndexRoute
   '/orders': typeof AuthedOrdersIndexRoute
   '/products': typeof AuthedProductsIndexRoute
   '/returns': typeof AuthedReturnsIndexRoute
@@ -272,6 +289,7 @@ export interface FileRoutesById {
   '/_authed/': typeof AuthedIndexRoute
   '/_authed/coupons/$couponId': typeof AuthedCouponsCouponIdRoute
   '/_authed/coupons/new': typeof AuthedCouponsNewRoute
+  '/_authed/deliveries/$shipmentId': typeof AuthedDeliveriesShipmentIdRoute
   '/_authed/invoices/$shipmentId': typeof AuthedInvoicesShipmentIdRoute
   '/_authed/labels/$shipmentId': typeof AuthedLabelsShipmentIdRoute
   '/_authed/onboarding/status': typeof AuthedOnboardingStatusRoute
@@ -287,6 +305,7 @@ export interface FileRoutesById {
   '/_authed/settings/store': typeof AuthedSettingsStoreRoute
   '/_authed/support/$ticketId': typeof AuthedSupportTicketIdRoute
   '/_authed/coupons/': typeof AuthedCouponsIndexRoute
+  '/_authed/deliveries/': typeof AuthedDeliveriesIndexRoute
   '/_authed/orders/': typeof AuthedOrdersIndexRoute
   '/_authed/products/': typeof AuthedProductsIndexRoute
   '/_authed/returns/': typeof AuthedReturnsIndexRoute
@@ -305,6 +324,7 @@ export interface FileRouteTypes {
     | '/reviews'
     | '/coupons/$couponId'
     | '/coupons/new'
+    | '/deliveries/$shipmentId'
     | '/invoices/$shipmentId'
     | '/labels/$shipmentId'
     | '/onboarding/status'
@@ -320,6 +340,7 @@ export interface FileRouteTypes {
     | '/settings/store'
     | '/support/$ticketId'
     | '/coupons/'
+    | '/deliveries/'
     | '/orders/'
     | '/products/'
     | '/returns/'
@@ -336,6 +357,7 @@ export interface FileRouteTypes {
     | '/reviews'
     | '/coupons/$couponId'
     | '/coupons/new'
+    | '/deliveries/$shipmentId'
     | '/invoices/$shipmentId'
     | '/labels/$shipmentId'
     | '/onboarding/status'
@@ -351,6 +373,7 @@ export interface FileRouteTypes {
     | '/settings/store'
     | '/support/$ticketId'
     | '/coupons'
+    | '/deliveries'
     | '/orders'
     | '/products'
     | '/returns'
@@ -369,6 +392,7 @@ export interface FileRouteTypes {
     | '/_authed/'
     | '/_authed/coupons/$couponId'
     | '/_authed/coupons/new'
+    | '/_authed/deliveries/$shipmentId'
     | '/_authed/invoices/$shipmentId'
     | '/_authed/labels/$shipmentId'
     | '/_authed/onboarding/status'
@@ -384,6 +408,7 @@ export interface FileRouteTypes {
     | '/_authed/settings/store'
     | '/_authed/support/$ticketId'
     | '/_authed/coupons/'
+    | '/_authed/deliveries/'
     | '/_authed/orders/'
     | '/_authed/products/'
     | '/_authed/returns/'
@@ -481,6 +506,20 @@ declare module '@tanstack/react-router' {
       path: '/coupons/new'
       fullPath: '/coupons/new'
       preLoaderRoute: typeof AuthedCouponsNewRouteImport
+      parentRoute: typeof AuthedRoute
+    }
+    '/_authed/deliveries/': {
+      id: '/_authed/deliveries/'
+      path: '/deliveries'
+      fullPath: '/deliveries/'
+      preLoaderRoute: typeof AuthedDeliveriesIndexRouteImport
+      parentRoute: typeof AuthedRoute
+    }
+    '/_authed/deliveries/$shipmentId': {
+      id: '/_authed/deliveries/$shipmentId'
+      path: '/deliveries/$shipmentId'
+      fullPath: '/deliveries/$shipmentId'
+      preLoaderRoute: typeof AuthedDeliveriesShipmentIdRouteImport
       parentRoute: typeof AuthedRoute
     }
     '/_authed/invoices/$shipmentId': {
@@ -628,6 +667,7 @@ interface AuthedRouteChildren {
   AuthedIndexRoute: typeof AuthedIndexRoute
   AuthedCouponsCouponIdRoute: typeof AuthedCouponsCouponIdRoute
   AuthedCouponsNewRoute: typeof AuthedCouponsNewRoute
+  AuthedDeliveriesShipmentIdRoute: typeof AuthedDeliveriesShipmentIdRoute
   AuthedInvoicesShipmentIdRoute: typeof AuthedInvoicesShipmentIdRoute
   AuthedLabelsShipmentIdRoute: typeof AuthedLabelsShipmentIdRoute
   AuthedOnboardingStatusRoute: typeof AuthedOnboardingStatusRoute
@@ -643,6 +683,7 @@ interface AuthedRouteChildren {
   AuthedSettingsStoreRoute: typeof AuthedSettingsStoreRoute
   AuthedSupportTicketIdRoute: typeof AuthedSupportTicketIdRoute
   AuthedCouponsIndexRoute: typeof AuthedCouponsIndexRoute
+  AuthedDeliveriesIndexRoute: typeof AuthedDeliveriesIndexRoute
   AuthedOrdersIndexRoute: typeof AuthedOrdersIndexRoute
   AuthedProductsIndexRoute: typeof AuthedProductsIndexRoute
   AuthedReturnsIndexRoute: typeof AuthedReturnsIndexRoute
@@ -658,6 +699,7 @@ const AuthedRouteChildren: AuthedRouteChildren = {
   AuthedIndexRoute: AuthedIndexRoute,
   AuthedCouponsCouponIdRoute: AuthedCouponsCouponIdRoute,
   AuthedCouponsNewRoute: AuthedCouponsNewRoute,
+  AuthedDeliveriesShipmentIdRoute: AuthedDeliveriesShipmentIdRoute,
   AuthedInvoicesShipmentIdRoute: AuthedInvoicesShipmentIdRoute,
   AuthedLabelsShipmentIdRoute: AuthedLabelsShipmentIdRoute,
   AuthedOnboardingStatusRoute: AuthedOnboardingStatusRoute,
@@ -673,6 +715,7 @@ const AuthedRouteChildren: AuthedRouteChildren = {
   AuthedSettingsStoreRoute: AuthedSettingsStoreRoute,
   AuthedSupportTicketIdRoute: AuthedSupportTicketIdRoute,
   AuthedCouponsIndexRoute: AuthedCouponsIndexRoute,
+  AuthedDeliveriesIndexRoute: AuthedDeliveriesIndexRoute,
   AuthedOrdersIndexRoute: AuthedOrdersIndexRoute,
   AuthedProductsIndexRoute: AuthedProductsIndexRoute,
   AuthedReturnsIndexRoute: AuthedReturnsIndexRoute,

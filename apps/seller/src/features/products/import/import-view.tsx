@@ -1,4 +1,13 @@
-import { Alert, Button, Card, Field, FileInput, Skeleton, buttonVariants } from "@korza/ui";
+import {
+  Alert,
+  Button,
+  Card,
+  Checkbox,
+  Field,
+  FileInput,
+  Skeleton,
+  buttonVariants,
+} from "@korza/ui";
 import { Link } from "@tanstack/react-router";
 import { useRef, useState } from "react";
 import { useTranslations } from "use-intl";
@@ -15,6 +24,8 @@ import {
   type RowError,
 } from "./model";
 import { runImport, type ImportSummary, type RowOutcome } from "./run";
+import { alreadyInShop, fetchExistingTitles } from "./existing";
+import { usePickupAddress } from "../../pickup-address/hooks";
 
 type Stage = "pick" | "checking" | "preview" | "running" | "done";
 
@@ -39,6 +50,11 @@ export function ImportView() {
   const [progress, setProgress] = useState({ done: 0, total: 0 });
   const [summary, setSummary] = useState<ImportSummary | null>(null);
   const [attrFailed, setAttrFailed] = useState(false);
+  // Products whose name is already in the shop (by product ref): left out unless the seller asks for them (MISSING.md 10).
+  const [dups, setDups] = useState<Set<string>>(new Set());
+  const [includeDups, setIncludeDups] = useState(false);
+  const [dupCheck, setDupCheck] = useState<"done" | "partial" | "failed">("done");
+  const pickup = usePickupAddress();
   const abort = useRef<AbortController | null>(null);
   const importId = useRef(crypto.randomUUID());
 
@@ -82,6 +98,16 @@ export function ImportView() {
       setStage("pick");
       return;
     }
+    try {
+      const existing = await fetchExistingTitles();
+      setDups(alreadyInShop(parsed.rows, existing.titles));
+      setDupCheck(existing.complete ? "done" : "partial");
+    } catch {
+      // the check is a help, not a gate: the sheet can still be imported
+      setDups(new Set());
+      setDupCheck("failed");
+    }
+    setIncludeDups(false);
     importId.current = crypto.randomUUID();
     setRows(parsed.rows);
     setStage("preview");
@@ -90,10 +116,10 @@ export function ImportView() {
   const start = async () => {
     if (!sellerId.data) return;
     abort.current = new AbortController();
-    setProgress({ done: 0, total: rows.length });
+    setProgress({ done: 0, total: importable.length });
     setStage("running");
     const result = await runImport({
-      rows,
+      rows: importable,
       sellerId: sellerId.data,
       importId: importId.current,
       signal: abort.current.signal,
@@ -103,7 +129,32 @@ export function ImportView() {
     setStage("done");
   };
 
-  const validCount = rows.filter(isValid).length;
+  const leftOut = (r: ImportRow) => !includeDups && dups.has(r.ref);
+  const importable = rows.filter((r) => !leftOut(r));
+  const validCount = importable.filter(isValid).length;
+  const problemCount = importable.length - validCount;
+  const dupProducts = new Set(rows.filter((r) => dups.has(r.ref)).map((r) => r.ref)).size;
+  const rowItem = (r: ImportRow) => (
+    <li
+      key={r.line}
+      className={`rounded-md border p-2 text-sm ${isValid(r) || leftOut(r) ? "border-border" : "border-destructive"}`}
+    >
+      <p className="font-medium">
+        {t("import.line", { line: r.line })} · {r.title || "—"} · {r.skuCode || "—"}
+      </p>
+      {leftOut(r) ? (
+        <p className="text-muted-foreground">{t("import.rowAlreadyInShop")}</p>
+      ) : isValid(r) ? (
+        <p className="text-muted-foreground">{t("import.rowOk")}</p>
+      ) : (
+        <ul className="list-disc pl-5 text-destructive">
+          {r.errors.map((e, i) => (
+            <li key={i}>{msg(e)}</li>
+          ))}
+        </ul>
+      )}
+    </li>
+  );
   const outcomeOf = (line: number): RowOutcome | undefined =>
     summary?.outcomes.find((o) => o.line === line);
 
@@ -153,12 +204,44 @@ export function ImportView() {
         </Card>
       ) : null}
 
+      {stage === "pick" || stage === "preview" ? (
+        pickup.data && !pickup.data.has_address ? (
+          <Alert variant="info">
+            <p>{t("import.noPickupAddress")}</p>
+            <Link
+              to="/settings/delivery"
+              className="inline-flex min-h-12 items-center font-semibold underline"
+            >
+              {t("import.addPickupAddress")}
+            </Link>
+          </Alert>
+        ) : null
+      ) : null}
+
       {stage === "preview" ? (
         <Card className="space-y-3 p-4">
           <h2 className="text-base font-semibold">{t("import.preview")}</h2>
-          <p>{t("import.counts", { valid: validCount, invalid: rows.length - validCount })}</p>
-          {validCount === 0 ? <Alert variant="error">{t("import.nothingValid")}</Alert> : null}
-          {validCount > 0 && rows.length - validCount > 0 ? (
+          <p>{t("import.counts", { valid: validCount, invalid: problemCount })}</p>
+          {dupProducts > 0 ? (
+            <div className="space-y-2 rounded-md border border-border p-3">
+              <p className="text-sm">{t("import.alreadyInShop", { count: dupProducts })}</p>
+              <Checkbox
+                label={t("import.includeAlreadyInShop")}
+                checked={includeDups}
+                onChange={(e) => setIncludeDups(e.target.checked)}
+              />
+            </div>
+          ) : null}
+          {dupCheck === "partial" ? (
+            <p className="text-sm text-muted-foreground">{t("import.dupCheckPartial")}</p>
+          ) : dupCheck === "failed" ? (
+            <p className="text-sm text-muted-foreground">{t("import.dupCheckFailed")}</p>
+          ) : null}
+          {/* Everything left out as already in the store is not a sheet error: the note above says why. */}
+          {validCount === 0 && problemCount > 0 ? (
+            <Alert variant="error">{t("import.nothingValid")}</Alert>
+          ) : null}
+          {validCount > 0 && problemCount > 0 ? (
             <Alert variant="info">{t("import.partial")}</Alert>
           ) : null}
           {/* The counts and the action come before the row list, so they are not below hundreds of rows. */}
@@ -179,27 +262,28 @@ export function ImportView() {
               {t("import.choose")}
             </Button>
           </div>
-          <ul className="space-y-2">
-            {rows.map((r) => (
-              <li
-                key={r.line}
-                className={`rounded-md border p-2 text-sm ${isValid(r) ? "border-border" : "border-destructive"}`}
-              >
-                <p className="font-medium">
-                  {t("import.line", { line: r.line })} · {r.title || "—"} · {r.skuCode || "—"}
-                </p>
-                {isValid(r) ? (
-                  <p className="text-muted-foreground">{t("import.rowOk")}</p>
-                ) : (
-                  <ul className="list-disc pl-5 text-destructive">
-                    {r.errors.map((e, i) => (
-                      <li key={i}>{msg(e)}</li>
-                    ))}
-                  </ul>
-                )}
-              </li>
-            ))}
-          </ul>
+          {/* Rows with problems first; ready and left-out rows fold away, so a long sheet does not bury them. */}
+          {problemCount > 0 ? (
+            <ul className="space-y-2" aria-label={t("import.problemRows", { count: problemCount })}>
+              {importable.filter((r) => !isValid(r)).map(rowItem)}
+            </ul>
+          ) : null}
+          {validCount > 0 ? (
+            <details className="rounded-md border border-border">
+              <summary className="flex min-h-12 cursor-pointer items-center px-3 text-sm font-medium">
+                {t("import.readyRows", { count: validCount })}
+              </summary>
+              <ul className="space-y-2 p-2">{importable.filter(isValid).map(rowItem)}</ul>
+            </details>
+          ) : null}
+          {rows.length > importable.length ? (
+            <details className="rounded-md border border-border">
+              <summary className="flex min-h-12 cursor-pointer items-center px-3 text-sm font-medium">
+                {t("import.leftOutRows", { count: rows.length - importable.length })}
+              </summary>
+              <ul className="space-y-2 p-2">{rows.filter(leftOut).map(rowItem)}</ul>
+            </details>
+          ) : null}
         </Card>
       ) : null}
 

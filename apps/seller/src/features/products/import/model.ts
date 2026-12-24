@@ -28,6 +28,8 @@ export interface BrandRef {
 }
 
 export const MAX_ROWS = 500;
+/** The longest description the server accepts (migrations 0057, 0177). */
+export const DESCRIPTION_MAX = 5000;
 export const MAX_FILE_BYTES = 512 * 1024;
 export const STOCK_TYPES = ["ready", "one_of_a_kind", "made_to_order"] as const;
 
@@ -198,6 +200,8 @@ export function parseImport(
     if (cat.error) errors.push(cat.error);
     const brand = idx(BRAND_COLUMN) < 0 ? { id: null } : resolveBrand(get(BRAND_COLUMN), brands);
     if ("error" in brand && brand.error) errors.push(brand.error);
+    if (get("description").length > DESCRIPTION_MAX)
+      errors.push({ code: "description", param: String(DESCRIPTION_MAX) });
     const hsn = get("hsn_code");
     if (!/^[0-9]{4,8}$/.test(hsn)) errors.push({ code: "hsn" });
     const origin = (get("origin_country") || "IN").toUpperCase();

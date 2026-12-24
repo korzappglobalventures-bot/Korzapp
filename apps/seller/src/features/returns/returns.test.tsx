@@ -144,6 +144,20 @@ describe("seller returns list", () => {
     expect(screen.getAllByText("Refunded").length).toBeGreaterThan(0);
   });
 
+  it("keeps the chosen group in the address, so Back and a reload land on it", async () => {
+    serve({ seller_returns: () => listPage([], null, {}) });
+    const user = userEvent.setup();
+    const { router } = renderApp("/returns?group=closed");
+    await waitFor(() =>
+      expect(calls("seller_returns")[0]![1]).toMatchObject({ p_group: "closed" }),
+    );
+    expect(
+      (await screen.findByRole("button", { name: /Closed/ })).getAttribute("aria-pressed"),
+    ).toBe("true");
+    await user.click(screen.getByRole("button", { name: /In progress/ }));
+    await waitFor(() => expect(router.state.location.search).toEqual({ group: "in_progress" }));
+  });
+
   it("pages with the cursor the server gave", async () => {
     serve({
       seller_returns: (a) =>
