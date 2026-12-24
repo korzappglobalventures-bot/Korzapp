@@ -2,13 +2,17 @@
 
 import { Button } from "@korza/ui";
 import { useTranslations } from "next-intl";
-import { useState, useTransition } from "react";
+import { lazy, Suspense, useState, useTransition } from "react";
 import { loadMoreReviews } from "./actions";
 import { formatDate } from "./core";
-import { HelpfulButton } from "./helpful-button";
 import { ReportReview } from "./report-review";
 import { Stars } from "./stars";
 import type { Cursor, ReviewItem } from "./types";
+
+// The helpful toggle is its own chunk, so it is not part of the product page's first load (docs/05 8.2).
+const HelpfulButton = lazy(() =>
+  import("./helpful-button").then((m) => ({ default: m.HelpfulButton })),
+);
 
 /** Published reviews, newest first, with the seller's reply inline and a "Show more" button for the next page. */
 export function ReviewList({
@@ -82,14 +86,16 @@ export function ReviewList({
               </div>
             ) : null}
             <div className="flex flex-wrap items-center gap-x-4">
-              <HelpfulButton
-                reviewId={r.id}
-                count={r.helpfulCount}
-                voted={voted.includes(r.id)}
-                own={ownReviewIds.includes(r.id)}
-                signedIn={signedIn}
-                loginHref={loginHref}
-              />
+              <Suspense fallback={<span className="inline-block min-h-11" />}>
+                <HelpfulButton
+                  reviewId={r.id}
+                  count={r.helpfulCount}
+                  voted={voted.includes(r.id)}
+                  own={ownReviewIds.includes(r.id)}
+                  signedIn={signedIn}
+                  loginHref={loginHref}
+                />
+              </Suspense>
               {ownReviewIds.includes(r.id) ? null : (
                 <ReportReview reviewId={r.id} signedIn={signedIn} loginHref={loginHref} />
               )}
