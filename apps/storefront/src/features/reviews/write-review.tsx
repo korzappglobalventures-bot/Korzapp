@@ -25,10 +25,13 @@ export function WriteReview({
 
   if (eligibility.state === "signed_out") {
     return (
+      // One sign-in pattern on the product page: the whole sentence is the link (as "Sign in to ask a question.").
       <p>
-        {t("write.signIn")}{" "}
-        <Link href={loginHref} className="underline underline-offset-4">
-          {t("write.signInLink")}
+        <Link
+          href={loginHref}
+          className="inline-flex min-h-11 items-center underline underline-offset-4"
+        >
+          {t("write.signIn")}
         </Link>
       </p>
     );

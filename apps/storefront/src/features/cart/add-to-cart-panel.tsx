@@ -28,8 +28,9 @@ export type PanelSku = {
 
 /**
  * Option picker + add-to-cart for the product page. One <form> (hidden inputs) is submitted by
- * the desktop button and the mobile sticky-bar button through the `form` attribute, so there is a
- * single pending state and a single result message. Adding never moves focus.
+ * the desktop button and the mobile sticky-bar buttons through the `form` attribute, so there is a
+ * single pending state and a single result message. Adding never moves focus. The phone bar also
+ * has "Buy now" (DESIGN 2.1): the same form with `intent=buy`, which adds and goes on to checkout.
  */
 export function AddToCartPanel({
   locale,
@@ -58,6 +59,8 @@ export function AddToCartPanel({
   const firstInStock = skus.find((s) => s.inStock) ?? skus[0]!;
   const [selectedId, setSelectedId] = useState(firstInStock.skuId);
   const [qty, setQty] = useState(1);
+  // Which bar button was pressed, so only that one shows the busy label.
+  const [intent, setIntent] = useState<"add" | "buy">("add");
   const selected = skus.find((s) => s.skuId === selectedId) ?? firstInStock;
   const maxQty = Math.max(1, Math.min(20, selected.maxQty));
   const effectiveQty = Math.min(qty, maxQty);
@@ -97,21 +100,53 @@ export function AddToCartPanel({
       </ActionMessage>
     ) : null;
 
-  const button = (extra?: string) => (
-    <Button
-      type="submit"
-      form={formId}
-      block
-      size="lg"
-      loading={pending}
-      disabled={!canAdd && !pending}
-      aria-describedby={!canAdd ? `${formId}-unavailable` : undefined}
-      className={extra}
-    >
-      {/* A sold-out option says so on the button itself, not only as a faded "Add to cart". */}
-      {pending ? t("add.adding") : canAdd ? t("add.button") : t("add.soldOut")}
-    </Button>
-  );
+  const button = (extra?: string, variant: "default" | "outline" = "default") => {
+    const busy = pending && intent === "add";
+    return (
+      <Button
+        type="submit"
+        form={formId}
+        name="intent"
+        value="add"
+        block
+        size="lg"
+        variant={variant}
+        loading={busy}
+        disabled={(!canAdd && !pending) || (pending && intent !== "add")}
+        aria-describedby={!canAdd ? `${formId}-unavailable` : undefined}
+        onClick={() => setIntent("add")}
+        className={extra}
+      >
+        {/* A sold-out option says so on the button itself, not only as a faded "Add to cart". */}
+        {busy ? t("add.adding") : canAdd ? t("add.button") : t("add.soldOut")}
+      </Button>
+    );
+  };
+  const buyNow = () => {
+    const busy = pending && intent === "buy";
+    return (
+      <Button
+        type="submit"
+        form={formId}
+        name="intent"
+        value="buy"
+        block
+        size="lg"
+        loading={busy}
+        disabled={pending && intent !== "buy"}
+        onClick={() => setIntent("buy")}
+        className="px-2 whitespace-normal leading-tight"
+      >
+        {busy ? t("add.buying") : t("add.buyNow")}
+      </Button>
+    );
+  };
+  // The reason a sold-out option cannot be added: shown once, on every width (the phone bar's button points at it too).
+  const unavailableNote = !canAdd ? (
+    <p id={`${formId}-unavailable`} className="text-sm text-muted-foreground">
+      {t("add.unavailable")}
+    </p>
+  ) : null;
 
   return (
     <>
@@ -225,7 +260,8 @@ export function AddToCartPanel({
         </fieldset>
       ) : null}
 
-      <div className="flex items-center gap-3">
+      {/* No quantity to choose for an option that cannot be added. */}
+      <div className={canAdd ? "flex items-center gap-3" : "hidden"}>
         <label htmlFor={`${formId}-qty`} className="text-sm font-medium">
           {t("add.quantity")}
         </label>
@@ -244,16 +280,10 @@ export function AddToCartPanel({
         </select>
       </div>
 
-      <div className="hidden flex-col gap-2 md:flex">
-        {button()}
-        {!canAdd ? (
-          <p id={`${formId}-unavailable`} className="text-sm text-muted-foreground">
-            {t("add.unavailable")}
-          </p>
-        ) : null}
-        <div className="hidden md:block">{message}</div>
-        <p className="text-sm text-muted-foreground">{t("add.paymentNote")}</p>
-      </div>
+      <div className="hidden flex-col gap-2 md:flex">{button()}</div>
+      {unavailableNote}
+      <div className="hidden md:block">{message}</div>
+      <p className="text-sm text-muted-foreground">{t("add.paymentNote")}</p>
 
       {/* Mobile sticky bar: same form, same state. The message above the button is hidden at md+
           (display:none is not announced), so exactly one copy is read out per viewport. */}
@@ -275,7 +305,14 @@ export function AddToCartPanel({
                 {hasFields ? formatPaise(unitPaise, locale) : selected.priceLabel}
               </span>
             </div>
-            <div className="flex-1">{button()}</div>
+            {canAdd ? (
+              <div className="grid flex-1 grid-cols-2 gap-2">
+                {button("px-2 whitespace-normal leading-tight", "outline")}
+                {buyNow()}
+              </div>
+            ) : (
+              <div className="flex-1">{button()}</div>
+            )}
           </div>
         </div>
       </div>

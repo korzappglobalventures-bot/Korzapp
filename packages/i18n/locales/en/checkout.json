@@ -8,7 +8,9 @@
     "added": "Added to cart. You now have {qty} of this item in your cart.",
     "viewCart": "View cart",
     "paymentNote": "Payment options are shown at checkout.",
-    "soldOut": "Out of stock"
+    "soldOut": "Out of stock",
+    "buyNow": "Buy now",
+    "buying": "Going to checkout…"
   },
   "cart": {
     "title": "Your cart",

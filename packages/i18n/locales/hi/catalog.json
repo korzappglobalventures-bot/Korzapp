@@ -99,7 +99,10 @@
     "returnsWindowTbd": "पूरी रिटर्न और रिफ़ंड नीति तैयार की जा रही है।",
     "returnsReadPolicy": "पूरी रिटर्न नीति पढ़ें",
     "visitShop": "दुकान देखें",
-    "reviewsLink": "समीक्षाएँ देखें"
+    "reviewsLink": "समीक्षाएँ देखें",
+    "sellerPlace": "स्थान",
+    "sellerGstin": "GSTIN",
+    "sellerUdyam": "उद्यम पंजीकरण संख्या"
   },
   "seo": {
     "siteTitle": "Korzapp: पूरे भारत के स्थानीय विक्रेता और कारीगर",

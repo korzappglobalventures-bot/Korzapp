@@ -30,7 +30,11 @@ import { toCardRatingProps } from "../../../../../features/reviews/card-rating";
 import { reviewsT } from "../../../../../features/reviews/reviews-t";
 import { imageSources } from "../../../../../features/catalog/image-url";
 import { categoryPath, localePath, productPath } from "../../../../../features/catalog/paths";
+import { stateName } from "../../../../../features/checkout/india-states";
+import { PincodeBox } from "../../../../../features/search/pincode-box";
 import { ProductPincode } from "../../../../../features/search/product-delivery";
+import { searchT } from "../../../../../features/search/search-t";
+import { ProductSkeleton } from "../../../../../features/catalog/product-skeleton";
 import { getShop } from "../../../../../features/shop/api";
 import { shopPath } from "../../../../../features/shop/params";
 import type { Product, Sku } from "../../../../../features/catalog/types";
@@ -138,6 +142,22 @@ function jsonLd(product: Product, images: string[], rating: ReviewSummary | null
     .replace(/</g, "\\u003c")
     .replace(/\u2028/g, "\\u2028")
     .replace(/\u2029/g, "\\u2029");
+}
+
+/** The seller's place and tax registration under their name (empty values are left out, never shown as blanks). */
+function sellerDetails(
+  s: Product["sellerIdentity"],
+  locale: Locale,
+  t: CatalogT,
+): { label: string; value: string }[] {
+  const place = [s.city, s.stateCode ? stateName(s.stateCode, locale) : null]
+    .filter(Boolean)
+    .join(", ");
+  return [
+    ...(place ? [{ label: t("product.sellerPlace"), value: place }] : []),
+    ...(s.gstin ? [{ label: t("product.sellerGstin"), value: s.gstin }] : []),
+    ...(s.udyam ? [{ label: t("product.sellerUdyam"), value: s.udyam }] : []),
+  ];
 }
 
 function countryName(code: string, locale: Locale): string {
@@ -262,9 +282,10 @@ async function ProductBody({
             <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
               <Store aria-hidden="true" className="size-4 text-primary" />
               <span className="text-muted-foreground">{t("product.soldBy")}</span>
+              {/* A 44 px target on its own row; the negative margin keeps the row as tight as the text. */}
               <a
                 href={shopPath(locale, product.seller.slug)}
-                className="font-semibold text-primary underline-offset-4 hover:underline"
+                className="-my-3 inline-flex min-h-11 items-center font-semibold text-primary underline-offset-4 hover:underline"
               >
                 {product.seller.displayName}
               </a>
@@ -290,7 +311,8 @@ async function ProductBody({
             ) : null}
           </div>
 
-          <div className="flex flex-wrap items-end justify-between gap-3">
+          {/* The stock badge follows the price on its line instead of floating at the far edge. */}
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
             <PriceBlock priceLabel={priceLabel} {...mrpProps} {...fromProps} {...priorProps} />
             <StockBadge label={stock.label} tone={stock.tone} className="text-sm" />
           </div>
@@ -318,7 +340,18 @@ async function ProductBody({
 
           <DeliveryOptions locale={locale} delivery={product.delivery}>
             {/* The visitor's own pincode lives in its own hole so the page stays cached and shared. */}
-            <Suspense fallback={null}>
+            {/* The fallback is the empty pincode form (the usual first visit), so the cards below do not jump. */}
+            <Suspense
+              fallback={
+                <PincodeBox
+                  returnTo={productPath(locale, slug)}
+                  pincode={null}
+                  invalid={false}
+                  t={searchT(locale)}
+                  hint={searchT(locale)("pincode.hintProduct")}
+                />
+              }
+            >
               <PincodeHole
                 locale={locale}
                 sellerId={product.seller.id}
@@ -331,7 +364,7 @@ async function ProductBody({
           <SellerBlock
             heading={t("product.soldBy")}
             name={product.seller.displayName}
-            details={[]}
+            details={sellerDetails(product.sellerIdentity, locale, t)}
             href={shopPath(locale, product.seller.slug)}
             actionLabel={t("product.visitShop")}
           />
@@ -418,22 +451,6 @@ function ReviewsSkeleton() {
       <Skeleton className="h-7 w-48" />
       <Skeleton className="h-28 w-full rounded-2xl" />
       <Skeleton className="h-28 w-full rounded-2xl" />
-    </div>
-  );
-}
-
-/** Same shape as the page (photo, title, price, buy card) so nothing jumps when it arrives. */
-function ProductSkeleton() {
-  return (
-    <div aria-busy="true" className="grid gap-6 md:grid-cols-2 md:gap-10">
-      <Skeleton className="aspect-square w-full rounded-2xl" />
-      <div className="flex flex-col gap-4">
-        <Skeleton className="h-4 w-1/3" />
-        <Skeleton className="h-8 w-3/4" />
-        <Skeleton className="h-9 w-1/4" />
-        <Skeleton className="h-40 w-full rounded-2xl" />
-        <Skeleton className="h-28 w-full rounded-2xl" />
-      </div>
     </div>
   );
 }

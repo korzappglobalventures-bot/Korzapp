@@ -99,7 +99,10 @@
     "returnsWindowTbd": "The full return and refund policy is being prepared.",
     "returnsReadPolicy": "Read the full returns policy",
     "visitShop": "Visit shop",
-    "reviewsLink": "See reviews"
+    "reviewsLink": "See reviews",
+    "sellerPlace": "Location",
+    "sellerGstin": "GSTIN",
+    "sellerUdyam": "Udyam registration number"
   },
   "seo": {
     "siteTitle": "Korzapp: local sellers and makers across India",
