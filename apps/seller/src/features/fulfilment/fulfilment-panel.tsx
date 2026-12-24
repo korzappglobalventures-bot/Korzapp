@@ -111,13 +111,13 @@ export function FulfilmentPanel({ shipmentId }: { shipmentId: string }) {
       {a.status === "out_for_delivery" ? (
         <Alert variant="success">{t("outForDelivery")}</Alert>
       ) : null}
-      {a.status === "out_for_delivery" && a.delivery_mode === "SELF" ? (
-        <DeliveryEtaForm shipmentId={shipmentId} />
-      ) : null}
       {a.status === "ready_for_pickup" ? (
         <Alert variant="success">{t("readyForPickup")}</Alert>
       ) : null}
       <DeliveryConfirm shipmentId={shipmentId} a={a} />
+      {a.status === "out_for_delivery" && a.delivery_mode === "SELF" ? (
+        <DeliveryEtaForm shipmentId={shipmentId} />
+      ) : null}
 
       {a.next.includes("add_pack_proof") ? (
         <form ref={formRef} onSubmit={(e) => void upload(e)} noValidate className="space-y-2">
