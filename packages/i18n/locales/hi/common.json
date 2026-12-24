@@ -84,5 +84,11 @@
     "loadFailedHint": "अपना कनेक्शन जाँचें और फिर से कोशिश करें।",
     "tryAgain": "फिर से कोशिश करें",
     "clearFilters": "फ़िल्टर हटाएँ"
+  },
+  "adminTheme": {
+    "switch": "थीम: {current}। {next} पर बदलें",
+    "system": "इस डिवाइस जैसी",
+    "light": "हल्की",
+    "dark": "गहरी"
   }
 }

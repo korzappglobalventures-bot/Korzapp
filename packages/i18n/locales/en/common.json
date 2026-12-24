@@ -84,5 +84,11 @@
     "loadFailedHint": "Check your connection and try again.",
     "tryAgain": "Try again",
     "clearFilters": "Clear filters"
+  },
+  "adminTheme": {
+    "switch": "Theme: {current}. Switch to {next}",
+    "system": "same as this device",
+    "light": "light",
+    "dark": "dark"
   }
 }
