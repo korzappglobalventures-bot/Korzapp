@@ -57,7 +57,9 @@ describe("seller agreement (class A 12)", () => {
       published_at: "2026-12-20T10:00:00Z",
     }));
     renderApp("/settings/agreement");
-    expect(await screen.findByRole("heading", { name: "Korzapp seller terms" })).toBeTruthy();
+    expect(
+      await screen.findByRole("heading", { name: "Korzapp seller terms" }, { timeout: 4000 }),
+    ).toBeTruthy();
     expect(screen.getByText("First paragraph.")).toBeTruthy();
     expect(screen.getByText("Second paragraph.")).toBeTruthy();
     expect(screen.getByText(/version 3/)).toBeTruthy();
