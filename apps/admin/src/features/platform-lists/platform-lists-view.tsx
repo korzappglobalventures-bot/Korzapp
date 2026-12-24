@@ -5,8 +5,9 @@ import { DeskForbidden } from "../shell/admin-page";
 import { usePermissions } from "../shell/use-nav-access";
 import { BandsTab } from "./bands-tab";
 import { HolidaysTab } from "./holidays-tab";
+import { PincodesTab } from "./pincodes-tab";
 
-const TABS = ["holidays", "bands"] as const;
+const TABS = ["holidays", "bands", "served", "cod"] as const;
 type Tab = (typeof TABS)[number];
 
 export type PlatformListsSearch = { tab?: Tab };
@@ -34,7 +35,13 @@ export function PlatformListsView({ search }: { search: PlatformListsSearch }) {
         void navigate({ to: "/platform-lists", search: { tab: next as Tab }, replace: true })
       }
     >
-      {tab === "holidays" ? <HolidaysTab /> : <BandsTab />}
+      {tab === "holidays" ? (
+        <HolidaysTab />
+      ) : tab === "bands" ? (
+        <BandsTab />
+      ) : (
+        <PincodesTab key={tab} kind={tab} />
+      )}
     </Tabs>
   );
 }

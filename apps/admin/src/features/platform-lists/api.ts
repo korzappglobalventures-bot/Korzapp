@@ -1,5 +1,11 @@
 import { supabase } from "../../lib/supabase";
-import { feeBandsSchema, holidaysSchema } from "./schema";
+import {
+  feeBandsSchema,
+  holidaysSchema,
+  pincodesAddedSchema,
+  pincodesSchema,
+  type PincodeKind,
+} from "./schema";
 
 export class PlatformListsApiError extends Error {}
 
@@ -39,3 +45,27 @@ export const saveFeeBand = (a: {
   });
 export const deleteFeeBand = (a: { id: string; reason: string }) =>
   rpc("admin_fee_band_delete", { p_id: a.id, p_reason: a.reason.trim() });
+
+export const fetchPincodes = async (a: {
+  kind: PincodeKind;
+  prefix: string;
+  after: string | null;
+}) =>
+  pincodesSchema.parse(
+    await rpc("admin_pincodes_list", {
+      p_kind: a.kind,
+      p_prefix: a.prefix || null,
+      p_after: a.after,
+      p_limit: 100,
+    }),
+  );
+export const addPincodes = async (a: { kind: PincodeKind; pincodes: string[]; note: string }) =>
+  pincodesAddedSchema.parse(
+    await rpc("admin_pincodes_add", {
+      p_kind: a.kind,
+      p_pincodes: a.pincodes,
+      p_note: a.note.trim() || null,
+    }),
+  );
+export const removePincode = (a: { kind: PincodeKind; pincode: string; reason: string }) =>
+  rpc("admin_pincode_remove", { p_kind: a.kind, p_pincode: a.pincode, p_reason: a.reason.trim() });

@@ -31,3 +31,28 @@ export const feeBandsSchema = z.object({
   ),
 });
 export type FeeBand = z.infer<typeof feeBandsSchema>["items"][number];
+
+/** api.admin_pincodes_list (migration 0256). */
+export const pincodesSchema = z.object({
+  items: z.array(
+    z.object({
+      pincode: z.string(),
+      note: z.string().nullable(),
+      added_at: z.string(),
+      by_you: z.boolean(),
+    }),
+  ),
+  next: z.string().nullable(),
+  total: z.number(),
+  limit: z.number(),
+});
+export type PincodeKind = "served" | "cod";
+
+/** api.admin_pincodes_add. */
+export const pincodesAddedSchema = z.object({
+  added: z.number(),
+  already_there: z.number(),
+  invalid: z.array(z.string()),
+  invalid_count: z.number(),
+});
+export type PincodesAdded = z.infer<typeof pincodesAddedSchema>;

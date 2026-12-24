@@ -322,5 +322,30 @@
     "range": "{min} up to {max}",
     "rangeOpen": "{min} and above",
     "feeLine": "fee {fee}"
+  },
+  "pincodes": {
+    "served": {
+      "intro": "Pincodes staff list as served. Nothing reads this list yet: it does not change what checkout or search offers."
+    },
+    "cod": {
+      "intro": "Pincodes staff list for cash on delivery. Nothing reads this list yet: it does not change where cash on delivery is offered."
+    },
+    "addTitle": "Add pincodes",
+    "paste": "Pincodes",
+    "pasteHint": "Paste six-digit pincodes separated by commas, spaces or new lines. Up to {max} are sent at a time; longer lists are sent in parts.",
+    "pasteRequired": "Paste at least one pincode.",
+    "note": "Note (staff only)",
+    "noteHint": "Optional, kept with every pincode added now.",
+    "add": "Add pincodes",
+    "result": "{added, plural, one {# added} other {# added}}, {there} already in the list, {bad} not valid and skipped.",
+    "search": "Find a pincode",
+    "searchHint": "Type the first digits.",
+    "count": "{count, plural, one {# pincode} other {# pincodes}}",
+    "noMatch": "No pincode starts with that",
+    "empty": "No pincodes yet",
+    "emptyHint": "Nothing is listed until staff add pincodes.",
+    "errorTitle": "We could not load the pincodes",
+    "more": "Show more",
+    "removeTitle": "Remove {pincode}?"
   }
 }
