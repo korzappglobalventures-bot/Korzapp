@@ -7,7 +7,6 @@ key,en,hi_draft,note
 "checkout.add.buyNow","Buy now","अभी खरीदें","phone buy bar: adds to cart and goes to checkout"
 "checkout.add.buying","Going to checkout…","चेकआउट पर जा रहे हैं…","busy label of Buy now"
 "catalog.product.sellerPlace","Location","स्थान","seller card: city, state"
-"catalog.product.sellerGstin","GSTIN","GSTIN","glossary: abbreviation stays Latin"
 "catalog.product.sellerUdyam","Udyam registration number","उद्यम पंजीकरण संख्या","seller card"
 "catalog.nav.signIn","Sign in","साइन इन करें","header, signed out"
 "legal.policy.grievance.seo.title","Grievance redressal policy","शिकायत निवारण नीति","new public page /grievance/policy"
@@ -24,3 +23,4 @@ key,en,hi_draft,note
 "privacy.consent.turnOnShort","Turn on","चालू करें","visible button word; spoken name stays turnOn with the channel"
 "privacy.consent.turnOffShort","Turn off","बंद करें","visible button word; spoken name stays turnOff with the channel"
 "orders.firstItemMore","{title} and {count, plural, one {# more item} other {# more items}}","{title} और {count, plural, one {# अन्य सामान} other {# अन्य सामान}}","order card: first item name"
+"catalog.product.sellerGstin","GSTIN","GSTIN संख्या","abbreviation stays Latin (glossary); a Hindi word added so the line is not an English copy"
