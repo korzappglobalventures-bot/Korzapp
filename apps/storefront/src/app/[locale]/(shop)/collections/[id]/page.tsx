@@ -24,7 +24,9 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   const { locale, id } = await params;
   if (!isLocale(locale)) return {};
   const collection = await findCollection(id);
-  if (!collection) return {};
+  // The page itself answers notFound() inside <Suspense>, after the response status is sent (200). Keep such a page out
+  // of search results.
+  if (!collection) return { robots: { index: false, follow: false } };
   const t = catalogT(locale);
   const title = pick(locale, collection.titleEn, collection.titleHi);
   const description = t("collection.description", { title });
