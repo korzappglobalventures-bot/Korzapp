@@ -49,6 +49,7 @@ import { Route as AuthedReturnsReturnIdRouteImport } from './routes/_authed/retu
 import { Route as AuthedReviewsIndexRouteImport } from './routes/_authed/reviews.index'
 import { Route as AuthedSellersIndexRouteImport } from './routes/_authed/sellers.index'
 import { Route as AuthedSellersSellerIdRouteImport } from './routes/_authed/sellers.$sellerId'
+import { Route as AuthedSellersNewRouteImport } from './routes/_authed/sellers.new'
 import { Route as AuthedSupportIndexRouteImport } from './routes/_authed/support.index'
 import { Route as AuthedSupportTicketIdRouteImport } from './routes/_authed/support.$ticketId'
 import { Route as AuthedTrustIndexRouteImport } from './routes/_authed/trust.index'
@@ -261,6 +262,11 @@ const AuthedSellersSellerIdRoute = AuthedSellersSellerIdRouteImport.update({
   path: '/sellers/$sellerId',
   getParentRoute: () => AuthedRoute,
 } as any)
+const AuthedSellersNewRoute = AuthedSellersNewRouteImport.update({
+  id: '/sellers/new',
+  path: '/sellers/new',
+  getParentRoute: () => AuthedRoute,
+} as any)
 const AuthedSupportIndexRoute = AuthedSupportIndexRouteImport.update({
   id: '/support/',
   path: '/support/',
@@ -310,6 +316,7 @@ export interface FileRoutesByFullPath {
   '/orders/$orderId': typeof AuthedOrdersOrderIdRoute
   '/returns/$returnId': typeof AuthedReturnsReturnIdRoute
   '/sellers/$sellerId': typeof AuthedSellersSellerIdRoute
+  '/sellers/new': typeof AuthedSellersNewRoute
   '/support/$ticketId': typeof AuthedSupportTicketIdRoute
   '/trust/$caseId': typeof AuthedTrustCaseIdRoute
   '/catalog-waves/': typeof AuthedCatalogWavesIndexRoute
@@ -355,6 +362,7 @@ export interface FileRoutesByTo {
   '/orders/$orderId': typeof AuthedOrdersOrderIdRoute
   '/returns/$returnId': typeof AuthedReturnsReturnIdRoute
   '/sellers/$sellerId': typeof AuthedSellersSellerIdRoute
+  '/sellers/new': typeof AuthedSellersNewRoute
   '/support/$ticketId': typeof AuthedSupportTicketIdRoute
   '/trust/$caseId': typeof AuthedTrustCaseIdRoute
   '/catalog-waves': typeof AuthedCatalogWavesIndexRoute
@@ -402,6 +410,7 @@ export interface FileRoutesById {
   '/_authed/orders/$orderId': typeof AuthedOrdersOrderIdRoute
   '/_authed/returns/$returnId': typeof AuthedReturnsReturnIdRoute
   '/_authed/sellers/$sellerId': typeof AuthedSellersSellerIdRoute
+  '/_authed/sellers/new': typeof AuthedSellersNewRoute
   '/_authed/support/$ticketId': typeof AuthedSupportTicketIdRoute
   '/_authed/trust/$caseId': typeof AuthedTrustCaseIdRoute
   '/_authed/catalog-waves/': typeof AuthedCatalogWavesIndexRoute
@@ -449,6 +458,7 @@ export interface FileRouteTypes {
     | '/orders/$orderId'
     | '/returns/$returnId'
     | '/sellers/$sellerId'
+    | '/sellers/new'
     | '/support/$ticketId'
     | '/trust/$caseId'
     | '/catalog-waves/'
@@ -494,6 +504,7 @@ export interface FileRouteTypes {
     | '/orders/$orderId'
     | '/returns/$returnId'
     | '/sellers/$sellerId'
+    | '/sellers/new'
     | '/support/$ticketId'
     | '/trust/$caseId'
     | '/catalog-waves'
@@ -540,6 +551,7 @@ export interface FileRouteTypes {
     | '/_authed/orders/$orderId'
     | '/_authed/returns/$returnId'
     | '/_authed/sellers/$sellerId'
+    | '/_authed/sellers/new'
     | '/_authed/support/$ticketId'
     | '/_authed/trust/$caseId'
     | '/_authed/catalog-waves/'
@@ -847,6 +859,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthedSellersSellerIdRouteImport
       parentRoute: typeof AuthedRoute
     }
+    '/_authed/sellers/new': {
+      id: '/_authed/sellers/new'
+      path: '/sellers/new'
+      fullPath: '/sellers/new'
+      preLoaderRoute: typeof AuthedSellersNewRouteImport
+      parentRoute: typeof AuthedRoute
+    }
     '/_authed/support/': {
       id: '/_authed/support/'
       path: '/support'
@@ -903,6 +922,7 @@ interface AuthedRouteChildren {
   AuthedOrdersOrderIdRoute: typeof AuthedOrdersOrderIdRoute
   AuthedReturnsReturnIdRoute: typeof AuthedReturnsReturnIdRoute
   AuthedSellersSellerIdRoute: typeof AuthedSellersSellerIdRoute
+  AuthedSellersNewRoute: typeof AuthedSellersNewRoute
   AuthedSupportTicketIdRoute: typeof AuthedSupportTicketIdRoute
   AuthedTrustCaseIdRoute: typeof AuthedTrustCaseIdRoute
   AuthedCatalogWavesIndexRoute: typeof AuthedCatalogWavesIndexRoute
@@ -947,6 +967,7 @@ const AuthedRouteChildren: AuthedRouteChildren = {
   AuthedOrdersOrderIdRoute: AuthedOrdersOrderIdRoute,
   AuthedReturnsReturnIdRoute: AuthedReturnsReturnIdRoute,
   AuthedSellersSellerIdRoute: AuthedSellersSellerIdRoute,
+  AuthedSellersNewRoute: AuthedSellersNewRoute,
   AuthedSupportTicketIdRoute: AuthedSupportTicketIdRoute,
   AuthedTrustCaseIdRoute: AuthedTrustCaseIdRoute,
   AuthedCatalogWavesIndexRoute: AuthedCatalogWavesIndexRoute,

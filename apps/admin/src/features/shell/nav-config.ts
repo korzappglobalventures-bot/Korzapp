@@ -1,4 +1,4 @@
-import { navIcons } from "@korza/ui";
+import { UserPlus, navIcons } from "@korza/ui";
 import type { LinkProps } from "@tanstack/react-router";
 
 export type NavIcon = (typeof navIcons)[keyof typeof navIcons];
@@ -56,6 +56,12 @@ export const NAV_GROUPS: readonly NavGroup[] = [
     key: "sellers",
     items: [
       { key: "sellers", to: "/sellers", icon: navIcons.sellers, any: ["sellers.view"] },
+      {
+        key: "addSeller",
+        to: "/sellers/new",
+        icon: UserPlus,
+        any: ["sellers.onboard_assisted"],
+      },
       { key: "kyc", to: "/kyc", icon: navIcons.kyc, any: ["sellers.kyc.review"], badgeKey: "kyc" },
       {
         key: "maker",
@@ -164,7 +170,21 @@ export const NAV_GROUPS: readonly NavGroup[] = [
   },
 ];
 
-/** `/` matches only itself; every other route also owns its detail pages (`/kyc/{id}`). */
+const ALL_TARGETS: readonly string[] = NAV_GROUPS.flatMap((g) =>
+  g.items.map((i) => i.to as string),
+);
+
+/**
+ * `/` matches only itself; every other route also owns its detail pages (`/kyc/{id}`), unless a longer nav target
+ * owns the path itself (`/sellers/new` is "Add a seller", not the Sellers directory).
+ */
 export function isActivePath(pathname: string, to: string): boolean {
-  return to === "/" ? pathname === "/" : pathname === to || pathname.startsWith(`${to}/`);
+  if (to === "/") return pathname === "/";
+  if (pathname !== to && !pathname.startsWith(`${to}/`)) return false;
+  return !ALL_TARGETS.some(
+    (other) =>
+      other.length > to.length &&
+      other.startsWith(`${to}/`) &&
+      (pathname === other || pathname.startsWith(`${other}/`)),
+  );
 }
