@@ -488,7 +488,9 @@
     "colTax": "Tax",
     "total": "Invoice total",
     "cancelledInvoice": "This invoice has been cancelled.",
-    "provisional": "Tax values on this invoice are provisional. They are shown as zero until the tax rules are confirmed, and this document may be reissued."
+    "provisional": "Tax values on this invoice are provisional. They are shown as zero until the tax rules are confirmed, and this document may be reissued.",
+    "couponNote": "Coupon {code} took {amount} off this order. The amounts on the invoices below are after the discount.",
+    "discountNote": "A discount of {amount} was taken off this order. The amounts on the invoices below are after the discount."
   },
   "buyAgain": {
     "button": "Buy again",

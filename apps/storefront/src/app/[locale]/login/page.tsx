@@ -7,6 +7,7 @@ import { Suspense } from "react";
 import type { Metadata } from "next";
 import { LoginClient } from "../../../features/auth/login-client";
 import { catalogT } from "../../../features/catalog/catalog-t";
+import { SiteNotice } from "../../../features/site-notice/site-notice";
 
 // Sign-in has no search value and often carries ?next=: keep it out of the index.
 export const metadata: Metadata = { robots: { index: false } };
@@ -38,6 +39,10 @@ export default async function LoginPage({
 
   return (
     <IntlProvider locale={locale} messages={messages}>
+      {/* The site notice (maintenance and the like, MISSING A6) shows on sign-in too, the first screen many see. */}
+      <Suspense fallback={null}>
+        <SiteNotice locale={locale} />
+      </Suspense>
       <AuthShell
         brand={
           // The logo centred with the tagline under it: sign-in is the first screen many customers see.
