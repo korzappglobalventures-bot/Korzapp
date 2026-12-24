@@ -84,6 +84,18 @@ export function parseHomeContent(data: unknown): HomeContent {
 export const pick = (locale: Locale, en: string, hi: string | null): string =>
   locale === "hi" && hi ? hi : en;
 
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** A collection id in a URL is a uuid; anything else is a 404 without a read. */
+export const isCollectionId = (id: string): boolean => UUID.test(id);
+
+/** The page of one home collection ("See all" from its rail). English is unprefixed. */
+export const collectionPath = (locale: Locale, id: string): string =>
+  `${locale === "hi" ? "/hi" : ""}/collections/${encodeURIComponent(id)}`;
+
+/** A home rail shows this many cards; a collection with more gets "See all" to its own page. */
+export const HOME_RAIL_MAX = 8;
+
 export type BannerHref = { href: string; external: boolean };
 
 /**

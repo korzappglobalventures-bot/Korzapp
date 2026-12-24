@@ -31,7 +31,8 @@
     "trustLabel": "Why shop with Korzapp",
     "trustLocal": "Shops and makers from your city",
     "trustPrices": "Every charge shown before you pay",
-    "trustMakers": "Verified Makers, checked by our team"
+    "trustMakers": "Verified Makers, checked by our team",
+    "seeAllIn": "See all: {title}"
   },
   "breadcrumb": {
     "label": "Breadcrumb",
@@ -140,5 +141,8 @@
     "reportLink": "Report this shop",
     "reportHint": "Something wrong on this page? Tell us.",
     "reportPrefill": "About the shop \"{name}\" ({url}):"
+  },
+  "collection": {
+    "description": "{title}: products picked by Korzapp from local shops and makers."
   }
 }

@@ -17,3 +17,5 @@ key,en,hi_draft,note
 "legal.policy.grievance.read","Read the grievance redressal policy","शिकायत निवारण नीति पढ़ें","link on /grievance"
 "legal.grievance.officer.placeholder","The grievance officer's name and contact details will be published here.","शिकायत अधिकारी का नाम और संपर्क विवरण यहाँ प्रकाशित किया जाएगा।","T11: no internal 'Draft:' or 'once confirmed' wording"
 "legal.footer.grievancePolicy","Grievance policy","शिकायत नीति","footer link to /grievance/policy"
+"catalog.home.seeAllIn","See all: {title}","सभी देखें: {title}","spoken name of See all on a home rail; starts with the visible words"
+"catalog.collection.description","{title}: products picked by Korzapp from local shops and makers.","{title}: स्थानीय दुकानों और कारीगरों से Korzapp के चुने हुए उत्पाद।","collection page meta description"

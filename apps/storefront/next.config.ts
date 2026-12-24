@@ -98,6 +98,7 @@ const nextConfig: NextConfig = {
         { source: "/grievance", destination: "/en/grievance" },
         { source: "/grievance/status", destination: "/en/grievance/status" },
         { source: "/grievance/policy", destination: "/en/grievance/policy" },
+        { source: "/collections/:id", destination: "/en/collections/:id" },
         { source: "/help", destination: "/en/help" },
         { source: "/help/new", destination: "/en/help/new" },
         { source: "/help/tickets/:id", destination: "/en/help/tickets/:id" },

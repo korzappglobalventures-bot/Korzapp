@@ -5,8 +5,9 @@ import { imageSources } from "../catalog/image-url";
 import { ProductList } from "../catalog/product-list";
 import type { CardRating } from "../reviews/card-rating";
 import { BANNER_SIZES, BannerStrip, type StripSlide } from "./banner-strip";
-import { bannerHref, pick, type HomeContent } from "./parse";
+import { bannerHref, collectionPath, HOME_RAIL_MAX, pick, type HomeContent } from "./parse";
 import { SectionHeader } from "@korza/ui";
+import Link from "next/link";
 
 /** The banners at the top of the home page. Renders nothing when there are none. */
 export function HomeBanners({
@@ -73,15 +74,31 @@ export function HomeCollections({
     <>
       {collections.map((c, index) => {
         const id = `home-collection-${c.id}`;
+        const title = pick(locale, c.titleEn, c.titleHi);
+        // A long collection shows its first cards here and the rest on its own page.
+        const more = c.items.length > HOME_RAIL_MAX;
         return (
           <section key={c.id} aria-labelledby={id} className="flex flex-col gap-4">
             <SectionHeader
               id={id}
-              title={pick(locale, c.titleEn, c.titleHi)}
+              title={title}
               {...(c.kind === "deals" ? { badge: t("home.dealsBadge") } : {})}
+              {...(more
+                ? {
+                    action: (
+                      <Link
+                        href={collectionPath(locale, c.id)}
+                        aria-label={t("home.seeAllIn", { title })}
+                        className="inline-flex min-h-11 items-center hover:underline"
+                      >
+                        {t("home.seeAll")}
+                      </Link>
+                    ),
+                  }
+                : {})}
             />
             <ProductList
-              items={c.items}
+              items={more ? c.items.slice(0, HOME_RAIL_MAX) : c.items}
               locale={locale}
               t={t}
               priorityCount={index === 0 ? 2 : 0}
