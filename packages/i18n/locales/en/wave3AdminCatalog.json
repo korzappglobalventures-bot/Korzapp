@@ -3,5 +3,44 @@
     "label": "Name in Hindi",
     "hint": "Shown to shoppers who read the shop in Hindi. Leave it empty to show the English name.",
     "tooShort": "The Hindi name needs at least 2 characters, or leave it empty."
+  },
+  "brandActions": {
+    "heading": "Change this brand",
+    "history": {
+      "rename": "Renamed",
+      "merge": "Merged another brand into this one",
+      "delete": "Deleted"
+    },
+    "errors": {
+      "nameTaken": "Another brand already has this name.",
+      "inUse": "Products still use this brand, so it cannot be deleted.",
+      "notShared": "Some products belong to a shop that is not allowed to use the brand you chose. Pick a verified brand or one from the same shop."
+    },
+    "rename": {
+      "open": "Rename",
+      "title": "Rename {name}",
+      "description": "Products keep the brand and show the new name. Nobody is told about the change.",
+      "nameLabel": "New name",
+      "confirm": "Rename"
+    },
+    "merge": {
+      "open": "Merge into another brand",
+      "title": "Merge {name} into another brand",
+      "description": "All {products, plural, =0 {no products} one {1 product} other {# products}} move to the brand you choose, then this brand is removed. This cannot be undone. Nobody is told about the change.",
+      "searchLabel": "Find the brand to keep",
+      "searchHint": "Type at least 2 letters of its name.",
+      "searching": "Searching…",
+      "none": "No other brand matches.",
+      "targetLabel": "Brand to keep",
+      "choose": "Choose a brand",
+      "confirm": "Merge and remove"
+    },
+    "delete": {
+      "open": "Delete",
+      "title": "Delete {name}",
+      "description": "Only a brand that no product uses can be deleted. This cannot be undone.",
+      "confirm": "Delete brand",
+      "inUse": "{products, plural, one {1 product uses} other {# products use}} this brand, so it cannot be deleted. Merge it into another brand instead."
+    }
   }
 }

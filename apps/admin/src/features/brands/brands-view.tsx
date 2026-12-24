@@ -18,6 +18,7 @@ import { useRef, useState } from "react";
 import { useLocale, useTranslations } from "use-intl";
 import { DeskForbidden, DeskLoadError, isForbidden } from "../shell/admin-page";
 import { mapBrandError } from "./api";
+import { BrandActions } from "./brand-actions";
 import { useBrandDetail, useBrands, useSetVerified } from "./hooks";
 import type { Brand, BrandFilter } from "./schema";
 
@@ -55,6 +56,15 @@ function Review({ id, onClose }: { id: string; onClose: () => void }) {
   const d = detail.data;
   const b = d?.brand;
   const tooShort = reason.trim().length < REASON_MIN;
+  const w3 = useTranslations("wave3AdminCatalog");
+  const historyLabel = (action: string) =>
+    action === "catalog.brand.verify"
+      ? t("history.verify")
+      : action === "catalog.brand.unverify"
+        ? t("history.unverify")
+        : w3.has(`brandActions.history.${action.replace("catalog.brand.", "")}` as never)
+          ? w3(`brandActions.history.${action.replace("catalog.brand.", "")}` as never)
+          : action;
   const productStatus = (status: string) =>
     o.has(`status.product.${status}` as never)
       ? o(`status.product.${status}` as never)
@@ -168,6 +178,7 @@ function Review({ id, onClose }: { id: string; onClose: () => void }) {
             error={set.error ? t(`errors.${mapBrandError(set.error)}`) : null}
             onConfirm={() => save(false)}
           />
+          <BrandActions brand={b} onGone={onClose} />
           {d.history.length > 0 ? (
             <div className="space-y-1">
               <h3 className="text-sm font-semibold">{t("history.title")}</h3>
@@ -175,9 +186,7 @@ function Review({ id, onClose }: { id: string; onClose: () => void }) {
                 {d.history.map((h, i) => (
                   <li key={`${h.at}-${i}`}>
                     <span className="text-muted-foreground">{formatDateTime(h.at, locale)}</span>{" "}
-                    {h.action === "catalog.brand.verify"
-                      ? t("history.verify")
-                      : t("history.unverify")}
+                    {historyLabel(h.action)}
                     {h.by_you ? ` ${t("history.you")}` : ""}
                     {h.reason ? ` — ${h.reason}` : ""}
                   </li>
