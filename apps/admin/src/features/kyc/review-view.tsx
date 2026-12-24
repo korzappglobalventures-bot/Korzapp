@@ -33,6 +33,7 @@ import { listSearchFor } from "../shell/list-return";
 import { fetchDocumentUrl } from "./api";
 import { useReview, useReviewDocument, useReviewSeller } from "./hooks";
 import { useSegmentLabel } from "./kyc-view";
+import { PrecheckPanel } from "./precheck";
 import type { Review } from "./review-schema";
 
 type ErrorKey =
@@ -655,6 +656,7 @@ export function ReviewView({ sellerId }: { sellerId: string }) {
         {pending ? <MissingInfo review={review} /> : null}
         <Details review={review} />
         <BankAndPickup review={review} />
+        <PrecheckPanel sellerId={review.seller_id} />
         <Documents review={review} reviewable={reviewable} />
         {done ? (
           <div ref={focusOnMount} tabIndex={-1} className="outline-none">

@@ -133,6 +133,41 @@ for (const vp of ADMIN_VIEWPORTS) {
   }
 }
 
+const KYC: ScreenCase[] = [
+  {
+    name: "kyc review with pre-check ticks",
+    path: F.KYC_PATH,
+    fixtures: F.kycFixtures(),
+    ready: (p) => p.getByRole("checkbox", { name: /The name on the application matches the PAN/ }),
+  },
+  {
+    name: "kyc review pre-check ticked",
+    path: F.KYC_PATH,
+    fixtures: F.kycFixtures(),
+    ready: (p) => p.getByRole("checkbox", { name: /The PAN document is readable/ }),
+    act: async (p) => {
+      await p.getByRole("checkbox", { name: /The PAN document is readable/ }).click();
+      await expect(p.getByRole("checkbox", { name: /The PAN document is readable/ })).toBeChecked();
+    },
+  },
+  {
+    name: "kyc review pre-check read only",
+    path: F.KYC_PATH,
+    fixtures: F.kycFixtures({
+      kyc_precheck_get: F.precheck({ editable: false }, ["name_matches"]),
+    }),
+    ready: (p) => p.getByText("These ticks can no longer be changed for this application."),
+  },
+];
+
+for (const vp of ADMIN_VIEWPORTS) {
+  for (const c of KYC) {
+    test(`admin ${c.name} (${vp.name})`, async ({ page }) => {
+      await checkScreen(page, { app: "admin", lang: "en", viewport: vp }, c);
+    });
+  }
+}
+
 const PROOF: ScreenCase[] = [
   {
     name: "delivery proof photo",

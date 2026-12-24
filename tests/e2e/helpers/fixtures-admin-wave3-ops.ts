@@ -150,3 +150,32 @@ export const proofFixtures = (over: Record<string, unknown> = {}) => ({
   "fn:delivery-proof-url": { url: PIXEL, expires_in: 60 },
   ...over,
 });
+
+// ---- KYC pre-check ticks (0243; features/kyc/precheck.tsx) ----
+import { kycReview, SELLER_A } from "./fixtures-admin-core";
+export const precheck = (over: Record<string, unknown> = {}, ticked: string[] = []) => ({
+  editable: true,
+  items: [
+    "name_matches",
+    "pan_readable",
+    "documents_clear",
+    "bank_name_matches",
+    "pickup_address_complete",
+    "no_duplicate_shop",
+  ].map((code) => ({
+    code,
+    ticked: ticked.includes(code),
+    ticked_by_name: ticked.includes(code) ? "Reviewer One" : null,
+    ticked_at: ticked.includes(code) ? "2026-12-24T10:00:00Z" : null,
+    mine: ticked.includes(code) ? true : null,
+  })),
+  ...over,
+});
+export const KYC_PATH = `/kyc/${SELLER_A}`;
+export const kycFixtures = (over: Record<string, unknown> = {}) => ({
+  ...wave3Base,
+  kyc_application: kycReview(),
+  kyc_precheck_get: precheck({}, ["name_matches"]),
+  kyc_precheck_set: precheck({}, ["name_matches", "pan_readable"]),
+  ...over,
+});

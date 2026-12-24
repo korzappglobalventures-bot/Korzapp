@@ -25,6 +25,7 @@ export const adminBase: Record<string, MockFixture> = {
   admin_order_seller_options: [],
   // the order sheet's override panel (0240): a person without `orders.override` is refused and sees no panel
   admin_order_override_options: failWith(403, "forbidden"),
+  kyc_precheck_get: failWith(403, "forbidden"), // wave 3C: the pre-check panel hides itself without permission
   // the returns queue's shop filter (api.admin_return_seller_options): no shop has a return
   admin_return_seller_options: [],
   admin_payments_alerts: {

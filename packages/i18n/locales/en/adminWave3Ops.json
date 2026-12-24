@@ -182,5 +182,25 @@
     "loading": "Loading...",
     "failed": "Could not load the photo. Try again, or ask the owner if the photo link service is switched on.",
     "alt": "Photo taken by the shop at the hand-over"
+  },
+  "precheck": {
+    "heading": "Reviewer pre-check",
+    "advisory": "Tick what you have checked while reading the file. This is a memory aid for reviewers: it does not block approving, rejecting or asking for information.",
+    "readOnly": "These ticks can no longer be changed for this application.",
+    "tickedBy": "Ticked by {name}, {when}",
+    "loadError": "We could not load the pre-check list.",
+    "items": {
+      "name_matches": "The name on the application matches the PAN and the other documents",
+      "pan_readable": "The PAN document is readable and complete",
+      "documents_clear": "Every uploaded document is clear, not cropped, not expired",
+      "bank_name_matches": "The bank account holder name matches the seller or business name",
+      "pickup_address_complete": "The pickup address is complete and in service",
+      "no_duplicate_shop": "No other shop with the same PAN or the same bank account"
+    },
+    "errors": {
+      "forbidden": "You do not have permission to change these ticks.",
+      "notEditable": "These ticks can no longer be changed for this application.",
+      "network": "We could not save the tick. Check your connection and try again."
+    }
   }
 }
