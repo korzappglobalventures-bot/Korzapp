@@ -45,7 +45,14 @@ export type FormValues = {
   autoApply: boolean;
   validFrom: string;
   validTo: string;
+  /** Where the coupon applies: the whole shop, or only the chosen categories and products (migration 0163). */
+  scope: "all" | "some";
+  categoryIds: string[];
+  productIds: string[];
 };
+
+/** The server keeps at most this many categories and this many products on one coupon (migration 0163). */
+export const SCOPE_MAX = 50;
 
 export const emptyForm = (): FormValues => ({
   code: "",
@@ -60,6 +67,9 @@ export const emptyForm = (): FormValues => ({
   autoApply: false,
   validFrom: "",
   validTo: "",
+  scope: "all",
+  categoryIds: [],
+  productIds: [],
 });
 
 export const toForm = (c: Coupon): FormValues => ({
@@ -75,10 +85,21 @@ export const toForm = (c: Coupon): FormValues => ({
   autoApply: c.auto_apply,
   validFrom: isoToIst(c.valid_from),
   validTo: isoToIst(c.valid_to),
+  scope: c.category_ids.length + c.product_ids.length > 0 ? "some" : "all",
+  categoryIds: c.category_ids,
+  productIds: c.product_ids,
 });
 
 export type FieldKey =
-  "code" | "value" | "maxDiscount" | "minOrder" | "budget" | "perUser" | "validFrom" | "validTo";
+  | "code"
+  | "value"
+  | "maxDiscount"
+  | "minOrder"
+  | "budget"
+  | "perUser"
+  | "validFrom"
+  | "validTo"
+  | "scope";
 
 /** The input of api.seller_coupon_save, or the fields to point at. Keys are sent only when they carry a value, so a draft can be saved half done. */
 export function buildInput(
@@ -135,6 +156,20 @@ export function buildInput(
     input.valid_to = iso;
   }
   if (f.validFrom !== "" && f.validTo !== "" && f.validTo <= f.validFrom) bad.push("validTo");
+  // Whole shop sends empty lists, so switching back from "some" clears a saved choice.
+  if (f.scope === "all") {
+    input.category_ids = [];
+    input.product_ids = [];
+  } else {
+    if (
+      f.categoryIds.length + f.productIds.length === 0 ||
+      f.categoryIds.length > SCOPE_MAX ||
+      f.productIds.length > SCOPE_MAX
+    )
+      bad.push("scope");
+    input.category_ids = f.categoryIds;
+    input.product_ids = f.productIds;
+  }
   return bad.length ? { ok: false, bad } : { ok: true, input };
 }
 

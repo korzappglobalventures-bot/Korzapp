@@ -35,3 +35,24 @@ fulfilment.mode.sync.online,Online,ऑनलाइन,sync strip
 fulfilment.mode.sync.offline,Offline: connect to send or check anything,ऑफ़लाइन: कुछ भेजने या जाँचने के लिए इंटरनेट से जुड़ें,sync strip; no offline queue exists
 fulfilment.mode.sync.syncing,Updating…,अपडेट हो रहा है…,sync strip
 fulfilment.mode.sync.now,Sync now,अभी सिंक करें,sync strip button
+sellerCoupons.form.sections.scope,Where it applies,कहाँ लागू होगा,
+sellerCoupons.form.errors.scope,Choose at least one category or product (at most 50 of each).,कम से कम एक कैटेगरी या प्रोडक्ट चुनें (हर एक में ज़्यादा से ज़्यादा 50)।,
+sellerCoupons.scope.legend,The coupon works on,कूपन इन पर चलेगा,
+sellerCoupons.scope.all,Everything in your shop,आपकी दुकान का सब सामान,
+sellerCoupons.scope.some,Only some categories or products,सिर्फ़ कुछ कैटेगरी या प्रोडक्ट,
+sellerCoupons.scope.someHint,Pick up to {max} categories and up to {max} of your products.,ज़्यादा से ज़्यादा {max} कैटेगरी और अपने {max} प्रोडक्ट चुनें।,
+sellerCoupons.scope.categories,"{count, plural, =0 {Categories} one {Categories (# chosen)} other {Categories (# chosen)}}","{count, plural, =0 {कैटेगरी} one {कैटेगरी (# चुनी)} other {कैटेगरी (# चुनीं)}}",
+sellerCoupons.scope.products,"{count, plural, =0 {Products} one {Products (# chosen)} other {Products (# chosen)}}","{count, plural, =0 {प्रोडक्ट} one {प्रोडक्ट (# चुना)} other {प्रोडक्ट (# चुने)}}",
+sellerCoupons.scope.filterCategories,Find a category,कैटेगरी खोजें,
+sellerCoupons.scope.noCategoryMatch,No category matches.,कोई कैटेगरी नहीं मिली।,
+sellerCoupons.scope.categoriesError,Could not load the categories.,कैटेगरी लोड नहीं हो सकीं।,
+sellerCoupons.scope.findProduct,Find one of your products by name,अपना प्रोडक्ट नाम से खोजें,
+sellerCoupons.scope.noProductMatch,No product of yours matches.,आपका कोई प्रोडक्ट नहीं मिला।,
+sellerCoupons.scope.productsError,Could not load your products.,आपके प्रोडक्ट लोड नहीं हो सके।,
+sellerCoupons.scope.chosenProducts,Chosen products,चुने हुए प्रोडक्ट,
+sellerCoupons.scope.productUnknown,A product of yours,आपका एक प्रोडक्ट,name not loaded
+sellerCoupons.scope.removeProduct,Remove {name},{name} हटाएँ,
+sellerCoupons.scope.loading,Loading…,लोड हो रहा है…,
+sellerCoupons.scope.full,"You have chosen {max}, the most one coupon can hold.","आपने {max} चुन लिए, एक कूपन में इतने ही हो सकते हैं।",
+sellerCoupons.detail.scope,Works on,लागू है,
+sellerCoupons.detail.scopeSome,"{categories, plural, one {# category} other {# categories}}, {products, plural, one {# product} other {# products}}","{categories, plural, one {# कैटेगरी} other {# कैटेगरी}}, {products, plural, one {# प्रोडक्ट} other {# प्रोडक्ट}}",

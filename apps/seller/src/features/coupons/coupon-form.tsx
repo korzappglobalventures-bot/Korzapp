@@ -12,6 +12,7 @@ import {
   type FormValues,
 } from "./model";
 import type { Coupon } from "./schema";
+import { ScopePicker } from "./scope-picker";
 
 function PreviewCard({ f }: { f: FormValues }) {
   const t = useTranslations("sellerCoupons");
@@ -213,6 +214,15 @@ export function CouponForm({ coupon }: { coupon?: Coupon }) {
               )}
             </Field>
           </div>
+        </Card>
+
+        <Card className="space-y-4 rounded-2xl p-5">
+          <h2 className="text-base font-semibold">{t("form.sections.scope")}</h2>
+          <ScopePicker
+            value={{ scope: f.scope, categoryIds: f.categoryIds, productIds: f.productIds }}
+            onChange={patch}
+            error={err("scope")}
+          />
         </Card>
 
         <Card className="space-y-4 rounded-2xl p-5">

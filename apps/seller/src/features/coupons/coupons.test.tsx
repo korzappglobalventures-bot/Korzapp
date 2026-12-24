@@ -12,6 +12,9 @@ vi.mock("../../lib/supabase", async () => ({
 
 const SELLER = "c0163000-0000-7000-8000-0000000000a1";
 const ID = "c0163000-0000-7000-8000-0000000000c1";
+const CAT_POTS = "c0163000-0000-7000-8000-0000000000d1";
+const CAT_LAMPS = "c0163000-0000-7000-8000-0000000000d2";
+const PROD = "c0163000-0000-7000-8000-0000000000e1";
 
 const coupon = (over: Record<string, unknown> = {}) => ({
   id: ID,
@@ -85,6 +88,41 @@ function serve() {
         error: null,
       };
     if (name === "seller_coupon_save") return { data: saved, error: null };
+    if (name === "list_categories")
+      return {
+        data: {
+          categories: [
+            { id: CAT_POTS, parent_id: null, name: "Pottery", depth: 0 },
+            { id: CAT_LAMPS, parent_id: null, name: "Lamps", depth: 0 },
+          ],
+        },
+        error: null,
+      };
+    if (name === "seller_products")
+      return {
+        data: {
+          items: [
+            {
+              product_id: PROD,
+              title: "Blue clay pot",
+              status: "published",
+              listing_status: null,
+              category: { id: CAT_POTS, name: "Pottery" },
+              image: null,
+              sku_count: 1,
+              price_min_paise: 40000,
+              price_max_paise: 40000,
+              stock_available: 3,
+              has_made_to_order: false,
+              low_stock: false,
+              updated_at: "2026-12-01T00:00:00Z",
+            },
+          ],
+          next: null,
+          counts: {},
+        },
+        error: null,
+      };
     if (name === "seller_coupon_pause")
       return { data: { ...one, status: "paused", state: "paused" }, error: null };
     if (name === "seller_coupon_submit")
@@ -127,6 +165,56 @@ describe("coupon form checks", () => {
     });
     const bad = buildInput({ ...emptyForm(), code: "ab", value: "150", budget: "x" }, true);
     expect(bad.ok ? [] : bad.bad).toEqual(expect.arrayContaining(["code", "value", "budget"]));
+  });
+});
+
+describe("where a coupon applies", () => {
+  it("sends empty lists for the whole shop and the chosen ids otherwise", () => {
+    const base = { ...emptyForm(), code: "SHOP10", value: "10", budget: "1000" };
+    const all = buildInput({ ...base, categoryIds: ["x"] }, true);
+    expect(all.ok && all.input).toMatchObject({ category_ids: [], product_ids: [] });
+    const some = buildInput({ ...base, scope: "some", productIds: [PROD] }, true);
+    expect(some.ok && some.input).toMatchObject({ category_ids: [], product_ids: [PROD] });
+    const none = buildInput({ ...base, scope: "some" }, true);
+    expect(none.ok ? [] : none.bad).toEqual(["scope"]);
+    const tooMany = buildInput(
+      { ...base, scope: "some", categoryIds: Array.from({ length: 51 }, (_, i) => `c${i}`) },
+      true,
+    );
+    expect(tooMany.ok ? [] : tooMany.bad).toEqual(["scope"]);
+  });
+
+  it("picks a category and a product by name, and saves both lists", async () => {
+    serve();
+    const user = userEvent.setup();
+    renderApp("/coupons/new");
+    await user.type(await screen.findByLabelText(/Coupon code/), "shop10");
+    await user.type(screen.getByLabelText(/Percent off/), "10");
+    await user.type(screen.getByLabelText(/Total budget/), "1000");
+    await user.click(screen.getByRole("radio", { name: /Only some categories or products/ }));
+    await user.click(await screen.findByRole("checkbox", { name: "Pottery" }));
+    await user.type(screen.getByLabelText("Find one of your products by name"), "blue");
+    await user.click(await screen.findByRole("checkbox", { name: "Blue clay pot" }));
+    const chosen = screen.getByRole("list", { name: "Chosen products" });
+    expect(within(chosen).getByText("Blue clay pot")).toBeTruthy();
+    await user.click(screen.getByRole("button", { name: "Save as a draft" }));
+    await waitFor(() => expect(calls("seller_coupon_save")).toHaveLength(1));
+    const args = calls("seller_coupon_save")[0]![1] as { p_input: Record<string, unknown> };
+    expect(args.p_input).toMatchObject({ category_ids: [CAT_POTS], product_ids: [PROD] });
+  });
+
+  it("refuses 'only some' with nothing chosen, at the choice", async () => {
+    serve();
+    const user = userEvent.setup();
+    renderApp("/coupons/new");
+    await user.click(
+      await screen.findByRole("radio", { name: /Only some categories or products/ }),
+    );
+    await user.click(screen.getByRole("button", { name: "Save as a draft" }));
+    expect(
+      await screen.findByText("Choose at least one category or product (at most 50 of each)."),
+    ).toBeTruthy();
+    expect(calls("seller_coupon_save")).toHaveLength(0);
   });
 });
 

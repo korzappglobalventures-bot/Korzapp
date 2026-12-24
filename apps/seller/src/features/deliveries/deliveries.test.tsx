@@ -18,7 +18,7 @@ const row = (over: Record<string, unknown>) => ({
   order_no: "KZ-1",
   status: "out_for_delivery",
   delivery_mode: "SELF",
-  payment_method: "cod",
+  payment_method: "cod" as const,
   cod_amount_paise: 49900,
   total_paise: null,
   item_count: 2,
