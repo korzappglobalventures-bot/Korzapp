@@ -111,3 +111,17 @@ export const hsnProposalSchema = z.object({
 });
 export type HsnProposal = z.infer<typeof hsnProposalSchema>;
 export const hsnProposalsSchema = z.object({ items: z.array(hsnProposalSchema) });
+
+/** api.admin_banned_keywords_list and admin_banned_keyword_add (migration 0252). */
+export const bannedKeywordSchema = z.object({
+  id: z.string(),
+  word: z.string(),
+  note: z.string().nullable(),
+  created_at: z.string(),
+  by_you: z.boolean(),
+});
+export const bannedKeywordsSchema = z.object({
+  items: z.array(bannedKeywordSchema),
+  limit: z.number(),
+});
+export type BannedKeyword = z.infer<typeof bannedKeywordSchema>;

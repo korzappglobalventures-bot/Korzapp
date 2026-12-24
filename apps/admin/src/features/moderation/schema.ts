@@ -1,5 +1,35 @@
 import { z } from "zod";
 
+/** api.moderation_flags (migration 0252): banned words found in the title or description of products in review. */
+export const flagsSchema = z.object({
+  flags: z.array(z.object({ product_id: z.string(), words: z.array(z.string()) })),
+});
+
+/** api.moderation_takedown_state. */
+export const takedownStateSchema = z.object({
+  taken_down: z.boolean(),
+  status: z.string(),
+  version: z.number(),
+  reason: z.string().nullable(),
+  at: z.string().nullable(),
+  by_you: z.boolean().nullable(),
+});
+export type TakedownState = z.infer<typeof takedownStateSchema>;
+
+/** api.moderation_find_products. */
+export const foundProductsSchema = z.object({
+  items: z.array(
+    z.object({
+      product_id: z.string(),
+      title: z.string(),
+      status: z.string(),
+      version: z.number(),
+      seller: z.object({ id: z.string(), display_name: z.string() }),
+    }),
+  ),
+});
+export type FoundProduct = z.infer<typeof foundProductsSchema>["items"][number];
+
 /** api.moderation_queue (migration 0060). */
 export const queueItemSchema = z.object({
   product_id: z.string(),

@@ -42,5 +42,83 @@
       "confirm": "Delete brand",
       "inUse": "{products, plural, one {1 product uses} other {# products use}} this brand, so it cannot be deleted. Merge it into another brand instead."
     }
+  },
+  "flags": {
+    "chip": "Banned word: {words}",
+    "alert": "These words from the banned list appear in the title or description: {words}. This is a hint for you, nothing was blocked. Check the product before you decide."
+  },
+  "moderationTabs": {
+    "label": "Moderation views",
+    "queue": "Waiting for review",
+    "find": "Find a product"
+  },
+  "find": {
+    "label": "Product title",
+    "hint": "Type at least 2 letters. Published, paused and in-review products are searched.",
+    "start": "Type a product title to find a product.",
+    "empty": "No product found",
+    "emptyHint": "Check the spelling, or try fewer words.",
+    "errorTitle": "We could not search products"
+  },
+  "takedown": {
+    "title": "Take this product down",
+    "liftTitle": "This product was taken down",
+    "explain": "The product leaves public view at once. The shop is told in the app, with your reason, and can raise a support ticket to appeal. It cannot put the product back by itself.",
+    "current": "Reason given to the shop: {reason}. Taken down {at}.",
+    "liftExplain": "Lifting the takedown sends the product back to the review queue. It is not live until a moderator approves it.",
+    "reason": "Reason (the shop sees this)",
+    "reasonHint": "At least {min} characters. Say what is wrong and what the shop can do.",
+    "reasonRequired": "Write a reason of at least {min} characters.",
+    "action": "Take down",
+    "lift": "Lift takedown",
+    "working": "Working…",
+    "cancel": "Cancel",
+    "confirmTitle": "Take this product down?",
+    "confirmBody": "It will disappear from search and the shop page now. The shop will see this reason.",
+    "liftConfirmTitle": "Lift the takedown?",
+    "liftConfirmBody": "The product goes back to the review queue with this note.",
+    "done": {
+      "taken": "The product was taken down and the shop was told.",
+      "lifted": "The takedown was lifted. The product is back in the review queue."
+    },
+    "errors": {
+      "forbidden": "You do not have access to this.",
+      "makerChecker": "You cannot act on a shop you own or created.",
+      "stale": "The product changed while you were reading. Reload and try again.",
+      "invalidState": "This product is not in a state where that can be done.",
+      "invalid": "Check the reason and try again.",
+      "network": "We could not reach the server. Try again.",
+      "unknown": "Something went wrong. Try again."
+    }
+  },
+  "bannedWords": {
+    "tab": "Banned words",
+    "intro": "When a product is sent for review, its title and description are checked against this list. A match only flags the product for the moderator: nothing is rejected and the shop can still save and send it. A word can match inside a longer word.",
+    "addTitle": "Add a word",
+    "word": "Word or phrase",
+    "wordHint": "2 to 60 characters. Capital letters do not matter.",
+    "wordRequired": "Type at least 2 characters.",
+    "note": "Note (optional)",
+    "noteHint": "Why it is on the list. Only staff see this.",
+    "add": "Add word",
+    "remove": "Remove",
+    "cancel": "Cancel",
+    "removeTitle": "Remove \"{word}\" from the list?",
+    "removeBody": "Products already flagged keep their flag until they are sent for review again.",
+    "reason": "Reason",
+    "reasonHint": "At least {min} characters.",
+    "reasonRequired": "Write a reason of at least {min} characters.",
+    "empty": "No banned words yet",
+    "emptyHint": "Nothing is flagged until you add a word.",
+    "added": "Added {at}",
+    "errorTitle": "We could not load the banned words",
+    "errors": {
+      "exists": "This word is already on the list.",
+      "limit": "The list is full (500 words). Remove one first.",
+      "invalid": "Check the word and try again.",
+      "forbidden": "You do not have access to this.",
+      "network": "We could not reach the server. Try again.",
+      "unknown": "Something went wrong. Try again."
+    }
   }
 }

@@ -1,5 +1,14 @@
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { fetchQueue, fetchReviewProduct, reviewProduct } from "./api";
+import {
+  fetchFlags,
+  fetchQueue,
+  fetchReviewProduct,
+  fetchTakedownState,
+  findProducts,
+  liftTakedown,
+  reviewProduct,
+  takedownProduct,
+} from "./api";
 import type { QueueCursor } from "./schema";
 
 export function useModerationQueue({ enabled = true }: { enabled?: boolean } = {}) {
@@ -35,3 +44,49 @@ export function useDecision(productId: string) {
     },
   });
 }
+
+/** Banned-word matches for the products on screen. A failure only means no flags are shown: the queue still works. */
+export const useModerationFlags = (ids: string[]) =>
+  useQuery({
+    queryKey: ["moderation-flags", ids],
+    queryFn: () => fetchFlags(ids),
+    enabled: ids.length > 0,
+    retry: false,
+  });
+
+export const useTakedownState = (productId: string, enabled: boolean) =>
+  useQuery({
+    queryKey: ["moderation-takedown", productId],
+    queryFn: () => fetchTakedownState(productId),
+    enabled,
+    retry: (count, err) => !["forbidden", "not_found"].includes(err.message) && count < 1,
+  });
+
+export const useFindProducts = (query: string) =>
+  useQuery({
+    queryKey: ["moderation-find", query.trim()],
+    queryFn: () => findProducts(query),
+    enabled: query.trim().length >= 2,
+    retry: (count, err) => err.message !== "forbidden" && count < 1,
+  });
+
+function useTakedownWrite(productId: string, fn: typeof takedownProduct) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: fn,
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ["moderation-product", productId] });
+      void qc.invalidateQueries({ queryKey: ["moderation-takedown", productId] });
+      void qc.invalidateQueries({ queryKey: ["moderation-queue"] });
+      void qc.invalidateQueries({ queryKey: ["moderation-find"] });
+    },
+    onError: (e) => {
+      if (e.message === "stale_version") {
+        void qc.invalidateQueries({ queryKey: ["moderation-product", productId] });
+        void qc.invalidateQueries({ queryKey: ["moderation-takedown", productId] });
+      }
+    },
+  });
+}
+export const useTakedown = (productId: string) => useTakedownWrite(productId, takedownProduct);
+export const useLiftTakedown = (productId: string) => useTakedownWrite(productId, liftTakedown);

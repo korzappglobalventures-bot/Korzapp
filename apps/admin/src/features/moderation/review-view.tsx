@@ -26,7 +26,8 @@ import {
   isForbidden,
 } from "../shell/admin-page";
 import { listSearchFor } from "../shell/list-return";
-import { useDecision, useReviewProduct } from "./hooks";
+import { useDecision, useModerationFlags, useReviewProduct } from "./hooks";
+import { TakedownPanel } from "./takedown-panel";
 
 type ErrorKey =
   | "network"
@@ -90,6 +91,8 @@ export function ModerationReview({ productId }: { productId: string }) {
   const q = useReviewProduct(productId);
   const decide = useDecision(productId);
   const showSkeleton = useDelayed(q.isPending);
+  const w3 = useTranslations("wave3AdminCatalog");
+  const flags = useModerationFlags(q.data?.status === "in_review" ? [productId] : []);
   const [reason, setReason] = useState("");
   const [reasonMissing, setReasonMissing] = useState(false);
   const [error, setError] = useState<ErrorKey | null>(null);
@@ -202,6 +205,11 @@ export function ModerationReview({ productId }: { productId: string }) {
         ) : null}
         {p.own_product ? <Alert variant="info">{t("own")}</Alert> : null}
         {!inReview ? <Alert variant="info">{t("notInReview")}</Alert> : null}
+        {flags.data?.get(productId) ? (
+          <Alert variant="info">
+            {w3("flags.alert", { words: flags.data.get(productId)!.join(", ") })}
+          </Alert>
+        ) : null}
         <FactCard title={t("photos")}>
           {p.images.length === 0 ? (
             <p className="text-sm text-muted-foreground">{t("noPhotos")}</p>
@@ -311,6 +319,12 @@ export function ModerationReview({ productId }: { productId: string }) {
             </div>
           </Card>
         ) : null}
+        <TakedownPanel
+          productId={productId}
+          status={p.status}
+          version={p.version}
+          own={p.own_product}
+        />
       </div>
     </AdminPage>
   );
