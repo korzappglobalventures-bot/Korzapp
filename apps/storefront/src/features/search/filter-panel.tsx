@@ -124,7 +124,7 @@ export function FilterPanel({
       </div>
 
       <fieldset className="flex flex-col gap-2">
-        <legend className="text-sm font-medium">{t("filters.priceHeading")}</legend>
+        <legend className="mb-1 text-sm font-medium">{t("filters.priceHeading")}</legend>
         {/* Short visible labels under the "Price (₹)" legend; the spoken name stays the full one and starts with them. */}
         <div className="grid grid-cols-2 gap-2">
           <div>
