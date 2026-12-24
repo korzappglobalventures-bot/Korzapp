@@ -1,0 +1,6 @@
+key,en,hi_draft,note
+"onboarding.status.steps.submitNow","Submit your application","अपना आवेदन जमा करें","tracker first step while the application is a draft (backlog seller-onboarding-settings-5)"
+"onboarding.status.steps.notApproved","Not approved","मंज़ूर नहीं हुआ","tracker decision step for a rejected application; same words as the badge"
+"onboarding.status.steps.closed","Closed","बंद","tracker decision step for a closed application; same words as the badge"
+"onboarding.status.steps.stopped","Stopped here","यहीं रुक गया","screen-reader state of the decision step when the application was not approved or closed"
+"onboarding.actions.missingGoTo","{item}: add it in the {step} step","{item}: इसे {step} चरण में जोड़ें","a missing item on the submit step as a button that opens its step (backlog seller-onboarding-settings-20)"

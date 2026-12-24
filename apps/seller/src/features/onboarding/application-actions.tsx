@@ -279,6 +279,17 @@ function UploadForm({ app }: { app: Application }) {
   );
 }
 
+const DETAIL_GAPS = ["legal_name", "pan", "gstin", "enrolment_number", "udyam_number"];
+const STEP_KEYS = ["details", "bank", "pickup", "documents", "submit"] as const;
+type StepKey = (typeof STEP_KEYS)[number];
+
+/** The step that fills a missing item from the server's list, or null when it is filled on the submit step itself. */
+export function gapStep(gap: string): StepKey | null {
+  if (DETAIL_GAPS.includes(gap)) return "details";
+  if (gap.startsWith("document:")) return "documents";
+  return null;
+}
+
 function missingLabel(key: string, t: ReturnType<typeof useTranslations>): string {
   if (key.startsWith("document:")) {
     const type = key.slice("document:".length);
@@ -294,9 +305,12 @@ function missingLabel(key: string, t: ReturnType<typeof useTranslations>): strin
 function SubmitPanel({
   app,
   optional,
+  onGoTo,
 }: {
   app: Application;
   optional: { bank: boolean; pickup: boolean };
+  /** Opens the step where a missing item is filled in. */
+  onGoTo: (step: StepKey) => void;
 }) {
   const t = useTranslations("onboarding");
   const consent = useRecordConsent();
@@ -334,10 +348,29 @@ function SubmitPanel({
         {gaps.length > 0 ? (
           <div role="status" aria-label={t("actions.missingTitle")}>
             <p className="text-sm font-medium">{t("actions.missingTitle")}</p>
-            <ul className="list-disc pl-5 text-sm text-muted-foreground">
-              {gaps.map((g) => (
-                <li key={g}>{missingLabel(g, t)}</li>
-              ))}
+            {/* Each gap opens the step that fills it, so the seller does not have to work out where it belongs. */}
+            <ul className="space-y-1 text-sm">
+              {gaps.map((g) => {
+                const target = gapStep(g);
+                return (
+                  <li key={g}>
+                    {target ? (
+                      <button
+                        type="button"
+                        onClick={() => onGoTo(target)}
+                        className="inline-flex min-h-11 items-center gap-1 text-left font-medium text-foreground underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                      >
+                        {t("actions.missingGoTo", {
+                          item: missingLabel(g, t),
+                          step: t(`actions.steps.${target}` as never),
+                        })}
+                      </button>
+                    ) : (
+                      <span className="text-muted-foreground">{missingLabel(g, t)}</span>
+                    )}
+                  </li>
+                );
+              })}
             </ul>
           </div>
         ) : null}
@@ -369,10 +402,6 @@ function SubmitPanel({
     </Card>
   );
 }
-
-const DETAIL_GAPS = ["legal_name", "pan", "gstin", "enrolment_number", "udyam_number"];
-const STEP_KEYS = ["details", "bank", "pickup", "documents", "submit"] as const;
-type StepKey = (typeof STEP_KEYS)[number];
 
 /** Which steps are complete, from what the server returned (so a refresh, or a second device, resumes correctly). */
 function stepDone(app: Application): Record<StepKey, boolean> {
@@ -475,6 +504,7 @@ export function ApplicationActions({ app }: { app: Application }) {
           key={app.seller_id}
           app={app}
           optional={{ bank: !done.bank, pickup: !done.pickup }}
+          onGoTo={(target) => go(STEP_KEYS.indexOf(target))}
         />
       ) : null}
       {/* One filled button per step (the step's own "Save and continue" or "Upload document"); moving without

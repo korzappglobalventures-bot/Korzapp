@@ -187,11 +187,18 @@ describe("application actions", () => {
     const status = within(
       screen.getByRole("status", { name: "Still needed before you can submit" }),
     );
-    expect(status.getByText("Legal name")).toBeTruthy();
-    expect(status.getByText("Document: PAN card")).toBeTruthy();
+    // Each gap is a button that opens the step where it is filled in (backlog seller-onboarding-settings-20).
+    expect(
+      status.getByRole("button", { name: "Legal name: add it in the Business step" }),
+    ).toBeTruthy();
+    expect(
+      status.getByRole("button", { name: "Document: PAN card: add it in the Documents step" }),
+    ).toBeTruthy();
     expect(
       (screen.getByRole("button", { name: "Submit application" }) as HTMLButtonElement).disabled,
     ).toBe(true);
+    await user.click(status.getByRole("button", { name: /Legal name/ }));
+    expect(await screen.findByText("Step 1 of 5")).toBeTruthy();
   });
 
   it("records consent, then submits with the fresh version", async () => {

@@ -59,7 +59,11 @@
       "decision": "Decision",
       "done": "Done",
       "current": "Current step",
-      "todo": "Not yet"
+      "todo": "Not yet",
+      "submitNow": "Submit your application",
+      "notApproved": "Not approved",
+      "closed": "Closed",
+      "stopped": "Stopped here"
     },
     "draftHint": "Your application is a draft. Add your details and documents, then submit it.",
     "inReviewHint": "We are checking your application. This usually takes one working day.",
@@ -265,7 +269,8 @@
     "chooseFile": "Choose file",
     "noFile": "No file chosen yet",
     "checkFields": "Some fields need a change. The first one is selected.",
-    "optional": "(optional)"
+    "optional": "(optional)",
+    "missingGoTo": "{item}: add it in the {step} step"
   },
   "review": {
     "back": "All applications",
