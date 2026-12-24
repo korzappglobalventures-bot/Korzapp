@@ -16,5 +16,13 @@
     "range": "Ready between {from} and {to}",
     "full": "Today's orders for this item are full. Try again tomorrow.",
     "hint": "The shop makes this to order. The date counts from today and is not a delivery date."
+  },
+  "stockRule": {
+    "title": "When this product sells out",
+    "hint": "Choose what happens when the last unit is sold. This is off until you turn it on.",
+    "label": "Hide this product from the store when nothing is left",
+    "autoPaused": "Hidden for now because nothing is left. It will show again as soon as you add stock.",
+    "error": "Could not save. Check your connection and try again.",
+    "alertHint": "For a low-stock alert, set an alert level under Variants and stock. You will get a message in your notifications when the stock falls to that level."
   }
 }

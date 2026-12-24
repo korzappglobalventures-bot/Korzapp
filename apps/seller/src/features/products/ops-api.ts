@@ -32,3 +32,32 @@ export async function setProductCapacity(a: {
   });
   if (error) throw new ProductsApiError(error.message);
 }
+
+export const stockRuleSchema = z.object({
+  product_id: z.string(),
+  pause_at_zero: z.boolean(),
+  auto_paused: z.boolean(),
+});
+export type StockRule = z.infer<typeof stockRuleSchema>;
+
+export async function fetchStockRule(productId: string): Promise<StockRule> {
+  const { data, error } = await supabase
+    .schema("api")
+    .rpc("seller_get_stock_rule", { p_product_id: productId });
+  if (error) throw new ProductsApiError(error.message);
+  return stockRuleSchema.parse(data);
+}
+
+export async function setPauseAtZero(a: {
+  productId: string;
+  enabled: boolean;
+  idempotencyKey: string;
+}): Promise<StockRule> {
+  const { data, error } = await supabase.schema("api").rpc("seller_set_pause_at_zero", {
+    p_product_id: a.productId,
+    p_enabled: a.enabled,
+    p_idempotency_key: a.idempotencyKey,
+  });
+  if (error) throw new ProductsApiError(error.message);
+  return stockRuleSchema.parse(data);
+}
