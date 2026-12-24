@@ -274,7 +274,7 @@ wave3AdminCatalog.pincodes.pasteRequired,Paste at least one pincode.,कम स�
 wave3AdminCatalog.pincodes.note,Note (staff only),टिप्पणी (सिर्फ़ स्टाफ़),"draft, needs a native read"
 wave3AdminCatalog.pincodes.noteHint,"Optional, kept with every pincode added now.","वैकल्पिक, अभी जोड़े हर पिनकोड के साथ रखी जाती है।","draft, needs a native read"
 wave3AdminCatalog.pincodes.add,Add pincodes,पिनकोड जोड़ें,"draft, needs a native read"
-wave3AdminCatalog.pincodes.result,"{added, plural, one {# added} other {# added}}, {there} already in the list, {bad} not valid and skipped.","{added} जोड़े गए, {there} पहले से सूची में, {bad} गलत होने से छोड़े गए।","draft, needs a native read"
+wave3AdminCatalog.pincodes.result,"{added} added, {there} already in the list, {bad} not valid and skipped.","{added} जोड़े गए, {there} पहले से सूची में, {bad} गलत होने से छोड़े गए।","draft, needs a native read"
 wave3AdminCatalog.pincodes.search,Find a pincode,पिनकोड खोजें,"draft, needs a native read"
 wave3AdminCatalog.pincodes.searchHint,Type the first digits.,शुरू के अंक लिखें।,"draft, needs a native read"
 wave3AdminCatalog.pincodes.count,"{count, plural, one {# pincode} other {# pincodes}}","{count, plural, one {# पिनकोड} other {# पिनकोड}}","draft, needs a native read"

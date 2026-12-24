@@ -67,12 +67,12 @@ function GroupCard({ group }: { group: DuplicateGroup }) {
   const keptTitle = group.products.find((p) => p.product_id === kept)?.title ?? "";
   return (
     <Card className="space-y-3 p-4">
-      <h3 className="text-base font-semibold">
+      <h2 className="text-base font-semibold">
         {group.seller.display_name}
         <span className="ml-2 font-normal text-muted-foreground">
           {t("duplicates.count", { count: group.products.length })}
         </span>
-      </h3>
+      </h2>
       <fieldset className="space-y-2">
         <legend className="text-sm font-medium">{t("duplicates.keepLegend")}</legend>
         {group.products.map((p) => (
@@ -196,7 +196,7 @@ export function DuplicatesView() {
       )}
       {d.recent.length > 0 ? (
         <section className="space-y-2" aria-label={t("duplicates.recent")}>
-          <h3 className="text-base font-semibold">{t("duplicates.recent")}</h3>
+          <h2 className="text-base font-semibold">{t("duplicates.recent")}</h2>
           <ul className="space-y-1 text-sm">
             {d.recent.map((r) => (
               <li key={r.duplicate_id} className="rounded-md border p-2">

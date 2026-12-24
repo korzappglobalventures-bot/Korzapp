@@ -337,7 +337,7 @@
     "note": "Note (staff only)",
     "noteHint": "Optional, kept with every pincode added now.",
     "add": "Add pincodes",
-    "result": "{added, plural, one {# added} other {# added}}, {there} already in the list, {bad} not valid and skipped.",
+    "result": "{added} added, {there} already in the list, {bad} not valid and skipped.",
     "search": "Find a pincode",
     "searchHint": "Type the first digits.",
     "count": "{count, plural, one {# pincode} other {# pincodes}}",
