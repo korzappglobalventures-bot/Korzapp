@@ -69,6 +69,7 @@ export default async function ShopLayout({
         { href: "/privacy", label: tLegal("footer.privacy") },
         { href: "/returns", label: tLegal("footer.returns") },
         { href: "/shipping", label: tLegal("footer.shipping") },
+        { href: "/grievance/policy", label: tLegal("footer.grievancePolicy") },
         { href: "/how-we-rank", label: tLegal("footer.rank") },
       ],
     },

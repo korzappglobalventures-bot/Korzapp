@@ -19,7 +19,7 @@ async function fetchPage(key: string, locale: string): Promise<PublishedPage | n
 }
 
 export async function getPublishedPage(
-  key: "terms" | "privacy" | "shipping" | "returns",
+  key: "terms" | "privacy" | "shipping" | "returns" | "grievance",
   locale: "en" | "hi",
 ): Promise<PublishedPage | null> {
   try {
