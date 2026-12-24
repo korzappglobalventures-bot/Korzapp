@@ -62,7 +62,9 @@
       "whatsapp": "व्हाट्सऐप ऑफ़र",
       "push": "पुश सूचनाएँ"
     },
-    "pushUnavailable": "पुश सूचनाएँ अभी उपलब्ध नहीं हैं।"
+    "pushUnavailable": "पुश सूचनाएँ अभी उपलब्ध नहीं हैं।",
+    "turnOnShort": "चालू करें",
+    "turnOffShort": "बंद करें"
   },
   "export": {
     "heading": "अपना डेटा डाउनलोड करें",

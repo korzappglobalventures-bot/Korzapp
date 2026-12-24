@@ -21,3 +21,5 @@ key,en,hi_draft,note
 "catalog.collection.description","{title}: products picked by Korzapp from local shops and makers.","{title}: स्थानीय दुकानों और कारीगरों से Korzapp के चुने हुए उत्पाद।","collection page meta description"
 "orders.invoice.couponNote","Coupon {code} took {amount} off this order. The amounts on the invoices below are after the discount.","कूपन {code} से इस ऑर्डर पर {amount} की छूट मिली। नीचे के इनवॉइस की रकम छूट के बाद की है।","invoice page note (MISSING A5); lines are already net; इनवॉइस as in invoice.heading"
 "orders.invoice.discountNote","A discount of {amount} was taken off this order. The amounts on the invoices below are after the discount.","इस ऑर्डर पर {amount} की छूट मिली। नीचे के इनवॉइस की रकम छूट के बाद की है।","same, when no code is known"
+"privacy.consent.turnOnShort","Turn on","चालू करें","visible button word; spoken name stays turnOn with the channel"
+"privacy.consent.turnOffShort","Turn off","बंद करें","visible button word; spoken name stays turnOff with the channel"
