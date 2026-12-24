@@ -1,0 +1,34 @@
+import { z } from "zod";
+import { supabase } from "../../lib/supabase";
+import { ProductsApiError } from "./api";
+
+/** Seller product tools added in wave 3 (migrations 0230 and 0231). Every call is advisory for the page: a failure hides the section. */
+
+export const capacitySchema = z.object({
+  product_id: z.string(),
+  daily_capacity: z.number().int().nullable(),
+  ordered_today: z.number().int(),
+});
+export type ProductCapacity = z.infer<typeof capacitySchema>;
+
+export async function fetchProductCapacity(productId: string): Promise<ProductCapacity> {
+  const { data, error } = await supabase
+    .schema("api")
+    .rpc("seller_get_product_capacity", { p_product_id: productId });
+  if (error) throw new ProductsApiError(error.message);
+  return capacitySchema.parse(data);
+}
+
+/** `capacity` null clears the cap. */
+export async function setProductCapacity(a: {
+  productId: string;
+  capacity: number | null;
+  idempotencyKey: string;
+}): Promise<void> {
+  const { error } = await supabase.schema("api").rpc("seller_set_product_capacity", {
+    p_product_id: a.productId,
+    p_capacity: a.capacity,
+    p_idempotency_key: a.idempotencyKey,
+  });
+  if (error) throw new ProductsApiError(error.message);
+}

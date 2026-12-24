@@ -293,6 +293,7 @@
     "customisation_type_unsupported": "This option is not available yet.",
     "delivery_choice_invalid": "The delivery option you picked is no longer available for this address. Check the options above and place your order again.",
     "delivery_slot_invalid": "The delivery slot you picked can no longer be booked. Choose another slot, or none, and place your order again.",
+    "capacity_exceeded": "The shop cannot take more of this made-to-order item today. Please try again tomorrow or choose a smaller quantity.",
     "coupon_unavailable": "Your coupon no longer applies, so your total has changed. Check the new total below and place your order again."
   },
   "error": {

@@ -1,0 +1,20 @@
+{
+  "capacity": {
+    "title": "Daily limit for made-to-order",
+    "hint": "Set how many units of this product you can make and accept each day. Leave it empty for no limit. When the limit is reached, buyers see a plain message and can order again the next day.",
+    "label": "Units per day",
+    "fieldHint": "A whole number from 1 to {max}, or empty for no limit.",
+    "invalid": "Enter a whole number from 1 to {max}, or leave it empty.",
+    "save": "Save limit",
+    "saved": "Saved.",
+    "error": "Could not save. Check your connection and try again.",
+    "notSet": "No daily limit is set.",
+    "today": "Ordered today: {ordered} of {cap}."
+  },
+  "readyBy": {
+    "line": "Ready by {date}",
+    "range": "Ready between {from} and {to}",
+    "full": "Today's orders for this item are full. Try again tomorrow.",
+    "hint": "The shop makes this to order. The date counts from today and is not a delivery date."
+  }
+}
