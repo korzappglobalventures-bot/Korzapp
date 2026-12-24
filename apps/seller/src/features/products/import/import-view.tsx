@@ -208,7 +208,10 @@ export function ImportView() {
         pickup.data && !pickup.data.has_address ? (
           <Alert variant="info">
             <p>{t("import.noPickupAddress")}</p>
-            <Link to="/settings/delivery" className="font-semibold underline">
+            <Link
+              to="/settings/delivery"
+              className="inline-flex min-h-12 items-center font-semibold underline"
+            >
               {t("import.addPickupAddress")}
             </Link>
           </Alert>

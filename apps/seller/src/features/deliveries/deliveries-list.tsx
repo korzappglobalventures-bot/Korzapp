@@ -87,7 +87,11 @@ function Group({ group }: { group: DropGroup }) {
       {more ? (
         <p className="text-base">
           {t("mode.more")}{" "}
-          <Link to="/orders" search={{ status: group }} className="font-semibold underline">
+          <Link
+            to="/orders"
+            search={{ status: group }}
+            className="inline-flex min-h-12 items-center font-semibold underline"
+          >
             {t("mode.allOrders")}
           </Link>
         </p>

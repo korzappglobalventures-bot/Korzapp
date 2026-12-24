@@ -337,7 +337,8 @@ add(() => ({
   name: "detail: archived",
   path: D(),
   fixtures: detailFixtures({ status: "archived", can_edit: false, can_submit: false }),
-  ready: (p) => p.locator("dl"),
+  // the read-only details (products-16) and the category details are both definition lists
+  ready: (p) => p.locator("dl").first(),
 }));
 add(() => ({
   name: "detail: not found",
@@ -620,9 +621,23 @@ const csv = (...rows: string[]) => ({
   mimeType: "text/csv",
   buffer: Buffer.from([HEADER, ...rows].join("\r\n")),
 });
+/** api.get_pickup_address (0110): the shop has one unless a case says otherwise. */
+const pickupAddress = (hasAddress = true) => ({
+  seller_id: "00000000-0000-4000-8000-000000000001",
+  label: hasAddress ? "Shop" : null,
+  address: hasAddress ? { line1: "1 Test Road", city: "Kota" } : null,
+  pincode: hasAddress ? "324001" : null,
+  version: 1,
+  has_address: hasAddress,
+  can_edit: true,
+  updated_at: null,
+});
 const importFixtures = (extra: Record<string, MockFixture> = {}): Record<string, MockFixture> => ({
   ...productsBase,
   list_category_attributes: { attributes: [] },
+  get_pickup_address: pickupAddress(),
+  // the names already in the shop (MISSING.md 10): none, unless a case says otherwise
+  seller_products: { items: [], next: null, counts: {} },
   ...extra,
 });
 const writeOk = (): Record<string, MockFixture> => ({
@@ -664,6 +679,45 @@ add((lang) => ({
     await page.locator(FILE).setInputFiles(csv(BAD));
     await expect(button(page, tr(lang, "import.choose"))).toBeVisible();
     await expectAlertVisible(page);
+  },
+}));
+add(() => ({
+  name: "import: shop has no pickup address",
+  path: "/products/import",
+  fixtures: importFixtures({ get_pickup_address: pickupAddress(false) }),
+  ready: (p) => p.locator("a[href='/settings/delivery']"),
+}));
+add((lang) => ({
+  name: "import: product already in the shop is left out",
+  path: "/products/import",
+  fixtures: importFixtures({
+    seller_products: {
+      items: [
+        {
+          product_id: "00000000-0000-4000-8000-000000000299",
+          title: "Blue clay pot",
+          status: "draft",
+          listing_status: null,
+          category: { id: "00000000-0000-4000-8000-000000000301", name: "Home decor" },
+          image: null,
+          sku_count: 1,
+          price_min_paise: null,
+          price_max_paise: null,
+          stock_available: 0,
+          has_made_to_order: false,
+          low_stock: false,
+          updated_at: "2026-12-10T10:00:00Z",
+        },
+      ],
+      next: null,
+      counts: {},
+    },
+  }),
+  ready: (p) => p.locator(FILE_BUTTON),
+  act: async (page) => {
+    await page.locator(FILE).setInputFiles(csv(GOOD));
+    await expect(button(page, tr(lang, "import.choose"))).toBeVisible();
+    await expect(page.locator("input[type=checkbox]")).toBeVisible();
   },
 }));
 add(() => ({
