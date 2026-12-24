@@ -3,10 +3,18 @@ import { cn } from "@korza/ui";
 import Link from "next/link";
 import { localePath } from "../catalog/paths";
 import { privacyT } from "./privacy-t";
+import { wave3T } from "../wave3/wave3-t";
 import { ScrollCurrentChip } from "./scroll-current-chip";
 
 export type AccountSection =
-  "profile" | "addresses" | "privacy" | "wishlist" | "returns" | "notifications" | "orders";
+  | "profile"
+  | "addresses"
+  | "privacy"
+  | "wishlist"
+  | "returns"
+  | "notifications"
+  | "orders"
+  | "inbox";
 
 /**
  * Links between the account pages; the current one is marked for assistive technology. Below 1024 px one row of
@@ -18,6 +26,7 @@ export function AccountNav({ locale, current }: { locale: Locale; current: Accou
   const items: Array<{ key: AccountSection; href: string; label: string }> = [
     { key: "profile", href: "/account", label: t("nav.profile") },
     { key: "orders", href: "/orders", label: t("nav.orders") },
+    { key: "inbox", href: "/account/inbox", label: wave3T(locale)("inbox.navLabel") },
     { key: "addresses", href: "/account/addresses", label: t("nav.addresses") },
     { key: "wishlist", href: "/account/wishlist", label: t("nav.wishlist") },
     { key: "returns", href: "/account/returns", label: t("nav.returns") },
