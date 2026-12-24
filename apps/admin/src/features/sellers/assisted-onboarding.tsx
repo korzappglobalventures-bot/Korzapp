@@ -222,7 +222,7 @@ function AssistedForm() {
             </Select>
           )}
         </Field>
-        <p className="text-sm text-muted-foreground">{t("consentNote")}</p>
+        <p className="max-w-prose text-sm text-muted-foreground">{t("consentNote")}</p>
         {showBanner ? <Alert variant="error">{t(`errors.${saveError}`)}</Alert> : null}
         <div className="flex justify-end">
           <Button type="submit" loading={submit.isPending}>
