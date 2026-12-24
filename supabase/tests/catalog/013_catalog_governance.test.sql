@@ -116,7 +116,7 @@ select is((select (x ->> 'live_products')::int from res, jsonb_array_elements(r 
 select is((select (x ->> 'live_sellers')::int from res, jsonb_array_elements(r -> 'categories') x where tag = 'list' and x ->> 'slug' = 'zz0128-child'), 1, 'and live sellers');
 select is((select (x ->> 'child_count')::int from res, jsonb_array_elements(r -> 'categories') x where tag = 'list' and x ->> 'slug' = 'zz0128-root'), 1, 'and children');
 select is((select array(select jsonb_object_keys(x) order by 1) from res, jsonb_array_elements(r -> 'categories') x where tag = 'list' and x ->> 'slug' = 'zz0128-root'),
-          array['active', 'attribute_count', 'child_count', 'depth', 'id', 'live_products', 'live_sellers', 'name', 'parent_id', 'required_licences', 'restricted', 'slug', 'sort_order', 'wave'],
+          array['active', 'attribute_count', 'child_count', 'depth', 'id', 'live_products', 'live_sellers', 'name', 'name_hi', 'parent_id', 'required_licences', 'restricted', 'slug', 'sort_order', 'wave'],
           'a category row has the fixed key set');
 
 -- updates

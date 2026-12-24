@@ -32,6 +32,7 @@ const messages = getMessages("en", [
   "adminFlags",
   "adminSearchSynonyms",
   "adminBrands",
+  "wave3AdminCatalog",
   "adminAdminUsers",
   "adminCustomers",
   "adminAudit",

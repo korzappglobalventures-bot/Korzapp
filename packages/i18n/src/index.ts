@@ -16,6 +16,7 @@ import enAdminCompliance from "../locales/en/adminCompliance.json";
 import enAdminCoupons from "../locales/en/adminCoupons.json";
 import enAdminFlags from "../locales/en/adminFlags.json";
 import enAdminBrands from "../locales/en/adminBrands.json";
+import enWave3AdminCatalog from "../locales/en/wave3AdminCatalog.json";
 import enAdminSearchSynonyms from "../locales/en/adminSearchSynonyms.json";
 import enAdminAdminUsers from "../locales/en/adminAdminUsers.json";
 import enAdminCustomers from "../locales/en/adminCustomers.json";
@@ -76,6 +77,7 @@ import hiAdminCompliance from "../locales/hi/adminCompliance.json";
 import hiAdminCoupons from "../locales/hi/adminCoupons.json";
 import hiAdminFlags from "../locales/hi/adminFlags.json";
 import hiAdminBrands from "../locales/hi/adminBrands.json";
+import hiWave3AdminCatalog from "../locales/hi/wave3AdminCatalog.json";
 import hiAdminSearchSynonyms from "../locales/hi/adminSearchSynonyms.json";
 import hiAdminAdminUsers from "../locales/hi/adminAdminUsers.json";
 import hiAdminCustomers from "../locales/hi/adminCustomers.json";
@@ -170,6 +172,7 @@ export const catalogues = {
     adminFlags: enAdminFlags,
     adminSearchSynonyms: enAdminSearchSynonyms,
     adminBrands: enAdminBrands,
+    wave3AdminCatalog: enWave3AdminCatalog,
     adminAdminUsers: enAdminAdminUsers,
     adminCustomers: enAdminCustomers,
     adminAudit: enAdminAudit,
@@ -232,6 +235,7 @@ export const catalogues = {
     adminFlags: hiAdminFlags,
     adminSearchSynonyms: hiAdminSearchSynonyms,
     adminBrands: hiAdminBrands,
+    wave3AdminCatalog: hiWave3AdminCatalog,
     adminAdminUsers: hiAdminAdminUsers,
     adminCustomers: hiAdminCustomers,
     adminAudit: hiAdminAudit,

@@ -5,7 +5,7 @@ import { useLocale, useTranslations } from "use-intl";
 import { env } from "../../lib/env";
 import { hoursSince, useWaitingLabel } from "../kyc/waiting";
 import { DeskQueryError } from "../shell/admin-page";
-import { useModerationQueue } from "./hooks";
+import { useModerationFlags, useModerationQueue } from "./hooks";
 import type { QueueItem } from "./schema";
 
 function Thumb({ item }: { item: QueueItem }) {
@@ -46,6 +46,15 @@ function useRow() {
   };
 }
 
+function FlaggedChip({ words }: { words: string[] }) {
+  const t = useTranslations("wave3AdminCatalog");
+  return (
+    <span className="inline-flex rounded-md border border-warning bg-muted px-2 py-0.5 text-xs font-normal">
+      {t("flags.chip", { words: words.join(", ") })}
+    </span>
+  );
+}
+
 function ResubmittedChip() {
   const t = useTranslations("moderation");
   return (
@@ -70,6 +79,7 @@ function TitleLink({ item }: { item: QueueItem }) {
 /** The queue as the admin table with phone cards (people-catalog-16), with how long each item has waited. */
 function Rows({ items }: { items: QueueItem[] }) {
   const t = useTranslations("moderation");
+  const flagged = useModerationFlags(items.map((i) => i.product_id)).data;
   const r = useRow();
   return (
     <>
@@ -108,6 +118,11 @@ function Rows({ items }: { items: QueueItem[] }) {
                           <ResubmittedChip />
                         </div>
                       ) : null}
+                      {flagged?.get(i.product_id) ? (
+                        <div>
+                          <FlaggedChip words={flagged.get(i.product_id)!} />
+                        </div>
+                      ) : null}
                     </div>
                   </div>
                 </th>
@@ -133,6 +148,9 @@ function Rows({ items }: { items: QueueItem[] }) {
               <div className="min-w-0 flex-1 space-y-1">
                 <TitleLink item={i} />
                 {i.resubmission ? <ResubmittedChip /> : null}
+                {flagged?.get(i.product_id) ? (
+                  <FlaggedChip words={flagged.get(i.product_id)!} />
+                ) : null}
                 <p className="text-sm text-muted-foreground">
                   {i.seller.display_name} · {i.category}
                 </p>

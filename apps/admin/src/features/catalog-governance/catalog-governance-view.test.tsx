@@ -58,6 +58,27 @@ beforeEach(() => {
 });
 
 describe("Categories and attributes tab", () => {
+  it("saves a Hindi name through its own call and leaves the other fields alone", async () => {
+    const user = userEvent.setup();
+    serve({
+      admin_categories_list: ok({
+        categories: [category()],
+        licence_codes: LICENCES,
+        truncated: false,
+      }),
+      admin_category_attributes: ok({ own: [], inherited: [] }),
+      admin_category_set_name_hi: ok({ category: category({ name_hi: "कपड़े" }) }),
+    });
+    renderApp("/catalog-governance");
+    await user.click(await screen.findByRole("button", { name: /Textiles/ }));
+    await user.click(await screen.findByRole("button", { name: "Edit" }));
+    await user.type(screen.getByLabelText("Name in Hindi"), "कपड़े");
+    await user.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(calls("admin_category_set_name_hi")).toHaveLength(1));
+    expect(calls("admin_category_set_name_hi")[0]).toMatchObject({ p_name_hi: "कपड़े" });
+    expect(calls("admin_category_update")).toHaveLength(0);
+  });
+
   it("says in words when no category or attribute exists, then creates the first category", async () => {
     const user = userEvent.setup();
     serve({

@@ -1,5 +1,35 @@
 import { z } from "zod";
 
+/** api.moderation_flags (migration 0252): banned words found in the title or description of products in review. */
+export const flagsSchema = z.object({
+  flags: z.array(z.object({ product_id: z.string(), words: z.array(z.string()) })),
+});
+
+/** api.moderation_takedown_state. */
+export const takedownStateSchema = z.object({
+  taken_down: z.boolean(),
+  status: z.string(),
+  version: z.number(),
+  reason: z.string().nullable(),
+  at: z.string().nullable(),
+  by_you: z.boolean().nullable(),
+});
+export type TakedownState = z.infer<typeof takedownStateSchema>;
+
+/** api.moderation_find_products. */
+export const foundProductsSchema = z.object({
+  items: z.array(
+    z.object({
+      product_id: z.string(),
+      title: z.string(),
+      status: z.string(),
+      version: z.number(),
+      seller: z.object({ id: z.string(), display_name: z.string() }),
+    }),
+  ),
+});
+export type FoundProduct = z.infer<typeof foundProductsSchema>["items"][number];
+
 /** api.moderation_queue (migration 0060). */
 export const queueItemSchema = z.object({
   product_id: z.string(),
@@ -60,3 +90,60 @@ export type QueueItem = z.infer<typeof queueItemSchema>;
 export type QueueCursor = z.infer<typeof cursorSchema>;
 export type QueuePage = z.infer<typeof queuePageSchema>;
 export type ReviewProduct = z.infer<typeof reviewProductSchema>;
+
+/** api.admin_duplicate_groups (migration 0253): products of one shop that share a normalised title. */
+export const duplicateGroupsSchema = z.object({
+  groups: z.array(
+    z.object({
+      seller: z.object({ id: z.string(), display_name: z.string() }),
+      title: z.string(),
+      products: z.array(
+        z.object({
+          product_id: z.string(),
+          title: z.string(),
+          status: z.string(),
+          version: z.number(),
+          created_at: z.string(),
+        }),
+      ),
+    }),
+  ),
+  total_groups: z.number(),
+  truncated: z.boolean(),
+  recent: z.array(
+    z.object({
+      duplicate_id: z.string(),
+      duplicate_title: z.string(),
+      kept_id: z.string(),
+      kept_title: z.string(),
+      reason: z.string(),
+      marked_at: z.string(),
+      by_you: z.boolean(),
+    }),
+  ),
+});
+export type DuplicateGroups = z.infer<typeof duplicateGroupsSchema>;
+export type DuplicateGroup = DuplicateGroups["groups"][number];
+
+/** api.admin_seller_licences (migration 0254). */
+export const licenceRowSchema = z.object({
+  code: z.string(),
+  name: z.string(),
+  required: z.boolean(),
+  required_count: z.number(),
+  categories: z.array(z.string()),
+  status: z.enum(["missing", "unverified", "verified", "expired"]),
+  number: z.string().nullable(),
+  expires_on: z.string().nullable(),
+  note: z.string().nullable(),
+  entered_at: z.string().nullable(),
+  verified_at: z.string().nullable(),
+  verified_by_you: z.boolean().nullable(),
+});
+export const sellerLicencesSchema = z.object({
+  seller: z.object({ id: z.string(), display_name: z.string() }),
+  checklist: z.array(licenceRowSchema),
+  codes: z.array(z.string()),
+});
+export type SellerLicences = z.infer<typeof sellerLicencesSchema>;
+export type LicenceRow = z.infer<typeof licenceRowSchema>;

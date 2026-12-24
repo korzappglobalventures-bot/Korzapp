@@ -1,15 +1,22 @@
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
+  addBannedKeyword,
   createCategory,
   decideHsn,
   deleteAttribute,
   fetchAttributes,
+  fetchBannedKeywords,
   fetchCategories,
   fetchCategoryDetail,
   fetchHsnProposals,
   fetchHsnRates,
   proposeHsn,
+  removeBannedKeyword,
+  deleteLicenceKind,
+  fetchLicenceKinds,
+  saveLicenceKind,
   saveAttribute,
+  setCategoryNameHi,
   updateCategory,
   withdrawHsn,
 } from "./api";
@@ -51,6 +58,8 @@ function useWrite<A>(fn: (args: A) => Promise<unknown>, keys: string[]) {
 export const useCreateCategory = () => useWrite(createCategory, ["gov-categories"]);
 export const useUpdateCategory = () =>
   useWrite(updateCategory, ["gov-categories", "gov-category", "gov-attributes"]);
+export const useSetCategoryNameHi = () =>
+  useWrite(setCategoryNameHi, ["gov-categories", "gov-category"]);
 export const useSaveAttribute = () =>
   useWrite(saveAttribute, ["gov-attributes", "gov-categories", "gov-category"]);
 export const useDeleteAttribute = () =>
@@ -76,3 +85,13 @@ const HSN_KEYS = ["gov-hsn-rates", "gov-hsn-proposals"];
 export const useProposeHsn = () => useWrite(proposeHsn, HSN_KEYS);
 export const useDecideHsn = () => useWrite(decideHsn, HSN_KEYS);
 export const useWithdrawHsn = () => useWrite(withdrawHsn, HSN_KEYS);
+
+export const useBannedKeywords = () =>
+  useQuery({ queryKey: ["gov-banned"], queryFn: fetchBannedKeywords, retry: noRetry });
+export const useAddBannedKeyword = () => useWrite(addBannedKeyword, ["gov-banned"]);
+export const useRemoveBannedKeyword = () => useWrite(removeBannedKeyword, ["gov-banned"]);
+
+export const useLicenceKinds = () =>
+  useQuery({ queryKey: ["gov-licence-kinds"], queryFn: fetchLicenceKinds, retry: noRetry });
+export const useSaveLicenceKind = () => useWrite(saveLicenceKind, ["gov-licence-kinds"]);
+export const useDeleteLicenceKind = () => useWrite(deleteLicenceKind, ["gov-licence-kinds"]);

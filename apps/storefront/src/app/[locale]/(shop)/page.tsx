@@ -4,6 +4,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { pageAlternates, socialMeta } from "../../../lib/seo";
 import { getCategories, getProducts } from "../../../features/catalog/api";
+import { localiseCategories } from "../../../features/catalog/category-name";
 import { catalogT } from "../../../features/catalog/catalog-t";
 import { categoryPath } from "../../../features/catalog/paths";
 import { RatedProductList } from "../../../features/catalog/rated-product-list";
@@ -49,7 +50,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
     getProducts({ page: 1 }),
     getHomeContent(),
   ]);
-  const topLevel = categories.filter((c) => c.depth === 1);
+  const topLevel = localiseCategories(categories, locale).filter((c) => c.depth === 1);
   // one read for every rail of the home page (the main list below reads its own)
   const homeItems = home.collections.flatMap((c) => c.items);
   const [homeRatings, homeMakers] = await Promise.all([
