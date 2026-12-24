@@ -134,8 +134,10 @@
       "state": "State",
       "pan": "PAN",
       "documents": "Documents",
-      "age": "Waiting"
+      "age": "Waiting",
+      "action": "Action"
     },
+    "review": "Review",
     "segment": {
       "A": "Regular GST",
       "B": "Composition",

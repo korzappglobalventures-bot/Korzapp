@@ -1,6 +1,8 @@
 import {
   Button,
+  buttonVariants,
   Card,
+  ChevronRight,
   EmptyState,
   FilterPills,
   FormMessage,
@@ -83,6 +85,9 @@ function Rows({ items }: { items: KycItem[] }) {
                   {t(`kyc.columns.${c}`)}
                 </th>
               ))}
+              <th scope="col" className="px-3 py-2 font-medium">
+                {t("kyc.columns.action")}
+              </th>
             </tr>
           </thead>
           <tbody>
@@ -103,6 +108,15 @@ function Rows({ items }: { items: KycItem[] }) {
                 <td className="px-3 py-2 tabular-nums">{l.pan(i)}</td>
                 <td className="px-3 py-2">{l.docs(i)}</td>
                 <td className="px-3 py-2 tabular-nums">{l.age(i)}</td>
+                <td className="px-3 py-2">
+                  <Link
+                    to="/kyc/$sellerId"
+                    params={{ sellerId: i.seller_id }}
+                    className={buttonVariants({ variant: "outline", size: "sm" })}
+                  >
+                    {t("kyc.review")}
+                  </Link>
+                </td>
               </tr>
             ))}
           </tbody>
@@ -111,28 +125,31 @@ function Rows({ items }: { items: KycItem[] }) {
       <ul className="space-y-2 md:hidden">
         {items.map((i) => (
           <li key={i.seller_id}>
-            <Card className="space-y-1 p-3">
-              <div className="flex items-start justify-between gap-2">
-                <Link
-                  to="/kyc/$sellerId"
-                  params={{ sellerId: i.seller_id }}
-                  className="inline-flex min-h-11 items-center font-medium"
-                >
-                  {i.display_name}
-                </Link>
-                <p className="text-sm tabular-nums text-muted-foreground">{l.age(i)}</p>
-              </div>
-              <p className="text-sm">
-                {l.segment(i.tax_segment)} · {stateName(i.home_state_code)}
-              </p>
-              <p className="text-sm text-muted-foreground tabular-nums">
-                {t("kyc.columns.pan")}: {l.pan(i)}
-              </p>
-              <p className="text-sm text-muted-foreground">{l.docs(i)}</p>
-              {i.created_by_is_agent ? (
-                <p className="text-sm text-muted-foreground">{t("kyc.agent")}</p>
-              ) : null}
-            </Card>
+            <Link
+              to="/kyc/$sellerId"
+              params={{ sellerId: i.seller_id }}
+              className="block focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              <Card className="space-y-1 p-3">
+                <div className="flex items-start justify-between gap-2">
+                  <span className="inline-flex min-h-11 items-center gap-1 font-medium">
+                    {i.display_name}
+                    <ChevronRight aria-hidden="true" className="size-4 text-muted-foreground" />
+                  </span>
+                  <p className="text-sm tabular-nums text-muted-foreground">{l.age(i)}</p>
+                </div>
+                <p className="text-sm">
+                  {l.segment(i.tax_segment)} · {stateName(i.home_state_code)}
+                </p>
+                <p className="text-sm text-muted-foreground tabular-nums">
+                  {t("kyc.columns.pan")}: {l.pan(i)}
+                </p>
+                <p className="text-sm text-muted-foreground">{l.docs(i)}</p>
+                {i.created_by_is_agent ? (
+                  <p className="text-sm text-muted-foreground">{t("kyc.agent")}</p>
+                ) : null}
+              </Card>
+            </Link>
           </li>
         ))}
       </ul>
