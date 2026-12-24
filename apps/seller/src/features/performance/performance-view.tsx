@@ -95,7 +95,7 @@ export function PerformanceView() {
             aria-pressed={w === windowDays}
             onClick={() => setWindowDays(w)}
             className={cn(
-              "min-h-11 rounded-full border px-4 text-sm font-medium",
+              "min-h-12 rounded-full border px-4 text-sm font-medium",
               w === windowDays
                 ? "border-primary bg-primary text-primary-foreground"
                 : "border-border bg-card hover:bg-accent",
