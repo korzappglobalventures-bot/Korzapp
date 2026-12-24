@@ -64,5 +64,115 @@
       "stateChange": "The state cannot be changed here.",
       "unknown": "Something went wrong. Try again."
     }
+  },
+  "config": {
+    "title": "Platform settings",
+    "intro": "Change an approved setting that the platform reads. Every change is proposed by one person and approved by a different person.",
+    "notice": "Nothing here is a business decision made for you. A setting that has no value stays unset, and the platform then uses its built-in default. Money, tax and commission values need the client or the accountant before they are approved.",
+    "loadError": "We could not load the platform settings.",
+    "working": "Working...",
+    "goBack": "Go back",
+    "reasonLabel": "Reason",
+    "reasonHint": "Say why, at least {min} characters. It is kept in the audit history.",
+    "reasonShort": "Write at least {min} characters.",
+    "notSet": "not set",
+    "notApprovedNote": "Written directly in the database, not approved on this screen. Read only here.",
+    "unknownNote": "This setting is not managed on this screen.",
+    "errors": {
+      "forbidden": "You do not have permission to manage platform settings, or your 2-step sign-in has expired.",
+      "invalid": "Check the key, the value and the reason, then try again.",
+      "unknownKey": "This setting cannot be changed on this screen.",
+      "notFound": "That proposal no longer exists.",
+      "invalidState": "That proposal was already decided or withdrawn.",
+      "makerChecker": "A different person must decide your proposal.",
+      "alreadyPending": "This setting already has a proposal waiting. Decide or withdraw it first.",
+      "sameValue": "This is already the value in force.",
+      "nothingToEnd": "This setting has no value in force, so there is nothing to end.",
+      "stale": "The value changed after this proposal was written. Reject it and propose again.",
+      "conflict": "The change could not be saved. Reload and try again.",
+      "network": "We could not reach the server. Check your connection and try again.",
+      "unknown": "Something went wrong. Try again."
+    },
+    "propose": {
+      "heading": "Propose a change",
+      "intro": "A proposal changes nothing until a second person approves it.",
+      "keyLabel": "Setting key",
+      "keyHint": "Start typing to see the keys this screen can change.",
+      "keyUnknown": "This key cannot be changed on this screen.",
+      "keyRequired": "Choose a setting key.",
+      "actionLabel": "What to do",
+      "actionSet": "Set a value",
+      "actionEnd": "End the value in force (go back to the built-in default)",
+      "endNote": "After approval the setting has no value, and the platform uses its built-in default.",
+      "valueLabel": "New value",
+      "choose": "Choose",
+      "send": "Send for approval",
+      "done": "Sent. A different person must approve it before anything changes.",
+      "confirmTitle": "Send a change for {key}?",
+      "confirmEnd": "This asks to end the value in force. Nothing changes until a different person approves.",
+      "confirmSet": "This asks to set the value to {value}. Nothing changes until a different person approves.",
+      "value": {
+        "empty": "Enter a value.",
+        "number": "Enter a whole number in the allowed range.",
+        "choice": "Choose one of the allowed values.",
+        "text": "Use 1 to 200 characters.",
+        "list": "Enter one item per line, at most 200 items."
+      },
+      "hint": {
+        "int": "A whole number.",
+        "paise": "A whole number of paise (100 paise = 1 rupee).",
+        "bps": "Basis points, a whole number from 0 to 10000 (100 = 1%).",
+        "boolean": "Choose true or false.",
+        "text": "Plain text, 1 to 200 characters.",
+        "list": "One item per line."
+      }
+    },
+    "pending": {
+      "heading": "Waiting for a second person",
+      "empty": "No proposal is waiting.",
+      "by": "Proposed by {name}",
+      "endLine": "End the value in force",
+      "setLine": "Set to",
+      "currentLine": "now",
+      "approve": "Approve",
+      "reject": "Reject",
+      "approveTitle": "Approve the change for {key}?",
+      "rejectTitle": "Reject the change for {key}?",
+      "endSummary": "The value in force will end.",
+      "setSummary": "The value will become {value}.",
+      "staleNote": "The value changed after this proposal was written. It cannot be approved; reject it and propose again.",
+      "withdraw": "Withdraw",
+      "needsOther": "A different person must decide this.",
+      "optionalNote": "Note (optional)"
+    },
+    "history": {
+      "show": "Show history",
+      "hide": "Hide history",
+      "rows": "Values over time",
+      "proposals": "Proposals",
+      "noRows": "No value has ever been set.",
+      "noProposals": "No proposal yet.",
+      "setBy": "proposed by {maker}, approved by {checker}"
+    },
+    "values": {
+      "heading": "Values",
+      "intro": "Every value the platform has read, newest first.",
+      "search": "Search by key",
+      "status": "Status",
+      "all": "All",
+      "empty": "No values match.",
+      "more": "Show more"
+    },
+    "status": {
+      "in_force": "In force",
+      "ended": "Ended",
+      "not_approved": "Not approved"
+    },
+    "proposalStatus": {
+      "pending": "Waiting",
+      "approved": "Approved",
+      "rejected": "Rejected",
+      "withdrawn": "Withdrawn"
+    }
   }
 }

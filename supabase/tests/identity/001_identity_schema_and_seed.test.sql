@@ -23,9 +23,9 @@ select is((select count(*)::int from auth.users where email like '%@korza.intern
 
 -- ---------- seed: roles and permissions ----------
 select is((select count(*)::int from identity.role where is_system), 13, '13 system roles are seeded');
-select is((select count(distinct code)::int from identity.permission), 45, '45 distinct permission keys are seeded (24 from PRD 3.5, plus search.synonyms.manage C-181, plus tickets.manage C-76, sellers.view C-115, compliance.view and compliance.audit_manage C-120, customers.view C-131, reports.view C-129, catalog.govern C-132, hsn.edit and hsn.approve C-133, flags.manage C-123, returns.view and returns.manage C-125, fees.approve C-134, claims.decide C-138, notifications.view C-153, coupons.manage and coupons.approve C-160, payments.payout_mode.manage C-170, payments.linked_account.manage C-197, orders.override C-243)');
+select is((select count(distinct code)::int from identity.permission), 46, '46 distinct permission keys are seeded (24 from PRD 3.5, plus search.synonyms.manage C-181, plus tickets.manage C-76, sellers.view C-115, compliance.view and compliance.audit_manage C-120, customers.view C-131, reports.view C-129, catalog.govern C-132, hsn.edit and hsn.approve C-133, flags.manage C-123, returns.view and returns.manage C-125, fees.approve C-134, claims.decide C-138, notifications.view C-153, coupons.manage and coupons.approve C-160, payments.payout_mode.manage C-170, payments.linked_account.manage C-197, orders.override C-243, config.manage C-244)');
 select is((select count(*)::int from identity.permission p join identity.role r on r.id = p.role_id where r.code = 'super_admin'),
-          45, 'super_admin holds every key');
+          46, 'super_admin holds every key');
 select ok(exists (select 1 from identity.permission where code = 'sellers.kyc.review'), 'three-segment keys such as sellers.kyc.review are accepted');
 select ok(exists (select 1 from identity.permission where code = 'refunds.approve.l1'), 'keys with digits such as refunds.approve.l1 are accepted');
 

@@ -17,7 +17,7 @@ import * as F from "./helpers/fixtures-admin-wave3-ops";
 registerAuditCapture();
 
 // Core set only by default (helpers/core-set.ts); E2E_SIGNED_IN_FULL=1 runs every case.
-gateToCore(["order overrides panel [laptop 1280px]"]);
+gateToCore(["order overrides panel [laptop 1280px]", "config desk [laptop 1280px]"]);
 
 // Wave 3, lane 3C: admin operations (order overrides 0240, config desk, KYC ticks, field visits, synonym restore). Mocked backend only.
 
@@ -133,5 +133,57 @@ for (const vp of ADMIN_VIEWPORTS) {
   }
 }
 
-// Keep the full-page runner imported for the desks added by the next items.
-void checkScreen;
+const CONFIG: ScreenCase[] = [
+  {
+    name: "config desk",
+    path: "/config",
+    fixtures: F.configFixtures(),
+    ready: (p) => p.getByRole("button", { name: "Approve" }),
+  },
+  {
+    name: "config desk empty",
+    path: "/config",
+    fixtures: F.configFixtures({
+      admin_config_proposals: { items: [] },
+      admin_config_list: { items: [], next: null },
+    }),
+    ready: (p) => p.getByText("No proposal is waiting."),
+  },
+  {
+    name: "config desk forbidden",
+    path: "/config",
+    fixtures: F.configFixtures({ admin_config_keys: F.failWith(403, "forbidden") }),
+    ready: (p) => p.getByRole("heading", { name: /permission|access/i }).first(),
+    allowUnmocked: ["admin_config_proposals", "admin_config_list"],
+  },
+  {
+    name: "config propose bad key",
+    path: "/config",
+    fixtures: F.configFixtures(),
+    ready: (p) => p.getByRole("heading", { name: "Propose a change" }),
+    act: async (p) => {
+      await p.getByLabel(/Setting key/).fill("env.name");
+      await expect(p.getByText("This key cannot be changed on this screen.")).toBeVisible();
+    },
+  },
+  {
+    name: "config reject dialog with a short reason",
+    path: "/config",
+    fixtures: F.configFixtures(),
+    ready: (p) => p.getByRole("button", { name: "Reject" }),
+    act: async (p) => {
+      await btn(p, "Reject").click();
+      const d = p.getByRole("alertdialog");
+      await d.getByRole("button", { name: "Reject" }).click();
+      await expect(d.getByText("Write at least 10 characters.")).toBeVisible();
+    },
+  },
+];
+
+for (const vp of ADMIN_VIEWPORTS) {
+  for (const c of CONFIG) {
+    test(`admin ${c.name} (${vp.name})`, async ({ page }) => {
+      await checkScreen(page, { app: "admin", lang: "en", viewport: vp }, c);
+    });
+  }
+}

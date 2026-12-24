@@ -62,6 +62,7 @@
       "compliance": "Compliance",
       "audit": "Audit log",
       "flags": "Switches and notices",
+      "config": "Platform settings",
       "customers": "Customers",
       "adminUsers": "Staff access",
       "support": "Support tickets",

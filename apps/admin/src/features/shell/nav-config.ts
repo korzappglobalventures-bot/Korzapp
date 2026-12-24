@@ -127,6 +127,7 @@ export const NAV_GROUPS: readonly NavGroup[] = [
       },
       { key: "audit", to: "/audit", icon: navIcons.audit, any: ["audit.view"] },
       { key: "flags", to: "/flags", icon: navIcons.flags, any: ["flags.manage"] },
+      { key: "config", to: "/config", icon: navIcons.flags, any: ["config.manage"] },
     ],
   },
   {

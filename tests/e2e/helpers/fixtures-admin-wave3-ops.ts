@@ -40,3 +40,88 @@ export const overrideOptions = (over: Record<string, unknown> = {}) => ({
   ],
   ...over,
 });
+
+// ---- Config desk (0241; features/config/schema.ts) ----
+export const configKeys = [
+  { key: "wishlist.max_items", kind: "number", value_type: "int", allowed: null, is_prefix: false },
+  {
+    key: "returns.refund_trigger",
+    kind: "text",
+    value_type: "text",
+    allowed: ["pickup", "qc"],
+    is_prefix: false,
+  },
+  { key: "cod.enabled", kind: "boolean", value_type: "bool", allowed: null, is_prefix: false },
+];
+export const configProposal = (over: Record<string, unknown> = {}) => ({
+  id: 7,
+  key: "wishlist.max_items",
+  action: "set",
+  value: 10,
+  value_type: "int",
+  reason: "Cap the wishlist for the pilot",
+  status: "pending",
+  proposed_by_name: "Maker One",
+  proposed_at: "2026-12-24T10:00:00Z",
+  decided_by_name: null,
+  decided_at: null,
+  decision_reason: null,
+  mine: false,
+  can_decide: true,
+  can_withdraw: false,
+  current_value: null,
+  stale: false,
+  ...over,
+});
+export const configRow = (over: Record<string, unknown> = {}) => ({
+  id: 3,
+  key: "returns.refund_trigger",
+  scope: "global",
+  value: "qc",
+  value_type: "text",
+  status: "in_force",
+  valid_from: "2026-12-16T09:58:09Z",
+  valid_to: null,
+  reason: "dev",
+  created_at: "2026-12-16T09:58:09Z",
+  created_by_name: "Staff One",
+  approved_by_name: "Staff Two",
+  known: true,
+  ...over,
+});
+export const configFixtures = (over: Record<string, unknown> = {}) => ({
+  ...wave3Base,
+  admin_config_keys: configKeys,
+  admin_config_proposals: {
+    items: [
+      configProposal(),
+      configProposal({
+        id: 8,
+        key: "cod.enabled",
+        action: "end",
+        value: null,
+        value_type: null,
+        mine: true,
+        can_decide: false,
+        can_withdraw: true,
+        stale: true,
+      }),
+    ],
+  },
+  admin_config_list: {
+    items: [
+      configRow(),
+      configRow({
+        id: 2,
+        key: "env.name",
+        value: "dev",
+        status: "not_approved",
+        approved_by_name: null,
+        known: false,
+      }),
+    ],
+    next: null,
+  },
+  admin_config_history: { key: "returns.refund_trigger", known: true, rows: [], proposals: [] },
+  ...over,
+});
