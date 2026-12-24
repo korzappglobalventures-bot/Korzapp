@@ -282,10 +282,10 @@ async function ProductBody({
             <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
               <Store aria-hidden="true" className="size-4 text-primary" />
               <span className="text-muted-foreground">{t("product.soldBy")}</span>
-              {/* A 44 px target on its own row; the negative margin keeps the row as tight as the text. */}
+              {/* A 44 px target on its own row (a negative margin would overlap the title). */}
               <a
                 href={shopPath(locale, product.seller.slug)}
-                className="-my-3 inline-flex min-h-11 items-center font-semibold text-primary underline-offset-4 hover:underline"
+                className="inline-flex min-h-11 items-center font-semibold text-primary underline-offset-4 hover:underline"
               >
                 {product.seller.displayName}
               </a>

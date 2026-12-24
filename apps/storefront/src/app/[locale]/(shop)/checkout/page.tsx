@@ -29,7 +29,7 @@ async function CheckoutBody({ locale }: { locale: Locale }) {
   const back = (
     <Link
       href={localePath(locale, cart.lineCount === 0 ? "/" : "/cart")}
-      className={buttonVariants()}
+      className={buttonVariants({ variant: "outline" })}
     >
       {cart.lineCount === 0 ? t("cart.emptyAction") : t("checkout.backToCart")}
     </Link>
