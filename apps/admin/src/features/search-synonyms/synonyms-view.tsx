@@ -24,6 +24,7 @@ import {
   usePreviewSynonym,
   useSaveSynonym,
   useSetReviewed,
+  useRestoreSynonym,
   useSynonymHistory,
   useSynonyms,
 } from "./hooks";
@@ -345,10 +346,76 @@ function Row({
   );
 }
 
+type HistoryItem = NonNullable<
+  ReturnType<typeof useSynonymHistory>["data"]
+>["pages"][number]["items"][number];
+
+/** Put a synonym back to the words an earlier change replaced (migration 0245). One person, a reason, a version check on the server. */
+function RestoreDialog({ item, onClose }: { item: HistoryItem | null; onClose: () => void }) {
+  const t = useTranslations("adminSearchSynonyms");
+  const w = useTranslations("adminWave3Ops");
+  const restore = useRestoreSynonym();
+  const [reason, setReason] = useState("");
+  const [showErrors, setShowErrors] = useState(false);
+  const before = item?.before && "term" in item.before ? item.before : null;
+  return (
+    <ConfirmDialog
+      open={item !== null}
+      onOpenChange={(open) => (!open ? onClose() : undefined)}
+      title={w("synonymRestore.title", { term: before?.term ?? "" })}
+      description={w("synonymRestore.body", { words: before?.equivalents.join(", ") ?? "" })}
+      confirmLabel={w("synonymRestore.confirm")}
+      cancelLabel={t("editor.cancel")}
+      pending={restore.isPending}
+      error={
+        restore.error
+          ? mapSynonymError(restore.error) === "unchanged"
+            ? w("synonymRestore.unchanged")
+            : t(
+                `errors.${mapSynonymError(restore.error) as Exclude<ReturnType<typeof mapSynonymError>, "unchanged">}`,
+              )
+          : null
+      }
+      onConfirm={() => {
+        if (!item) return;
+        if (reason.trim() === "") {
+          setShowErrors(true);
+          return;
+        }
+        restore.mutate(
+          {
+            historyId: item.id,
+            expectedVersion: item.current_version ?? null,
+            reason: reason.trim(),
+          },
+          { onSuccess: onClose },
+        );
+      }}
+    >
+      <Field
+        label={w("synonymRestore.reason")}
+        error={showErrors && reason.trim() === "" ? w("synonymRestore.reasonRequired") : undefined}
+        required
+      >
+        {(c) => (
+          <Textarea
+            {...c}
+            value={reason}
+            maxLength={REASON_MAX}
+            onChange={(e) => setReason(e.target.value)}
+          />
+        )}
+      </Field>
+    </ConfirmDialog>
+  );
+}
+
 function HistoryList() {
   const t = useTranslations("adminSearchSynonyms");
   const locale = useLocale() as "en" | "hi";
+  const w = useTranslations("adminWave3Ops");
   const q = useSynonymHistory(true);
+  const [restoring, setRestoring] = useState<HistoryItem | null>(null);
   if (q.isLoading) return <Skeleton className="h-10 w-full" />;
   if (q.isError)
     return (
@@ -365,6 +432,11 @@ function HistoryList() {
     return <p className="text-sm text-muted-foreground">{t("history.empty")}</p>;
   return (
     <div className="space-y-2">
+      <RestoreDialog
+        key={restoring?.id ?? "none"}
+        item={restoring}
+        onClose={() => setRestoring(null)}
+      />
       <ul className="space-y-1 text-sm">
         {items.map((h) => {
           const word =
@@ -377,9 +449,11 @@ function HistoryList() {
               </span>
               {" · "}
               <span className="font-medium">
-                {t.has(`history.${h.action.replace("search.synonym.", "")}` as never)
-                  ? t(`history.${h.action.replace("search.synonym.", "")}` as never)
-                  : humaniseCode(h.action)}
+                {h.action === "search.synonym.restore"
+                  ? w("synonymRestore.entry")
+                  : t.has(`history.${h.action.replace("search.synonym.", "")}` as never)
+                    ? t(`history.${h.action.replace("search.synonym.", "")}` as never)
+                    : humaniseCode(h.action)}
               </span>
               {word ? (
                 <>
@@ -391,6 +465,13 @@ function HistoryList() {
               {" · "}
               <span>{h.by_me ? t("history.you") : t("history.colleague")}</span>
               {h.reason ? <p className="text-muted-foreground">{h.reason}</p> : null}
+              {h.restorable ? (
+                <div className="mt-1">
+                  <Button type="button" size="sm" variant="outline" onClick={() => setRestoring(h)}>
+                    {w("synonymRestore.button")}
+                  </Button>
+                </div>
+              ) : null}
             </li>
           );
         })}

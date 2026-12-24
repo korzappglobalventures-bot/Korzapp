@@ -8,6 +8,7 @@ import {
   resetSupabaseMock,
   setPermissions,
   setSession,
+  supabaseMock,
 } from "../../test/supabase-mock";
 import { S1, calls, detail, serve } from "./fixtures.test-helper";
 
@@ -151,6 +152,56 @@ describe("ExceptionDetailView", () => {
     expect(screen.getByText("A photo was captured")).toBeTruthy();
     expect(screen.getByText("Received by: Ramesh (neighbour)")).toBeTruthy();
     expect(screen.getByText("Within the delivery radius of the customer's pin")).toBeTruthy();
+  });
+
+  const withPhoto = () =>
+    serve({
+      admin_delivery_exception_detail: () =>
+        detail({
+          proof: {
+            method: "otp_photo",
+            gps_recorded: false,
+            gps_accuracy_m: null,
+            has_photo: true,
+            handed_to: null,
+            captured_at: "2026-12-12T09:00:00Z",
+            received_at: "2026-12-12T09:00:05Z",
+            radius_check: null,
+            distance_to_dropoff_m: null,
+          },
+        }),
+    });
+
+  it("opens the delivery photo through the signed-URL function, only when asked", async () => {
+    withPhoto();
+    supabaseMock.functions.invoke.mockResolvedValue({
+      data: { url: "https://example.test/signed/photo.webp", expires_in: 60 },
+      error: null,
+    });
+    const user = userEvent.setup();
+    renderApp(`/delivery-exceptions/${S1}`);
+    await screen.findByText("A photo was captured");
+    expect(supabaseMock.functions.invoke).not.toHaveBeenCalled();
+    await user.click(screen.getByRole("button", { name: "View photo" }));
+    const img = await screen.findByRole("img", {
+      name: "Photo taken by the shop at the hand-over",
+    });
+    expect(img.getAttribute("src")).toBe("https://example.test/signed/photo.webp");
+    expect(supabaseMock.functions.invoke).toHaveBeenCalledWith("delivery-proof-url", {
+      body: { shipment_id: S1 },
+    });
+  });
+
+  it("says so in plain words when the photo link cannot be made", async () => {
+    withPhoto();
+    supabaseMock.functions.invoke.mockResolvedValue({ data: null, error: new Error("boom") });
+    const user = userEvent.setup();
+    renderApp(`/delivery-exceptions/${S1}`);
+    await user.click(await screen.findByRole("button", { name: "View photo" }));
+    expect(await screen.findByText(/Could not load the photo/)).toBeTruthy();
+    expect(
+      screen.queryByRole("img", { name: "Photo taken by the shop at the hand-over" }),
+    ).toBeNull();
   });
 
   it("shows not-found and no-access messages", async () => {

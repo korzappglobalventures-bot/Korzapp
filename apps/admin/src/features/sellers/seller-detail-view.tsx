@@ -21,6 +21,7 @@ import {
 } from "../shell/admin-page";
 import { listSearchFor } from "../shell/list-return";
 import { Fact, FactCard, FactList } from "./facts";
+import { FieldVisitsPanel } from "./field-visits";
 import { useSellerDetail } from "./hooks";
 import { SellerRemoval } from "./seller-removal";
 import type { SellerDetail } from "./schema";
@@ -276,6 +277,7 @@ export function SellerDetailView({ sellerId }: { sellerId: string }) {
     >
       <div className="space-y-4">
         <DetailBody d={d} />
+        <FieldVisitsPanel sellerId={sellerId} />
         <SellerRemoval
           sellerId={sellerId}
           name={d.display_name}

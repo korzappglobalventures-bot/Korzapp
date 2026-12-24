@@ -17,6 +17,7 @@ import { Route as AuthedAuditRouteImport } from './routes/_authed/audit'
 import { Route as AuthedBrandsRouteImport } from './routes/_authed/brands'
 import { Route as AuthedCatalogGovernanceRouteImport } from './routes/_authed/catalog-governance'
 import { Route as AuthedComplianceRouteImport } from './routes/_authed/compliance'
+import { Route as AuthedConfigRouteImport } from './routes/_authed/config'
 import { Route as AuthedContentRouteImport } from './routes/_authed/content'
 import { Route as AuthedCouponsRouteImport } from './routes/_authed/coupons'
 import { Route as AuthedFeesRouteImport } from './routes/_authed/fees'
@@ -92,6 +93,11 @@ const AuthedCatalogGovernanceRoute = AuthedCatalogGovernanceRouteImport.update({
 const AuthedComplianceRoute = AuthedComplianceRouteImport.update({
   id: '/compliance',
   path: '/compliance',
+  getParentRoute: () => AuthedRoute,
+} as any)
+const AuthedConfigRoute = AuthedConfigRouteImport.update({
+  id: '/config',
+  path: '/config',
   getParentRoute: () => AuthedRoute,
 } as any)
 const AuthedContentRoute = AuthedContentRouteImport.update({
@@ -296,6 +302,7 @@ export interface FileRoutesByFullPath {
   '/brands': typeof AuthedBrandsRoute
   '/catalog-governance': typeof AuthedCatalogGovernanceRoute
   '/compliance': typeof AuthedComplianceRoute
+  '/config': typeof AuthedConfigRoute
   '/content': typeof AuthedContentRoute
   '/coupons': typeof AuthedCouponsRoute
   '/fees': typeof AuthedFeesRoute
@@ -341,6 +348,7 @@ export interface FileRoutesByTo {
   '/brands': typeof AuthedBrandsRoute
   '/catalog-governance': typeof AuthedCatalogGovernanceRoute
   '/compliance': typeof AuthedComplianceRoute
+  '/config': typeof AuthedConfigRoute
   '/content': typeof AuthedContentRoute
   '/coupons': typeof AuthedCouponsRoute
   '/fees': typeof AuthedFeesRoute
@@ -389,6 +397,7 @@ export interface FileRoutesById {
   '/_authed/brands': typeof AuthedBrandsRoute
   '/_authed/catalog-governance': typeof AuthedCatalogGovernanceRoute
   '/_authed/compliance': typeof AuthedComplianceRoute
+  '/_authed/config': typeof AuthedConfigRoute
   '/_authed/content': typeof AuthedContentRoute
   '/_authed/coupons': typeof AuthedCouponsRoute
   '/_authed/fees': typeof AuthedFeesRoute
@@ -438,6 +447,7 @@ export interface FileRouteTypes {
     | '/brands'
     | '/catalog-governance'
     | '/compliance'
+    | '/config'
     | '/content'
     | '/coupons'
     | '/fees'
@@ -483,6 +493,7 @@ export interface FileRouteTypes {
     | '/brands'
     | '/catalog-governance'
     | '/compliance'
+    | '/config'
     | '/content'
     | '/coupons'
     | '/fees'
@@ -530,6 +541,7 @@ export interface FileRouteTypes {
     | '/_authed/brands'
     | '/_authed/catalog-governance'
     | '/_authed/compliance'
+    | '/_authed/config'
     | '/_authed/content'
     | '/_authed/coupons'
     | '/_authed/fees'
@@ -633,6 +645,13 @@ declare module '@tanstack/react-router' {
       path: '/compliance'
       fullPath: '/compliance'
       preLoaderRoute: typeof AuthedComplianceRouteImport
+      parentRoute: typeof AuthedRoute
+    }
+    '/_authed/config': {
+      id: '/_authed/config'
+      path: '/config'
+      fullPath: '/config'
+      preLoaderRoute: typeof AuthedConfigRouteImport
       parentRoute: typeof AuthedRoute
     }
     '/_authed/content': {
@@ -903,6 +922,7 @@ interface AuthedRouteChildren {
   AuthedBrandsRoute: typeof AuthedBrandsRoute
   AuthedCatalogGovernanceRoute: typeof AuthedCatalogGovernanceRoute
   AuthedComplianceRoute: typeof AuthedComplianceRoute
+  AuthedConfigRoute: typeof AuthedConfigRoute
   AuthedContentRoute: typeof AuthedContentRoute
   AuthedCouponsRoute: typeof AuthedCouponsRoute
   AuthedFeesRoute: typeof AuthedFeesRoute
@@ -947,6 +967,7 @@ const AuthedRouteChildren: AuthedRouteChildren = {
   AuthedBrandsRoute: AuthedBrandsRoute,
   AuthedCatalogGovernanceRoute: AuthedCatalogGovernanceRoute,
   AuthedComplianceRoute: AuthedComplianceRoute,
+  AuthedConfigRoute: AuthedConfigRoute,
   AuthedContentRoute: AuthedContentRoute,
   AuthedCouponsRoute: AuthedCouponsRoute,
   AuthedFeesRoute: AuthedFeesRoute,

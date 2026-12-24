@@ -52,6 +52,7 @@ const messages = getMessages(locale, [
   "adminContent",
   "adminMaker",
   "adminNotifications",
+  "adminWave3Ops",
 ]);
 
 const rootElement = document.getElementById("root")!;

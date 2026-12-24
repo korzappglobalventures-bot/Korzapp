@@ -133,20 +133,160 @@ describe("OrderDetailView", () => {
     await userEvent.setup().click(screen.getByRole("button", { name: "Back to orders" }));
     await waitFor(() => expect(router.state.location.pathname).toBe("/orders"));
   });
+});
 
-  it("hides the override preview, which saves nothing (owner decision D9)", async () => {
+const OPTIONS = {
+  order_id: ORDER_ID,
+  status: "confirmed",
+  payment_method: "cod",
+  can_force_cancel: true,
+  cancel_block: null,
+  can_fix_address: true,
+  address_block: null,
+  shipments: [
+    {
+      shipment_id: "61000000-0000-7000-8000-000000000001",
+      delivery_mode: "SELF",
+      status: "confirmed",
+      can_change_mode: true,
+      mode_block: null,
+      allowed_modes: ["PICKUP"],
+    },
+  ],
+  history: [
+    {
+      id: 7,
+      action: "orders.override.fix_address",
+      reason: "customer gave the wrong street",
+      at: "2026-12-02T10:00:00.000Z",
+      by_me: true,
+      before: null,
+      after: null,
+    },
+  ],
+};
+
+function mockOverrides(opts: unknown, apply: { error?: string } = {}) {
+  supabaseMock.rpc.mockImplementation(async (name: string) => {
+    if (name === "holds_permission") return { data: true, error: null };
+    if (name === "admin_order_detail") return { data: DETAIL, error: null };
+    if (name === "admin_order_override_options") {
+      return opts === "forbidden"
+        ? { data: null, error: { message: "forbidden" } }
+        : { data: opts, error: null };
+    }
+    if (name.startsWith("admin_order_")) {
+      return apply.error
+        ? { data: null, error: { message: apply.error } }
+        : { data: {}, error: null };
+    }
+    return { data: null, error: { message: "unexpected rpc " + name } };
+  });
+}
+
+describe("order overrides (0240)", () => {
+  it("shows nothing for a person without the override key", async () => {
+    mockOverrides("forbidden");
     renderApp(`/orders/${ORDER_ID}`);
     await screen.findByText("Blue vase");
+    await waitFor(() =>
+      expect(supabaseMock.rpc.mock.calls.some((c) => c[0] === "admin_order_override_options")).toBe(
+        true,
+      ),
+    );
     expect(screen.queryByText("Overrides")).toBeNull();
-    expect(screen.queryByText("Override history")).toBeNull();
-    for (const name of [
-      "Force cancel",
-      "Fix address",
-      "Override delivery mode",
-      "Override status",
-    ]) {
-      expect(screen.queryByRole("button", { name })).toBeNull();
-    }
-    expect(screen.queryByText(/kept with the order/)).toBeNull();
+    expect(screen.queryByRole("button", { name: "Cancel order" })).toBeNull();
+    // there is no status picker, ever
+    expect(screen.queryByText(/Override status/)).toBeNull();
+  });
+
+  it("offers the three real actions and the history", async () => {
+    mockOverrides(OPTIONS);
+    renderApp(`/orders/${ORDER_ID}`);
+    await screen.findByText("Overrides");
+    expect(screen.getByRole("button", { name: "Fix address" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Cancel order" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Change delivery mode" })).toBeTruthy();
+    expect(screen.getByText("Delivery address corrected by staff")).toBeTruthy();
+    expect(screen.getByText("Reason: customer gave the wrong street")).toBeTruthy();
+  });
+
+  it("says why an action is not possible instead of offering it", async () => {
+    mockOverrides({ ...OPTIONS, can_force_cancel: false, cancel_block: "manual_required" });
+    renderApp(`/orders/${ORDER_ID}`);
+    await screen.findByText("Overrides");
+    expect(screen.queryByRole("button", { name: "Cancel order" })).toBeNull();
+    expect(screen.getByText(/needs a person to handle it outside this screen/)).toBeTruthy();
+  });
+
+  it("cancels only with a reason of 10 characters, and sends it", async () => {
+    mockOverrides(OPTIONS);
+    renderApp(`/orders/${ORDER_ID}`);
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole("button", { name: "Cancel order" }));
+    const dialog = await screen.findByRole("alertdialog");
+    await user.type(within(dialog).getByRole("textbox"), "short");
+    await user.click(within(dialog).getByRole("button", { name: "Cancel order" }));
+    expect(within(dialog).getByText("Write a reason of at least 10 characters.")).toBeTruthy();
+    expect(supabaseMock.rpc.mock.calls.some((c) => c[0] === "admin_order_force_cancel")).toBe(
+      false,
+    );
+    await user.type(within(dialog).getByRole("textbox"), " reason now");
+    await user.click(within(dialog).getByRole("button", { name: "Cancel order" }));
+    await waitFor(() =>
+      expect(supabaseMock.rpc).toHaveBeenCalledWith("admin_order_force_cancel", {
+        p_order_id: ORDER_ID,
+        p_reason: "short reason now",
+      }),
+    );
+  });
+
+  it("keeps the dialog open and explains a refusal in plain words", async () => {
+    mockOverrides(OPTIONS, { error: "manual_required" });
+    renderApp(`/orders/${ORDER_ID}`);
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole("button", { name: "Cancel order" }));
+    const dialog = await screen.findByRole("alertdialog");
+    await user.type(within(dialog).getByRole("textbox"), "the customer asked us");
+    await user.click(within(dialog).getByRole("button", { name: "Cancel order" }));
+    await within(dialog).findByText(/This cannot be done here because money or a fee would change/);
+    expect(screen.getByRole("alertdialog")).toBeTruthy();
+  });
+
+  it("sends only the fields that changed when fixing the address", async () => {
+    mockOverrides(OPTIONS);
+    renderApp(`/orders/${ORDER_ID}`);
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole("button", { name: "Fix address" }));
+    const dialog = await screen.findByRole("alertdialog");
+    const city = within(dialog).getByLabelText(/City/);
+    await user.clear(city);
+    await user.type(city, "Kota");
+    await user.type(within(dialog).getByLabelText(/Reason/), "customer corrected the city");
+    await user.click(within(dialog).getByRole("button", { name: "Save address" }));
+    await waitFor(() =>
+      expect(supabaseMock.rpc).toHaveBeenCalledWith("admin_order_fix_address", {
+        p_order_id: ORDER_ID,
+        p_address: { city: "Kota" },
+        p_reason: "customer corrected the city",
+      }),
+    );
+  });
+
+  it("changes the delivery mode of one shipment", async () => {
+    mockOverrides(OPTIONS);
+    renderApp(`/orders/${ORDER_ID}`);
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole("button", { name: "Change delivery mode" }));
+    const dialog = await screen.findByRole("alertdialog");
+    await user.type(within(dialog).getByLabelText(/Reason/), "the customer will collect it");
+    await user.click(within(dialog).getByRole("button", { name: /Change to Customer pickup/ }));
+    await waitFor(() =>
+      expect(supabaseMock.rpc).toHaveBeenCalledWith("admin_order_change_delivery_mode", {
+        p_shipment_id: "61000000-0000-7000-8000-000000000001",
+        p_mode: "PICKUP",
+        p_reason: "the customer will collect it",
+      }),
+    );
   });
 });
