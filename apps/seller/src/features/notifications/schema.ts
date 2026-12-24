@@ -22,6 +22,8 @@ export const NOTIFICATION_KINDS = [
   "coupon_decided",
   "low_stock",
   "auto_paused",
+  "product_taken_down",
+  "product_marked_duplicate",
 ] as const;
 
 export const notificationSchema = z.object({

@@ -123,6 +123,14 @@
         "released": "Korzapp lifted the hold on your coupon {code}. You can resume it.",
         "other": "Your coupon {code} changed."
       }
+    },
+    "product_taken_down": {
+      "title": "Listing taken down",
+      "body": "{title} was hidden by Korzapp staff. Reason: {reason}. Raise a support ticket if you want it looked at again."
+    },
+    "product_marked_duplicate": {
+      "title": "Listing marked as a duplicate",
+      "body": "{title} was archived because it repeats {kept_title}. Reason: {reason}."
     }
   },
   "errorHint": "Check your connection and try again."
