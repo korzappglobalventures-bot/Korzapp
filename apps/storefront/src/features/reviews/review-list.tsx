@@ -2,12 +2,17 @@
 
 import { Button } from "@korza/ui";
 import { useTranslations } from "next-intl";
-import { useState, useTransition } from "react";
+import { lazy, Suspense, useState, useTransition } from "react";
 import { loadMoreReviews } from "./actions";
 import { formatDate } from "./core";
 import { ReportReview } from "./report-review";
 import { Stars } from "./stars";
 import type { Cursor, ReviewItem } from "./types";
+
+// The helpful toggle is its own chunk, so it is not part of the product page's first load (docs/05 8.2).
+const HelpfulButton = lazy(() =>
+  import("./helpful-button").then((m) => ({ default: m.HelpfulButton })),
+);
 
 /** Published reviews, newest first, with the seller's reply inline and a "Show more" button for the next page. */
 export function ReviewList({
@@ -16,6 +21,7 @@ export function ReviewList({
   initialItems,
   initialNext,
   ownReviewIds,
+  votedIds,
   signedIn,
   loginHref,
 }: {
@@ -23,6 +29,8 @@ export function ReviewList({
   locale: string;
   /** The signed-in customer's own review ids of this product: a review cannot be reported by its own author. */
   ownReviewIds: readonly string[];
+  /** Review ids on this page the signed-in customer already marked helpful. */
+  votedIds: readonly string[];
   signedIn: boolean;
   loginHref: string;
   initialItems: ReviewItem[];
@@ -32,6 +40,7 @@ export function ReviewList({
   const [items, setItems] = useState(initialItems);
   const [next, setNext] = useState(initialNext);
   const [failed, setFailed] = useState(false);
+  const [voted, setVoted] = useState<readonly string[]>(votedIds);
   const [pending, startTransition] = useTransition();
 
   function more() {
@@ -46,6 +55,7 @@ export function ReviewList({
       // a review that arrived on both pages (a new one shifted the cursor) is shown once
       setItems((cur) => [...cur, ...res.items.filter((r) => !cur.some((c) => c.id === r.id))]);
       setNext(res.next);
+      setVoted((cur) => [...new Set([...cur, ...res.voted])]);
     });
   }
 
@@ -75,9 +85,21 @@ export function ReviewList({
                 <p className="whitespace-pre-line">{r.sellerReply}</p>
               </div>
             ) : null}
-            {ownReviewIds.includes(r.id) ? null : (
-              <ReportReview reviewId={r.id} signedIn={signedIn} loginHref={loginHref} />
-            )}
+            <div className="flex flex-wrap items-center gap-x-4">
+              <Suspense fallback={<span className="inline-block min-h-11" />}>
+                <HelpfulButton
+                  reviewId={r.id}
+                  count={r.helpfulCount}
+                  voted={voted.includes(r.id)}
+                  own={ownReviewIds.includes(r.id)}
+                  signedIn={signedIn}
+                  loginHref={loginHref}
+                />
+              </Suspense>
+              {ownReviewIds.includes(r.id) ? null : (
+                <ReportReview reviewId={r.id} signedIn={signedIn} loginHref={loginHref} />
+              )}
+            </div>
           </li>
         ))}
       </ul>

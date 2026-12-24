@@ -30,6 +30,7 @@ type Submit = (payload: FormData) => void;
 const MAX_QTY = 20; // [TBD] mirrors the database limit; the RPC is the authority
 
 function LineProblems({ line, locale, t }: { line: CartLine; locale: Locale; t: T }) {
+  const w3 = useTranslations("wave3Storefront");
   if (line.problems.length === 0) return null;
   return (
     <ul className="mt-2 flex flex-col gap-1.5">
@@ -63,6 +64,13 @@ function LineProblems({ line, locale, t }: { line: CartLine; locale: Locale; t: 
           return (
             <li key={p}>
               <Alert variant="error">{t("cart.problem.customisation_invalid")}</Alert>
+            </li>
+          );
+        }
+        if (p === "category_off") {
+          return (
+            <li key={p}>
+              <Alert variant="error">{w3("cartWarnings.categoryOff")}</Alert>
             </li>
           );
         }
@@ -251,6 +259,7 @@ function Line({
 
 export function CartClient({ locale, cart }: { locale: Locale; cart: CartView }) {
   const t = useTranslations("checkout");
+  const w3 = useTranslations("wave3Storefront");
   const [state, submit, pending] = useActionState<CartActionState, FormData>(cartAction, {
     status: "idle",
   });
@@ -318,6 +327,13 @@ export function CartClient({ locale, cart }: { locale: Locale; cart: CartView })
                   (g.sellerName ?? t("cart.shopHeading", { n: i + 1 }))
                 )}
               </h2>
+              {g.deliveryPaused ? (
+                <Alert variant="info" className="mt-2">
+                  {w3("cartWarnings.deliveryPaused", {
+                    shop: g.sellerName ?? t("cart.shopHeading", { n: i + 1 }),
+                  })}
+                </Alert>
+              ) : null}
               <ul className="divide-y divide-border">
                 {g.lines.map((line) => (
                   <Line

@@ -65,3 +65,29 @@ export async function getShopProducts(opts: {
     nextCursor: optStr(o["next_cursor"], "next_cursor"),
   };
 }
+
+export type ShopRating = { count: number; average: number | null };
+
+/** Published-review count and average over all of a shop's products (0223). Null when the shop is unknown or hidden or the read fails: the rating is a nicety, never a reason to break the page. */
+export async function getShopRating(slug: string): Promise<ShopRating | null> {
+  "use cache";
+  cacheLife("minutes");
+  cacheTag("catalog", `shop:${slug}`);
+
+  const { data, error } = await createAnonClient()
+    .schema("api")
+    .rpc("get_shop_rating", { p_slug: slug });
+  if (error) return null;
+  return parseShopRating(data);
+}
+
+export function parseShopRating(data: unknown): ShopRating | null {
+  if (typeof data !== "object" || data === null) return null;
+  const o = data as Record<string, unknown>;
+  const count = o["count"];
+  if (typeof count !== "number" || !Number.isInteger(count) || count < 0) return null;
+  const avg = o["average"];
+  if (count === 0) return { count: 0, average: null };
+  if (typeof avg !== "number" || avg < 1 || avg > 5) return null;
+  return { count, average: avg };
+}

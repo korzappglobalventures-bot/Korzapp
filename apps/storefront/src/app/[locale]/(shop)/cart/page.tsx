@@ -20,10 +20,19 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
 }
 
 // Open to guests (PRD 4.1): the guest cart when signed out. Dynamic and per visitor: read behind <Suspense> (Cache Components), never cached.
+// Only the cart warning texts of the wave 3 namespace go to the browser, not the whole namespace.
+function cartMessages(locale: Locale) {
+  const m = getMessages(locale, ["checkout", "wave3Storefront"]);
+  return {
+    checkout: m.checkout,
+    wave3Storefront: { cartWarnings: m.wave3Storefront.cartWarnings },
+  };
+}
+
 async function CartBody({ locale }: { locale: Locale }) {
   const cart = await getCartViewForVisitor();
   return (
-    <IntlProvider locale={locale} messages={getMessages(locale, ["checkout"])}>
+    <IntlProvider locale={locale} messages={cartMessages(locale)}>
       <BuyAgainNotice locale={locale} />
       <MergeNotice locale={locale} />
       <CartClient locale={locale} cart={cart} />
