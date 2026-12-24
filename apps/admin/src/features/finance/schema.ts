@@ -93,7 +93,61 @@ export const sellerFinanceSchema = z.object({
   available_paise: z.number(),
   bank: bank.extend({ id: z.string() }).nullable(),
   bank_pending: bank.extend({ id: z.string(), status: z.string() }).nullable().optional(),
+  /** Money held for route transfers and how payouts run for this shop (0175); older databases leave them out. */
+  held_paise: z.number().optional(),
+  payout_mode: z.enum(["manual", "route"]).optional(),
 });
+
+/** One shop's security deposit (api.admin_seller_deposit, 0074). */
+export const sellerDepositSchema = z.object({
+  seller_id: z.string(),
+  required_paise: z.number().nullable(),
+  balance_paise: z.number(),
+  outstanding_paise: z.number(),
+  refundable_paise: z.number(),
+  receivable_paise: z.number(),
+  movements: z.array(
+    z.object({
+      id: z.union([z.number(), z.string()]),
+      kind: z.string(),
+      amount_paise: z.number(),
+      method: z.string().nullable(),
+      reference: z.string().nullable(),
+      transfer_date: z.string().nullable(),
+      reason: z.string().nullable(),
+      at: z.string(),
+    }),
+  ),
+  requests: z.array(
+    z.object({
+      id: z.string(),
+      kind: z.string(),
+      amount_paise: z.number(),
+      reason: z.string().nullable(),
+      status: z.string(),
+      decision_note: z.string().nullable(),
+      created_at: z.string(),
+    }),
+  ),
+});
+export type SellerDeposit = z.infer<typeof sellerDepositSchema>;
+
+/** Every reconciliation run, newest first (api.admin_recon_runs, 0193). */
+export const reconRunsSchema = z.array(
+  z.object({
+    id: z.number(),
+    kind: z.string(),
+    recon_date: z.string().nullable(),
+    status: z.string(),
+    started_at: z.string().nullable(),
+    finished_at: z.string().nullable(),
+    rows_seen: z.number().nullable(),
+    rows_new: z.number().nullable(),
+    rows_rejected: z.number().nullable(),
+    error_code: z.string().nullable(),
+  }),
+);
+export type ReconRuns = z.infer<typeof reconRunsSchema>;
 
 export const auditSchema = z.object({
   items: z.array(

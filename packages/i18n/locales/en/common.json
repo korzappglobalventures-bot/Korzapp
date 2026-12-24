@@ -69,7 +69,8 @@
       "searchSynonyms": "Search synonyms",
       "notifications": "Notifications",
       "trustCases": "Trust and safety",
-      "pages": "Pages and FAQs"
+      "pages": "Pages and FAQs",
+      "addSeller": "Add a seller"
     },
     "menu": "Menu",
     "closeMenu": "Close menu",
@@ -83,5 +84,11 @@
     "loadFailedHint": "Check your connection and try again.",
     "tryAgain": "Try again",
     "clearFilters": "Clear filters"
+  },
+  "adminTheme": {
+    "switch": "Theme: {current}. Switch to {next}",
+    "system": "same as this device",
+    "light": "light",
+    "dark": "dark"
   }
 }

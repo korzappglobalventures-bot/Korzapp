@@ -20,11 +20,20 @@ import {
 } from "./courier-api";
 
 /** Courier delivery for staff: is it on, what happened in the last day, every waybill, and (on the test system only) "Advance now". */
-export function CourierDesk() {
+export function CourierDesk({
+  status: statusProp,
+  onStatusChange,
+}: {
+  /** The parcel status filter from the URL; without it the desk keeps its own (tests). */
+  status?: string | undefined;
+  onStatusChange?: ((status: string) => void) | undefined;
+} = {}) {
   const t = useTranslations("adminDeliveryExceptions");
   const locale = useLocale() === "hi" ? "hi" : "en";
   const qc = useQueryClient();
-  const [status, setStatus] = useState("");
+  const [ownStatus, setOwnStatus] = useState("");
+  const status = onStatusChange ? (statusProp ?? "") : ownStatus;
+  const setStatus = onStatusChange ?? setOwnStatus;
   const [failed, setFailed] = useState(false);
   const overview = useQuery({
     queryKey: ["admin-courier", "overview"],

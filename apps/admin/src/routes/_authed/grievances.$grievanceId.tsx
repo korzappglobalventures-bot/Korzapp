@@ -15,7 +15,7 @@ function GrievanceDetailPage() {
   const listSearch = parseGrievancesSearch(listSearchFor("/grievances") ?? {});
   return (
     <>
-      <GrievancesPage search={listSearch} behindSheet />
+      <GrievancesPage search={listSearch} />
       <GrievanceDetailView
         grievanceId={grievanceId}
         onClose={() => void navigate({ to: "/grievances", search: listSearch })}

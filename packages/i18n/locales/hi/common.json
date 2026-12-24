@@ -69,7 +69,8 @@
       "searchSynonyms": "खोज पर्यायवाची",
       "notifications": "सूचनाएँ",
       "trustCases": "भरोसा और सुरक्षा",
-      "pages": "पेज और सवाल-जवाब"
+      "pages": "पेज और सवाल-जवाब",
+      "addSeller": "विक्रेता जोड़ें"
     },
     "menu": "मेन्यू",
     "closeMenu": "मेन्यू बंद करें",
@@ -83,5 +84,11 @@
     "loadFailedHint": "अपना कनेक्शन जाँचें और फिर से कोशिश करें।",
     "tryAgain": "फिर से कोशिश करें",
     "clearFilters": "फ़िल्टर हटाएँ"
+  },
+  "adminTheme": {
+    "switch": "थीम: {current}। {next} पर बदलें",
+    "system": "इस डिवाइस जैसी",
+    "light": "हल्की",
+    "dark": "गहरी"
   }
 }

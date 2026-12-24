@@ -13,6 +13,7 @@ import {
 } from "@korza/ui";
 import { useState, type ReactNode } from "react";
 import { useLocale, useTranslations } from "use-intl";
+import { useReturnFocus } from "../shell/use-return-focus";
 
 const KNOWN_ERRORS = new Set([
   "forbidden",
@@ -86,9 +87,10 @@ type ReasonDialogProps = {
  * idempotency key start fresh each time. A retry after a network failure inside one opening repeats the same key, so it cannot act twice.
  */
 export function ReasonDialog(p: ReasonDialogProps) {
+  const focus = useReturnFocus();
   return (
     <Dialog open={p.open} onOpenChange={(next) => (next ? undefined : p.onCancel())}>
-      <DialogContent>
+      <DialogContent {...focus}>
         <ReasonBody {...p} />
       </DialogContent>
     </Dialog>

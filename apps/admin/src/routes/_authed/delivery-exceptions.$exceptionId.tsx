@@ -17,7 +17,7 @@ function ExceptionDetailPage() {
   const listSearch = kind ? { kind } : {};
   return (
     <>
-      <DeliveryExceptionsPage search={listSearch} behindSheet />
+      <DeliveryExceptionsPage search={listSearch} />
       <ExceptionDetailView
         exceptionId={exceptionId}
         onClose={() => void navigate({ to: "/delivery-exceptions", search: listSearch })}

@@ -43,6 +43,21 @@ export const useSellerFinance = (sellerId: string | null) =>
     retry: false,
   });
 
+export const useSellerDeposit = (sellerId: string | null) =>
+  useQuery({
+    queryKey: ["admin-finance", "seller-deposit", sellerId],
+    queryFn: () => api.fetchSellerDeposit(sellerId!),
+    enabled: sellerId !== null,
+    retry: false,
+  });
+export const useReconRuns = (enabled: boolean) =>
+  useQuery({
+    queryKey: ["admin-finance", "recon-runs"],
+    queryFn: api.fetchReconRuns,
+    enabled,
+    retry: false,
+  });
+
 /** Test system only: shows the instant test payout button. */
 export const useFlashEnabled = () =>
   useQuery({
