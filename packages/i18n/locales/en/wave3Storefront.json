@@ -32,5 +32,28 @@
     "msgReturnRefunded": "A refund was recorded for return {code}.",
     "msgReturnDenied": "No refund was made for return {code}.",
     "msgFallback": "There is an update on your account."
+  },
+  "creditNote": {
+    "heading": "Credit note",
+    "link": "View credit note",
+    "back": "Back to return",
+    "print": "Print or save as PDF",
+    "number": "Credit note no. {number}",
+    "issuedOn": "Issued on {date}",
+    "againstInvoice": "Against invoice {invoice} dated {date}",
+    "returnRef": "Return {code}, order {orderNo}",
+    "soldBy": "Issued by",
+    "gstin": "GSTIN / registration",
+    "marketplace": "Sold through Korzapp",
+    "platformRole": "Korzapp is the marketplace. The seller named above is the seller of these goods and the issuer of this credit note.",
+    "billTo": "Credited to",
+    "placeOfSupply": "Place of supply (state code): {state}",
+    "colItem": "Item",
+    "colQty": "Qty",
+    "colRefund": "Credited",
+    "total": "Total credited",
+    "provisional": "Tax values on this credit note are provisional. They are shown as zero until the tax rules are confirmed, and this document may be reissued.",
+    "none": "There is no credit note for this return yet. It appears here once the refund is recorded.",
+    "reasonReturn": "Reason: return"
   }
 }
