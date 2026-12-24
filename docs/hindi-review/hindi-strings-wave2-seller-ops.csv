@@ -75,3 +75,4 @@ products.summary.maker,Made by the seller,विक्रेता ने खु
 products.summary.noDescription,No description.,कोई विवरण नहीं।,
 products.summary.locked,These details cannot be changed in the product's current state.,प्रोडक्ट की अभी की स्थिति में ये विवरण बदले नहीं जा सकते।,
 products.actions.missing.other,Something else is still missing. Check each section of this page.,कुछ और अभी बाकी है। इस पेज का हर हिस्सा देखें।,fallback for an unknown missing-item code
+fulfilment.mode.open.failed,Try order {no} again,ऑर्डर {no} दोबारा पहुँचाएँ,drop card button for a failed delivery

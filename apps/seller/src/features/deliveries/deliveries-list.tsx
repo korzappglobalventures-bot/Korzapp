@@ -42,7 +42,9 @@ function DropCard({ o }: { o: SellerOrderSummary }) {
       >
         {o.status === "packed"
           ? t("mode.open.packed", { no: o.order_no })
-          : t("mode.open.drop", { no: o.order_no })}
+          : o.status === "delivery_failed"
+            ? t("mode.open.failed", { no: o.order_no })
+            : t("mode.open.drop", { no: o.order_no })}
       </Link>
     </li>
   );

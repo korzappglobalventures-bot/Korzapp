@@ -237,7 +237,10 @@ export function ImportView() {
           ) : dupCheck === "failed" ? (
             <p className="text-sm text-muted-foreground">{t("import.dupCheckFailed")}</p>
           ) : null}
-          {validCount === 0 ? <Alert variant="error">{t("import.nothingValid")}</Alert> : null}
+          {/* Everything left out as already in the store is not a sheet error: the note above says why. */}
+          {validCount === 0 && problemCount > 0 ? (
+            <Alert variant="error">{t("import.nothingValid")}</Alert>
+          ) : null}
           {validCount > 0 && problemCount > 0 ? (
             <Alert variant="info">{t("import.partial")}</Alert>
           ) : null}

@@ -219,7 +219,9 @@ export function DropView({ shipmentId }: { shipmentId: string }) {
           </h1>
           <StatusChip machine="shipment" status={a.status} label={label(a.status)} />
         </div>
-        <p className="text-base">{ot("seller.items", { count: d.items.length })}</p>
+        <p className="text-base">
+          {ot("seller.items", { count: d.items.reduce((n, i) => n + i.qty, 0) })}
+        </p>
         {d.slot ? (
           <p className="text-base">
             {t("mode.slot", {

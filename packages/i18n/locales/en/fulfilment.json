@@ -198,7 +198,8 @@
     "allOrders": "See all orders",
     "open": {
       "drop": "Deliver order {no}",
-      "packed": "Take out order {no}"
+      "packed": "Take out order {no}",
+      "failed": "Try order {no} again"
     },
     "emptyTitle": "No deliveries right now",
     "emptyHint": "Packed orders that you deliver yourself show up here.",
