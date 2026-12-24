@@ -67,11 +67,18 @@ function useStatusLabel() {
 }
 
 /** The shop's return requests in four groups. The group counts come from the server, so a tab shows how many wait even before it is opened. */
-export function ReturnsListView() {
+export function ReturnsListView({
+  group,
+  onGroupChange,
+}: {
+  /** The chosen group lives in the URL (?group=), so Back and a reload keep it (orders-20). */
+  group: ReturnGroup;
+  onGroupChange: (group: ReturnGroup) => void;
+}) {
   const t = useTranslations("sellerReturns");
   const locale = asLocale(useLocale());
   const statusLabel = useStatusLabel();
-  const [group, setGroup] = useState<ReturnGroup>("needs_answer");
+  const setGroup = onGroupChange;
   const q = useReturns(group);
   const showSkeleton = useDelayed(q.isPending);
   const items = q.data?.pages.flatMap((p) => p.items) ?? [];
@@ -392,12 +399,13 @@ function AnswerPanel({
               />
             )}
           </Field>
-          <div className="flex flex-wrap gap-2">
-            <Button variant="destructive" disabled={busy} onClick={askReject}>
+          <div className="flex flex-col gap-2 sm:flex-row">
+            <Button variant="destructive" size="lg" disabled={busy} onClick={askReject}>
               {t("answer.reject")}
             </Button>
             <Button
               variant="ghost"
+              size="lg"
               disabled={busy}
               onClick={() => {
                 setRejecting(false);
@@ -436,11 +444,11 @@ function AnswerPanel({
               })}
             </p>
           </fieldset>
-          <div className="flex flex-wrap gap-2">
-            <Button disabled={busy} onClick={() => setPending({ kind: "accept", mode })}>
+          <div className="flex flex-col gap-2 sm:flex-row">
+            <Button size="lg" disabled={busy} onClick={() => setPending({ kind: "accept", mode })}>
               {t("answer.accept")}
             </Button>
-            <Button variant="outline" disabled={busy} onClick={() => setRejecting(true)}>
+            <Button variant="outline" size="lg" disabled={busy} onClick={() => setRejecting(true)}>
               {t("answer.rejectStart")}
             </Button>
           </div>
