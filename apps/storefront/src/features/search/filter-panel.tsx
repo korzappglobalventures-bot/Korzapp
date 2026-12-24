@@ -36,6 +36,7 @@ export function FilterPanel({
   pincode = null,
   idPrefix = "f",
   bare = false,
+  sticky = false,
 }: {
   state: SearchState;
   facets: SearchFacets | null;
@@ -47,6 +48,11 @@ export function FilterPanel({
   idPrefix?: string;
   /** No frame and a visually hidden heading: used inside the phone disclosure, whose summary already names it. */
   bare?: boolean;
+  /**
+   * Desktop sidebar: the scroll container around the form draws the frame, and Apply / Clear stay pinned at its bottom
+   * edge, so they are in view even when the filters are taller than the screen.
+   */
+  sticky?: boolean;
 }) {
   const categories = facets?.categories ?? [];
   const origins = facets?.origin ?? [];
@@ -64,7 +70,10 @@ export function FilterPanel({
       method="get"
       action={localePath(locale, "/search")}
       aria-labelledby={`${idPrefix}-filters-heading`}
-      className={cn("flex flex-col gap-4", bare ? "" : "rounded-xl border border-border p-4")}
+      className={cn(
+        "flex flex-col gap-4",
+        sticky ? "px-4 pt-4" : bare ? "" : "rounded-xl border border-border p-4",
+      )}
     >
       <div className={cn("flex items-baseline justify-between gap-2", bare && "sr-only")}>
         <h2 id={`${idPrefix}-filters-heading`} className="text-lg font-semibold">
@@ -116,11 +125,13 @@ export function FilterPanel({
 
       <fieldset className="flex flex-col gap-2">
         <legend className="text-sm font-medium">{t("filters.priceHeading")}</legend>
+        {/* Short visible labels under the "Price (₹)" legend; the spoken name stays the full one and starts with them. */}
         <div className="grid grid-cols-2 gap-2">
           <div>
-            <Label htmlFor={`${idPrefix}-min`}>{t("filters.priceMin")}</Label>
+            <Label htmlFor={`${idPrefix}-min`}>{t("filters.priceMinShort")}</Label>
             <input
               id={`${idPrefix}-min`}
+              aria-label={t("filters.priceMin")}
               name="min"
               type="text"
               inputMode="decimal"
@@ -131,9 +142,10 @@ export function FilterPanel({
             />
           </div>
           <div>
-            <Label htmlFor={`${idPrefix}-max`}>{t("filters.priceMax")}</Label>
+            <Label htmlFor={`${idPrefix}-max`}>{t("filters.priceMaxShort")}</Label>
             <input
               id={`${idPrefix}-max`}
+              aria-label={t("filters.priceMax")}
               name="max"
               type="text"
               inputMode="decimal"
@@ -244,7 +256,12 @@ export function FilterPanel({
         </div>
       ) : null}
 
-      <div className="flex flex-wrap items-center gap-3">
+      <div
+        className={cn(
+          "flex flex-wrap items-center gap-3",
+          sticky && "sticky bottom-0 -mx-4 border-t border-border bg-background px-4 py-3",
+        )}
+      >
         <button type="submit" className={buttonVariants()}>
           {t("filters.apply")}
         </button>

@@ -22,11 +22,11 @@
     "promptTitle": "What are you looking for?",
     "promptHint": "Type a product, a maker or a category in the search box. You can search in English, Hindi or both.",
     "promptAction": "Browse all products",
-    "status": "{count, plural, =0 {No products on this page} one {# product on this page} other {# products on this page}} for “{query}”. {hasMore, select, true {More results are available.} other {This is the last page.}}",
+    "status": "{count, plural, =0 {No results} one {# result} other {# results}}{hasMore, select, true {. More on the next page.} other {.}}",
     "invalidTitle": "We could not search for that",
     "invalidHint": "Try a shorter search with plain words, for example “diya” or “ladoo”.",
     "emptyTitle": "No products found for “{query}”",
-    "emptyHint": "Check the spelling, try a shorter or more general word, or remove some filters.",
+    "emptyHint": "Check the spelling or try a shorter, more general word.",
     "emptyFilteredHint": "No product matches your filters. Remove a filter or try a more general word.",
     "emptyAction": "Browse all products",
     "clearFiltersAction": "Clear filters",
@@ -42,7 +42,7 @@
     "category": "Category",
     "categoryAny": "All categories",
     "categoryOption": "{name} ({count})",
-    "priceHeading": "Price in rupees",
+    "priceHeading": "Price (₹)",
     "priceMin": "Minimum price (₹)",
     "priceMax": "Maximum price (₹)",
     "priceRange": "Matching prices run from {min} to {max}.",
@@ -78,7 +78,9 @@
     "chipDeliverableAny": "Can be delivered",
     "removeChip": "Remove filter: {label}",
     "clearAll": "Clear all",
-    "toggle": "Filters and sort"
+    "toggle": "Filters and sort",
+    "priceMinShort": "Min",
+    "priceMaxShort": "Max"
   },
   "pagination": {
     "label": "Search results pages",

@@ -1,0 +1,6 @@
+key,en,hi_draft,note
+"search.page.emptyHint","Check the spelling or try a shorter, more general word.","वर्तनी जाँचें या कोई छोटा, सामान्य शब्द आज़माएँ।","no filter clause: emptyFilteredHint covers filtered searches"
+"search.filters.priceHeading","Price (₹)","कीमत (₹)","legend over Min and Max"
+"search.filters.priceMinShort","Min","न्यूनतम","visible label; spoken name stays priceMin"
+"search.filters.priceMaxShort","Max","अधिकतम","visible label; spoken name stays priceMax"
+"search.page.status","{count, plural, =0 {No results} one {# result} other {# results}}{hasMore, select, true {. More on the next page.} other {.}}","{count, plural, =0 {कोई परिणाम नहीं} one {# परिणाम} other {# परिणाम}}{hasMore, select, true {। अगले पृष्ठ पर और हैं।} other {।}}","search result count; the query is in the heading already; परिणाम and पृष्ठ as elsewhere in search"

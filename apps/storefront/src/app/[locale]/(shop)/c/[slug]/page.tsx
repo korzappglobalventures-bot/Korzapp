@@ -105,9 +105,12 @@ async function CategoryBody({
       <Breadcrumb label={t("breadcrumb.label")} items={crumbs} />
       <header className="flex flex-col gap-1">
         <h1 className="text-2xl font-bold [overflow-wrap:anywhere] sm:text-3xl">{category.name}</h1>
-        <p className="text-sm text-muted-foreground sm:text-base">
-          {t("category.resultCount", { total: products.total })}
-        </p>
+        {/* "0 products" above "No products here yet" says the same thing twice: the count shows only with products. */}
+        {products.total > 0 ? (
+          <p className="text-sm text-muted-foreground sm:text-base">
+            {t("category.resultCount", { total: products.total })}
+          </p>
+        ) : null}
       </header>
       {children.length > 0 ? (
         <nav aria-label={t("category.subcategoriesLabel", { name: category.name })}>
