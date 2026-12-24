@@ -1,0 +1,37 @@
+key,en,hi_draft,note
+orders.pager.first,Back to the first page,पहले पेज पर वापस जाएँ,orders list past the last page
+orders.pager.range,{from}–{to} of {total},{total} में से {from}–{to},"orders pager, e.g. 21–40 of 45"
+orders.seller.pastEndTitle,No orders on this page,इस पेज पर कोई ऑर्डर नहीं,
+orders.seller.pastEndHint,"{total, plural, one {There is # order. It is on an earlier page.} other {There are # orders. They are on earlier pages.}}","{total, plural, one {# ऑर्डर है। वह पिछले पेज पर है।} other {# ऑर्डर हैं। वे पिछले पेजों पर हैं।}}",
+fulfilment.mode.title,Deliveries,डिलीवरी,delivery mode page title
+fulfilment.mode.intro,"Your shop's own deliveries, the ones on the way first.","आपकी दुकान की अपनी डिलीवरी, रास्ते वाली सबसे पहले।",
+fulfilment.mode.groups.out_for_delivery,On the way ({count}),रास्ते में ({count}),
+fulfilment.mode.groups.delivery_failed,To try again ({count}),फिर से कोशिश करनी है ({count}),
+fulfilment.mode.groups.packed,"Packed, ready to go out ({count})","पैक हैं, निकलने को तैयार ({count})",
+fulfilment.mode.groupError.out_for_delivery,Could not load the deliveries on the way,रास्ते वाली डिलीवरी लोड नहीं हो सकीं,
+fulfilment.mode.groupError.delivery_failed,Could not load the deliveries to try again,दोबारा कोशिश वाली डिलीवरी लोड नहीं हो सकीं,
+fulfilment.mode.groupError.packed,Could not load the packed orders,पैक ऑर्डर लोड नहीं हो सके,
+fulfilment.mode.errorHint,Check your internet and tap Try again.,अपना इंटरनेट देखें और फिर से कोशिश करें दबाएँ।,
+fulfilment.mode.more,More orders wait than fit here.,यहाँ दिखने से ज़्यादा ऑर्डर बाकी हैं।,
+fulfilment.mode.allOrders,See all orders,सभी ऑर्डर देखें,
+fulfilment.mode.open.drop,Deliver order {no},ऑर्डर {no} पहुँचाएँ,56 px button on a drop card
+fulfilment.mode.open.packed,Take out order {no},ऑर्डर {no} लेकर निकलें,
+fulfilment.mode.emptyTitle,No deliveries right now,अभी कोई डिलीवरी नहीं,
+fulfilment.mode.emptyHint,Packed orders that you deliver yourself show up here.,"जो पैक ऑर्डर आप खुद पहुँचाते हैं, वे यहाँ दिखेंगे।",
+fulfilment.mode.backToList,Back to deliveries,डिलीवरी पर वापस,
+fulfilment.mode.notFoundTitle,This delivery was not found,यह डिलीवरी नहीं मिली,
+fulfilment.mode.notFoundHint,"It may belong to another shop, or the link is old.","यह किसी और दुकान की हो सकती है, या लिंक पुराना है।",
+fulfilment.mode.dropError,Could not load this delivery,यह डिलीवरी लोड नहीं हो सकी,
+fulfilment.mode.slot,Slot: {slot},समय: {slot},
+fulfilment.mode.takeOutHint,Tap when you leave the shop with this parcel.,इस पार्सल के साथ दुकान से निकलते समय दबाएँ।,
+fulfilment.mode.takingOut,Saving…,सेव हो रहा है…,
+fulfilment.mode.saving,Saving…,सेव हो रहा है…,
+fulfilment.mode.keyDelete,Delete last digit,आख़िरी अंक मिटाएँ,"code pad key, icon only"
+fulfilment.mode.keyClear,Clear code,कोड मिटाएँ,"code pad key, icon only"
+fulfilment.mode.offlineCode,You are offline. Connect to the internet to check the code.,आप ऑफ़लाइन हैं। कोड जाँचने के लिए इंटरनेट से जुड़ें।,
+fulfilment.mode.nothingToDo,Nothing to do on this order right now.,इस ऑर्डर पर अभी कुछ करना नहीं है।,
+fulfilment.mode.fullOrder,"Open the full order (photo, who received it)","पूरा ऑर्डर खोलें (फ़ोटो, किसने लिया)",
+fulfilment.mode.sync.online,Online,ऑनलाइन,sync strip
+fulfilment.mode.sync.offline,Offline: connect to send or check anything,ऑफ़लाइन: कुछ भेजने या जाँचने के लिए इंटरनेट से जुड़ें,sync strip; no offline queue exists
+fulfilment.mode.sync.syncing,Updating…,अपडेट हो रहा है…,sync strip
+fulfilment.mode.sync.now,Sync now,अभी सिंक करें,sync strip button
