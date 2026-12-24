@@ -1,7 +1,6 @@
 import { Alert, Button, Card, Field, inputClassName } from "@korza/ui";
 import { useState, type FormEvent } from "react";
 import { useTranslations } from "use-intl";
-import { useAgentOnly } from "../auth/seller-role";
 import { useEndHoliday, useHoliday, useSetHoliday } from "./hooks";
 
 export const HOLIDAY_MESSAGE_MAX = 200;
@@ -14,7 +13,6 @@ export function holidayDatesValid(from: string, to: string): boolean {
 /** Store holiday (migration 0233): from and to day plus an optional note. Listings stay visible; checkout offers nothing meanwhile. */
 export function HolidayCard() {
   const t = useTranslations("wave3Seller");
-  const { agentOnly, ready } = useAgentOnly();
   const q = useHoliday();
   const save = useSetHoliday();
   const end = useEndHoliday();
@@ -23,7 +21,7 @@ export function HolidayCard() {
   const [message, setMessage] = useState("");
   const [done, setDone] = useState<"saved" | "ended" | null>(null);
 
-  if (!ready || agentOnly || q.isError || q.isPending) return null;
+  if (q.isError || q.isPending) return null;
   const h = q.data;
   const running = h !== null && !h.ended && !h.over;
   const valid = holidayDatesValid(from, to) && message.length <= HOLIDAY_MESSAGE_MAX;

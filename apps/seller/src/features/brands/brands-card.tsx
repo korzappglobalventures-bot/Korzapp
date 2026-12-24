@@ -1,7 +1,6 @@
 import { Alert, Button, Card, Input } from "@korza/ui";
 import { useState } from "react";
 import { useTranslations } from "use-intl";
-import { useAgentOnly } from "../auth/seller-role";
 import { useSellerId } from "../products/hooks";
 import { brandNameValid, cleanBrandName } from "../products/brand-picker";
 import { brandErrorKey, type MyBrand } from "./api";
@@ -122,10 +121,9 @@ function Row({ brand, sellerId }: { brand: MyBrand; sellerId: string }) {
 /** The shop's own brands (migration 0235): rename or delete a brand that is not verified; delete only when no product uses it. */
 export function BrandsCard() {
   const t = useTranslations("wave3Seller");
-  const { agentOnly, ready } = useAgentOnly();
   const sellerId = useSellerId();
   const q = useMyBrands();
-  if (!ready || agentOnly || q.isError || q.isPending || !sellerId.data) return null;
+  if (q.isError || q.isPending || !sellerId.data) return null;
   if (q.data.length === 0) return null;
   return (
     <Card className="space-y-3 p-4">

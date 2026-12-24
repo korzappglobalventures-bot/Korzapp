@@ -1,7 +1,6 @@
 import { Alert, Button, Card, Field, inputClassName } from "@korza/ui";
 import { useState, type FormEvent } from "react";
 import { useTranslations } from "use-intl";
-import { useAgentOnly } from "../auth/seller-role";
 import { DAYS, HOURS_MAX, type Day, type Hours } from "./api";
 import { usePickupHours, useSavePickupHours } from "./hooks";
 
@@ -18,13 +17,12 @@ export function cleanHours(draft: Hours): Hours {
 /** Pickup hours (migration 0234): one short line per weekday, shown on the shop page and next to the pickup choice at checkout. */
 export function PickupHoursCard() {
   const t = useTranslations("wave3Seller");
-  const { agentOnly, ready } = useAgentOnly();
   const q = usePickupHours();
   const save = useSavePickupHours();
   const [draft, setDraft] = useState<Hours | null>(null);
   const [saved, setSaved] = useState(false);
 
-  if (!ready || agentOnly || q.isError || q.isPending) return null;
+  if (q.isError || q.isPending) return null;
   const shown: Hours = draft ?? q.data;
   const tooLong = DAYS.some((d) => (shown[d] ?? "").trim().length > HOURS_MAX);
   const dirty = JSON.stringify(cleanHours(shown)) !== JSON.stringify(cleanHours(q.data));
