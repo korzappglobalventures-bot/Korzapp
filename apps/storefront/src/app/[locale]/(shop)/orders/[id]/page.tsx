@@ -18,6 +18,8 @@ import { orderNextKey } from "../../../../../features/orders/next-step";
 import { OrderTimelineView } from "../../../../../features/orders/order-timeline";
 import { DeliveryCodesView } from "../../../../../features/orders/delivery-codes";
 import { getDeliveryCodes, getOrderTimeline } from "../../../../../features/orders/tracking-api";
+import { getDeliveryEtas } from "../../../../../features/orders/delivery-eta";
+import { DeliveryEtaView } from "../../../../../features/orders/delivery-eta-view";
 import { getRiderTracking } from "../../../../../features/orders/rider-tracking";
 import { getCourierTracking } from "../../../../../features/orders/courier-tracking";
 import { CourierTrackingView } from "../../../../../features/orders/courier-tracking-view";
@@ -100,6 +102,13 @@ async function OrderBody({ params, searchParams }: { params: Params; searchParam
     Promise.all([getMyOrder(id), getOrderTimeline(id), getDeliveryCodes(id)]),
   );
   if (!order || !timeline) notFound();
+  // Expected delivery window of a shop's own drop (migration 0236): one read per order; a failed read just hides the block.
+  const etaItems = (await withSignIn(locale, `/orders/${id}`, () => getDeliveryEtas(id))).flatMap(
+    (eta) => {
+      const ship = order.shipments.find((s) => s.shipmentId === eta.shipmentId);
+      return ship ? [{ sellerName: ship.sellerName, eta }] : [];
+    },
+  );
   // Rider delivery (migration 0182): one read per rider shipment; a failed read just hides the block.
   const riderItems = (
     await Promise.all(
@@ -271,6 +280,8 @@ async function OrderBody({ params, searchParams }: { params: Params; searchParam
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start">
         <div className="flex min-w-0 flex-col gap-6">
           <DeliveryCodesView codes={deliveryCodes} t={t} />
+
+          <DeliveryEtaView items={etaItems} locale={locale} />
 
           <RiderTrackingView items={riderItems} t={t} locale={locale} />
 

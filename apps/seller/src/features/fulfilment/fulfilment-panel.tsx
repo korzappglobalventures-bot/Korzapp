@@ -18,6 +18,7 @@ import { mapFulfilmentError, type FulfilmentErrorKey } from "./errors";
 import { useActions, usePackProof, useStep } from "./hooks";
 import type { Step } from "./api";
 import { DeliveryConfirm } from "./delivery-confirm";
+import { DeliveryEtaForm } from "./eta-form";
 
 /** Steps after the seller accepted: production (made to order), pack photo, packed, dispatch, and the invoice. The server decides what is allowed. */
 export function FulfilmentPanel({ shipmentId }: { shipmentId: string }) {
@@ -109,6 +110,9 @@ export function FulfilmentPanel({ shipmentId }: { shipmentId: string }) {
       ) : null}
       {a.status === "out_for_delivery" ? (
         <Alert variant="success">{t("outForDelivery")}</Alert>
+      ) : null}
+      {a.status === "out_for_delivery" && a.delivery_mode === "SELF" ? (
+        <DeliveryEtaForm shipmentId={shipmentId} />
       ) : null}
       {a.status === "ready_for_pickup" ? (
         <Alert variant="success">{t("readyForPickup")}</Alert>
