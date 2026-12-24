@@ -8,7 +8,8 @@
     "cartWithCount": "Cart, {count, plural, one {# item} other {# items}}",
     "orders": "Orders",
     "sell": "Become a Seller",
-    "deliveryPrompt": "Delivery in Kota"
+    "deliveryPrompt": "Delivery in Kota",
+    "signIn": "Sign in"
   },
   "footer": {
     "tagline": "Korzapp is a marketplace for local sellers and makers across India.",
@@ -30,7 +31,8 @@
     "trustLabel": "Why shop with Korzapp",
     "trustLocal": "Shops and makers from your city",
     "trustPrices": "Every charge shown before you pay",
-    "trustMakers": "Verified Makers, checked by our team"
+    "trustMakers": "Verified Makers, checked by our team",
+    "seeAllIn": "See all: {title}"
   },
   "breadcrumb": {
     "label": "Breadcrumb",
@@ -99,7 +101,10 @@
     "returnsWindowTbd": "The full return and refund policy is being prepared.",
     "returnsReadPolicy": "Read the full returns policy",
     "visitShop": "Visit shop",
-    "reviewsLink": "See reviews"
+    "reviewsLink": "See reviews",
+    "sellerPlace": "Location",
+    "sellerGstin": "GSTIN",
+    "sellerUdyam": "Udyam registration number"
   },
   "seo": {
     "siteTitle": "Korzapp: local sellers and makers across India",
@@ -136,5 +141,8 @@
     "reportLink": "Report this shop",
     "reportHint": "Something wrong on this page? Tell us.",
     "reportPrefill": "About the shop \"{name}\" ({url}):"
+  },
+  "collection": {
+    "description": "{title}: products picked by Korzapp from local shops and makers."
   }
 }

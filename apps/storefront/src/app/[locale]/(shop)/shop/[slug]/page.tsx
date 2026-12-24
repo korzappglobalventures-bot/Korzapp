@@ -120,7 +120,8 @@ async function ShopBody({ params, searchParams }: { params: Params; searchParams
       <Breadcrumb label={t("breadcrumb.label")} items={crumbs} />
 
       {/* The shop's own header card: its logo (or a round initial when it has none), name, city, maker mark and description. */}
-      <header className="flex flex-col gap-4 rounded-2xl bg-secondary p-4 sm:flex-row sm:items-center sm:gap-6 sm:p-6">
+      {/* Logo and name share one row on a phone too, so the products start higher. */}
+      <header className="flex flex-row items-center gap-4 rounded-2xl bg-secondary p-4 sm:gap-6 sm:p-6">
         {logo ? (
           <img
             src={logo}
@@ -129,12 +130,12 @@ async function ShopBody({ params, searchParams }: { params: Params; searchParams
             height={96}
             decoding="async"
             fetchPriority="high"
-            className="size-20 shrink-0 rounded-2xl border border-border bg-background object-cover sm:size-24"
+            className="size-16 shrink-0 self-start rounded-2xl border border-border bg-background object-cover sm:size-24 sm:self-center"
           />
         ) : (
           <span
             aria-hidden="true"
-            className="flex size-20 shrink-0 items-center justify-center rounded-2xl bg-background text-3xl font-bold text-primary sm:size-24"
+            className="flex size-16 shrink-0 items-center justify-center self-start rounded-2xl bg-background text-2xl font-bold text-primary sm:size-24 sm:self-center sm:text-3xl"
           >
             {[...shop.displayName.trim()][0]?.toLocaleUpperCase() ?? ""}
           </span>
@@ -161,7 +162,6 @@ async function ShopBody({ params, searchParams }: { params: Params; searchParams
       <ShopStory
         heading={t("shop.storyHeading")}
         note={t("shop.storyNote")}
-        empty={t("shop.storyEmpty")}
         story={shop.makerStory}
       />
 

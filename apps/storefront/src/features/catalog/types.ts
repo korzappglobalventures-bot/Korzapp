@@ -50,6 +50,14 @@ export type Sku = {
 /** Delivery modes the seller has switched on. Modes only: no fee, date or area (0069). */
 export type DeliveryModes = { self: boolean; pickup: boolean };
 
+/** Shown on the product page as the law asks of a marketplace (seller name, address city, tax registration). */
+export type SellerIdentity = {
+  gstin: string | null;
+  udyam: string | null;
+  city: string | null;
+  stateCode: string | null;
+};
+
 export type ProductMedia = { path: string; alt: string | null; kind: string };
 
 import type { CustomisationField } from "../cart/customisation";
@@ -69,6 +77,8 @@ export type Product = {
   category: { id: string; slug: string; name: string };
   categoryPath: { id: string; slug: string; name: string }[];
   seller: { id: string; displayName: string; slug: string };
+  /** The seller's public business details (0069): each is null when the seller has none. */
+  sellerIdentity: SellerIdentity;
   delivery: DeliveryModes;
   skus: Sku[];
   /** Personalisation inputs (text or choose-one); empty for most products (0083). */

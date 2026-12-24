@@ -125,7 +125,7 @@ function buildView(
  * Photo, product link and shop name for these lines (api.cart_line_cards, 0217): ONE read per cart, none for an empty one. A display
  * extra: any failure (including the function not being applied yet) gives an empty map and the cart renders exactly as without it.
  */
-async function readLineCards(
+export async function readLineCards(
   lines: readonly { skuId: string }[],
 ): Promise<Map<string, RawLineCard>> {
   const ids = skuIdsOf(lines);

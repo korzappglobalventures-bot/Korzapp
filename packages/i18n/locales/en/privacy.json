@@ -62,7 +62,9 @@
       "whatsapp": "WhatsApp offers",
       "push": "Push notifications"
     },
-    "pushUnavailable": "Push notifications are not available yet."
+    "pushUnavailable": "Push notifications are not available yet.",
+    "turnOnShort": "Turn on",
+    "turnOffShort": "Turn off"
   },
   "export": {
     "heading": "Download your data",

@@ -8,7 +8,8 @@
     "cartWithCount": "कार्ट, {count, plural, one {# सामान} other {# सामान}}",
     "orders": "ऑर्डर",
     "sell": "विक्रेता बनें",
-    "deliveryPrompt": "कोटा में डिलीवरी"
+    "deliveryPrompt": "कोटा में डिलीवरी",
+    "signIn": "साइन इन करें"
   },
   "footer": {
     "tagline": "Korzapp पूरे भारत के स्थानीय विक्रेताओं और कारीगरों का बाज़ार है।",
@@ -30,7 +31,8 @@
     "trustLabel": "Korzapp से क्यों खरीदें",
     "trustLocal": "आपके शहर की दुकानें और कारीगर",
     "trustPrices": "हर शुल्क भुगतान से पहले दिखता है",
-    "trustMakers": "सत्यापित कारीगर, हमारी टीम द्वारा जाँचे गए"
+    "trustMakers": "सत्यापित कारीगर, हमारी टीम द्वारा जाँचे गए",
+    "seeAllIn": "सभी देखें: {title}"
   },
   "breadcrumb": {
     "label": "ब्रेडक्रम्ब",
@@ -99,7 +101,10 @@
     "returnsWindowTbd": "पूरी रिटर्न और रिफ़ंड नीति तैयार की जा रही है।",
     "returnsReadPolicy": "पूरी रिटर्न नीति पढ़ें",
     "visitShop": "दुकान देखें",
-    "reviewsLink": "समीक्षाएँ देखें"
+    "reviewsLink": "समीक्षाएँ देखें",
+    "sellerPlace": "स्थान",
+    "sellerGstin": "GSTIN संख्या",
+    "sellerUdyam": "उद्यम पंजीकरण संख्या"
   },
   "seo": {
     "siteTitle": "Korzapp: पूरे भारत के स्थानीय विक्रेता और कारीगर",
@@ -136,5 +141,8 @@
     "reportLink": "इस दुकान की शिकायत करें",
     "reportHint": "इस पेज पर कुछ गलत है? हमें बताइए।",
     "reportPrefill": "दुकान \"{name}\" ({url}) के बारे में:"
+  },
+  "collection": {
+    "description": "{title}: स्थानीय दुकानों और कारीगरों से Korzapp के चुने हुए उत्पाद।"
   }
 }
