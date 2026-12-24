@@ -11,6 +11,8 @@ export * from "./components/ui/card";
 export * from "./components/ui/checkbox";
 export * from "./components/ui/dialog";
 export * from "./components/ui/digits-input";
+export * from "./components/ui/code-keypad";
+export * from "./components/ui/sync-strip";
 export * from "./components/ui/field";
 export * from "./components/ui/file-input";
 export * from "./components/ui/filter-pills";
