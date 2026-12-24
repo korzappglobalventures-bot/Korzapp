@@ -65,6 +65,7 @@ export const FINANCE_KEYS = [
   "deposits.manage",
   "deposits.refund.approve",
   "payments.linked_account.manage",
+  "payments.payout_mode.manage",
   "audit.view",
 ] as const;
 

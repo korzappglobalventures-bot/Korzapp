@@ -16,6 +16,8 @@ import {
   reconBreaksSchema,
   reconMarksSchema,
   reconOverviewSchema,
+  reconRunsSchema,
+  sellerDepositSchema,
   sellerFinanceSchema,
   type Audit,
   type CodAccounts,
@@ -32,6 +34,8 @@ import {
   type ReconBreakDetail,
   type ReconBreaks,
   type ReconOverview,
+  type ReconRuns,
+  type SellerDeposit,
   type SellerFinance,
 } from "./schema";
 
@@ -54,6 +58,14 @@ export const fetchDeposits = async (): Promise<DepositQueue> =>
   depositQueueSchema.parse(await call("admin_deposit_queue"));
 export const fetchSellerFinance = async (sellerId: string): Promise<SellerFinance> =>
   sellerFinanceSchema.parse(await call("admin_seller_finance", { p_seller_id: sellerId }));
+
+export const fetchSellerDeposit = async (sellerId: string): Promise<SellerDeposit> =>
+  sellerDepositSchema.parse(await call("admin_seller_deposit", { p_seller_id: sellerId }));
+export const fetchReconRuns = async (): Promise<ReconRuns> =>
+  reconRunsSchema.parse(await call("admin_recon_runs", { p_limit: 50 }));
+/** Manual payouts (bank transfer recorded by hand) or route (held transfers through the payment partner); reason required. */
+export const setPayoutMode = (a: { sellerId: string; mode: "manual" | "route"; reason: string }) =>
+  call("admin_set_payout_mode", { p_seller_id: a.sellerId, p_mode: a.mode, p_reason: a.reason });
 
 export const decideSettlement = (a: {
   id: string;

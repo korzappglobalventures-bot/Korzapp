@@ -15,6 +15,7 @@ export type FinanceErrorKey =
   | "devOnly"
   | "confirmRequired"
   | "duplicateAccount"
+  | "requestOpen"
   | "fileType"
   | "fileSize"
   | "conflict"
@@ -47,6 +48,8 @@ export function mapFinanceError(error: unknown): FinanceErrorKey {
       return "devOnly";
     case "confirm_required":
       return "confirmRequired";
+    case "request_open":
+      return "requestOpen";
     case "duplicate_account":
       return "duplicateAccount";
     case "bank_change_pending":
