@@ -103,5 +103,28 @@
       "sun": "Sunday"
     },
     "note": "Set by the shop."
+  },
+  "brands": {
+    "title": "Your brands",
+    "hint": "Brands you added yourself. You can rename a brand until it is verified, and delete one that no product uses.",
+    "verified": "Verified",
+    "unverified": "Not verified yet",
+    "used": "Products using it: {count}",
+    "rename": "Rename {name}",
+    "delete": "Delete {name}",
+    "cannotDelete": "In use, so it cannot be deleted.",
+    "newName": "New name for {name}",
+    "saveName": "Save name",
+    "cancel": "Cancel",
+    "confirmDelete": "Delete {name} for good?",
+    "confirmYes": "Yes, delete",
+    "verifiedNote": "A verified brand cannot be renamed or deleted here.",
+    "errors": {
+      "taken": "That name is already used by another brand. Try a different one.",
+      "verified": "A verified brand cannot be changed here.",
+      "inUse": "Some of your products still use this brand. Change them first.",
+      "invalid": "Use 2 to 60 characters, with no special characters.",
+      "unknown": "We could not do that. Try again."
+    }
   }
 }
