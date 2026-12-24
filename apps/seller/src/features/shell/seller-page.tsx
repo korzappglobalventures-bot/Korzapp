@@ -38,6 +38,7 @@ export function SellerPage({
   meta,
   actions,
   titleClassName,
+  wide = false,
   children,
 }: {
   title: ReactNode;
@@ -47,13 +48,19 @@ export function SellerPage({
   actions?: ReactNode;
   /** Use "sr-only" when the page's content renders the visible name itself (e.g. while a record loads). */
   titleClassName?: string;
+  /** The dashboard-look width (max-w-5xl) for screens with tables, cards in a grid or charts. */
+  wide?: boolean;
   children: ReactNode;
 }) {
   return (
     <main
       id="main-content"
       tabIndex={-1}
-      className="mx-auto w-full max-w-2xl space-y-4 p-4 outline-none"
+      className={
+        wide
+          ? "mx-auto w-full max-w-5xl space-y-4 p-4 outline-none md:p-6"
+          : "mx-auto w-full max-w-2xl space-y-4 p-4 outline-none"
+      }
     >
       <PageHeader
         className={titleClassName === "sr-only" ? "mb-0 [&_h1]:sr-only" : "mb-2"}

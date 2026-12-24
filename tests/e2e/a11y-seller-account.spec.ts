@@ -296,7 +296,7 @@ function cases(lang: Lang): ScreenCase[] {
   ];
 
   // ----- /settings/delivery -----
-  const settingsForm = 1; // 0 = pickup address, 1 = delivery settings, 2 = the open zone form
+  const settingsForm = 0; // 0 = delivery settings (left column), 1 = pickup address (right column), 2 = the open zone form
   const setCard = (page: Page) => page.locator("main form").nth(settingsForm);
   const deliveryFix = { ...base, get_delivery_settings: delivery(), get_pickup_address: pickup() };
   const deliveryCases: ScreenCase[] = [
@@ -497,7 +497,7 @@ function cases(lang: Lang): ScreenCase[] {
         get_pickup_address: pickup({ address: null, pincode: null, has_address: false }),
       },
       act: async (page) => {
-        await submitOf(page, 0).click();
+        await submitOf(page, 1).click();
         await expectErrorsTied(page, 3);
       },
     },

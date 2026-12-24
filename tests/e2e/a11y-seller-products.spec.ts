@@ -174,7 +174,7 @@ add(() => ({
   name: "list: all statuses, chips, low stock",
   path: "/products",
   fixtures: listFixtures(),
-  ready: (p) => p.getByText("Test lamp 4"),
+  ready: (p) => p.getByText("Test lamp 4").filter({ visible: true }).first(),
   act: async (page) => {
     // the status filter is a labelled nav, the current chip is marked, the cards are links with a name
     await expect(
@@ -187,13 +187,13 @@ add(() => ({
   name: "list: filtered by status (draft)",
   path: "/products?status=draft",
   fixtures: listFixtures([listItem(2, { status: "draft", listing_status: null })], { draft: 1 }),
-  ready: (p) => p.getByText("Test lamp 2"),
+  ready: (p) => p.getByText("Test lamp 2").filter({ visible: true }).first(),
 }));
 add(() => ({
   name: "list: search text in the URL",
   path: "/products?q=lamp",
   fixtures: listFixtures(listItems.slice(0, 2)),
-  ready: (p) => p.getByText("Test lamp 1"),
+  ready: (p) => p.getByText("Test lamp 1").filter({ visible: true }).first(),
 }));
 add((lang) => ({
   name: "list: next page button",
@@ -733,7 +733,7 @@ for (const lang of LANGS) {
     await checkPending(page, lang, {
       path: "/products",
       fixtures: { ...productsBase, seller_products: slow.fixture },
-      waitFor: (p) => p.locator("[aria-busy=true]"),
+      waitFor: (p) => p.locator("[aria-busy=true]").filter({ visible: true }).first(),
     });
     slow.release();
   });

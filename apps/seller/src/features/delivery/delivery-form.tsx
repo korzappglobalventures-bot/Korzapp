@@ -11,10 +11,11 @@ import {
   Input,
   MoneyInput,
   Skeleton,
+  cn,
   focusFirstInvalid,
   useDelayed,
 } from "@korza/ui";
-import { useRef, useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent, type ReactNode } from "react";
 import { useLocale, useTranslations } from "use-intl";
 import { PickupAddressCard } from "../pickup-address/pickup-address-card";
 import { usePickupAddress } from "../pickup-address/hooks";
@@ -49,7 +50,27 @@ function initialDays(hours: DeliverySettings["pickup_hours"]): Record<Day, DaySt
   return out;
 }
 
-function Form({ settings }: { settings: DeliverySettings }) {
+/** A live summary pill: tinted once the thing it names is on or has a count, muted otherwise. */
+function StatusPill({ on, children }: { on: boolean; children: ReactNode }) {
+  return (
+    <span
+      className={cn(
+        "inline-flex items-center rounded-full px-3 py-1 text-sm font-medium",
+        on ? "bg-success/10 text-success" : "bg-muted text-muted-foreground",
+      )}
+    >
+      {children}
+    </span>
+  );
+}
+
+function Form({
+  settings,
+  address,
+}: {
+  settings: DeliverySettings;
+  address: ReturnType<typeof usePickupAddress>;
+}) {
   const t = useTranslations("delivery");
   const locale = useLocale() === "hi" ? "hi" : "en";
   const save = useSaveDeliverySettings();
@@ -133,242 +154,282 @@ function Form({ settings }: { settings: DeliverySettings }) {
   // at all; typing works with the keyboard and a phone opens its own time picker on tap.
   const timeClass =
     "h-12 w-full min-w-0 focus:outline-2 focus:outline-offset-2 focus:outline-ring focus:ring-2 focus:ring-ring [&::-webkit-calendar-picker-indicator]:hidden";
+  const areaCount = settings.zones.length;
   return (
-    <div className="space-y-4">
-      <form
-        ref={formRef}
-        id={formDomId}
-        onSubmit={(e) => void submit(e)}
-        noValidate
-        className="space-y-4"
-      >
-        {readOnly ? <Alert variant="info">{t("readOnly")}</Alert> : null}
+    <div className="space-y-5">
+      <div className="flex flex-wrap items-center gap-2">
+        <StatusPill on={selfOn}>
+          {t("summary.selfDelivery")}: {selfOn ? t("summary.on") : t("summary.off")}
+        </StatusPill>
+        <StatusPill on={pickupOn}>
+          {t("summary.storePickup")}: {pickupOn ? t("summary.on") : t("summary.off")}
+        </StatusPill>
+        <StatusPill on={areaCount > 0}>{t("summary.areas", { count: areaCount })}</StatusPill>
+      </div>
 
-        <Card className="space-y-3 p-4">
-          <Checkbox
-            label={<span className="font-medium">{t("self.toggle")}</span>}
-            hint={t("self.hint")}
-            checked={selfOn}
-            disabled={readOnly}
-            onChange={(e) => setSelfOn(e.target.checked)}
-          />
-          {selfOn ? (
-            <>
-              <Field
-                label={t("self.fee")}
-                required
-                hint={
-                  cap !== null
-                    ? t("self.capHint", { cap: formatPaise(cap, locale) })
-                    : t("self.feeHint")
-                }
-                {...(fieldError.fee ? { error: t("errors.feeRequired") } : {})}
-              >
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-start">
+        <div className="space-y-4 lg:col-span-7">
+          <form
+            ref={formRef}
+            id={formDomId}
+            onSubmit={(e) => void submit(e)}
+            noValidate
+            className="space-y-4"
+          >
+            {readOnly ? <Alert variant="info">{t("readOnly")}</Alert> : null}
+
+            <Card className="space-y-3 rounded-2xl p-5">
+              <Checkbox
+                label={<span className="font-medium">{t("self.toggle")}</span>}
+                hint={t("self.hint")}
+                checked={selfOn}
+                disabled={readOnly}
+                onChange={(e) => setSelfOn(e.target.checked)}
+              />
+              {selfOn ? (
+                <div className="space-y-3 border-t border-border pt-3">
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                    <Field
+                      label={t("self.fee")}
+                      required
+                      hint={
+                        cap !== null
+                          ? t("self.capHint", { cap: formatPaise(cap, locale) })
+                          : t("self.feeHint")
+                      }
+                      {...(fieldError.fee ? { error: t("errors.feeRequired") } : {})}
+                    >
+                      {(control) => (
+                        <MoneyInput
+                          size="lg"
+                          disabled={readOnly}
+                          {...control}
+                          valuePaise={feePaise}
+                          onValuePaiseChange={setFeePaise}
+                        />
+                      )}
+                    </Field>
+                    <Field
+                      label={t("self.freeAbove")}
+                      optionalLabel={t("optional")}
+                      hint={t("self.freeAboveHint")}
+                    >
+                      {(control) => (
+                        <MoneyInput
+                          size="lg"
+                          disabled={readOnly}
+                          {...control}
+                          valuePaise={freePaise}
+                          onValuePaiseChange={setFreePaise}
+                        />
+                      )}
+                    </Field>
+                  </div>
+                  {settings.zone_count === 0 ? (
+                    <Alert variant="info">{t("self.noZone")}</Alert>
+                  ) : null}
+                </div>
+              ) : null}
+            </Card>
+
+            <Card className="space-y-3 rounded-2xl p-5">
+              <Checkbox
+                label={<span className="font-medium">{t("pickup.toggle")}</span>}
+                hint={t("pickup.hint")}
+                checked={pickupOn}
+                disabled={readOnly}
+                onChange={(e) => setPickupOn(e.target.checked)}
+              />
+              {pickupOn ? (
+                <fieldset
+                  className="space-y-2 border-t border-border pt-3"
+                  aria-invalid={fieldError.hours ? true : undefined}
+                  aria-describedby={fieldError.hours ? `${formDomId}-hours-error` : undefined}
+                >
+                  <legend className="text-sm font-medium">{t("pickup.hours")}</legend>
+                  {DAYS.map((d) => (
+                    <div
+                      key={d}
+                      className={cn(
+                        "space-y-1 rounded-lg px-2 py-1",
+                        days[d].open ? "bg-secondary/30" : undefined,
+                      )}
+                    >
+                      <Checkbox
+                        label={t(`days.${d}`)}
+                        checked={days[d].open}
+                        disabled={readOnly}
+                        onChange={(e) =>
+                          setDays({ ...days, [d]: { ...days[d], open: e.target.checked } })
+                        }
+                      />
+                      {days[d].open ? (
+                        <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2 pl-8">
+                          <Input
+                            type="time"
+                            aria-label={`${t(`days.${d}`)} ${t("pickup.from")}`}
+                            className={timeClass}
+                            value={days[d].from}
+                            disabled={readOnly}
+                            aria-invalid={fieldError.hours ? true : undefined}
+                            onChange={(e) =>
+                              setDays({ ...days, [d]: { ...days[d], from: e.target.value } })
+                            }
+                          />
+                          <span aria-hidden="true">–</span>
+                          <Input
+                            type="time"
+                            aria-label={`${t(`days.${d}`)} ${t("pickup.to")}`}
+                            className={timeClass}
+                            value={days[d].to}
+                            disabled={readOnly}
+                            onChange={(e) =>
+                              setDays({ ...days, [d]: { ...days[d], to: e.target.value } })
+                            }
+                          />
+                        </div>
+                      ) : (
+                        <p className="pl-8 text-sm text-muted-foreground">{t("pickup.closed")}</p>
+                      )}
+                    </div>
+                  ))}
+                  {fieldError.hours ? (
+                    <FieldErrorRow id={`${formDomId}-hours-error`}>
+                      {t("errors.hours")}
+                    </FieldErrorRow>
+                  ) : null}
+                </fieldset>
+              ) : null}
+            </Card>
+
+            <Card className="space-y-3 rounded-2xl p-5">
+              <h2 className="font-medium">{t("timing.title")}</h2>
+              <p className="text-sm text-muted-foreground">{t("timing.hint")}</p>
+              <Field label={t("timing.cutoff")} hint={t("timing.cutoffHint")}>
                 {(control) => (
-                  <MoneyInput
-                    size="lg"
-                    disabled={readOnly}
-                    {...control}
-                    valuePaise={feePaise}
-                    onValuePaiseChange={setFeePaise}
-                  />
+                  <div className="flex items-center gap-2">
+                    <Input
+                      type="time"
+                      {...control}
+                      className={`${timeClass} w-40`}
+                      value={cutoff}
+                      disabled={readOnly}
+                      onChange={(e) => setCutoff(e.target.value)}
+                    />
+                    {cutoff !== "" && !readOnly ? (
+                      <Button type="button" variant="ghost" onClick={() => setCutoff("")}>
+                        {t("timing.clear")}
+                      </Button>
+                    ) : null}
+                  </div>
                 )}
               </Field>
-              <Field
-                label={t("self.freeAbove")}
-                optionalLabel={t("optional")}
-                hint={t("self.freeAboveHint")}
+              <fieldset
+                className="space-y-3"
+                aria-invalid={fieldError.slots ? true : undefined}
+                aria-describedby={fieldError.slots ? `${formDomId}-slots-error` : undefined}
               >
-                {(control) => (
-                  <MoneyInput
-                    size="lg"
-                    disabled={readOnly}
-                    {...control}
-                    valuePaise={freePaise}
-                    onValuePaiseChange={setFreePaise}
-                  />
-                )}
-              </Field>
-              {settings.zone_count === 0 ? <Alert variant="info">{t("self.noZone")}</Alert> : null}
-            </>
-          ) : null}
-        </Card>
-
-        <Card className="space-y-3 p-4">
-          <Checkbox
-            label={<span className="font-medium">{t("pickup.toggle")}</span>}
-            hint={t("pickup.hint")}
-            checked={pickupOn}
-            disabled={readOnly}
-            onChange={(e) => setPickupOn(e.target.checked)}
-          />
-          {pickupOn ? (
-            <fieldset
-              className="space-y-2"
-              aria-invalid={fieldError.hours ? true : undefined}
-              aria-describedby={fieldError.hours ? `${formDomId}-hours-error` : undefined}
-            >
-              <legend className="text-sm font-medium">{t("pickup.hours")}</legend>
-              {DAYS.map((d) => (
-                <div key={d} className="space-y-1">
-                  <Checkbox
-                    label={t(`days.${d}`)}
-                    checked={days[d].open}
-                    disabled={readOnly}
-                    onChange={(e) =>
-                      setDays({ ...days, [d]: { ...days[d], open: e.target.checked } })
-                    }
-                  />
-                  {days[d].open ? (
-                    <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2 pl-8">
+                <legend className="text-sm font-medium">{t("timing.slots")}</legend>
+                {slots.map((s, i) => (
+                  <div
+                    key={i}
+                    className="space-y-2 rounded-xl border border-border/70 bg-secondary/30 p-3"
+                  >
+                    <Input
+                      aria-label={t("timing.slotLabel", { n: i + 1 })}
+                      placeholder={t("timing.slotLabel", { n: i + 1 })}
+                      className="h-12"
+                      value={s.label}
+                      maxLength={40}
+                      disabled={readOnly}
+                      aria-invalid={fieldError.slots && s.label.trim() === "" ? true : undefined}
+                      onChange={(e) =>
+                        setSlots(
+                          slots.map((x, j) => (j === i ? { ...x, label: e.target.value } : x)),
+                        )
+                      }
+                    />
+                    <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2">
                       <Input
                         type="time"
-                        aria-label={`${t(`days.${d}`)} ${t("pickup.from")}`}
+                        aria-label={t("timing.slotFrom", { n: i + 1 })}
                         className={timeClass}
-                        value={days[d].from}
+                        value={s.from}
                         disabled={readOnly}
-                        aria-invalid={fieldError.hours ? true : undefined}
                         onChange={(e) =>
-                          setDays({ ...days, [d]: { ...days[d], from: e.target.value } })
+                          setSlots(
+                            slots.map((x, j) => (j === i ? { ...x, from: e.target.value } : x)),
+                          )
                         }
                       />
                       <span aria-hidden="true">–</span>
                       <Input
                         type="time"
-                        aria-label={`${t(`days.${d}`)} ${t("pickup.to")}`}
+                        aria-label={t("timing.slotTo", { n: i + 1 })}
                         className={timeClass}
-                        value={days[d].to}
+                        value={s.to}
                         disabled={readOnly}
                         onChange={(e) =>
-                          setDays({ ...days, [d]: { ...days[d], to: e.target.value } })
+                          setSlots(
+                            slots.map((x, j) => (j === i ? { ...x, to: e.target.value } : x)),
+                          )
                         }
                       />
                     </div>
-                  ) : (
-                    <p className="pl-8 text-sm text-muted-foreground">{t("pickup.closed")}</p>
-                  )}
-                </div>
-              ))}
-              {fieldError.hours ? (
-                <FieldErrorRow id={`${formDomId}-hours-error`}>{t("errors.hours")}</FieldErrorRow>
-              ) : null}
-            </fieldset>
-          ) : null}
-        </Card>
-
-        <Card className="space-y-3 p-4">
-          <h2 className="font-medium">{t("timing.title")}</h2>
-          <p className="text-sm text-muted-foreground">{t("timing.hint")}</p>
-          <Field label={t("timing.cutoff")} hint={t("timing.cutoffHint")}>
-            {(control) => (
-              <div className="flex items-center gap-2">
-                <Input
-                  type="time"
-                  {...control}
-                  className={`${timeClass} w-40`}
-                  value={cutoff}
-                  disabled={readOnly}
-                  onChange={(e) => setCutoff(e.target.value)}
-                />
-                {cutoff !== "" && !readOnly ? (
-                  <Button type="button" variant="ghost" onClick={() => setCutoff("")}>
-                    {t("timing.clear")}
-                  </Button>
+                    {!readOnly ? (
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        onClick={() => setSlots(slots.filter((_, j) => j !== i))}
+                      >
+                        {t("timing.removeSlot", { n: i + 1 })}
+                      </Button>
+                    ) : null}
+                  </div>
+                ))}
+                {fieldError.slots ? (
+                  <FieldErrorRow id={`${formDomId}-slots-error`}>
+                    {t("timing.slotsInvalid")}
+                  </FieldErrorRow>
                 ) : null}
-              </div>
-            )}
-          </Field>
-          <fieldset
-            className="space-y-3"
-            aria-invalid={fieldError.slots ? true : undefined}
-            aria-describedby={fieldError.slots ? `${formDomId}-slots-error` : undefined}
-          >
-            <legend className="text-sm font-medium">{t("timing.slots")}</legend>
-            {slots.map((s, i) => (
-              <div key={i} className="space-y-2 rounded-md border p-3">
-                <Input
-                  aria-label={t("timing.slotLabel", { n: i + 1 })}
-                  placeholder={t("timing.slotLabel", { n: i + 1 })}
-                  className="h-12"
-                  value={s.label}
-                  maxLength={40}
-                  disabled={readOnly}
-                  aria-invalid={fieldError.slots && s.label.trim() === "" ? true : undefined}
-                  onChange={(e) =>
-                    setSlots(slots.map((x, j) => (j === i ? { ...x, label: e.target.value } : x)))
-                  }
-                />
-                <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2">
-                  <Input
-                    type="time"
-                    aria-label={t("timing.slotFrom", { n: i + 1 })}
-                    className={timeClass}
-                    value={s.from}
-                    disabled={readOnly}
-                    onChange={(e) =>
-                      setSlots(slots.map((x, j) => (j === i ? { ...x, from: e.target.value } : x)))
-                    }
-                  />
-                  <span aria-hidden="true">–</span>
-                  <Input
-                    type="time"
-                    aria-label={t("timing.slotTo", { n: i + 1 })}
-                    className={timeClass}
-                    value={s.to}
-                    disabled={readOnly}
-                    onChange={(e) =>
-                      setSlots(slots.map((x, j) => (j === i ? { ...x, to: e.target.value } : x)))
-                    }
-                  />
-                </div>
-                {!readOnly ? (
+                {!readOnly && slots.length < 6 ? (
                   <Button
                     type="button"
-                    variant="ghost"
-                    onClick={() => setSlots(slots.filter((_, j) => j !== i))}
+                    variant="outline"
+                    onClick={() => setSlots([...slots, { label: "", from: "09:00", to: "13:00" }])}
                   >
-                    {t("timing.removeSlot", { n: i + 1 })}
+                    {t("timing.addSlot")}
                   </Button>
                 ) : null}
-              </div>
-            ))}
-            {fieldError.slots ? (
-              <FieldErrorRow id={`${formDomId}-slots-error`}>
-                {t("timing.slotsInvalid")}
-              </FieldErrorRow>
-            ) : null}
-            {!readOnly && slots.length < 6 ? (
+              </fieldset>
+            </Card>
+          </form>
+
+          {!readOnly ? (
+            <div className="space-y-2">
+              {/* The result sits right by the button that was pressed (wave 1 T1). */}
+              <FormMessage tone={result?.tone ?? "success"}>{result?.text ?? null}</FormMessage>
               <Button
-                type="button"
-                variant="outline"
-                onClick={() => setSlots([...slots, { label: "", from: "09:00", to: "13:00" }])}
+                type="submit"
+                form={formDomId}
+                size="lg"
+                className="w-full"
+                disabled={save.isPending}
               >
-                {t("timing.addSlot")}
+                {save.isPending ? t("saving") : t("save")}
               </Button>
-            ) : null}
-          </fieldset>
-        </Card>
-      </form>
-
-      {/* The zone forms are forms of their own, so they sit outside the settings form (a form cannot contain a form);
-          the save button below belongs to the settings form through its id. */}
-      <ZonesCard settings={settings} />
-
-      {!readOnly ? (
-        <div className="space-y-2">
-          {/* The result sits right by the button that was pressed (wave 1 T1). */}
-          <FormMessage tone={result?.tone ?? "success"}>{result?.text ?? null}</FormMessage>
-          <Button
-            type="submit"
-            form={formDomId}
-            size="lg"
-            className="w-full"
-            disabled={save.isPending}
-          >
-            {save.isPending ? t("saving") : t("save")}
-          </Button>
+            </div>
+          ) : null}
         </div>
-      ) : null}
+
+        {/* The zone forms and the pickup address form are forms of their own, so they sit outside the
+            settings form (a form cannot contain a form) in their own column. The page reads the address
+            once and hands the query in, so one skeleton covers the page. */}
+        <div className="space-y-4 lg:col-span-5">
+          <PickupAddressCard query={address} />
+          <ZonesCard settings={settings} />
+        </div>
+      </div>
     </div>
   );
 }
@@ -423,10 +484,5 @@ export function DeliverySettingsPage() {
       </div>
     );
   }
-  return (
-    <div className="space-y-4">
-      <PickupAddressCard query={address} />
-      <Form settings={q.data} />
-    </div>
-  );
+  return <Form settings={q.data} address={address} />;
 }

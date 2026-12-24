@@ -16,6 +16,12 @@
   "notAdded": "Not added yet",
   "more": {
     "title": "More",
+    "subtitle": "Settings, money and support in one place",
+    "searchLabel": "Quick find",
+    "searchPlaceholder": "Quick find…",
+    "noMatches": "No matches",
+    "noMatchesHint": "Try a different word, or clear the search.",
+    "clearSearch": "Clear search",
     "storeProfile": "Store profile",
     "storeProfileHint": "Name, logo, story and contact shown to customers",
     "agentNote": "Your account is for deliveries. Orders to deliver are under Orders.",
@@ -25,6 +31,7 @@
     "groupSettings": "Settings"
   },
   "fields": {
+    "storeDetailsTitle": "Store details",
     "name": "Store name",
     "nameWarning": "The new name will show on all your listings and to customers.",
     "description": "Short description",

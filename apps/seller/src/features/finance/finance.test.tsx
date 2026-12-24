@@ -1,4 +1,4 @@
-import { screen, waitFor } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { clearAccessCache } from "../auth/access";
@@ -118,6 +118,24 @@ describe("payments screen", () => {
     expect(screen.getByText("Fin One Pvt Ltd, account ending 4321")).toBeTruthy();
   });
 
+  it("shows the KPI row with what Korzapp owes and what the seller owes", async () => {
+    serve({ seller_finance_summary: () => summary() });
+    renderApp("/payments");
+    await screen.findByText("You can ask for");
+    expect(screen.getByText("Korzapp owes you")).toBeTruthy();
+    expect(screen.getByText("You owe Korzapp")).toBeTruthy();
+    expect(screen.getByText("₹39,600")).toBeTruthy();
+    expect(screen.getByText("₹400")).toBeTruthy();
+  });
+
+  it("fills the amount with the available balance when Use max is clicked", async () => {
+    serve({ seller_finance_summary: () => summary() });
+    const user = userEvent.setup();
+    renderApp("/payments");
+    await user.click(await screen.findByRole("button", { name: "Use max" }));
+    expect((screen.getByLabelText(/Amount/) as HTMLInputElement).value).toBe("39,200");
+  });
+
   it("validates the amount before calling the server", async () => {
     serve({ seller_finance_summary: () => summary() });
     const user = userEvent.setup();
@@ -153,6 +171,14 @@ describe("payments screen", () => {
     renderApp("/payments");
     await screen.findByLabelText(/Amount/);
     expect(screen.queryByRole("button", { name: "Pay me now (test)" })).toBeNull();
+    expect(screen.queryByText("Test mode")).toBeNull();
+  });
+
+  it("shows a test-mode pill next to the test payout button", async () => {
+    serve({ seller_finance_summary: () => summary(), dev_flash_enabled: () => true });
+    renderApp("/payments");
+    await screen.findByRole("button", { name: "Pay me now (test)" });
+    expect(screen.getByText("Test mode")).toBeTruthy();
   });
 
   it("test system: a flash payout sends the amount in paise and says nothing was transferred", async () => {
@@ -288,8 +314,9 @@ describe("payments screen", () => {
     const user = userEvent.setup();
     renderApp("/payments");
     await user.click(await screen.findByRole("tab", { name: "Settlements" }));
-    expect(await screen.findByText(/UTR123456789/)).toBeTruthy();
-    expect(screen.getByText("Paid")).toBeTruthy();
+    const table = await screen.findByRole("table");
+    expect(within(table).getByText(/UTR123456789/)).toBeTruthy();
+    expect(within(table).getByText("Paid")).toBeTruthy();
   });
 
   it("shows the statement with the order number and an empty state", async () => {
@@ -316,8 +343,9 @@ describe("payments screen", () => {
     const user = userEvent.setup();
     renderApp("/payments");
     await user.click(await screen.findByRole("tab", { name: "Statement" }));
-    expect(await screen.findByText("Sale credited to you")).toBeTruthy();
-    expect(screen.getByText(/Order KZ-77/)).toBeTruthy();
+    const table = await screen.findByRole("table");
+    expect(within(table).getByText("Sale credited to you")).toBeTruthy();
+    expect(within(table).getByText(/Order KZ-77/)).toBeTruthy();
   });
 
   it("shows the COD account with collected, remitted, reconciled and discrepancy", async () => {
@@ -326,7 +354,7 @@ describe("payments screen", () => {
     renderApp("/payments");
     await user.click(await screen.findByRole("tab", { name: "COD account" }));
     expect(await screen.findByText("Collected from customers")).toBeTruthy();
-    expect(screen.getByText("Needs a check", { selector: "dt" })).toBeTruthy();
+    expect(screen.getByText("Needs a check")).toBeTruthy();
     expect(screen.getByText(/UPIREF1/)).toBeTruthy();
   });
 
@@ -492,9 +520,10 @@ describe("payments screen", () => {
       const user = userEvent.setup();
       renderApp("/payments");
       await user.click(await screen.findByRole("tab", { name: "Activity" }));
-      expect(await screen.findByText("Payout sent")).toBeTruthy();
-      expect(screen.getByText(/UTR123456789/)).toBeTruthy();
-      expect(screen.getByText("Payment update")).toBeTruthy();
+      const table = await screen.findByRole("table");
+      expect(within(table).getByText("Payout sent")).toBeTruthy();
+      expect(within(table).getByText(/UTR123456789/)).toBeTruthy();
+      expect(within(table).getByText("Payment update")).toBeTruthy();
     });
 
     it("shows an empty state", async () => {

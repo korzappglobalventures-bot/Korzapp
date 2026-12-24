@@ -89,7 +89,7 @@ function AddressForm({ current }: { current: PickupAddress }) {
   };
 
   return (
-    <Card className="p-4">
+    <Card className="rounded-2xl p-5">
       <h2 className="mb-1 text-base font-semibold">{t("pickupAddress.title")}</h2>
       <p className="mb-3 text-sm text-muted-foreground">{t("pickupAddress.hint")}</p>
       <form ref={formRef} onSubmit={(e) => void submit(e)} noValidate className="space-y-4">
@@ -121,18 +121,34 @@ function AddressForm({ current }: { current: PickupAddress }) {
             />
           )}
         </Field>
-        <Field label={t("pickupAddress.city")} required error={errors.city}>
-          {(control) => (
-            <Input
-              size="lg"
-              autoComplete="address-level2"
-              disabled={readOnly}
-              {...control}
-              value={city}
-              onChange={(e) => setCity(e.target.value)}
-            />
-          )}
-        </Field>
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <Field label={t("pickupAddress.city")} required error={errors.city}>
+            {(control) => (
+              <Input
+                size="lg"
+                autoComplete="address-level2"
+                disabled={readOnly}
+                {...control}
+                value={city}
+                onChange={(e) => setCity(e.target.value)}
+              />
+            )}
+          </Field>
+          <Field label={t("pickupAddress.pincode")} required error={errors.pincode}>
+            {(control) => (
+              <Input
+                size="lg"
+                inputMode="numeric"
+                maxLength={6}
+                autoComplete="postal-code"
+                disabled={readOnly}
+                {...control}
+                value={pincode}
+                onChange={(e) => setPincode(e.target.value.replace(/\D/g, ""))}
+              />
+            )}
+          </Field>
+        </div>
         <Field label={t("pickupAddress.state")} required error={errors.state}>
           {(control) => (
             <Select
@@ -149,20 +165,6 @@ function AddressForm({ current }: { current: PickupAddress }) {
                 </option>
               ))}
             </Select>
-          )}
-        </Field>
-        <Field label={t("pickupAddress.pincode")} required error={errors.pincode}>
-          {(control) => (
-            <Input
-              size="lg"
-              inputMode="numeric"
-              maxLength={6}
-              autoComplete="postal-code"
-              disabled={readOnly}
-              {...control}
-              value={pincode}
-              onChange={(e) => setPincode(e.target.value.replace(/\D/g, ""))}
-            />
           )}
         </Field>
         {!readOnly ? (

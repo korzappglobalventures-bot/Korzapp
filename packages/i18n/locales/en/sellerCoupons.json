@@ -12,6 +12,14 @@
   "empty": "You have no coupons yet.",
   "newestOnly": "Showing the newest 100 coupons.",
   "budgetLine": "Used {used} of {total}",
+  "columns": {
+    "code": "Code",
+    "offer": "Offer",
+    "budget": "Budget",
+    "status": "Status",
+    "action": "Action"
+  },
+  "openAction": "Open",
   "state": {
     "draft": "Draft",
     "pending_approval": "Waiting for review",
@@ -28,6 +36,11 @@
     "capped": "{off} (up to {cap})"
   },
   "form": {
+    "sections": {
+      "codeName": "Code & name",
+      "discountBudget": "Discount & budget",
+      "schedule": "Schedule & rules"
+    },
     "code": "Coupon code",
     "codeHint": "4 to 20 capital letters or numbers. Customers type this at checkout.",
     "title": "Short name",
@@ -65,6 +78,13 @@
       "validFrom": "Choose a valid start time.",
       "validTo": "Choose an end time after the start."
     }
+  },
+  "preview": {
+    "title": "Live preview",
+    "codePlaceholder": "CODE",
+    "minOrder": "Min order",
+    "budget": "Budget",
+    "perUser": "Per customer"
   },
   "missing": {
     "budget": "budget",

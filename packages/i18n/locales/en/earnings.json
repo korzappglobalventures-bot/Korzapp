@@ -1,6 +1,12 @@
 {
   "title": "Earnings",
   "back": "More",
+  "paymentsLink": "View payments",
+  "columns": {
+    "order": "Order",
+    "payment": "Payment",
+    "placed": "Placed"
+  },
   "retry": "Try again",
   "noStore": "No store found",
   "errorTitle": "Could not load your earnings",

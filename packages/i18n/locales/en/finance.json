@@ -1,5 +1,6 @@
 {
   "title": "Payments",
+  "earningsLink": "Order earnings",
   "errorTitle": "Could not load this part of Payments",
   "retry": "Try again",
   "loading": "Loading…",
@@ -7,6 +8,16 @@
   "more": {
     "title": "Payments",
     "hint": "Balance, settlement requests, COD account and security deposit"
+  },
+  "columns": {
+    "date": "Date",
+    "type": "Type",
+    "amount": "Amount",
+    "status": "Status",
+    "action": "Action",
+    "detail": "Detail",
+    "reference": "Reference",
+    "reason": "Reason"
   },
   "tabs": {
     "overview": "Balance",
@@ -65,6 +76,8 @@
     "amount": "Amount (₹)",
     "amountHint": "Up to {max}",
     "amountInvalid": "Enter an amount from ₹0.01 to {max}.",
+    "useMax": "Use max",
+    "testMode": "Test mode",
     "send": "Send request",
     "sending": "Sending…",
     "sent": "Request sent. Korzapp will review it and pay you by bank transfer.",

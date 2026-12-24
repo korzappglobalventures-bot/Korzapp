@@ -8,7 +8,7 @@ export const Route = createFileRoute("/_authed/settings/delivery")({ component: 
 function DeliveryPage() {
   const t = useTranslations("delivery");
   return (
-    <SellerPage title={t("title")} back={"more"}>
+    <SellerPage wide title={t("title")} back={"more"}>
       <DeliverySettingsPage />
     </SellerPage>
   );

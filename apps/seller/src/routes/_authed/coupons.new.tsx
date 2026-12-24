@@ -8,7 +8,7 @@ export const Route = createFileRoute("/_authed/coupons/new")({ component: Page }
 function Page() {
   const t = useTranslations("sellerCoupons");
   return (
-    <SellerPage title={t("newTitle")} back={{ to: "/coupons", label: t("allCoupons") }}>
+    <SellerPage wide title={t("newTitle")} back={{ to: "/coupons", label: t("allCoupons") }}>
       <CouponForm />
     </SellerPage>
   );

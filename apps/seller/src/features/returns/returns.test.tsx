@@ -129,19 +129,19 @@ describe("seller returns list", () => {
     });
     const user = userEvent.setup();
     renderApp("/returns");
-    expect(await screen.findByText(/RA1210000/)).toBeTruthy();
+    expect((await screen.findAllByText(/RA1210000/)).length).toBeGreaterThan(0);
     expect(calls("seller_returns")[0]![1]).toEqual({
       p_group: "needs_answer",
       p_limit: 20,
       p_after_at: null,
       p_after_id: null,
     });
-    expect(screen.getByText("Order KZ-2001", { exact: false })).toBeTruthy();
-    expect(screen.getByText(/Fault reported/)).toBeTruthy();
+    expect(screen.getAllByText("Order KZ-2001", { exact: false }).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/Fault reported/).length).toBeGreaterThan(0);
     expect(screen.getByRole("button", { name: /Needs your answer.*1/ })).toBeTruthy();
     await user.click(screen.getByRole("button", { name: /Closed.*1/ }));
-    expect(await screen.findByText(/RCLOSED/)).toBeTruthy();
-    expect(screen.getByText("Refunded")).toBeTruthy();
+    expect((await screen.findAllByText(/RCLOSED/)).length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Refunded").length).toBeGreaterThan(0);
   });
 
   it("pages with the cursor the server gave", async () => {
@@ -153,9 +153,9 @@ describe("seller returns list", () => {
     });
     const user = userEvent.setup();
     renderApp("/returns");
-    await screen.findByText(/RA1210000/);
+    expect((await screen.findAllByText(/RA1210000/)).length).toBeGreaterThan(0);
     await user.click(screen.getByRole("button", { name: "Show more" }));
-    expect(await screen.findByText(/RPAGE2/)).toBeTruthy();
+    expect((await screen.findAllByText(/RPAGE2/)).length).toBeGreaterThan(0);
     expect(calls("seller_returns")[1]![1]).toMatchObject({
       p_after_at: "2026-12-15T10:00:00Z",
       p_after_id: RET,

@@ -9,6 +9,7 @@ import {
 import {
   Alert,
   Button,
+  Card,
   DigitsInput,
   Field,
   FileInput,
@@ -143,134 +144,141 @@ export function StoreForm({
       className="space-y-6"
       aria-busy={isSubmitting}
     >
-      <Field label={t("fields.name")} required error={err("display_name")}>
-        {(control_) => (
-          <Input
-            size="lg"
-            autoComplete="organization"
-            {...control_}
-            {...register("display_name")}
-          />
-        )}
-      </Field>
-      {renamed ? <Alert variant="info">{t("fields.nameWarning")}</Alert> : null}
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
+        <Card className="space-y-5 rounded-2xl p-5 lg:col-span-7">
+          <h2 className="text-base font-medium">{t("fields.storeDetailsTitle")}</h2>
+          <Field label={t("fields.name")} required error={err("display_name")}>
+            {(control_) => (
+              <Input
+                size="lg"
+                autoComplete="organization"
+                {...control_}
+                {...register("display_name")}
+              />
+            )}
+          </Field>
+          {renamed ? <Alert variant="info">{t("fields.nameWarning")}</Alert> : null}
 
-      <Field
-        label={t("fields.description")}
-        hint={`${t("fields.descriptionHint")} ${t("fields.counter", { count: description.length, max: STORE_LIMITS.descriptionMax })}`}
-        error={err("description")}
-        optionalLabel={optional}
-      >
-        {(control_) => <Textarea rows={3} {...control_} {...register("description")} />}
-      </Field>
+          <Field
+            label={t("fields.description")}
+            hint={`${t("fields.descriptionHint")} ${t("fields.counter", { count: description.length, max: STORE_LIMITS.descriptionMax })}`}
+            error={err("description")}
+            optionalLabel={optional}
+          >
+            {(control_) => <Textarea rows={3} {...control_} {...register("description")} />}
+          </Field>
 
-      <Field
-        label={t("fields.story")}
-        hint={`${t("fields.storyHint")} ${t("fields.counter", { count: story.length, max: STORE_LIMITS.storyMax })}`}
-        error={err("maker_story")}
-        optionalLabel={optional}
-      >
-        {(control_) => <Textarea rows={6} {...control_} {...register("maker_story")} />}
-      </Field>
+          <Field
+            label={t("fields.story")}
+            hint={`${t("fields.storyHint")} ${t("fields.counter", { count: story.length, max: STORE_LIMITS.storyMax })}`}
+            error={err("maker_story")}
+            optionalLabel={optional}
+          >
+            {(control_) => <Textarea rows={6} {...control_} {...register("maker_story")} />}
+          </Field>
 
-      <fieldset className="space-y-3">
-        <legend className="text-base font-medium">
-          {t("fields.logo")}
-          <span className="font-normal text-muted-foreground"> {optional}</span>
-        </legend>
-        {shownLogo ? (
-          <img
-            src={shownLogo}
-            alt={t("fields.logoAlt")}
-            className="size-24 rounded-md border border-border object-cover"
-          />
-        ) : (
-          <p className="text-muted-foreground">{t("fields.logoNone")}</p>
-        )}
-        {pending ? (
-          <p className="text-sm text-muted-foreground">{t("fields.logoPending")}</p>
-        ) : null}
-        <div className="flex flex-wrap gap-2">
-          <FileInput
-            size="lg"
-            buttonLabel={
-              store.logo_path || pending ? t("fields.logoChange") : t("fields.logoChoose")
-            }
-            fileName=""
-            accept="image/*"
-            aria-invalid={logoError ? true : undefined}
-            onChange={(e) => {
-              void pickLogo(e.target.files?.[0]);
-              e.target.value = "";
-            }}
-          />
-          {shownLogo ? (
-            <Button
-              variant="outline"
-              size="lg"
-              onClick={() => {
-                setPending(null);
-                setRemoveLogo(true);
-              }}
-            >
-              {t("fields.logoRemove")}
-            </Button>
-          ) : null}
-        </div>
-        <FormMessage tone="error">{logoError ? t(`saveErrors.${logoError}`) : null}</FormMessage>
-      </fieldset>
-
-      <fieldset className="space-y-4">
-        <legend className="text-base font-medium">{t("fields.grievanceTitle")}</legend>
-        <Alert variant="info">{t("fields.grievancePublic")}</Alert>
-        <Field
-          label={t("fields.grievanceName")}
-          optionalLabel={optional}
-          error={err("grievance_name")}
-        >
-          {(control_) => (
-            <Input size="lg" autoComplete="name" {...control_} {...register("grievance_name")} />
-          )}
-        </Field>
-        <Field
-          label={t("fields.grievancePhone")}
-          hint={t("fields.grievancePhoneHint")}
-          optionalLabel={optional}
-          error={err("grievance_phone")}
-        >
-          {(control_) => (
-            <Controller
-              control={control}
-              name="grievance_phone"
-              render={({ field }) => (
-                <DigitsInput
+          <fieldset className="space-y-3">
+            <legend className="text-base font-medium">
+              {t("fields.logo")}
+              <span className="font-normal text-muted-foreground"> {optional}</span>
+            </legend>
+            {shownLogo ? (
+              <img
+                src={shownLogo}
+                alt={t("fields.logoAlt")}
+                className="size-24 rounded-xl border border-border object-cover"
+              />
+            ) : (
+              <p className="text-muted-foreground">{t("fields.logoNone")}</p>
+            )}
+            {pending ? (
+              <p className="text-sm text-muted-foreground">{t("fields.logoPending")}</p>
+            ) : null}
+            <div className="flex flex-wrap gap-2">
+              <FileInput
+                size="lg"
+                buttonLabel={
+                  store.logo_path || pending ? t("fields.logoChange") : t("fields.logoChoose")
+                }
+                fileName=""
+                accept="image/*"
+                aria-invalid={logoError ? true : undefined}
+                onChange={(e) => {
+                  void pickLogo(e.target.files?.[0]);
+                  e.target.value = "";
+                }}
+              />
+              {shownLogo ? (
+                <Button
+                  variant="outline"
                   size="lg"
-                  inputMode="numeric"
-                  autoComplete="tel-national"
-                  maxDigits={10}
-                  sanitize={toNationalDigits}
-                  value={field.value}
-                  onValueChange={field.onChange}
-                  onBlur={field.onBlur}
-                  ref={field.ref}
-                  {...control_}
-                />
-              )}
-            />
-          )}
-        </Field>
-        <Field label={t("fields.grievanceEmail")} required error={err("grievance_email")}>
-          {(control_) => (
-            <Input
-              size="lg"
-              type="email"
-              autoComplete="email"
-              {...control_}
-              {...register("grievance_email")}
-            />
-          )}
-        </Field>
-      </fieldset>
+                  onClick={() => {
+                    setPending(null);
+                    setRemoveLogo(true);
+                  }}
+                >
+                  {t("fields.logoRemove")}
+                </Button>
+              ) : null}
+            </div>
+            <FormMessage tone="error">
+              {logoError ? t(`saveErrors.${logoError}`) : null}
+            </FormMessage>
+          </fieldset>
+        </Card>
+
+        <Card className="space-y-4 rounded-2xl p-5 lg:col-span-5">
+          <h2 className="text-base font-medium">{t("fields.grievanceTitle")}</h2>
+          <Alert variant="info">{t("fields.grievancePublic")}</Alert>
+          <Field
+            label={t("fields.grievanceName")}
+            optionalLabel={optional}
+            error={err("grievance_name")}
+          >
+            {(control_) => (
+              <Input size="lg" autoComplete="name" {...control_} {...register("grievance_name")} />
+            )}
+          </Field>
+          <Field
+            label={t("fields.grievancePhone")}
+            hint={t("fields.grievancePhoneHint")}
+            optionalLabel={optional}
+            error={err("grievance_phone")}
+          >
+            {(control_) => (
+              <Controller
+                control={control}
+                name="grievance_phone"
+                render={({ field }) => (
+                  <DigitsInput
+                    size="lg"
+                    inputMode="numeric"
+                    autoComplete="tel-national"
+                    maxDigits={10}
+                    sanitize={toNationalDigits}
+                    value={field.value}
+                    onValueChange={field.onChange}
+                    onBlur={field.onBlur}
+                    ref={field.ref}
+                    {...control_}
+                  />
+                )}
+              />
+            )}
+          </Field>
+          <Field label={t("fields.grievanceEmail")} required error={err("grievance_email")}>
+            {(control_) => (
+              <Input
+                size="lg"
+                type="email"
+                autoComplete="email"
+                {...control_}
+                {...register("grievance_email")}
+              />
+            )}
+          </Field>
+        </Card>
+      </div>
 
       {/* The save result sits right above the buttons (wave 1 T1); it takes focus so it is read at once. */}
       {saveError ? (
@@ -291,7 +299,7 @@ export function StoreForm({
         </div>
       ) : null}
 
-      <div className="flex flex-col gap-3 sm:flex-row">
+      <div className="sticky bottom-0 -mx-4 flex flex-col gap-3 border-t border-border bg-background/95 p-4 backdrop-blur sm:static sm:mx-0 sm:flex-row sm:border-0 sm:bg-transparent sm:p-0 sm:backdrop-blur-none">
         <Button type="submit" size="lg" loading={isSubmitting || save.isPending}>
           {isSubmitting || save.isPending ? t("saving") : t("save")}
         </Button>

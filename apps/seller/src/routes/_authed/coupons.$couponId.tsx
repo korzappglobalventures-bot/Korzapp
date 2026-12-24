@@ -9,7 +9,7 @@ function Page() {
   const t = useTranslations("sellerCoupons");
   const { couponId } = Route.useParams();
   return (
-    <SellerPage title={t("detailTitle")} back={{ to: "/coupons", label: t("allCoupons") }}>
+    <SellerPage wide title={t("detailTitle")} back={{ to: "/coupons", label: t("allCoupons") }}>
       <CouponDetail id={couponId} />
     </SellerPage>
   );

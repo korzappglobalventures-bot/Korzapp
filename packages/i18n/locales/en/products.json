@@ -12,6 +12,36 @@
     "rejected": "Rejected",
     "archived": "Archived"
   },
+  "subtitle": "Your catalog, prices and stock in one place.",
+  "tableLabel": "Your products",
+  "noImage": "No photo yet",
+  "columns": {
+    "product": "Product",
+    "price": "Price",
+    "commission": "Commission",
+    "stock": "Stock",
+    "status": "Status",
+    "action": "Action"
+  },
+  "listActions": {
+    "edit": "Edit",
+    "fix": "Fix",
+    "editLabel": "Edit {title}",
+    "fixLabel": "Fix {title}"
+  },
+  "summaryCards": {
+    "label": "Product summary",
+    "allTitle": "All products",
+    "allHint": "Every product",
+    "liveTitle": "Live",
+    "liveHint": "On sale now",
+    "reviewTitle": "In review",
+    "reviewHint": "Waiting for a check",
+    "fixTitle": "Needs changes",
+    "fixHint": "Rejected: fix and send again",
+    "draftTitle": "Drafts",
+    "draftHint": "Not sent for review yet"
+  },
   "searchLabel": "Search your products",
   "searchPlaceholder": "Search by title",
   "search": "Search",

@@ -9,7 +9,7 @@ function Page() {
   const t = useTranslations("sellerReturns");
   const { returnId } = Route.useParams();
   return (
-    <SellerPage title={t("detail.title")} back={{ to: "/returns", label: t("detail.back") }}>
+    <SellerPage wide title={t("detail.title")} back={{ to: "/returns", label: t("detail.back") }}>
       <ReturnDetailView returnId={returnId} />
     </SellerPage>
   );

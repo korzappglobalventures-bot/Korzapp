@@ -8,7 +8,7 @@ export const Route = createFileRoute("/_authed/settings/store")({ component: Sto
 function StoreRoute() {
   const t = useTranslations("store");
   return (
-    <SellerPage title={t("title")} back={"more"}>
+    <SellerPage wide title={t("title")} back={"more"}>
       <StorePage />
     </SellerPage>
   );

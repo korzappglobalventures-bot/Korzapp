@@ -71,6 +71,13 @@ describe("earnings", () => {
     expect(await screen.findByText(/nothing is paid from this page/)).toBeTruthy();
   });
 
+  it("links to Payments from the header", async () => {
+    serve(() => earnings());
+    renderApp("/earnings");
+    const link = await screen.findByRole("link", { name: "View payments" });
+    expect(link.getAttribute("href")).toBe("/payments");
+  });
+
   it("shows what Korzapp owes the seller and what the seller owes Korzapp", async () => {
     serve(() => earnings());
     renderApp("/earnings");
@@ -81,6 +88,15 @@ describe("earnings", () => {
     expect(within(owe).getByText(/12/)).toBeTruthy();
     expect(screen.getByText(/Commission on cash you collected yourself/)).toBeTruthy();
     expect(calls()[0]![1]).toEqual({ p_limit: 25, p_after: null });
+  });
+
+  it("highlights what the seller owes only when there is something owing", async () => {
+    serve(() => earnings());
+    renderApp("/earnings");
+    const owe = (await screen.findByText("You owe Korzapp")).closest("div")!;
+    expect(owe.className).toMatch(/border-warning/);
+    const owed = screen.getByText("Korzapp owes you").closest("div")!;
+    expect(owed.className).toMatch(/border-primary/);
   });
 
   it("shows estimates for in-progress and delivered orders and how many were left out", async () => {
@@ -104,11 +120,15 @@ describe("earnings", () => {
       }),
     );
     renderApp("/earnings");
-    expect(await screen.findByText("Order KZ-001")).toBeTruthy();
-    expect(screen.getByText("Cash on delivery")).toBeTruthy();
-    expect(screen.getByText("Paid online")).toBeTruthy();
+    const table = await screen.findByRole("table");
+    const row1 = within(table).getByText("Order KZ-001").closest("tr")!;
+    expect(within(row1).getByText("Cash on delivery")).toBeTruthy();
+    const row2 = within(table).getByText("Order KZ-002").closest("tr")!;
+    expect(within(row2).getByText("Paid online")).toBeTruthy();
+    const row3 = within(table).getByText("Order KZ-003").closest("tr")!;
+    expect(within(row3).getByText("not counted")).toBeTruthy();
     expect(screen.getAllByText(/· not counted$/).length).toBe(1);
-    const link = screen.getByText("Order KZ-001").closest("a")!;
+    const link = within(table).getByText("Order KZ-001").closest("a")!;
     expect(link.getAttribute("href")).toBe("/orders/s-1");
   });
 
@@ -143,9 +163,18 @@ describe("earnings", () => {
     const user = userEvent.setup();
     renderApp("/earnings");
     await user.click(await screen.findByRole("button", { name: "Show more" }));
-    expect(await screen.findByText("Order KZ-002")).toBeTruthy();
+    const table = await screen.findByRole("table");
+    expect(await within(table).findByText("Order KZ-002")).toBeTruthy();
     expect(calls()[1]![1]).toMatchObject({ p_after: cursor });
-    expect(screen.getByText("Order KZ-001")).toBeTruthy();
+    expect(within(table).getByText("Order KZ-001")).toBeTruthy();
+  });
+
+  it("shows a desktop table with a Placed column alongside the mobile cards", async () => {
+    serve(() => earnings());
+    renderApp("/earnings");
+    const table = await screen.findByRole("table");
+    expect(within(table).getByText("Placed")).toBeTruthy();
+    expect(within(table).getByText("Order")).toBeTruthy();
   });
 
   it("says when there are no orders", async () => {

@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useTranslations } from "use-intl";
 import { PAYMENT_TABS, PaymentsView, type PaymentsTab } from "../../features/finance/payments-view";
 import { SellerPage } from "../../features/shell/seller-page";
@@ -20,7 +20,19 @@ function PaymentsPage() {
   const { tab } = Route.useSearch();
   const navigate = Route.useNavigate();
   return (
-    <SellerPage title={t("title")} back={null}>
+    <SellerPage
+      title={t("title")}
+      back={null}
+      wide
+      actions={
+        <Link
+          to="/earnings"
+          className="inline-flex min-h-12 items-center text-sm text-primary underline-offset-4 hover:underline"
+        >
+          {t("earningsLink")}
+        </Link>
+      }
+    >
       <PaymentsView
         tab={tab ?? "overview"}
         onTabChange={(next) =>

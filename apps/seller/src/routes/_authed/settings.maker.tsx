@@ -8,7 +8,7 @@ export const Route = createFileRoute("/_authed/settings/maker")({ component: Mak
 function MakerRoute() {
   const t = useTranslations("sellerMaker");
   return (
-    <SellerPage title={t("title")} back={"more"}>
+    <SellerPage wide title={t("title")} back={"more"}>
       <MakerPage />
     </SellerPage>
   );

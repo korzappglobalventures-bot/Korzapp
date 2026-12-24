@@ -8,6 +8,13 @@
   "save": "Save settings",
   "saving": "Saving…",
   "saved": "Settings saved.",
+  "summary": {
+    "selfDelivery": "Self-delivery",
+    "storePickup": "Store pickup",
+    "on": "On",
+    "off": "Off",
+    "areas": "{count} areas"
+  },
   "self": {
     "toggle": "I deliver orders myself",
     "hint": "Customers near you can choose your own delivery. You hand the order over and enter the customer's delivery code.",

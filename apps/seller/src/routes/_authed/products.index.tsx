@@ -1,4 +1,5 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { Plus, buttonVariants, cn } from "@korza/ui";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useTranslations } from "use-intl";
 import { parseProductsSearch } from "../../features/products/filters";
 import { ProductsList } from "../../features/products/products-list";
@@ -14,7 +15,26 @@ function ProductsPage() {
   const t = useTranslations("products");
   const search = Route.useSearch();
   return (
-    <SellerPage title={t("title")} back={null}>
+    <SellerPage
+      title={t("title")}
+      back={null}
+      wide
+      description={t("subtitle")}
+      actions={
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+          <Link to="/products/new" className={cn(buttonVariants({ size: "lg" }), "gap-2")}>
+            <Plus aria-hidden="true" className="size-4" />
+            {t("addProduct")}
+          </Link>
+          <Link
+            to="/products/import"
+            className={buttonVariants({ variant: "outline", size: "lg" })}
+          >
+            {t("import.link")}
+          </Link>
+        </div>
+      }
+    >
       <ProductsList search={search} />
     </SellerPage>
   );

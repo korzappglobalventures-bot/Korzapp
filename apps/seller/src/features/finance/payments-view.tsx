@@ -1,6 +1,7 @@
 import { formatPaise } from "@korza/shared";
 import {
   Alert,
+  BadgeCheck,
   Button,
   Card,
   EmptyState,
@@ -9,9 +10,16 @@ import {
   FormMessage,
   Input,
   MoneyInput,
+  Package,
+  Percent,
+  ReceiptText,
+  ShieldCheck,
   Skeleton,
   StatusChip,
   Tabs,
+  Truck,
+  Wallet,
+  cn,
   focusFirstInvalid,
   formatDate,
   formatDateTime,
@@ -112,15 +120,72 @@ function useStatusWord() {
     t.has(`status.${status}` as never) ? t(`status.${status}` as never) : t("statusUnknown");
 }
 
-function Stat({ label, children, hint }: { label: string; children: ReactNode; hint?: string }) {
+/** One KPI tile: icon chip, big tabular-nums figure, optional hint. `cardTone` highlights the whole card (the headline balance, or a warning when there is something to act on); `chipTone` always colours the icon chip. */
+function Kpi({
+  icon: Icon,
+  chipTone,
+  cardTone,
+  label,
+  hint,
+  children,
+}: {
+  icon: typeof Wallet;
+  chipTone: string;
+  cardTone?: string | undefined;
+  label: string;
+  hint?: ReactNode;
+  children: ReactNode;
+}) {
   return (
-    <div>
-      <dt className="text-sm text-muted-foreground">{label}</dt>
-      <dd className="text-xl font-semibold">{children}</dd>
-      {hint ? <dd className="text-sm text-muted-foreground">{hint}</dd> : null}
+    <div
+      className={cn("space-y-2 rounded-2xl border p-4 md:p-5", cardTone ?? "border-border bg-card")}
+    >
+      <div className="flex items-center justify-between gap-2">
+        <span className="text-sm font-medium text-muted-foreground">{label}</span>
+        <span
+          aria-hidden="true"
+          className={cn(
+            "inline-flex size-8 shrink-0 items-center justify-center rounded-lg",
+            chipTone,
+          )}
+        >
+          <Icon className="size-4" />
+        </span>
+      </div>
+      <p className="text-2xl font-semibold tabular-nums">{children}</p>
+      {hint ? <p className="text-xs text-muted-foreground">{hint}</p> : null}
     </div>
   );
 }
+
+// A small set of semantic-token pills for what has no StatusChip machine: COD payments you sent
+// (recorded, reconciled, discrepancy) and the "test mode" label. Settlement and deposit requests use
+// the `settlement_request` machine and COD rows the `cod_remittance` machine (FinanceStatus).
+type Tone = "success" | "warning" | "destructive" | "info" | "muted";
+const PILL_TONE: Record<Tone, string> = {
+  success: "border-success/50 bg-success/10 text-success",
+  warning: "border-warning/50 bg-warning/10 text-warning",
+  destructive: "border-destructive/50 bg-destructive/10 text-destructive",
+  info: "border-info/50 bg-info/10 text-info",
+  muted: "border-border bg-muted text-muted-foreground",
+};
+function Pill({ tone, children }: { tone: Tone; children: ReactNode }) {
+  return (
+    <span
+      className={cn(
+        "inline-flex items-center rounded-full border px-2.5 py-0.5 text-sm font-medium",
+        PILL_TONE[tone],
+      )}
+    >
+      {children}
+    </span>
+  );
+}
+const COD_REMIT_TONE: Record<string, Tone> = {
+  recorded: "info",
+  reconciled: "success",
+  discrepancy: "destructive",
+};
 
 // ---------------------------------------------------------------------------------------------------------
 function Overview() {
@@ -149,6 +214,7 @@ function Overview() {
             const s = q.data;
             const max = formatPaise(s.available_paise, locale);
             const blocked = !s.bank || !!s.bank_pending;
+            const canUseMax = s.available_paise > 0 && !s.open_request;
             const submit = async (e: FormEvent) => {
               e.preventDefault();
               setError(null);
@@ -190,122 +256,170 @@ function Overview() {
               }
             };
             return (
-              <div className="space-y-4">
-                <Card className="space-y-3 p-4">
-                  <h2 className="text-base font-semibold">{t("overview.title")}</h2>
-                  <dl className="space-y-3">
-                    <Stat label={t("overview.available")} hint={t("overview.availableHint")}>
-                      <Money paise={s.available_paise} />
-                    </Stat>
-                    <Stat label={t("overview.payable")}>
-                      <Money paise={s.payable_paise} />
-                    </Stat>
-                    <Stat label={t("overview.receivable")} hint={t("overview.receivableHint")}>
-                      <Money paise={s.receivable_paise} />
-                    </Stat>
-                    {s.reserved_paise > 0 ? (
-                      <Stat label={t("overview.reserved")}>
-                        <Money paise={s.reserved_paise} />
-                      </Stat>
-                    ) : null}
-                    {s.in_progress_prepaid_net_paise > 0 ? (
-                      <Stat label={t("overview.pending")} hint={t("overview.pendingHint")}>
-                        <Money paise={s.in_progress_prepaid_net_paise} />
-                      </Stat>
-                    ) : null}
-                  </dl>
-                </Card>
-
-                <BankCard summary={s} />
-
-                <Card className="space-y-3 p-4">
-                  <h2 className="text-base font-semibold">{t("request.title")}</h2>
-                  {s.open_request ? (
-                    <>
-                      <Alert variant="info">
-                        {t("request.open", {
-                          amount: formatPaise(s.open_request.amount_paise, locale),
-                          status: statusWord(s.open_request.status),
-                        })}
-                      </Alert>
-                      {s.open_request.status === "pending" ? (
-                        <Button
-                          variant="outline"
-                          disabled={cancel.isPending}
-                          onClick={() => void cancel.mutateAsync(s.open_request!.id)}
-                        >
-                          {t("request.cancel")}
-                        </Button>
-                      ) : null}
-                    </>
-                  ) : s.payout_mode === "route" ? (
-                    <div className="space-y-2">
-                      <Alert variant="info">{t("request.routeNote")}</Alert>
-                      {(s.held_paise ?? 0) > 0 ? (
-                        <p className="text-sm text-muted-foreground">
-                          {t("request.routeHeld", {
-                            amount: formatPaise(s.held_paise ?? 0, locale),
-                          })}
-                        </p>
-                      ) : null}
-                    </div>
-                  ) : blocked || s.available_paise < 1 ? (
-                    // Say why a payout cannot be asked for now, instead of a greyed-out form (wave 1 T7).
-                    <p className="text-sm text-muted-foreground">
-                      {blocked ? t("request.blockedNoBank") : t("request.blockedNothing")}
-                    </p>
-                  ) : (
-                    <form
-                      ref={formRef}
-                      onSubmit={(e) => void submit(e)}
-                      noValidate
-                      className="space-y-2"
+              <div className="space-y-5">
+                <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+                  <Kpi
+                    icon={Wallet}
+                    chipTone="bg-primary/10 text-primary"
+                    cardTone="border-primary/40 bg-primary/5"
+                    label={t("overview.available")}
+                    hint={t("overview.availableHint")}
+                  >
+                    <Money paise={s.available_paise} />
+                  </Kpi>
+                  <Kpi
+                    icon={ReceiptText}
+                    chipTone="bg-success/10 text-success"
+                    label={t("overview.payable")}
+                  >
+                    <Money paise={s.payable_paise} />
+                  </Kpi>
+                  <Kpi
+                    icon={Percent}
+                    chipTone={
+                      s.receivable_paise > 0
+                        ? "bg-warning/10 text-warning"
+                        : "bg-muted text-muted-foreground"
+                    }
+                    cardTone={s.receivable_paise > 0 ? "border-warning/40 bg-warning/5" : undefined}
+                    label={t("overview.receivable")}
+                    hint={t("overview.receivableHint")}
+                  >
+                    <Money paise={s.receivable_paise} />
+                  </Kpi>
+                  {s.reserved_paise > 0 ? (
+                    <Kpi
+                      icon={Package}
+                      chipTone="bg-muted text-muted-foreground"
+                      label={t("overview.reserved")}
                     >
-                      <Field
-                        label={t("request.amount")}
-                        hint={t("request.amountHint", { max })}
-                        required
-                        {...(amountError ? { error: t("request.amountInvalid", { max }) } : {})}
-                      >
-                        {(control) => (
-                          <MoneyInput
-                            size="lg"
-                            {...control}
-                            valuePaise={amount}
-                            onValuePaiseChange={setAmount}
-                          />
-                        )}
-                      </Field>
-                      <FormMessage tone={error ? "error" : "success"}>
-                        {error
-                          ? t(`errors.${error}` as never)
-                          : done
-                            ? t("request.sent")
-                            : flashDone
-                              ? t("request.flashDone")
-                              : null}
-                      </FormMessage>
-                      <Button type="submit" size="lg" disabled={req.isPending}>
-                        {req.isPending ? t("request.sending") : t("request.send")}
-                      </Button>
-                      {flashOn.data === true ? (
-                        <div className="space-y-1">
+                      <Money paise={s.reserved_paise} />
+                    </Kpi>
+                  ) : null}
+                  {s.in_progress_prepaid_net_paise > 0 ? (
+                    <Kpi
+                      icon={Truck}
+                      chipTone="bg-info/10 text-info"
+                      label={t("overview.pending")}
+                      hint={t("overview.pendingHint")}
+                    >
+                      <Money paise={s.in_progress_prepaid_net_paise} />
+                    </Kpi>
+                  ) : null}
+                </div>
+
+                <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
+                  <Card className="space-y-3 rounded-2xl p-5 md:p-6 lg:col-span-7">
+                    <h2 className="text-base font-semibold">{t("request.title")}</h2>
+                    {s.open_request ? (
+                      <>
+                        <Alert variant="info">
+                          {t("request.open", {
+                            amount: formatPaise(s.open_request.amount_paise, locale),
+                            status: statusWord(s.open_request.status),
+                          })}
+                        </Alert>
+                        {s.open_request.status === "pending" ? (
                           <Button
-                            type="button"
-                            size="lg"
                             variant="outline"
-                            disabled={flash.isPending}
-                            onClick={() => void submitFlash()}
+                            disabled={cancel.isPending}
+                            onClick={() => void cancel.mutateAsync(s.open_request!.id)}
                           >
-                            {flash.isPending ? t("request.flashing") : t("request.flash")}
+                            {t("request.cancel")}
                           </Button>
-                          <p className="text-sm text-muted-foreground">{t("request.flashHint")}</p>
-                        </div>
-                      ) : null}
-                      <p className="text-sm text-muted-foreground">{t("request.manualNote")}</p>
-                    </form>
-                  )}
-                </Card>
+                        ) : null}
+                      </>
+                    ) : s.payout_mode === "route" ? (
+                      <div className="space-y-2">
+                        <Alert variant="info">{t("request.routeNote")}</Alert>
+                        {(s.held_paise ?? 0) > 0 ? (
+                          <p className="text-sm text-muted-foreground">
+                            {t("request.routeHeld", {
+                              amount: formatPaise(s.held_paise ?? 0, locale),
+                            })}
+                          </p>
+                        ) : null}
+                      </div>
+                    ) : blocked || s.available_paise < 1 ? (
+                      // Say why a payout cannot be asked for now, instead of a greyed-out form (wave 1 T7).
+                      <p className="text-sm text-muted-foreground">
+                        {blocked ? t("request.blockedNoBank") : t("request.blockedNothing")}
+                      </p>
+                    ) : (
+                      <form
+                        ref={formRef}
+                        onSubmit={(e) => void submit(e)}
+                        noValidate
+                        className="space-y-3"
+                      >
+                        <Field
+                          label={t("request.amount")}
+                          hint={t("request.amountHint", { max })}
+                          required
+                          {...(amountError ? { error: t("request.amountInvalid", { max }) } : {})}
+                        >
+                          {(control) => (
+                            <div className="flex gap-2">
+                              <MoneyInput
+                                size="lg"
+                                className="flex-1"
+                                {...control}
+                                valuePaise={amount}
+                                onValuePaiseChange={setAmount}
+                              />
+                              {canUseMax ? (
+                                <Button
+                                  type="button"
+                                  variant="outline"
+                                  size="lg"
+                                  onClick={() => setAmount(s.available_paise)}
+                                >
+                                  {t("request.useMax")}
+                                </Button>
+                              ) : null}
+                            </div>
+                          )}
+                        </Field>
+                        <FormMessage tone={error ? "error" : "success"}>
+                          {error
+                            ? t(`errors.${error}` as never)
+                            : done
+                              ? t("request.sent")
+                              : flashDone
+                                ? t("request.flashDone")
+                                : null}
+                        </FormMessage>
+                        <Button type="submit" size="lg" disabled={req.isPending}>
+                          {req.isPending ? t("request.sending") : t("request.send")}
+                        </Button>
+                        {flashOn.data === true ? (
+                          <div className="space-y-1">
+                            <div className="flex flex-wrap items-center gap-2">
+                              <Button
+                                type="button"
+                                size="lg"
+                                variant="outline"
+                                disabled={flash.isPending}
+                                onClick={() => void submitFlash()}
+                              >
+                                {flash.isPending ? t("request.flashing") : t("request.flash")}
+                              </Button>
+                              <Pill tone="warning">{t("request.testMode")}</Pill>
+                            </div>
+                            <p className="text-sm text-muted-foreground">
+                              {t("request.flashHint")}
+                            </p>
+                          </div>
+                        ) : null}
+                        <p className="text-sm text-muted-foreground">{t("request.manualNote")}</p>
+                      </form>
+                    )}
+                  </Card>
+
+                  <div className="lg:col-span-5">
+                    <BankCard summary={s} />
+                  </div>
+                </div>
               </div>
             );
           })()
@@ -362,7 +476,7 @@ function BankCard({ summary: s }: { summary: import("./schema").Summary }) {
   };
 
   return (
-    <Card className="space-y-3 p-4">
+    <Card className="h-full space-y-3 rounded-2xl p-5 md:p-6">
       <h2 className="text-base font-semibold">{t("bank.title")}</h2>
       {s.bank ? (
         <p>{t("bank.verified", { holder: s.bank.holder, last4: s.bank.last4 })}</p>
@@ -486,7 +600,62 @@ function Activity() {
       ) : (
         <div className="space-y-3">
           <p className="text-sm text-muted-foreground">{t("activity.intro")}</p>
-          <ul className="space-y-2">
+
+          <Card className="hidden overflow-hidden rounded-2xl md:block">
+            <div className="overflow-x-auto">
+              <table className="w-full text-sm">
+                <caption className="sr-only">{t("tabs.activity")}</caption>
+                <thead>
+                  <tr className="border-b border-border bg-secondary/40 text-left text-muted-foreground">
+                    <th scope="col" className="px-4 py-3 font-medium">
+                      {t("columns.date")}
+                    </th>
+                    <th scope="col" className="px-4 py-3 font-medium">
+                      {t("columns.action")}
+                    </th>
+                    <th scope="col" className="px-4 py-3 font-medium">
+                      {t("columns.reference")}
+                    </th>
+                    <th scope="col" className="px-4 py-3 text-right font-medium">
+                      {t("columns.amount")}
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {items.map((i) => {
+                    const amount =
+                      typeof i.detail.amount_paise === "number" ? i.detail.amount_paise : null;
+                    const ref =
+                      typeof i.detail.utr === "string"
+                        ? i.detail.utr
+                        : typeof i.detail.reference === "string"
+                          ? i.detail.reference
+                          : null;
+                    return (
+                      <tr key={i.id} className="border-b border-border last:border-0">
+                        <td className="px-4 py-3">
+                          <time dateTime={i.at} className="block tabular-nums">
+                            {formatDateTime(i.at, locale)}
+                          </time>
+                        </td>
+                        <td className="px-4 py-3 font-medium">
+                          {t.has(`activity.action.${i.action.replace(/\./g, "_")}` as never)
+                            ? t(`activity.action.${i.action.replace(/\./g, "_")}` as never)
+                            : t("activity.action.other")}
+                        </td>
+                        <td className="px-4 py-3">{ref ? t("statement.ref", { ref }) : "—"}</td>
+                        <td className="px-4 py-3 text-right tabular-nums">
+                          {amount !== null ? <Money paise={amount} /> : "—"}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </Card>
+
+          <ul className="space-y-2 md:hidden">
             {items.map((i) => {
               const amount =
                 typeof i.detail.amount_paise === "number" ? i.detail.amount_paise : null;
@@ -498,7 +667,7 @@ function Activity() {
                     : null;
               return (
                 <li key={i.id}>
-                  <Card className="space-y-0.5 p-3">
+                  <Card className="space-y-0.5 rounded-2xl p-3">
                     <p className="font-medium">
                       {t.has(`activity.action.${i.action.replace(/\./g, "_")}` as never)
                         ? t(`activity.action.${i.action.replace(/\./g, "_")}` as never)
@@ -514,6 +683,7 @@ function Activity() {
               );
             })}
           </ul>
+
           <LoadMore
             hasNextPage={q.hasNextPage}
             isFetchingNextPage={q.isFetchingNextPage}
@@ -540,10 +710,66 @@ function Statement() {
         <EmptyState title={t("statement.empty")} />
       ) : (
         <div className="space-y-3">
-          <ul className="space-y-2">
+          <Card className="hidden overflow-hidden rounded-2xl md:block">
+            <div className="overflow-x-auto">
+              <table className="w-full text-sm">
+                <caption className="sr-only">{t("tabs.statement")}</caption>
+                <thead>
+                  <tr className="border-b border-border bg-secondary/40 text-left text-muted-foreground">
+                    <th scope="col" className="px-4 py-3 font-medium">
+                      {t("columns.date")}
+                    </th>
+                    <th scope="col" className="px-4 py-3 font-medium">
+                      {t("columns.type")}
+                    </th>
+                    <th scope="col" className="px-4 py-3 font-medium">
+                      {t("columns.reference")}
+                    </th>
+                    <th scope="col" className="px-4 py-3 text-right font-medium">
+                      {t("columns.amount")}
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {items.map((l) => (
+                    <tr key={l.line_id} className="border-b border-border last:border-0">
+                      <td className="px-4 py-3">
+                        <time dateTime={l.at} className="block tabular-nums">
+                          {formatDateTime(l.at, locale)}
+                        </time>
+                        {l.status === "pending" ? (
+                          <p className="text-xs text-muted-foreground">{t("statement.pending")}</p>
+                        ) : null}
+                      </td>
+                      <td className="px-4 py-3">
+                        {t.has(`statement.kind.${l.account}.${l.direction}` as never)
+                          ? t(`statement.kind.${l.account}.${l.direction}` as never)
+                          : t("statement.kind.other")}
+                      </td>
+                      <td className="px-4 py-3 text-muted-foreground">
+                        {l.order_no ? t("statement.order", { order: l.order_no }) : null}
+                        {l.reference ? ` ${t("statement.ref", { ref: l.reference })}` : null}
+                      </td>
+                      <td
+                        className={cn(
+                          "px-4 py-3 text-right font-medium tabular-nums",
+                          l.direction === "C" ? "text-success" : undefined,
+                        )}
+                      >
+                        {l.direction === "C" ? "+" : "−"}
+                        <Money paise={l.amount_paise} />
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </Card>
+
+          <ul className="space-y-2 md:hidden">
             {items.map((l) => (
               <li key={l.line_id}>
-                <Card className="flex items-start justify-between gap-3 p-3">
+                <Card className="flex items-start justify-between gap-3 rounded-2xl p-3">
                   <div className="space-y-0.5">
                     <p className="font-medium">
                       {t.has(`statement.kind.${l.account}.${l.direction}` as never)
@@ -567,6 +793,7 @@ function Statement() {
               </li>
             ))}
           </ul>
+
           <LoadMore
             hasNextPage={q.hasNextPage}
             isFetchingNextPage={q.isFetchingNextPage}
@@ -593,10 +820,66 @@ function Settlements() {
         <EmptyState title={t("settlements.empty")} />
       ) : (
         <div className="space-y-3">
-          <ul className="space-y-2">
+          <Card className="hidden overflow-hidden rounded-2xl md:block">
+            <div className="overflow-x-auto">
+              <table className="w-full text-sm">
+                <caption className="sr-only">{t("tabs.settlements")}</caption>
+                <thead>
+                  <tr className="border-b border-border bg-secondary/40 text-left text-muted-foreground">
+                    <th scope="col" className="px-4 py-3 font-medium">
+                      {t("columns.date")}
+                    </th>
+                    <th scope="col" className="px-4 py-3 text-right font-medium">
+                      {t("columns.amount")}
+                    </th>
+                    <th scope="col" className="px-4 py-3 font-medium">
+                      {t("columns.status")}
+                    </th>
+                    <th scope="col" className="px-4 py-3 font-medium">
+                      {t("columns.detail")}
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {items.map((r) => (
+                    <tr key={r.id} className="border-b border-border last:border-0">
+                      <td className="px-4 py-3">
+                        <time dateTime={r.requested_at} className="block tabular-nums">
+                          {formatDateTime(r.requested_at, locale)}
+                        </time>
+                      </td>
+                      <td className="px-4 py-3 text-right font-medium tabular-nums">
+                        <Money paise={r.amount_paise} />
+                      </td>
+                      <td className="px-4 py-3">
+                        <FinanceStatus
+                          machine="settlement_request"
+                          status={r.status}
+                          labelKey={`status.${r.status}`}
+                        />
+                      </td>
+                      <td className="px-4 py-3 text-muted-foreground">
+                        {r.payout
+                          ? t("settlements.paid", {
+                              method: r.payout.method.toUpperCase(),
+                              utr: r.payout.utr,
+                              date: formatDate(r.payout.transfer_date, locale),
+                            })
+                          : r.decision_reason
+                            ? t("settlements.reason", { reason: r.decision_reason })
+                            : "—"}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </Card>
+
+          <ul className="space-y-2 md:hidden">
             {items.map((r) => (
               <li key={r.id}>
-                <Card className="space-y-1 p-3">
+                <Card className="space-y-1 rounded-2xl p-3">
                   <div className="flex items-center justify-between gap-2">
                     <p className="text-lg font-semibold">
                       <Money paise={r.amount_paise} />
@@ -628,6 +911,7 @@ function Settlements() {
               </li>
             ))}
           </ul>
+
           <LoadMore
             hasNextPage={q.hasNextPage}
             isFetchingNextPage={q.isFetchingNextPage}
@@ -650,35 +934,61 @@ function CodAccount() {
     <Loading pending={q.isPending}>
       {q.data ? (
         <div className="space-y-4">
-          <Card className="space-y-3 p-4">
+          <div className="space-y-3">
             <h2 className="text-base font-semibold">{t("cod.title")}</h2>
-            <dl className="space-y-3">
-              <Stat
+            <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+              <Kpi
+                icon={Wallet}
+                chipTone="bg-primary/10 text-primary"
                 label={t("cod.collected")}
                 hint={t("cod.collectedHint", { count: q.data.totals.delivered_shipments })}
               >
                 <Money paise={q.data.totals.collected_paise} />
-              </Stat>
-              <Stat label={t("cod.owed")} hint={t("cod.owedHint")}>
+              </Kpi>
+              <Kpi
+                icon={Percent}
+                chipTone="bg-warning/10 text-warning"
+                label={t("cod.owed")}
+                hint={t("cod.owedHint")}
+              >
                 <Money paise={q.data.totals.owed_paise} />
-              </Stat>
-              <Stat label={t("cod.outstanding")}>
+              </Kpi>
+              <Kpi
+                icon={ReceiptText}
+                chipTone="bg-muted text-muted-foreground"
+                label={t("cod.outstanding")}
+              >
                 <Money paise={q.data.totals.outstanding_paise} />
-              </Stat>
-              <Stat label={t("cod.remitted")}>
+              </Kpi>
+              <Kpi
+                icon={BadgeCheck}
+                chipTone="bg-success/10 text-success"
+                label={t("cod.remitted")}
+              >
                 <Money paise={q.data.remitted_paise} />
-              </Stat>
-              <Stat label={t("cod.reconciled")}>
+              </Kpi>
+              <Kpi
+                icon={ShieldCheck}
+                chipTone="bg-success/10 text-success"
+                label={t("cod.reconciled")}
+              >
                 <Money paise={q.data.reconciled_paise} />
-              </Stat>
+              </Kpi>
               {q.data.discrepancy_paise > 0 ? (
-                <Stat label={t("cod.discrepancy")} hint={t("cod.discrepancyHint")}>
+                <Kpi
+                  icon={ReceiptText}
+                  chipTone="bg-warning/10 text-warning"
+                  cardTone="border-warning/40 bg-warning/5"
+                  label={t("cod.discrepancy")}
+                  hint={t("cod.discrepancyHint")}
+                >
                   <Money paise={q.data.discrepancy_paise} />
-                </Stat>
+                </Kpi>
               ) : null}
-            </dl>
+            </div>
             <p className="text-sm text-muted-foreground">{t("cod.howToPay")}</p>
-          </Card>
+          </div>
+
           <h2 className="text-base font-semibold">{t("cod.ordersTitle")}</h2>
           {q.data.receivables.length === 0 ? (
             <EmptyState title={t("cod.empty")} />
@@ -686,7 +996,7 @@ function CodAccount() {
             <ul className="space-y-2">
               {q.data.receivables.map((r) => (
                 <li key={r.shipment_id}>
-                  <Card className="flex items-start justify-between gap-3 p-3">
+                  <Card className="flex items-start justify-between gap-3 rounded-2xl p-3">
                     <div>
                       <p className="font-medium">{t("statement.order", { order: r.order_no })}</p>
                       <p className="text-sm text-muted-foreground">
@@ -709,7 +1019,7 @@ function CodAccount() {
             </ul>
           )}
           {q.data.remittances.length > 0 ? (
-            <Card className="space-y-2 p-4">
+            <Card className="space-y-2 rounded-2xl p-4">
               <h2 className="text-base font-semibold">{t("cod.paymentsTitle")}</h2>
               <ul className="divide-y divide-border text-sm">
                 {q.data.remittances.map((m) => (
@@ -722,15 +1032,15 @@ function CodAccount() {
                         {formatDate(m.received_on, locale)}
                       </span>
                     </span>
-                    <span className="shrink-0 text-right">
-                      <span className="block font-medium">
+                    <span className="flex shrink-0 flex-col items-end gap-1 text-right">
+                      <span className="font-medium">
                         <Money paise={m.amount_paise} />
                       </span>
-                      <span className="block text-muted-foreground">
+                      <Pill tone={COD_REMIT_TONE[m.status] ?? "muted"}>
                         {t.has(`cod.remit.${m.status}` as never)
                           ? t(`cod.remit.${m.status}` as never)
                           : t("statusUnknown")}
-                      </span>
+                      </Pill>
                     </span>
                   </li>
                 ))}
@@ -795,33 +1105,52 @@ function Deposit() {
             };
             return (
               <div className="space-y-4">
-                <Card className="space-y-3 p-4">
+                <div className="space-y-3">
                   <h2 className="text-base font-semibold">{t("deposit.title")}</h2>
-                  <dl className="space-y-3">
-                    <Stat label={t("deposit.required")}>
+                  <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+                    <Kpi
+                      icon={ReceiptText}
+                      chipTone="bg-muted text-muted-foreground"
+                      label={t("deposit.required")}
+                    >
                       {d.required_paise === null ? (
                         <span>{t("deposit.notSet")}</span>
                       ) : (
                         <Money paise={d.required_paise} />
                       )}
-                    </Stat>
-                    <Stat label={t("deposit.balance")}>
+                    </Kpi>
+                    <Kpi
+                      icon={Wallet}
+                      chipTone="bg-primary/10 text-primary"
+                      label={t("deposit.balance")}
+                    >
                       <Money paise={d.balance_paise} />
-                    </Stat>
+                    </Kpi>
                     {d.outstanding_paise > 0 ? (
-                      <Stat label={t("deposit.outstanding")} hint={t("deposit.outstandingHint")}>
+                      <Kpi
+                        icon={Percent}
+                        chipTone="bg-warning/10 text-warning"
+                        cardTone="border-warning/40 bg-warning/5"
+                        label={t("deposit.outstanding")}
+                        hint={t("deposit.outstandingHint")}
+                      >
                         <Money paise={d.outstanding_paise} />
-                      </Stat>
+                      </Kpi>
                     ) : null}
-                    <Stat label={t("deposit.refundable")} hint={t("deposit.refundableHint")}>
+                    <Kpi
+                      icon={BadgeCheck}
+                      chipTone="bg-success/10 text-success"
+                      label={t("deposit.refundable")}
+                      hint={t("deposit.refundableHint")}
+                    >
                       <Money paise={d.refundable_paise} />
-                    </Stat>
-                  </dl>
+                    </Kpi>
+                  </div>
                   <p className="text-sm text-muted-foreground">{t("deposit.howToPay")}</p>
-                </Card>
+                </div>
 
                 {d.refundable_paise > 0 ? (
-                  <Card className="space-y-2 p-4">
+                  <Card className="space-y-2 rounded-2xl p-5 md:p-6">
                     <h2 className="text-base font-semibold">{t("deposit.refundTitle")}</h2>
                     <form
                       ref={formRef}
@@ -875,9 +1204,60 @@ function Deposit() {
                 ) : null}
 
                 {d.requests.length > 0 ? (
-                  <Card className="space-y-2 p-4">
+                  <div className="space-y-2">
                     <h2 className="text-base font-semibold">{t("deposit.requestsTitle")}</h2>
-                    <ul className="divide-y divide-border text-sm">
+                    <Card className="hidden overflow-hidden rounded-2xl md:block">
+                      <div className="overflow-x-auto">
+                        <table className="w-full text-sm">
+                          <caption className="sr-only">{t("deposit.requestsTitle")}</caption>
+                          <thead>
+                            <tr className="border-b border-border bg-secondary/40 text-left text-muted-foreground">
+                              <th scope="col" className="px-4 py-3 font-medium">
+                                {t("columns.date")}
+                              </th>
+                              <th scope="col" className="px-4 py-3 font-medium">
+                                {t("columns.type")}
+                              </th>
+                              <th scope="col" className="px-4 py-3 font-medium">
+                                {t("columns.reason")}
+                              </th>
+                              <th scope="col" className="px-4 py-3 text-right font-medium">
+                                {t("columns.amount")}
+                              </th>
+                              <th scope="col" className="px-4 py-3 font-medium">
+                                {t("columns.status")}
+                              </th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {d.requests.map((r) => (
+                              <tr key={r.id} className="border-b border-border last:border-0">
+                                <td className="px-4 py-3">
+                                  <time dateTime={r.created_at} className="block tabular-nums">
+                                    {formatDateTime(r.created_at, locale)}
+                                  </time>
+                                </td>
+                                <td className="px-4 py-3">
+                                  {t(`deposit.kind.${r.kind}` as never)}
+                                </td>
+                                <td className="px-4 py-3 text-muted-foreground">{r.reason}</td>
+                                <td className="px-4 py-3 text-right font-medium tabular-nums">
+                                  <Money paise={r.amount_paise} />
+                                </td>
+                                <td className="px-4 py-3">
+                                  <FinanceStatus
+                                    machine="settlement_request"
+                                    status={r.status}
+                                    labelKey={`status.${r.status}`}
+                                  />
+                                </td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                    </Card>
+                    <ul className="divide-y divide-border text-sm md:hidden">
                       {d.requests.map((r) => (
                         <li key={r.id} className="flex items-start justify-between gap-3 py-2">
                           <span className="min-w-0 break-words">
@@ -896,13 +1276,62 @@ function Deposit() {
                         </li>
                       ))}
                     </ul>
-                  </Card>
+                  </div>
                 ) : null}
 
                 {d.movements.length > 0 ? (
-                  <Card className="space-y-2 p-4">
+                  <div className="space-y-2">
                     <h2 className="text-base font-semibold">{t("deposit.historyTitle")}</h2>
-                    <ul className="space-y-1 text-sm">
+                    <Card className="hidden overflow-hidden rounded-2xl md:block">
+                      <div className="overflow-x-auto">
+                        <table className="w-full text-sm">
+                          <caption className="sr-only">{t("deposit.historyTitle")}</caption>
+                          <thead>
+                            <tr className="border-b border-border bg-secondary/40 text-left text-muted-foreground">
+                              <th scope="col" className="px-4 py-3 font-medium">
+                                {t("columns.date")}
+                              </th>
+                              <th scope="col" className="px-4 py-3 font-medium">
+                                {t("columns.type")}
+                              </th>
+                              <th scope="col" className="px-4 py-3 font-medium">
+                                {t("columns.reference")}
+                              </th>
+                              <th scope="col" className="px-4 py-3 text-right font-medium">
+                                {t("columns.amount")}
+                              </th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {d.movements.map((m) => (
+                              <tr key={m.id} className="border-b border-border last:border-0">
+                                <td className="px-4 py-3">
+                                  <time dateTime={m.at} className="block tabular-nums">
+                                    {formatDateTime(m.at, locale)}
+                                  </time>
+                                </td>
+                                <td className="px-4 py-3">
+                                  {t(`deposit.movement.${m.kind}` as never)}
+                                </td>
+                                <td className="px-4 py-3 text-muted-foreground">
+                                  {m.reference ?? (m.kind === "forfeited" ? m.reason : null) ?? "—"}
+                                </td>
+                                <td
+                                  className={cn(
+                                    "px-4 py-3 text-right font-medium tabular-nums",
+                                    m.kind === "received" ? "text-success" : undefined,
+                                  )}
+                                >
+                                  {m.kind === "received" ? "+" : "−"}
+                                  <Money paise={m.amount_paise} />
+                                </td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                    </Card>
+                    <ul className="space-y-1 text-sm md:hidden">
                       {d.movements.map((m) => (
                         <li key={m.id} className="flex justify-between gap-2">
                           <span>
@@ -917,7 +1346,7 @@ function Deposit() {
                         </li>
                       ))}
                     </ul>
-                  </Card>
+                  </div>
                 ) : null}
               </div>
             );
