@@ -55,5 +55,16 @@
     "provisional": "Tax values on this credit note are provisional. They are shown as zero until the tax rules are confirmed, and this document may be reissued.",
     "none": "There is no credit note for this return yet. It appears here once the refund is recorded.",
     "reasonReturn": "Reason: return"
+  },
+  "deliveryOptions": {
+    "heading": "Ways to get it at {pincode}",
+    "modeSelf": "Delivery by the shop",
+    "modePickup": "Pick up from the shop",
+    "modeHyperlocal": "Delivery by a rider",
+    "modeCourier": "Delivery by courier",
+    "free": "Free",
+    "fee": "Delivery fee {amount}",
+    "freeAbove": "free on orders of {amount} or more from this shop",
+    "note": "This is the fee for this shop on its own. Checkout shows the final fee."
   }
 }
