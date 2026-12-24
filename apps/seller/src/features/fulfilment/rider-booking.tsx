@@ -16,6 +16,17 @@ const KNOWN = [
   "failed",
 ];
 
+/** The read behind this panel; the order page waits for it too, so the panel does not push the items down when it lands. */
+export function useRiderBookingQuery(shipmentId: string, enabled: boolean) {
+  return useQuery({
+    queryKey: ["rider-booking", shipmentId],
+    queryFn: () => fetchRiderBooking(shipmentId),
+    enabled,
+    refetchInterval: 15_000,
+    retry: false,
+  });
+}
+
 /** The rider booking of a HYPERLOCAL shipment: the system books after "packed"; the seller can only watch, or cancel while no rider has the parcel. */
 export function RiderBooking({
   shipmentId,
@@ -29,13 +40,7 @@ export function RiderBooking({
   const dateLocale = useLocale() === "hi" ? "hi" : "en";
   const qc = useQueryClient();
   const enabled = mode === "HYPERLOCAL";
-  const q = useQuery({
-    queryKey: ["rider-booking", shipmentId],
-    queryFn: () => fetchRiderBooking(shipmentId),
-    enabled,
-    refetchInterval: 15_000,
-    retry: false,
-  });
+  const q = useRiderBookingQuery(shipmentId, enabled);
   const cancel = useMutation<RiderBookingData, Error, { reason: string; rebook: boolean }>({
     mutationFn: (v) => cancelRiderBooking(shipmentId, v.reason, v.rebook),
     onSuccess: (d) => qc.setQueryData(["rider-booking", shipmentId], d),

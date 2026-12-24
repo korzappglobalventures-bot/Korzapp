@@ -42,7 +42,10 @@ function missingLabel(
     return name ? t("actions.missing.attribute", { name }) : t("actions.missing.attributeUnknown");
   }
   if (key.startsWith("price:")) return t("actions.missing.price", { sku: key.slice(6) });
-  return t.has(`actions.missing.${key}` as never) ? t(`actions.missing.${key}` as never) : key;
+  // a code this screen does not know is never printed raw (products-15)
+  return t.has(`actions.missing.${key}` as never)
+    ? t(`actions.missing.${key}` as never)
+    : t("actions.missing.other");
 }
 
 /** Read-only view of the saved attributes, with the category labels where the category defines them. */

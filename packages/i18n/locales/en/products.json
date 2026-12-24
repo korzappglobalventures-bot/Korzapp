@@ -185,7 +185,8 @@
       "category_licence": "This category needs a licence check, so it cannot be listed yet",
       "image": "Add at least one photo",
       "attribute": "Fill in: {name}",
-      "attributeUnknown": "Fill in the details for this category"
+      "attributeUnknown": "Fill in the details for this category",
+      "other": "Something else is still missing. Check each section of this page."
     },
     "done": "Done.",
     "delete": "Delete product",

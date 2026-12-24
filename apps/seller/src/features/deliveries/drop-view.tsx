@@ -18,7 +18,7 @@ import {
 } from "@korza/ui";
 import { formatPaise } from "@korza/shared";
 import { Link } from "@tanstack/react-router";
-import { useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useTranslations } from "use-intl";
 import { codLine } from "../orders/cod";
 import { OrdersApiError } from "../orders/api";
@@ -79,6 +79,15 @@ export function DropView({ shipmentId }: { shipmentId: string }) {
   const codeForm = useRef<HTMLFormElement>(null);
   const reportForm = useRef<HTMLFormElement>(null);
   const codeInput = useRef<HTMLInputElement>(null);
+  const reasonInput = useRef<HTMLTextAreaElement>(null);
+  const reportOpener = useRef<HTMLButtonElement>(null);
+  const wasReporting = useRef(false);
+  // focus follows the swap: into the reason when the form opens, back to "Could not deliver" when it closes
+  useEffect(() => {
+    if (reporting) reasonInput.current?.focus();
+    else if (wasReporting.current) reportOpener.current?.focus();
+    wasReporting.current = reporting;
+  }, [reporting]);
 
   if (order.isError || actions.isError) {
     const err = order.error ?? actions.error;
@@ -311,6 +320,7 @@ export function DropView({ shipmentId }: { shipmentId: string }) {
             >
               {(control) => (
                 <Textarea
+                  ref={reasonInput}
                   rows={3}
                   maxLength={REASON_MAX}
                   {...control}
@@ -346,6 +356,7 @@ export function DropView({ shipmentId }: { shipmentId: string }) {
           </form>
         ) : (
           <Button
+            ref={reportOpener}
             variant="outline"
             size="xl"
             block

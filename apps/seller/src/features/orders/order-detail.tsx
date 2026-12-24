@@ -17,8 +17,9 @@ import { OrdersApiError } from "./api";
 import { useOrdersLocale, useSellerOrder, useShipmentStatusLabel } from "./hooks";
 import { detailTotalPaise } from "./schema";
 import { FulfilmentPanel } from "../fulfilment/fulfilment-panel";
-import { CourierPanel } from "../fulfilment/courier-panel";
-import { RiderBooking } from "../fulfilment/rider-booking";
+import { CourierPanel, useCourierQuery } from "../fulfilment/courier-panel";
+import { RiderBooking, useRiderBookingQuery } from "../fulfilment/rider-booking";
+import { useActions } from "../fulfilment/hooks";
 import { ShipmentActions } from "./shipment-actions";
 
 export function OrderDetail({ shipmentId }: { shipmentId: string }) {
@@ -26,7 +27,17 @@ export function OrderDetail({ shipmentId }: { shipmentId: string }) {
   const locale = useOrdersLocale();
   const label = useShipmentStatusLabel();
   const q = useSellerOrder(shipmentId);
-  const showSkeleton = useDelayed(q.isPending);
+  // The step panels sit above the items (orders-7): the page waits for their reads too, so nothing jumps when they land.
+  const mode = q.data?.delivery_mode;
+  const actions = useActions(shipmentId);
+  const rider = useRiderBookingQuery(shipmentId, mode === "HYPERLOCAL");
+  const courier = useCourierQuery(shipmentId, mode === "COURIER");
+  const panelsPending =
+    actions.isPending ||
+    (mode === "HYPERLOCAL" && rider.isPending) ||
+    (mode === "COURIER" && courier.isPending);
+  const loading = q.isPending || (!q.isError && panelsPending);
+  const showSkeleton = useDelayed(loading);
 
   if (q.isError) {
     const notFound = q.error instanceof OrdersApiError && q.error.message === "not_found";
@@ -56,7 +67,7 @@ export function OrderDetail({ shipmentId }: { shipmentId: string }) {
       </>
     );
   }
-  if (q.isPending) {
+  if (loading) {
     return (
       <div aria-live="polite" aria-busy="true">
         <h1 className="sr-only">{t("seller.title")}</h1>
