@@ -1,0 +1,68 @@
+{
+  "overrides": {
+    "heading": "Overrides",
+    "loadFailed": "Could not load what can be changed on this order.",
+    "retry": "Try again",
+    "working": "Saving…",
+    "goBack": "Go back",
+    "reasonLabel": "Reason (kept with the order)",
+    "reasonHint": "Required, at least {min} characters. It is saved with who made the change.",
+    "reasonShort": "Write a reason of at least {min} characters.",
+    "unknownSeller": "Unknown seller",
+    "byYou": "by you",
+    "historyHeading": "Override history",
+    "historyEmpty": "No overrides applied to this order.",
+    "historyReason": "Reason: {reason}",
+    "history": {
+      "force_cancel": "Order cancelled by staff",
+      "fix_address": "Delivery address corrected by staff",
+      "change_delivery_mode": "Delivery mode changed by staff"
+    },
+    "cancel": {
+      "button": "Cancel order",
+      "title": "Cancel this order?",
+      "body": "The order and its shipments are cancelled and the held stock goes back on sale. The customer is told. Nothing was paid online, so there is nothing to refund.",
+      "bodyPaid": "The order and its shipments are cancelled and the held stock goes back on sale. The whole online payment is sent for refund. The customer is told.",
+      "confirm": "Cancel order"
+    },
+    "address": {
+      "button": "Fix address",
+      "title": "Correct the delivery address",
+      "body": "Only the street, landmark, city and PIN code can change. The state stays the same. The customer is told.",
+      "line1": "Address line 1",
+      "line2": "Address line 2 (optional)",
+      "landmark": "Landmark (optional)",
+      "city": "City",
+      "pincode": "PIN code",
+      "stateFixed": "State: {state} (cannot be changed here)",
+      "confirm": "Save address"
+    },
+    "mode": {
+      "listLabel": "Delivery mode by shipment",
+      "button": "Change delivery mode",
+      "title": "Change the delivery mode",
+      "body": "Only before the shop packs the parcel, and only between delivery by the shop and pickup by the customer.",
+      "newMode": "New delivery mode",
+      "confirm": "Change to {mode}"
+    },
+    "blocks": {
+      "invalidState": "not possible at this stage of the order.",
+      "manualRequired": "needs a person to handle it outside this screen (money or a fee would change).",
+      "refundInProgress": "not possible while a refund is in progress.",
+      "modeUnavailable": "the shop does not offer another mode, or home delivery is switched off for it."
+    },
+    "errors": {
+      "network": "Could not reach the server. Check the connection and try again.",
+      "forbidden": "You do not have permission to change orders.",
+      "invalid": "Check the details and the reason (at least 10 characters).",
+      "notFound": "This order or shipment no longer exists.",
+      "invalidState": "The order has moved on and this change is no longer possible. Refresh the order.",
+      "manualRequired": "This cannot be done here because money or a fee would change. A person must handle it outside this screen.",
+      "refundInProgress": "A refund is in progress on this order. Try again when it is done.",
+      "modeUnavailable": "That delivery mode is not available for this shop.",
+      "sameValue": "Nothing would change: the value is the same.",
+      "stateChange": "The state cannot be changed here.",
+      "unknown": "Something went wrong. Try again."
+    }
+  }
+}

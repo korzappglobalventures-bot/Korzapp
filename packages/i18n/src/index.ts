@@ -28,6 +28,7 @@ import enDashboard from "../locales/en/dashboard.json";
 import enPrivacy from "../locales/en/privacy.json";
 import enNotifyPrefs from "../locales/en/notifyPrefs.json";
 import enAdminNotifications from "../locales/en/adminNotifications.json";
+import enAdminWave3Ops from "../locales/en/adminWave3Ops.json";
 import enPwa from "../locales/en/pwa.json";
 import enMfa from "../locales/en/mfa.json";
 import enOrders from "../locales/en/orders.json";
@@ -85,6 +86,7 @@ import hiDashboard from "../locales/hi/dashboard.json";
 import hiPrivacy from "../locales/hi/privacy.json";
 import hiNotifyPrefs from "../locales/hi/notifyPrefs.json";
 import hiAdminNotifications from "../locales/hi/adminNotifications.json";
+import hiAdminWave3Ops from "../locales/hi/adminWave3Ops.json";
 import hiPwa from "../locales/hi/pwa.json";
 import hiMfa from "../locales/hi/mfa.json";
 import hiOrders from "../locales/hi/orders.json";
@@ -132,6 +134,7 @@ export const catalogues = {
     privacy: enPrivacy,
     notifyPrefs: enNotifyPrefs,
     adminNotifications: enAdminNotifications,
+    adminWave3Ops: enAdminWave3Ops,
     mfa: enMfa,
     pwa: enPwa,
     catalog: enCatalog,
@@ -191,6 +194,7 @@ export const catalogues = {
     privacy: hiPrivacy,
     notifyPrefs: hiNotifyPrefs,
     adminNotifications: hiAdminNotifications,
+    adminWave3Ops: hiAdminWave3Ops,
     mfa: hiMfa,
     pwa: hiPwa,
     catalog: hiCatalog,

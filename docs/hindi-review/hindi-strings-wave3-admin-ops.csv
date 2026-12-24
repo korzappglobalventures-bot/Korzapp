@@ -1,0 +1,53 @@
+key,en,hi_draft,note
+adminWave3Ops.overrides.heading,Overrides,ऑर्डर में बदलाव,admin app is English only today; draft for the native read
+adminWave3Ops.overrides.loadFailed,Could not load what can be changed on this order.,"इस ऑर्डर में क्या बदला जा सकता है, यह लोड नहीं हो सका।",admin app is English only today; draft for the native read
+adminWave3Ops.overrides.retry,Try again,फिर कोशिश करें,admin app is English only today; draft for the native read
+adminWave3Ops.overrides.working,Saving…,सहेज रहे हैं…,admin app is English only today; draft for the native read
+adminWave3Ops.overrides.goBack,Go back,वापस जाएँ,admin app is English only today; draft for the native read
+adminWave3Ops.overrides.reasonLabel,Reason (kept with the order),कारण (ऑर्डर के साथ सहेजा जाता है),admin app is English only today; draft for the native read
+adminWave3Ops.overrides.reasonHint,"Required, at least {min} characters. It is saved with who made the change.","ज़रूरी, कम से कम {min} अक्षर। यह बदलाव करने वाले के साथ सहेजा जाता है।",admin app is English only today; draft for the native read
+adminWave3Ops.overrides.reasonShort,Write a reason of at least {min} characters.,कम से कम {min} अक्षर का कारण लिखें।,admin app is English only today; draft for the native read
+adminWave3Ops.overrides.unknownSeller,Unknown seller,अज्ञात विक्रेता,admin app is English only today; draft for the native read
+adminWave3Ops.overrides.byYou,by you,आपके द्वारा,admin app is English only today; draft for the native read
+adminWave3Ops.overrides.historyHeading,Override history,बदलाव का इतिहास,admin app is English only today; draft for the native read
+adminWave3Ops.overrides.historyEmpty,No overrides applied to this order.,इस ऑर्डर में कोई बदलाव नहीं हुआ।,admin app is English only today; draft for the native read
+adminWave3Ops.overrides.historyReason,Reason: {reason},कारण: {reason},admin app is English only today; draft for the native read
+adminWave3Ops.overrides.history.force_cancel,Order cancelled by staff,स्टाफ ने ऑर्डर रद्द किया,admin app is English only today; draft for the native read
+adminWave3Ops.overrides.history.fix_address,Delivery address corrected by staff,स्टाफ ने डिलीवरी पता सुधारा,admin app is English only today; draft for the native read
+adminWave3Ops.overrides.history.change_delivery_mode,Delivery mode changed by staff,स्टाफ ने डिलीवरी का तरीका बदला,admin app is English only today; draft for the native read
+adminWave3Ops.overrides.cancel.button,Cancel order,ऑर्डर रद्द करें,admin app is English only today; draft for the native read
+adminWave3Ops.overrides.cancel.title,Cancel this order?,यह ऑर्डर रद्द करें?,admin app is English only today; draft for the native read
+adminWave3Ops.overrides.cancel.body,"The order and its shipments are cancelled and the held stock goes back on sale. The customer is told. Nothing was paid online, so there is nothing to refund.","ऑर्डर और उसकी शिपमेंट रद्द हो जाती हैं और रोका गया स्टॉक फिर बिक्री के लिए आ जाता है। ग्राहक को बताया जाता है। ऑनलाइन कुछ चुकाया नहीं गया, इसलिए रिफ़ंड नहीं होगा।",admin app is English only today; draft for the native read
+adminWave3Ops.overrides.cancel.bodyPaid,The order and its shipments are cancelled and the held stock goes back on sale. The whole online payment is sent for refund. The customer is told.,ऑर्डर और उसकी शिपमेंट रद्द हो जाती हैं और रोका गया स्टॉक फिर बिक्री के लिए आ जाता है। पूरा ऑनलाइन भुगतान रिफ़ंड के लिए भेजा जाता है। ग्राहक को बताया जाता है।,admin app is English only today; draft for the native read
+adminWave3Ops.overrides.cancel.confirm,Cancel order,ऑर्डर रद्द करें,admin app is English only today; draft for the native read
+adminWave3Ops.overrides.address.button,Fix address,पता सुधारें,admin app is English only today; draft for the native read
+adminWave3Ops.overrides.address.title,Correct the delivery address,डिलीवरी पता सुधारें,admin app is English only today; draft for the native read
+adminWave3Ops.overrides.address.body,"Only the street, landmark, city and PIN code can change. The state stays the same. The customer is told.","सिर्फ़ गली, लैंडमार्क, शहर और पिन कोड बदल सकते हैं। राज्य वही रहता है। ग्राहक को बताया जाता है।",admin app is English only today; draft for the native read
+adminWave3Ops.overrides.address.line1,Address line 1,पता पंक्ति 1,admin app is English only today; draft for the native read
+adminWave3Ops.overrides.address.line2,Address line 2 (optional),पता पंक्ति 2 (वैकल्पिक),admin app is English only today; draft for the native read
+adminWave3Ops.overrides.address.landmark,Landmark (optional),लैंडमार्क (वैकल्पिक),admin app is English only today; draft for the native read
+adminWave3Ops.overrides.address.city,City,शहर,admin app is English only today; draft for the native read
+adminWave3Ops.overrides.address.pincode,PIN code,पिन कोड,admin app is English only today; draft for the native read
+adminWave3Ops.overrides.address.stateFixed,State: {state} (cannot be changed here),राज्य: {state} (यहाँ नहीं बदला जा सकता),admin app is English only today; draft for the native read
+adminWave3Ops.overrides.address.confirm,Save address,पता सहेजें,admin app is English only today; draft for the native read
+adminWave3Ops.overrides.mode.listLabel,Delivery mode by shipment,शिपमेंट के हिसाब से डिलीवरी का तरीका,admin app is English only today; draft for the native read
+adminWave3Ops.overrides.mode.button,Change delivery mode,डिलीवरी का तरीका बदलें,admin app is English only today; draft for the native read
+adminWave3Ops.overrides.mode.title,Change the delivery mode,डिलीवरी का तरीका बदलें,admin app is English only today; draft for the native read
+adminWave3Ops.overrides.mode.body,"Only before the shop packs the parcel, and only between delivery by the shop and pickup by the customer.","सिर्फ़ तब जब दुकान ने पार्सल पैक न किया हो, और सिर्फ़ दुकान की डिलीवरी और ग्राहक के खुद लेने के बीच।",admin app is English only today; draft for the native read
+adminWave3Ops.overrides.mode.newMode,New delivery mode,डिलीवरी का नया तरीका,admin app is English only today; draft for the native read
+adminWave3Ops.overrides.mode.confirm,Change to {mode},{mode} में बदलें,admin app is English only today; draft for the native read
+adminWave3Ops.overrides.blocks.invalidState,not possible at this stage of the order.,ऑर्डर की इस स्थिति में संभव नहीं।,admin app is English only today; draft for the native read
+adminWave3Ops.overrides.blocks.manualRequired,needs a person to handle it outside this screen (money or a fee would change).,इसे इस स्क्रीन के बाहर किसी व्यक्ति को संभालना होगा (पैसे या शुल्क में बदलाव होगा)।,admin app is English only today; draft for the native read
+adminWave3Ops.overrides.blocks.refundInProgress,not possible while a refund is in progress.,रिफ़ंड चलते समय संभव नहीं।,admin app is English only today; draft for the native read
+adminWave3Ops.overrides.blocks.modeUnavailable,"the shop does not offer another mode, or home delivery is switched off for it.","दुकान कोई और तरीका नहीं देती, या उसके लिए घर तक डिलीवरी बंद है।",admin app is English only today; draft for the native read
+adminWave3Ops.overrides.errors.network,Could not reach the server. Check the connection and try again.,सर्वर तक नहीं पहुँच सके। कनेक्शन देखकर फिर कोशिश करें।,admin app is English only today; draft for the native read
+adminWave3Ops.overrides.errors.forbidden,You do not have permission to change orders.,आपके पास ऑर्डर बदलने की अनुमति नहीं है।,admin app is English only today; draft for the native read
+adminWave3Ops.overrides.errors.invalid,Check the details and the reason (at least 10 characters).,ब्योरा और कारण देखें (कम से कम 10 अक्षर)।,admin app is English only today; draft for the native read
+adminWave3Ops.overrides.errors.notFound,This order or shipment no longer exists.,यह ऑर्डर या शिपमेंट अब मौजूद नहीं है।,admin app is English only today; draft for the native read
+adminWave3Ops.overrides.errors.invalidState,The order has moved on and this change is no longer possible. Refresh the order.,ऑर्डर आगे बढ़ चुका है और यह बदलाव अब संभव नहीं। ऑर्डर ताज़ा करें।,admin app is English only today; draft for the native read
+adminWave3Ops.overrides.errors.manualRequired,This cannot be done here because money or a fee would change. A person must handle it outside this screen.,यह यहाँ नहीं हो सकता क्योंकि पैसे या शुल्क में बदलाव होगा। इसे इस स्क्रीन के बाहर किसी व्यक्ति को संभालना होगा।,admin app is English only today; draft for the native read
+adminWave3Ops.overrides.errors.refundInProgress,A refund is in progress on this order. Try again when it is done.,इस ऑर्डर पर रिफ़ंड चल रहा है। पूरा होने पर फिर कोशिश करें।,admin app is English only today; draft for the native read
+adminWave3Ops.overrides.errors.modeUnavailable,That delivery mode is not available for this shop.,इस दुकान के लिए वह डिलीवरी तरीका उपलब्ध नहीं है।,admin app is English only today; draft for the native read
+adminWave3Ops.overrides.errors.sameValue,Nothing would change: the value is the same.,कुछ नहीं बदलेगा: मान वही है।,admin app is English only today; draft for the native read
+adminWave3Ops.overrides.errors.stateChange,The state cannot be changed here.,राज्य यहाँ नहीं बदला जा सकता।,admin app is English only today; draft for the native read
+adminWave3Ops.overrides.errors.unknown,Something went wrong. Try again.,कुछ गड़बड़ हुई। फिर कोशिश करें।,admin app is English only today; draft for the native read

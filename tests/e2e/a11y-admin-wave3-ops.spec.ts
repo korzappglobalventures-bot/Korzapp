@@ -1,0 +1,137 @@
+import AxeBuilder from "@axe-core/playwright";
+import { expect, test, type Page } from "@playwright/test";
+import {
+  ADMIN_VIEWPORTS,
+  checkScreen,
+  focusRingProblems,
+  settle,
+  smallTargets,
+  type ScreenCase,
+} from "./helpers/a11y-signed-in";
+import { installMockBackend } from "./helpers/mock-backend";
+import { gateToCore } from "./helpers/core-set";
+import { registerAuditCapture } from "./helpers/audit-capture";
+import * as F from "./helpers/fixtures-admin-wave3-ops";
+
+// UI audit: no-op unless AUDIT_RUN is set (tools/ui-audit).
+registerAuditCapture();
+
+// Core set only by default (helpers/core-set.ts); E2E_SIGNED_IN_FULL=1 runs every case.
+gateToCore(["order overrides panel [laptop 1280px]"]);
+
+// Wave 3, lane 3C: admin operations (order overrides 0240, config desk, KYC ticks, field visits, synonym restore). Mocked backend only.
+
+const base = F.wave3Base;
+const btn = (page: Page, name: string | RegExp) => page.getByRole("button", { name });
+
+// /orders/$orderId draws only a modal side sheet (no <main>, no h1 behind it): the dialog is the landmark.
+async function checkSheet(page: Page, vp: { width: number; height: number }, c: ScreenCase) {
+  test.slow();
+  await page.setViewportSize(vp);
+  const mock = await installMockBackend(page, { fixtures: c.fixtures });
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.goto(c.path, { waitUntil: "domcontentloaded" });
+  await expect(page.getByRole("dialog").first()).toBeVisible({ timeout: 45_000 });
+  if (c.ready) await expect(c.ready(page)).toBeVisible({ timeout: 30_000 });
+  await settle(page);
+  if (c.act) await c.act(page, mock);
+  const r = await new AxeBuilder({ page })
+    .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
+    .analyze();
+  const known = c.known ?? [];
+  expect(
+    r.violations
+      .filter((v) => ["serious", "critical"].includes(v.impact ?? "") && !known.includes(v.id))
+      .map((v) => `${v.id} ${v.nodes.map((n) => n.target.join(" ")).join(" | ")}`),
+    `axe on ${c.path}`,
+  ).toEqual([]);
+  expect(await smallTargets(page, 44, c.targetExempt ?? []), "touch targets under 44 px").toEqual(
+    [],
+  );
+  expect(await focusRingProblems(page), "focus ring").toEqual([]);
+  expect(errors).toEqual([]);
+  expect(mock.unmocked.filter((n) => !(c.allowUnmocked ?? []).includes(n))).toEqual([]);
+}
+
+const ORDER = `/orders/${F.ORDER_A}`;
+const withOrder = (opts: Record<string, unknown>) => ({
+  ...base,
+  admin_orders: { total: 0, limit: 20, offset: 0, items: [] },
+  admin_order_detail: F.orderDetail(),
+  admin_order_override_options: opts,
+});
+
+const SHEETS: ScreenCase[] = [
+  {
+    name: "order overrides panel",
+    path: ORDER,
+    fixtures: withOrder(F.overrideOptions()),
+    ready: (p) => p.getByRole("button", { name: "Cancel order" }),
+  },
+  {
+    name: "order overrides blocked",
+    path: ORDER,
+    fixtures: withOrder(
+      F.overrideOptions({
+        can_force_cancel: false,
+        cancel_block: "manual_required",
+        can_fix_address: false,
+        address_block: "invalid_state",
+        shipments: [],
+        history: [],
+      }),
+    ),
+    ready: (p) => p.getByText(/needs a person to handle it/),
+  },
+  {
+    name: "order overrides error",
+    path: ORDER,
+    fixtures: withOrder(F.failWith(500, "boom")),
+    ready: (p) => p.getByText("Could not load what can be changed on this order."),
+  },
+  {
+    name: "order cancel dialog with a short reason",
+    path: ORDER,
+    fixtures: withOrder(F.overrideOptions()),
+    ready: (p) => p.getByRole("button", { name: "Cancel order" }),
+    act: async (p) => {
+      await btn(p, "Cancel order").click();
+      const d = p.getByRole("alertdialog");
+      await d.getByRole("textbox").fill("short");
+      await d.getByRole("button", { name: "Cancel order" }).click();
+      await expect(d.getByText("Write a reason of at least 10 characters.")).toBeVisible();
+    },
+  },
+  {
+    name: "order fix address dialog",
+    path: ORDER,
+    fixtures: withOrder(F.overrideOptions()),
+    ready: (p) => p.getByRole("button", { name: "Fix address" }),
+    act: async (p) => {
+      await btn(p, "Fix address").click();
+      await expect(p.getByRole("alertdialog").getByLabel(/PIN code/)).toBeVisible();
+    },
+  },
+  {
+    name: "order change delivery mode dialog",
+    path: ORDER,
+    fixtures: withOrder(F.overrideOptions()),
+    ready: (p) => p.getByRole("button", { name: "Change delivery mode" }),
+    act: async (p) => {
+      await btn(p, "Change delivery mode").click();
+      await expect(p.getByRole("alertdialog").getByLabel("New delivery mode")).toBeVisible();
+    },
+  },
+];
+
+for (const vp of ADMIN_VIEWPORTS) {
+  for (const c of SHEETS) {
+    test(`admin ${c.name} (${vp.name})`, async ({ page }) => {
+      await checkSheet(page, vp, c);
+    });
+  }
+}
+
+// Keep the full-page runner imported for the desks added by the next items.
+void checkScreen;

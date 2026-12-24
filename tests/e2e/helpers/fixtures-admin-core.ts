@@ -1,4 +1,4 @@
-import type { MockFixture } from "./mock-backend";
+import { failWith, type MockFixture } from "./mock-backend";
 
 // Fake, low-entropy answers for the admin app core screens (see mock-backend.ts: never a real database).
 // Shapes follow the app's own zod parsers in apps/admin/src/features/*/schema.ts.
@@ -23,6 +23,8 @@ export const adminBase: Record<string, MockFixture> = {
   // test payouts 0214): the "nothing to report" answer keeps each case about its own state.
   admin_return_pickup_stuck: { count: 0, items: [] },
   admin_order_seller_options: [],
+  // the order sheet's override panel (0240): a person without `orders.override` is refused and sees no panel
+  admin_order_override_options: failWith(403, "forbidden"),
   // the returns queue's shop filter (api.admin_return_seller_options): no shop has a return
   admin_return_seller_options: [],
   admin_payments_alerts: {
