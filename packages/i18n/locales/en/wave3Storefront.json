@@ -66,5 +66,9 @@
     "fee": "Delivery fee {amount}",
     "freeAbove": "free on orders of {amount} or more from this shop",
     "note": "This is the fee for this shop on its own. Checkout shows the final fee."
+  },
+  "shopRating": {
+    "label": "Rated {average} out of 5 from {count} reviews of this shop's products",
+    "count": "({count} reviews)"
   }
 }

@@ -61,3 +61,5 @@ key,en,hi_draft,note
 "wave3Storefront.deliveryOptions.fee","Delivery fee {amount}","डिलीवरी शुल्क {amount}","wave 3 lane 3A storefront; draft for a native read"
 "wave3Storefront.deliveryOptions.freeAbove","free on orders of {amount} or more from this shop","इस दुकान से {amount} या उससे ज़्यादा के ऑर्डर पर मुफ़्त","wave 3 lane 3A storefront; draft for a native read"
 "wave3Storefront.deliveryOptions.note","This is the fee for this shop on its own. Checkout shows the final fee.","यह इस दुकान का अकेले का शुल्क है। अंतिम शुल्क चेकआउट पर दिखेगा।","wave 3 lane 3A storefront; draft for a native read"
+"wave3Storefront.shopRating.label","Rated {average} out of 5 from {count} reviews of this shop's products","इस दुकान के सामान की {count} समीक्षाओं से 5 में से {average} रेटिंग","wave 3 lane 3A storefront; draft for a native read"
+"wave3Storefront.shopRating.count","({count} reviews)","({count} समीक्षाएँ)","wave 3 lane 3A storefront; draft for a native read"
