@@ -34,6 +34,10 @@ export const adminBase: Record<string, MockFixture> = {
     disputes: [],
   },
   dev_flash_enabled: false,
+  // the dashboard's role cards (wave 2, class A 18): nothing waiting
+  grievance_queue: { items: [], next: null, breached_count: 0 },
+  admin_settlement_queue: { items: [], next: null },
+  maker_verification_queue: { items: [], next: null },
 };
 
 // ---------- KYC ----------

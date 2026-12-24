@@ -81,5 +81,29 @@
     "hours": "{count, plural, one {# hour} other {# hours}}",
     "days": "{count, plural, one {# day} other {# days}}"
   },
-  "unknownStatus": "Other status"
+  "unknownStatus": "Other status",
+  "roleCards": {
+    "failed": "Could not load this count. Open the desk to see the list.",
+    "support": {
+      "count": "{count} not assigned yet",
+      "none": "Every ticket has someone",
+      "cta": "Open support tickets"
+    },
+    "grievances": {
+      "count": "{count} past a deadline",
+      "none": "None past a deadline",
+      "cta": "Open grievances"
+    },
+    "settlements": {
+      "title": "Payout requests",
+      "count": "{count} waiting",
+      "none": "None waiting",
+      "cta": "Open Finance"
+    },
+    "maker": {
+      "count": "{count} waiting",
+      "none": "None waiting",
+      "cta": "Open maker requests"
+    }
+  }
 }
