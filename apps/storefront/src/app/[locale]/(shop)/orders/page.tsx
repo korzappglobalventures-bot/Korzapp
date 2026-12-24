@@ -214,7 +214,7 @@ function OrdersSkeleton() {
     <ul className="flex flex-col gap-3" aria-hidden="true">
       {Array.from({ length: 5 }, (_, i) => (
         <li key={i}>
-          <Skeleton className="h-32 w-full rounded-2xl" />
+          <Skeleton className="h-48 w-full rounded-2xl" />
         </li>
       ))}
     </ul>
