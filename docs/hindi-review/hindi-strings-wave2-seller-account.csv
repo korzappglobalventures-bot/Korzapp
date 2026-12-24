@@ -6,7 +6,6 @@ key,en,hi_draft,note
 "onboarding.actions.missingGoTo","{item}: add it in the {step} step","{item}: इसे {step} चरण में जोड़ें","a missing item on the submit step as a button that opens its step (backlog seller-onboarding-settings-20)"
 "delivery.errors.pincodeInOtherZone","One of these PIN codes is already in another active area.","इनमें से एक पिन कोड किसी दूसरे चालू क्षेत्र में पहले से है।","one spelling: PIN code (backlog seller-onboarding-settings-17)"
 "delivery.zones.hint","Add the PIN codes you deliver to. You can set a different fee for each area.","वे पिन कोड जोड़ें जहाँ आप डिलीवरी करते हैं। हर क्षेत्र के लिए अलग शुल्क रख सकते हैं।","one spelling: PIN code"
-"delivery.zones.pincodes","PIN codes","पिन कोड","one spelling: PIN code"
 "delivery.zones.pincodesHint","Six-digit PIN codes separated by commas or spaces. Up to 50.","छह अंकों के पिन कोड, कॉमा या खाली जगह से अलग करें। ज़्यादा से ज़्यादा 50।","one spelling: PIN code"
 "delivery.zones.pincodesInvalid","Enter valid six-digit PIN codes.","छह अंकों के सही पिन कोड डालें।","one spelling: PIN code"
 "delivery.zones.confirmBody","Customers in these PIN codes can no longer choose your delivery. This cannot be undone.","इन पिन कोड के ग्राहक अब आपकी डिलीवरी नहीं चुन पाएँगे। इसे वापस नहीं किया जा सकता।","one spelling: PIN code"
@@ -76,3 +75,4 @@ My question: ","मेरे स्टेटमेंट की इस पंक
 "finance.ownerOnly.bank","Only the shop owner can add or change the bank account.","बैंक खाता सिर्फ़ स्टोर का मालिक जोड़ या बदल सकता है।","staff label for an owner-only action (class A 14)"
 "finance.ownerOnly.deposit","Only the shop owner can ask for a deposit refund.","सिक्योरिटी डिपॉज़िट की वापसी का अनुरोध सिर्फ़ स्टोर का मालिक कर सकता है।","staff label for an owner-only action (class A 14)"
 "finance.statement.questionLabel","Question this line: {kind}, {date}","इस पंक्ति पर सवाल पूछें: {kind}, {date}","accessible name of the 'Question this line' link, naming the line"
+"delivery.zones.pincodes","PIN codes","पिन कोड की सूची","one spelling: PIN code; Hindi says 'list of' so the area field is not named like the address field"

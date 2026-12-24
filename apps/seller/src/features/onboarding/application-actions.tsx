@@ -358,7 +358,7 @@ function SubmitPanel({
                       <button
                         type="button"
                         onClick={() => onGoTo(target)}
-                        className="inline-flex min-h-11 items-center gap-1 text-left font-medium text-foreground underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                        className="inline-flex min-h-12 items-center gap-1 text-left font-medium text-foreground underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                       >
                         {t("actions.missingGoTo", {
                           item: missingLabel(g, t),

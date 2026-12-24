@@ -804,7 +804,7 @@ function QuestionLink({ line, className }: { line: StatementLine; className?: st
         date: formatDateTime(line.at, locale),
       })}
       className={cn(
-        "inline-flex min-h-11 items-center text-sm font-medium text-primary underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+        "inline-flex min-h-12 items-center text-sm font-medium text-primary underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
         className,
       )}
     >
