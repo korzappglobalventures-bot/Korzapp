@@ -44,6 +44,7 @@ type Item = {
     | "/onboarding/status"
     | "/coupons"
     | "/earnings"
+    | "/performance"
     | "/payments"
     | "/reviews"
     | "/returns"
@@ -106,6 +107,7 @@ function MorePage() {
   const cr = useTranslations("sellerCommission");
   const cp = useTranslations("sellerCoupons");
   const np = useTranslations("notifyPrefs");
+  const w3 = useTranslations("wave3Seller");
   const { agentOnly } = useAgentOnly();
   const router = useRouter();
   const hasDeliveriesRoute = "/deliveries" in router.routesByPath;
@@ -174,6 +176,12 @@ function MorePage() {
         { to: "/settings/maker", icon: BadgeCheck, title: mk("more.title"), hint: mk("more.hint") },
         { to: "/settings/delivery", icon: Truck, title: d("more.title"), hint: d("more.hint") },
         { to: "/products", icon: Package, title: p("more.title"), hint: p("more.hint") },
+        {
+          to: "/performance",
+          icon: ChartLine,
+          title: w3("performance.title"),
+          hint: w3("performance.moreHint"),
+        },
         { to: "/onboarding/status", icon: FileText, title: o("more.title"), hint: o("more.hint") },
       ],
     },

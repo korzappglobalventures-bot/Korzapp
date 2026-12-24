@@ -24,5 +24,31 @@
     "autoPaused": "Hidden for now because nothing is left. It will show again as soon as you add stock.",
     "error": "Could not save. Check your connection and try again.",
     "alertHint": "For a low-stock alert, set an alert level under Variants and stock. You will get a message in your notifications when the stock falls to that level."
+  },
+  "performance": {
+    "title": "Shop performance",
+    "subtitle": "Plain counts from your own orders. Nothing here is a grade or a target.",
+    "windowLabel": "Time period",
+    "window": "Last {days} days",
+    "range": "From {from} to {to} (India time).",
+    "orders": "Orders received",
+    "delivered": "Delivered",
+    "cancelled": "Cancelled",
+    "returns": "Return requests",
+    "onTime": "Delivered on time",
+    "onTimeValue": "{onTime} of {total}",
+    "onTimeHint": "Counted only for orders that had a promised time.",
+    "notAvailable": "Not available yet",
+    "onTimeMissing": "On-time delivery needs a promised time on each order. Korzapp does not record one yet, so there is nothing to count.",
+    "reviews": "Customer reviews",
+    "reviewsValue": "{average} out of 5 ({count} reviews)",
+    "noReviews": "No reviews yet",
+    "noReviewsHint": "Only published reviews from this period are counted.",
+    "note": "Orders waiting for payment are not counted. Cancelled means cancelled by the customer or the shop. Return requests are counted on the day they were made.",
+    "notFound": "We could not find your shop.",
+    "errorTitle": "We could not load your performance.",
+    "errorHint": "Check your connection and try again.",
+    "retry": "Try again",
+    "moreHint": "Orders, cancellations, returns and reviews"
   }
 }
