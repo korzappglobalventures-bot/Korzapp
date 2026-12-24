@@ -10,8 +10,8 @@ import {
   useDelayed,
 } from "@korza/ui";
 import { Link, useNavigate } from "@tanstack/react-router";
-import { useEffect } from "react";
 import { useLocale, useTranslations } from "use-intl";
+import { rememberOpener } from "../shell/route-focus";
 import { QueueFooter } from "../shell/queue-footer";
 import { AdminPage, DeskQueryError } from "../shell/admin-page";
 import { CourierDesk } from "./courier-desk";
@@ -52,26 +52,8 @@ function DetailCell({ item }: { item: QueueItem }) {
   );
 }
 
-/** The detail is a sheet on its own route, so closing it remounts this list. Focus goes back to the row that opened it. */
-let lastOpened: string | null = null;
-function restoreOpenedFocus() {
-  const id = lastOpened;
-  lastOpened = null;
-  if (!id) return;
-  for (const link of document.querySelectorAll<HTMLElement>(`a[data-shipment-id="${id}"]`)) {
-    if (link.offsetParent !== null) {
-      link.focus();
-      return;
-    }
-  }
-}
-
-function Rows({ items, behindSheet }: { items: QueueItem[]; behindSheet: boolean }) {
+function Rows({ items }: { items: QueueItem[] }) {
   const t = useTranslations("adminDeliveryExceptions");
-  // Behind an open sheet the list stays put; focus goes back to the row once the sheet closes and the list remounts.
-  useEffect(() => {
-    if (!behindSheet) restoreOpenedFocus();
-  }, [behindSheet]);
   const locale = useLocale() === "hi" ? "hi" : "en";
   return (
     <>
@@ -109,7 +91,12 @@ function Rows({ items, behindSheet }: { items: QueueItem[]; behindSheet: boolean
                     params={{ exceptionId: ex.shipment_id }}
                     aria-label={t("openLabel", { orderNo: ex.order_no ?? t("noOrderNo") })}
                     data-shipment-id={ex.shipment_id}
-                    onClick={() => (lastOpened = ex.shipment_id)}
+                    onClick={() =>
+                      rememberOpener(
+                        "/delivery-exceptions",
+                        `a[data-shipment-id="${ex.shipment_id}"]`,
+                      )
+                    }
                     className="inline-flex min-h-11 items-center rounded-sm underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                   >
                     {ex.order_no ?? t("noOrderNo")}
@@ -139,7 +126,12 @@ function Rows({ items, behindSheet }: { items: QueueItem[]; behindSheet: boolean
                   params={{ exceptionId: ex.shipment_id }}
                   aria-label={t("openLabel", { orderNo: ex.order_no ?? t("noOrderNo") })}
                   data-shipment-id={ex.shipment_id}
-                  onClick={() => (lastOpened = ex.shipment_id)}
+                  onClick={() =>
+                    rememberOpener(
+                      "/delivery-exceptions",
+                      `a[data-shipment-id="${ex.shipment_id}"]`,
+                    )
+                  }
                   className="inline-flex min-h-11 items-center font-medium tabular-nums underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                 >
                   {ex.order_no ?? t("noOrderNo")}
@@ -184,14 +176,7 @@ function KindFilter({ value }: { value: ExceptionKind | undefined }) {
   );
 }
 
-export function DeliveryExceptionsView({
-  search,
-  behindSheet = false,
-}: {
-  search: DeliveryExceptionsSearch;
-  /** True when drawn behind an open exception's sheet. */
-  behindSheet?: boolean;
-}) {
+export function DeliveryExceptionsView({ search }: { search: DeliveryExceptionsSearch }) {
   const t = useTranslations("adminDeliveryExceptions");
   const kind = search.kind;
   const q = useDeliveryExceptionsQueue(kind ?? null);
@@ -237,7 +222,7 @@ export function DeliveryExceptionsView({
           />
         ) : (
           <>
-            <Rows items={items} behindSheet={behindSheet} />
+            <Rows items={items} />
             <QueueFooter
               status={t("showing", { shown: items.length })}
               hasMore={q.hasNextPage}
@@ -259,13 +244,7 @@ export function DeliveryExceptionsView({
  * /delivery-exceptions: the page with three tabs (wave 1 operations-5), the tab in the URL: the exceptions queue
  * (self-delivery and pickup), courier delivery and rider delivery. Also drawn behind an open exception's sheet.
  */
-export function DeliveryExceptionsPage({
-  search,
-  behindSheet = false,
-}: {
-  search: DeliveryExceptionsSearch;
-  behindSheet?: boolean;
-}) {
+export function DeliveryExceptionsPage({ search }: { search: DeliveryExceptionsSearch }) {
   const t = useTranslations("adminDeliveryExceptions");
   const navigate = useNavigate();
   const tab: DeskTab = search.tab ?? "exceptions";
@@ -304,7 +283,7 @@ export function DeliveryExceptionsPage({
             }
           />
         ) : (
-          <DeliveryExceptionsView search={search} behindSheet={behindSheet} />
+          <DeliveryExceptionsView search={search} />
         )}
       </Tabs>
     </AdminPage>
