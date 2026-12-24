@@ -59,7 +59,7 @@ select is(parties.delivery_offer('52410000-0000-7000-8000-000000000001', '302001
 select is(parties.delivery_offer('52410000-0000-7000-8000-000000000001', '302001', now() - interval '3 days') ->> 'recommended', 'SELF', 'before the from day it is offered');
 select is(api.get_shop('hol-s1') -> 'holiday' ->> 'to_day', ((now() at time zone 'Asia/Kolkata')::date + 3)::text, 'get_shop carries the holiday');
 select is((select array_agg(k order by k) from jsonb_object_keys(api.get_shop('hol-s1')) k),
-          array['city', 'description', 'display_name', 'holiday', 'logo_path', 'maker_story', 'slug', 'verified_maker'], 'get_shop key set');
+          array['city', 'description', 'display_name', 'holiday', 'logo_path', 'maker_story', 'pickup_hours', 'slug', 'verified_maker'], 'get_shop key set');
 select is(api.get_shop_notice('hol-s1') -> 'holiday' ->> 'message', 'Back on  Monday', 'notice carries it');
 select is((select count(*)::int from catalog.listing l join parties.seller s on s.id = l.seller_id where s.slug = 'hol-s1' and l.status <> 'live'), 0, 'no listing was touched');
 

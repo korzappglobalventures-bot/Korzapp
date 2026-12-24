@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useTranslations } from "use-intl";
 import { StorePage } from "../../features/store/store-page";
 import { AgentGate } from "../../features/auth/agent-gate";
+import { PickupHoursCard } from "../../features/pickup-hours/pickup-hours-card";
 import { SellerPage } from "../../features/shell/seller-page";
 
 export const Route = createFileRoute("/_authed/settings/store")({ component: StoreRoute });
@@ -11,7 +12,10 @@ function StoreRoute() {
   return (
     <SellerPage wide title={t("title")} back={"more"}>
       <AgentGate>
-        <StorePage />
+        <div className="space-y-4">
+          <StorePage />
+          <PickupHoursCard />
+        </div>
       </AgentGate>
     </SellerPage>
   );

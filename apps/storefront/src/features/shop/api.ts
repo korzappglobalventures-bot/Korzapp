@@ -3,6 +3,7 @@ import { cacheLife, cacheTag } from "next/cache";
 import { createAnonClient } from "../../lib/supabase/anon";
 import { CatalogError, arr, bool, optStr, parseProductItem, rec, str } from "../catalog/api";
 import { PAGE_SIZE } from "../catalog/paths";
+import { parsePickupHours } from "../seller-notices/pickup-hours";
 import type { ShopSort } from "./params";
 import type { Shop, ShopProductsPage } from "./types";
 
@@ -22,6 +23,7 @@ function parseShop(data: unknown): Shop {
     city: optStr(o["city"], "shop.city"),
     verifiedMaker: bool(o["verified_maker"], "shop.verified_maker"),
     holiday: parseHoliday(o["holiday"]),
+    pickupHours: parsePickupHours(o["pickup_hours"]),
   };
 }
 

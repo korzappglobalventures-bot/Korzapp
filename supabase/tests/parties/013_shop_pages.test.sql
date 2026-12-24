@@ -109,7 +109,7 @@ reset role;
 -- ============================================================================
 set local role anon;
 select is((select array_agg(k order by k) from jsonb_object_keys(api.get_shop('shp-one')) k),
-          array['city', 'description', 'display_name', 'holiday', 'logo_path', 'maker_story', 'slug', 'verified_maker'],
+          array['city', 'description', 'display_name', 'holiday', 'logo_path', 'maker_story', 'pickup_hours', 'slug', 'verified_maker'],
           'anon: get_shop returns exactly the whitelisted keys');
 select is(api.get_shop('shp-one') ->> 'display_name', 'Shp Store One', 'display name');
 select is(api.get_shop('shp-one') ->> 'slug', 'shp-one', 'slug');
@@ -120,7 +120,7 @@ select is(api.get_shop('shp-one') ->> 'description', 'We weave cotton.', 'descri
 select is(api.get_shop('shp-one') ->> 'maker_story', E'Line one <script>alert(1)</script>\nLine two', 'story returned verbatim (clients render it as plain text)');
 select is((api.get_shop('shp-one') ->> 'verified_maker')::boolean, false, 'no verification row: no badge');
 select is(api.get_shop('shp-two'),
-          '{"slug":"shp-two","display_name":"Shp Store Two","logo_path":null,"description":null,"maker_story":null,"city":null,"verified_maker":false,"holiday":null}'::jsonb,
+          '{"slug":"shp-two","display_name":"Shp Store Two","logo_path":null,"description":null,"maker_story":null,"city":null,"verified_maker":false,"holiday":null,"pickup_hours":null}'::jsonb,
           'a seller who never saved a profile and has no warehouse still has a shop, with nulls');
 select ok(api.get_shop('shp-one')::text !~* ('sentinel|example\.test|9999900077|Ghost|27AAAAA0000A1Z5|Legal Pvt|'
                                              || '5b000000-0000-7000-8000-000000000001|"id"|owner|grievance|gstin|pan|bank|address|pincode|302001'

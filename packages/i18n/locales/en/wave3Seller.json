@@ -72,5 +72,36 @@
   "shopHoliday": {
     "title": "This shop is on holiday",
     "range": "Closed from {from} to {to}. You can look around, but new orders are paused until it is back."
+  },
+  "pickupHours": {
+    "title": "Pickup hours",
+    "hint": "Tell customers when they can collect orders. One short line a day, for example \"9 am to 6 pm\" or \"Closed\". Leave a day empty if you do not want to say. These are your own words; we do not check them.",
+    "example": "9 am to 6 pm",
+    "save": "Save pickup hours",
+    "saved": "Pickup hours saved.",
+    "error": "We could not save the pickup hours. Try again.",
+    "tooLong": "At most {max} characters.",
+    "day": {
+      "mon": "Monday",
+      "tue": "Tuesday",
+      "wed": "Wednesday",
+      "thu": "Thursday",
+      "fri": "Friday",
+      "sat": "Saturday",
+      "sun": "Sunday"
+    }
+  },
+  "shopPickup": {
+    "title": "Pickup hours",
+    "day": {
+      "mon": "Monday",
+      "tue": "Tuesday",
+      "wed": "Wednesday",
+      "thu": "Thursday",
+      "fri": "Friday",
+      "sat": "Saturday",
+      "sun": "Sunday"
+    },
+    "note": "Set by the shop."
   }
 }

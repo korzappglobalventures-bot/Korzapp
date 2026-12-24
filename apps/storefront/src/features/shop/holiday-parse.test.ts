@@ -46,3 +46,19 @@ describe("get_shop holiday key (0233)", () => {
     expect((await getShop("d"))?.holiday).toBeNull();
   });
 });
+
+describe("get_shop pickup_hours key (0234)", () => {
+  it("reads hours and ignores odd days and long lines", async () => {
+    rpc.mockResolvedValueOnce({
+      data: { ...base, pickup_hours: { mon: "9 to 6", funday: "x", tue: "y".repeat(41), wed: 3 } },
+      error: null,
+    });
+    expect((await getShop("e"))?.pickupHours).toEqual({ mon: "9 to 6" });
+  });
+  it("is null when absent or empty", async () => {
+    rpc.mockResolvedValueOnce({ data: base, error: null });
+    expect((await getShop("f"))?.pickupHours).toBeNull();
+    rpc.mockResolvedValueOnce({ data: { ...base, pickup_hours: {} }, error: null });
+    expect((await getShop("g"))?.pickupHours).toBeNull();
+  });
+});

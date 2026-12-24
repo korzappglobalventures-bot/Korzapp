@@ -149,7 +149,17 @@
       "blocked": "Some shops cannot deliver to this address. Fix them above before you place the order.",
       "riderChecking": "Checking rider delivery for this address…",
       "riderEta": "about {minutes} min",
-      "courierEta": "about {days} days"
+      "courierEta": "about {days} days",
+      "pickupHours": "Pickup hours:",
+      "day": {
+        "mon": "Mon",
+        "tue": "Tue",
+        "wed": "Wed",
+        "thu": "Thu",
+        "fri": "Fri",
+        "sat": "Sat",
+        "sun": "Sun"
+      }
     },
     "closed": "Ordering is paused for a short while. Your cart is saved. Please try again later.",
     "codOffAll": "Cash on delivery is not available right now. Please choose another way to pay.",
