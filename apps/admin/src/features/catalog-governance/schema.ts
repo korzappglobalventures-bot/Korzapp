@@ -6,6 +6,8 @@ export const categorySchema = z.object({
   parent_id: z.string().nullable(),
   slug: z.string(),
   name: z.string(),
+  /** Hindi name (0250); null when staff have not set one. */
+  name_hi: z.string().nullish(),
   depth: z.number(),
   sort_order: z.number(),
   wave: z.number(),

@@ -1,0 +1,4 @@
+key,en,hi_draft,note
+wave3AdminCatalog.nameHi.label,Name in Hindi,हिंदी में नाम,category edit dialog
+wave3AdminCatalog.nameHi.hint,Shown to shoppers who read the shop in Hindi. Leave it empty to show the English name.,हिंदी में दुकान पढ़ने वाले ग्राहकों को दिखता है। खाली छोड़ेंगे तो अंग्रेज़ी नाम दिखेगा।,
+wave3AdminCatalog.nameHi.tooShort,The Hindi name needs at least 2 characters or leave it empty.,हिंदी नाम में कम से कम 2 अक्षर चाहिए या इसे खाली छोड़ें।,

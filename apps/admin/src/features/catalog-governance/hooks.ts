@@ -10,6 +10,7 @@ import {
   fetchHsnRates,
   proposeHsn,
   saveAttribute,
+  setCategoryNameHi,
   updateCategory,
   withdrawHsn,
 } from "./api";
@@ -51,6 +52,8 @@ function useWrite<A>(fn: (args: A) => Promise<unknown>, keys: string[]) {
 export const useCreateCategory = () => useWrite(createCategory, ["gov-categories"]);
 export const useUpdateCategory = () =>
   useWrite(updateCategory, ["gov-categories", "gov-category", "gov-attributes"]);
+export const useSetCategoryNameHi = () =>
+  useWrite(setCategoryNameHi, ["gov-categories", "gov-category"]);
 export const useSaveAttribute = () =>
   useWrite(saveAttribute, ["gov-attributes", "gov-categories", "gov-category"]);
 export const useDeleteAttribute = () =>

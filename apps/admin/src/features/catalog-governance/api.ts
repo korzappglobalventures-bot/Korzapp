@@ -59,6 +59,13 @@ export const updateCategory = (a: {
     p_reason: a.reason,
   });
 
+export const setCategoryNameHi = (a: { categoryId: string; nameHi: string }) =>
+  rpc("admin_category_set_name_hi", {
+    p_category_id: a.categoryId,
+    p_name_hi: a.nameHi.trim() || null,
+    p_reason: null,
+  });
+
 export const fetchAttributes = async (categoryId: string): Promise<AttributesData> =>
   attributesSchema.parse(await rpc("admin_category_attributes", { p_category_id: categoryId }));
 

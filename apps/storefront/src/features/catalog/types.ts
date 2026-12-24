@@ -7,6 +7,8 @@ export type Category = {
   parentId: string | null;
   slug: string;
   name: string;
+  /** Hindi name staff set (0250); null when unset. */
+  nameHi: string | null;
   sortOrder: number;
   depth: number;
 };

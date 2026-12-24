@@ -1,0 +1,7 @@
+{
+  "nameHi": {
+    "label": "Name in Hindi",
+    "hint": "Shown to shoppers who read the shop in Hindi. Leave it empty to show the English name.",
+    "tooShort": "The Hindi name needs at least 2 characters, or leave it empty."
+  }
+}
