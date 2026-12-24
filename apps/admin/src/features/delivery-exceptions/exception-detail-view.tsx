@@ -1,3 +1,4 @@
+import { ProofPhoto } from "./proof-photo";
 import {
   Alert,
   AlertDialog,
@@ -232,6 +233,7 @@ function ProofCard({ ex }: { ex: Detail }) {
         )}
         <span>{ex.proof.has_photo ? t("detail.photoAttached") : t("detail.photoMissing")}</span>
       </div>
+      {ex.proof.has_photo ? <ProofPhoto shipmentId={ex.shipment_id} /> : null}
       {ex.proof.handed_to ? <p>{t("detail.handedTo", { who: ex.proof.handed_to })}</p> : null}
       {ex.proof.radius_check ? (
         <p className="text-muted-foreground">{t(`detail.radiusCheck.${ex.proof.radius_check}`)}</p>

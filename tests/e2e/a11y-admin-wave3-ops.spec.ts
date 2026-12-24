@@ -133,6 +133,40 @@ for (const vp of ADMIN_VIEWPORTS) {
   }
 }
 
+const PROOF: ScreenCase[] = [
+  {
+    name: "delivery proof photo",
+    path: F.DELIVERY_EXCEPTION,
+    fixtures: F.proofFixtures(),
+    ready: (p) => p.getByRole("button", { name: "View photo" }),
+    act: async (p) => {
+      await btn(p, "View photo").click();
+      await expect(
+        p.getByRole("img", { name: "Photo taken by the shop at the hand-over" }),
+      ).toBeVisible();
+    },
+  },
+  {
+    name: "delivery proof photo not available",
+    path: F.DELIVERY_EXCEPTION,
+    fixtures: F.proofFixtures({ "fn:delivery-proof-url": undefined }),
+    ready: (p) => p.getByRole("button", { name: "View photo" }),
+    allowUnmocked: ["fn:delivery-proof-url"],
+    act: async (p) => {
+      await btn(p, "View photo").click();
+      await expect(p.getByText(/Could not load the photo/)).toBeVisible();
+    },
+  },
+];
+
+for (const vp of ADMIN_VIEWPORTS) {
+  for (const c of PROOF) {
+    test(`admin ${c.name} (${vp.name})`, async ({ page }) => {
+      await checkSheet(page, vp, c);
+    });
+  }
+}
+
 const CONFIG: ScreenCase[] = [
   {
     name: "config desk",

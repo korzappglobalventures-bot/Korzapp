@@ -125,3 +125,28 @@ export const configFixtures = (over: Record<string, unknown> = {}) => ({
   admin_config_history: { key: "returns.refund_trigger", known: true, rows: [], proposals: [] },
   ...over,
 });
+
+// ---- Delivery proof photo (0242, Edge Function delivery-proof-url) ----
+import * as Desks from "./fixtures-admin-desks";
+const PIXEL =
+  "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==";
+export const DELIVERY_EXCEPTION = `/delivery-exceptions/${Desks.uid(1801)}`;
+export const proofFixtures = (over: Record<string, unknown> = {}) => ({
+  ...wave3Base,
+  admin_delivery_exceptions_queue: Desks.exceptionQueue([Desks.exceptionItem(1)]),
+  admin_delivery_exception_detail: Desks.exceptionDetail({
+    proof: {
+      method: "otp_photo",
+      gps_recorded: true,
+      gps_accuracy_m: 9,
+      has_photo: true,
+      handed_to: "Neighbour",
+      captured_at: "2026-12-12T09:00:00Z",
+      received_at: "2026-12-12T09:00:05Z",
+      radius_check: "within",
+      distance_to_dropoff_m: 40,
+    },
+  }),
+  "fn:delivery-proof-url": { url: PIXEL, expires_in: 60 },
+  ...over,
+});

@@ -174,5 +174,13 @@
       "rejected": "Rejected",
       "withdrawn": "Withdrawn"
     }
+  },
+  "deliveryProof": {
+    "view": "View photo",
+    "reload": "Reload photo",
+    "hide": "Hide photo",
+    "loading": "Loading...",
+    "failed": "Could not load the photo. Try again, or ask the owner if the photo link service is switched on.",
+    "alt": "Photo taken by the shop at the hand-over"
   }
 }

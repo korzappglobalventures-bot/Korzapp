@@ -141,3 +141,9 @@ adminWave3Ops.config.proposalStatus.pending,Waiting,इंतज़ार मे
 adminWave3Ops.config.proposalStatus.approved,Approved,मंज़ूर,admin app is English only today; draft for the native read
 adminWave3Ops.config.proposalStatus.rejected,Rejected,अस्वीकृत,admin app is English only today; draft for the native read
 adminWave3Ops.config.proposalStatus.withdrawn,Withdrawn,वापस लिया,admin app is English only today; draft for the native read
+adminWave3Ops.deliveryProof.view,View photo,फ़ोटो देखें,admin app is English only today; draft for the native read
+adminWave3Ops.deliveryProof.reload,Reload photo,फ़ोटो दोबारा लोड करें,admin app is English only today; draft for the native read
+adminWave3Ops.deliveryProof.hide,Hide photo,फ़ोटो छिपाएँ,admin app is English only today; draft for the native read
+adminWave3Ops.deliveryProof.loading,Loading...,लोड हो रहा है...,admin app is English only today; draft for the native read
+adminWave3Ops.deliveryProof.failed,"Could not load the photo. Try again, or ask the owner if the photo link service is switched on.","फ़ोटो लोड नहीं हो सकी। दोबारा कोशिश करें, या मालिक से पूछें कि फ़ोटो लिंक सेवा चालू है या नहीं।",admin app is English only today; draft for the native read
+adminWave3Ops.deliveryProof.alt,Photo taken by the shop at the hand-over,सुपुर्दगी के समय दुकान द्वारा ली गई फ़ोटो,admin app is English only today; draft for the native read
