@@ -32,6 +32,7 @@ import { useLocale, useTranslations } from "use-intl";
 import { hashOf } from "../products/errors";
 import { failedBeforeData, LoadMore } from "../shell/load-more";
 import { useSellerToast } from "../shell/seller-page";
+import { useNotOwnerHint } from "../auth/owner-hint";
 import { LinkedAccountNotice } from "./linked-account-notice";
 import {
   downloadText,
@@ -207,6 +208,7 @@ function Overview() {
   const cancel = useCancelSettlement();
   const flashOn = useFlashEnabled();
   const flash = useFlashPayout();
+  const notOwner = useNotOwnerHint();
   const [flashDone, setFlashDone] = useState(false);
   const [formId] = useState(() => crypto.randomUUID());
   const [amount, setAmount] = useState<number | null>(null);
@@ -327,7 +329,7 @@ function Overview() {
                             status: statusWord(s.open_request.status),
                           })}
                         </Alert>
-                        {s.open_request.status === "pending" ? (
+                        {s.open_request.status === "pending" && !notOwner ? (
                           <Button
                             variant="outline"
                             disabled={cancel.isPending}
@@ -348,6 +350,9 @@ function Overview() {
                           </p>
                         ) : null}
                       </div>
+                    ) : notOwner ? (
+                      // Staff see why there is no form instead of a request that fails on submit (class A 14).
+                      <p className="text-sm text-muted-foreground">{t("ownerOnly.request")}</p>
                     ) : blocked || s.available_paise < 1 ? (
                       // Say why a payout cannot be asked for now, instead of a greyed-out form (wave 1 T7).
                       <p className="text-sm text-muted-foreground">
@@ -441,6 +446,7 @@ function Overview() {
 function BankCard({ summary: s }: { summary: import("./schema").Summary }) {
   const t = useTranslations("finance");
   const change = useChangeBank();
+  const notOwner = useNotOwnerHint();
   const [open, setOpen] = useState(false);
   const [formId] = useState(() => crypto.randomUUID());
   const [f, setF] = useState({ holder: "", ifsc: "", account: "", again: "" });
@@ -578,6 +584,8 @@ function BankCard({ summary: s }: { summary: import("./schema").Summary }) {
             </Button>
           </div>
         </form>
+      ) : notOwner ? (
+        <p className="text-sm text-muted-foreground">{t("ownerOnly.bank")}</p>
       ) : (
         <Button
           variant="outline"
@@ -1176,6 +1184,7 @@ function Deposit() {
   const formRef = useRef<HTMLFormElement>(null);
   const q = useDeposit();
   const refund = useRequestDepositRefund();
+  const notOwner = useNotOwnerHint();
   const [formId] = useState(() => crypto.randomUUID());
   const [amount, setAmount] = useState<number | null>(null);
   const [reason, setReason] = useState("");
@@ -1264,7 +1273,12 @@ function Deposit() {
                   <p className="text-sm text-muted-foreground">{t("deposit.howToPay")}</p>
                 </div>
 
-                {d.refundable_paise > 0 ? (
+                {d.refundable_paise > 0 && notOwner ? (
+                  <Card className="space-y-2 rounded-2xl p-5 md:p-6">
+                    <h2 className="text-base font-semibold">{t("deposit.refundTitle")}</h2>
+                    <p className="text-sm text-muted-foreground">{t("ownerOnly.deposit")}</p>
+                  </Card>
+                ) : d.refundable_paise > 0 ? (
                   <Card className="space-y-2 rounded-2xl p-5 md:p-6">
                     <h2 className="text-base font-semibold">{t("deposit.refundTitle")}</h2>
                     <form

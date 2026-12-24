@@ -6,6 +6,7 @@ import {
   type ScreenCase,
 } from "./helpers/a11y-signed-in";
 import { sellerBase } from "./helpers/fixtures-seller";
+import { store } from "./helpers/fixtures-account";
 import {
   actions,
   activityPage,
@@ -480,6 +481,8 @@ const finance = (over: Record<string, MockFixture> = {}): Record<string, MockFix
   seller_cancel_settlement: null,
   seller_change_bank_account: null,
   seller_request_deposit_refund: depositFull,
+  // The owner hint (features/auth/owner-hint.ts): the owner may edit the store, so the money actions are offered.
+  get_my_store: store(),
   ...over,
 });
 const openTab = (i: number) => async (page: Page) => {
@@ -489,6 +492,17 @@ const openTab = (i: number) => async (page: Page) => {
 
 const PAYMENTS: ScreenCase[] = [
   { name: "payments overview", path: "/payments", fixtures: finance() },
+  {
+    // Class A 14: shop staff see why the owner-only actions are missing instead of a request that fails.
+    name: "payments overview, shop staff",
+    path: "/payments",
+    fixtures: finance({ get_my_store: store({ can_edit: false }) }),
+  },
+  {
+    name: "payments (delivery agent typed the address)",
+    path: "/payments",
+    fixtures: { ...sellerBase, my_seller_access: { seller_count: 1, agent_only: true } },
+  },
   {
     name: "payments overview, no bank",
     path: "/payments",

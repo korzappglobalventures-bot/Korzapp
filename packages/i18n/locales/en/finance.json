@@ -274,5 +274,10 @@
     "codOk": "Cash on delivery orders are not affected."
   },
   "errorHint": "Check your connection and try again.",
-  "statusUnknown": "Other status"
+  "statusUnknown": "Other status",
+  "ownerOnly": {
+    "request": "Only the shop owner can ask for a payout.",
+    "bank": "Only the shop owner can add or change the bank account.",
+    "deposit": "Only the shop owner can ask for a deposit refund."
+  }
 }

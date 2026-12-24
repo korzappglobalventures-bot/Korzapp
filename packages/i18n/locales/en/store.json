@@ -84,5 +84,14 @@
     "loadError": "Could not load the seller agreement",
     "loadErrorHint": "Check your connection and try again.",
     "retry": "Try again"
+  },
+  "agent": {
+    "hiddenTitle": "This page is for the shop owner and staff",
+    "toOrders": "Go to Orders",
+    "toMore": "Back to More",
+    "deliveries": "My deliveries",
+    "deliveriesHint": "Today's drops in order",
+    "notifications": "Notifications",
+    "notificationsHint": "Messages about your deliveries"
   }
 }

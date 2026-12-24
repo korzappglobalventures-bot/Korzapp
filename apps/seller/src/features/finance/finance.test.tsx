@@ -118,6 +118,32 @@ describe("payments screen", () => {
     expect(screen.getByText("Fin One Pvt Ltd, account ending 4321")).toBeTruthy();
   });
 
+  it("labels the owner-only actions for shop staff instead of offering them (class A 14)", async () => {
+    serve({
+      seller_finance_summary: () => summary(),
+      // api.get_my_store answers can_edit false for staff without store.settings: the screen's owner hint.
+      get_my_store: () => ({
+        seller_id: SELLER,
+        display_name: "Fin One",
+        slug: "fin-one",
+        status: "approved",
+        logo_path: null,
+        description: null,
+        maker_story: null,
+        grievance: { name: null, phone: null, email: null },
+        version: 1,
+        can_edit: false,
+        updated_at: null,
+      }),
+    });
+    renderApp("/payments");
+    expect(await screen.findByText("Only the shop owner can ask for a payout.")).toBeTruthy();
+    expect(
+      screen.getByText("Only the shop owner can add or change the bank account."),
+    ).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Send request" })).toBeNull();
+  });
+
   it("shows the KPI row with what Korzapp owes and what the seller owes", async () => {
     serve({ seller_finance_summary: () => summary() });
     renderApp("/payments");
