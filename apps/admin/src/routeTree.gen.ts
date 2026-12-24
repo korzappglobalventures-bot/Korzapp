@@ -23,6 +23,7 @@ import { Route as AuthedFeesRouteImport } from './routes/_authed/fees'
 import { Route as AuthedFinanceRouteImport } from './routes/_authed/finance'
 import { Route as AuthedFlagsRouteImport } from './routes/_authed/flags'
 import { Route as AuthedNotificationsRouteImport } from './routes/_authed/notifications'
+import { Route as AuthedPlatformListsRouteImport } from './routes/_authed/platform-lists'
 import { Route as AuthedReportsRouteImport } from './routes/_authed/reports'
 import { Route as AuthedSearchSynonymsRouteImport } from './routes/_authed/search-synonyms'
 import { Route as MfaEnrollRouteImport } from './routes/mfa.enroll'
@@ -122,6 +123,11 @@ const AuthedFlagsRoute = AuthedFlagsRouteImport.update({
 const AuthedNotificationsRoute = AuthedNotificationsRouteImport.update({
   id: '/notifications',
   path: '/notifications',
+  getParentRoute: () => AuthedRoute,
+} as any)
+const AuthedPlatformListsRoute = AuthedPlatformListsRouteImport.update({
+  id: '/platform-lists',
+  path: '/platform-lists',
   getParentRoute: () => AuthedRoute,
 } as any)
 const AuthedReportsRoute = AuthedReportsRouteImport.update({
@@ -302,6 +308,7 @@ export interface FileRoutesByFullPath {
   '/finance': typeof AuthedFinanceRoute
   '/flags': typeof AuthedFlagsRoute
   '/notifications': typeof AuthedNotificationsRoute
+  '/platform-lists': typeof AuthedPlatformListsRoute
   '/reports': typeof AuthedReportsRoute
   '/search-synonyms': typeof AuthedSearchSynonymsRoute
   '/mfa/enroll': typeof MfaEnrollRoute
@@ -347,6 +354,7 @@ export interface FileRoutesByTo {
   '/finance': typeof AuthedFinanceRoute
   '/flags': typeof AuthedFlagsRoute
   '/notifications': typeof AuthedNotificationsRoute
+  '/platform-lists': typeof AuthedPlatformListsRoute
   '/reports': typeof AuthedReportsRoute
   '/search-synonyms': typeof AuthedSearchSynonymsRoute
   '/mfa/enroll': typeof MfaEnrollRoute
@@ -395,6 +403,7 @@ export interface FileRoutesById {
   '/_authed/finance': typeof AuthedFinanceRoute
   '/_authed/flags': typeof AuthedFlagsRoute
   '/_authed/notifications': typeof AuthedNotificationsRoute
+  '/_authed/platform-lists': typeof AuthedPlatformListsRoute
   '/_authed/reports': typeof AuthedReportsRoute
   '/_authed/search-synonyms': typeof AuthedSearchSynonymsRoute
   '/mfa/enroll': typeof MfaEnrollRoute
@@ -444,6 +453,7 @@ export interface FileRouteTypes {
     | '/finance'
     | '/flags'
     | '/notifications'
+    | '/platform-lists'
     | '/reports'
     | '/search-synonyms'
     | '/mfa/enroll'
@@ -489,6 +499,7 @@ export interface FileRouteTypes {
     | '/finance'
     | '/flags'
     | '/notifications'
+    | '/platform-lists'
     | '/reports'
     | '/search-synonyms'
     | '/mfa/enroll'
@@ -536,6 +547,7 @@ export interface FileRouteTypes {
     | '/_authed/finance'
     | '/_authed/flags'
     | '/_authed/notifications'
+    | '/_authed/platform-lists'
     | '/_authed/reports'
     | '/_authed/search-synonyms'
     | '/mfa/enroll'
@@ -675,6 +687,13 @@ declare module '@tanstack/react-router' {
       path: '/notifications'
       fullPath: '/notifications'
       preLoaderRoute: typeof AuthedNotificationsRouteImport
+      parentRoute: typeof AuthedRoute
+    }
+    '/_authed/platform-lists': {
+      id: '/_authed/platform-lists'
+      path: '/platform-lists'
+      fullPath: '/platform-lists'
+      preLoaderRoute: typeof AuthedPlatformListsRouteImport
       parentRoute: typeof AuthedRoute
     }
     '/_authed/reports': {
@@ -909,6 +928,7 @@ interface AuthedRouteChildren {
   AuthedFinanceRoute: typeof AuthedFinanceRoute
   AuthedFlagsRoute: typeof AuthedFlagsRoute
   AuthedNotificationsRoute: typeof AuthedNotificationsRoute
+  AuthedPlatformListsRoute: typeof AuthedPlatformListsRoute
   AuthedReportsRoute: typeof AuthedReportsRoute
   AuthedSearchSynonymsRoute: typeof AuthedSearchSynonymsRoute
   AuthedIndexRoute: typeof AuthedIndexRoute
@@ -953,6 +973,7 @@ const AuthedRouteChildren: AuthedRouteChildren = {
   AuthedFinanceRoute: AuthedFinanceRoute,
   AuthedFlagsRoute: AuthedFlagsRoute,
   AuthedNotificationsRoute: AuthedNotificationsRoute,
+  AuthedPlatformListsRoute: AuthedPlatformListsRoute,
   AuthedReportsRoute: AuthedReportsRoute,
   AuthedSearchSynonymsRoute: AuthedSearchSynonymsRoute,
   AuthedIndexRoute: AuthedIndexRoute,

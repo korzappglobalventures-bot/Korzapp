@@ -255,5 +255,72 @@
     "retry": "Try again",
     "more": "Licences",
     "moreHint": "Which licences your products need"
+  },
+  "platformLists": {
+    "title": "Calendar, fee bands and pincodes",
+    "intro": "Lists that staff keep. Nothing in checkout, delivery or search reads them yet: they are stored for a later change.",
+    "tabs": {
+      "holidays": "Holidays",
+      "bands": "Fee bands",
+      "served": "Served pincodes",
+      "cod": "COD pincodes"
+    },
+    "edit": "Edit",
+    "delete": "Delete",
+    "cancel": "Cancel",
+    "reason": "Reason",
+    "reasonRequired": "Write a reason of at least {min} characters.",
+    "deleteBody": "This is recorded in the audit log with your reason.",
+    "errors": {
+      "forbidden": "You do not have access to this.",
+      "date_taken": "There is already a holiday on that date.",
+      "band_overlap": "This band overlaps another band. Change the amounts so no order value is in two bands.",
+      "list_limit": "The list is full.",
+      "invalid": "Check the fields and try again.",
+      "notFound": "That row no longer exists. The list is reloaded.",
+      "network": "We could not reach the server. Check your connection and try again.",
+      "unknown": "Something went wrong. Try again."
+    }
+  },
+  "holidays": {
+    "intro": "Dates the platform treats as a holiday. Nothing reads this calendar yet: it changes no cut-off, slot or delivery promise.",
+    "addTitle": "Add a holiday",
+    "editTitle": "Edit the holiday",
+    "date": "Date",
+    "dateRequired": "Choose a date.",
+    "name": "Name",
+    "nameRequired": "Write a name of at least 2 characters.",
+    "note": "Note (staff only)",
+    "noteHint": "Optional, up to 200 characters.",
+    "add": "Add holiday",
+    "saveEdit": "Save changes",
+    "empty": "No holidays yet",
+    "emptyHint": "Nothing is listed until staff add dates.",
+    "errorTitle": "We could not load the holidays",
+    "deleteTitle": "Delete {name}?"
+  },
+  "bands": {
+    "intro": "Delivery fee bands by order value, for a later screen that caps a shop's own delivery fee. Nothing reads these bands yet and the existing fee cap is unchanged. Bands cannot overlap.",
+    "addTitle": "Add a fee band",
+    "editTitle": "Edit the fee band",
+    "name": "Name",
+    "nameRequired": "Write a name of at least 2 characters.",
+    "min": "From order value (₹)",
+    "max": "Up to, not including (₹)",
+    "maxHint": "Leave empty for a band with no upper end.",
+    "maxInvalid": "This must be more than the start amount.",
+    "fee": "Delivery fee (₹)",
+    "moneyRequired": "Enter an amount in rupees.",
+    "note": "Note (staff only)",
+    "noteHint": "Optional, up to 200 characters.",
+    "add": "Add band",
+    "saveEdit": "Save changes",
+    "empty": "No fee bands yet",
+    "emptyHint": "Nothing is listed until staff add bands.",
+    "errorTitle": "We could not load the fee bands",
+    "deleteTitle": "Delete {name}?",
+    "range": "{min} up to {max}",
+    "rangeOpen": "{min} and above",
+    "feeLine": "fee {fee}"
   }
 }

@@ -50,6 +50,12 @@ export const NAV_GROUPS: readonly NavGroup[] = [
         icon: navIcons.delivery,
         any: ["delivery.exceptions"],
       },
+      {
+        key: "platformLists",
+        to: "/platform-lists",
+        icon: navIcons.fees,
+        any: ["platform.lists.manage"],
+      },
     ],
   },
   {
