@@ -30,6 +30,7 @@ export function ProductList({
   delivery,
   liveDelivery = false,
   showSeller = true,
+  gridClassName,
 }: {
   items: ProductSummary[];
   locale: Locale;
@@ -45,10 +46,12 @@ export function ProductList({
   liveDelivery?: boolean;
   /** False on a shop page: every card is the same shop, which the page header already names (with its maker mark). */
   showSeller?: boolean;
+  /** Column overrides for a grid that sits beside a sidebar (search), where viewport columns would make cards too narrow. */
+  gridClassName?: string;
 }) {
   const rt = reviewsT(locale);
   return (
-    <ProductGrid>
+    <ProductGrid {...(gridClassName ? { className: gridClassName } : {})}>
       {items.map((p, index) => {
         const img = imageSources(p.image?.path);
         const heart = heartLabels(locale, p.title);

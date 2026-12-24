@@ -1,6 +1,6 @@
 import { getMessages, isLocale, type Locale } from "@korza/i18n";
 import { formatPaise } from "@korza/shared";
-import { Alert, buttonVariants, Card, Skeleton, StatusChip } from "@korza/ui";
+import { Alert, BackLink, buttonVariants, Card, PageHeader, Skeleton, StatusChip } from "@korza/ui";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -23,6 +23,7 @@ import { getCourierTracking } from "../../../../../features/orders/courier-track
 import { CourierTrackingView } from "../../../../../features/orders/courier-tracking-view";
 import { RiderTrackingView } from "../../../../../features/orders/rider-tracking-view";
 import { ordersT, statusLabel } from "../../../../../features/orders/orders-t";
+import { customerStage, stageChip } from "../../../../../features/orders/customer-stage";
 import { getReturnEligibility } from "../../../../../features/returns/api";
 import { hasDeliveredShipment } from "../../../../../features/returns/core";
 import { ReturnSection } from "../../../../../features/returns/return-section";
@@ -194,23 +195,34 @@ async function OrderBody({ params, searchParams }: { params: Params; searchParam
         </Alert>
       ) : null}
 
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-bold md:text-3xl">
-            {t("orderNo", { orderNo: order.orderNo })}
-          </h1>
-          <p className="text-sm text-muted-foreground">
-            {t("placedOn", { date: formatDate(order.placedAt, locale) })}
-          </p>
-        </div>
-        <StatusChip
-          machine="order"
-          status={order.status}
-          label={
-            awaitingPayment ? t("awaitingPayment.status") : statusLabel(t, "status", order.status)
-          }
-        />
-      </div>
+      <PageHeader
+        className="mb-0"
+        back={
+          <BackLink asChild>
+            <Link href={localePath(locale, "/orders")}>{t("detail.back")}</Link>
+          </BackLink>
+        }
+        title={t("orderNo", { orderNo: order.orderNo })}
+        meta={
+          // Decision D1: after confirmation the delivery stage ("Delivered") says more than the order record.
+          awaitingPayment ? (
+            <StatusChip machine="order" status={order.status} label={t("awaitingPayment.status")} />
+          ) : (
+            <StatusChip
+              {...stageChip(
+                customerStage(
+                  order.status,
+                  order.shipments.map((s) => s.status),
+                ),
+                (group, code) => statusLabel(t, group, code),
+                t("partlyDelivered"),
+              )}
+              fallbackLabel={t("status.unknown")}
+            />
+          )
+        }
+        description={t("placedOn", { date: formatDate(order.placedAt, locale) })}
+      />
 
       <p className="-mt-3 text-sm text-muted-foreground" data-testid="order-next">
         <span className="font-medium text-foreground">{t("next.label")}</span>{" "}
@@ -537,9 +549,26 @@ export default function OrderPage({
 }) {
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-5 px-4 pb-8 pt-5 sm:gap-6 sm:pt-8">
-      <Suspense fallback={<Skeleton className="h-96 w-full" />}>
+      <Suspense fallback={<OrderSkeleton />}>
         <OrderBody params={params} searchParams={searchParams} />
       </Suspense>
+    </div>
+  );
+}
+
+/** Shaped like the order page (header, then progress and items beside the summary), so the footer does not jump. */
+function OrderSkeleton() {
+  return (
+    <div className="flex flex-col gap-6" aria-hidden="true">
+      <Skeleton className="h-6 w-28" />
+      <Skeleton className="h-9 w-64" />
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
+        <div className="flex flex-col gap-6">
+          <Skeleton className="h-72 w-full" />
+          <Skeleton className="h-48 w-full" />
+        </div>
+        <Skeleton className="h-80 w-full" />
+      </div>
     </div>
   );
 }

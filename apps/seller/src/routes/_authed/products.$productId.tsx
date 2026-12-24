@@ -1,6 +1,7 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute } from "@tanstack/react-router";
 import { useTranslations } from "use-intl";
 import { ProductDetailView } from "../../features/products/product-detail";
+import { SellerBackLink } from "../../features/shell/seller-page";
 
 export const Route = createFileRoute("/_authed/products/$productId")({ component: ProductPage });
 
@@ -13,13 +14,9 @@ function ProductPage() {
       tabIndex={-1}
       className="mx-auto w-full max-w-2xl space-y-4 p-4 outline-none"
     >
-      <Link
-        to="/products"
-        className="inline-flex min-h-12 items-center text-primary underline-offset-4 hover:underline"
-      >
-        {t("back")}
-      </Link>
-      <h1 className="sr-only">{t("form.title")}</h1>
+      <div data-print="hide">
+        <SellerBackLink back={{ to: "/products", label: t("back") }} />
+      </div>
       <ProductDetailView productId={productId} />
     </main>
   );

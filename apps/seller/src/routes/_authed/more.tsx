@@ -11,6 +11,7 @@ import {
   LifeBuoy,
   MessageSquare,
   Package,
+  PageHeader,
   Percent,
   RotateCcw,
   Search,
@@ -80,7 +81,7 @@ function MorePage() {
         tabIndex={-1}
         className="mx-auto w-full max-w-5xl space-y-4 p-4 outline-none md:p-6"
       >
-        <h1 className="text-2xl font-semibold">{t("more.title")}</h1>
+        <PageHeader title={t("more.title")} className="mb-2" />
         <Card className="p-4">
           <p className="text-base">{t("more.agentNote")}</p>
         </Card>
@@ -165,26 +166,27 @@ function MorePage() {
       tabIndex={-1}
       className="mx-auto w-full max-w-5xl space-y-6 p-4 outline-none md:p-6"
     >
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-        <div>
-          <h1 className="text-2xl font-semibold">{t("more.title")}</h1>
-          <p className="text-sm text-muted-foreground">{t("more.subtitle")}</p>
-        </div>
-        <div className="relative sm:w-64">
-          <Search
-            aria-hidden="true"
-            className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
-          />
-          <Input
-            type="search"
-            aria-label={t("more.searchLabel")}
-            placeholder={t("more.searchPlaceholder")}
-            value={query}
-            onChange={(ev) => setQuery(ev.target.value)}
-            className="pl-9"
-          />
-        </div>
-      </div>
+      <PageHeader
+        className="mb-2"
+        title={t("more.title")}
+        description={t("more.subtitle")}
+        actions={
+          <div className="relative w-full sm:w-64">
+            <Search
+              aria-hidden="true"
+              className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
+            />
+            <Input
+              type="search"
+              aria-label={t("more.searchLabel")}
+              placeholder={t("more.searchPlaceholder")}
+              value={query}
+              onChange={(ev) => setQuery(ev.target.value)}
+              className="pl-9"
+            />
+          </div>
+        }
+      />
 
       {totalMatches === 0 ? (
         <EmptyState

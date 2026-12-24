@@ -3,15 +3,23 @@ import {
   BadgeCheck,
   Button,
   Card,
-  cn,
-  EmptyState,
+  ErrorState,
   Field,
-  Plus,
+  FileInput,
+  FormMessage,
+  Input,
+  NotFoundState,
+  RadioGroup,
+  RequiredMark,
   Skeleton,
   Textarea,
-  inputClassName,
+  buttonVariants,
+  cn,
+  focusFirstInvalid,
   useDelayed,
 } from "@korza/ui";
+import { Link } from "@tanstack/react-router";
+import { useSellerToast } from "../shell/seller-page";
 import { useRef, useState, type FormEvent } from "react";
 import { useLocale, useTranslations } from "use-intl";
 import { currentPosition } from "../fulfilment/delivery-confirm";
@@ -23,7 +31,6 @@ import { MAKER_METHODS, type MakerMethod, type MakerStatus, type WorkshopLocatio
 
 const MAX_PHOTOS = 6;
 const NOTE_MAX = 500;
-const textareaClass = `${inputClassName} h-auto min-h-24 py-2 leading-relaxed`;
 
 type Photo = { id: string; blob: Blob; previewUrl: string };
 
@@ -91,6 +98,8 @@ function StatusCard({ status }: { status: MakerStatus }) {
 function RequestForm({ status, renew }: { status: MakerStatus; renew: boolean }) {
   const t = useTranslations("sellerMaker");
   const request = useRequestMaker();
+  const { toast } = useSellerToast();
+  const formRef = useRef<HTMLFormElement>(null);
   const [method, setMethod] = useState<MakerMethod>("sample_review");
   const [note, setNote] = useState("");
   const [video, setVideo] = useState("");
@@ -144,6 +153,7 @@ function RequestForm({ status, renew }: { status: MakerStatus; renew: boolean })
     setError(null);
     if (method === "sample_review" && photos.length === 0) {
       setError("evidenceMissing");
+      requestAnimationFrame(() => focusFirstInvalid(formRef.current));
       return;
     }
     setBusy(true);
@@ -169,6 +179,7 @@ function RequestForm({ status, renew }: { status: MakerStatus; renew: boolean })
       if (!attempt.current || attempt.current.signature !== signature)
         attempt.current = { signature, key: crypto.randomUUID() };
       await request.mutateAsync({ ...args, idempotencyKey: attempt.current.key });
+      toast({ message: t("form.sent"), tone: "success" });
     } catch (err) {
       setError(mapMakerError(err));
     } finally {
@@ -176,47 +187,37 @@ function RequestForm({ status, renew }: { status: MakerStatus; renew: boolean })
     }
   };
 
+  const optional = t("form.optional");
+  const evidenceError =
+    error === "evidenceMissing"
+      ? t("errors.evidenceMissing")
+      : tooMany
+        ? t("errors.tooManyPhotos", { max: MAX_PHOTOS })
+        : error === "photoType" || error === "photoTooLarge" || error === "photoFailed"
+          ? t(`errors.${error}`)
+          : undefined;
+  const formError =
+    error && error !== "evidenceMissing" && !evidenceError ? t(`errors.${error}`) : null;
+
   return (
     <Card className="rounded-2xl p-5">
-      <form onSubmit={(e) => void submit(e)} className="space-y-5" noValidate>
+      <form ref={formRef} onSubmit={(e) => void submit(e)} className="space-y-5" noValidate>
         <h2 className="text-lg font-semibold">{renew ? t("form.titleRenew") : t("form.title")}</h2>
-        {error ? <Alert variant="error">{t(`errors.${error}`)}</Alert> : null}
-        <fieldset className="space-y-2">
-          <legend className="text-base font-medium">{t("form.method")}</legend>
-          <p className="text-sm text-muted-foreground">{t("form.methodHint")}</p>
-          <div className="space-y-2">
-            {MAKER_METHODS.map((m) => {
-              const selected = method === m;
-              return (
-                <label
-                  key={m}
-                  className={cn(
-                    "flex min-h-12 cursor-pointer items-center gap-3 rounded-xl border p-3.5",
-                    selected
-                      ? "border-primary bg-primary/5 ring-1 ring-primary/20"
-                      : "border-border",
-                  )}
-                >
-                  <input
-                    type="radio"
-                    name="maker-method"
-                    className="size-5 shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-                    checked={selected}
-                    onChange={() => setMethod(m)}
-                  />
-                  {t(`form.methods.${m}`)}
-                </label>
-              );
-            })}
-          </div>
-        </fieldset>
+        <RadioGroup
+          legend={t("form.method")}
+          hint={t("form.methodHint")}
+          name="maker-method"
+          required
+          options={MAKER_METHODS.map((m) => ({ value: m, label: t(`form.methods.${m}`) }))}
+          value={method}
+          onValueChange={setMethod}
+        />
 
-        <Field label={t("form.note")} hint={t("form.noteHint")}>
+        <Field label={t("form.note")} hint={t("form.noteHint")} optionalLabel={optional}>
           {(p) => (
             <Textarea
               {...p}
               rows={4}
-              className={textareaClass}
               maxLength={NOTE_MAX}
               value={note}
               onChange={(e) => setNote(e.target.value)}
@@ -224,13 +225,7 @@ function RequestForm({ status, renew }: { status: MakerStatus; renew: boolean })
           )}
         </Field>
 
-        <div className="space-y-3">
-          <p className="text-base font-medium">{t("form.photos")}</p>
-          <p className="text-sm text-muted-foreground">
-            {method === "sample_review"
-              ? t("form.photosRequired")
-              : t("form.photosHint", { max: MAX_PHOTOS })}
-          </p>
+        <div className="space-y-2">
           {photos.length > 0 ? (
             <ul className="grid grid-cols-3 gap-2 sm:grid-cols-4">
               {photos.map((p, i) => (
@@ -244,45 +239,52 @@ function RequestForm({ status, renew }: { status: MakerStatus; renew: boolean })
                     type="button"
                     variant="outline"
                     size="sm"
-                    className="absolute right-1 top-1 size-7 rounded-full bg-background p-0 text-sm leading-none"
+                    className="mt-1 w-full"
                     onClick={() => removePhoto(p.id)}
                     aria-label={t("form.removePhoto", { n: i + 1 })}
                   >
-                    ×
+                    {t("form.removePhotoShort")}
                   </Button>
                 </li>
               ))}
             </ul>
           ) : null}
-          {tooMany ? (
-            <p className="text-sm text-destructive">
-              {t("errors.tooManyPhotos", { max: MAX_PHOTOS })}
-            </p>
-          ) : null}
-          <label className="flex min-h-24 cursor-pointer flex-col items-center justify-center gap-1 rounded-xl border border-dashed border-border px-4 py-4 text-center text-sm font-medium text-muted-foreground hover:bg-muted/50 focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-ring">
-            <Plus aria-hidden="true" className="size-5" />
-            {t("form.addPhotos")}
-            <input
-              type="file"
-              accept="image/*"
-              multiple
-              className="sr-only"
-              onChange={(e) => {
-                void addPhotos(e.target.files);
-                e.target.value = "";
-              }}
-            />
-          </label>
+          <Field
+            label={t("form.photos")}
+            required={method === "sample_review"}
+            optionalLabel={optional}
+            hint={
+              method === "sample_review"
+                ? t("form.photosRequired")
+                : t("form.photosHint", { max: MAX_PHOTOS })
+            }
+            error={evidenceError}
+          >
+            {(p) => (
+              <FileInput
+                {...p}
+                size="lg"
+                buttonLabel={t("form.addPhotos")}
+                fileName=""
+                accept="image/*"
+                multiple
+                onChange={(e) => {
+                  void addPhotos(e.target.files);
+                  e.target.value = "";
+                }}
+              />
+            )}
+          </Field>
         </div>
 
         <div className="space-y-4 rounded-xl border border-border p-4">
-          <Field label={t("form.video")} hint={t("form.videoHint")}>
+          <Field label={t("form.video")} hint={t("form.videoHint")} optionalLabel={optional}>
             {(p) => (
-              <input
+              <Input
                 {...p}
+                size="lg"
                 type="url"
                 inputMode="url"
-                className={inputClassName}
                 value={video}
                 maxLength={300}
                 onChange={(e) => setVideo(e.target.value)}
@@ -291,7 +293,10 @@ function RequestForm({ status, renew }: { status: MakerStatus; renew: boolean })
           </Field>
 
           <div className="space-y-2">
-            <p className="text-base font-medium">{t("form.location")}</p>
+            <p className="text-base font-medium">
+              {t("form.location")}
+              <RequiredMark optionalLabel={optional} />
+            </p>
             <p className="text-sm text-muted-foreground">{t("form.locationHint")}</p>
             {location ? (
               <div className="flex flex-wrap items-center gap-3">
@@ -307,7 +312,7 @@ function RequestForm({ status, renew }: { status: MakerStatus; renew: boolean })
                 disabled={locating}
                 onClick={() => void locate()}
               >
-                {locating ? t("form.locating") : t("form.location")}
+                {locating ? t("form.locating") : t("form.locationButton")}
               </Button>
             )}
             {locationDenied ? (
@@ -316,9 +321,12 @@ function RequestForm({ status, renew }: { status: MakerStatus; renew: boolean })
           </div>
         </div>
 
-        <Button type="submit" size="lg" block disabled={busy}>
-          {busy ? t("form.submitting") : t("form.submit")}
-        </Button>
+        <div className="space-y-2">
+          <FormMessage tone="error">{formError}</FormMessage>
+          <Button type="submit" size="lg" block disabled={busy}>
+            {busy ? t("form.submitting") : t("form.submit")}
+          </Button>
+        </div>
       </form>
     </Card>
   );
@@ -327,19 +335,31 @@ function RequestForm({ status, renew }: { status: MakerStatus; renew: boolean })
 /** /settings/maker: the badge status in plain words, and the request form when the owner may ask. */
 export function MakerPage() {
   const t = useTranslations("sellerMaker");
+  const c = useTranslations("common");
   const q = useMakerStatus();
   const showSkeleton = useDelayed(q.isPending);
 
   if (q.isError) {
-    const notFound = q.error.message === "not_found";
+    if (q.error.message === "not_found") {
+      return (
+        <NotFoundState
+          title={t("notFoundTitle")}
+          hint={t("notFoundHint")}
+          back={
+            <Link to="/more" className={buttonVariants({ variant: "outline", size: "lg" })}>
+              {c("sellerUi.backToMore")}
+            </Link>
+          }
+        />
+      );
+    }
     return (
-      <EmptyState
-        role="alert"
-        title={notFound ? t("notFoundTitle") : t("loadError")}
-        hint={notFound ? t("notFoundHint") : t("loadErrorHint")}
-        action={
-          notFound ? undefined : <Button onClick={() => void q.refetch()}>{t("retry")}</Button>
-        }
+      <ErrorState
+        title={t("loadError")}
+        hint={t("loadErrorHint")}
+        retryLabel={t("retry")}
+        onRetry={() => void q.refetch()}
+        retrying={q.isFetching}
       />
     );
   }

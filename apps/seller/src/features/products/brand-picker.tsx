@@ -1,4 +1,4 @@
-import { Alert, Button, Field, Input, inputClassName } from "@korza/ui";
+import { Alert, Button, Field, Input, Select, FormMessage } from "@korza/ui";
 import { useState } from "react";
 import { useTranslations } from "use-intl";
 import type { Brand } from "./detail-schema";
@@ -62,10 +62,10 @@ export function BrandPicker({
 
   return (
     <div className="space-y-2">
-      <Field label={t("form.brand")} hint={t("form.brandHint")}>
+      <Field label={t("form.brand")} hint={t("form.brandHint")} optionalLabel={t("form.optional")}>
         {(control) => (
-          <select
-            className={`${inputClassName} h-12`}
+          <Select
+            size="lg"
             {...control}
             value={value}
             disabled={brands.isPending && Boolean(sellerId)}
@@ -81,17 +81,17 @@ export function BrandPicker({
                 {b.own ? ` ${t("form.brandYours")}` : ""}
               </option>
             ))}
-          </select>
+          </Select>
         )}
       </Field>
       {brands.isError ? <Alert variant="error">{t("form.brandLoadFailed")}</Alert> : null}
       {adding ? (
         <div className="space-y-2 rounded-md border border-border p-3">
-          {error ? <Alert variant="error">{t(`errors.${error}` as never)}</Alert> : null}
           <Field
             label={t("form.brandNewLabel")}
             hint={t("form.brandNewHint")}
-            {...(badName ? { error: t("errors.invalid") } : {})}
+            required
+            {...(badName ? { error: t("form.brandNameInvalid") } : {})}
           >
             {(control) => (
               <Input
@@ -103,13 +103,19 @@ export function BrandPicker({
               />
             )}
           </Field>
-          <div className="flex gap-2">
-            <Button type="button" disabled={create.isPending} onClick={() => void add()}>
+          <FormMessage tone="error">{error ? t(`errors.${error}` as never) : null}</FormMessage>
+          <div className="flex flex-wrap gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              disabled={create.isPending}
+              onClick={() => void add()}
+            >
               {create.isPending ? t("form.brandAdding") : t("form.brandAdd")}
             </Button>
             <Button
               type="button"
-              variant="secondary"
+              variant="outline"
               onClick={() => {
                 setAdding(false);
                 setError(null);
@@ -121,7 +127,7 @@ export function BrandPicker({
           </div>
         </div>
       ) : (
-        <Button type="button" variant="secondary" onClick={() => setAdding(true)}>
+        <Button type="button" variant="outline" onClick={() => setAdding(true)}>
           {t("form.brandNew")}
         </Button>
       )}

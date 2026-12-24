@@ -221,6 +221,8 @@ export async function ResultsView({
               t={ct}
               priorityCount={2}
               delivery={delivery}
+              // Beside the filter sidebar: 3 columns from 1024 px and 4 from 1280 px, not 4 and 5 (cards were 147 px wide).
+              gridClassName="lg:grid-cols-3 xl:grid-cols-4"
             />
           )}
           <PaginationNav

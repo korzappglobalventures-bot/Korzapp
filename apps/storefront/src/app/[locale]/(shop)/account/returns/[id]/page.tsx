@@ -17,6 +17,7 @@ import {
 import { ReturnStatusPill } from "../../../../../../features/returns/status-pill";
 import { IntlProvider } from "../../../../../../i18n/intl-provider";
 import { withSignIn } from "../../../../../../lib/auth-guard";
+import { frameClassName } from "../../../../../../features/layout/page-frame";
 
 type Params = Promise<{ locale: string; id: string }>;
 type Search = Promise<{ requested?: string | string[] }>;
@@ -59,9 +60,7 @@ async function Body({ params, searchParams }: { params: Params; searchParams: Se
       ) : null}
       <div className="flex flex-col gap-2">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h1 className="text-2xl font-bold md:text-3xl">
-            {t("detail.heading", { code: r.shortCode })}
-          </h1>
+          <h1 className="text-2xl font-semibold">{t("detail.heading", { code: r.shortCode })}</h1>
           <ReturnStatusPill status={r.status} label={dyn(t, statusMessage(r.status))} />
         </div>
         <p className="text-sm text-muted-foreground">
@@ -163,7 +162,7 @@ async function Body({ params, searchParams }: { params: Params; searchParams: Se
 
 export default function ReturnPage(props: { params: Params; searchParams: Search }) {
   return (
-    <div className="mx-auto flex w-full max-w-3xl flex-col gap-6 px-4 pb-8 pt-8">
+    <div className={frameClassName("reading")}>
       <Suspense fallback={<Skeleton className="h-96 w-full" />}>
         <Body {...props} />
       </Suspense>

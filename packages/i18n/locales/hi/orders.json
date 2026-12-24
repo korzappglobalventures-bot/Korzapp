@@ -11,11 +11,13 @@
   "total": "कुल {total}",
   "view": "ऑर्डर देखें",
   "viewLabel": "ऑर्डर {orderNo} देखें",
+  "partlyDelivered": "कुछ सामान डिलीवर हुआ",
   "pagination": {
     "label": "ऑर्डर के पेज",
     "previous": "नए ऑर्डर",
     "next": "पुराने ऑर्डर",
-    "status": "पेज {page}"
+    "status": "पेज {page}",
+    "range": "{total} में से {from} से {to} ऑर्डर"
   },
   "detail": {
     "back": "सभी ऑर्डर",
@@ -203,7 +205,7 @@
     "notFoundHint": "हो सकता है यह ऑर्डर आपका न हो, या लिंक गलत हो।",
     "detailError": "यह ऑर्डर लोड नहीं हो सका",
     "errorTitle": "आपके ऑर्डर लोड नहीं हो सके",
-    "errorHint": "कुछ गड़बड़ हो गई। कृपया फिर कोशिश करें।",
+    "errorHint": "कनेक्शन जाँचकर फिर कोशिश करें।",
     "emptyFiltered": "इस स्थिति का कोई ऑर्डर नहीं",
     "empty": "अभी कोई ऑर्डर नहीं",
     "emptyHint": "नए ऑर्डर यहाँ दिखेंगे।",
@@ -229,11 +231,13 @@
       "errorSignedOut": "आप साइन आउट हो गए हैं। फिर से साइन इन करके दोबारा कोशिश करें।",
       "errorGeneric": "कुछ गड़बड़ हो गई और कुछ नहीं बदला। कृपया फिर कोशिश करें।"
     },
-    "slot": "डिलीवरी का समय"
+    "slot": "डिलीवरी का समय",
+    "codOnDelivery": "कैश ऑन डिलीवरी: {amount}",
+    "codPaidLabel": "कैश ऑन डिलीवरी",
+    "allOrders": "सभी ऑर्डर"
   },
   "admin": {
     "title": "ऑर्डर",
-    "readOnly": "केवल देखने के लिए सूची",
     "filterLabel": "स्थिति",
     "filterAll": "सभी स्थितियाँ",
     "tableLabel": "ऑर्डर",
@@ -248,8 +252,6 @@
     },
     "fulfilment": "{shipments, plural, one {# शिपमेंट} other {# शिपमेंट}} · {sellers, plural, one {# विक्रेता} other {# विक्रेता}}",
     "errorTitle": "ऑर्डर लोड नहीं हो सके",
-    "errorForbidden": "आपको ऑर्डर देखने की अनुमति नहीं है।",
-    "errorHint": "कुछ गड़बड़ हो गई। फिर कोशिश करें।",
     "emptyFiltered": "इन फ़िल्टर से कोई ऑर्डर नहीं मिला",
     "empty": "अभी कोई ऑर्डर नहीं",
     "emptyHint": "ग्राहकों के ऑर्डर देने पर वे यहाँ दिखेंगे।",
@@ -257,9 +259,9 @@
     "detail": {
       "openLabel": "ऑर्डर {orderNo} खोलें",
       "backToList": "ऑर्डर सूची पर वापस",
-      "dataNote": "इस ऑर्डर का डेटा असली है। नीचे दी गई ओवरराइड कार्रवाइयाँ नमूना हैं: इन्हें लागू करने से सिर्फ़ यह स्क्रीन बदलती है, ऑर्डर नहीं।",
+      "dataNote": "इस ऑर्डर का ग्राहक, सामान, कीमत और शिपमेंट।",
       "notFoundTitle": "यह ऑर्डर नहीं मिला",
-      "notFoundHint": "ऑर्डर आईडी गलत हो सकती है, या यह मौजूद नहीं है।",
+      "notFoundHint": "ऑर्डर नंबर जाँचें, या ऑर्डर की सूची पर वापस जाएँ।",
       "notProvided": "उपलब्ध नहीं",
       "headingSummary": "ऑर्डर",
       "headingCustomer": "ग्राहक",
@@ -278,7 +280,7 @@
       "customerName": "नाम",
       "customerPhone": "फ़ोन",
       "deliveryModeLabel": "डिलीवरी का तरीका",
-      "taxPlaceholderNote": "टैक्स का हिसाब अभी नहीं हुआ है (जीएसटी अस्थायी है)।",
+      "taxPlaceholderNote": "इस ऑर्डर पर टैक्स अलग से नहीं दिखाया गया है।",
       "price": {
         "itemsSubtotal": "सामान का सबटोटल",
         "deliveryFee": "डिलीवरी शुल्क",
@@ -315,24 +317,38 @@
         "overrideStatusContinue": "जारी रखें",
         "overrideStatusConfirmTitle": "स्थिति {status} पर सेट करें?",
         "reasonLabel": "इस ओवरराइड का कारण",
-        "reasonHint": "यह ज़रूरी है और ऑर्डर के साथ रखा जाता है।",
+        "reasonHint": "ज़रूरी है।",
         "reasonRequired": "आगे बढ़ने से पहले एक कारण लिखें।",
-        "makerCheckerNote": "यह नमूना डेटा पर एक पूर्वावलोकन कार्रवाई है। लाइव सिस्टम में, इसके लागू होने से पहले एक दूसरे एडमिन को इसकी पुष्टि करनी होगी।",
-        "cancel": "रद्द करें",
-        "confirm": "पुष्टि करें",
+        "makerCheckerNote": "सिर्फ़ पूर्वावलोकन: कुछ भी सेव नहीं होता और ऑर्डर नहीं बदलता।",
+        "cancel": "वापस जाएँ",
         "close": "बंद करें",
         "appliedForceCancel": "ऑर्डर ज़बरन रद्द कर दिया गया।",
         "appliedFixAddress": "डिलीवरी का पता अपडेट हो गया।",
         "appliedOverrideDeliveryMode": "डिलीवरी का तरीका {mode} में बदल दिया गया।",
         "appliedOverrideStatus": "स्थिति {status} में बदल दी गई।",
-        "historyEntry": "{summary} — कारण: {reason}"
-      }
+        "historyEntry": "{summary} — कारण: {reason}",
+        "forceCancelConfirm": "ऑर्डर ज़बरन रद्द करें",
+        "fixAddressConfirm": "पता सेव करें",
+        "overrideDeliveryModeConfirm": "डिलीवरी का तरीका बदलें",
+        "overrideStatusConfirm": "स्थिति बदलें"
+      },
+      "title": "ऑर्डर {orderNo}",
+      "errorTitle": "यह ऑर्डर लोड नहीं हो सका"
     },
     "sellerFilterLabel": "विक्रेता",
     "sellerFilterAll": "सभी विक्रेता",
     "sellerFilterUnknown": "चुना हुआ विक्रेता",
     "severalSellers": "कई विक्रेता",
-    "notProvided": "उपलब्ध नहीं"
+    "notProvided": "उपलब्ध नहीं",
+    "intro": "प्लेटफ़ॉर्म पर दिया गया हर ऑर्डर। उसका सामान, भुगतान और शिपमेंट देखने के लिए उसे खोलें।",
+    "emptyFilteredHint": "कोई दूसरी स्थिति या विक्रेता चुनें, या फ़िल्टर हटाएँ।",
+    "clearFilters": "फ़िल्टर हटाएँ",
+    "shipmentStatus": {
+      "confirmed": "विक्रेता का इंतज़ार",
+      "returned_to_seller": "विक्रेता को वापस मिला",
+      "rto_in_transit": "विक्रेता के पास वापस आ रहा है",
+      "capacity_rejected": "विक्रेता इसे नहीं ले सका"
+    }
   },
   "cancel": {
     "button": "ऑर्डर रद्द करें",
@@ -463,6 +479,7 @@
     "issuedOn": "{date} को जारी",
     "orderNo": "ऑर्डर {orderNo}",
     "billTo": "डिलीवरी का पता",
+    "deliveryCharge": "डिलीवरी शुल्क",
     "placeOfSupply": "आपूर्ति का स्थान (राज्य कोड): {state}",
     "colItem": "सामान",
     "colHsn": "एचएसएन कोड",

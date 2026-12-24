@@ -422,9 +422,12 @@ export function CartClient({ locale, cart }: { locale: Locale; cart: CartView })
       </div>
 
       {/* Phone and tablet: the total and the next step stay in reach while the lines scroll (hidden from 1024 px, where the
-          summary is a sticky sidebar). A blocked cart shows no button here; the reason is in the summary. */}
-      <div aria-hidden="true" className="h-20 lg:hidden" />
-      <div className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-background px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] lg:hidden">
+          summary is a sticky sidebar). A blocked cart shows no button here; the reason is in the summary. The page reserves the
+          bar's height under the footer (data-buy-bar, globals.css). */}
+      <div
+        data-buy-bar="lg"
+        className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-background px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] lg:hidden"
+      >
         <div className="mx-auto flex max-w-6xl items-center gap-3">
           <p className="flex flex-col">
             <span className="text-xs text-muted-foreground">{t("cart.total")}</span>

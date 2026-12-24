@@ -1,4 +1,5 @@
-import { Button, Card, cn } from "@korza/ui";
+import { Button, Card, StatusChip, humaniseCode } from "@korza/ui";
+import { DeskQueryError } from "../shell/admin-page";
 import type { ReactNode } from "react";
 import { useLocale, useTranslations } from "use-intl";
 
@@ -13,25 +14,38 @@ export function useDateFormat() {
   };
 }
 
-/** A plain text badge (the status machines of StatusChip do not cover these request states). */
+type ChipLook = {
+  machine: "erasure_request" | "staff_membership" | "dark_pattern_audit" | "feature_flag";
+  status: string;
+};
+
+/**
+ * A request's state as the shared status chip (admin-platform-12): waiting is amber, in progress blue, done green,
+ * failed red, ended grey. The shared map has no export or erasure-run machine, so these borrow the looks of
+ * machines that have the same meaning (an icon plus a word, never colour alone).
+ */
+const LOOK: Record<string, ChipLook> = {
+  pending: { machine: "erasure_request", status: "pending" },
+  requested: { machine: "erasure_request", status: "pending" },
+  processing: { machine: "staff_membership", status: "invited" },
+  building: { machine: "staff_membership", status: "invited" },
+  completed: { machine: "erasure_request", status: "completed" },
+  ready: { machine: "erasure_request", status: "completed" },
+  failed: { machine: "dark_pattern_audit", status: "fail" },
+  expired: { machine: "feature_flag", status: "disabled" },
+  cancelled: { machine: "feature_flag", status: "disabled" },
+};
+
 export function StateBadge({ status }: { status: string }) {
   const t = useTranslations("adminCompliance");
   const key = `status.${status}`;
-  const tone =
-    status === "failed" || status === "expired"
-      ? "border-destructive/50 text-destructive"
-      : status === "completed" || status === "ready"
-        ? "border-success/50 text-success"
-        : "border-border text-foreground";
+  const look = LOOK[status] ?? { machine: "feature_flag", status: "disabled" };
   return (
-    <span
-      className={cn(
-        "inline-flex items-center rounded-md border px-2 py-0.5 text-sm font-medium",
-        tone,
-      )}
-    >
-      {t.has(key as never) ? t(key as never) : status}
-    </span>
+    <StatusChip
+      machine={look.machine}
+      status={look.status}
+      label={t.has(key as never) ? t(key as never) : humaniseCode(status)}
+    />
   );
 }
 
@@ -55,20 +69,25 @@ export function SectionCard({
   );
 }
 
-export function QueryError({ error, onRetry }: { error: Error; onRetry: () => void }) {
+/** A section's read failed: no retry when access is refused, one outline retry otherwise (wave 1 T7). */
+export function QueryError({
+  error,
+  onRetry,
+  retrying,
+}: {
+  error: Error;
+  onRetry: () => void;
+  retrying?: boolean;
+}) {
   const t = useTranslations("adminCompliance");
   return (
-    <div role="alert" className="space-y-2 rounded-md border border-destructive/50 p-3">
-      <p className="font-medium">{t("errorTitle")}</p>
-      <p className="text-sm text-muted-foreground">
-        {error.message === "forbidden" ? t("errorForbidden") : t("errorHint")}
-      </p>
-      {error.message === "forbidden" ? null : (
-        <Button variant="outline" onClick={onRetry}>
-          {t("retry")}
-        </Button>
-      )}
-    </div>
+    <DeskQueryError
+      error={error}
+      title={t("errorTitle")}
+      onRetry={onRetry}
+      retrying={retrying}
+      headingLevel={3}
+    />
   );
 }
 
@@ -89,18 +108,15 @@ export function PageFooter({
 }) {
   const t = useTranslations("adminCompliance");
   return (
-    <div className="flex flex-wrap items-center gap-3">
+    <div className="flex flex-col items-center gap-2">
       <p className="text-sm text-muted-foreground" role="status">
         {capped ? t("showingCapped", { shown, total }) : t("showing", { shown, total })}
       </p>
       {hasNext ? (
-        <Button variant="outline" onClick={onMore} disabled={loading}>
+        <Button variant="outline" onClick={onMore} loading={loading}>
           {t("loadMore")}
         </Button>
       ) : null}
     </div>
   );
 }
-
-export const selectClass =
-  "h-11 min-w-40 rounded-md border border-input bg-background px-3 text-base";

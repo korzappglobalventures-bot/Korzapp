@@ -32,13 +32,17 @@ export function PaginationNav({
   if (!prev && !next && !showStatusWhenEmpty) return null;
   const linkClassName = buttonVariants({ variant: "outline" });
   return (
-    <nav aria-label={label} className="flex items-center justify-between gap-3">
+    // Three equal-weight columns (start, centre, end), so the status stays centred when one side is missing.
+    <nav
+      aria-label={label}
+      className="grid grid-cols-[1fr_auto_1fr] items-center gap-3 [&>:first-child]:justify-self-start [&>:last-child]:justify-self-end"
+    >
       {prev ? (
         renderLink({ side: "prev", href: prev.href, label: prev.label, className: linkClassName })
       ) : (
         <span />
       )}
-      {status ? <span className="text-sm text-muted-foreground">{status}</span> : null}
+      <span className="text-center text-sm text-muted-foreground">{status ?? null}</span>
       {next ? (
         renderLink({ side: "next", href: next.href, label: next.label, className: linkClassName })
       ) : (

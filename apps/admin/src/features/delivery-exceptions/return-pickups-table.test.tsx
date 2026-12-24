@@ -50,13 +50,13 @@ beforeEach(() => {
 describe("Return pickups table (rider desk)", () => {
   it("lists rider pickups of returns with a link to the return and no customer data", async () => {
     serve({ ...base, admin_return_pickups: () => [row] });
-    renderApp("/delivery-exceptions");
+    renderApp("/delivery-exceptions?tab=rider");
     const link = await screen.findByRole("link", { name: "RT-000001" });
     expect(link.getAttribute("href")).toContain("/returns/c0121000-0000-7000-8000-000000000001");
     expect(screen.getByText("KZ-300001")).toBeTruthy();
     expect(screen.getByText("Ravi")).toBeTruthy();
     expect(screen.getByText(/cancel asked/)).toBeTruthy();
-    expect(screen.getByText("₹50.00")).toBeTruthy();
+    expect(screen.getByText(/^₹50(\.00)?$/)).toBeTruthy();
     expect(calls("admin_return_pickups")[0]![1]).toEqual({
       p_status: null,
       p_limit: 50,
@@ -67,10 +67,9 @@ describe("Return pickups table (rider desk)", () => {
   it("says when there are none, and filters by status", async () => {
     serve({ ...base, admin_return_pickups: () => [] });
     const user = userEvent.setup();
-    renderApp("/delivery-exceptions");
+    renderApp("/delivery-exceptions?tab=rider");
     await screen.findByText("No rider pickups of returns yet.");
-    const selects = screen.getAllByLabelText("Show");
-    await user.selectOptions(selects[selects.length - 1]!, "failed");
+    await user.selectOptions(screen.getByLabelText("Pickup status"), "failed");
     await waitFor(() =>
       expect(
         calls("admin_return_pickups").some(
@@ -101,7 +100,7 @@ describe("Return pickups table (rider desk)", () => {
         ],
       }),
     });
-    renderApp("/delivery-exceptions");
+    renderApp("/delivery-exceptions?tab=rider");
     expect(await screen.findByText("1 rider pickup of a return needs attention")).toBeTruthy();
     expect(screen.getAllByText(/no rider assigned for 45 minutes/).length).toBe(2);
   });

@@ -1,10 +1,9 @@
 {
   "title": "Customers",
   "intro": "Find a customer and see what is going on with them: their orders, open tickets and grievances, and consent. This screen is read only.",
-  "readOnlyNote": "Read only. Nothing here can be changed yet: suspending an account, flagging fraud and refunds are not available.",
   "noName": "No name given",
-  "errorTitle": "The customers could not be loaded.",
-  "errorHint": "Try again in a moment.",
+  "errorTitle": "Could not load the customers",
+  "errorHint": "Check your connection and try again.",
   "errorForbidden": "You do not have access to the customer directory.",
   "errorRateLimited": "You have reached the hourly limit for number lookups. Try again later, or search by name.",
   "errorInvalid": "That search is not valid. Check what can be searched below the box.",
@@ -16,7 +15,7 @@
     "phone_incomplete": "Enter the full 10-digit phone number. Part of a number is not searched.",
     "name_too_short": "Enter at least 3 characters: the start of a name, or a full number."
   },
-  "statusFilterLabel": "Filter by account status",
+  "statusFilterLabel": "Account status",
   "filterAll": "All",
   "sortLabel": "Sort by",
   "sort": {
@@ -47,7 +46,7 @@
   "loadingMore": "Loading…",
   "detail": {
     "heading": "Customer",
-    "backToList": "Back to customers",
+    "backToList": "All customers",
     "readOnlyNote": "Read only. Opening this page is recorded in the audit log.",
     "notFoundTitle": "This customer could not be found.",
     "notFoundHint": "The link may be wrong, or this person is not a customer.",
@@ -134,12 +133,24 @@
     "erasureRunsOn": "The deletion runs on {date}, unless the customer cancels.",
     "erasureDone": "The account has been erased.",
     "erasureCompletedOn": "Erased on {date}.",
-    "headingNotYet": "Not available yet",
-    "notYet": {
-      "actions": "Actions on an account (suspend, restore, block) are not built. Who may do this and when is not decided.",
-      "revealPhone": "Showing the full phone number is not built. It needs a second-person rule that is not decided.",
-      "returns": "Returns and disputes are not shown: returns and refunds are not built yet.",
-      "fraud": "There is no fraud or return-abuse flag: there is no trust and safety system yet."
+    "errorTitle": "Could not load this customer",
+    "headingAccount": "Account",
+    "headingElsewhere": "Not on this page",
+    "elsewhereNote": "Account actions and the full phone number are not available here. To flag this customer or stop cash on delivery for them, use Trust and safety. Returns are handled on the Returns desk.",
+    "openTrust": "Open Trust and safety",
+    "openReturns": "Open Returns",
+    "ticketCategory": {
+      "order": "An order",
+      "delivery": "Delivery",
+      "payment_refund": "Payment or refund",
+      "product": "A product",
+      "account": "Account",
+      "other": "Something else"
     }
-  }
+  },
+  "errorRateLimitedTitle": "Too many number lookups this hour",
+  "errorInvalidTitle": "This search cannot be run",
+  "emptyAll": "No customers yet",
+  "emptyAllHint": "A customer is listed here once they save a delivery address.",
+  "loadMoreFailed": "Could not load more customers. The ones above are still here; try again."
 }

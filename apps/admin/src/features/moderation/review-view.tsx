@@ -1,9 +1,31 @@
 import { formatPaise } from "@korza/shared";
-import { Alert, Button, Card, EmptyState, Skeleton, buttonVariants, useDelayed } from "@korza/ui";
-import { Link } from "@tanstack/react-router";
-import { useState } from "react";
+import {
+  Alert,
+  Button,
+  Card,
+  ConfirmDialog,
+  Field,
+  FormMessage,
+  Skeleton,
+  StatusChip,
+  Textarea,
+  humaniseCode,
+  useDelayed,
+} from "@korza/ui";
+import { useRef, useState } from "react";
 import { useLocale, useTranslations } from "use-intl";
 import { env } from "../../lib/env";
+import { Fact, FactCard, FactList } from "../sellers/facts";
+import {
+  AdminBack,
+  AdminMain,
+  AdminPage,
+  DeskForbidden,
+  DeskLoadError,
+  DeskNotFound,
+  isForbidden,
+} from "../shell/admin-page";
+import { listSearchFor } from "../shell/list-return";
 import { useDecision, useReviewProduct } from "./hooks";
 
 type ErrorKey =
@@ -36,191 +58,260 @@ function mapError(error: unknown): ErrorKey {
   return /fetch|network|load failed|timeout/i.test(message) ? "network" : "unknown";
 }
 
+/** A country code ("IN") in the page's words ("India"); the code itself only if the browser cannot name it. */
+function countryName(code: string, locale: "en" | "hi"): string {
+  try {
+    return (
+      new Intl.DisplayNames([locale === "hi" ? "hi-IN" : "en-IN"], { type: "region" }).of(code) ??
+      code
+    );
+  } catch {
+    return code;
+  }
+}
+
 /** Moves focus to the success message when it appears: the button that was pressed is gone by then (the item left the queue state), so focus would otherwise fall to the page. */
 const focusOnMount = (el: HTMLElement | null) => el?.focus();
 
-/** /moderation/$productId: the product as the shopper would see it, then approve or reject with a reason. */
+function BackToQueue() {
+  const t = useTranslations("moderation");
+  return (
+    <AdminBack to="/moderation" search={listSearchFor("/moderation")}>
+      {t("back")}
+    </AdminBack>
+  );
+}
+
+/** /moderation/$productId: the product as the shopper would see it, then approve, or reject with a reason after a red confirmation. */
 export function ModerationReview({ productId }: { productId: string }) {
   const t = useTranslations("moderation");
+  const tOrders = useTranslations("orders");
   const locale = useLocale() === "hi" ? "hi" : "en";
   const q = useReviewProduct(productId);
   const decide = useDecision(productId);
   const showSkeleton = useDelayed(q.isPending);
   const [reason, setReason] = useState("");
+  const [reasonMissing, setReasonMissing] = useState(false);
   const [error, setError] = useState<ErrorKey | null>(null);
+  const [confirmingReject, setConfirmingReject] = useState(false);
   const [done, setDone] = useState(false);
-  const back = (
-    <Link to="/moderation" className={buttonVariants({ variant: "outline" })}>
-      {t("back")}
-    </Link>
-  );
+  const reasonRef = useRef<HTMLTextAreaElement | null>(null);
 
   if (q.isError) {
-    const forbidden = q.error.message === "forbidden";
     const notFound = q.error.message === "not_found";
     return (
-      <EmptyState
-        role="alert"
-        title={notFound ? t("notFound") : t("errorTitle")}
-        {...(forbidden ? { hint: t("errorForbidden") } : {})}
-        action={
-          forbidden || notFound ? (
-            back
-          ) : (
-            <Button onClick={() => void q.refetch()}>{t("retry")}</Button>
-          )
-        }
-      />
+      <AdminMain narrow>
+        <BackToQueue />
+        {isForbidden(q.error) ? (
+          <DeskForbidden headingLevel={1} />
+        ) : notFound ? (
+          <DeskNotFound
+            headingLevel={1}
+            title={t("notFound")}
+            hint={t("notFoundHint")}
+            backTo="/moderation"
+            backSearch={listSearchFor("/moderation")}
+            backLabel={t("back")}
+          />
+        ) : (
+          <DeskLoadError
+            headingLevel={1}
+            title={t("errorTitle")}
+            onRetry={() => void q.refetch()}
+            retrying={q.isRefetching}
+          />
+        )}
+      </AdminMain>
     );
   }
   if (q.isPending) {
-    return showSkeleton ? (
-      <div className="space-y-3" aria-busy="true">
-        <Skeleton className="h-10 w-full" />
-        <Skeleton className="h-48 w-full" />
-      </div>
-    ) : null;
+    return (
+      <AdminPage narrow title={t("pageTitle")} back={<BackToQueue />}>
+        <div className={showSkeleton ? "space-y-3" : "invisible space-y-3"} aria-busy="true">
+          <Skeleton className="h-48 w-full" />
+          <Skeleton className="h-40 w-full" />
+          <Skeleton className="h-32 w-full" />
+        </div>
+      </AdminPage>
+    );
   }
 
   const p = q.data;
   const inReview = p.status === "in_review";
-  const act = async (decision: "approve" | "reject") => {
-    setError(null);
-    setDone(false);
-    if (decision === "reject" && !reason.trim()) {
-      setError("reasonRequired");
-      return;
-    }
-    try {
-      await decide.mutateAsync({
+  const statusLabel = tOrders.has(`status.product.${p.status}` as never)
+    ? tOrders(`status.product.${p.status}` as never)
+    : undefined;
+  const stockType = (s: string) =>
+    t.has(`stockTypes.${s}` as never) ? t(`stockTypes.${s}` as never) : humaniseCode(s);
+
+  const send = (decision: "approve" | "reject") =>
+    decide
+      .mutateAsync({
         productId,
         decision,
         reason: reason.trim() || null,
         expectedVersion: p.version,
         idempotencyKey: crypto.randomUUID(),
-      });
-      setDone(true);
-      setReason("");
-    } catch (e) {
-      setError(mapError(e));
+      })
+      .then(
+        () => {
+          setDone(true);
+          setReason("");
+        },
+        (e: unknown) => {
+          setError(mapError(e));
+          throw e;
+        },
+      );
+  const approve = () => {
+    setError(null);
+    setDone(false);
+    void send("approve").catch(() => undefined);
+  };
+  const askReject = () => {
+    setError(null);
+    setDone(false);
+    if (!reason.trim()) {
+      setReasonMissing(true);
+      reasonRef.current?.focus();
+      return;
     }
+    setConfirmingReject(true);
   };
 
   return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div>
-          <h2 className="text-lg font-semibold">{p.title}</h2>
-          <p className="text-sm text-muted-foreground">
-            {p.seller?.display_name} · {p.category.name}
-          </p>
-        </div>
-        {back}
-      </div>
-      {done ? (
-        <div ref={focusOnMount} tabIndex={-1} className="outline-none">
-          <Alert variant="success">{t("done")}</Alert>
-        </div>
-      ) : null}
-      {p.own_product ? <Alert variant="info">{t("own")}</Alert> : null}
-      {!inReview ? <Alert variant="info">{t("notInReview", { status: p.status })}</Alert> : null}
-      <Card className="space-y-2 p-4">
-        <h3 className="text-base font-semibold">{t("photos")}</h3>
-        {p.images.length === 0 ? (
-          <p className="text-sm text-muted-foreground">{t("noPhotos")}</p>
-        ) : (
-          <ul className="grid grid-cols-3 gap-2">
-            {p.images.map((m) => (
-              <li key={m.id}>
-                <img
-                  src={`${env.supabaseUrl}/storage/v1/object/public/${m.path}`}
-                  alt={m.alt ?? p.title}
-                  className="aspect-square w-full rounded-md object-cover"
-                />
+    <AdminPage
+      narrow
+      title={p.title}
+      back={<BackToQueue />}
+      description={[p.seller?.display_name, p.category.name].filter(Boolean).join(" · ")}
+      meta={
+        <StatusChip
+          machine="product"
+          status={p.status}
+          label={statusLabel}
+          fallbackLabel={t("statusOther")}
+        />
+      }
+    >
+      <div className="space-y-4">
+        {done ? (
+          <div ref={focusOnMount} tabIndex={-1} className="outline-none">
+            <Alert variant="success">{t("done")}</Alert>
+          </div>
+        ) : null}
+        {p.own_product ? <Alert variant="info">{t("own")}</Alert> : null}
+        {!inReview ? <Alert variant="info">{t("notInReview")}</Alert> : null}
+        <FactCard title={t("photos")}>
+          {p.images.length === 0 ? (
+            <p className="text-sm text-muted-foreground">{t("noPhotos")}</p>
+          ) : (
+            <ul className="grid grid-cols-3 gap-2">
+              {p.images.map((m) => (
+                <li key={m.id}>
+                  <img
+                    src={`${env.supabaseUrl}/storage/v1/object/public/${m.path}`}
+                    alt={m.alt ?? p.title}
+                    className="aspect-square w-full rounded-md object-cover"
+                  />
+                </li>
+              ))}
+            </ul>
+          )}
+        </FactCard>
+        <FactCard title={t("details")}>
+          {p.description ? <p className="whitespace-pre-wrap text-sm">{p.description}</p> : null}
+          <FactList>
+            <Fact label={t("hsn")} value={p.hsn_code} />
+            <Fact label={t("origin")} value={countryName(p.origin_country, locale)} />
+            <Fact
+              label={t("brand")}
+              value={
+                p.brand
+                  ? `${p.brand.name} (${p.brand.verified ? t("brandVerified") : t("brandUnverified")})`
+                  : t("brandNone")
+              }
+            />
+            <Fact label={t("maker")} value={p.is_maker_made ? t("yes") : t("no")} />
+          </FactList>
+        </FactCard>
+        <FactCard title={t("variantsTitle")}>
+          <ul className="divide-y divide-border text-sm">
+            {p.skus.map((s) => (
+              <li key={s.sku_id} className="flex flex-wrap justify-between gap-3 py-2">
+                <span>
+                  {s.seller_sku} · {stockType(s.stock_type)}
+                  {s.lead_time_days ? ` · ${t("leadDays", { days: s.lead_time_days })}` : ""}
+                  {!s.active ? ` · ${t("hidden")}` : ""}
+                </span>
+                <span className="tabular-nums">
+                  {s.selling_paise ? formatPaise(s.selling_paise, locale) : t("noPrice")}
+                  <span className="text-muted-foreground">
+                    {" "}
+                    / {t("mrp")} {formatPaise(s.mrp_paise, locale)}
+                  </span>
+                </span>
               </li>
             ))}
           </ul>
-        )}
-      </Card>
-      <Card className="p-4">
-        <h3 className="mb-1 text-base font-semibold">{t("details")}</h3>
-        {p.description ? <p className="mb-2 whitespace-pre-wrap text-sm">{p.description}</p> : null}
-        <dl className="divide-y divide-border text-sm">
-          <div className="flex justify-between py-1.5">
-            <dt className="text-muted-foreground">{t("hsn")}</dt>
-            <dd className="font-medium">{p.hsn_code}</dd>
-          </div>
-          <div className="flex justify-between py-1.5">
-            <dt className="text-muted-foreground">{t("origin")}</dt>
-            <dd className="font-medium">{p.origin_country}</dd>
-          </div>
-          <div className="flex justify-between py-1.5">
-            <dt className="text-muted-foreground">{t("brand")}</dt>
-            <dd className="font-medium">
-              {p.brand
-                ? `${p.brand.name} (${p.brand.verified ? t("brandVerified") : t("brandUnverified")})`
-                : t("brandNone")}
-            </dd>
-          </div>
-          <div className="flex justify-between py-1.5">
-            <dt className="text-muted-foreground">{t("maker")}</dt>
-            <dd className="font-medium">{p.is_maker_made ? t("yes") : t("no")}</dd>
-          </div>
-        </dl>
-      </Card>
-      <Card className="p-4">
-        <h3 className="mb-1 text-base font-semibold">{t("variantsTitle")}</h3>
-        <ul className="divide-y divide-border text-sm">
-          {p.skus.map((s) => (
-            <li key={s.sku_id} className="flex justify-between gap-3 py-2">
-              <span>
-                {s.seller_sku} · {t(`stockTypes.${s.stock_type}` as never)}
-                {s.lead_time_days ? ` · ${t("leadDays", { days: s.lead_time_days })}` : ""}
-                {!s.active ? ` · ${t("hidden")}` : ""}
-              </span>
-              <span className="tabular-nums">
-                {s.selling_paise ? formatPaise(s.selling_paise, locale) : t("noPrice")}
-                <span className="text-muted-foreground">
-                  {" "}
-                  / {t("mrp")} {formatPaise(s.mrp_paise, locale)}
-                </span>
-              </span>
-            </li>
-          ))}
-        </ul>
-      </Card>
-      {inReview && !p.own_product ? (
-        <Card className="space-y-3 p-4">
-          <h3 className="text-base font-semibold">{t("decisionTitle")}</h3>
-          {error ? <Alert variant="error">{t(`errors.${error}` as never)}</Alert> : null}
-          <div>
-            <label className="block text-sm font-medium" htmlFor="mod-reason">
-              {t("reason")}
-            </label>
-            <textarea
-              id="mod-reason"
-              className="mt-1 min-h-24 w-full rounded-md border border-border bg-background p-2 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-              maxLength={2000}
-              value={reason}
-              onChange={(e) => setReason(e.target.value)}
-            />
-            <p className="text-sm text-muted-foreground">{t("reasonHint")}</p>
-          </div>
-          <div className="flex flex-wrap gap-2">
-            <Button size="lg" disabled={decide.isPending} onClick={() => void act("approve")}>
-              {decide.isPending ? t("working") : t("approve")}
-            </Button>
-            <Button
-              size="lg"
-              variant="outline"
-              disabled={decide.isPending}
-              onClick={() => void act("reject")}
+        </FactCard>
+        {inReview && !p.own_product ? (
+          <Card className="space-y-3 p-4">
+            <h2 className="text-base font-semibold">{t("decisionTitle")}</h2>
+            <Field
+              label={t("reason")}
+              hint={t("reasonHint")}
+              error={reasonMissing ? t("errors.reasonRequired") : undefined}
             >
-              {t("reject")}
-            </Button>
-          </div>
-        </Card>
-      ) : null}
-    </div>
+              {(c) => (
+                <Textarea
+                  {...c}
+                  ref={reasonRef}
+                  className="min-h-24"
+                  maxLength={2000}
+                  value={reason}
+                  onChange={(e) => {
+                    setReason(e.target.value);
+                    if (e.target.value.trim()) setReasonMissing(false);
+                  }}
+                />
+              )}
+            </Field>
+            {error && !confirmingReject ? (
+              <FormMessage tone="error">{t(`errors.${error}` as never)}</FormMessage>
+            ) : null}
+            <div className="flex flex-wrap gap-2">
+              <Button size="lg" loading={decide.isPending && !confirmingReject} onClick={approve}>
+                {decide.isPending && !confirmingReject ? t("working") : t("approve")}
+              </Button>
+              <ConfirmDialog
+                open={confirmingReject}
+                onOpenChange={(open) => (open ? askReject() : setConfirmingReject(false))}
+                trigger={
+                  <Button size="lg" variant="outline" disabled={decide.isPending}>
+                    {t("reject")}
+                  </Button>
+                }
+                title={t("rejectConfirm.title")}
+                description={t("rejectConfirm.body", { seller: p.seller?.display_name ?? "" })}
+                confirmLabel={t("rejectConfirm.action")}
+                pendingLabel={t("working")}
+                cancelLabel={t("cancel")}
+                tone="destructive"
+                onConfirm={() => send("reject")}
+                error={error ? t(`errors.${error}` as never) : null}
+              >
+                <figure className="space-y-1 rounded-md bg-muted p-3 text-sm">
+                  <figcaption className="font-medium text-muted-foreground">
+                    {t("rejectConfirm.reasonLabel")}
+                  </figcaption>
+                  <blockquote className="whitespace-pre-wrap">{reason.trim()}</blockquote>
+                </figure>
+              </ConfirmDialog>
+            </div>
+          </Card>
+        ) : null}
+      </div>
+    </AdminPage>
   );
 }

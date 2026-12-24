@@ -246,11 +246,11 @@ describe("SynonymsView", () => {
     const item = await screen.findByRole("listitem", { name: "kulhad" });
     await user.click(within(item).getByRole("button", { name: "Delete" }));
     const dialog = await screen.findByRole("alertdialog");
-    await user.click(within(dialog).getByRole("button", { name: "Delete" }));
+    await user.click(within(dialog).getByRole("button", { name: "Delete word" }));
     expect(within(dialog).getByText("Say why.")).toBeTruthy();
     expect(calls("admin_synonym_delete")).toHaveLength(0);
     await user.type(within(dialog).getByLabelText(/Why is it deleted/), "wrong word");
-    await user.click(within(dialog).getByRole("button", { name: "Delete" }));
+    await user.click(within(dialog).getByRole("button", { name: "Delete word" }));
     await waitFor(() => expect(calls("admin_synonym_delete")).toHaveLength(1));
     expect(calls("admin_synonym_delete")[0]![1]).toEqual({
       p_id: 1,
@@ -285,6 +285,9 @@ describe("SynonymsView", () => {
       return { data: null, error: { message: "forbidden" } };
     });
     renderApp("/search-synonyms");
-    expect(await screen.findByText("You do not have access to this.")).toBeTruthy();
+    expect(
+      (await screen.findAllByText("You do not have access to this desk")).length,
+    ).toBeGreaterThan(0);
+    expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
   });
 });

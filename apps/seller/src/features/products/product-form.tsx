@@ -1,6 +1,16 @@
-import { Alert, Button, Field, Input, inputClassName } from "@korza/ui";
+import {
+  Button,
+  Checkbox,
+  Field,
+  FormMessage,
+  Input,
+  Select,
+  Textarea,
+  focusFirstInvalid,
+} from "@korza/ui";
 import { useNavigate } from "@tanstack/react-router";
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
+import { useSellerToast } from "../shell/seller-page";
 import { useTranslations } from "use-intl";
 import type { ProductFields } from "./api";
 import type { ProductDetail } from "./detail-schema";
@@ -47,15 +57,19 @@ export function ProductForm({ product }: { product?: ProductDetail }) {
   const attrQuery = useCategoryAttributes(categoryId);
   const attrDefs = attrQuery.data ?? [];
   const stored = product?.attributes ?? {};
-  const [error, setError] = useState<ProductErrorKey | null>(null);
+  const [error, setError] = useState<ProductErrorKey | "attributesLoading" | null>(null);
   const [fieldErrors, setFieldErrors] = useState<Record<string, boolean>>({});
   const [saved, setSaved] = useState(false);
+  const [checkFields, setCheckFields] = useState(false);
   const busy = create.isPending || update.isPending;
+  const { toast } = useSellerToast();
+  const formRef = useRef<HTMLFormElement>(null);
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     setError(null);
     setSaved(false);
+    setCheckFields(false);
     const fe = {
       title: title.trim().length < 3 || title.trim().length > 200,
       category: !categoryId,
@@ -65,10 +79,14 @@ export function ProductForm({ product }: { product?: ProductDetail }) {
     setFieldErrors(fe);
     const ae = attrQuery.isSuccess ? validateAttributes(attrDefs, rawAttrs) : {};
     setAttrErrors(ae);
-    if (Object.values(fe).some(Boolean) || Object.keys(ae).length > 0) return;
+    if (Object.values(fe).some(Boolean) || Object.keys(ae).length > 0) {
+      setCheckFields(true);
+      requestAnimationFrame(() => focusFirstInvalid(formRef.current));
+      return;
+    }
     // Wait for the attribute list: saving before it loads could drop or skip required values.
     if (categoryId && !attrQuery.isSuccess) {
-      setError("network");
+      setError("attributesLoading");
       return;
     }
     const fields: ProductFields = {
@@ -114,22 +132,27 @@ export function ProductForm({ product }: { product?: ProductDetail }) {
           idempotencyKey: `${formId}-${product.version}-${hashOf(patch)}`,
         });
         setSaved(true);
+        toast({ message: t("form.saved"), tone: "success" });
       }
     } catch (err) {
       setError(mapProductError(err));
     }
   };
 
-  const required = t("errors.invalid");
+  const message = error
+    ? error === "attributesLoading"
+      ? t("form.attributesLoading")
+      : t(`errors.${error}` as never)
+    : checkFields
+      ? t("form.checkFields")
+      : null;
   return (
-    <form onSubmit={(e) => void submit(e)} noValidate className="space-y-4">
-      {error ? <Alert variant="error">{t(`errors.${error}` as never)}</Alert> : null}
-      {saved ? <Alert variant="success">{t("form.saved")}</Alert> : null}
+    <form ref={formRef} onSubmit={(e) => void submit(e)} noValidate className="space-y-4">
       <Field
         label={t("form.name")}
         hint={t("form.nameHint")}
         required
-        {...(fieldErrors.title ? { error: required } : {})}
+        {...(fieldErrors.title ? { error: t("form.errorName") } : {})}
       >
         {(control) => (
           <Input size="lg" {...control} value={title} onChange={(e) => setTitle(e.target.value)} />
@@ -138,11 +161,11 @@ export function ProductForm({ product }: { product?: ProductDetail }) {
       <Field
         label={t("form.category")}
         required
-        {...(fieldErrors.category ? { error: required } : {})}
+        {...(fieldErrors.category ? { error: t("form.errorCategory") } : {})}
       >
         {(control) => (
-          <select
-            className={`${inputClassName} h-12`}
+          <Select
+            size="lg"
             {...control}
             value={categoryId}
             onChange={(e) => setCategoryId(e.target.value)}
@@ -154,13 +177,14 @@ export function ProductForm({ product }: { product?: ProductDetail }) {
                 {c.name}
               </option>
             ))}
-          </select>
+          </Select>
         )}
       </Field>
       <AttributeFields
         defs={attrDefs}
         loading={attrQuery.isPending && categoryId !== ""}
         failed={attrQuery.isError}
+        onRetry={() => void attrQuery.refetch()}
         raw={rawAttrs}
         errors={attrErrors}
         onChange={(code, value) => setRawAttrs((r) => ({ ...r, [code]: value }))}
@@ -172,10 +196,10 @@ export function ProductForm({ product }: { product?: ProductDetail }) {
         current={product?.brand ? { id: product.brand.id, name: product.brand.name } : null}
         onChange={setBrandId}
       />
-      <Field label={t("form.description")}>
+      <Field label={t("form.description")} optionalLabel={t("form.optional")}>
         {(control) => (
-          <textarea
-            className="min-h-24 w-full rounded-md border border-border bg-background p-2 text-sm"
+          <Textarea
+            rows={4}
             maxLength={5000}
             {...control}
             value={description}
@@ -187,7 +211,7 @@ export function ProductForm({ product }: { product?: ProductDetail }) {
         label={t("form.hsn")}
         hint={t("form.hsnHint")}
         required
-        {...(fieldErrors.hsn ? { error: required } : {})}
+        {...(fieldErrors.hsn ? { error: t("form.errorHsn") } : {})}
       >
         {(control) => (
           <Input
@@ -199,26 +223,32 @@ export function ProductForm({ product }: { product?: ProductDetail }) {
           />
         )}
       </Field>
-      <Field label={t("form.origin")} {...(fieldErrors.origin ? { error: required } : {})}>
+      <Field
+        label={t("form.origin")}
+        required
+        {...(fieldErrors.origin ? { error: t("form.errorOrigin") } : {})}
+      >
         {(control) => (
           <Input
             size="lg"
             maxLength={2}
+            autoCapitalize="characters"
+            className="w-24 uppercase"
             {...control}
             value={origin}
-            onChange={(e) => setOrigin(e.target.value)}
+            onChange={(e) => setOrigin(e.target.value.toUpperCase())}
           />
         )}
       </Field>
-      <label className="flex min-h-12 cursor-pointer items-center gap-3">
-        <input
-          type="checkbox"
-          className="size-5"
-          checked={maker}
-          onChange={(e) => setMaker(e.target.checked)}
-        />
-        <span>{t("form.maker")}</span>
-      </label>
+      <Checkbox
+        label={t("form.maker")}
+        checked={maker}
+        onChange={(e) => setMaker(e.target.checked)}
+      />
+      {/* The result sits right above the button (wave 1 T1). */}
+      <FormMessage tone={message ? "error" : "success"}>
+        {message ?? (saved ? t("form.saved") : null)}
+      </FormMessage>
       <Button
         type="submit"
         size="lg"

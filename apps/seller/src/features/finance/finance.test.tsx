@@ -133,7 +133,7 @@ describe("payments screen", () => {
     const user = userEvent.setup();
     renderApp("/payments");
     await user.click(await screen.findByRole("button", { name: "Use max" }));
-    expect((screen.getByLabelText(/Amount/) as HTMLInputElement).value).toBe("39200");
+    expect((screen.getByLabelText(/Amount/) as HTMLInputElement).value).toBe("39,200");
   });
 
   it("validates the amount before calling the server", async () => {
@@ -142,7 +142,7 @@ describe("payments screen", () => {
     renderApp("/payments");
     await user.type(await screen.findByLabelText(/Amount/), "99999999");
     await user.click(screen.getByRole("button", { name: "Send request" }));
-    expect(await screen.findByText("Enter an amount you can ask for.")).toBeTruthy();
+    expect(await screen.findByText(/Enter an amount from ₹0.01 to/)).toBeTruthy();
     expect(calls("seller_request_settlement")).toHaveLength(0);
   });
 
@@ -162,7 +162,8 @@ describe("payments screen", () => {
     };
     expect(args.p_amount_paise).toBe(10000);
     expect(args.p_idempotency_key.length).toBeGreaterThan(8);
-    expect(await screen.findByText(/Request sent/)).toBeTruthy();
+    // next to the button and in a toast
+    expect((await screen.findAllByText(/Request sent/)).length).toBeGreaterThan(0);
   });
 
   it("shows no test payout button unless the database says it is a test system", async () => {
@@ -287,9 +288,9 @@ describe("payments screen", () => {
     });
     renderApp("/payments");
     expect(await screen.findByText(/waiting for verification/)).toBeTruthy();
-    expect(
-      (screen.getByRole("button", { name: "Send request" }) as HTMLButtonElement).disabled,
-    ).toBe(true);
+    // no greyed-out form: one line says why a payout cannot be asked for now
+    expect(screen.queryByRole("button", { name: "Send request" })).toBeNull();
+    expect(screen.getByText(/once a bank account is added and verified/)).toBeTruthy();
   });
 
   it("lists settlements with the payout reference", async () => {
@@ -397,7 +398,7 @@ describe("payments screen", () => {
   it("shows an error with a retry when the summary cannot be loaded", async () => {
     serve({ seller_finance_summary: () => new Error("boom") });
     renderApp("/payments");
-    expect(await screen.findByText("We could not load this. Try again.")).toBeTruthy();
+    expect(await screen.findByText("Could not load this part of Payments")).toBeTruthy();
     expect(screen.getByRole("button", { name: "Try again" })).toBeTruthy();
   });
 
@@ -412,7 +413,7 @@ describe("payments screen", () => {
       await user.type(screen.getByLabelText(/Account number(?! again)/), "12345678");
       await user.type(screen.getByLabelText(/Account number again/), "1234");
       await user.click(screen.getByRole("button", { name: "Send for verification" }));
-      expect((await screen.findAllByText("Check this value.")).length).toBeGreaterThan(0);
+      expect(await screen.findByText("IFSC is 11 characters, like SBIN0001234.")).toBeTruthy();
       expect(screen.getByText("The two account numbers do not match.")).toBeTruthy();
       expect(supabaseMock.functions.invoke).not.toHaveBeenCalled();
       expect(calls("seller_change_bank_account")).toHaveLength(0);
@@ -469,9 +470,8 @@ describe("payments screen", () => {
         await screen.findByText(/new account ending 9012 is waiting for verification/),
       ).toBeTruthy();
       expect(screen.getByText("Fin One Pvt Ltd, account ending 4321")).toBeTruthy();
-      expect(
-        (screen.getByRole("button", { name: "Send request" }) as HTMLButtonElement).disabled,
-      ).toBe(true);
+      expect(screen.queryByRole("button", { name: "Send request" })).toBeNull();
+      expect(screen.getByText(/once a bank account is added and verified/)).toBeTruthy();
     });
 
     it("explains a refused change without raw server text", async () => {

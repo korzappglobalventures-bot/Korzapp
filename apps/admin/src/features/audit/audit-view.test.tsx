@@ -106,22 +106,24 @@ describe("AuditView", () => {
     renderApp("/audit");
     await screen.findByRole("heading", { name: "Audit log" });
     await screen.findByText("Showing 2 of 10");
-    const row = await tableRowFor("seller.suspend");
+    const row = await tableRowFor("Seller · suspend");
     expect(within(row).getByText("Ops admin")).toBeTruthy();
+    // The target reads as words and a short id, never a raw table name or a full id.
+    expect(within(row).getByText("Seller · slr-0001")).toBeTruthy();
   });
 
   it("masks a PII field in the before/after diff", async () => {
     const user = userEvent.setup();
     renderApp("/audit");
     await screen.findByRole("heading", { name: "Audit log" });
-    const row = await tableRowFor("kyc.approve");
+    const row = await tableRowFor("KYC · approve");
     await user.click(within(row).getByRole("button", { name: "View detail" }));
-    await screen.findByRole("heading", { name: "kyc.approve" });
+    await screen.findByRole("heading", { name: "KYC · approve" });
     const afterBlock = screen.getByText("After").nextElementSibling;
     expect(afterBlock?.textContent).toContain('"pan": "***"');
   });
 
-  it("falls back to the raw actor role when it is not a known role code", async () => {
+  it("falls back to plain words when the actor role is not a known role code", async () => {
     supabaseMock.rpc.mockImplementation(async (name: string) => {
       if (name === "holds_permission") return { data: true, error: null };
       if (name === "audit_log_filters") {
@@ -146,18 +148,18 @@ describe("AuditView", () => {
     renderApp("/audit");
     await screen.findByRole("heading", { name: "Audit log" });
     const table = await screen.findByRole("table");
-    expect(await within(table).findByText("authenticated")).toBeTruthy();
+    expect(await within(table).findByText("Authenticated")).toBeTruthy();
   });
 
   it("filters the log by target type", async () => {
     const user = userEvent.setup();
     renderApp("/audit");
     await screen.findByRole("heading", { name: "Audit log" });
-    await screen.findByRole("option", { name: "feature_flag" });
+    await screen.findByRole("option", { name: "Feature flag" });
     await user.selectOptions(screen.getByLabelText("Target type"), "feature_flag");
     await user.click(screen.getByRole("button", { name: "Apply filters" }));
     await waitFor(() => expect(screen.getByText("Showing 1 of 1")).toBeTruthy());
-    expect(await tableRowFor("flag.toggle")).toBeTruthy();
+    expect(await tableRowFor("Flag · toggle")).toBeTruthy();
   });
 
   it("shows a forbidden state without a retry action", async () => {
@@ -170,7 +172,7 @@ describe("AuditView", () => {
       return { data: null, error: { message: "unexpected rpc " + name } };
     });
     renderApp("/audit");
-    await screen.findByText("You do not have permission to view the audit log.");
+    await screen.findByText("You do not have access to this desk");
     expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
   });
 });

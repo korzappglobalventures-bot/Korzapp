@@ -266,8 +266,8 @@ describe("Compliance desk", () => {
     });
     renderApp("/compliance");
     await screen.findByText("********01");
-    await user.click(screen.getByRole("button", { name: "Export requests" }));
-    expect(await screen.findByText("build_failed")).toBeTruthy();
+    await user.click(screen.getByRole("tab", { name: "Export requests" }));
+    expect(await screen.findByText("Build failed")).toBeTruthy();
     expect(screen.queryByText(/\.json|download/i)).toBeNull();
   });
 
@@ -276,7 +276,7 @@ describe("Compliance desk", () => {
     serve({});
     renderApp("/compliance");
     await screen.findByText("********01");
-    await user.click(screen.getByRole("button", { name: "Consent summary" }));
+    await user.click(screen.getByRole("tab", { name: "Consent summary" }));
     const row = (await screen.findByRole("row", { name: /Marketing by SMS/ })) as HTMLElement;
     expect(within(row).getByText("12")).toBeTruthy();
     expect(within(row).getByText("3")).toBeTruthy();
@@ -289,8 +289,8 @@ describe("Compliance desk", () => {
     serve({});
     renderApp("/compliance");
     await screen.findByText("********01");
-    await user.click(screen.getByRole("button", { name: "Not set yet" }));
-    expect(await screen.findByText(/built-in development default/)).toBeTruthy();
+    await user.click(screen.getByRole("tab", { name: "Not set yet" }));
+    expect(await screen.findByText(/built-in default; no approved setting/)).toBeTruthy();
     expect(screen.getByText("Retention periods")).toBeTruthy();
     expect(screen.getByText("Policy versions and acceptance")).toBeTruthy();
     expect(screen.getByText("Ranking disclosure")).toBeTruthy();
@@ -303,7 +303,7 @@ describe("Compliance desk", () => {
     });
     renderApp("/compliance");
     await screen.findByText("********01");
-    await user.click(screen.getByRole("button", { name: "Not set yet" }));
+    await user.click(screen.getByRole("tab", { name: "Not set yet" }));
     expect(await screen.findByText("14 days, from an approved setting.")).toBeTruthy();
   });
 
@@ -312,7 +312,7 @@ describe("Compliance desk", () => {
     serve({});
     const first = renderApp("/compliance");
     await screen.findByText("********01");
-    await user.click(screen.getByRole("button", { name: "Dark-pattern audit" }));
+    await user.click(screen.getByRole("tab", { name: "Dark-pattern audit" }));
     expect(await screen.findByText("No audit recorded.")).toBeTruthy();
     expect(screen.getByText(/Nothing from this register is shown to the public/)).toBeTruthy();
     first.unmount();
@@ -320,7 +320,7 @@ describe("Compliance desk", () => {
     serve({ compliance_audit_list: ok({ items: [audit()] }) });
     renderApp("/compliance");
     await screen.findByText("********01");
-    await user.click(screen.getAllByRole("button", { name: "Dark-pattern audit" })[0]!);
+    await user.click(screen.getAllByRole("tab", { name: "Dark-pattern audit" })[0]!);
     expect(await screen.findByText("2026, External audit")).toBeTruthy();
     const list = screen.getByRole("list", { name: "Recorded audits" });
     expect(within(list).getByText("Pass with actions")).toBeTruthy();
@@ -333,7 +333,7 @@ describe("Compliance desk", () => {
     serve({}, false);
     renderApp("/compliance");
     await screen.findByText("********01");
-    await user.click(screen.getByRole("button", { name: "Dark-pattern audit" }));
+    await user.click(screen.getByRole("tab", { name: "Dark-pattern audit" }));
     expect(await screen.findByText(/Recording an audit needs another permission/)).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Record audit" })).toBeNull();
   });
@@ -343,7 +343,7 @@ describe("Compliance desk", () => {
     serve({});
     renderApp("/compliance");
     await screen.findByText("********01");
-    await user.click(screen.getByRole("button", { name: "Dark-pattern audit" }));
+    await user.click(screen.getByRole("tab", { name: "Dark-pattern audit" }));
     const group = await screen.findByRole("group", { name: "Findings for the 13 patterns" });
     expect(within(group).getAllByRole("listitem")).toHaveLength(13);
     expect(DARK_PATTERNS).toHaveLength(13);
@@ -356,7 +356,7 @@ describe("Compliance desk", () => {
     serve({});
     renderApp("/compliance");
     await screen.findByText("********01");
-    await user.click(screen.getByRole("button", { name: "Dark-pattern audit" }));
+    await user.click(screen.getByRole("tab", { name: "Dark-pattern audit" }));
     await screen.findByRole("group", { name: "Findings for the 13 patterns" });
     await user.type(screen.getByLabelText(/Auditor name/), "Test Firm");
     await user.type(screen.getByLabelText(/Date conducted/), "2026-12-01");
@@ -378,7 +378,7 @@ describe("Compliance desk", () => {
     serve({ compliance_record_audit: ok(audit()) });
     renderApp("/compliance");
     await screen.findByText("********01");
-    await user.click(screen.getByRole("button", { name: "Dark-pattern audit" }));
+    await user.click(screen.getByRole("tab", { name: "Dark-pattern audit" }));
     await screen.findByRole("group", { name: "Findings for the 13 patterns" });
     await user.clear(screen.getByLabelText(/Audit year/));
     await user.type(screen.getByLabelText(/Audit year/), "2026");
@@ -413,7 +413,7 @@ describe("Compliance desk", () => {
     serve({ compliance_record_audit: fail("already_recorded") });
     renderApp("/compliance");
     await screen.findByText("********01");
-    await user.click(screen.getByRole("button", { name: "Dark-pattern audit" }));
+    await user.click(screen.getByRole("tab", { name: "Dark-pattern audit" }));
     await screen.findByRole("group", { name: "Findings for the 13 patterns" });
     await user.type(screen.getByLabelText(/Auditor name/), "Test Firm");
     await user.type(screen.getByLabelText(/Date conducted/), "2026-12-01");
@@ -429,9 +429,8 @@ describe("Compliance desk", () => {
   it("shows a forbidden notice without a retry button", async () => {
     serve({ compliance_overview: fail("forbidden"), compliance_erasure_list: fail("forbidden") });
     renderApp("/compliance");
-    expect(
-      (await screen.findAllByText("You do not have access to this section.")).length,
-    ).toBeGreaterThan(0);
+    // Said once for the whole desk, not once per block.
+    expect((await screen.findAllByText("You do not have access to this desk")).length).toBe(1);
     expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
   });
 

@@ -52,7 +52,7 @@
       "video_call": "A video call",
       "sample_review": "Photos and samples only"
     },
-    "note": "Tell us about your work (optional)",
+    "note": "Tell us about your work",
     "noteHint": "What you make, where, and for how long. Up to 500 characters.",
     "photos": "Photos of your workshop and work",
     "photosRequired": "Photos are required when you choose photos and samples only.",
@@ -60,16 +60,20 @@
     "addPhotos": "Add photos",
     "removePhoto": "Remove photo {n}",
     "photoAlt": "Photo {n} of your work",
-    "video": "Link to a short video of how you make your products (optional)",
+    "video": "Link to a short video of how you make your products",
     "videoHint": "A link that starts with https. We do not upload videos here.",
-    "location": "Record my workshop location (optional)",
+    "location": "Workshop location",
     "locationHint": "Use this only while you are at your workshop. Only our review team sees it.",
     "locating": "Finding your location…",
     "locationSaved": "Location recorded.",
     "locationRemove": "Remove location",
     "locationDenied": "We could not get your location. You can send the request without it.",
     "submit": "Send request",
-    "submitting": "Sending…"
+    "submitting": "Sending…",
+    "locationButton": "Record location",
+    "optional": "(optional)",
+    "removePhotoShort": "Remove",
+    "sent": "Request sent. We will tell you when it is reviewed."
   },
   "errors": {
     "network": "We could not reach the server. Check your connection and try again.",
@@ -82,6 +86,6 @@
     "photoTooLarge": "A photo is too large even after shrinking. Choose a different one.",
     "photoFailed": "We could not read a photo. Choose a different one.",
     "tooManyPhotos": "You can add up to {max} photos.",
-    "unknown": "Something went wrong. Try again."
+    "unknown": "We could not send your request. Nothing was sent; try again in a minute."
   }
 }

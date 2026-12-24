@@ -56,7 +56,7 @@ describe("GrievancesView", () => {
       }),
     });
     renderApp("/grievances");
-    await screen.findByRole("heading", { name: "Grievance workbench" });
+    await screen.findByRole("heading", { name: "Grievances", level: 1 });
     expect((await screen.findAllByText("G-1001")).length).toBeGreaterThan(0);
     expect(screen.getAllByText("G-1002").length).toBeGreaterThan(0);
     expect((calls("grievance_queue")[0]![1] as Record<string, unknown>).p_status).toBeNull();
@@ -94,8 +94,8 @@ describe("GrievancesView", () => {
     serve({ grievance_queue: () => ({ items: [], next: null }) });
     const user = userEvent.setup();
     renderApp("/grievances");
-    await screen.findByRole("heading", { name: "Grievance workbench" });
-    await user.click(screen.getByRole("tab", { name: tab }));
+    await screen.findByRole("heading", { name: "Grievances", level: 1 });
+    await user.click(screen.getByRole("button", { name: tab }));
     await waitFor(() =>
       expect(
         calls("grievance_queue").some((c) => (c[1] as Record<string, unknown>).p_status === status),
@@ -119,16 +119,22 @@ describe("GrievancesView", () => {
     expect(calls("grievance_queue").at(-1)![1]).toMatchObject({ p_after: cursor });
   });
 
-  it("shows an empty message", async () => {
+  it("shows an empty message, and a filtered one with Clear filters", async () => {
     serve({ grievance_queue: () => ({ items: [], next: null }) });
-    renderApp("/grievances");
+    const { router } = renderApp("/grievances");
+    expect(await screen.findByText("No open grievances.")).toBeTruthy();
+    expect(screen.queryByRole("link", { name: "Clear filters" })).toBeNull();
+    await userEvent.setup().click(screen.getByRole("button", { name: "Mine" }));
     expect(await screen.findByText("No grievances match this filter.")).toBeTruthy();
+    await userEvent.setup().click(screen.getByRole("link", { name: "Clear filters" }));
+    await waitFor(() => expect(router.state.location.search).toEqual({}));
   });
 
   it("shows a no-access message when the server refuses", async () => {
     serve({ grievance_queue: () => new Error("forbidden") });
     renderApp("/grievances");
-    expect(await screen.findByText("You do not have access to grievances.")).toBeTruthy();
+    expect(await screen.findByText("You do not have access to this desk")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
   });
 
   it("opens the grievance detail from a row link", async () => {
@@ -151,8 +157,8 @@ describe("GrievancesView", () => {
     serve({ grievance_queue: () => ({ items: [], next: null, breached_count: 0 }) });
     const user = userEvent.setup();
     renderApp("/grievances");
-    await screen.findByRole("heading", { name: "Grievance workbench" });
-    await user.click(screen.getByRole("tab", { name: pill }));
+    await screen.findByRole("heading", { name: "Grievances", level: 1 });
+    await user.click(screen.getByRole("button", { name: pill }));
     await waitFor(() =>
       expect(
         calls("grievance_queue").some((c) => (c[1] as Record<string, unknown>).p_scope === scope),
@@ -164,9 +170,9 @@ describe("GrievancesView", () => {
     serve({ grievance_queue: () => ({ items: [], next: null, breached_count: 0 }) });
     const user = userEvent.setup();
     renderApp("/grievances");
-    await screen.findByRole("heading", { name: "Grievance workbench" });
-    await user.click(screen.getByRole("tab", { name: "NCH escalated" }));
-    await user.click(screen.getByRole("tab", { name: "Mine" }));
+    await screen.findByRole("heading", { name: "Grievances", level: 1 });
+    await user.click(screen.getByRole("button", { name: "NCH escalated" }));
+    await user.click(screen.getByRole("button", { name: "Mine" }));
     await waitFor(() =>
       expect(calls("grievance_queue").at(-1)![1]).toMatchObject({
         p_status: "escalated",

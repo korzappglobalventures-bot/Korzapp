@@ -2,6 +2,8 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useTranslations } from "use-intl";
 import { parseMakerSearch } from "../../features/maker-verifications/filters";
 import { MakerQueueView } from "../../features/maker-verifications/queue-view";
+import { AdminPage } from "../../features/shell/admin-page";
+import { useRememberListSearch } from "../../features/shell/list-return";
 
 export const Route = createFileRoute("/_authed/maker-verifications/")({
   validateSearch: parseMakerSearch,
@@ -11,17 +13,10 @@ export const Route = createFileRoute("/_authed/maker-verifications/")({
 function MakerQueuePage() {
   const t = useTranslations("adminMaker");
   const search = Route.useSearch();
+  useRememberListSearch("/maker-verifications");
   return (
-    <main
-      id="main-content"
-      tabIndex={-1}
-      className="mx-auto w-full max-w-6xl space-y-4 p-4 outline-none"
-    >
-      <div>
-        <h1 className="text-xl font-semibold">{t("title")}</h1>
-        <p className="text-sm text-muted-foreground">{t("intro")}</p>
-      </div>
+    <AdminPage title={t("title")} description={t("intro")}>
       <MakerQueueView search={search} />
-    </main>
+    </AdminPage>
   );
 }

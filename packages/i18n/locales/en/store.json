@@ -47,11 +47,12 @@
     "logoNone": "No logo yet",
     "logoAlt": "Your store logo",
     "grievanceTitle": "Grievance contact",
-    "grievancePublic": "This contact is shown publicly to customers. [TBD: confirm with client + DPDP wording]",
-    "grievanceName": "Contact name (optional)",
-    "grievancePhone": "Contact phone (optional)",
+    "grievancePublic": "This contact is shown publicly to customers.",
+    "grievanceName": "Contact name",
+    "grievancePhone": "Contact phone",
     "grievancePhoneHint": "10-digit mobile number",
-    "grievanceEmail": "Contact email"
+    "grievanceEmail": "Contact email",
+    "optional": "(optional)"
   },
   "errors": {
     "nameLength": "Store name must be 3 to 60 characters.",

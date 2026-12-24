@@ -185,7 +185,28 @@ describe("admin home page editor: banners", () => {
   it("shows a forbidden message to someone without cms.edit", async () => {
     serve({ cms_list_home: () => new Error("forbidden") });
     renderApp("/cms");
-    expect(await screen.findByText("You do not have access to the home page editor.")).toBeTruthy();
+    expect(await screen.findByText("You do not have access to this desk")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
+  });
+
+  it("reads and writes the banner window in India time, whatever the browser's zone", async () => {
+    serve({
+      // 18:30 UTC on 30 Dec is midnight on 31 Dec in India.
+      cms_list_home: () => home([banner({ ends_at: "2026-12-30T18:30:00Z" })]),
+      cms_save_banner: () => banner({ version: 4 }),
+    });
+    const user = userEvent.setup();
+    renderApp("/cms");
+    expect(await screen.findByText(/^Until 31 Dec 2026, 12:00/)).toBeTruthy();
+    await user.click(screen.getByRole("button", { name: "Edit" }));
+    expect((screen.getByLabelText(/^Show until/) as HTMLInputElement).value).toBe(
+      "2026-12-31T00:00",
+    );
+    await user.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(calls("cms_save_banner")).toHaveLength(1));
+    expect(
+      (calls("cms_save_banner")[0]![1] as { p_patch: { ends_at: string } }).p_patch.ends_at,
+    ).toBe("2026-12-30T18:30:00.000Z");
   });
 });
 

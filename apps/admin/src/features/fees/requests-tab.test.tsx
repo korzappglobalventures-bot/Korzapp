@@ -73,7 +73,7 @@ describe("Fees desk, Seller requests tab", () => {
     expect(screen.getAllByText(/The rate has already moved/)).toHaveLength(1);
     await user.click(screen.getAllByRole("button", { name: "Approve" })[0]!);
     const dialog = within(await screen.findByRole("alertdialog"));
-    await user.click(dialog.getByRole("button", { name: "Approve" }));
+    await user.click(dialog.getByRole("button", { name: "Approve request" }));
     await waitFor(() => expect(calls("fees_decide_request")).toHaveLength(1));
     expect(calls("fees_decide_request")[0]).toEqual({
       p_request_id: 5,
@@ -92,11 +92,12 @@ describe("Fees desk, Seller requests tab", () => {
     await open(user);
     await user.click(await screen.findByRole("button", { name: "Reject" }));
     const dialog = within(await screen.findByRole("alertdialog"));
-    await user.click(dialog.getByRole("button", { name: "Reject" }));
-    expect(await dialog.findByText(/Write a reason of at least three characters/)).toBeTruthy();
+    await user.click(dialog.getByRole("button", { name: "Reject request" }));
+    expect(await dialog.findByText("Write a reason of 3 to 500 characters.")).toBeTruthy();
+    expect(dialog.getByLabelText(/^Reason/).getAttribute("aria-invalid")).toBe("true");
     expect(calls("fees_decide_request")).toHaveLength(0);
     await pasteInto(user, dialog.getByLabelText(/^Reason/), "Margin too thin");
-    await user.click(dialog.getByRole("button", { name: "Reject" }));
+    await user.click(dialog.getByRole("button", { name: "Reject request" }));
     await waitFor(() => expect(calls("fees_decide_request")).toHaveLength(1));
     expect(calls("fees_decide_request")[0]).toEqual({
       p_request_id: 5,

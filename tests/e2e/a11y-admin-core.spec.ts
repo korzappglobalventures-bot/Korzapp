@@ -38,6 +38,10 @@ import {
 import AxeBuilder from "@axe-core/playwright";
 import { failWith, installMockBackend, never, type MockFixture } from "./helpers/mock-backend";
 import { gateToCore } from "./helpers/core-set";
+import { registerAuditCapture } from "./helpers/audit-capture";
+
+// UI audit: no-op unless AUDIT_RUN is set (tools/ui-audit).
+registerAuditCapture();
 
 // Core set only by default (helpers/core-set.ts); E2E_SIGNED_IN_FULL=1 runs every case.
 gateToCore([
@@ -217,22 +221,29 @@ const customerDetailFx = {
 
 // The trust case and the customer used to open as side sheets over their lists; since 0206 and 0127 each is
 // its own page (main landmark, h1), so they are checked with checkScreen in SCREENS below.
+// Detail sheets draw over their list (wave 1 T8), so the list's own reads are answered too.
+const LIST_BEHIND = {
+  admin_orders: adminOrders(3),
+  admin_returns_queue: { items: [], counts: {}, overdue_count: 0, next: null },
+  admin_return_seller_options: [],
+};
 const SHEET_SCREENS: ScreenCase[] = [
   {
     name: "return detail",
     path: `/returns/${RETURN_ID}`,
-    fixtures: { ...base, admin_return_detail: returnDetailFx },
+    fixtures: { ...base, ...LIST_BEHIND, admin_return_detail: returnDetailFx },
   },
   {
     name: "order detail",
     path: `/orders/${ORDER_A}`,
-    fixtures: { ...base, admin_order_detail: orderDetail() },
+    fixtures: { ...base, ...LIST_BEHIND, admin_order_detail: orderDetail() },
   },
   {
     name: "order detail with slot and no shipments",
     path: `/orders/${ORDER_A}`,
     fixtures: {
       ...base,
+      ...LIST_BEHIND,
       admin_order_detail: orderDetail({
         shipments: [],
         invoices: [],
@@ -244,12 +255,12 @@ const SHEET_SCREENS: ScreenCase[] = [
   {
     name: "order detail not found",
     path: `/orders/${ORDER_A}`,
-    fixtures: { ...base, admin_order_detail: failWith(404, "not_found") },
+    fixtures: { ...base, ...LIST_BEHIND, admin_order_detail: failWith(404, "not_found") },
   },
   {
     name: "order detail error",
     path: `/orders/${ORDER_A}`,
-    fixtures: { ...base, admin_order_detail: failWith(500, "boom") },
+    fixtures: { ...base, ...LIST_BEHIND, admin_order_detail: failWith(500, "boom") },
   },
 ];
 
@@ -308,7 +319,7 @@ const SCREENS: ScreenCase[] = [
     fixtures: {
       ...base,
       kyc_application: kycReview({
-        missing: ["document:pan_card", "bank", "warehouse"],
+        missing: ["document:pan", "bank", "warehouse"],
         created_by_is_agent: true,
         bank: null,
         warehouse: null,
@@ -363,7 +374,7 @@ const SCREENS: ScreenCase[] = [
     fixtures: { ...base, kyc_application: kycReview() },
     act: async (page) => {
       await page.getByRole("button", { name: /^Reject PAN/i }).click();
-      await page.getByRole("button", { name: "Confirm rejection" }).click();
+      await page.getByRole("button", { name: "Reject document" }).click();
       await expect(page.getByRole("alert").first()).toBeVisible();
     },
   },
@@ -415,7 +426,7 @@ const SCREENS: ScreenCase[] = [
     },
     act: async (page) => {
       await page.getByRole("button", { name: "Approve", exact: true }).click();
-      await page.getByRole("alertdialog").getByRole("button", { name: "Yes, confirm" }).click();
+      await page.getByRole("alertdialog").getByRole("button", { name: "Approve seller" }).click();
       await expect(page.getByRole("alert").first()).toBeVisible();
     },
   },
@@ -612,7 +623,7 @@ async function checkLoading(
 
 // ---------- keyboard behaviour of dialogs ----------
 // pages that draw only a modal sheet / dialog (no <main>, no h1 behind it)
-const SHEET_PATH = /^\/(orders|customers|returns|trust)\/./;
+const SHEET_PATH = /^\/(orders|returns)\/./;
 
 async function open(
   page: Page,
@@ -663,22 +674,6 @@ const DIALOGS: DialogCase[] = [
     opener: (p) => p.getByRole("button", { name: "Reject application" }),
     dialog: (p) => p.getByRole("alertdialog"),
   },
-  ...(
-    [
-      ["Force cancel", /Force cancel this order/],
-      ["Fix address", /Fix the shipping address/],
-      ["Override delivery mode", /Choose the new delivery mode/],
-      ["Override status", /Choose the new status/],
-    ] as const
-  ).map(([label, title]): DialogCase => ({
-    name: `order override: ${label}`,
-    path: `/orders/${ORDER_A}`,
-    fixtures: { ...base, admin_order_detail: orderDetail() },
-    opener: (p) => p.getByRole("button", { name: label, exact: true }),
-    // the override opens on top of the order sheet (itself a dialog), so it is found by its own title
-    dialog: (p) =>
-      p.getByRole(label === "Force cancel" ? "alertdialog" : "dialog", { name: title }),
-  })),
 ];
 for (const vp of ADMIN_VIEWPORTS) {
   for (const d of DIALOGS) {
@@ -691,27 +686,19 @@ for (const vp of ADMIN_VIEWPORTS) {
   }
 }
 
-// ---------- order override forms: validation error ties to the field ----------
+// ---------- order overrides stay hidden until real override RPCs exist (decision D9) ----------
 for (const vp of ADMIN_VIEWPORTS) {
-  test(`admin order override reason error is announced and tied to the field (${vp.name})`, async ({
-    page,
-  }) => {
+  test(`admin order detail offers no override actions (${vp.name})`, async ({ page }) => {
     test.slow();
     await open(page, vp, `/orders/${ORDER_A}`, { ...base, admin_order_detail: orderDetail() });
-    await page.getByRole("button", { name: "Force cancel", exact: true }).click();
-    const dlg = page.getByRole("alertdialog");
-    await expect(dlg).toBeVisible();
-    await dlg.getByRole("button", { name: "Confirm" }).click();
-    const field = dlg.getByLabel(/Reason for this override/);
-    await expect(field).toHaveAttribute("aria-invalid", "true");
-    const describedBy = (await field.getAttribute("aria-describedby")) ?? "";
-    expect(describedBy.length).toBeGreaterThan(0);
-    const msgs = await page.evaluate(
-      (ids) => ids.split(/\s+/).map((i) => document.getElementById(i)?.textContent ?? ""),
-      describedBy,
-    );
-    expect(msgs.join(" ")).toMatch(/Write a reason/);
-    await expect(dlg.getByRole("alert")).toContainText("Write a reason");
+    for (const label of [
+      "Force cancel",
+      "Fix address",
+      "Override delivery mode",
+      "Override status",
+    ]) {
+      await expect(page.getByRole("button", { name: label, exact: true })).toHaveCount(0);
+    }
   });
 }
 
@@ -771,9 +758,20 @@ const FIN = {
   admin_deposit_queue: depositQueue,
   admin_seller_finance: sellerFinance,
   admin_finance_audit: financeAudit,
+  // the shop picker (deposits, bank accounts, audit filter) searches shops by name
+  admin_sellers_list: sellersPage(2),
 };
 const tab = (page: Page, name: string) => page.getByRole("tab", { name, exact: true }).click();
-const chooseStatus = (page: Page, label: string) => page.getByLabel("Show").selectOption({ label });
+const chooseStatus = (page: Page, label: string) =>
+  page
+    .getByRole("group", { name: "Status" })
+    .getByRole("button", { name: label, exact: true })
+    .click();
+/** Pick a shop by name in the finance shop picker (no typed seller id). */
+const pickShop = async (page: Page, name = "Test Seller 1") => {
+  await page.getByLabel(/^Shop/).fill("Test");
+  await page.getByRole("button", { name: new RegExp(`^${name}`) }).click();
+};
 
 const FINANCE: ScreenCase[] = [
   { name: "finance settlements pending", path: "/finance", fixtures: FIN },
@@ -803,8 +801,10 @@ const FINANCE: ScreenCase[] = [
     fixtures: FIN,
     act: async (page) => {
       await page.getByRole("button", { name: "Reject", exact: true }).first().click();
-      await page.locator("form").getByRole("button", { name: "Reject", exact: true }).click();
-      await expect(page.getByText("Check this value.").first()).toBeVisible();
+      await page.getByRole("alertdialog").getByRole("button", { name: "Reject request" }).click();
+      await expect(
+        page.getByText("Write the reason, at least 3 characters.").first(),
+      ).toBeVisible();
     },
   },
   {
@@ -816,7 +816,7 @@ const FINANCE: ScreenCase[] = [
       await page.getByRole("button", { name: "Record payout" }).click();
       await page.getByLabel(/^UTR/).fill("");
       await page.getByRole("button", { name: "Record payout" }).last().click();
-      await expect(page.getByText("Check this value.").first()).toBeVisible();
+      await expect(page.getByText("Enter the UTR or reference.").first()).toBeVisible();
     },
   },
   {
@@ -826,7 +826,7 @@ const FINANCE: ScreenCase[] = [
     act: async (page) => {
       await chooseStatus(page, "Approved");
       await page.getByRole("button", { name: "Mark failed" }).click();
-      await expect(page.getByLabel("Reason")).toBeVisible();
+      await expect(page.getByRole("alertdialog").getByLabel(/^Reason/)).toBeVisible();
     },
   },
   {
@@ -875,7 +875,7 @@ const FINANCE: ScreenCase[] = [
       await tab(page, "COD");
       await page.getByRole("button", { name: "Record payment" }).click();
       await page.getByRole("button", { name: "Record payment" }).last().click();
-      await expect(page.getByText("Check this value.").first()).toBeVisible();
+      await expect(page.getByText("Enter an amount above ₹0.").first()).toBeVisible();
     },
   },
   {
@@ -910,7 +910,7 @@ const FINANCE: ScreenCase[] = [
       await tab(page, "Deposits");
       await page.getByRole("button", { name: "Approve", exact: true }).click();
       await page.getByRole("button", { name: "Approve and record transfer" }).click();
-      await expect(page.getByText("Check this value.").first()).toBeVisible();
+      await expect(page.getByText("Enter the UTR or reference.").first()).toBeVisible();
     },
   },
   {
@@ -932,14 +932,13 @@ const FINANCE: ScreenCase[] = [
     act: (page) => tab(page, "Bank accounts"),
   },
   {
-    name: "finance bank accounts invalid id",
+    name: "finance bank accounts shop search",
     path: "/finance",
     fixtures: FIN,
     act: async (page) => {
       await tab(page, "Bank accounts");
-      await page.getByLabel("Seller ID").fill("not-an-id");
-      await page.getByRole("button", { name: "Load" }).click();
-      await expect(page.getByText("Check this value.")).toBeVisible();
+      await page.getByLabel(/^Shop/).fill("Test");
+      await expect(page.getByRole("button", { name: /^Test Seller 1/ })).toBeVisible();
     },
   },
   {
@@ -948,11 +947,12 @@ const FINANCE: ScreenCase[] = [
     fixtures: FIN,
     act: async (page) => {
       await tab(page, "Bank accounts");
-      await page.getByLabel("Seller ID").fill("00000000-0000-4000-8000-000000050001");
-      await page.getByRole("button", { name: "Load" }).click();
+      await pickShop(page);
       await page.getByRole("button", { name: "Reject account" }).click();
-      await page.getByRole("button", { name: "Reject account" }).last().click();
-      await expect(page.getByText("Check this value.").first()).toBeVisible();
+      await page.getByRole("alertdialog").getByRole("button", { name: "Reject account" }).click();
+      await expect(
+        page.getByText("Write the reason, at least 3 characters.").first(),
+      ).toBeVisible();
     },
   },
   {
@@ -961,9 +961,8 @@ const FINANCE: ScreenCase[] = [
     fixtures: { ...FIN, admin_seller_finance: failWith(404, "not_found") },
     act: async (page) => {
       await tab(page, "Bank accounts");
-      await page.getByLabel("Seller ID").fill("00000000-0000-4000-8000-000000050001");
-      await page.getByRole("button", { name: "Load" }).click();
-      await expect(page.getByRole("alert").first()).toBeVisible();
+      await pickShop(page);
+      await expect(page.getByText(/Could not load the balances of/)).toBeVisible();
     },
   },
   { name: "finance audit", path: "/finance", fixtures: FIN, act: (page) => tab(page, "Audit") },
@@ -985,10 +984,12 @@ const FINANCE: ScreenCase[] = [
     fixtures: FIN,
     act: async (page) => {
       await tab(page, "Audit");
-      await page.getByLabel(/^Seller ID/).fill("nope");
-      await page.getByLabel("From date").fill("13/13/2026");
+      await page.getByLabel(/^From date/).fill("2026-12-10");
+      await page.getByLabel(/^To date/).fill("2026-12-01");
       await page.getByRole("button", { name: "Apply filters" }).click();
-      await expect(page.getByText("Check this value.").first()).toBeVisible();
+      await expect(
+        page.getByText("The end date must be on or after the start date.").first(),
+      ).toBeVisible();
     },
   },
 ];
@@ -1001,7 +1002,6 @@ const SELLERS: ScreenCase[] = [
     name: "sellers directory with funnel",
     path: "/sellers",
     known: ["color-contrast"], // StatusChip success tone in packages/ui (token --success): 4.31:1 (#007e57 on #e3efea), see contrast report test
-    targetExempt: ['main a[href^="/sellers/"]'], // seller-name links are 19 px high: apps/admin/src/features/sellers (another chat owns it), see report
     fixtures: { ...base, admin_sellers_list: sellersPage(4), admin_seller_funnel: funnel },
   },
   {
@@ -1022,7 +1022,6 @@ const SELLERS: ScreenCase[] = [
     name: "sellers directory search",
     path: "/sellers?q=test&status=approved&sort=name",
     known: ["color-contrast"], // same StatusChip token (4.31:1)
-    targetExempt: ['main a[href^="/sellers/"]'], // same seller-name links (19 px), sellers folder not mine
     fixtures: { ...base, admin_sellers_list: sellersPage(2), admin_seller_funnel: funnel },
   },
   {
@@ -1034,7 +1033,6 @@ const SELLERS: ScreenCase[] = [
   {
     name: "seller detail not found",
     path: `/sellers/${SELLER_A}`,
-    targetExempt: ['a[href="/sellers"]'], // "Back to sellers" is 19 px high: apps/admin/src/features/sellers (another chat owns it), see report
     fixtures: { ...base, admin_seller_detail: failWith(404, "not_found") },
   },
 ];
@@ -1055,12 +1053,15 @@ for (const vp of ADMIN_VIEWPORTS) {
     test.slow();
     await open(page, vp, "/finance", FIN);
     await page.getByRole("button", { name: "Reject", exact: true }).first().click();
-    await page.locator("form").getByRole("button", { name: "Reject", exact: true }).click();
-    const field = page.locator("form").getByLabel("Reason");
+    const dlg = page.getByRole("alertdialog");
+    await dlg.getByRole("button", { name: "Reject request" }).click();
+    const field = dlg.getByLabel(/^Reason/);
     await expect(field).toHaveAttribute("aria-invalid", "true");
     const describedBy = (await field.getAttribute("aria-describedby")) ?? "";
     expect(describedBy, "input points at its error").not.toBe("");
-    await expect(page.getByRole("alert").filter({ hasText: "Check this value." })).toBeVisible();
+    await expect(
+      page.getByRole("alert").filter({ hasText: "Write the reason, at least 3 characters." }),
+    ).toBeVisible();
     const unlabeled = await page.evaluate(() =>
       [...document.querySelectorAll<HTMLElement>("input:not([type=hidden]), select, textarea")]
         .filter((e) => e.offsetParent !== null)

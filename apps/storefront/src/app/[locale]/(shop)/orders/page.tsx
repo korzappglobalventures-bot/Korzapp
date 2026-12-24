@@ -1,12 +1,23 @@
 import { isLocale, type Locale } from "@korza/i18n";
 import { formatPaise } from "@korza/shared";
-import { buttonVariants, Card, EmptyState, PaginationNav, Skeleton, StatusChip } from "@korza/ui";
+import {
+  buttonVariants,
+  Card,
+  EmptyState,
+  formatDate,
+  Package,
+  PaginationNav,
+  Skeleton,
+  StatusChip,
+} from "@korza/ui";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { localePath, parsePage } from "../../../../features/catalog/paths";
-import { getMyOrders } from "../../../../features/orders/api";
+import { AccountFrame } from "../../../../features/account/account-frame";
+import { getMyOrder, getMyOrders } from "../../../../features/orders/api";
+import { customerStage, stageChip } from "../../../../features/orders/customer-stage";
 import { BuyAgainForm } from "../../../../features/orders/buy-again-form";
 import { ordersT, statusLabel } from "../../../../features/orders/orders-t";
 import { withSignIn } from "../../../../lib/auth-guard";
@@ -22,11 +33,25 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   return { title: ordersT(locale)("title"), robots: { index: false } };
 }
 
-function formatDate(iso: string, locale: Locale): string {
-  return new Intl.DateTimeFormat(locale === "hi" ? "hi-IN" : "en-IN", {
-    dateStyle: "medium",
-    timeZone: "Asia/Kolkata",
-  }).format(new Date(iso));
+/**
+ * The shipment stages of the confirmed orders on this page (decision D1), read from each order's own detail, in
+ * parallel. The list RPC does not return them; a failed read leaves that order on its order status.
+ */
+async function shipmentStatuses(
+  items: { orderId: string; status: string }[],
+): Promise<Map<string, string[]>> {
+  const confirmed = items.filter((o) => o.status === "confirmed");
+  const settled = await Promise.allSettled(confirmed.map((o) => getMyOrder(o.orderId)));
+  const out = new Map<string, string[]>();
+  settled.forEach((r, i) => {
+    if (r.status === "fulfilled" && r.value) {
+      out.set(
+        confirmed[i]!.orderId,
+        r.value.shipments.map((s) => s.status),
+      );
+    }
+  });
+  return out;
 }
 
 async function OrdersBody({ locale, searchParams }: { locale: Locale; searchParams: Search }) {
@@ -39,6 +64,7 @@ async function OrdersBody({ locale, searchParams }: { locale: Locale; searchPara
   if (data.items.length === 0 && page === 1) {
     return (
       <EmptyState
+        icon={<Package />}
         title={t("emptyTitle")}
         hint={t("emptyHint")}
         action={
@@ -52,6 +78,8 @@ async function OrdersBody({ locale, searchParams }: { locale: Locale; searchPara
 
   const href = (p: number) => localePath(locale, p > 1 ? `/orders?page=${p}` : "/orders");
   const hasNext = data.offset + data.items.length < data.total;
+  const stages = await shipmentStatuses(data.items);
+  const label = (group: "status" | "shipmentStatus", code: string) => statusLabel(t, group, code);
   return (
     <>
       <ul className="flex flex-col gap-3">
@@ -74,9 +102,12 @@ async function OrdersBody({ locale, searchParams }: { locale: Locale; searchPara
               </div>
               <div className="flex flex-wrap items-center gap-2">
                 <StatusChip
-                  machine="order"
-                  status={o.status}
-                  label={statusLabel(t, "status", o.status)}
+                  {...stageChip(
+                    customerStage(o.status, stages.get(o.orderId) ?? []),
+                    label,
+                    t("partlyDelivered"),
+                  )}
+                  fallbackLabel={t("status.unknown")}
                 />
                 <div className="ml-auto flex flex-wrap justify-end gap-2">
                   <BuyAgainForm locale={locale} orderId={o.orderId} orderNo={o.orderNo} t={t} />
@@ -95,7 +126,15 @@ async function OrdersBody({ locale, searchParams }: { locale: Locale; searchPara
       </ul>
       <PaginationNav
         label={t("pagination.label")}
-        status={t("pagination.status", { page })}
+        status={
+          data.items.length > 0
+            ? t("pagination.range", {
+                from: data.offset + 1,
+                to: data.offset + data.items.length,
+                total: data.total,
+              })
+            : t("pagination.status", { page })
+        }
         {...(page > 1 ? { prev: { href: href(page - 1), label: t("pagination.previous") } } : {})}
         {...(hasNext ? { next: { href: href(page + 1), label: t("pagination.next") } } : {})}
       />
@@ -113,11 +152,23 @@ export default async function OrdersPage({
   const { locale } = await params;
   if (!isLocale(locale)) notFound();
   return (
-    <div className="mx-auto flex w-full max-w-3xl flex-col gap-5 px-4 pb-8 pt-5 sm:gap-6 sm:pt-8">
-      <h1 className="text-2xl font-bold md:text-3xl">{ordersT(locale)("title")}</h1>
-      <Suspense fallback={<Skeleton className="h-64 w-full" />}>
+    <AccountFrame locale={locale} current="orders" title={ordersT(locale)("title")}>
+      <Suspense fallback={<OrdersSkeleton />}>
         <OrdersBody locale={locale} searchParams={searchParams} />
       </Suspense>
-    </div>
+    </AccountFrame>
+  );
+}
+
+/** Shaped like the order cards (about a page of them), so the footer does not jump when they arrive. */
+function OrdersSkeleton() {
+  return (
+    <ul className="flex flex-col gap-3" aria-hidden="true">
+      {Array.from({ length: 5 }, (_, i) => (
+        <li key={i}>
+          <Skeleton className="h-32 w-full rounded-2xl" />
+        </li>
+      ))}
+    </ul>
   );
 }

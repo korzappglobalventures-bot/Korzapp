@@ -27,9 +27,7 @@ describe("deliveryFor", () => {
       label: "A rider may deliver to 560001. Confirm at checkout.",
       tone: "muted",
     });
-    expect(deliveryFor(t, "area_unlisted", "560001")?.label).toBe(
-      "Seller has not set delivery areas",
-    );
+    expect(deliveryFor(t, "area_unlisted", "560001")?.label).toBe("The seller delivers to 560001");
   });
 
   it("has a different Hindi sentence for every state", () => {

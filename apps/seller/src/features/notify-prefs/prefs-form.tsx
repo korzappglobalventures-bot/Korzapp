@@ -1,4 +1,14 @@
-import { Alert, Button, Card, Skeleton, useDelayed } from "@korza/ui";
+import {
+  Alert,
+  Button,
+  Card,
+  ChevronDown,
+  ErrorState,
+  FormMessage,
+  Skeleton,
+  choiceControlClassName,
+  useDelayed,
+} from "@korza/ui";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { useTranslations } from "use-intl";
@@ -36,17 +46,18 @@ function Form({ prefs }: { prefs: Prefs }) {
           return (
             <li
               key={r.channel}
-              className="flex flex-wrap items-center justify-between gap-3 border-b border-border py-3 last:border-b-0"
+              // The order buttons keep their own column, so a long Hindi note never pushes them to a new line.
+              className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-3 border-b border-border py-3 last:border-b-0"
             >
-              <label className="flex min-h-12 items-center gap-3">
+              <label className="flex min-h-12 min-w-0 cursor-pointer items-start gap-3">
                 <input
                   type="checkbox"
-                  className="size-6"
+                  className={choiceControlClassName}
                   checked={r.on}
                   onChange={() => toggle(i)}
                   aria-label={t("use", { channel: name })}
                 />
-                <span className="flex flex-col">
+                <span className="flex min-w-0 flex-col">
                   <span className="font-medium">{name}</span>
                   {!usable(r.channel) ? (
                     <span className="text-sm text-muted-foreground">
@@ -68,7 +79,7 @@ function Form({ prefs }: { prefs: Prefs }) {
                   onClick={() => move(i, -1)}
                   aria-label={t("moveUp", { channel: name })}
                 >
-                  ↑
+                  <ChevronDown aria-hidden="true" className="size-5 rotate-180" />
                 </Button>
                 <Button
                   type="button"
@@ -77,7 +88,7 @@ function Form({ prefs }: { prefs: Prefs }) {
                   onClick={() => move(i, 1)}
                   aria-label={t("moveDown", { channel: name })}
                 >
-                  ↓
+                  <ChevronDown aria-hidden="true" className="size-5" />
                 </Button>
               </span>
             </li>
@@ -86,16 +97,16 @@ function Form({ prefs }: { prefs: Prefs }) {
       </ol>
       <p className="text-sm text-muted-foreground">{t("savedNote")}</p>
       {chosen.length === 0 ? <Alert variant="error">{t("errors.atLeastOne")}</Alert> : null}
-      {save.isError ? (
-        <Alert variant="error">{t(`errors.${errorKey(save.error.message)}`)}</Alert>
-      ) : null}
-      {save.isSuccess ? (
-        <p role="status" className="text-sm">
-          {t("saved")}
-        </p>
-      ) : null}
+      <FormMessage tone={save.isError ? "error" : "success"}>
+        {save.isError
+          ? t(`errors.${errorKey(save.error.message)}`)
+          : save.isSuccess
+            ? t("saved")
+            : null}
+      </FormMessage>
       <Button
         type="button"
+        size="lg"
         disabled={chosen.length === 0 || save.isPending}
         onClick={() => save.mutate(chosen.map((r) => r.channel))}
       >
@@ -111,6 +122,14 @@ export function PrefsForm() {
   const q = useQuery({ queryKey: ["notify-prefs"], queryFn: fetchPrefs, retry: false });
   const showSkeleton = useDelayed(q.isPending);
   if (q.isPending) return showSkeleton ? <Skeleton className="h-64 w-full" /> : null;
-  if (q.isError) return <Alert variant="error">{t("errors.generic")}</Alert>;
+  if (q.isError)
+    return (
+      <ErrorState
+        title={t("errors.generic")}
+        retryLabel={t("retry")}
+        onRetry={() => void q.refetch()}
+        retrying={q.isFetching}
+      />
+    );
   return <Form prefs={q.data} />;
 }

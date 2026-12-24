@@ -64,13 +64,11 @@ describe("Returns queue", () => {
     });
   });
 
-  it("says in plain words that refunds are not built, and offers no money action", async () => {
+  it("shows no roadmap note and offers no money action on the queue", async () => {
     serve({ admin_returns_queue: ok(queuePage([queueItem(1)])) });
     renderApp("/returns");
     await screen.findAllByText("RT-000001");
-    expect(
-      screen.getByText(/Refunds on cash orders and disputes are not built yet\./),
-    ).toBeTruthy();
+    expect(screen.queryByText(/not built/)).toBeNull();
     expect(screen.queryByRole("button", { name: /refund|payout|claim|QC|partner/i })).toBeNull();
   });
 
@@ -89,10 +87,12 @@ describe("Returns queue", () => {
     const user = userEvent.setup();
     const { router } = renderApp("/returns");
     await screen.findAllByText("RT-000001");
-    expect(screen.getByRole("link", { name: "Needs an answer (1)" })).toBeTruthy();
-    expect(screen.getByRole("link", { name: "In progress (2)" })).toBeTruthy();
-    expect(screen.getByRole("link", { name: "Closed (0)" })).toBeTruthy();
-    await user.click(screen.getByRole("link", { name: "In progress (2)" }));
+    const group = screen.getByRole("group", { name: "Filter by group" });
+    const pill = (name: RegExp) => within(group).getByRole("button", { name });
+    expect(pill(/^Needs an answer\s*1$/).getAttribute("aria-pressed")).toBe("true");
+    expect(pill(/^In progress\s*2$/)).toBeTruthy();
+    expect(pill(/^Closed\s*0$/)).toBeTruthy();
+    await user.click(pill(/^In progress/));
     await waitFor(() => expect(router.state.location.search).toEqual({ group: "in_progress" }));
     await waitFor(() =>
       expect(calls("admin_returns_queue").at(-1)).toMatchObject({ p_group: "in_progress" }),
@@ -103,7 +103,7 @@ describe("Returns queue", () => {
     serve({ admin_returns_queue: ok(queuePage([queueItem(1)])) });
     renderApp("/returns");
     await screen.findAllByText("RT-000001");
-    expect(screen.queryByRole("link", { name: /Refund overdue/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: /Refund overdue/ })).toBeNull();
     expect(screen.queryByText("Refund overdue")).toBeNull();
     expect(calls("admin_returns_queue")[0]).toMatchObject({ p_overdue: false });
   });
@@ -126,8 +126,9 @@ describe("Returns queue", () => {
     const user = userEvent.setup();
     const { router } = renderApp("/returns");
     await screen.findAllByText("RT-000001");
-    expect(screen.queryByText("Refund overdue")).toBeNull();
-    await user.click(screen.getByRole("link", { name: "Refund overdue (3)" }));
+    const table = screen.getByRole("table", { name: "Returns" });
+    expect(within(table).queryByText("Refund overdue")).toBeNull();
+    await user.click(screen.getByRole("button", { name: /^Refund overdue\s*3$/ }));
     await waitFor(() => expect(router.state.location.search).toEqual({ overdue: true }));
     await waitFor(() =>
       expect(calls("admin_returns_queue").at(-1)).toMatchObject({
@@ -135,10 +136,14 @@ describe("Returns queue", () => {
         p_group: "all",
       }),
     );
-    expect((await screen.findAllByText("Refund overdue")).length).toBeGreaterThan(0);
+    await waitFor(() =>
+      expect(
+        within(screen.getByRole("table", { name: "Returns" })).getByText("Refund overdue"),
+      ).toBeTruthy(),
+    );
     expect(
-      screen.getByRole("link", { name: "Refund overdue (3)" }).getAttribute("aria-current"),
-    ).toBe("page");
+      screen.getByRole("button", { name: /^Refund overdue\s*3$/ }).getAttribute("aria-pressed"),
+    ).toBe("true");
   });
 
   it("searches and keeps the query in the URL", async () => {
@@ -165,13 +170,13 @@ describe("Returns queue", () => {
     const user = userEvent.setup();
     renderApp("/returns");
     await screen.findAllByText("RT-000001");
-    await user.click(screen.getByRole("button", { name: "Load more" }));
+    await user.click(screen.getByRole("button", { name: "Show more" }));
     await screen.findAllByText("RT-000002");
     expect(calls("admin_returns_queue")[1]).toMatchObject({
       p_after_at: next.at,
       p_after_id: next.id,
     });
-    expect(screen.queryByRole("button", { name: "Load more" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Show more" })).toBeNull();
   });
 
   it("says so when there is nothing, and when a search finds nothing", async () => {
@@ -183,7 +188,7 @@ describe("Returns queue", () => {
   it("shows a failed load as an error with a retry, never as an empty list", async () => {
     serve({ admin_returns_queue: async () => ({ data: null, error: { message: "boom" } }) });
     renderApp("/returns");
-    expect(await screen.findByText("We could not load this.", {}, { timeout: 4000 })).toBeTruthy();
+    expect(await screen.findByText("Could not load returns", {}, { timeout: 4000 })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Try again" })).toBeTruthy();
     expect(screen.queryByText("No returns here.")).toBeNull();
   });
@@ -191,7 +196,7 @@ describe("Returns queue", () => {
   it("shows a refused load as no access, without a retry", async () => {
     serve({ admin_returns_queue: async () => ({ data: null, error: { message: "forbidden" } }) });
     renderApp("/returns");
-    expect(await screen.findByText("You do not have access to returns.")).toBeTruthy();
+    expect(await screen.findByText("You do not have access to this desk")).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
   });
   describe("seller filter", () => {
@@ -224,7 +229,7 @@ describe("Returns queue", () => {
       const { router } = renderApp(`/returns?seller=${SELLER_B}`);
       await screen.findAllByText("RT-000001");
       expect(calls("admin_returns_queue")[0]).toMatchObject({ p_seller_id: SELLER_B });
-      await userEvent.setup().click(await screen.findByRole("link", { name: /^Closed/ }));
+      await userEvent.setup().click(await screen.findByRole("button", { name: /^Closed/ }));
       await waitFor(() =>
         expect(router.state.location.search).toEqual({ group: "closed", seller: SELLER_B }),
       );

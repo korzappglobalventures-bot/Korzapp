@@ -34,6 +34,7 @@ import { StatusPill } from "../../../../features/support/status-pill";
 import { IntlProvider } from "../../../../i18n/intl-provider";
 import { isAuthError } from "../../../../lib/rpc";
 import { pageAlternates, socialMeta } from "../../../../lib/seo";
+import { PageFrame } from "../../../../features/layout/page-frame";
 
 type Params = Promise<{ locale: string }>;
 type Search = Promise<{ after?: string | string[] }>;
@@ -173,12 +174,7 @@ export default async function HelpPage({
   if (!isLocale(locale)) notFound();
   const t = supportT(locale);
   return (
-    <div className="mx-auto flex w-full max-w-3xl flex-col gap-8 px-4 pb-8 pt-8">
-      <header className="flex flex-col gap-2">
-        <h1 className="text-2xl font-bold md:text-3xl">{t("help.title")}</h1>
-        <p className="text-muted-foreground">{t("help.intro")}</p>
-      </header>
-
+    <PageFrame title={t("help.title")} description={t("help.intro")}>
       <Suspense fallback={null}>
         <Faqs locale={locale} t={t} />
       </Suspense>
@@ -246,6 +242,6 @@ export default async function HelpPage({
           </Link>
         </p>
       </Card>
-    </div>
+    </PageFrame>
   );
 }

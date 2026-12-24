@@ -1,10 +1,30 @@
 import { formatPaise } from "@korza/shared";
 import { ChartData } from "@korza/ui";
-import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import {
+  Bar,
+  BarChart,
+  CartesianGrid,
+  LabelList,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from "recharts";
 import { dayPoints, statusBars } from "./model";
 import type { Trend } from "./schema";
 
-const AXIS = { fontSize: 11, fill: "var(--muted-foreground)" } as const;
+// 12 px is the smallest text the admin app prints (admin-platform-16).
+const AXIS = { fontSize: 12, fill: "var(--muted-foreground)" } as const;
+
+/** "₹1,000" on the sales axis: rupees grouped the Indian way, no paise (admin-platform-10). */
+function rupeeTick(locale: "en" | "hi") {
+  const f = new Intl.NumberFormat(locale === "hi" ? "hi-IN" : "en-IN", {
+    style: "currency",
+    currency: "INR",
+    maximumFractionDigits: 0,
+  });
+  return (v: number) => f.format(v);
+}
 const TOOLTIP = {
   contentStyle: {
     background: "var(--background)",
@@ -79,10 +99,11 @@ export default function TrendChart({
               />
               <YAxis
                 tick={AXIS}
-                width={48}
+                width={72}
                 tickLine={false}
                 axisLine={false}
                 allowDecimals={false}
+                tickFormatter={rupeeTick(locale)}
               />
               <Tooltip
                 {...TOOLTIP}
@@ -162,7 +183,7 @@ export default function TrendChart({
             <BarChart
               data={bars}
               layout="vertical"
-              margin={{ top: 0, right: 8, bottom: 0, left: 0 }}
+              margin={{ top: 0, right: 40, bottom: 0, left: 0 }}
             >
               <XAxis type="number" hide allowDecimals={false} />
               <YAxis
@@ -179,7 +200,14 @@ export default function TrendChart({
                 fill="var(--primary)"
                 radius={[0, 3, 3, 0]}
                 isAnimationActive={false}
-              />
+              >
+                {/* The count beside each bar, so the mix reads without opening the table (admin-platform-10). */}
+                <LabelList
+                  dataKey="count"
+                  position="right"
+                  style={{ fontSize: 12, fill: "var(--foreground)" }}
+                />
+              </Bar>
             </BarChart>
           </ResponsiveContainer>
         </div>

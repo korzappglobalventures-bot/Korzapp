@@ -1,8 +1,9 @@
-import { Alert, Button, Card, Field, formatDateTime } from "@korza/ui";
+import { Alert, Button, Card, Checkbox, Field, Input, formatDateTime } from "@korza/ui";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
 import { useLocale, useTranslations } from "use-intl";
 import { cancelRiderBooking, fetchRiderBooking, type RiderBookingData } from "./rider-api";
+import { PanelError, PanelLoading } from "./panel-state";
 
 const KNOWN = [
   "requested",
@@ -43,7 +44,19 @@ export function RiderBooking({
   const [reason, setReason] = useState("");
   const [rebook, setRebook] = useState(true);
   const [error, setError] = useState<"reason" | "failed" | null>(null);
-  if (!enabled || q.isPending || q.isError) return null;
+  if (!enabled) return null;
+  if (q.isPending) return <PanelLoading />;
+  if (q.isError) {
+    // a failed read says so with Try again instead of hiding the card (wave 1 T7)
+    if (q.error.message === "not_found") return null;
+    return (
+      <PanelError
+        title={t("riderError")}
+        onRetry={() => void q.refetch()}
+        retrying={q.isFetching}
+      />
+    );
+  }
   const d = q.data;
   const b = d.booking;
   const label = (s: string) => t(`rider.status.${KNOWN.includes(s) ? s : "unknown"}` as never);
@@ -79,7 +92,7 @@ export function RiderBooking({
               href={b.tracking_url}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex min-h-11 items-center text-primary underline"
+              className="inline-flex min-h-12 items-center text-primary underline"
             >
               {t("rider.link")}
             </a>
@@ -96,27 +109,22 @@ export function RiderBooking({
           <form onSubmit={(e) => void submit(e)} noValidate className="space-y-2">
             <Field label={t("rider.reasonLabel")}>
               {(control) => (
-                <input
-                  type="text"
+                <Input
+                  size="lg"
                   maxLength={300}
-                  className="h-12 w-full rounded-md border border-border bg-background px-3"
                   value={reason}
                   onChange={(e) => setReason(e.target.value)}
                   {...control}
                 />
               )}
             </Field>
-            <label className="flex min-h-11 items-center gap-3">
-              <input
-                type="checkbox"
-                className="size-5 accent-primary"
-                checked={rebook}
-                onChange={(e) => setRebook(e.target.checked)}
-              />
-              {t("rider.rebook")}
-            </label>
+            <Checkbox
+              label={t("rider.rebook")}
+              checked={rebook}
+              onChange={(e) => setRebook(e.target.checked)}
+            />
             <div className="flex gap-2">
-              <Button type="submit" size="lg" disabled={cancel.isPending}>
+              <Button type="submit" variant="destructive" size="lg" disabled={cancel.isPending}>
                 {t("rider.confirmCancel")}
               </Button>
               <Button type="button" variant="outline" size="lg" onClick={() => setOpen(false)}>

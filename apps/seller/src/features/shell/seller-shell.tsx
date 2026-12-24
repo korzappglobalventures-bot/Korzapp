@@ -13,6 +13,8 @@ import { LanguageToggle } from "./language-toggle";
  * Only routes that exist are listed, and the bar stays hidden until there are at least two. Add
  * Orders, Catalog, Delivery, Payments and More here as their routes land (docs/DESIGN.md 2.2).
  */
+const ORDERS_PATHS = ["/orders", "/invoices", "/labels"] as const;
+
 export function SellerShell({ children }: { children: ReactNode }) {
   const t = useTranslations("common");
   const pathname = useRouterState({ select: (state) => state.location.pathname });
@@ -25,8 +27,8 @@ export function SellerShell({ children }: { children: ReactNode }) {
       label: t("navOrders"),
       icon: navIcons.orders,
       href: "/orders",
-      // The list, a detail page and any later sub-route all count as Orders.
-      active: pathname === "/orders" || pathname.startsWith("/orders/"),
+      // The list, a detail page, its invoice and its shipping label all count as Orders.
+      active: ORDERS_PATHS.some((p) => pathname === p || pathname.startsWith(`${p}/`)),
     },
     {
       key: "products",
@@ -49,15 +51,13 @@ export function SellerShell({ children }: { children: ReactNode }) {
       label: t("navMore"),
       icon: navIcons.more,
       href: "/more",
-      // the More page and what is reached from it that has no tab of its own
-      active:
-        pathname === "/more" ||
-        pathname.startsWith("/settings/") ||
-        pathname === "/earnings" ||
-        pathname === "/notifications" ||
-        pathname.startsWith("/onboarding"),
+      // The More page and everything reached from it (reviews, support, coupons, returns, notifications,
+      // earnings, settings, onboarding): More is active whenever no other tab is.
+      active: false,
     },
   ];
+  const more = allItems.find((item) => item.key === "more");
+  if (more) more.active = !allItems.some((item) => item.key !== "more" && item.active);
   const navItems = agentOnly
     ? allItems.filter((item) => item.key !== "products" && item.key !== "payments")
     : allItems;

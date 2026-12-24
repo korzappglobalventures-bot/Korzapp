@@ -73,9 +73,15 @@ type Replies = {
 };
 
 let stuckCount: number | undefined;
+/** null: every permission is held; otherwise only these keys. */
+let held: Set<string> | null = null;
 function serve({ kyc, moderation, orders }: Replies) {
-  supabaseMock.rpc.mockImplementation(async (name) => {
-    if (name === "holds_permission") return { data: true, error: null };
+  supabaseMock.rpc.mockImplementation(async (name, args) => {
+    if (name === "holds_permission")
+      return {
+        data: held === null || held.has((args as { p_key: string }).p_key),
+        error: null,
+      };
     const pick = (v: unknown) =>
       v instanceof Error ? { data: null, error: { message: v.message } } : { data: v, error: null };
     if (name === "kyc_queue") return pick(kyc ?? kycPage());
@@ -89,6 +95,7 @@ function serve({ kyc, moderation, orders }: Replies) {
 
 beforeEach(() => {
   stuckCount = undefined;
+  held = null;
   resetSupabaseMock();
   clearAccessCache();
   setSession(fakeSession());
@@ -99,8 +106,8 @@ describe("admin dashboard", () => {
     serve({ kyc: kycPage([kycItem(1, { age_hours: 18 }), kycItem(2, { age_hours: 30 })]) });
     renderApp("/");
     expect(await screen.findByText("2 pending")).toBeTruthy();
-    expect(screen.getByText("Oldest 30h")).toBeTruthy();
-    const link = screen.getByRole("link", { name: "Open KYC queue" });
+    expect(screen.getByText("Oldest has waited 30 hours")).toBeTruthy();
+    const link = screen.getByRole("link", { name: "Open seller applications" });
     expect(link.getAttribute("href")).toBe("/kyc");
   });
 
@@ -176,117 +183,54 @@ describe("admin dashboard", () => {
     expect(await screen.findByText("Nothing is waiting.")).toBeTruthy();
   });
 
-  it("links to the delivery exceptions desk from an Operations card", async () => {
-    serve({});
+  it("writes a wait above two days in days, not hours", async () => {
+    serve({ kyc: kycPage([kycItem(1, { age_hours: 310 })]) });
     renderApp("/");
-    const link = await screen.findByRole("link", { name: "Delivery exceptions" });
-    expect(link.getAttribute("href")).toBe("/delivery-exceptions");
+    expect(await screen.findByText("Oldest has waited 12 days")).toBeTruthy();
   });
 
-  it("links to the returns desk from an Operations card", async () => {
+  it("lists every desk the person may open under Your desks, named as in the side nav", async () => {
     serve({});
     renderApp("/");
-    const link = await screen.findByRole("link", { name: "Returns, disputes and claims" });
-    expect(link.getAttribute("href")).toBe("/returns");
+    const desks = await screen.findByRole("region", { name: "Your desks" });
+    const expected: [string, string][] = [
+      ["Delivery exceptions", "/delivery-exceptions"],
+      ["Returns", "/returns"],
+      ["Fees and commission", "/fees"],
+      ["Sellers", "/sellers"],
+      ["Catalog governance", "/catalog-governance"],
+      ["Category waves", "/catalog-waves"],
+      ["Grievances", "/grievances"],
+      ["Trust and safety", "/trust"],
+      ["Compliance", "/compliance"],
+      ["Switches and notices", "/flags"],
+      ["Staff access", "/admin-users"],
+      ["Customers", "/customers"],
+      ["Audit log", "/audit"],
+      ["Home page", "/cms"],
+      ["Reports", "/reports"],
+      ["Pages and FAQs", "/content"],
+    ];
+    for (const [name, href] of expected) {
+      expect(within(desks).getByRole("link", { name }).getAttribute("href")).toBe(href);
+    }
+    // The dashboard itself is not a tile on the dashboard.
+    expect(within(desks).queryByRole("link", { name: "Dashboard" })).toBeNull();
   });
 
-  it("links to the fees desk from an Operations card", async () => {
+  it("shows a grievance officer only their own desks and asks for no queue they cannot open", async () => {
+    held = new Set(["grievance.manage"]);
     serve({});
     renderApp("/");
-    const link = await screen.findByRole("link", { name: "Fees and commission" });
-    expect(link.getAttribute("href")).toBe("/fees");
-  });
-
-  it("links to the sellers desk from an Operations card", async () => {
-    serve({});
-    renderApp("/");
-    const link = await screen.findByRole("link", { name: "Sellers" });
-    expect(link.getAttribute("href")).toBe("/sellers");
-  });
-
-  it("links to the catalog governance desk from an Operations card", async () => {
-    serve({});
-    renderApp("/");
-    const link = await screen.findByRole("link", { name: "Catalog governance" });
-    expect(link.getAttribute("href")).toBe("/catalog-governance");
-  });
-
-  it("links to the category waves and gates desk from an Operations card", async () => {
-    serve({});
-    renderApp("/");
-    const link = await screen.findByRole("link", { name: "Category waves and gates" });
-    expect(link.getAttribute("href")).toBe("/catalog-waves");
-  });
-
-  it("links to the grievance workbench from an Operations card", async () => {
-    serve({});
-    renderApp("/");
-    const link = await screen.findByRole("link", { name: "Grievance workbench" });
-    expect(link.getAttribute("href")).toBe("/grievances");
-  });
-
-  it("links to Trust and safety from an Operations card", async () => {
-    serve({});
-    renderApp("/");
-    const link = await screen.findByRole("link", { name: "Trust and safety" });
-    expect(link.getAttribute("href")).toBe("/trust");
-  });
-
-  it("links to the Compliance centre from an Operations card", async () => {
-    serve({});
-    renderApp("/");
-    const link = await screen.findByRole("link", { name: "Compliance centre" });
-    expect(link.getAttribute("href")).toBe("/compliance");
-  });
-
-  it("links to Kill switches and feature flags from an Operations card", async () => {
-    serve({});
-    renderApp("/");
-    const link = await screen.findByRole("link", { name: "Kill switches and feature flags" });
-    expect(link.getAttribute("href")).toBe("/flags");
-  });
-
-  it("links to Admin users and roles from an Operations card", async () => {
-    serve({});
-    renderApp("/");
-    const link = await screen.findByRole("link", { name: "Admin users and roles" });
-    expect(link.getAttribute("href")).toBe("/admin-users");
-  });
-
-  it("links to Customers from an Operations card", async () => {
-    serve({});
-    renderApp("/");
-    const link = await screen.findByRole("link", { name: "Customers" });
-    expect(link.getAttribute("href")).toBe("/customers");
-  });
-
-  it("links to the Audit log from an Operations card", async () => {
-    serve({});
-    renderApp("/");
-    const link = await screen.findByRole("link", { name: "Audit log" });
-    expect(link.getAttribute("href")).toBe("/audit");
-  });
-
-  it("links to Home page (CMS) from an Operations card", async () => {
-    serve({});
-    renderApp("/");
-    const links = await screen.findAllByRole("link", { name: "Home page" });
-    const operationsLink = links.find((l) => l.getAttribute("href") === "/cms");
-    expect(operationsLink).toBeDefined();
-  });
-
-  it("links to Reports & analytics from an Operations card", async () => {
-    serve({});
-    renderApp("/");
-    const link = await screen.findByRole("link", { name: "Reports & analytics" });
-    expect(link.getAttribute("href")).toBe("/reports");
-  });
-
-  it("links to Content, FAQs & templates from an Operations card", async () => {
-    serve({});
-    renderApp("/");
-    const link = await screen.findByRole("link", { name: "Content, FAQs & templates" });
-    expect(link.getAttribute("href")).toBe("/content");
+    const desks = await screen.findByRole("region", { name: "Your desks" });
+    expect(within(desks).getByRole("link", { name: "Grievances" })).toBeTruthy();
+    expect(within(desks).queryByRole("link", { name: "Finance" })).toBeNull();
+    expect(within(desks).queryByRole("link", { name: "Staff access" })).toBeNull();
+    expect(screen.queryByText("Seller applications", { selector: "h2" })).toBeNull();
+    const called = supabaseMock.rpc.mock.calls.map(([n]) => n);
+    for (const rpc of ["kyc_queue", "moderation_queue", "admin_orders", "admin_ops_trend"]) {
+      expect(called).not.toContain(rpc);
+    }
   });
 
   it("shows a link to the rider desk only when a rider pickup of a return is stuck", async () => {
@@ -303,7 +247,7 @@ describe("admin dashboard", () => {
     stuckCount = 0;
     serve({});
     renderApp("/");
-    await screen.findByText("Platform Orders");
+    await screen.findByRole("region", { name: "Your desks" });
     expect(screen.queryByText(/Rider pickups of returns/)).toBeNull();
   });
 });

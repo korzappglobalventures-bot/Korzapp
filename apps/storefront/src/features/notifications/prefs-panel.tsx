@@ -1,6 +1,6 @@
 "use client";
 
-import { Button, Card } from "@korza/ui";
+import { Button, Card, choiceControlClassName, FormMessage } from "@korza/ui";
 import { useTranslations } from "next-intl";
 import { useActionState, useState } from "react";
 import { saveNotificationPrefs } from "./actions";
@@ -29,8 +29,16 @@ export function NotificationPrefsCard({ view }: { view: PrefsView }) {
   const t = useTranslations("notifyPrefs");
   const [rows, setRows] = useState<Row[]>(() => initialRows(view));
   const [state, action, pending] = useActionState(saveNotificationPrefs, IDLE);
-  const usable = (c: Channel) => (c === "email" ? view.hasEmail : view.hasPhone);
-  const hint = (c: Channel) => (usable(c) ? null : c === "email" ? t("needEmail") : t("needPhone"));
+  // Email messages are not sent today (no email provider), so the Email row says so instead of offering it.
+  const usable = (c: Channel) => (c === "email" ? false : view.hasPhone);
+  const hint = (c: Channel) =>
+    usable(c)
+      ? null
+      : c === "email"
+        ? view.hasEmail
+          ? t("emailUnavailable")
+          : t("needEmail")
+        : t("needPhone");
   const move = (i: number, d: -1 | 1) =>
     setRows((r) => {
       const j = i + d;
@@ -60,8 +68,10 @@ export function NotificationPrefsCard({ view }: { view: PrefsView }) {
                 <label className="flex min-h-11 items-center gap-3">
                   <input
                     type="checkbox"
-                    className="size-5"
+                    className={choiceControlClassName}
                     checked={r.on}
+                    // A channel that cannot be used can be unticked but not ticked.
+                    disabled={!r.on && !usable(r.channel)}
                     onChange={() => toggle(i)}
                     aria-label={t("use", { channel: name })}
                   />
@@ -103,26 +113,21 @@ export function NotificationPrefsCard({ view }: { view: PrefsView }) {
           <input key={r.channel} type="hidden" name="channel" value={r.channel} />
         ))}
         <p className="text-sm text-muted-foreground">{t("savedNote")}</p>
-        <div className="flex items-center gap-3">
+        {/* The result sits beside the button that was pressed (wave 1 T1). */}
+        <div className="flex flex-wrap items-center gap-3">
           <Button type="submit" loading={pending} disabled={chosen.length === 0}>
             {pending ? t("saving") : t("save")}
           </Button>
-          {state.status === "ok" ? (
-            <p role="status" className="text-sm">
-              {t("saved")}
-            </p>
-          ) : null}
+          <FormMessage tone={state.status === "ok" ? "success" : "error"}>
+            {chosen.length === 0
+              ? t("errors.atLeastOne")
+              : state.status === "error"
+                ? t(`errors.${errorKey(state.code)}`)
+                : state.status === "ok"
+                  ? t("saved")
+                  : null}
+          </FormMessage>
         </div>
-        {chosen.length === 0 ? (
-          <p role="alert" className="text-sm text-destructive">
-            {t("errors.atLeastOne")}
-          </p>
-        ) : null}
-        {state.status === "error" ? (
-          <p role="alert" className="text-sm text-destructive">
-            {t(`errors.${errorKey(state.code)}`)}
-          </p>
-        ) : null}
       </form>
       <p className="text-sm text-muted-foreground">{t("marketing")}</p>
     </Card>

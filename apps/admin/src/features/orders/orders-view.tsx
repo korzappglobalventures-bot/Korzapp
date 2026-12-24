@@ -1,9 +1,10 @@
 import { formatPaise } from "@korza/shared";
 import {
-  Button,
   Card,
   EmptyState,
+  Field,
   PaginationNav,
+  Select,
   Skeleton,
   StatusChip,
   buttonVariants,
@@ -12,7 +13,8 @@ import {
   useDelayed,
 } from "@korza/ui";
 import { Link, useNavigate } from "@tanstack/react-router";
-import { useTranslations } from "use-intl";
+import { useLocale, useTranslations } from "use-intl";
+import { AdminPage, DeskQueryError } from "../shell/admin-page";
 import {
   ORDER_STATUS_FILTERS,
   parseOrdersSearch,
@@ -22,7 +24,7 @@ import {
 import { useAdminOrders, useOrderSellerOptions, useOrderStatusLabel } from "./hooks";
 import type { AdminOrder } from "./schema";
 
-const LOCALE = "en" as const; // admin is English only (main.tsx)
+const useListLocale = () => (useLocale() === "hi" ? "hi" : "en");
 
 function Filters({
   status,
@@ -35,62 +37,56 @@ function Filters({
   const label = useOrderStatusLabel();
   const navigate = useNavigate();
   const sellers = useOrderSellerOptions();
-  const field =
-    "h-11 rounded-md border border-border bg-background px-3 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
   return (
-    <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
-      <div className="flex items-center gap-2">
-        <label htmlFor="order-status" className="text-sm font-medium">
-          {t("admin.filterLabel")}
-        </label>
-        <select
-          id="order-status"
-          value={status ?? ""}
-          onChange={(e) => {
-            const next = ORDER_STATUS_FILTERS.find((s) => s === e.target.value);
-            void navigate({
-              to: "/orders",
-              search: { ...(next ? { status: next } : {}), ...(seller ? { seller } : {}) },
-            });
-          }}
-          className={field}
-        >
-          <option value="">{t("admin.filterAll")}</option>
-          {ORDER_STATUS_FILTERS.map((s) => (
-            <option key={s} value={s}>
-              {label(s)}
-            </option>
-          ))}
-        </select>
-      </div>
-      <div className="flex items-center gap-2">
-        <label htmlFor="order-seller" className="text-sm font-medium">
-          {t("admin.sellerFilterLabel")}
-        </label>
-        <select
-          id="order-seller"
-          value={seller ?? ""}
-          onChange={(e) => {
-            const next = e.target.value;
-            void navigate({
-              to: "/orders",
-              search: { ...(status ? { status } : {}), ...(next ? { seller: next } : {}) },
-            });
-          }}
-          className={cn(field, "max-w-64")}
-        >
-          <option value="">{t("admin.sellerFilterAll")}</option>
-          {/* A seller picked through the URL stays visible even before the list has loaded. */}
-          {seller && !sellers.data?.some((o) => o.seller_id === seller) ? (
-            <option value={seller}>{t("admin.sellerFilterUnknown")}</option>
-          ) : null}
-          {(sellers.data ?? []).map((o) => (
-            <option key={o.seller_id} value={o.seller_id}>
-              {o.display_name}
-            </option>
-          ))}
-        </select>
-      </div>
+    <div className="flex flex-wrap items-end gap-4">
+      <Field label={t("admin.filterLabel")} className="w-full sm:w-64">
+        {(c) => (
+          <Select
+            {...c}
+            value={status ?? ""}
+            onChange={(e) => {
+              const next = ORDER_STATUS_FILTERS.find((s) => s === e.target.value);
+              void navigate({
+                to: "/orders",
+                search: { ...(next ? { status: next } : {}), ...(seller ? { seller } : {}) },
+              });
+            }}
+          >
+            <option value="">{t("admin.filterAll")}</option>
+            {ORDER_STATUS_FILTERS.map((s) => (
+              <option key={s} value={s}>
+                {label(s)}
+              </option>
+            ))}
+          </Select>
+        )}
+      </Field>
+      <Field label={t("admin.sellerFilterLabel")} className="w-full sm:w-64">
+        {(c) => (
+          <Select
+            {...c}
+            value={seller ?? ""}
+            onChange={(e) => {
+              const next = e.target.value;
+              void navigate({
+                to: "/orders",
+                search: { ...(status ? { status } : {}), ...(next ? { seller: next } : {}) },
+              });
+            }}
+          >
+            <option value="">{t("admin.sellerFilterAll")}</option>
+            {/* A seller picked through the URL stays visible even before the list has loaded. */}
+            {seller && !sellers.data?.some((o) => o.seller_id === seller) ? (
+              <option value={seller}>{t("admin.sellerFilterUnknown")}</option>
+            ) : null}
+            {(sellers.data ?? []).map((o) => (
+              <option key={o.seller_id} value={o.seller_id}>
+                {o.display_name}
+              </option>
+            ))}
+          </Select>
+        )}
+      </Field>
     </div>
   );
 }
@@ -98,6 +94,7 @@ function Filters({
 function Rows({ items }: { items: AdminOrder[] }) {
   const t = useTranslations("orders");
   const label = useOrderStatusLabel();
+  const locale = useListLocale();
   const sellerLabel = (o: AdminOrder) =>
     o.seller_name ?? (o.seller_count > 1 ? t("admin.severalSellers") : t("admin.notProvided"));
   const fulfil = (o: AdminOrder) =>
@@ -151,10 +148,10 @@ function Rows({ items }: { items: AdminOrder[] }) {
                 <td className="px-3 py-2">{sellerLabel(o)}</td>
                 <td className="px-3 py-2">{t(`paymentMethod.${o.payment_method}`)}</td>
                 <td className="px-3 py-2 text-right tabular-nums">
-                  {formatPaise(o.grand_total_paise, LOCALE)}
+                  {formatPaise(o.grand_total_paise, locale)}
                 </td>
                 <td className="px-3 py-2 tabular-nums">{fulfil(o)}</td>
-                <td className="px-3 py-2 tabular-nums">{formatDateTime(o.placed_at, LOCALE)}</td>
+                <td className="px-3 py-2 tabular-nums">{formatDateTime(o.placed_at, locale)}</td>
               </tr>
             ))}
           </tbody>
@@ -176,14 +173,14 @@ function Rows({ items }: { items: AdminOrder[] }) {
                 <StatusChip machine="order" status={o.status} label={label(o.status)} />
               </div>
               <p className="text-sm tabular-nums">
-                {formatPaise(o.grand_total_paise, LOCALE)} ·{" "}
+                {formatPaise(o.grand_total_paise, locale)} ·{" "}
                 {t(`paymentMethod.${o.payment_method}`)}
               </p>
               <p className="text-sm text-muted-foreground">
                 {sellerLabel(o)} · {fulfil(o)}
               </p>
               <p className="text-sm text-muted-foreground tabular-nums">
-                {formatDateTime(o.placed_at, LOCALE)}
+                {formatDateTime(o.placed_at, locale)}
               </p>
             </Card>
           </li>
@@ -203,30 +200,37 @@ export function OrdersView({ search }: { search: OrdersSearch }) {
   let body;
   // Error before empty, so a failed or forbidden load never reads as "no orders".
   if (q.isError) {
-    const forbidden = q.error.message === "forbidden";
     body = (
-      <EmptyState
-        role="alert"
+      <DeskQueryError
+        error={q.error}
         title={t("admin.errorTitle")}
-        hint={forbidden ? t("admin.errorForbidden") : t("admin.errorHint")}
-        action={
-          forbidden ? undefined : <Button onClick={() => void q.refetch()}>{t("retry")}</Button>
-        }
+        onRetry={() => void q.refetch()}
+        retrying={q.isRefetching}
       />
     );
   } else if (q.isPending) {
     body = showSkeleton ? (
       <div className="space-y-2">
         {[0, 1, 2, 3, 4].map((i) => (
-          <Skeleton key={i} className="h-10 w-full" />
+          <Skeleton key={i} className="h-14 w-full" />
         ))}
       </div>
-    ) : null;
+    ) : (
+      <div className="h-72" aria-hidden="true" />
+    );
   } else if (q.data.items.length === 0) {
+    const filtered = !!(status || seller);
     body = (
       <EmptyState
-        title={status || seller ? t("admin.emptyFiltered") : t("admin.empty")}
-        hint={t("admin.emptyHint")}
+        title={filtered ? t("admin.emptyFiltered") : t("admin.empty")}
+        hint={filtered ? t("admin.emptyFilteredHint") : t("admin.emptyHint")}
+        secondaryAction={
+          filtered ? (
+            <Link to="/orders" search={{}} className={buttonVariants({ variant: "outline" })}>
+              {t("admin.clearFilters")}
+            </Link>
+          ) : undefined
+        }
       />
     );
   } else {
@@ -289,5 +293,15 @@ export function OrdersView({ search }: { search: OrdersSearch }) {
         {body}
       </div>
     </div>
+  );
+}
+
+/** /orders: the page (heading, intro and list). Also drawn behind an open order's sheet, with the list's last filters. */
+export function OrdersPage({ search }: { search: OrdersSearch }) {
+  const t = useTranslations("orders");
+  return (
+    <AdminPage title={t("admin.title")} description={t("admin.intro")}>
+      <OrdersView search={search} />
+    </AdminPage>
   );
 }

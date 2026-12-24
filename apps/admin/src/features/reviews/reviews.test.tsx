@@ -124,13 +124,13 @@ describe("admin review moderation", () => {
     });
     const user = userEvent.setup();
     renderApp("/reviews");
-    await user.click(await screen.findByRole("tab", { name: /Questions/ }));
+    await user.click(await screen.findByRole("button", { name: /^Questions/ }));
     expect(await screen.findByText("Is it dishwasher safe?")).toBeTruthy();
     expect(screen.getByText("You wrote this, so another moderator has to decide.")).toBeTruthy();
     expect((screen.getByRole("button", { name: "Publish" }) as HTMLButtonElement).disabled).toBe(
       true,
     );
-    await user.click(screen.getByRole("tab", { name: /Answers/ }));
+    await user.click(screen.getByRole("button", { name: /^Answers/ }));
     expect(await screen.findByText("Nothing is waiting for review.")).toBeTruthy();
     expect(
       calls("review_moderation_queue").some(
@@ -199,7 +199,7 @@ describe("admin review moderation", () => {
     expect(
       ((await screen.findByRole("button", { name: "Remove" })) as HTMLButtonElement).disabled,
     ).toBe(true);
-    await user.click(screen.getByRole("tab", { name: /Questions/ }));
+    await user.click(screen.getByRole("button", { name: /^Questions/ }));
     expect(await screen.findByText("Nothing is published yet.")).toBeTruthy();
     expect(
       calls("review_moderation_published").some(
@@ -237,7 +237,7 @@ describe("admin review moderation", () => {
     expect(screen.getByText("has a phone number")).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Publish" })).toBeNull();
     // the kind tabs do not apply to reports (reviews only)
-    expect(screen.queryByRole("tab", { name: /Questions/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: /^Questions/ })).toBeNull();
     expect(calls("review_reports_queue")[0]![1]).toEqual({ p_limit: 25, p_after: null });
   });
 
@@ -269,5 +269,12 @@ describe("admin review moderation", () => {
     renderApp("/reviews");
     await user.click(await screen.findByRole("tab", { name: "Reported" }));
     expect(await screen.findByText("No reviews have open reports.")).toBeTruthy();
+  });
+
+  it("shows no Try again when access is refused", async () => {
+    serve({ review_moderation_queue: () => new Error("forbidden") });
+    renderApp("/reviews");
+    expect(await screen.findByText("You do not have access to this desk")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
   });
 });

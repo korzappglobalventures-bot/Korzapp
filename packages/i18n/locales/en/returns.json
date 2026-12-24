@@ -36,6 +36,7 @@
     "photosRequired": "Photos (needed for this request)",
     "photosHint": "Show the item and the problem. Up to {max} pictures. They are kept private and only you, the seller and our team can see them.",
     "photoRemove": "Remove",
+    "photoChoose": "Add photos",
     "choiceLegend": "How will the item come back",
     "choice": {
       "pickup": "Please collect it from me",
@@ -91,6 +92,8 @@
     "title": "Your returns",
     "intro": "Everything you have asked to send back, newest first.",
     "empty": "You have not asked for any returns.",
+    "emptyHint": "To send something back, open the order it came in.",
+    "emptyAction": "View your orders",
     "rowLabel": "Return {code} for order {orderNo}",
     "rowTitle": "Return {code}",
     "rowMeta": "Order {orderNo} · {seller} · Items: {count} · Asked on {date}",

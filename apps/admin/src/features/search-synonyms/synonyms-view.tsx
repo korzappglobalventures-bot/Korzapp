@@ -1,25 +1,23 @@
 import {
   Alert,
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
   Button,
   Card,
+  Checkbox,
+  ConfirmDialog,
+  EmptyState,
   Field,
   Input,
+  Select,
   Skeleton,
   Textarea,
+  buttonVariants,
   formatDateTime,
-  inputClassName,
+  humaniseCode,
 } from "@korza/ui";
 import { useState } from "react";
+import { useLocale, useTranslations } from "use-intl";
+import { DeskQueryError } from "../shell/admin-page";
 import { CsvPanel } from "./csv-panel";
-import { useTranslations } from "use-intl";
 import {
   useDeleteSynonym,
   useExplain,
@@ -31,8 +29,6 @@ import {
 } from "./hooks";
 import { REASON_MAX, checkForm, mapSynonymError, parseEquivalents } from "./model";
 import type { LocaleFilter, Preview, ReviewFilter, Synonym } from "./schema";
-
-const LOCALE = "en" as const;
 
 /** A small label. Words carry the meaning; the colour only helps. */
 function Chip({ tone, children }: { tone: "neutral" | "good" | "warn"; children: string }) {
@@ -193,15 +189,14 @@ function EditorCard({ row, onDone }: { row: Synonym | null; onDone: () => void }
         </Field>
         <Field label={t("editor.language")}>
           {(c) => (
-            <select
+            <Select
               {...c}
-              className={inputClassName}
               value={locale}
               onChange={(e) => setLocale(e.target.value as "hi" | "en")}
             >
               <option value="hi">{t("language.hi")}</option>
               <option value="en">{t("language.en")}</option>
-            </select>
+            </Select>
           )}
         </Field>
       </div>
@@ -219,15 +214,11 @@ function EditorCard({ row, onDone }: { row: Synonym | null; onDone: () => void }
           <Textarea {...c} rows={5} value={words} onChange={(e) => setWords(e.target.value)} />
         )}
       </Field>
-      <label className="flex min-h-11 cursor-pointer items-center gap-3 text-sm">
-        <input
-          type="checkbox"
-          className="size-5"
-          checked={reviewed}
-          onChange={(e) => setReviewed(e.target.checked)}
-        />
-        <span>{t("editor.reviewed")}</span>
-      </label>
+      <Checkbox
+        label={t("editor.reviewed")}
+        checked={reviewed}
+        onChange={(e) => setReviewed(e.target.checked)}
+      />
       <Field label={t("editor.reason")} hint={t("editor.reasonHint")}>
         {(c) => (
           <Input
@@ -266,49 +257,43 @@ function DeleteDialog({ row, onClose }: { row: Synonym | null; onClose: () => vo
   const [reason, setReason] = useState("");
   const [showErrors, setShowErrors] = useState(false);
   return (
-    <AlertDialog open={row !== null} onOpenChange={(open) => (!open ? onClose() : undefined)}>
-      <AlertDialogContent>
-        <AlertDialogHeader>
-          <AlertDialogTitle>{t("delete.title", { term: row?.term ?? "" })}</AlertDialogTitle>
-          <AlertDialogDescription>{t("delete.body")}</AlertDialogDescription>
-        </AlertDialogHeader>
-        <ErrorLine error={del.error} />
-        <Field
-          label={t("delete.reason")}
-          error={showErrors && reason.trim() === "" ? t("delete.reasonRequired") : undefined}
-          required
-        >
-          {(c) => (
-            <Textarea
-              {...c}
-              value={reason}
-              maxLength={REASON_MAX}
-              onChange={(e) => setReason(e.target.value)}
-            />
-          )}
-        </Field>
-        <AlertDialogFooter>
-          <AlertDialogCancel>{t("editor.cancel")}</AlertDialogCancel>
-          <AlertDialogAction
-            disabled={del.isPending}
-            onClick={(e) => {
-              e.preventDefault();
-              if (!row) return;
-              if (reason.trim() === "") {
-                setShowErrors(true);
-                return;
-              }
-              del.mutate(
-                { id: row.id, expectedVersion: row.version, reason: reason.trim() },
-                { onSuccess: onClose },
-              );
-            }}
-          >
-            {t("delete.confirm")}
-          </AlertDialogAction>
-        </AlertDialogFooter>
-      </AlertDialogContent>
-    </AlertDialog>
+    <ConfirmDialog
+      open={row !== null}
+      onOpenChange={(open) => (!open ? onClose() : undefined)}
+      title={t("delete.title", { term: row?.term ?? "" })}
+      description={t("delete.body")}
+      confirmLabel={t("delete.confirm")}
+      cancelLabel={t("editor.cancel")}
+      tone="destructive"
+      pending={del.isPending}
+      error={del.error ? t(`errors.${mapSynonymError(del.error)}`) : null}
+      onConfirm={() => {
+        if (!row) return;
+        if (reason.trim() === "") {
+          setShowErrors(true);
+          return;
+        }
+        del.mutate(
+          { id: row.id, expectedVersion: row.version, reason: reason.trim() },
+          { onSuccess: onClose },
+        );
+      }}
+    >
+      <Field
+        label={t("delete.reason")}
+        error={showErrors && reason.trim() === "" ? t("delete.reasonRequired") : undefined}
+        required
+      >
+        {(c) => (
+          <Textarea
+            {...c}
+            value={reason}
+            maxLength={REASON_MAX}
+            onChange={(e) => setReason(e.target.value)}
+          />
+        )}
+      </Field>
+    </ConfirmDialog>
   );
 }
 
@@ -322,6 +307,7 @@ function Row({
   onDelete: () => void;
 }) {
   const t = useTranslations("adminSearchSynonyms");
+  const locale = useLocale() as "en" | "hi";
   const setReviewed = useSetReviewed();
   return (
     <li className="space-y-1 rounded-md border border-border p-3" aria-label={row.term}>
@@ -335,7 +321,7 @@ function Row({
       </div>
       <p className="text-sm">{row.equivalents.join(" · ")}</p>
       <p className="text-xs text-muted-foreground">
-        {t("row.updated", { at: formatDateTime(row.updated_at, LOCALE) })}
+        {t("row.updated", { at: formatDateTime(row.updated_at, locale) })}
       </p>
       <ErrorLine error={setReviewed.error} />
       <div className="flex flex-wrap gap-2">
@@ -351,7 +337,7 @@ function Row({
         >
           {row.reviewed ? t("row.untick") : t("row.tick")}
         </Button>
-        <Button type="button" size="sm" variant="ghost" onClick={onDelete}>
+        <Button type="button" size="sm" variant="outline" onClick={onDelete}>
           {t("row.delete")}
         </Button>
       </div>
@@ -361,9 +347,19 @@ function Row({
 
 function HistoryList() {
   const t = useTranslations("adminSearchSynonyms");
+  const locale = useLocale() as "en" | "hi";
   const q = useSynonymHistory(true);
   if (q.isLoading) return <Skeleton className="h-10 w-full" />;
-  if (q.isError) return <ErrorLine error={q.error} />;
+  if (q.isError)
+    return (
+      <DeskQueryError
+        error={q.error}
+        title={t("historyLoadError")}
+        headingLevel={3}
+        onRetry={() => void q.refetch()}
+        retrying={q.isFetching}
+      />
+    );
   const items = q.data?.pages.flatMap((p) => p.items) ?? [];
   if (items.length === 0)
     return <p className="text-sm text-muted-foreground">{t("history.empty")}</p>;
@@ -377,11 +373,13 @@ function HistoryList() {
           return (
             <li key={h.id} className="rounded-md border border-border p-2">
               <span className="tabular-nums text-muted-foreground">
-                {formatDateTime(h.at, LOCALE)}
+                {formatDateTime(h.at, locale)}
               </span>
               {" · "}
               <span className="font-medium">
-                {t(`history.${h.action.replace("search.synonym.", "")}` as never)}
+                {t.has(`history.${h.action.replace("search.synonym.", "")}` as never)
+                  ? t(`history.${h.action.replace("search.synonym.", "")}` as never)
+                  : humaniseCode(h.action)}
               </span>
               {word ? (
                 <>
@@ -398,14 +396,16 @@ function HistoryList() {
         })}
       </ul>
       {q.hasNextPage ? (
-        <Button
-          type="button"
-          variant="secondary"
-          disabled={q.isFetchingNextPage}
-          onClick={() => void q.fetchNextPage()}
-        >
-          {t("more")}
-        </Button>
+        <div className="flex justify-center">
+          <Button
+            type="button"
+            variant="outline"
+            loading={q.isFetchingNextPage}
+            onClick={() => void q.fetchNextPage()}
+          >
+            {t("more")}
+          </Button>
+        </div>
       ) : null}
     </div>
   );
@@ -422,6 +422,7 @@ export function SynonymsView() {
   const list = useSynonyms({ query, locale, review });
   const items = list.data?.pages.flatMap((p) => p.items) ?? [];
   const total = list.data?.pages[0]?.total ?? 0;
+  const filtered = query.trim() !== "" || locale !== "" || review !== "all";
 
   return (
     <div className="space-y-4">
@@ -450,30 +451,28 @@ export function SynonymsView() {
           </div>
           <Field label={t("filters.language")}>
             {(c) => (
-              <select
+              <Select
                 {...c}
-                className={inputClassName}
                 value={locale}
                 onChange={(e) => setLocale(e.target.value as LocaleFilter)}
               >
                 <option value="">{t("filters.any")}</option>
                 <option value="hi">{t("language.hi")}</option>
                 <option value="en">{t("language.en")}</option>
-              </select>
+              </Select>
             )}
           </Field>
           <Field label={t("filters.review")}>
             {(c) => (
-              <select
+              <Select
                 {...c}
-                className={inputClassName}
                 value={review}
                 onChange={(e) => setReview(e.target.value as ReviewFilter)}
               >
                 <option value="all">{t("filters.any")}</option>
                 <option value="unreviewed">{t("filters.unreviewed")}</option>
                 <option value="reviewed">{t("filters.reviewed")}</option>
-              </select>
+              </Select>
             )}
           </Field>
           <Button type="button" onClick={() => setEditing("new")}>
@@ -481,14 +480,40 @@ export function SynonymsView() {
           </Button>
         </div>
         {list.isLoading ? <Skeleton className="h-24 w-full" /> : null}
-        <ErrorLine error={list.error} />
+        {list.isError ? (
+          <DeskQueryError
+            error={list.error}
+            title={t("loadError")}
+            onRetry={() => void list.refetch()}
+            retrying={list.isFetching}
+          />
+        ) : null}
         {list.isSuccess ? (
           <>
             <p className="text-sm text-muted-foreground" role="status">
               {t("count", { n: total })}
             </p>
             {items.length === 0 ? (
-              <p className="text-sm text-muted-foreground">{t("empty")}</p>
+              <EmptyState
+                className="py-8"
+                title={filtered ? t("empty") : t("emptyAll")}
+                hint={filtered ? t("emptyHint") : t("emptyAllHint")}
+                secondaryAction={
+                  filtered ? (
+                    <button
+                      type="button"
+                      className={buttonVariants({ variant: "outline" })}
+                      onClick={() => {
+                        setQuery("");
+                        setLocale("");
+                        setReview("all");
+                      }}
+                    >
+                      {t("clearFilters")}
+                    </button>
+                  ) : undefined
+                }
+              />
             ) : (
               <ul className="space-y-2">
                 {items.map((r) => (
@@ -502,14 +527,16 @@ export function SynonymsView() {
               </ul>
             )}
             {list.hasNextPage ? (
-              <Button
-                type="button"
-                variant="secondary"
-                disabled={list.isFetchingNextPage}
-                onClick={() => void list.fetchNextPage()}
-              >
-                {t("more")}
-              </Button>
+              <div className="flex justify-center">
+                <Button
+                  type="button"
+                  variant="outline"
+                  loading={list.isFetchingNextPage}
+                  onClick={() => void list.fetchNextPage()}
+                >
+                  {t("more")}
+                </Button>
+              </div>
             ) : null}
           </>
         ) : null}

@@ -24,6 +24,10 @@ import {
 } from "./helpers/fixtures-products";
 import { failWith, installMockBackend, never, type MockFixture } from "./helpers/mock-backend";
 import { gateToCore } from "./helpers/core-set";
+import { registerAuditCapture } from "./helpers/audit-capture";
+
+// UI audit: no-op unless AUDIT_RUN is set (tools/ui-audit).
+registerAuditCapture();
 
 // Core set only by default (helpers/core-set.ts); E2E_SIGNED_IN_FULL=1 runs every case.
 gateToCore([
@@ -34,8 +38,8 @@ gateToCore([
 
 // Accessibility of the seller PRODUCT screens, drawn from the MOCKED backend (helpers/mock-backend.ts): list,
 // create, detail with variants / price / stock / customisation / photos / publish actions, and bulk import. Each
-// case runs in English and Hindi at 360 px. Dialogs: this feature has none (the delete confirmation is an inline
-// alert), so expectDialogBehaviour does not apply; the confirmation is checked for name, focus and reachability.
+// case runs in English and Hindi at 360 px. Delete, Archive and photo Remove ask in a ConfirmDialog (wave 1 T2): the
+// delete case checks the dialog's name, focus and both choices.
 
 type Lang = "en" | "hi";
 const LANGS: Lang[] = ["en", "hi"];
@@ -48,12 +52,29 @@ const messages: Record<Lang, Record<string, unknown>> = {
     readFileSync(resolve(process.cwd(), "packages/i18n/locales/hi/products.json"), "utf8"),
   ),
 };
+const common: Record<Lang, Record<string, unknown>> = {
+  en: JSON.parse(
+    readFileSync(resolve(process.cwd(), "packages/i18n/locales/en/common.json"), "utf8"),
+  ),
+  hi: JSON.parse(
+    readFileSync(resolve(process.cwd(), "packages/i18n/locales/hi/common.json"), "utf8"),
+  ),
+};
+/** "Show more", the one load-more wording of the seller app (common.sellerUi.showMore). */
+const showMore = (lang: Lang) =>
+  (common[lang]["sellerUi"] as Record<string, string>)["showMore"] as string;
 /** The app's own words for a key, so the spec drives the Hindi screens by their Hindi labels. */
 function tr(lang: Lang, key: string, params: Record<string, string | number> = {}): string {
   let v: unknown = messages[lang];
   for (const part of key.split(".")) v = (v as Record<string, unknown> | undefined)?.[part];
   if (typeof v !== "string") throw new Error(`no message ${lang}:${key}`);
-  return v.replace(/\{(\w+)\}/g, (_, k: string) => String(params[k] ?? `{${k}}`));
+  // ICU plurals ({count, plural, one {# row} other {# rows}}, wave 1 T5): pick the branch, then fill # and {x}.
+  const plural = v.replace(
+    /\{(\w+), plural, one \{([^{}]*(?:\{\w+\}[^{}]*)*)\} other \{([^{}]*(?:\{\w+\}[^{}]*)*)\}\}/g,
+    (_, k: string, one: string, other: string) =>
+      (Number(params[k]) === 1 ? one : other).replace(/#/g, String(params[k])),
+  );
+  return plural.replace(/\{(\w+)\}/g, (_, k: string) => String(params[k] ?? `{${k}}`));
 }
 const button = (page: Page, name: string) =>
   page.getByRole("button", { name, exact: true }).first();
@@ -153,7 +174,7 @@ add(() => ({
   name: "list: all statuses, chips, low stock",
   path: "/products",
   fixtures: listFixtures(),
-  ready: (p) => p.getByText("Test lamp 4"),
+  ready: (p) => p.getByText("Test lamp 4").filter({ visible: true }).first(),
   act: async (page) => {
     // the status filter is a labelled nav, the current chip is marked, the cards are links with a name
     await expect(
@@ -166,19 +187,19 @@ add(() => ({
   name: "list: filtered by status (draft)",
   path: "/products?status=draft",
   fixtures: listFixtures([listItem(2, { status: "draft", listing_status: null })], { draft: 1 }),
-  ready: (p) => p.getByText("Test lamp 2"),
+  ready: (p) => p.getByText("Test lamp 2").filter({ visible: true }).first(),
 }));
 add(() => ({
   name: "list: search text in the URL",
   path: "/products?q=lamp",
   fixtures: listFixtures(listItems.slice(0, 2)),
-  ready: (p) => p.getByText("Test lamp 1"),
+  ready: (p) => p.getByText("Test lamp 1").filter({ visible: true }).first(),
 }));
 add((lang) => ({
   name: "list: next page button",
   path: "/products",
   fixtures: listFixtures(listItems, undefined, { updated_at: "2026-12-01T00:00:00Z", id: "x" }),
-  ready: (p) => button(p, tr(lang, "loadMore")),
+  ready: (p) => button(p, showMore(lang)),
 }));
 add(() => ({
   name: "list: empty",
@@ -322,7 +343,11 @@ add(() => ({
   name: "detail: not found",
   path: D(),
   fixtures: { ...productsBase, seller_get_product: failWith(400, "not_found") },
-  ready: (p) => p.locator("[role=alert]").first(),
+  // not found is a status with a way back (NotFoundState), not an error alert with Try again
+  ready: (p) =>
+    p
+      .getByRole("heading", { level: 1, name: tr("en", "errors.notFound") })
+      .or(p.getByRole("heading", { level: 1, name: tr("hi", "errors.notFound") })),
 }));
 add((lang) => ({
   name: "detail: load error with retry",
@@ -331,23 +356,22 @@ add((lang) => ({
   ready: (p) => button(p, tr(lang, "retry")),
 }));
 add((lang) => ({
-  name: "detail: delete confirmation (inline alert)",
+  name: "detail: delete confirmation (dialog)",
   path: D(),
   fixtures: detailFixtures({}),
   ready: (p) => button(p, tr(lang, "actions.delete")),
   act: async (page) => {
     const opener = button(page, tr(lang, "actions.delete"));
     await opener.click();
-    const yes = button(page, tr(lang, "actions.deleteYes"));
+    // the confirmation is a named alertdialog whose act names the deed, and both choices are reachable by keyboard
+    const dialog = page.getByRole("alertdialog", { name: tr(lang, "actions.deleteConfirm") });
+    await expect(dialog).toBeVisible();
+    const yes = dialog.getByRole("button", { name: tr(lang, "actions.deleteYes"), exact: true });
     await expect(yes).toBeVisible();
-    // the confirmation is a labelled, announced alert and both choices are reachable by keyboard
-    await expect(
-      page.locator("[role=alert]", { hasText: tr(lang, "actions.deleteConfirm") }),
-    ).toBeVisible();
     await yes.focus();
     await expect(yes).toBeFocused();
-    await button(page, tr(lang, "actions.deleteNo")).click();
-    await expect(yes).toBeHidden();
+    await dialog.getByRole("button", { name: tr(lang, "actions.deleteNo"), exact: true }).click();
+    await expect(dialog).toBeHidden();
     await opener.click(); // reopen so the screenshot state under axe has it open
   },
 }));
@@ -608,12 +632,14 @@ const writeOk = (): Record<string, MockFixture> => ({
   seller_set_stock: detail({ skus: [sku({ seller_sku: "POT-S" })] }),
 });
 const FILE = "input[type=file]";
+/** The shared FileInput hides the native input; its visible button follows it (wave 1 T3). */
+const FILE_BUTTON = "input[type=file] + button";
 
 add(() => ({
   name: "import: idle",
   path: "/products/import",
   fixtures: importFixtures(),
-  ready: (p) => p.locator(FILE),
+  ready: (p) => p.locator(FILE_BUTTON),
   act: async (page) => {
     await expectControlsNamed(page);
     await expect(page.locator(FILE)).toBeEnabled();
@@ -623,7 +649,7 @@ add((lang) => ({
   name: "import: sheet checked, good and bad rows",
   path: "/products/import",
   fixtures: importFixtures(),
-  ready: (p) => p.locator(FILE),
+  ready: (p) => p.locator(FILE_BUTTON),
   act: async (page) => {
     await page.locator(FILE).setInputFiles(csv(GOOD, BAD));
     await expect(button(page, tr(lang, "import.choose"))).toBeVisible();
@@ -633,7 +659,7 @@ add((lang) => ({
   name: "import: sheet with only bad rows",
   path: "/products/import",
   fixtures: importFixtures(),
-  ready: (p) => p.locator(FILE),
+  ready: (p) => p.locator(FILE_BUTTON),
   act: async (page) => {
     await page.locator(FILE).setInputFiles(csv(BAD));
     await expect(button(page, tr(lang, "import.choose"))).toBeVisible();
@@ -644,7 +670,7 @@ add(() => ({
   name: "import: file with the wrong columns is refused",
   path: "/products/import",
   fixtures: importFixtures(),
-  ready: (p) => p.locator(FILE),
+  ready: (p) => p.locator(FILE_BUTTON),
   act: async (page) => {
     await page.locator(FILE).setInputFiles({
       name: "wrong.csv",
@@ -658,7 +684,7 @@ add(() => ({
   name: "import: file over the size limit is refused",
   path: "/products/import",
   fixtures: importFixtures(),
-  ready: (p) => p.locator(FILE),
+  ready: (p) => p.locator(FILE_BUTTON),
   act: async (page) => {
     await page.locator(FILE).setInputFiles({
       name: "big.csv",
@@ -672,7 +698,7 @@ add((lang) => ({
   name: "import: finished, one row imported",
   path: "/products/import",
   fixtures: importFixtures(writeOk()),
-  ready: (p) => p.locator(FILE),
+  ready: (p) => p.locator(FILE_BUTTON),
   act: async (page) => {
     await page.locator(FILE).setInputFiles(csv(GOOD));
     await button(page, tr(lang, "import.start", { count: 1 })).click();
@@ -683,7 +709,7 @@ add((lang) => ({
   name: "import: finished, a row the server refused",
   path: "/products/import",
   fixtures: importFixtures({ ...writeOk(), seller_save_sku: failWith(400, "duplicate_sku") }),
-  ready: (p) => p.locator(FILE),
+  ready: (p) => p.locator(FILE_BUTTON),
   act: async (page) => {
     await page.locator(FILE).setInputFiles(csv(GOOD, BAD));
     await button(page, tr(lang, "import.start", { count: 1 })).click();
@@ -707,7 +733,7 @@ for (const lang of LANGS) {
     await checkPending(page, lang, {
       path: "/products",
       fixtures: { ...productsBase, seller_products: slow.fixture },
-      waitFor: (p) => p.locator("[aria-busy=true]"),
+      waitFor: (p) => p.locator("[aria-busy=true]").filter({ visible: true }).first(),
     });
     slow.release();
   });

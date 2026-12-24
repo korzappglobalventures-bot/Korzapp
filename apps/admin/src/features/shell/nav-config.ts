@@ -41,7 +41,7 @@ export const NAV_GROUPS: readonly NavGroup[] = [
       {
         key: "returns",
         to: "/returns",
-        icon: navIcons.orders,
+        icon: navIcons.returns,
         any: ["returns.view", "returns.manage"],
       },
       {
@@ -55,12 +55,12 @@ export const NAV_GROUPS: readonly NavGroup[] = [
   {
     key: "sellers",
     items: [
-      { key: "sellers", to: "/sellers", icon: navIcons.catalog, any: ["sellers.view"] },
+      { key: "sellers", to: "/sellers", icon: navIcons.sellers, any: ["sellers.view"] },
       { key: "kyc", to: "/kyc", icon: navIcons.kyc, any: ["sellers.kyc.review"], badgeKey: "kyc" },
       {
         key: "maker",
         to: "/maker-verifications",
-        icon: navIcons.kyc,
+        icon: navIcons.maker,
         any: ["sellers.verify_maker"],
       },
       {
@@ -73,16 +73,16 @@ export const NAV_GROUPS: readonly NavGroup[] = [
       {
         key: "catalogGovernance",
         to: "/catalog-governance",
-        icon: navIcons.catalog,
+        icon: navIcons.governance,
         any: ["catalog.govern", "hsn.edit", "hsn.approve"],
       },
       {
         key: "catalogWaves",
         to: "/catalog-waves",
-        icon: navIcons.catalog,
+        icon: navIcons.waves,
         any: ["catalog.govern"],
       },
-      { key: "brands", to: "/brands", icon: navIcons.catalog, any: ["catalog.govern"] },
+      { key: "brands", to: "/brands", icon: navIcons.brands, any: ["catalog.govern"] },
     ],
   },
   {
@@ -94,11 +94,11 @@ export const NAV_GROUPS: readonly NavGroup[] = [
         icon: navIcons.payments,
         any: ["settlement.prepare", "settlement.approve", "payments.linked_account.manage"],
       },
-      { key: "fees", to: "/fees", icon: navIcons.payments, any: ["fees.edit", "fees.approve"] },
+      { key: "fees", to: "/fees", icon: navIcons.fees, any: ["fees.edit", "fees.approve"] },
       {
         key: "coupons",
         to: "/coupons",
-        icon: navIcons.payments,
+        icon: navIcons.coupons,
         any: ["coupons.manage", "coupons.approve"],
       },
     ],
@@ -106,28 +106,28 @@ export const NAV_GROUPS: readonly NavGroup[] = [
   {
     key: "trust",
     items: [
-      { key: "trustCases", to: "/trust", icon: navIcons.moderation, any: ["fraud.review"] },
+      { key: "trustCases", to: "/trust", icon: navIcons.trust, any: ["fraud.review"] },
       {
         key: "grievances",
         to: "/grievances",
-        icon: navIcons.moderation,
+        icon: navIcons.grievances,
         any: ["grievance.manage"],
       },
       {
         key: "compliance",
         to: "/compliance",
-        icon: navIcons.kyc,
+        icon: navIcons.compliance,
         any: ["compliance.view", "compliance.audit_manage"],
       },
-      { key: "audit", to: "/audit", icon: navIcons.kyc, any: ["audit.view"] },
-      { key: "flags", to: "/flags", icon: navIcons.moderation, any: ["flags.manage"] },
+      { key: "audit", to: "/audit", icon: navIcons.audit, any: ["audit.view"] },
+      { key: "flags", to: "/flags", icon: navIcons.flags, any: ["flags.manage"] },
     ],
   },
   {
     key: "people",
     items: [
-      { key: "customers", to: "/customers", icon: navIcons.home, any: ["customers.view"] },
-      { key: "adminUsers", to: "/admin-users", icon: navIcons.home, any: ["admins.manage"] },
+      { key: "customers", to: "/customers", icon: navIcons.customers, any: ["customers.view"] },
+      { key: "adminUsers", to: "/admin-users", icon: navIcons.staff, any: ["admins.manage"] },
     ],
   },
   {
@@ -146,12 +146,12 @@ export const NAV_GROUPS: readonly NavGroup[] = [
   {
     key: "content",
     items: [
-      { key: "pages", to: "/content", icon: navIcons.cms, any: ["cms.edit"] },
+      { key: "pages", to: "/content", icon: navIcons.pages, any: ["cms.edit"] },
       { key: "cms", to: "/cms", icon: navIcons.cms, any: ["cms.edit"] },
       {
         key: "searchSynonyms",
         to: "/search-synonyms",
-        icon: navIcons.cms,
+        icon: navIcons.synonyms,
         any: ["search.synonyms.manage"],
       },
       {

@@ -110,12 +110,12 @@ describe("Customers directory", () => {
     expect(link.getAttribute("href")).toBe("/customers/c0127000-0000-7000-8000-000000000001");
   });
 
-  it("says there are no actions yet, and offers no action buttons", async () => {
+  it("says the screen is read only, and offers no action buttons", async () => {
     serve({ admin_customers_list: ok(page([item(1)])) });
     renderApp("/customers");
     await screen.findAllByText("Customer 1");
-    expect(screen.getByText(/Read only\./)).toBeTruthy();
-    expect(screen.queryByRole("button", { name: /suspend|block|erase|export/i })).toBeNull();
+    expect(screen.getByText(/This screen is read only\./)).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /^(suspend|block|erase|export)\b/i })).toBeNull();
   });
 
   it("explains what can be searched", async () => {
@@ -174,10 +174,15 @@ describe("Customers directory", () => {
       p_status: "deletion_requested",
       p_sort: "name",
     });
-    const group = screen.getByRole("group", { name: "Filter by account status" });
+    const group = screen.getByRole("group", { name: "Account status" });
     expect(
-      within(group).getByRole("link", { name: "Deletion requested" }).getAttribute("aria-current"),
-    ).not.toBeNull();
+      within(group)
+        .getByRole("button", { name: "Deletion requested" })
+        .getAttribute("aria-pressed"),
+    ).toBe("true");
+    expect((screen.getByRole("combobox", { name: "Sort by" }) as HTMLSelectElement).value).toBe(
+      "name",
+    );
   });
 
   it("loads the next page with the cursor and keeps the earlier rows", async () => {
@@ -244,7 +249,7 @@ describe("Customers directory", () => {
     });
     renderApp("/customers");
     expect(
-      await screen.findByText("The customers could not be loaded.", {}, { timeout: 5000 }),
+      await screen.findByText("Could not load the customers", {}, { timeout: 5000 }),
     ).toBeTruthy();
     expect(screen.queryByText("No customers match this search")).toBeNull();
     await userEvent.click(screen.getByRole("button", { name: "Try again" }));
@@ -255,7 +260,7 @@ describe("Customers directory", () => {
     serve({ admin_customers_list: ok({ items: "nope" }) });
     renderApp("/customers");
     expect(
-      await screen.findByText("The customers could not be loaded.", {}, { timeout: 5000 }),
+      await screen.findByText("Could not load the customers", {}, { timeout: 5000 }),
     ).toBeTruthy();
   });
 });

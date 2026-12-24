@@ -86,7 +86,7 @@ describe("application actions", () => {
       "Store One Traders",
     );
     await user.type(screen.getByLabelText(/^PAN/), "abcde1234f");
-    await user.click(screen.getByRole("button", { name: "Save details" }));
+    await user.click(screen.getByRole("button", { name: "Save and continue" }));
     await waitFor(() => expect(calls("update_seller_application")).toHaveLength(1));
     expect(supabaseMock.functions.invoke).toHaveBeenCalledWith("encrypt-kyc-field", {
       body: { seller_id: SELLER, field: "pan", value: "ABCDE1234F" },
@@ -100,7 +100,7 @@ describe("application actions", () => {
     expect(JSON.stringify(args)).not.toContain("ABCDE1234F");
     // saving a step moves on to the next one (bank account)
     expect(await screen.findByText("Step 2 of 5")).toBeTruthy();
-    expect(screen.getByLabelText("IFSC code")).toBeTruthy();
+    expect(screen.getByLabelText(/^IFSC code/)).toBeTruthy();
   });
 
   it("rejects a malformed PAN before any call", async () => {
@@ -108,7 +108,7 @@ describe("application actions", () => {
     const user = userEvent.setup();
     renderApp("/onboarding/status");
     await user.type(await screen.findByLabelText(/^PAN/), "12345");
-    await user.click(screen.getByRole("button", { name: "Save details" }));
+    await user.click(screen.getByRole("button", { name: "Save and continue" }));
     expect(await screen.findByText("Enter a valid PAN, for example ABCDE1234F.")).toBeTruthy();
     expect(supabaseMock.functions.invoke).not.toHaveBeenCalled();
     expect(calls("update_seller_application")).toHaveLength(0);
@@ -122,7 +122,7 @@ describe("application actions", () => {
     const user = userEvent.setup();
     renderApp("/onboarding/status");
     await user.type(await screen.findByLabelText("GSTIN"), "08ABCDE1234F1Z5");
-    await user.click(screen.getByRole("button", { name: "Save details" }));
+    await user.click(screen.getByRole("button", { name: "Save and continue" }));
     expect(
       await screen.findByText("This GSTIN is already registered with another store."),
     ).toBeTruthy();
@@ -142,9 +142,11 @@ describe("application actions", () => {
     const user = userEvent.setup();
     renderApp("/onboarding/status");
     await go(user, /Documents/);
-    const input = await screen.findByLabelText("File");
+    // the shared FileInput hides the native input beside its "Choose file" button
+    await screen.findByText("Choose file");
+    const input = document.querySelector("input[type=file]") as HTMLInputElement;
     await user.upload(input, new File(["%PDF"], "pan.pdf", { type: "application/pdf" }));
-    await user.click(screen.getByRole("button", { name: "Upload" }));
+    await user.click(screen.getByRole("button", { name: "Upload document" }));
     await waitFor(() => expect(calls("add_kyc_document")).toHaveLength(1));
     expect(supabaseMock.storage.from).toHaveBeenCalledWith("kyc-documents");
     const path = String(upload.mock.calls[0]![0]);
@@ -162,14 +164,16 @@ describe("application actions", () => {
     const user = userEvent.setup({ applyAccept: false });
     renderApp("/onboarding/status");
     await go(user, /Documents/);
-    const input = await screen.findByLabelText("File");
+    // the shared FileInput hides the native input beside its "Choose file" button
+    await screen.findByText("Choose file");
+    const input = document.querySelector("input[type=file]") as HTMLInputElement;
     await user.upload(input, new File(["x"], "a.exe", { type: "application/x-msdownload" }));
-    await user.click(screen.getByRole("button", { name: "Upload" }));
+    await user.click(screen.getByRole("button", { name: "Upload document" }));
     expect(await screen.findByText("Choose a PDF, JPG, PNG or WebP file.")).toBeTruthy();
     const big = new File(["x"], "big.pdf", { type: "application/pdf" });
     Object.defineProperty(big, "size", { value: 6 * 1024 * 1024 });
     await user.upload(input, big);
-    await user.click(screen.getByRole("button", { name: "Upload" }));
+    await user.click(screen.getByRole("button", { name: "Upload document" }));
     expect(await screen.findByText("The file is larger than 5 MB.")).toBeTruthy();
     expect(upload).not.toHaveBeenCalled();
   });
@@ -271,18 +275,18 @@ describe("application actions", () => {
     expect(await screen.findByText("Step 2 of 5")).toBeTruthy(); // business details are complete: bank is next
     const nav = screen.getByRole("navigation", { name: "Application steps" });
     expect(within(nav).getAllByRole("button")).toHaveLength(5);
-    expect(screen.getByLabelText("Account holder name")).toBeTruthy();
+    expect(screen.getByLabelText(/^Account holder name/)).toBeTruthy();
   });
 
-  it("walks back and forward with Back and Continue", async () => {
+  it("walks back and forward with Previous step and Skip for now", async () => {
     const user = userEvent.setup();
     serve({}, draft({ missing: ["consent"] }));
     renderApp("/onboarding/status");
     await screen.findByText("Step 2 of 5");
-    await user.click(screen.getByRole("button", { name: "Continue" }));
+    await user.click(screen.getByRole("button", { name: "Skip for now" }));
     expect(await screen.findByText("Step 3 of 5")).toBeTruthy();
-    expect(screen.getByLabelText("PIN code")).toBeTruthy();
-    await user.click(screen.getByRole("button", { name: "Back" }));
+    expect(screen.getByLabelText(/^PIN code/)).toBeTruthy();
+    await user.click(screen.getByRole("button", { name: "Previous step" }));
     expect(await screen.findByText("Step 2 of 5")).toBeTruthy();
   });
 
@@ -298,9 +302,9 @@ describe("application actions", () => {
     it("checks the fields before any call", async () => {
       serve({}, bankApp());
       const user = await toBank();
-      await user.type(screen.getByLabelText("Account number"), "123");
-      await user.type(screen.getByLabelText("IFSC code"), "BAD");
-      await user.click(screen.getByRole("button", { name: "Save bank account" }));
+      await user.type(screen.getByLabelText(/^Account number(?! again)/), "123");
+      await user.type(screen.getByLabelText(/^IFSC code/), "BAD");
+      await user.click(screen.getByRole("button", { name: "Save and continue" }));
       expect(
         await screen.findByText("Enter a valid account number (9 to 18 digits)."),
       ).toBeTruthy();
@@ -312,10 +316,10 @@ describe("application actions", () => {
     it("needs the account number typed twice", async () => {
       serve({}, bankApp());
       const user = await toBank();
-      await user.type(screen.getByLabelText("Account number"), "123456789012");
-      await user.type(screen.getByLabelText("Account number again"), "123456789013");
-      await user.type(screen.getByLabelText("IFSC code"), "hdfc0001234");
-      await user.click(screen.getByRole("button", { name: "Save bank account" }));
+      await user.type(screen.getByLabelText(/^Account number(?! again)/), "123456789012");
+      await user.type(screen.getByLabelText(/^Account number again/), "123456789013");
+      await user.type(screen.getByLabelText(/^IFSC code/), "hdfc0001234");
+      await user.click(screen.getByRole("button", { name: "Save and continue" }));
       expect(await screen.findByText("The two account numbers do not match.")).toBeTruthy();
       expect(calls("update_seller_application")).toHaveLength(0);
     });
@@ -342,10 +346,10 @@ describe("application actions", () => {
         bankApp(),
       );
       const user = await toBank();
-      await user.type(screen.getByLabelText("Account number"), "123456789012");
-      await user.type(screen.getByLabelText("Account number again"), "123456789012");
-      await user.type(screen.getByLabelText("IFSC code"), "hdfc0001234");
-      await user.click(screen.getByRole("button", { name: "Save bank account" }));
+      await user.type(screen.getByLabelText(/^Account number(?! again)/), "123456789012");
+      await user.type(screen.getByLabelText(/^Account number again/), "123456789012");
+      await user.type(screen.getByLabelText(/^IFSC code/), "hdfc0001234");
+      await user.click(screen.getByRole("button", { name: "Save and continue" }));
       await waitFor(() => expect(calls("update_seller_application")).toHaveLength(1));
       expect(supabaseMock.functions.invoke).toHaveBeenCalledWith("encrypt-kyc-field", {
         body: { seller_id: SELLER, field: "bank_account", value: "123456789012" },
@@ -394,15 +398,15 @@ describe("application actions", () => {
       const user = userEvent.setup();
       renderApp("/onboarding/status");
       await screen.findByText("Step 3 of 5");
-      await user.type(screen.getByLabelText("PIN code"), "12");
-      await user.click(screen.getByRole("button", { name: "Save pickup address" }));
+      await user.type(screen.getByLabelText(/^PIN code/), "12");
+      await user.click(screen.getByRole("button", { name: "Save and continue" }));
       expect(await screen.findByText("Enter a valid 6-digit PIN code.")).toBeTruthy();
       expect(calls("update_seller_application")).toHaveLength(0);
-      await user.type(screen.getByLabelText("Address line 1"), "12 Market Road");
-      await user.type(screen.getByLabelText("City"), "Jaipur");
-      await user.clear(screen.getByLabelText("PIN code"));
-      await user.type(screen.getByLabelText("PIN code"), "302001");
-      await user.click(screen.getByRole("button", { name: "Save pickup address" }));
+      await user.type(screen.getByLabelText(/^Address line 1/), "12 Market Road");
+      await user.type(screen.getByLabelText(/^City/), "Jaipur");
+      await user.clear(screen.getByLabelText(/^PIN code/));
+      await user.type(screen.getByLabelText(/^PIN code/), "302001");
+      await user.click(screen.getByRole("button", { name: "Save and continue" }));
       await waitFor(() => expect(calls("update_seller_application")).toHaveLength(1));
       const patch = (
         calls("update_seller_application")[0]![1] as {
@@ -439,14 +443,14 @@ describe("typed values survive moving between steps", () => {
     );
     await user.type(screen.getByLabelText(/^PAN/), "ABCDE1234F");
     await go(user, /Bank/);
-    await user.type(await screen.findByLabelText("Account holder name"), "Store Two");
+    await user.type(await screen.findByLabelText(/^Account holder name/), "Store Two");
     await go(user, /Business/);
     expect(
       (screen.getByLabelText("Legal name (as on your documents)") as HTMLInputElement).value,
     ).toBe("Store Two Traders");
     expect((screen.getByLabelText(/^PAN/) as HTMLInputElement).value).toBe("ABCDE1234F");
     await go(user, /Bank/);
-    expect((screen.getByLabelText("Account holder name") as HTMLInputElement).value).toBe(
+    expect((screen.getByLabelText(/^Account holder name/) as HTMLInputElement).value).toBe(
       "Store Two",
     );
   });

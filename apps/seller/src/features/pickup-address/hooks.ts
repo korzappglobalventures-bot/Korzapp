@@ -3,9 +3,10 @@ import { fetchPickupAddress, savePickupAddress } from "./api";
 
 const KEY = ["pickup-address"] as const;
 
-export function usePickupAddress() {
+export function usePickupAddress({ enabled = true }: { enabled?: boolean } = {}) {
   return useQuery({
     queryKey: KEY,
+    enabled,
     queryFn: fetchPickupAddress,
     retry: (count, err) => err.message !== "not_found" && count < 1,
   });

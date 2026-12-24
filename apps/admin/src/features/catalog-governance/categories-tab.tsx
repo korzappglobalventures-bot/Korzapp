@@ -1,29 +1,26 @@
 import {
   Alert,
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
   Button,
   Card,
+  ConfirmDialog,
   Dialog,
   DialogContent,
   DialogHeader,
   DialogTitle,
   EmptyState,
   Field,
+  FormMessage,
   Input,
+  Select,
   Skeleton,
   Textarea,
   cn,
+  focusFirstInvalid,
   inputClassName,
 } from "@korza/ui";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslations } from "use-intl";
+import { DeskLoadError, DeskQueryError } from "../shell/admin-page";
 import {
   useAttributes,
   useCategories,
@@ -43,7 +40,16 @@ export function useErrorText() {
 export function useLicenceName() {
   const t = useTranslations("adminCatalogGovernance");
   return (code: string) =>
-    t.has(`licence.${code}` as never) ? t(`licence.${code}` as never) : code;
+    t.has(`licence.${code}` as never) ? t(`licence.${code}` as never) : code.toUpperCase();
+}
+
+/** After a refused submit, move focus to the first field that shows an error (DESIGN 3.6). */
+function useFocusInvalid(attempt: number, hasFieldError: boolean) {
+  const formRef = useRef<HTMLFormElement>(null);
+  useEffect(() => {
+    if (attempt > 0 && hasFieldError) focusFirstInvalid(formRef.current);
+  }, [attempt, hasFieldError]);
+  return formRef;
 }
 
 function CheckRow({
@@ -108,6 +114,14 @@ function CategoryDialog({
   const [licences, setLicences] = useState<string[]>(category?.required_licences ?? []);
   const [reason, setReason] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const [attempt, setAttempt] = useState(0);
+  const fieldErrors = ["nameRequired", "slugInvalid", "reasonRequired"];
+  const fieldError = (key: string) => (error === key ? t(`categories.${key}` as never) : undefined);
+  const formRef = useFocusInvalid(attempt, error !== null && fieldErrors.includes(error));
+  const fail = (key: string) => {
+    setError(key);
+    setAttempt((n) => n + 1);
+  };
   const blocked = category ? descendantIds(categories, category.id) : new Set<string>();
   const parents = orderTree(categories).filter((c) => c.active && !blocked.has(c.id));
   // the licences already stored stay selectable even if they are not in the vocabulary
@@ -129,9 +143,9 @@ function CategoryDialog({
 
   const submit = () => {
     setError(null);
-    if (name.trim().length < 2) return setError("nameRequired");
-    if (!editing && !/^[a-z0-9]+(-[a-z0-9]+)*$/.test(slug.trim())) return setError("slugInvalid");
-    if (sensitive && reason.trim().length < 3) return setError("reasonRequired");
+    if (name.trim().length < 2) return fail("nameRequired");
+    if (!editing && !/^[a-z0-9]+(-[a-z0-9]+)*$/.test(slug.trim())) return fail("slugInvalid");
+    if (sensitive && reason.trim().length < 3) return fail("reasonRequired");
     const done = { onSuccess: onClose, onError: (e: Error) => setError(e.message) };
     if (!editing) {
       create.mutate(
@@ -168,13 +182,15 @@ function CategoryDialog({
           </DialogTitle>
         </DialogHeader>
         <form
-          className="space-y-3"
+          ref={formRef}
+          className="space-y-4"
+          noValidate
           onSubmit={(e) => {
             e.preventDefault();
             submit();
           }}
         >
-          <Field label={t("categories.nameLabel")} required>
+          <Field label={t("categories.nameLabel")} error={fieldError("nameRequired")} required>
             {(c) => <Input {...c} value={name} onChange={(e) => setName(e.target.value)} />}
           </Field>
           {editing ? (
@@ -182,18 +198,18 @@ function CategoryDialog({
               {t("categories.slugFixed", { slug: category.slug })}
             </p>
           ) : (
-            <Field label={t("categories.slugLabel")} hint={t("categories.slugHint")} required>
+            <Field
+              label={t("categories.slugLabel")}
+              hint={t("categories.slugHint")}
+              error={fieldError("slugInvalid")}
+              required
+            >
               {(c) => <Input {...c} value={slug} onChange={(e) => setSlug(e.target.value)} />}
             </Field>
           )}
           <Field label={t("categories.parentLabel")}>
             {(c) => (
-              <select
-                {...c}
-                className={inputClassName}
-                value={parentId}
-                onChange={(e) => setParentId(e.target.value)}
-              >
+              <Select {...c} value={parentId} onChange={(e) => setParentId(e.target.value)}>
                 <option value="">{t("categories.parentNone")}</option>
                 {parents.map((p) => (
                   <option key={p.id} value={p.id}>
@@ -201,23 +217,18 @@ function CategoryDialog({
                     {p.name}
                   </option>
                 ))}
-              </select>
+              </Select>
             )}
           </Field>
           <Field label={t("categories.waveLabel")} hint={t("categories.waveHint")}>
             {(c) => (
-              <select
-                {...c}
-                className={inputClassName}
-                value={wave}
-                onChange={(e) => setWave(e.target.value)}
-              >
+              <Select {...c} value={wave} onChange={(e) => setWave(e.target.value)}>
                 {[1, 2, 3].map((w) => (
                   <option key={w} value={w}>
                     {t("wave", { n: w })}
                   </option>
                 ))}
-              </select>
+              </Select>
             )}
           </Field>
           <fieldset className="space-y-1">
@@ -253,24 +264,25 @@ function CategoryDialog({
             <Alert variant="info">{t("categories.deactivateImpact")}</Alert>
           ) : null}
           {sensitive ? (
-            <Field label={t("reasonLabel")} hint={t("reasonHint")} required>
+            <Field
+              label={t("reasonLabel")}
+              hint={t("reasonHint")}
+              error={fieldError("reasonRequired")}
+              required
+            >
               {(c) => (
                 <Textarea {...c} value={reason} onChange={(e) => setReason(e.target.value)} />
               )}
             </Field>
           ) : null}
-          {error ? (
-            <Alert variant="error">
-              {error === "nameRequired" || error === "slugInvalid" || error === "reasonRequired"
-                ? t(`categories.${error}`)
-                : errorText(error)}
-            </Alert>
+          {error && !fieldErrors.includes(error) ? (
+            <FormMessage tone="error">{errorText(error)}</FormMessage>
           ) : null}
           <div className="flex justify-end gap-2">
             <Button type="button" variant="outline" onClick={onClose}>
               {t("cancel")}
             </Button>
-            <Button type="submit" disabled={pending}>
+            <Button type="submit" loading={pending}>
               {t("save")}
             </Button>
           </div>
@@ -303,13 +315,21 @@ function AttributeDialog({
   const [required, setRequired] = useState(attribute?.required ?? false);
   const [filterable, setFilterable] = useState(attribute?.filterable ?? false);
   const [error, setError] = useState<string | null>(null);
+  const [attempt, setAttempt] = useState(0);
+  const fieldErrors = ["codeInvalid", "labelRequired", "optionsRequired"];
+  const fieldError = (key: string) => (error === key ? t(`attributes.${key}` as never) : undefined);
+  const formRef = useFocusInvalid(attempt, error !== null && fieldErrors.includes(error));
+  const fail = (key: string) => {
+    setError(key);
+    setAttempt((n) => n + 1);
+  };
 
   const submit = () => {
     setError(null);
-    if (!/^[a-z][a-z0-9_]{1,39}$/.test(code.trim())) return setError("codeInvalid");
-    if (label.trim() === "") return setError("labelRequired");
+    if (!/^[a-z][a-z0-9_]{1,39}$/.test(code.trim())) return fail("codeInvalid");
+    if (label.trim() === "") return fail("labelRequired");
     const options = parseEnumText(optionsText);
-    if (type === "enum" && options.length === 0) return setError("optionsRequired");
+    if (type === "enum" && options.length === 0) return fail("optionsRequired");
     save.mutate(
       {
         categoryId,
@@ -334,13 +354,20 @@ function AttributeDialog({
           </DialogTitle>
         </DialogHeader>
         <form
-          className="space-y-3"
+          ref={formRef}
+          className="space-y-4"
+          noValidate
           onSubmit={(e) => {
             e.preventDefault();
             submit();
           }}
         >
-          <Field label={t("attributes.codeLabel")} hint={t("attributes.codeHint")} required>
+          <Field
+            label={t("attributes.codeLabel")}
+            hint={t("attributes.codeHint")}
+            error={fieldError("codeInvalid")}
+            required
+          >
             {(c) => (
               <Input
                 {...c}
@@ -350,14 +377,18 @@ function AttributeDialog({
               />
             )}
           </Field>
-          <Field label={t("attributes.labelLabel")} hint={t("attributes.labelHint")} required>
+          <Field
+            label={t("attributes.labelLabel")}
+            hint={t("attributes.labelHint")}
+            error={fieldError("labelRequired")}
+            required
+          >
             {(c) => <Input {...c} value={label} onChange={(e) => setLabel(e.target.value)} />}
           </Field>
           <Field label={t("attributes.typeLabel")}>
             {(c) => (
-              <select
+              <Select
                 {...c}
-                className={inputClassName}
                 value={type}
                 onChange={(e) => setType(e.target.value as AttributeType)}
               >
@@ -366,11 +397,16 @@ function AttributeDialog({
                     {t(`attributes.type.${x}`)}
                   </option>
                 ))}
-              </select>
+              </Select>
             )}
           </Field>
           {type === "enum" ? (
-            <Field label={t("attributes.optionsLabel")} hint={t("attributes.optionsHint")} required>
+            <Field
+              label={t("attributes.optionsLabel")}
+              hint={t("attributes.optionsHint")}
+              error={fieldError("optionsRequired")}
+              required
+            >
               {(c) => (
                 <Textarea
                   {...c}
@@ -392,18 +428,14 @@ function AttributeDialog({
             onChange={setFilterable}
           />
           <p className="text-sm text-muted-foreground">{t("attributes.filterableHint")}</p>
-          {error ? (
-            <Alert variant="error">
-              {["codeInvalid", "labelRequired", "optionsRequired"].includes(error)
-                ? t(`attributes.${error}`)
-                : errorText(error)}
-            </Alert>
+          {error && !fieldErrors.includes(error) ? (
+            <FormMessage tone="error">{errorText(error)}</FormMessage>
           ) : null}
           <div className="flex justify-end gap-2">
             <Button type="button" variant="outline" onClick={onClose}>
               {t("cancel")}
             </Button>
-            <Button type="submit" disabled={save.isPending}>
+            <Button type="submit" loading={save.isPending}>
               {t("save")}
             </Button>
           </div>
@@ -424,40 +456,52 @@ function RemoveAttributeDialog({
   const errorText = useErrorText();
   const remove = useDeleteAttribute();
   const [reason, setReason] = useState("");
+  const [reasonError, setReasonError] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const reasonRef = useRef<HTMLTextAreaElement>(null);
   return (
-    <AlertDialog open onOpenChange={(o) => !o && onClose()}>
-      <AlertDialogContent>
-        <AlertDialogHeader>
-          <AlertDialogTitle>
-            {t("attributes.removeTitle", { label: attribute.label })}
-          </AlertDialogTitle>
-          <AlertDialogDescription>
-            {t("attributes.removeBody", { count: attribute.products_with_value })}
-          </AlertDialogDescription>
-        </AlertDialogHeader>
-        <Field label={t("reasonLabel")} hint={t("reasonHint")} required>
-          {(c) => <Textarea {...c} value={reason} onChange={(e) => setReason(e.target.value)} />}
-        </Field>
-        {error ? <Alert variant="error">{errorText(error)}</Alert> : null}
-        <AlertDialogFooter>
-          <AlertDialogCancel>{t("cancel")}</AlertDialogCancel>
-          <AlertDialogAction
-            disabled={remove.isPending}
-            onClick={(e) => {
-              e.preventDefault();
-              if (reason.trim().length < 3) return setError("reason_required");
-              remove.mutate(
-                { attributeId: attribute.id, reason: reason.trim() },
-                { onSuccess: onClose, onError: (err) => setError(err.message) },
-              );
+    <ConfirmDialog
+      open
+      onOpenChange={(o) => !o && onClose()}
+      title={t("attributes.removeTitle", { label: attribute.label })}
+      description={t("attributes.removeBody", { count: attribute.products_with_value })}
+      confirmLabel={t("attributes.removeConfirm")}
+      cancelLabel={t("cancel")}
+      tone="destructive"
+      pending={remove.isPending}
+      error={error ? errorText(error) : null}
+      onConfirm={() => {
+        setError(null);
+        if (reason.trim().length < 3) {
+          setReasonError(true);
+          reasonRef.current?.focus();
+          return;
+        }
+        remove.mutate(
+          { attributeId: attribute.id, reason: reason.trim() },
+          { onSuccess: onClose, onError: (err) => setError(err.message) },
+        );
+      }}
+    >
+      <Field
+        label={t("reasonLabel")}
+        hint={t("reasonHint")}
+        error={reasonError ? t("categories.reasonRequired") : undefined}
+        required
+      >
+        {(c) => (
+          <Textarea
+            {...c}
+            ref={reasonRef}
+            value={reason}
+            onChange={(e) => {
+              setReason(e.target.value);
+              if (reasonError) setReasonError(false);
             }}
-          >
-            {t("attributes.remove")}
-          </AlertDialogAction>
-        </AlertDialogFooter>
-      </AlertDialogContent>
-    </AlertDialog>
+          />
+        )}
+      </Field>
+    </ConfirmDialog>
   );
 }
 
@@ -478,7 +522,7 @@ function SellerFormPreview({
   const fields = previewFields([...inherited, ...own]);
   return (
     <Card className="space-y-2 p-3" aria-label={t("attributes.previewTitle")}>
-      <h4 className="text-sm font-semibold">{t("attributes.previewTitle")}</h4>
+      <h3 className="text-sm font-semibold">{t("attributes.previewTitle")}</h3>
       <p className="text-sm text-muted-foreground">{t("attributes.previewHint")}</p>
       {fields.length === 0 ? (
         <p className="text-sm">{t("attributes.previewEmpty")}</p>
@@ -528,13 +572,21 @@ function AttributesPanel({ category }: { category: Category }) {
   return (
     <section aria-labelledby="attr-heading" className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 id="attr-heading" className="text-base font-semibold">
+        <h2 id="attr-heading" className="text-base font-semibold">
           {t("attributes.heading")}
-        </h3>
-        <Button onClick={() => setEditing("new")}>{t("attributes.add")}</Button>
+        </h2>
+        <Button variant="outline" onClick={() => setEditing("new")}>
+          {t("attributes.add")}
+        </Button>
       </div>
-      {q.isPending ? <Skeleton className="h-16 w-full" /> : null}
-      {q.isError ? <Alert variant="error">{t("error.unknown")}</Alert> : null}
+      {q.isPending ? <Skeleton className="h-32 w-full" /> : null}
+      {q.isError ? (
+        <DeskLoadError
+          title={t("attributes.loadError")}
+          onRetry={() => void q.refetch()}
+          retrying={q.isRefetching}
+        />
+      ) : null}
       {q.data ? (
         <>
           {q.data.own.length === 0 ? (
@@ -571,7 +623,7 @@ function AttributesPanel({ category }: { category: Category }) {
           )}
           {q.data.inherited.length > 0 ? (
             <div className="space-y-1">
-              <h4 className="text-sm font-semibold">{t("attributes.inheritedHeading")}</h4>
+              <h3 className="text-sm font-semibold">{t("attributes.inheritedHeading")}</h3>
               <ul className="space-y-1 text-sm text-muted-foreground">
                 {q.data.inherited.map((a) => (
                   <li key={a.id}>
@@ -611,12 +663,15 @@ export function CategoriesTab() {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [dialog, setDialog] = useState<"new" | "edit" | null>(null);
 
-  if (q.isPending) return <Skeleton className="h-40 w-full" />;
+  if (q.isPending) return <Skeleton className="h-96 w-full" />;
   if (q.isError)
     return (
-      <Alert variant="error">
-        {q.error.message === "forbidden" ? t("error.forbidden") : t("error.unknown")}
-      </Alert>
+      <DeskQueryError
+        error={q.error}
+        title={t("categories.loadError")}
+        onRetry={() => void q.refetch()}
+        retrying={q.isRefetching}
+      />
     );
   const { categories, licence_codes: licenceCodes, truncated } = q.data;
   const tree = orderTree(categories);
@@ -664,7 +719,7 @@ export function CategoriesTab() {
               <>
                 <Card className="space-y-2 p-4">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <h3 className="text-lg font-semibold">{selected.name}</h3>
+                    <h2 className="text-lg font-semibold">{selected.name}</h2>
                     <Button variant="outline" onClick={() => setDialog("edit")}>
                       {t("edit")}
                     </Button>
@@ -697,7 +752,7 @@ export function CategoriesTab() {
                 <AttributesPanel category={selected} />
               </>
             ) : (
-              <EmptyState title={t("categories.selectHint")} />
+              <EmptyState title={t("categories.selectHint")} className="py-6" />
             )}
           </div>
         </div>

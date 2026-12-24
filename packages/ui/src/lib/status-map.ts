@@ -3,11 +3,12 @@
 // Status never relies on colour alone (WCAG 1.4.1): every entry carries a token, an icon and a
 // label key (docs/DESIGN.md 1.2). Label text lives in packages/i18n, not here -- labelKey is
 // resolved against the active locale's catalogue by the caller.
+// No entry uses a spinner icon: a static spinner reads as "still loading". Waiting states use Clock (wave 1 T4).
 import {
   CheckCircle2,
   Clock,
   XCircle,
-  Loader2,
+  Hammer,
   MinusCircle,
   FlaskConical,
   Truck,
@@ -57,7 +58,11 @@ export type Machine =
   | "feature_flag"
   | "staff_membership"
   | "customer_account"
-  | "content_page";
+  | "content_page"
+  | "settlement_request"
+  | "ticket"
+  | "review"
+  | "cod_remittance";
 
 /**
  * machine -> status -> appearance. Status values are the exact CHECK-constraint values from
@@ -67,9 +72,9 @@ export type Machine =
 export const statusMap: Record<Machine, Record<string, StatusEntry>> = {
   shipment: {
     pending_payment: { token: "warning", icon: Clock, labelKey: "status.shipment.pending_payment" },
-    confirmed: { token: "info", icon: Loader2, labelKey: "status.shipment.confirmed" },
-    seller_accepted: { token: "info", icon: Loader2, labelKey: "status.shipment.seller_accepted" },
-    in_production: { token: "info", icon: Loader2, labelKey: "status.shipment.in_production" },
+    confirmed: { token: "info", icon: Clock, labelKey: "status.shipment.confirmed" },
+    seller_accepted: { token: "info", icon: Clock, labelKey: "status.shipment.seller_accepted" },
+    in_production: { token: "info", icon: Hammer, labelKey: "status.shipment.in_production" },
     ready: { token: "warning", icon: PackageCheck, labelKey: "status.shipment.ready" },
     packed: { token: "warning", icon: PackageCheck, labelKey: "status.shipment.packed" },
     partner_booked: { token: "info", icon: Truck, labelKey: "status.shipment.partner_booked" },
@@ -128,7 +133,7 @@ export const statusMap: Record<Machine, Record<string, StatusEntry>> = {
       icon: AlertTriangle,
       labelKey: "status.shipment.partner_unavailable",
     },
-    mode_changed: { token: "info", icon: Loader2, labelKey: "status.shipment.mode_changed" },
+    mode_changed: { token: "info", icon: Clock, labelKey: "status.shipment.mode_changed" },
     payment_failed: {
       token: "destructive",
       icon: XCircle,
@@ -153,7 +158,7 @@ export const statusMap: Record<Machine, Record<string, StatusEntry>> = {
   order: {
     // Order-level states are derived from shipment states and still [TBD] -- see
     // docs/DBSCHEMA.md section 29 / docs/PHASES.md section 15. Placeholder entries only.
-    placed: { token: "info", icon: Loader2, labelKey: "status.order.placed" },
+    placed: { token: "info", icon: Clock, labelKey: "status.order.placed" },
     // oms.order.status CHECK values (docs/DBSCHEMA.md section 11.2, migration 0011).
     pending_payment: { token: "warning", icon: Clock, labelKey: "status.order.pending_payment" },
     confirmed: { token: "success", icon: CheckCircle2, labelKey: "status.order.confirmed" },
@@ -249,7 +254,7 @@ export const statusMap: Record<Machine, Record<string, StatusEntry>> = {
     },
   },
   payment: {
-    created: { token: "info", icon: Loader2, labelKey: "status.payment.created" },
+    created: { token: "info", icon: Clock, labelKey: "status.payment.created" },
     pending: { token: "warning", icon: Clock, labelKey: "status.payment.pending" },
     captured: { token: "success", icon: CheckCircle2, labelKey: "status.payment.captured" },
     failed: { token: "destructive", icon: XCircle, labelKey: "status.payment.failed" },
@@ -263,7 +268,7 @@ export const statusMap: Record<Machine, Record<string, StatusEntry>> = {
   },
   payout: {
     pending: { token: "warning", icon: Clock, labelKey: "status.payout.pending" },
-    released: { token: "info", icon: Loader2, labelKey: "status.payout.released" },
+    released: { token: "info", icon: Clock, labelKey: "status.payout.released" },
     posted: { token: "success", icon: CheckCircle2, labelKey: "status.payout.posted" },
     failed: { token: "destructive", icon: XCircle, labelKey: "status.payout.failed" },
     requeued: { token: "warning", icon: RotateCcw, labelKey: "status.payout.requeued" },
@@ -271,9 +276,9 @@ export const statusMap: Record<Machine, Record<string, StatusEntry>> = {
   },
   settlement_run: {
     draft: { token: "muted", icon: MinusCircle, labelKey: "status.settlement_run.draft" },
-    previewed: { token: "info", icon: Loader2, labelKey: "status.settlement_run.previewed" },
+    previewed: { token: "info", icon: Clock, labelKey: "status.settlement_run.previewed" },
     approved: { token: "success", icon: CheckCircle2, labelKey: "status.settlement_run.approved" },
-    executing: { token: "info", icon: Loader2, labelKey: "status.settlement_run.executing" },
+    executing: { token: "info", icon: Clock, labelKey: "status.settlement_run.executing" },
     completed: {
       token: "success",
       icon: CheckCircle2,
@@ -319,7 +324,7 @@ export const statusMap: Record<Machine, Record<string, StatusEntry>> = {
   // PRODUCT_STATUSES; docs/DBSCHEMA.md catalog section).
   product: {
     draft: { token: "muted", icon: MinusCircle, labelKey: "status.product.draft" },
-    in_review: { token: "info", icon: Loader2, labelKey: "status.product.in_review" },
+    in_review: { token: "info", icon: Clock, labelKey: "status.product.in_review" },
     published: { token: "success", icon: CheckCircle2, labelKey: "status.product.published" },
     paused: { token: "warning", icon: PauseCircle, labelKey: "status.product.paused" },
     rejected: { token: "destructive", icon: XCircle, labelKey: "status.product.rejected" },
@@ -367,8 +372,8 @@ export const statusMap: Record<Machine, Record<string, StatusEntry>> = {
   // support.grievance's exact CHECK-constraint values (docs/DBSCHEMA.md section 19).
   grievance: {
     received: { token: "warning", icon: Clock, labelKey: "status.grievance.received" },
-    acknowledged: { token: "info", icon: Loader2, labelKey: "status.grievance.acknowledged" },
-    investigating: { token: "info", icon: Loader2, labelKey: "status.grievance.investigating" },
+    acknowledged: { token: "info", icon: Clock, labelKey: "status.grievance.acknowledged" },
+    investigating: { token: "info", icon: Clock, labelKey: "status.grievance.investigating" },
     resolved: { token: "success", icon: CheckCircle2, labelKey: "status.grievance.resolved" },
     rejected: { token: "muted", icon: MinusCircle, labelKey: "status.grievance.rejected" },
     escalated: {
@@ -456,6 +461,54 @@ export const statusMap: Record<Machine, Record<string, StatusEntry>> = {
   content_page: {
     draft: { token: "muted", icon: MinusCircle, labelKey: "status.content_page.draft" },
     published: { token: "success", icon: CheckCircle2, labelKey: "status.content_page.published" },
+  },
+  // A seller's payout (settlement) request: api.seller_finance / admin settlement queue (0073, C-74).
+  settlement_request: {
+    pending: { token: "warning", icon: Clock, labelKey: "status.settlement_request.pending" },
+    approved: { token: "info", icon: CheckCircle2, labelKey: "status.settlement_request.approved" },
+    processing: { token: "info", icon: Clock, labelKey: "status.settlement_request.processing" },
+    completed: {
+      token: "success",
+      icon: CheckCircle2,
+      labelKey: "status.settlement_request.completed",
+    },
+    rejected: {
+      token: "destructive",
+      icon: XCircle,
+      labelKey: "status.settlement_request.rejected",
+    },
+    failed: { token: "destructive", icon: XCircle, labelKey: "status.settlement_request.failed" },
+    cancelled: { token: "muted", icon: Ban, labelKey: "status.settlement_request.cancelled" },
+  },
+  // support.ticket.status CHECK values (0076, C-76).
+  ticket: {
+    open: { token: "info", icon: Clock, labelKey: "status.ticket.open" },
+    pending_customer: { token: "muted", icon: Clock, labelKey: "status.ticket.pending_customer" },
+    pending_seller: {
+      token: "warning",
+      icon: AlertTriangle,
+      labelKey: "status.ticket.pending_seller",
+    },
+    pending_internal: { token: "info", icon: Clock, labelKey: "status.ticket.pending_internal" },
+    resolved: { token: "success", icon: CheckCircle2, labelKey: "status.ticket.resolved" },
+    closed: { token: "muted", icon: MinusCircle, labelKey: "status.ticket.closed" },
+  },
+  // reviews.review.status CHECK values (0077, C-78).
+  review: {
+    pending: { token: "warning", icon: Clock, labelKey: "status.review.pending" },
+    published: { token: "success", icon: CheckCircle2, labelKey: "status.review.published" },
+    rejected: { token: "destructive", icon: XCircle, labelKey: "status.review.rejected" },
+    removed: { token: "muted", icon: Ban, labelKey: "status.review.removed" },
+  },
+  // A COD remittance owed by the seller (0073, C-74): open, partly netted, settled.
+  cod_remittance: {
+    open: { token: "warning", icon: Clock, labelKey: "status.cod_remittance.open" },
+    partially_netted: {
+      token: "info",
+      icon: PauseCircle,
+      labelKey: "status.cod_remittance.partially_netted",
+    },
+    settled: { token: "success", icon: CheckCircle2, labelKey: "status.cod_remittance.settled" },
   },
 };
 

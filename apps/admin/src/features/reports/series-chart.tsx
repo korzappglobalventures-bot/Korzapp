@@ -1,6 +1,7 @@
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 
-const AXIS = { fontSize: 11, fill: "var(--muted-foreground)" } as const;
+// 12 px is the smallest text the admin app prints (admin-platform-16).
+const AXIS = { fontSize: 12, fill: "var(--muted-foreground)" } as const;
 const TOOLTIP = {
   contentStyle: {
     background: "var(--background)",

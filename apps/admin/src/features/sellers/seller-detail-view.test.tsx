@@ -83,6 +83,9 @@ function serve(handlers: Record<string, (args: Record<string, unknown>) => Reply
   });
 }
 const ok = (data: unknown) => async () => ({ data, error: null });
+/** The value next to a fact's label (label-left / value-right rows). */
+const fact = (label: string) =>
+  screen.getByText(label, { selector: "dt" }).nextElementSibling?.textContent;
 
 beforeEach(() => {
   resetSupabaseMock();
@@ -95,19 +98,22 @@ describe("Seller detail", () => {
   it("shows the real data: identity, last four only, bank, maker, store, counts and history", async () => {
     serve({ admin_seller_detail: ok(detail()) });
     renderApp(`/sellers/${ID}`);
-    expect(await screen.findByRole("heading", { name: "Rangoli Home Studio" })).toBeTruthy();
-    expect(screen.getByText("Legal name: Rangoli Home Studio Pvt Ltd")).toBeTruthy();
-    expect(screen.getByText("GSTIN: ending 1Z5A")).toBeTruthy();
-    expect(screen.getByText("Udyam number: Not provided")).toBeTruthy();
-    expect(screen.getByText("PAN: ending K12Z")).toBeTruthy();
+    expect(
+      await screen.findByRole("heading", { level: 1, name: "Rangoli Home Studio" }),
+    ).toBeTruthy();
+    expect(screen.getByRole("link", { name: "All sellers" })).toBeTruthy(); // back link above the h1
+    expect(fact("Legal name")).toBe("Rangoli Home Studio Pvt Ltd");
+    expect(fact("GSTIN")).toBe("ending 1Z5A");
+    expect(fact("Udyam number")).toBe("Not provided");
+    expect(fact("PAN")).toBe("ending K12Z");
     expect(screen.getByText("Verified, ending 4321")).toBeTruthy();
     expect(screen.getByText(/Badge valid to/)).toBeTruthy();
     expect(screen.getByText("Block prints")).toBeTruthy();
     expect(screen.getByText(/Draft 1 · In review 0 · Published 4/)).toBeTruthy();
-    expect(screen.getByText("Orders with this seller's items in the last 30 days: 7")).toBeTruthy();
-    expect(screen.getByText("Shipments in the last 30 days: 5")).toBeTruthy();
-    expect(screen.getByText("Open grievances about this seller: 1")).toBeTruthy();
-    expect(screen.getByText("Open support tickets raised by this seller: 2")).toBeTruthy();
+    expect(fact("Orders in the last 30 days")).toBe("7");
+    expect(fact("Shipments in the last 30 days")).toBe("5");
+    expect(fact("Open grievances about this seller")).toBe("1");
+    expect(fact("Open support tickets raised by this seller")).toBe("2");
     expect(screen.getByText("Application approved")).toBeTruthy();
     expect(screen.getByText("Documents match")).toBeTruthy();
     expect(screen.getByText("Verified Maker request: approved")).toBeTruthy();
@@ -125,15 +131,26 @@ describe("Seller detail", () => {
     ]);
   });
 
-  it("has no mock element and no action button, only a clear 'not available yet' section", async () => {
+  it("has no mock element, no roadmap wording and no warn, hold or suspend button", async () => {
     serve({ admin_seller_detail: ok(detail()) });
     renderApp(`/sellers/${ID}`);
     await screen.findByRole("heading", { name: "Rangoli Home Studio" });
     expect(screen.queryByRole("button", { name: /warning|hold|suspend/i })).toBeNull();
     expect(screen.queryByText(/Mock data/i)).toBeNull();
-    expect(screen.getByRole("heading", { name: "Not available yet" })).toBeTruthy();
-    expect(screen.getByText(/Field-agent visit log: not available yet/)).toBeTruthy();
-    expect(screen.getByText(/GST threshold alert/)).toBeTruthy();
+    expect(screen.queryByText(/not available yet|not recorded yet/i)).toBeNull();
+    expect(fact("State")).toBe("Rajasthan"); // the state's name, never the GST code
+  });
+
+  it("disables Delete with the reason when the page shows history; Close stays", async () => {
+    serve({ admin_seller_detail: ok(detail()) });
+    renderApp(`/sellers/${ID}`);
+    await screen.findByRole("heading", { name: "Rangoli Home Studio" });
+    const del = screen.getByRole("button", { name: "Delete seller" });
+    expect(del.hasAttribute("disabled")).toBe(true);
+    expect(screen.getByText(/Delete is not available/)).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Close seller" }).hasAttribute("disabled")).toBe(
+      false,
+    );
   });
 
   it("handles a seller with no bank, no badge, an open maker request and no profile", async () => {
@@ -159,7 +176,8 @@ describe("Seller detail", () => {
   it("says not found for an unknown or still-in-KYC seller, without a retry", async () => {
     serve({ admin_seller_detail: async () => ({ data: null, error: { message: "not_found" } }) });
     renderApp(`/sellers/${ID}`);
-    expect(await screen.findByText("Seller not found.")).toBeTruthy();
+    expect(await screen.findByRole("heading", { level: 1, name: "Seller not found" })).toBeTruthy();
+    expect(screen.getAllByRole("main")).toHaveLength(1);
     expect(screen.getByText(/find it in the KYC queue/)).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
   });
@@ -167,8 +185,7 @@ describe("Seller detail", () => {
   it("says forbidden for a caller without the permission", async () => {
     serve({ admin_seller_detail: async () => ({ data: null, error: { message: "forbidden" } }) });
     renderApp(`/sellers/${ID}`);
-    expect(
-      await screen.findByText("You do not have access to the sellers directory."),
-    ).toBeTruthy();
+    expect(await screen.findByText("You do not have access to this desk")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
   });
 });

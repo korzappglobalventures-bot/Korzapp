@@ -1,18 +1,18 @@
 {
-  "title": "Operations overview",
+  "title": "Dashboard",
   "retry": "Try again",
-  "twoFaVerified": "2FA Verified",
+  "twoFaVerified": "2FA verified",
   "kyc": {
-    "title": "Seller KYC",
+    "title": "Seller applications",
     "pending": "{count} pending",
-    "oldest": "Oldest {hours}h",
+    "oldest": "Oldest has waited {age}",
     "empty": "No applications waiting",
-    "cta": "Open KYC queue",
+    "cta": "Open seller applications",
     "errorTitle": "Could not load the KYC queue",
     "errorForbidden": "You do not have permission to review seller applications."
   },
   "moderation": {
-    "title": "Listing Moderation",
+    "title": "Listing review",
     "inReview": "{count} in review",
     "resubmitted": "{count} resubmitted",
     "empty": "No listings waiting",
@@ -21,7 +21,7 @@
     "errorForbidden": "You do not have access to review listings."
   },
   "orders": {
-    "title": "Platform Orders",
+    "title": "Orders",
     "count": "{count} orders",
     "latest": "Latest {no}",
     "empty": "No orders yet",
@@ -30,27 +30,9 @@
     "errorForbidden": "You do not have permission to view orders."
   },
   "operations": {
-    "title": "Operations",
-    "deliveryExceptions": "Delivery exceptions",
-    "returns": "Returns, disputes and claims",
-    "fees": "Fees and commission",
-    "sellers": "Sellers",
-    "catalogGovernance": "Catalog governance",
-    "catalogWaves": "Category waves and gates",
-    "grievances": "Grievance workbench",
-    "trust": "Trust and safety",
-    "compliance": "Compliance centre",
-    "coupons": "Coupons",
-    "flags": "Kill switches and feature flags",
-    "adminUsers": "Admin users and roles",
-    "customers": "Customers",
-    "audit": "Audit log",
-    "cms": "Home page",
-    "reports": "Reports & analytics",
-    "content": "Content, FAQs & templates",
-    "notifications": "Notifications",
-    "searchSynonyms": "Search synonyms",
-    "brands": "Brands"
+    "title": "Your desks",
+    "none": "No desks are open to your role yet",
+    "noneHint": "If you need one for your work, ask the person who manages staff access."
   },
   "queue": {
     "title": "Oldest waiting",
@@ -61,21 +43,22 @@
     "tableLabel": "Oldest waiting items",
     "columns": {
       "seller": "Seller",
-      "product": "Product",
       "category": "Category",
       "status": "Status",
       "age": "Age",
-      "action": "Action"
+      "action": "Action",
+      "item": "Item"
     },
-    "age": "{hours}h",
     "review": "Review",
-    "sellerApplication": "Seller application"
+    "sellerApplication": "Seller application",
+    "errorHint": "Use Try again on the cards above.",
+    "emptyHint": "New seller applications and listings sent for review appear here, oldest first."
   },
   "trend": {
     "title": "Orders and sales",
     "window": "Time period",
     "days": "{count} days",
-    "error": "We could not load the trend. Try again.",
+    "error": "Could not load orders and sales.",
     "retry": "Try again",
     "empty": "No orders in the last {count} days yet.",
     "orders": "Orders",
@@ -89,7 +72,14 @@
     "showData": "Show the numbers",
     "day": "Day",
     "status": "Status",
-    "peak": "Highest: {name}, {value}"
+    "peak": "Highest: {name}, {value}",
+    "unnamedShop": "Shop without a name"
   },
-  "stuckPickups": "Rider pickups of returns needing attention: {count}"
+  "stuckPickups": "Rider pickups of returns needing attention: {count}",
+  "age": {
+    "underHour": "under an hour",
+    "hours": "{count, plural, one {# hour} other {# hours}}",
+    "days": "{count, plural, one {# day} other {# days}}"
+  },
+  "unknownStatus": "Other status"
 }

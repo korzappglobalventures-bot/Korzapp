@@ -3,10 +3,7 @@
   "intro": "Every staff and system action recorded for review, with personal data masked in every before/after diff.",
   "tableLabel": "Audit log",
   "loading": "Loading…",
-  "retry": "Try again",
   "errorTitle": "Could not load the audit log",
-  "errorForbidden": "You do not have permission to view the audit log.",
-  "errorHint": "Something went wrong. Try again.",
   "empty": "No audit entries match these filters",
   "emptyHint": "Try a different role, action or target type.",
   "viewDetail": "View detail",
@@ -54,6 +51,14 @@
     "rowHashLabel": "Row hash",
     "before": "Before",
     "after": "After",
-    "none": "— none —"
-  }
+    "none": "— none —",
+    "description": "One recorded action. Personal data is masked in the before and after values.",
+    "actionLabel": "Action code",
+    "targetIdLabel": "Target ID",
+    "copyId": "Copy ID",
+    "copied": "Copied"
+  },
+  "emptyAll": "No audit entries yet",
+  "emptyAllHint": "Staff and system actions appear here as they happen.",
+  "clearFilters": "Clear filters"
 }

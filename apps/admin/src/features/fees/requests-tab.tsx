@@ -1,26 +1,10 @@
-import {
-  Alert,
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-  Button,
-  Card,
-  EmptyState,
-  Field,
-  Skeleton,
-  Textarea,
-  inputClassName,
-} from "@korza/ui";
+import { Alert, Button, Card, EmptyState, Skeleton } from "@korza/ui";
 import { useState } from "react";
 import { useTranslations } from "use-intl";
 import { bpsToPercent } from "./helpers";
 import { useDecideRequest, usePermission, useSellerRequests } from "./hooks";
-import { PanelHeading, useDate, useErrorText } from "./parts";
+import { DeskQueryError } from "../shell/admin-page";
+import { DecisionConfirm, FeeStatus, PanelHeading, StatusPills, useDate } from "./parts";
 import type { SellerRequest } from "./schema";
 
 function RequestDialog({
@@ -33,55 +17,20 @@ function RequestDialog({
   onClose: () => void;
 }) {
   const t = useTranslations("adminFees");
-  const errorText = useErrorText();
   const decide = useDecideRequest();
-  const [reason, setReason] = useState("");
-  const [error, setError] = useState<string | null>(null);
   const reject = decision === "reject";
   return (
-    <AlertDialog open onOpenChange={(o) => !o && onClose()}>
-      <AlertDialogContent>
-        <AlertDialogHeader>
-          <AlertDialogTitle>
-            {t(reject ? "requests.rejectTitle" : "requests.approveTitle")}
-          </AlertDialogTitle>
-          <AlertDialogDescription>
-            {t(reject ? "requests.rejectBody" : "requests.approveBody", {
-              product: request.product_title ?? t("unknownTarget"),
-              rate: bpsToPercent(request.proposed_bps),
-            })}
-          </AlertDialogDescription>
-        </AlertDialogHeader>
-        <Field
-          label={t("reasonLabel")}
-          hint={t(reject ? "reasonHintRequired" : "reasonHintOptional")}
-          required={reject}
-        >
-          {(c) => <Textarea {...c} value={reason} onChange={(e) => setReason(e.target.value)} />}
-        </Field>
-        {error ? <Alert variant="error">{errorText(error)}</Alert> : null}
-        <AlertDialogFooter>
-          <AlertDialogCancel>{t("cancel")}</AlertDialogCancel>
-          <AlertDialogAction
-            disabled={decide.isPending}
-            onClick={(e) => {
-              e.preventDefault();
-              const text = reason.trim();
-              if (reject && (text.length < 3 || text.length > 500)) {
-                return setError("reason_required");
-              }
-              if (text.length > 500) return setError("invalid_input");
-              decide.mutate(
-                { id: request.id, decision, reason: text === "" ? null : text },
-                { onSuccess: onClose, onError: (err) => setError(err.message) },
-              );
-            }}
-          >
-            {t(reject ? "requests.reject" : "requests.approve")}
-          </AlertDialogAction>
-        </AlertDialogFooter>
-      </AlertDialogContent>
-    </AlertDialog>
+    <DecisionConfirm
+      reject={reject}
+      title={t(reject ? "requests.rejectTitle" : "requests.approveTitle")}
+      description={t(reject ? "requests.rejectBody" : "requests.approveBody", {
+        product: request.product_title ?? t("unknownTarget"),
+        rate: bpsToPercent(request.proposed_bps),
+      })}
+      confirmLabel={t(reject ? "requests.rejectConfirm" : "requests.approveConfirm")}
+      onClose={onClose}
+      onConfirm={(reason) => decide.mutateAsync({ id: request.id, decision, reason })}
+    />
   );
 }
 
@@ -102,29 +51,27 @@ export function RequestsTab({ focus }: { focus: boolean }) {
         {t("requests.heading")}
       </PanelHeading>
       <p className="text-sm text-muted-foreground">{t("requests.hint")}</p>
-      <Field label={t("approvals.statusLabel")}>
-        {(c) => (
-          <select
-            {...c}
-            className={inputClassName}
-            value={status}
-            onChange={(e) => setStatus(e.target.value)}
-          >
-            {(["pending", "approved", "rejected", "withdrawn", "all"] as const).map((s) => (
-              <option key={s} value={s}>
-                {t(`approvals.statusOption.${s}`)}
-              </option>
-            ))}
-          </select>
-        )}
-      </Field>
-      {q.isPending ? <Skeleton className="h-16 w-full" /> : null}
+      <StatusPills value={status} onChange={setStatus} />
+      {q.isPending ? <Skeleton className="h-48 w-full" /> : null}
       {q.isError ? (
-        <Alert variant="error">
-          {q.error.message === "forbidden" ? t("error.forbidden") : t("error.unknown")}
-        </Alert>
+        <DeskQueryError
+          error={q.error}
+          title={t("loadFailed.requests")}
+          onRetry={() => void q.refetch()}
+        />
       ) : null}
-      {q.data && items.length === 0 ? <EmptyState title={t("requests.empty")} /> : null}
+      {q.data && items.length === 0 ? (
+        <EmptyState
+          title={status === "pending" ? t("requests.empty") : t("approvals.emptyFiltered")}
+          secondaryAction={
+            status !== "pending" ? (
+              <Button variant="outline" onClick={() => setStatus("pending")}>
+                {t("approvals.showPending")}
+              </Button>
+            ) : undefined
+          }
+        />
+      ) : null}
       <ul className="space-y-2">
         {items.map((r) => {
           const moved = r.rate_now_bps !== null && r.rate_now_bps <= r.proposed_bps;
@@ -150,8 +97,10 @@ export function RequestsTab({ focus }: { focus: boolean }) {
                     </p>
                     <p className="text-muted-foreground">
                       {t("requests.asked", { date: date(r.created_at) })}
-                      {r.status !== "pending" ? ` · ${t(`status.${r.status}`)}` : ""}
                     </p>
+                    {r.status !== "pending" ? (
+                      <FeeStatus machine="commission_rate_request" status={r.status} />
+                    ) : null}
                     {r.reason ? (
                       <p className="text-muted-foreground">
                         {t("approvals.reasonLine", { reason: r.reason })}
@@ -165,7 +114,10 @@ export function RequestsTab({ focus }: { focus: boolean }) {
                   </div>
                   {r.status === "pending" && canApprove.data ? (
                     <div className="flex flex-wrap gap-2">
-                      <Button onClick={() => setDialog({ r, decision: "approve" })}>
+                      <Button
+                        variant="outline"
+                        onClick={() => setDialog({ r, decision: "approve" })}
+                      >
                         {t("requests.approve")}
                       </Button>
                       <Button

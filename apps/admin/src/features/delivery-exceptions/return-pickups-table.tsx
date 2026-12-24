@@ -1,4 +1,12 @@
-import { Alert, Skeleton, formatDateTime } from "@korza/ui";
+import {
+  Alert,
+  Field,
+  Select,
+  Skeleton,
+  formatDateTime,
+  formatMoney,
+  humaniseCode,
+} from "@korza/ui";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { useState } from "react";
@@ -25,17 +33,18 @@ export function ReturnPickupsTable() {
       `rider.returnPickups.stuck.reason.${reason}`,
       { minutes },
     );
-  const money = (p: number | null | undefined) =>
-    p == null
-      ? "-"
-      : new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR" }).format(p / 100);
+  const money = (p: number | null | undefined) => (p == null ? "—" : formatMoney(p, locale));
+  const statusLabel = (s: string) =>
+    t.has(`rider.status.${s}` as never) ? t(`rider.status.${s}` as never) : humaniseCode(s);
   return (
     <section aria-labelledby="return-pickups-title" className="space-y-3 pt-4">
       <div className="space-y-1">
-        <h3 id="return-pickups-title" className="text-base font-semibold">
+        <h3 id="return-pickups-title" className="text-lg font-semibold">
           {t("rider.returnPickups.title")}
         </h3>
-        <p className="text-sm text-muted-foreground">{t("rider.returnPickups.intro")}</p>
+        <p className="max-w-[70ch] text-sm text-muted-foreground">
+          {t("rider.returnPickups.intro")}
+        </p>
       </div>
       {stuck.data && stuck.data.count > 0 ? (
         <Alert variant="info">
@@ -60,21 +69,18 @@ export function ReturnPickupsTable() {
           </ul>
         </Alert>
       ) : null}
-      <label className="flex items-center gap-2 text-sm">
-        {t("rider.filter")}
-        <select
-          className="h-11 rounded-md border border-border bg-background px-2"
-          value={status}
-          onChange={(e) => setStatus(e.target.value)}
-        >
-          <option value="">{t("rider.all")}</option>
-          {RETURN_PICKUP_STATUSES.map((s) => (
-            <option key={s} value={s}>
-              {t(`rider.status.${s}` as never)}
-            </option>
-          ))}
-        </select>
-      </label>
+      <Field label={t("rider.returnPickups.filter")} className="w-full sm:w-64">
+        {(c) => (
+          <Select {...c} value={status} onChange={(e) => setStatus(e.target.value)}>
+            <option value="">{t("rider.returnPickups.all")}</option>
+            {RETURN_PICKUP_STATUSES.map((s) => (
+              <option key={s} value={s}>
+                {statusLabel(s)}
+              </option>
+            ))}
+          </Select>
+        )}
+      </Field>
       {list.isPending ? <Skeleton className="h-16 w-full" /> : null}
       {list.isError ? <Alert variant="error">{t("rider.loadError")}</Alert> : null}
       {list.data && list.data.length === 0 ? (
@@ -82,7 +88,7 @@ export function ReturnPickupsTable() {
       ) : null}
       {list.data && list.data.length > 0 ? (
         <div className="overflow-x-auto">
-          <table className="w-full text-left text-sm">
+          <table className="w-full text-left text-sm [&_td]:px-3 [&_td]:py-2 [&_th]:px-3 [&_th]:py-2 [&_thead_th]:font-medium [&_thead_th]:text-muted-foreground">
             <caption className="sr-only">{t("rider.returnPickups.tableLabel")}</caption>
             <thead>
               <tr>
@@ -110,9 +116,9 @@ export function ReturnPickupsTable() {
                   <td>{p.order_no}</td>
                   <td>{p.seller_name}</td>
                   <td>
-                    {p.provider ? `${p.provider} ` : ""}#{p.attempt} ·{" "}
-                    {t(`rider.status.${p.status}` as never)}
-                    {p.failure_code ? ` (${p.failure_code})` : ""}
+                    {p.provider ? `${humaniseCode(p.provider)} ` : ""}#{p.attempt} ·{" "}
+                    {statusLabel(p.status)}
+                    {p.failure_code ? ` (${humaniseCode(p.failure_code).toLowerCase()})` : ""}
                     {p.cancel_requested ? ` · ${t("rider.returnPickups.cancelAsked")}` : ""}
                     {p.stuck_reason ? (
                       <span className="block font-medium">
@@ -121,9 +127,9 @@ export function ReturnPickupsTable() {
                       </span>
                     ) : null}
                   </td>
-                  <td>{p.rider_label ?? "-"}</td>
+                  <td>{p.rider_label ?? "—"}</td>
                   <td className="tabular-nums">{money(p.final_fare_paise ?? p.fare_paise)}</td>
-                  <td>{formatDateTime(p.created_at, locale)}</td>
+                  <td className="tabular-nums">{formatDateTime(p.created_at, locale)}</td>
                 </tr>
               ))}
             </tbody>

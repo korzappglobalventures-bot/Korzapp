@@ -17,12 +17,20 @@ import { fetchReturnPickupStuck } from "../delivery-exceptions/rider-api";
 import { useKycQueue } from "../kyc/hooks";
 import { useModerationQueue } from "../moderation/hooks";
 import { useAdminOrders, useOrderStatusLabel } from "../orders/hooks";
+import { DeskLoadError } from "../shell/admin-page";
+import { useCanOpen, useNavGroups } from "../shell/use-nav-access";
 import { TrendCard } from "./trend/trend-card";
 
 type IconComponent = typeof navIcons.kyc;
 
-function CardSkeleton() {
-  return <Skeleton className="h-40 w-full" />;
+/**
+ * Every KPI card has the same height from the first frame: the skeleton is the card's own size and is drawn
+ * invisible until the loading delay passes, so nothing below it jumps (admin-platform-9).
+ */
+const CARD_HEIGHT = "min-h-44";
+
+function CardSkeleton({ visible }: { visible: boolean }) {
+  return <Skeleton aria-hidden="true" className={cn("h-44 w-full", !visible && "invisible")} />;
 }
 
 function CardHeading({ icon: Icon, children }: { icon: IconComponent; children: string }) {
@@ -49,28 +57,68 @@ function CtaLink({ to, children }: { to: "/kyc" | "/moderation" | "/orders"; chi
   );
 }
 
+/**
+ * A waiting time in words: hours up to two days, then days ("13 days", never "310h"; admin-platform-10).
+ * Exported for the unit test.
+ */
+export function useAgeText() {
+  const t = useTranslations("adminDashboard.age");
+  return (hours: number) => {
+    if (hours < 1) return t("underHour");
+    if (hours < 48) return t("hours", { count: Math.round(hours) });
+    return t("days", { count: Math.floor(hours / 24) });
+  };
+}
+
+/** One KPI card's failure: the card's name stays, one outline retry, or no retry when access is refused. */
+function CardError({
+  icon,
+  title,
+  message,
+  forbidden,
+  onRetry,
+}: {
+  icon: IconComponent;
+  title: string;
+  message: string;
+  forbidden: boolean;
+  onRetry: () => void;
+}) {
+  const t = useTranslations("adminDashboard");
+  return (
+    <Card className={cn("flex flex-col gap-3 p-4", CARD_HEIGHT)}>
+      <CardHeading icon={icon}>{title}</CardHeading>
+      <p role="alert" className="text-sm text-muted-foreground">
+        {message}
+      </p>
+      {!forbidden ? (
+        <Button variant="outline" size="sm" className="mt-auto" onClick={onRetry}>
+          {t("retry")}
+        </Button>
+      ) : null}
+    </Card>
+  );
+}
+
 /** How many sellers are waiting on a KYC decision (migration 0047 api.kyc_queue), oldest first page only. */
 function KycCard() {
   const t = useTranslations("adminDashboard");
+  const age = useAgeText();
   const q = useKycQueue("kyc_pending");
   const showSkeleton = useDelayed(q.isPending);
 
-  if (q.isPending) return showSkeleton ? <CardSkeleton /> : null;
+  if (q.isPending) return <CardSkeleton visible={showSkeleton} />;
 
   if (q.isError) {
     const forbidden = q.error.message === "forbidden";
     return (
-      <Card className="flex flex-col gap-3 p-4">
-        <CardHeading icon={navIcons.kyc}>{t("kyc.title")}</CardHeading>
-        <p className="text-sm text-muted-foreground">
-          {forbidden ? t("kyc.errorForbidden") : t("kyc.errorTitle")}
-        </p>
-        {!forbidden ? (
-          <Button variant="outline" size="sm" onClick={() => void q.refetch()}>
-            {t("retry")}
-          </Button>
-        ) : null}
-      </Card>
+      <CardError
+        icon={navIcons.kyc}
+        title={t("kyc.title")}
+        message={forbidden ? t("kyc.errorForbidden") : t("kyc.errorTitle")}
+        forbidden={forbidden}
+        onRetry={() => void q.refetch()}
+      />
     );
   }
 
@@ -79,7 +127,7 @@ function KycCard() {
   const oldestHours = items.length > 0 ? Math.max(...items.map((i) => i.age_hours)) : null;
 
   return (
-    <Card className="flex flex-col gap-3 p-4">
+    <Card className={cn("flex flex-col gap-3 p-4", CARD_HEIGHT)}>
       <CardHeading icon={navIcons.kyc}>{t("kyc.title")}</CardHeading>
       {items.length === 0 ? (
         <p className="text-muted-foreground">{t("kyc.empty")}</p>
@@ -90,7 +138,7 @@ function KycCard() {
           </p>
           {oldestHours !== null ? (
             <p className="text-sm text-muted-foreground tabular-nums">
-              {t("kyc.oldest", { hours: Math.round(oldestHours) })}
+              {t("kyc.oldest", { age: age(oldestHours) })}
             </p>
           ) : null}
         </div>
@@ -106,22 +154,18 @@ function ModerationCard() {
   const q = useModerationQueue();
   const showSkeleton = useDelayed(q.isPending);
 
-  if (q.isPending) return showSkeleton ? <CardSkeleton /> : null;
+  if (q.isPending) return <CardSkeleton visible={showSkeleton} />;
 
   if (q.isError) {
     const forbidden = q.error.message === "forbidden";
     return (
-      <Card className="flex flex-col gap-3 p-4">
-        <CardHeading icon={navIcons.moderation}>{t("moderation.title")}</CardHeading>
-        <p className="text-sm text-muted-foreground">
-          {forbidden ? t("moderation.errorForbidden") : t("moderation.errorTitle")}
-        </p>
-        {!forbidden ? (
-          <Button variant="outline" size="sm" onClick={() => void q.refetch()}>
-            {t("retry")}
-          </Button>
-        ) : null}
-      </Card>
+      <CardError
+        icon={navIcons.moderation}
+        title={t("moderation.title")}
+        message={forbidden ? t("moderation.errorForbidden") : t("moderation.errorTitle")}
+        forbidden={forbidden}
+        onRetry={() => void q.refetch()}
+      />
     );
   }
 
@@ -131,7 +175,7 @@ function ModerationCard() {
   const resubmitted = (page?.items ?? []).filter((i) => i.resubmission).length;
 
   return (
-    <Card className="flex flex-col gap-3 p-4">
+    <Card className={cn("flex flex-col gap-3 p-4", CARD_HEIGHT)}>
       <CardHeading icon={navIcons.moderation}>{t("moderation.title")}</CardHeading>
       {total === 0 ? (
         <p className="text-muted-foreground">{t("moderation.empty")}</p>
@@ -159,29 +203,25 @@ function OrdersCard() {
   const q = useAdminOrders(undefined, 1);
   const showSkeleton = useDelayed(q.isPending);
 
-  if (q.isPending) return showSkeleton ? <CardSkeleton /> : null;
+  if (q.isPending) return <CardSkeleton visible={showSkeleton} />;
 
   if (q.isError) {
     const forbidden = q.error.message === "forbidden";
     return (
-      <Card className="flex flex-col gap-3 p-4">
-        <CardHeading icon={navIcons.orders}>{t("orders.title")}</CardHeading>
-        <p className="text-sm text-muted-foreground">
-          {forbidden ? t("orders.errorForbidden") : t("orders.errorTitle")}
-        </p>
-        {!forbidden ? (
-          <Button variant="outline" size="sm" onClick={() => void q.refetch()}>
-            {t("retry")}
-          </Button>
-        ) : null}
-      </Card>
+      <CardError
+        icon={navIcons.orders}
+        title={t("orders.title")}
+        message={forbidden ? t("orders.errorForbidden") : t("orders.errorTitle")}
+        forbidden={forbidden}
+        onRetry={() => void q.refetch()}
+      />
     );
   }
 
   const latest = q.data.items[0];
 
   return (
-    <Card className="flex flex-col gap-3 p-4">
+    <Card className={cn("flex flex-col gap-3 p-4", CARD_HEIGHT)}>
       <CardHeading icon={navIcons.orders}>{t("orders.title")}</CardHeading>
       {q.data.total === 0 ? (
         <p className="text-muted-foreground">{t("orders.empty")}</p>
@@ -191,9 +231,14 @@ function OrdersCard() {
             {t("orders.count", { count: q.data.total })}
           </p>
           {latest ? (
-            <p className="flex items-center gap-2 text-sm text-muted-foreground">
+            <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted-foreground">
               <span className="tabular-nums">{t("orders.latest", { no: latest.order_no })}</span>
-              <StatusChip machine="order" status={latest.status} label={label(latest.status)} />
+              <StatusChip
+                machine="order"
+                status={latest.status}
+                label={label(latest.status)}
+                fallbackLabel={t("unknownStatus")}
+              />
             </p>
           ) : null}
         </div>
@@ -204,8 +249,9 @@ function OrdersCard() {
 }
 
 /**
- * Rider pickups of returns that look stuck (migration 0198). Shown only when there is at least one: a person without the permission, a failed read or a count of zero
- * all show nothing, so the home screen stays quiet when the rider chain is off.
+ * Rider pickups of returns that look stuck (migration 0198). Shown only when there is at least one: a failed read
+ * or a count of zero show nothing, so the home screen stays quiet when the rider chain is off. Mounted only for a
+ * person who may open the delivery exceptions desk, so no other role makes a call it would be refused.
  */
 function StuckPickupsNotice() {
   const t = useTranslations("adminDashboard");
@@ -228,7 +274,7 @@ function StuckPickupsNotice() {
 interface WaitingRow {
   key: string;
   seller: string;
-  product: string | null;
+  item: string | null;
   category: string | null;
   statusNode: ReactNode;
   ageHours: number;
@@ -258,7 +304,7 @@ function useSellerStatusLabel() {
   const ordersT = useTranslations("orders");
   return (status: string) => {
     const key = `status.seller.${status}`;
-    return ordersT.has(key as never) ? ordersT(key as never) : status;
+    return ordersT.has(key as never) ? ordersT(key as never) : undefined;
   };
 }
 
@@ -266,7 +312,7 @@ function useProductStatusLabel() {
   const ordersT = useTranslations("orders");
   return (status: string) => {
     const key = `status.product.${status}`;
-    return ordersT.has(key as never) ? ordersT(key as never) : status;
+    return ordersT.has(key as never) ? ordersT(key as never) : undefined;
   };
 }
 
@@ -277,74 +323,108 @@ function hoursSince(iso: string, now: Date = new Date()): number {
 
 const MAX_WAITING_ROWS = 5;
 
-/** The combined KYC + moderation queues, oldest-waiting first (capped), reusing the KPI cards' own queries. */
-function WaitingQueue() {
+function WaitingHeader({ kycOpen, moderationOpen }: { kycOpen: boolean; moderationOpen: boolean }) {
   const t = useTranslations("adminDashboard");
+  const link = "inline-flex min-h-11 items-center text-primary underline-offset-2 hover:underline";
+  return (
+    <div className="flex items-center justify-between gap-3">
+      <h2 className="text-base font-semibold">{t("queue.title")}</h2>
+      <div className="flex items-center gap-4 text-sm">
+        {kycOpen ? (
+          <Link to="/kyc" className={link}>
+            {t("queue.kycLink")}
+          </Link>
+        ) : null}
+        {moderationOpen ? (
+          <Link to="/moderation" className={link}>
+            {t("queue.moderationLink")}
+          </Link>
+        ) : null}
+      </div>
+    </div>
+  );
+}
+
+/**
+ * The combined KYC + moderation queues, oldest-waiting first (capped), reusing the KPI cards' own queries. Only the
+ * queues this person may open are asked for (a grievance officer asks for neither, and this block is not drawn).
+ */
+function WaitingQueue({ kycOpen, moderationOpen }: { kycOpen: boolean; moderationOpen: boolean }) {
+  const t = useTranslations("adminDashboard");
+  const age = useAgeText();
   const sellerLabel = useSellerStatusLabel();
   const productLabel = useProductStatusLabel();
-  const kyc = useKycQueue("kyc_pending");
-  const moderation = useModerationQueue();
-  const showSkeleton = useDelayed(kyc.isPending || moderation.isPending);
+  const kyc = useKycQueue("kyc_pending", { enabled: kycOpen });
+  const moderation = useModerationQueue({ enabled: moderationOpen });
+  const kycPending = kycOpen && kyc.isPending;
+  const moderationPending = moderationOpen && moderation.isPending;
+  const showSkeleton = useDelayed(kycPending || moderationPending);
+  const kycFailed = !kycOpen || kyc.isError;
+  const moderationFailed = !moderationOpen || moderation.isError;
 
-  if (kyc.isPending || moderation.isPending) {
-    return showSkeleton ? (
-      <Card className="space-y-2 p-4" aria-busy="true">
-        {[0, 1, 2].map((i) => (
-          <Skeleton key={i} className="h-10 w-full" />
-        ))}
-      </Card>
-    ) : null;
-  }
-
-  if (kyc.isError && moderation.isError) {
-    const forbidden = kyc.error.message === "forbidden" && moderation.error.message === "forbidden";
+  if (kycPending || moderationPending) {
+    // Same frame as the loaded table (heading + five rows), invisible until the delay, so nothing jumps.
     return (
-      <EmptyState
-        role="alert"
-        title={t("queue.errorTitle")}
-        action={
-          forbidden ? undefined : (
-            <Button
-              onClick={() => {
-                void kyc.refetch();
-                void moderation.refetch();
-              }}
-            >
-              {t("retry")}
-            </Button>
-          )
-        }
-      />
+      <section className="space-y-3" aria-busy="true">
+        <WaitingHeader kycOpen={kycOpen} moderationOpen={moderationOpen} />
+        <Card className={cn("space-y-2 p-4", !showSkeleton && "invisible")}>
+          {[0, 1, 2, 3, 4].map((i) => (
+            <Skeleton key={i} className="h-10 w-full" />
+          ))}
+        </Card>
+      </section>
     );
   }
 
-  const kycRows: WaitingRow[] = kyc.isError
-    ? []
-    : (kyc.data.pages[0]?.items ?? []).map((i) => ({
-        key: `kyc-${i.seller_id}`,
-        seller: i.display_name,
-        product: t("queue.sellerApplication"),
-        category: null,
-        statusNode: (
-          <StatusChip machine="seller" status="kyc_pending" label={sellerLabel("kyc_pending")} />
-        ),
-        ageHours: i.age_hours,
-        review: { kind: "kyc", sellerId: i.seller_id },
-      }));
+  if (kycFailed && moderationFailed) {
+    // The cards above carry the retry for these same queries: one retry per failed block, not a second one here.
+    return (
+      <section className="space-y-3">
+        <WaitingHeader kycOpen={kycOpen} moderationOpen={moderationOpen} />
+        <DeskLoadError title={t("queue.errorTitle")} hint={t("queue.errorHint")} headingLevel={3} />
+      </section>
+    );
+  }
 
-  const moderationRows: WaitingRow[] = moderation.isError
-    ? []
-    : (moderation.data.pages[0]?.items ?? []).map((i) => ({
-        key: `moderation-${i.product_id}`,
-        seller: i.seller.display_name,
-        product: i.title,
-        category: i.category,
-        statusNode: (
-          <StatusChip machine="product" status="in_review" label={productLabel("in_review")} />
-        ),
-        ageHours: hoursSince(i.submitted_at),
-        review: { kind: "moderation", productId: i.product_id },
-      }));
+  const kycRows: WaitingRow[] =
+    kycOpen && kyc.isSuccess
+      ? (kyc.data.pages[0]?.items ?? []).map((i) => ({
+          key: `kyc-${i.seller_id}`,
+          seller: i.display_name,
+          item: t("queue.sellerApplication"),
+          category: null,
+          statusNode: (
+            <StatusChip
+              machine="seller"
+              status="kyc_pending"
+              label={sellerLabel("kyc_pending")}
+              fallbackLabel={t("unknownStatus")}
+            />
+          ),
+          ageHours: i.age_hours,
+          review: { kind: "kyc", sellerId: i.seller_id },
+        }))
+      : [];
+
+  const moderationRows: WaitingRow[] =
+    moderationOpen && moderation.isSuccess
+      ? (moderation.data.pages[0]?.items ?? []).map((i) => ({
+          key: `moderation-${i.product_id}`,
+          seller: i.seller.display_name,
+          item: i.title,
+          category: i.category,
+          statusNode: (
+            <StatusChip
+              machine="product"
+              status="in_review"
+              label={productLabel("in_review")}
+              fallbackLabel={t("unknownStatus")}
+            />
+          ),
+          ageHours: hoursSince(i.submitted_at),
+          review: { kind: "moderation", productId: i.product_id },
+        }))
+      : [];
 
   const rows = [...kycRows, ...moderationRows]
     .sort((a, b) => b.ageHours - a.ageHours)
@@ -352,25 +432,16 @@ function WaitingQueue() {
 
   return (
     <section className="space-y-3">
-      <div className="flex items-center justify-between gap-3">
-        <h2 className="text-base font-semibold">{t("queue.title")}</h2>
-        <div className="flex items-center gap-4 text-sm">
-          <Link
-            to="/kyc"
-            className="inline-flex min-h-11 items-center text-primary underline-offset-2 hover:underline"
-          >
-            {t("queue.kycLink")}
-          </Link>
-          <Link
-            to="/moderation"
-            className="inline-flex min-h-11 items-center text-primary underline-offset-2 hover:underline"
-          >
-            {t("queue.moderationLink")}
-          </Link>
-        </div>
-      </div>
+      <WaitingHeader kycOpen={kycOpen} moderationOpen={moderationOpen} />
       {rows.length === 0 ? (
-        <EmptyState title={t("queue.empty")} />
+        <Card>
+          <EmptyState
+            icon={<navIcons.dashboard />}
+            title={t("queue.empty")}
+            hint={t("queue.emptyHint")}
+            className="py-8"
+          />
+        </Card>
       ) : (
         <>
           <Card className="hidden overflow-x-auto md:block">
@@ -382,7 +453,7 @@ function WaitingQueue() {
                     {t("queue.columns.seller")}
                   </th>
                   <th scope="col" className="px-3 py-2 font-medium">
-                    {t("queue.columns.product")}
+                    {t("queue.columns.item")}
                   </th>
                   <th scope="col" className="px-3 py-2 font-medium">
                     {t("queue.columns.category")}
@@ -404,12 +475,10 @@ function WaitingQueue() {
                     <th scope="row" className="px-3 py-2 text-left font-medium">
                       {r.seller}
                     </th>
-                    <td className="px-3 py-2">{r.product ?? "—"}</td>
+                    <td className="px-3 py-2">{r.item ?? "—"}</td>
                     <td className="px-3 py-2">{r.category ?? "—"}</td>
                     <td className="px-3 py-2">{r.statusNode}</td>
-                    <td className="px-3 py-2 tabular-nums">
-                      {t("queue.age", { hours: Math.round(r.ageHours) })}
-                    </td>
+                    <td className="px-3 py-2 tabular-nums">{age(r.ageHours)}</td>
                     <td className="px-3 py-2">
                       <ReviewLink
                         row={r}
@@ -426,7 +495,7 @@ function WaitingQueue() {
               <li key={r.key}>
                 <Card className="space-y-1 p-3">
                   <div className="flex items-start justify-between gap-2">
-                    <p className="min-w-0 truncate font-medium">{r.product ?? r.seller}</p>
+                    <p className="min-w-0 truncate font-medium">{r.item ?? r.seller}</p>
                     {r.statusNode}
                   </div>
                   <p className="text-sm text-muted-foreground">
@@ -435,7 +504,7 @@ function WaitingQueue() {
                   </p>
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-sm text-muted-foreground tabular-nums">
-                      {t("queue.age", { hours: Math.round(r.ageHours) })}
+                      {age(r.ageHours)}
                     </span>
                     <ReviewLink
                       row={r}
@@ -453,197 +522,98 @@ function WaitingQueue() {
 }
 
 /**
- * Links to the Group A desks that have no room in the 5-item bottom nav (docs: Batch 1
- * instructions, `BOTTOM_NAV_MAX_ITEMS`). Add a new `<li>` here, not a nav item, when a later
- * batch ships another desk.
+ * Every desk this person may open, grouped as in the side nav and named exactly as the side nav names them (one
+ * name per desk). A role sees only its own desks, so this is each role's way into its work.
  */
-function OperationsLinks() {
+function YourDesks() {
   const t = useTranslations("adminDashboard");
+  const nav = useTranslations("common.adminNav");
+  const groups = useNavGroups()
+    .map((g) => ({ ...g, items: g.items.filter((i) => i.to !== "/") }))
+    .filter((g) => g.items.length > 0);
+
   return (
-    <Card className="space-y-3 p-4">
-      <CardHeading icon={navIcons.delivery}>{t("operations.title")}</CardHeading>
-      {/* A compact grid (it lists every desk the sidebar also has): about a third of the height of one long column. */}
-      <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
-        <li>
-          <Link
-            to="/delivery-exceptions"
-            className="flex h-full min-h-11 items-center justify-between rounded-xl border border-border px-3 text-sm font-medium hover:border-primary/40 hover:bg-secondary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-          >
-            {t("operations.deliveryExceptions")}
-          </Link>
-        </li>
-        <li>
-          <Link
-            to="/returns"
-            className="flex h-full min-h-11 items-center justify-between rounded-xl border border-border px-3 text-sm font-medium hover:border-primary/40 hover:bg-secondary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-          >
-            {t("operations.returns")}
-          </Link>
-        </li>
-        <li>
-          <Link
-            to="/coupons"
-            className="flex h-full min-h-11 items-center justify-between rounded-xl border border-border px-3 text-sm font-medium hover:border-primary/40 hover:bg-secondary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-          >
-            {t("operations.coupons")}
-          </Link>
-        </li>
-        <li>
-          <Link
-            to="/fees"
-            className="flex h-full min-h-11 items-center justify-between rounded-xl border border-border px-3 text-sm font-medium hover:border-primary/40 hover:bg-secondary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-          >
-            {t("operations.fees")}
-          </Link>
-        </li>
-        <li>
-          <Link
-            to="/sellers"
-            className="flex h-full min-h-11 items-center justify-between rounded-xl border border-border px-3 text-sm font-medium hover:border-primary/40 hover:bg-secondary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-          >
-            {t("operations.sellers")}
-          </Link>
-        </li>
-        <li>
-          <Link
-            to="/catalog-governance"
-            className="flex h-full min-h-11 items-center justify-between rounded-xl border border-border px-3 text-sm font-medium hover:border-primary/40 hover:bg-secondary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-          >
-            {t("operations.catalogGovernance")}
-          </Link>
-        </li>
-        <li>
-          <Link
-            to="/catalog-waves"
-            className="flex h-full min-h-11 items-center justify-between rounded-xl border border-border px-3 text-sm font-medium hover:border-primary/40 hover:bg-secondary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-          >
-            {t("operations.catalogWaves")}
-          </Link>
-        </li>
-        <li>
-          <Link
-            to="/grievances"
-            className="flex h-full min-h-11 items-center justify-between rounded-xl border border-border px-3 text-sm font-medium hover:border-primary/40 hover:bg-secondary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-          >
-            {t("operations.grievances")}
-          </Link>
-        </li>
-        <li>
-          <Link
-            to="/trust"
-            className="flex h-full min-h-11 items-center justify-between rounded-xl border border-border px-3 text-sm font-medium hover:border-primary/40 hover:bg-secondary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-          >
-            {t("operations.trust")}
-          </Link>
-        </li>
-        <li>
-          <Link
-            to="/compliance"
-            className="flex h-full min-h-11 items-center justify-between rounded-xl border border-border px-3 text-sm font-medium hover:border-primary/40 hover:bg-secondary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-          >
-            {t("operations.compliance")}
-          </Link>
-        </li>
-        <li>
-          <Link
-            to="/notifications"
-            className="flex h-full min-h-11 items-center justify-between rounded-xl border border-border px-3 text-sm font-medium hover:border-primary/40 hover:bg-secondary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-          >
-            {t("operations.notifications")}
-          </Link>
-        </li>
-        <li>
-          <Link
-            to="/search-synonyms"
-            className="flex h-full min-h-11 items-center justify-between rounded-xl border border-border px-3 text-sm font-medium hover:border-primary/40 hover:bg-secondary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-          >
-            {t("operations.searchSynonyms")}
-          </Link>
-        </li>
-        <li>
-          <Link
-            to="/brands"
-            className="flex h-full min-h-11 items-center justify-between rounded-xl border border-border px-3 text-sm font-medium hover:border-primary/40 hover:bg-secondary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-          >
-            {t("operations.brands")}
-          </Link>
-        </li>
-        <li>
-          <Link
-            to="/flags"
-            className="flex h-full min-h-11 items-center justify-between rounded-xl border border-border px-3 text-sm font-medium hover:border-primary/40 hover:bg-secondary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-          >
-            {t("operations.flags")}
-          </Link>
-        </li>
-        <li>
-          <Link
-            to="/admin-users"
-            className="flex h-full min-h-11 items-center justify-between rounded-xl border border-border px-3 text-sm font-medium hover:border-primary/40 hover:bg-secondary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-          >
-            {t("operations.adminUsers")}
-          </Link>
-        </li>
-        <li>
-          <Link
-            to="/customers"
-            className="flex h-full min-h-11 items-center justify-between rounded-xl border border-border px-3 text-sm font-medium hover:border-primary/40 hover:bg-secondary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-          >
-            {t("operations.customers")}
-          </Link>
-        </li>
-        <li>
-          <Link
-            to="/audit"
-            className="flex h-full min-h-11 items-center justify-between rounded-xl border border-border px-3 text-sm font-medium hover:border-primary/40 hover:bg-secondary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-          >
-            {t("operations.audit")}
-          </Link>
-        </li>
-        <li>
-          <Link
-            to="/cms"
-            className="flex h-full min-h-11 items-center justify-between rounded-xl border border-border px-3 text-sm font-medium hover:border-primary/40 hover:bg-secondary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-          >
-            {t("operations.cms")}
-          </Link>
-        </li>
-        <li>
-          <Link
-            to="/reports"
-            className="flex h-full min-h-11 items-center justify-between rounded-xl border border-border px-3 text-sm font-medium hover:border-primary/40 hover:bg-secondary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-          >
-            {t("operations.reports")}
-          </Link>
-        </li>
-        <li>
-          <Link
-            to="/content"
-            className="flex h-full min-h-11 items-center justify-between rounded-xl border border-border px-3 text-sm font-medium hover:border-primary/40 hover:bg-secondary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-          >
-            {t("operations.content")}
-          </Link>
-        </li>
-      </ul>
-    </Card>
+    <section aria-labelledby="dashboard-desks" className="space-y-3">
+      <h2 id="dashboard-desks" className="text-base font-semibold">
+        {t("operations.title")}
+      </h2>
+      {groups.length === 0 ? (
+        <Card>
+          <EmptyState
+            icon={<navIcons.dashboard />}
+            title={t("operations.none")}
+            hint={t("operations.noneHint")}
+            className="py-8"
+          />
+        </Card>
+      ) : (
+        <Card className="space-y-4 p-4">
+          {groups.map((g) => (
+            <div key={g.key} className="space-y-2">
+              <h3 className="text-sm font-medium text-muted-foreground">
+                {nav(`navGroups.${g.key}` as never)}
+              </h3>
+              <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+                {g.items.map((item) => {
+                  const Icon = item.icon;
+                  return (
+                    <li key={item.key}>
+                      <Link
+                        to={item.to}
+                        className="flex h-full min-h-11 items-center gap-2 rounded-xl border border-border px-3 text-sm font-medium hover:border-primary/40 hover:bg-secondary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                      >
+                        <Icon
+                          aria-hidden="true"
+                          className="size-4 shrink-0 text-muted-foreground"
+                        />
+                        {nav(`items.${item.key}` as never)}
+                      </Link>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          ))}
+        </Card>
+      )}
+    </section>
   );
 }
 
-/** The admin home screen: three KPI cards, then the oldest-waiting items across KYC and moderation. */
+/**
+ * The admin home screen, by role (wave 1 T7): the queue cards, the waiting list and the order trend appear only for a
+ * person who may open those desks, so no role makes a call it would be refused; then every desk this person may open.
+ * Until the permission answers arrive the card row keeps its height (no jump).
+ */
 export function DashboardView() {
-  const t = useTranslations("adminDashboard");
+  const { ready, has, canOpen } = useCanOpen();
+  const kycOpen = canOpen("/kyc");
+  const moderationOpen = canOpen("/moderation");
+  const ordersOpen = canOpen("/orders");
+  const cards = [kycOpen, moderationOpen, ordersOpen].filter(Boolean).length;
+
   return (
     <div className="space-y-6">
-      <h1 className="text-xl font-semibold md:text-2xl">{t("title")}</h1>
-      <StuckPickupsNotice />
-      <div className="grid gap-4 md:grid-cols-3">
-        <KycCard />
-        <ModerationCard />
-        <OrdersCard />
-      </div>
-      <TrendCard />
-      <WaitingQueue />
-      <OperationsLinks />
+      {ready && has("delivery.exceptions") ? <StuckPickupsNotice /> : null}
+      {!ready ? (
+        <div className="grid gap-4 md:grid-cols-3" aria-hidden="true">
+          <CardSkeleton visible={false} />
+          <CardSkeleton visible={false} />
+          <CardSkeleton visible={false} />
+        </div>
+      ) : cards > 0 ? (
+        <div className="grid gap-4 md:grid-cols-3">
+          {kycOpen ? <KycCard /> : null}
+          {moderationOpen ? <ModerationCard /> : null}
+          {ordersOpen ? <OrdersCard /> : null}
+        </div>
+      ) : null}
+      {ready && (kycOpen || moderationOpen) ? (
+        <WaitingQueue kycOpen={kycOpen} moderationOpen={moderationOpen} />
+      ) : null}
+      {/* The trend reads api.admin_ops_trend, which checks orders.view. */}
+      {ready && has("orders.view") ? <TrendCard /> : null}
+      {ready ? <YourDesks /> : null}
     </div>
   );
 }

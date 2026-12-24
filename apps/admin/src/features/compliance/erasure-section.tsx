@@ -1,30 +1,25 @@
 import {
   Field,
+  Select,
   Sheet,
   SheetContent,
   SheetDescription,
   SheetHeader,
   SheetTitle,
   Skeleton,
+  humaniseCode,
 } from "@korza/ui";
 import { useState } from "react";
 import { useTranslations } from "use-intl";
 import { ERASURE_STATUSES } from "./dark-patterns";
-import {
-  PageFooter,
-  QueryError,
-  SectionCard,
-  StateBadge,
-  selectClass,
-  useDateFormat,
-} from "./common";
+import { PageFooter, QueryError, SectionCard, StateBadge, useDateFormat } from "./common";
 import { useErasureDetail, useErasures } from "./hooks";
 import type { ErasureItem } from "./schema";
 
 function useBlockLabel() {
   const t = useTranslations("adminCompliance");
   return (key: string) =>
-    t.has(`blockReason.${key}` as never) ? t(`blockReason.${key}` as never) : key;
+    t.has(`blockReason.${key}` as never) ? t(`blockReason.${key}` as never) : humaniseCode(key);
 }
 
 function DetailSheet({ id, onClose }: { id: string | null; onClose: () => void }) {
@@ -40,7 +35,7 @@ function DetailSheet({ id, onClose }: { id: string | null; onClose: () => void }
         [t("erasure.detail.completed"), f.dateTime(d.completed_at)],
         [t("erasure.detail.cancelled"), f.dateTime(d.cancelled_at)],
         [t("erasure.detail.attempts"), String(d.attempts)],
-        [t("erasure.detail.lastError"), d.last_error ?? "—"],
+        [t("erasure.detail.lastError"), d.last_error ? humaniseCode(d.last_error) : "—"],
         [
           t("erasure.detail.phone"),
           d.phone_masked ?? (d.status === "completed" ? t("erasure.phoneErased") : "—"),
@@ -120,9 +115,9 @@ export function ErasureSection() {
     <SectionCard heading={t("erasure.heading")} hint={t("erasure.hint")}>
       <Field label={t("erasure.filter")}>
         {(c) => (
-          <select
+          <Select
             {...c}
-            className={selectClass}
+            wrapperClassName="sm:max-w-xs"
             value={status ?? ""}
             onChange={(e) => setStatus(e.target.value === "" ? null : e.target.value)}
           >
@@ -132,13 +127,15 @@ export function ErasureSection() {
                 {t(`status.${s}` as never)}
               </option>
             ))}
-          </select>
+          </Select>
         )}
       </Field>
       {q.isPending ? <Skeleton className="h-32 w-full" /> : null}
       {q.error ? <QueryError error={q.error} onRetry={() => void q.refetch()} /> : null}
       {q.data && items.length === 0 ? (
-        <p className="text-sm text-muted-foreground">{t("erasure.none")}</p>
+        <p className="text-sm text-muted-foreground">
+          {status ? t("filteredNone") : t("erasure.none")}
+        </p>
       ) : null}
       {items.length > 0 ? (
         <div className="overflow-x-auto">
@@ -173,7 +170,7 @@ export function ErasureSection() {
                   <td className="px-3 py-2">
                     <button
                       type="button"
-                      className="inline-flex min-h-11 items-center rounded-sm px-1 text-primary underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2"
+                      className="relative inline-flex min-h-11 items-center rounded-sm px-1 text-primary underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2"
                       onClick={() => setOpenId(e.request_id)}
                     >
                       {t("erasure.open")}

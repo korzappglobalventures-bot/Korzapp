@@ -103,15 +103,26 @@ export function errorKey(message: string): string {
   return /fetch|network|load failed|timeout/i.test(message) ? "network" : "unknown";
 }
 
-/** The changed fields of a history row, as "key: before -> after" pieces (no staff name is ever present). */
-export function changeLines(row: HistoryRow): string[] {
+/**
+ * The changed fields of a history row, as "field: before -> after" pieces (no staff name is ever present).
+ * `label` turns a field key into words for the screen and `value` may give a value its words (return undefined to
+ * keep the default); the defaults keep the key and the plain value.
+ */
+export function changeLines(
+  row: HistoryRow,
+  label: (key: string) => string = (k) => k,
+  value: (key: string, v: unknown) => string | undefined = () => undefined,
+): string[] {
   const after = row.after ?? {};
   const before = row.before ?? {};
-  const show = (v: unknown) =>
+  const plain = (v: unknown) =>
     v === null || v === undefined ? "-" : Array.isArray(v) ? v.join(", ") || "-" : String(v);
+  const show = (k: string) => (v: unknown) => value(k, v) ?? plain(v);
   return Object.keys(after)
     .filter((k) => k !== "impact" && k !== "category_id")
     .map((k) =>
-      k in before ? `${k}: ${show(before[k])} -> ${show(after[k])}` : `${k}: ${show(after[k])}`,
+      k in before
+        ? `${label(k)}: ${show(k)(before[k])} -> ${show(k)(after[k])}`
+        : `${label(k)}: ${show(k)(after[k])}`,
     );
 }

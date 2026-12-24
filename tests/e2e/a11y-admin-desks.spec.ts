@@ -21,6 +21,10 @@ import {
   type MockFixture,
 } from "./helpers/mock-backend";
 import { gateToCore } from "./helpers/core-set";
+import { registerAuditCapture } from "./helpers/audit-capture";
+
+// UI audit: no-op unless AUDIT_RUN is set (tools/ui-audit).
+registerAuditCapture();
 
 // Core set only by default (helpers/core-set.ts); E2E_SIGNED_IN_FULL=1 runs every case.
 gateToCore(["grievances queue [laptop 1280px]", "grievance detail [laptop 1280px]"]);
@@ -251,7 +255,7 @@ const USERS_RAW: DeskCase[] = [
     name: "users staff error",
     path: "/admin-users",
     fixtures: { ...usersFx, admin_staff_list: failWith(500, "boom") },
-    ready: (p) => p.getByText(/Something went wrong\. Nothing was changed/),
+    ready: (p) => p.getByText("Could not load the staff list"),
   },
   {
     name: "users staff loading",
@@ -310,7 +314,7 @@ const USERS_RAW: DeskCase[] = [
     ready: (p) => p.getByRole("table"),
     act: async (p) => {
       await btn(p, "Open").first().click();
-      await expect(p.getByText("That could not be found.")).toBeVisible();
+      await expect(p.getByText("Could not load this staff member")).toBeVisible();
     },
   },
   ...(["Suspend", "Request restore", "Remove"] as const).map((action): DeskCase => ({
@@ -323,7 +327,12 @@ const USERS_RAW: DeskCase[] = [
       await btn(p, action).first().click();
       const d = p.getByRole("dialog", { name: /role\?$/ });
       await expect(d).toBeVisible();
-      await d.getByRole("button", { name: "Confirm" }).click();
+      const confirm = {
+        Suspend: "Suspend role",
+        "Request restore": "Request restore",
+        Remove: "Remove role",
+      }[action];
+      await d.getByRole("button", { name: confirm, exact: true }).click();
       await expect(d.getByText("Write a reason before continuing.")).toBeVisible();
       await expect(d.getByLabel(/Reason for this action/)).toHaveAttribute("aria-invalid", "true");
     },
@@ -342,7 +351,7 @@ const USERS_RAW: DeskCase[] = [
     ready: (p) => p.getByRole("table"),
     act: async (p) => {
       await tab(p, "Pending approvals").click();
-      await expect(p.getByText("Nothing here.")).toBeVisible();
+      await expect(p.getByText("Nothing is waiting for approval")).toBeVisible();
     },
   },
   {
@@ -352,7 +361,7 @@ const USERS_RAW: DeskCase[] = [
     ready: (p) => p.getByRole("table"),
     act: async (p) => {
       await tab(p, "Pending approvals").click();
-      await expect(p.getByText("You do not have permission to manage admin access.")).toBeVisible();
+      await expect(p.getByText("You do not have access to this desk")).toBeVisible();
     },
   },
   {
@@ -372,7 +381,7 @@ const USERS_RAW: DeskCase[] = [
     ready: (p) => p.getByRole("table"),
     act: async (p) => {
       await tab(p, "Pending approvals").click();
-      await tab(p, "Decided").click();
+      await p.getByRole("button", { name: "Decided", exact: true }).click();
       await expect(p.getByText("Confirmed on a call")).toBeVisible();
     },
   },
@@ -389,7 +398,7 @@ const USERS_RAW: DeskCase[] = [
       const d = p.getByRole("dialog", { name: /Approve this request/ });
       await expect(d).toBeVisible();
       await expect(d.getByLabel("Reason (optional)")).toBeVisible();
-      await expect(d.getByRole("button", { name: "Approve", exact: true })).toBeEnabled();
+      await expect(d.getByRole("button", { name: "Approve request", exact: true })).toBeEnabled();
     },
   },
   {
@@ -402,7 +411,7 @@ const USERS_RAW: DeskCase[] = [
       await btn(p, "Reject").first().click();
       const d = p.getByRole("dialog", { name: /Reject this request/ });
       await expect(d).toBeVisible();
-      await d.getByRole("button", { name: "Reject", exact: true }).click();
+      await d.getByRole("button", { name: "Reject request", exact: true }).click();
       await expect(d.getByText("Write a reason before continuing.")).toBeVisible();
       await expect(d.getByLabel(/^Reason for this action/)).toHaveAttribute("aria-invalid", "true");
     },
@@ -424,20 +433,14 @@ const USERS_RAW: DeskCase[] = [
     ready: (p) => p.getByRole("table"),
     act: async (p) => {
       await tab(p, "Role and permission matrix").click();
-      await expect(p.getByText(/Something went wrong/)).toBeVisible();
+      await expect(p.getByText("Could not load the role list")).toBeVisible();
     },
   },
 ];
-// OPEN finding (admin-users is read-only for this pass): the section tabs, the Waiting/Decided tabs and the role select draw no focus ring (common.tsx pillClass, request-access-dialog.tsx).
+// OPEN finding: the role select in the request-access dialog draws no focus ring (request-access-dialog.tsx).
+// The section tabs and the Waiting/Decided pills are the shared Tabs and FilterPills now, which draw one.
 const USERS: DeskCase[] = USERS_RAW.map((c) => ({
-  focusKnown: [
-    'button "Staff"',
-    'button "Pending approvals"',
-    'button "Role and permission matrix"',
-    'button "Waiting"',
-    'button "Decided"',
-    'select "Choose a role',
-  ],
+  focusKnown: ['select "Choose a role'],
   ...c,
 }));
 
@@ -471,19 +474,19 @@ const SUPPORT: DeskCase[] = [
     name: "support queue empty",
     path: "/support",
     fixtures: { ...supportFx, support_queue: F.ticketQueue([]) },
-    ready: (p) => p.getByText("No tickets match."),
+    ready: (p) => p.getByText("No open tickets."),
   },
   {
     name: "support queue error",
     path: "/support",
     fixtures: { ...supportFx, support_queue: failWith(500, "boom") },
-    ready: (p) => p.getByRole("alert").filter({ hasText: "We could not load this" }),
+    ready: (p) => p.getByRole("alert").filter({ hasText: "Could not load support tickets" }),
   },
   {
     name: "support queue forbidden",
     path: "/support",
     fixtures: { ...supportFx, support_queue: failWith(403, "forbidden") },
-    ready: (p) => p.getByText("You do not have access to support tickets."),
+    ready: (p) => p.getByText("You do not have access to this desk"),
   },
   {
     name: "support queue loading",
@@ -536,7 +539,7 @@ const SUPPORT: DeskCase[] = [
     name: "support ticket error",
     path: T1,
     fixtures: { ...supportFx, get_ticket: failWith(500, "boom") },
-    ready: (p) => p.getByText("We could not load this. Try again."),
+    ready: (p) => p.getByText("Could not load this ticket"),
   },
   { name: "support ticket loading", path: T1, fixtures: supportFx, loading: "get_ticket" },
   {
@@ -566,6 +569,7 @@ const SUPPORT: DeskCase[] = [
     ready: (p) => p.getByText("Internal note: check the courier"),
     act: async (p) => {
       await p.getByLabel("Status").selectOption("closed");
+      await p.getByRole("alertdialog").getByRole("button", { name: "Close ticket" }).click();
       await expect(p.getByRole("alert").first()).toBeVisible();
     },
   },
@@ -604,12 +608,13 @@ const grvFx = {
 };
 const G1 = `/grievances/${F.uid(800)}`;
 const detailReady = (p: Page) => p.getByRole("dialog").getByText("Parcel came open");
+// [trigger, dialog title, needs a reason, confirm button that names the act]
 const ACTIONS = [
-  ["Acknowledge within 48h", "Acknowledge this grievance?", false],
-  ["Start investigating", "Move this grievance to investigation?", false],
-  ["Record resolution", "Record this resolution?", true],
-  ["Escalate", "Escalate this grievance?", true],
-  ["Reject", "Reject this grievance?", true],
+  ["Acknowledge within 48h", "Acknowledge this grievance?", false, "Acknowledge grievance"],
+  ["Start investigating", "Move this grievance to investigation?", false, "Start investigating"],
+  ["Record resolution", "Record this resolution?", true, "Record resolution"],
+  ["Escalate", "Escalate this grievance?", true, "Escalate grievance"],
+  ["Reject", "Reject this grievance?", true, "Reject grievance"],
 ] as const;
 
 const GRIEVANCES: DeskCase[] = [
@@ -629,19 +634,19 @@ const GRIEVANCES: DeskCase[] = [
     name: "grievances queue empty",
     path: "/grievances",
     fixtures: { ...grvFx, grievance_queue: F.grievanceQueue([]) },
-    ready: (p) => p.getByText("No grievances match this filter."),
+    ready: (p) => p.getByText("No open grievances."),
   },
   {
     name: "grievances queue error",
     path: "/grievances",
     fixtures: { ...grvFx, grievance_queue: failWith(500, "boom") },
-    ready: (p) => p.getByText("We could not load this. Try again."),
+    ready: (p) => p.getByText("Could not load grievances"),
   },
   {
     name: "grievances queue forbidden",
     path: "/grievances",
     fixtures: { ...grvFx, grievance_queue: failWith(403, "forbidden") },
-    ready: (p) => p.getByText("You do not have access to grievances."),
+    ready: (p) => p.getByText("You do not have access to this desk"),
   },
   {
     name: "grievances queue loading",
@@ -713,7 +718,7 @@ const GRIEVANCES: DeskCase[] = [
     path: G1,
     sheet: true,
     fixtures: { ...grvFx, grievance_detail: failWith(500, "boom") },
-    ready: (p) => p.getByText("We could not load this. Try again."),
+    ready: (p) => p.getByText("Could not load this grievance"),
   },
   {
     name: "grievance detail loading",
@@ -722,7 +727,7 @@ const GRIEVANCES: DeskCase[] = [
     fixtures: grvFx,
     loading: "grievance_detail",
   },
-  ...ACTIONS.map(([button, title, needsText]): DeskCase => ({
+  ...ACTIONS.map(([button, title, needsText, confirm]): DeskCase => ({
     name: `grievance dialog: ${button}${needsText ? " (empty reason)" : ""}`,
     path: G1,
     sheet: true,
@@ -733,7 +738,7 @@ const GRIEVANCES: DeskCase[] = [
       const d = p.getByRole("alertdialog", { name: title });
       await expect(d).toBeVisible();
       if (needsText) {
-        await d.getByRole("button", { name: "Confirm" }).click();
+        await d.getByRole("button", { name: confirm, exact: true }).click();
         await expect(d.getByText("Write this before continuing.")).toBeVisible();
         await expect(d.getByRole("textbox")).toHaveAttribute("aria-invalid", "true");
       }
@@ -748,7 +753,7 @@ const GRIEVANCES: DeskCase[] = [
     act: async (p) => {
       await btn(p, "Acknowledge within 48h").click();
       const d = p.getByRole("alertdialog");
-      await d.getByRole("button", { name: "Confirm" }).click();
+      await d.getByRole("button", { name: "Acknowledge grievance" }).click();
       await expect(d.getByRole("alert")).toBeVisible();
     },
   },
@@ -818,7 +823,7 @@ const REVIEWS: DeskCase[] = [
     fixtures: reviewsFx,
     ready: reviewsReady,
     act: async (p) => {
-      await tab(p, /^Questions/).click();
+      await btn(p, /^Questions/).click();
       await expect(p.getByText("Does it come with a bulb?").first()).toBeVisible();
     },
   },
@@ -828,7 +833,7 @@ const REVIEWS: DeskCase[] = [
     fixtures: reviewsFx,
     ready: reviewsReady,
     act: async (p) => {
-      await tab(p, /^Answers/).click();
+      await btn(p, /^Answers/).click();
       await expect(p.getByText("Yes, one bulb.")).toBeVisible();
     },
   },
@@ -862,13 +867,13 @@ const REVIEWS: DeskCase[] = [
     name: "reviews error",
     path: "/reviews",
     fixtures: { ...reviewsFx, review_moderation_queue: failWith(500, "network") },
-    ready: (p) => p.getByText("We could not load this. Try again."),
+    ready: (p) => p.getByText("Could not load the moderation queue"),
   },
   {
     name: "reviews forbidden",
     path: "/reviews",
     fixtures: { ...reviewsFx, review_moderation_queue: failWith(403, "forbidden") },
-    ready: (p) => p.getByText("You do not have access to review moderation."),
+    ready: (p) => p.getByText("You do not have access to this desk"),
   },
   {
     name: "reviews loading",
@@ -955,7 +960,7 @@ const CMS: DeskCase[] = [
     name: "cms banners error",
     path: "/cms",
     fixtures: { ...cmsFx, cms_list_home: failWith(500, "network") },
-    ready: (p) => p.getByText("We could not load this. Try again."),
+    ready: (p) => p.getByText("Could not load the home page content"),
   },
   { name: "cms banners loading", path: "/cms", fixtures: cmsFx, loading: "cms_list_home" },
   {
@@ -1128,19 +1133,19 @@ const MAKER: DeskCase[] = [
     name: "maker queue empty",
     path: "/maker-verifications",
     fixtures: { ...makerFx, maker_verification_queue: F.makerPage([]) },
-    ready: (p) => p.getByText("Nothing here."),
+    ready: (p) => p.getByText("No requests in this list"),
   },
   {
     name: "maker queue error",
     path: "/maker-verifications",
     fixtures: { ...makerFx, maker_verification_queue: failWith(500, "boom") },
-    ready: (p) => p.getByText("We could not load the requests."),
+    ready: (p) => p.getByText("Could not load the requests"),
   },
   {
     name: "maker queue forbidden",
     path: "/maker-verifications",
     fixtures: { ...makerFx, maker_verification_queue: failWith(403, "forbidden") },
-    ready: (p) => p.getByText("You do not have permission to see these requests."),
+    ready: (p) => p.getByText("You do not have access to this desk"),
   },
   {
     name: "maker queue loading",
@@ -1186,7 +1191,7 @@ const MAKER: DeskCase[] = [
     name: "maker detail error",
     path: MK,
     fixtures: { ...makerFx, maker_verification_detail: failWith(500, "boom") },
-    ready: (p) => p.getByText("We could not load the requests."),
+    ready: (p) => p.getByText("Could not load this request"),
   },
   {
     name: "maker detail loading",
@@ -1201,9 +1206,9 @@ const MAKER: DeskCase[] = [
     ready: makerReady,
     act: async (p) => {
       await btn(p, "Reject").click();
-      await btn(p, "Reject the request").click();
-      await expect(p.getByText("Write a reason.")).toBeVisible();
-      await expect(p.getByLabel("Reason")).toHaveAttribute("aria-invalid", "true");
+      await btn(p, "Reject request").click();
+      await expect(p.getByText("Write the reason the seller will read.")).toBeVisible();
+      await expect(p.getByLabel(/^Reason/)).toHaveAttribute("aria-invalid", "true");
     },
   },
   {
@@ -1213,8 +1218,8 @@ const MAKER: DeskCase[] = [
     ready: makerReady,
     act: async (p) => {
       await btn(p, "Withdraw the badge").click();
-      await btn(p, "Withdraw").last().click();
-      await expect(p.getByText("Write a reason.")).toBeVisible();
+      await p.getByRole("alertdialog").getByRole("button", { name: "Withdraw badge" }).click();
+      await expect(p.getByText("Write the reason the seller will read.")).toBeVisible();
     },
   },
   {
@@ -1314,13 +1319,13 @@ const DELIVERY: DeskCase[] = [
     name: "delivery queue error",
     path: "/delivery-exceptions",
     fixtures: { ...dexFx, admin_delivery_exceptions_queue: failWith(500, "boom") },
-    ready: (p) => p.getByText("We could not load this. Try again."),
+    ready: (p) => p.getByText("Could not load delivery exceptions"),
   },
   {
     name: "delivery queue forbidden",
     path: "/delivery-exceptions",
     fixtures: { ...dexFx, admin_delivery_exceptions_queue: failWith(403, "forbidden") },
-    ready: (p) => p.getByText("You do not have access to delivery exceptions."),
+    ready: (p) => p.getByText("You do not have access to this desk"),
   },
   {
     name: "delivery queue loading",
@@ -1357,14 +1362,14 @@ const DELIVERY: DeskCase[] = [
     path: DX,
     sheet: true,
     fixtures: { ...dexFx, admin_delivery_exception_detail: failWith(404, "not_found") },
-    ready: (p) => p.getByText("That shipment was not found."),
+    ready: (p) => p.getByText("We could not find this exception"),
   },
   {
     name: "delivery detail error",
     path: DX,
     sheet: true,
     fixtures: { ...dexFx, admin_delivery_exception_detail: failWith(500, "boom") },
-    ready: (p) => p.getByText("We could not load this. Try again."),
+    ready: (p) => p.getByText("Could not load this exception"),
   },
   {
     name: "delivery detail loading",
@@ -1382,7 +1387,7 @@ const DELIVERY: DeskCase[] = [
     act: async (p) => {
       await btn(p, "Retry delivery").click();
       const d = p.getByRole("alertdialog", { name: /Send this shipment back out/ });
-      await d.getByRole("button", { name: "Confirm" }).click();
+      await d.getByRole("button", { name: "Send out again" }).click();
       await expect(d.getByText(/Write a reason \(at least 3 characters\)/)).toBeVisible();
       await expect(d.getByRole("textbox")).toHaveAttribute("aria-invalid", "true");
     },
@@ -1396,7 +1401,7 @@ const DELIVERY: DeskCase[] = [
     act: async (p) => {
       await btn(p, "Unlock code").click();
       const d = p.getByRole("alertdialog", { name: "Unlock this delivery code?" });
-      await d.getByRole("button", { name: "Confirm" }).click();
+      await d.getByRole("button", { name: "Unlock code" }).click();
       await expect(d.getByText(/Write a reason/)).toBeVisible();
     },
   },
@@ -1410,7 +1415,7 @@ const DELIVERY: DeskCase[] = [
       await btn(p, "Retry delivery").click();
       const d = p.getByRole("alertdialog");
       await d.getByRole("textbox").fill("Customer called back");
-      await d.getByRole("button", { name: "Confirm" }).click();
+      await d.getByRole("button", { name: "Send out again" }).click();
       await expect(d.getByRole("alert")).toBeVisible();
     },
   },
@@ -1538,7 +1543,7 @@ const DIALOGS: DialogCase[] = [
     prepare: async (p) =>
       void (await expect(p.getByRole("table", { name: "Delivery exceptions" })).toBeVisible()),
     opener: (p) => p.getByRole("link", { name: /Open exception for order KZ-TEST-0001/ }).first(),
-    dialog: (p) => p.getByRole("dialog", { name: "Exception" }),
+    dialog: (p) => p.getByRole("dialog", { name: "Exception for order KZ-TEST-0001" }),
   },
 ];
 

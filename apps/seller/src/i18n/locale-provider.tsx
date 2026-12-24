@@ -1,6 +1,7 @@
 import { defaultLocale, getMessages, isLocale, type Locale } from "@korza/i18n";
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { IntlProvider } from "use-intl";
+import { SELLER_NAMESPACES } from "./namespaces";
 
 const STORAGE_KEY = "korza.locale";
 
@@ -19,33 +20,7 @@ function readStoredLocale(): Locale {
 
 export function LocaleProvider({ children }: { children: ReactNode }) {
   const [locale, setLocaleState] = useState<Locale>(readStoredLocale);
-  const messages = useMemo(
-    () =>
-      getMessages(locale, [
-        "auth",
-        "account",
-        "common",
-        "orders",
-        "pwa",
-        "store",
-        "onboarding",
-        "products",
-        "delivery",
-        "fulfilment",
-        "earnings",
-        "finance",
-        "notifications",
-        "dashboard",
-        "sellerReviews",
-        "sellerSupport",
-        "sellerReturns",
-        "sellerMaker",
-        "sellerCommission",
-        "sellerCoupons",
-        "notifyPrefs",
-      ]),
-    [locale],
-  );
+  const messages = useMemo(() => getMessages(locale, SELLER_NAMESPACES), [locale]);
 
   useEffect(() => {
     document.documentElement.lang = locale;

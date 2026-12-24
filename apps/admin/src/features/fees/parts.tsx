@@ -1,5 +1,16 @@
-import { formatPaise } from "@korza/shared";
-import { Field, Input, inputClassName } from "@korza/ui";
+import {
+  Button,
+  ConfirmDialog,
+  Field,
+  FilterPills,
+  Input,
+  Select,
+  StatusChip,
+  Textarea,
+  formatDate,
+  formatMoney,
+  humaniseCode,
+} from "@korza/ui";
 import { useEffect, useRef, useState } from "react";
 import { useLocale, useTranslations } from "use-intl";
 import { errorKey } from "./helpers";
@@ -12,19 +23,13 @@ export function useErrorText() {
 }
 
 export function useDate() {
-  const locale = useLocale();
-  return (iso: string | null) =>
-    iso
-      ? new Date(iso).toLocaleDateString(locale === "hi" ? "hi-IN" : "en-IN", {
-          dateStyle: "medium",
-          timeZone: "Asia/Kolkata",
-        })
-      : "—";
+  const locale = useLocale() === "hi" ? "hi" : "en";
+  return (iso: string | null) => (iso ? formatDate(iso, locale) || "—" : "—");
 }
 
 export function useMoney() {
-  const locale = useLocale();
-  return (paise: number) => formatPaise(paise, locale === "hi" ? "hi" : "en");
+  const locale = useLocale() === "hi" ? "hi" : "en";
+  return (paise: number) => formatMoney(paise, locale);
 }
 
 /** The band as words: "Rs 0 to Rs 500", "Rs 500 and above". */
@@ -54,7 +59,10 @@ export function useTargetLabel() {
   };
 }
 
-/** Moves keyboard focus to the panel heading when a person switches tab (not on first load). */
+/**
+ * The heading of a tab panel. `focus` moves keyboard focus to it; the desk passes false since the shared Tabs keep
+ * focus on the tab strip (arrow keys move between tabs and must not lose focus to the panel).
+ */
 export function PanelHeading({
   id,
   children,
@@ -87,19 +95,14 @@ export function CategorySelect({
   return (
     <Field label={t("form.categoryLabel")} required>
       {(c) => (
-        <select
-          {...c}
-          className={inputClassName}
-          value={value}
-          onChange={(e) => onChange(e.target.value)}
-        >
+        <Select {...c} value={value} onChange={(e) => onChange(e.target.value)}>
           <option value="">{t("form.categoryPlaceholder")}</option>
           {(cats.data ?? []).map((k) => (
             <option key={k.id} value={k.id}>
               {k.path ?? k.name}
             </option>
           ))}
-        </select>
+        </Select>
       )}
     </Field>
   );
@@ -154,5 +157,147 @@ export function ProductPicker({
         )
       ) : null}
     </div>
+  );
+}
+
+/**
+ * Approve or reject a rate change, a seller request or a bulk change (wave 1 T2): the shared ConfirmDialog, a confirm
+ * label that names the act, red for reject, and a reason box whose error sits under it. Reject needs 3 to 500
+ * characters; approve takes an optional reason.
+ */
+export function DecisionConfirm({
+  reject,
+  title,
+  description,
+  confirmLabel,
+  onClose,
+  onConfirm,
+}: {
+  reject: boolean;
+  title: string;
+  description: string;
+  confirmLabel: string;
+  onClose: () => void;
+  onConfirm: (reason: string | null) => Promise<unknown>;
+}) {
+  const t = useTranslations("adminFees");
+  const errorText = useErrorText();
+  const [reason, setReason] = useState("");
+  const [reasonError, setReasonError] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  return (
+    <ConfirmDialog
+      open
+      onOpenChange={(o) => (o ? undefined : onClose())}
+      title={title}
+      description={description}
+      confirmLabel={confirmLabel}
+      cancelLabel={t("cancel")}
+      tone={reject ? "destructive" : "default"}
+      error={error ? errorText(error) : null}
+      onConfirm={async () => {
+        setError(null);
+        const text = reason.trim();
+        if ((reject && text.length < 3) || text.length > 500) {
+          setReasonError(t("reasonTooShort"));
+          throw new Error("reason_required");
+        }
+        setReasonError(null);
+        try {
+          await onConfirm(text === "" ? null : text);
+        } catch (e) {
+          setError(e instanceof Error ? e.message : "unknown");
+          throw e;
+        }
+      }}
+    >
+      <Field
+        label={t("reasonLabel")}
+        hint={t(reject ? "reasonHintRequired" : "reasonHintOptional")}
+        error={reasonError}
+        required={reject}
+      >
+        {(c) => (
+          <Textarea
+            {...c}
+            maxLength={500}
+            value={reason}
+            onChange={(e) => setReason(e.target.value)}
+          />
+        )}
+      </Field>
+    </ConfirmDialog>
+  );
+}
+
+/** A rate, proposal or request status as the shared chip; an unknown status in plain words. */
+export function FeeStatus({
+  machine,
+  status,
+}: {
+  machine: "commission_rate" | "commission_rate_request";
+  status: string;
+}) {
+  const t = useTranslations("adminFees");
+  return (
+    <StatusChip
+      machine={machine}
+      status={status}
+      label={t.has(`status.${status}` as never) ? t(`status.${status}` as never) : undefined}
+      fallbackLabel={humaniseCode(status)}
+    />
+  );
+}
+
+const REQUEST_STATUSES = ["pending", "approved", "rejected", "withdrawn", "all"] as const;
+
+/** The status filter of the approvals, requests and bulk lists (FilterPills, wave 1 T6). */
+export function StatusPills({
+  value,
+  onChange,
+}: {
+  value: string;
+  onChange: (status: string) => void;
+}) {
+  const t = useTranslations("adminFees");
+  return (
+    <FilterPills
+      label={t("approvals.statusLabel")}
+      options={REQUEST_STATUSES.map((s) => ({ value: s, label: t(`approvals.statusOption.${s}`) }))}
+      value={value}
+      onValueChange={onChange}
+    />
+  );
+}
+
+/** Withdraw my own pending change: an outline trigger and a red confirmation that names the act. */
+export function WithdrawButton({
+  title,
+  onConfirm,
+}: {
+  title: string;
+  onConfirm: () => Promise<unknown>;
+}) {
+  const t = useTranslations("adminFees");
+  const errorText = useErrorText();
+  const [error, setError] = useState<string | null>(null);
+  return (
+    <ConfirmDialog
+      trigger={<Button variant="outline">{t("approvals.withdraw")}</Button>}
+      title={title}
+      confirmLabel={t("approvals.withdrawConfirm")}
+      cancelLabel={t("approvals.keep")}
+      tone="destructive"
+      error={error ? errorText(error) : null}
+      onOpenChange={(o) => (o ? setError(null) : undefined)}
+      onConfirm={async () => {
+        try {
+          await onConfirm();
+        } catch (e) {
+          setError(e instanceof Error ? e.message : "unknown");
+          throw e;
+        }
+      }}
+    />
   );
 }

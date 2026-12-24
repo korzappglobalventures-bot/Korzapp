@@ -135,7 +135,7 @@
   },
   "delivery": {
     "delivers": "{pincode} पर डिलीवरी होती है",
-    "areaUnlisted": "विक्रेता ने डिलीवरी क्षेत्र तय नहीं किए हैं",
+    "areaUnlisted": "विक्रेता {pincode} पर डिलीवर करते हैं",
     "pickupOnly": "केवल पिकअप, {pincode} पर डिलीवरी नहीं",
     "riderPossible": "{pincode} पर राइडर से डिलीवरी हो सकती है। चेकआउट पर पक्का करें।",
     "notAvailable": "{pincode} पर उपलब्ध नहीं"

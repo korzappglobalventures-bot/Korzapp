@@ -1,5 +1,16 @@
 import { formatPaise } from "@korza/shared";
-import { Alert, Button, Card, Field, Input, inputClassName } from "@korza/ui";
+import {
+  Button,
+  Card,
+  Checkbox,
+  ConfirmDialog,
+  Field,
+  FormMessage,
+  Input,
+  Select,
+  focusFirstInvalid,
+} from "@korza/ui";
+import { useSellerToast } from "../shell/seller-page";
 import { useRef, useState, type FormEvent } from "react";
 import { useLocale, useTranslations } from "use-intl";
 import {
@@ -55,6 +66,7 @@ function FieldForm({
   const [error, setError] = useState<ProductErrorKey | null>(null);
   const [bad, setBad] = useState<FieldDraftError | null>(null);
   const formRef = useRef<HTMLFormElement>(null);
+  const { toast } = useSellerToast();
   useFocusFirstField(formRef);
   const patch = (p: Partial<FieldDraft>) => setDraft((d) => ({ ...d, ...p }));
 
@@ -69,18 +81,25 @@ function FieldForm({
       );
     const built = buildFieldPayload(draft, code);
     setBad(built.ok ? null : built.error);
-    if (!built.ok) return;
+    if (!built.ok) {
+      requestAnimationFrame(() => focusFirstInvalid(formRef.current));
+      return;
+    }
     try {
       await save.mutateAsync({
         productId: product.product_id,
         field: built.payload,
         idempotencyKey: `${formId}-${hashOf(built.payload)}`,
       });
+      toast({ message: t("customisation.saved"), tone: "success" });
       onDone();
     } catch (err) {
       setError(mapProductError(err));
     }
   };
+  // The message for one field, shown under that field (wave 1 T3); option errors go on every option row's field.
+  const fieldError = (kind: FieldDraftError) =>
+    bad === kind ? t(`customisation.bad.${kind}` as never) : undefined;
 
   const setOption = (i: number, p: Partial<FieldDraft["options"][number]>) =>
     patch({ options: draft.options.map((o, j) => (j === i ? { ...o, ...p } : o)) });
@@ -93,11 +112,15 @@ function FieldForm({
       aria-label={t("customisation.formLabel")}
       className="space-y-3 rounded-md border border-border p-3"
     >
-      {error ? <Alert variant="error">{t(`errors.${error}` as never)}</Alert> : null}
-      {bad ? <Alert variant="error">{t(`customisation.bad.${bad}` as never)}</Alert> : null}
-      <Field label={t("customisation.label")} required hint={t("customisation.labelHint")}>
+      <Field
+        label={t("customisation.label")}
+        required
+        hint={t("customisation.labelHint")}
+        error={fieldError("label")}
+      >
         {(control) => (
           <Input
+            size="lg"
             {...control}
             value={draft.label}
             maxLength={80}
@@ -106,34 +129,36 @@ function FieldForm({
         )}
       </Field>
       {!field ? (
-        <Field label={t("customisation.type")}>
+        <Field label={t("customisation.type")} required>
           {(control) => (
-            <select
-              className={`${inputClassName} h-12`}
+            <Select
+              size="lg"
               {...control}
               value={draft.type}
               onChange={(e) => patch({ type: e.target.value === "choice" ? "choice" : "text" })}
             >
               <option value="text">{t("customisation.types.text")}</option>
               <option value="choice">{t("customisation.types.choice")}</option>
-            </select>
+            </Select>
           )}
         </Field>
       ) : null}
-      <label className="flex min-h-12 items-center gap-3">
-        <input
-          type="checkbox"
-          className="size-5"
-          checked={draft.required}
-          onChange={(e) => patch({ required: e.target.checked })}
-        />
-        <span>{t("customisation.required")}</span>
-      </label>
+      <Checkbox
+        label={t("customisation.required")}
+        checked={draft.required}
+        onChange={(e) => patch({ required: e.target.checked })}
+      />
       {draft.type === "text" ? (
         <>
-          <Field label={t("customisation.maxLen", { max: CUSTOMISATION_LIMITS.maxLen })} required>
+          <Field
+            label={t("customisation.maxLen", { max: CUSTOMISATION_LIMITS.maxLen })}
+            required
+            error={fieldError("maxLen")}
+          >
             {(control) => (
               <Input
+                size="lg"
+                className="w-32"
                 inputMode="numeric"
                 {...control}
                 value={draft.maxLen}
@@ -141,9 +166,15 @@ function FieldForm({
               />
             )}
           </Field>
-          <Field label={t("customisation.textPrice")} hint={t("customisation.priceHint")}>
+          <Field
+            label={t("customisation.textPrice")}
+            hint={t("customisation.priceHint")}
+            error={fieldError("price")}
+          >
             {(control) => (
               <Input
+                size="lg"
+                className="w-40"
                 inputMode="decimal"
                 {...control}
                 value={draft.price}
@@ -153,14 +184,23 @@ function FieldForm({
           </Field>
         </>
       ) : (
-        <fieldset className="space-y-2">
+        <fieldset className="space-y-2" aria-invalid={bad === "optionsCount" ? true : undefined}>
           <legend className="text-sm font-medium">{t("customisation.options")}</legend>
           <p className="text-sm text-muted-foreground">{t("customisation.optionsHint")}</p>
           {draft.options.map((o, i) => (
-            <div key={i} className="grid grid-cols-[1fr_7rem_auto] items-end gap-2">
-              <Field label={t("customisation.optionLabel", { n: i + 1 })}>
+            <div key={i} className="space-y-2 rounded-md border border-border p-2">
+              <Field
+                label={t("customisation.optionLabel", { n: i + 1 })}
+                error={
+                  (bad === "optionLabel" && (o.label.trim() === "" || o.label.length > 60)) ||
+                  bad === "optionDuplicate"
+                    ? t(`customisation.bad.${bad}` as never)
+                    : undefined
+                }
+              >
                 {(control) => (
                   <Input
+                    size="lg"
                     {...control}
                     value={o.label}
                     maxLength={60}
@@ -168,26 +208,37 @@ function FieldForm({
                   />
                 )}
               </Field>
-              <Field label={t("customisation.optionPrice", { n: i + 1 })}>
-                {(control) => (
-                  <Input
-                    inputMode="decimal"
-                    {...control}
-                    value={o.price}
-                    onChange={(e) => setOption(i, { price: e.target.value })}
-                  />
-                )}
-              </Field>
-              <Button
-                type="button"
-                variant="outline"
-                aria-label={t("customisation.removeOption", { n: i + 1 })}
-                onClick={() => patch({ options: draft.options.filter((_, j) => j !== i) })}
-              >
-                ×
-              </Button>
+              <div className="flex items-end gap-2">
+                <Field
+                  className="flex-1"
+                  label={t("customisation.optionPrice", { n: i + 1 })}
+                  error={bad === "optionPrice" ? fieldError("optionPrice") : undefined}
+                >
+                  {(control) => (
+                    <Input
+                      size="lg"
+                      inputMode="decimal"
+                      {...control}
+                      value={o.price}
+                      onChange={(e) => setOption(i, { price: e.target.value })}
+                    />
+                  )}
+                </Field>
+                {/* Removing a choice from an unsaved form changes nothing yet: no confirmation needed. */}
+                <Button
+                  type="button"
+                  variant="outline"
+                  aria-label={t("customisation.removeOption", { n: i + 1 })}
+                  onClick={() => patch({ options: draft.options.filter((_, j) => j !== i) })}
+                >
+                  {t("customisation.remove")}
+                </Button>
+              </div>
             </div>
           ))}
+          {bad === "optionsCount" ? (
+            <FormMessage tone="error">{t("customisation.bad.optionsCount")}</FormMessage>
+          ) : null}
           {draft.options.length < CUSTOMISATION_LIMITS.maxOptions ? (
             <Button
               type="button"
@@ -199,7 +250,8 @@ function FieldForm({
           ) : null}
         </fieldset>
       )}
-      <div className="flex gap-2">
+      <FormMessage tone="error">{error ? t(`errors.${error}` as never) : null}</FormMessage>
+      <div className="flex flex-wrap gap-2">
         <Button type="submit" size="lg" disabled={save.isPending}>
           {save.isPending ? t("customisation.saving") : t("customisation.save")}
         </Button>
@@ -247,6 +299,7 @@ export function CustomisationSection({ product }: { product: ProductDetail }) {
     setEditing(key);
   };
   const [error, setError] = useState<ProductErrorKey | null>(null);
+  const { toast } = useSellerToast();
   const fields = product.customisation_fields;
   const hasFields = fields.length > 0;
 
@@ -260,8 +313,10 @@ export function CustomisationSection({ product }: { product: ProductDetail }) {
         code,
         idempotencyKey: `${crypto.randomUUID()}-${code}`,
       });
+      toast({ message: t("customisation.removed"), tone: "success" });
     } catch (err) {
       setError(mapProductError(err));
+      throw err; // keeps the confirmation open with the reason
     }
   };
 
@@ -269,7 +324,6 @@ export function CustomisationSection({ product }: { product: ProductDetail }) {
     <Card className="space-y-3 p-4">
       <h2 className="text-base font-semibold">{t("customisation.title")}</h2>
       <p className="text-sm text-muted-foreground">{t("customisation.intro")}</p>
-      {error ? <Alert variant="error">{t(`errors.${error}` as never)}</Alert> : null}
       {!hasFields ? (
         <p className="text-sm text-muted-foreground">{t("customisation.empty")}</p>
       ) : null}
@@ -291,14 +345,26 @@ export function CustomisationSection({ product }: { product: ProductDetail }) {
                   >
                     {t("customisation.edit")}
                   </Button>
-                  <Button
-                    variant="outline"
-                    disabled={del.isPending}
-                    onClick={() => void remove(f.code)}
-                    aria-label={`${t("customisation.remove")} ${f.label}`}
-                  >
-                    {t("customisation.remove")}
-                  </Button>
+                  <ConfirmDialog
+                    trigger={
+                      <Button
+                        variant="outline"
+                        disabled={del.isPending}
+                        onClick={() => setError(null)}
+                        aria-label={`${t("customisation.remove")} ${f.label}`}
+                      >
+                        {t("customisation.remove")}
+                      </Button>
+                    }
+                    title={t("customisation.removeTitle", { name: f.label })}
+                    description={t("customisation.removeHint")}
+                    confirmLabel={t("customisation.removeYes")}
+                    pendingLabel={t("customisation.removing")}
+                    cancelLabel={t("customisation.keep")}
+                    tone="destructive"
+                    onConfirm={() => remove(f.code)}
+                    error={error ? t(`errors.${error}` as never) : null}
+                  />
                 </div>
               ) : null}
             </div>

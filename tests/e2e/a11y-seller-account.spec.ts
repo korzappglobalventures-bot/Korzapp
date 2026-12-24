@@ -30,6 +30,10 @@ import {
 } from "./helpers/fixtures-account";
 import { failWith, installMockBackend, never } from "./helpers/mock-backend";
 import { gateToCore } from "./helpers/core-set";
+import { registerAuditCapture } from "./helpers/audit-capture";
+
+// UI audit: no-op unless AUDIT_RUN is set (tools/ui-audit).
+registerAuditCapture();
 
 // Core set only by default (helpers/core-set.ts); E2E_SIGNED_IN_FULL=1 runs every case.
 gateToCore([
@@ -93,10 +97,14 @@ async function expectErrorsTied(page: Page, min = 1) {
   expect(r.bad, "invalid controls with no announced message").toEqual([]);
 }
 
-/** A visible error message that screen readers hear at once. */
+/**
+ * A visible error message that screen readers hear at once. Forms now keep an empty error region next to their
+ * button (FormMessage, wave 1 T1) so it exists before a message arrives; the check looks at the regions with words.
+ */
 async function expectAlert(page: Page) {
-  await expect(page.locator("main [role=alert]:visible").first()).toBeVisible();
-  expect(await page.locator("main [role=alert]:visible").first().textContent()).toMatch(/\S/);
+  const alert = page.locator("main [role=alert]:visible").filter({ hasText: /\S/ }).first();
+  await expect(alert).toBeVisible();
+  expect(await alert.textContent()).toMatch(/\S/);
 }
 
 /** Every visible form control inside main has an accessible name. */
@@ -288,7 +296,7 @@ function cases(lang: Lang): ScreenCase[] {
   ];
 
   // ----- /settings/delivery -----
-  const settingsForm = 1; // 0 = pickup address, 1 = delivery settings, 2 = the open zone form
+  const settingsForm = 0; // 0 = delivery settings (left column), 1 = pickup address (right column), 2 = the open zone form
   const setCard = (page: Page) => page.locator("main form").nth(settingsForm);
   const deliveryFix = { ...base, get_delivery_settings: delivery(), get_pickup_address: pickup() };
   const deliveryCases: ScreenCase[] = [
@@ -489,7 +497,7 @@ function cases(lang: Lang): ScreenCase[] {
         get_pickup_address: pickup({ address: null, pincode: null, has_address: false }),
       },
       act: async (page) => {
-        await submitOf(page, 0).click();
+        await submitOf(page, 1).click();
         await expectErrorsTied(page, 3);
       },
     },

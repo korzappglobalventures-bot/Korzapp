@@ -31,9 +31,15 @@ export function AppShell({
     <div className="flex min-h-dvh flex-col">
       {header}
       <div className="flex flex-1">
-        {sidebar ?? <SideNav items={navItems} label={navLabel} {...link} />}
+        {sidebar ? (
+          <div data-print="hide" className="contents">
+            {sidebar}
+          </div>
+        ) : (
+          <SideNav items={navItems} label={navLabel} {...link} />
+        )}
         {/* Room for the fixed bottom bar on small screens, so it never covers the page's end. */}
-        <div className={cn("min-w-0 flex-1", hasNav && "pb-20 md:pb-0")}>{children}</div>
+        <div className={cn("min-w-0 flex-1", hasNav && "pb-20 md:pb-0 print:pb-0")}>{children}</div>
       </div>
       <BottomNav items={navItems} label={navLabel} {...link} />
     </div>

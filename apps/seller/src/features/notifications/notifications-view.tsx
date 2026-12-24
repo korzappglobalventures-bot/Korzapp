@@ -1,4 +1,15 @@
-import { Alert, Button, Card, EmptyState, Skeleton, useDelayed } from "@korza/ui";
+import {
+  Button,
+  Card,
+  Checkbox,
+  EmptyState,
+  ErrorState,
+  FormMessage,
+  Skeleton,
+  formatDateTime,
+  useDelayed,
+} from "@korza/ui";
+import { failedBeforeData, LoadMore } from "../shell/load-more";
 import { useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { useLocale, useTranslations } from "use-intl";
@@ -6,15 +17,8 @@ import { useMarkRead, useNotifications } from "./hooks";
 import { commissionParamsOf, paramsOf } from "./link";
 import { NOTIFICATION_KINDS, type SellerNotification } from "./schema";
 
-function when(iso: string, locale: string): string {
-  const d = new Date(iso);
-  return Number.isNaN(d.getTime())
-    ? ""
-    : d.toLocaleString(locale === "hi" ? "hi-IN" : "en-IN", {
-        dateStyle: "medium",
-        timeStyle: "short",
-      });
-}
+const when = (iso: string, locale: string): string =>
+  formatDateTime(iso, locale === "hi" ? "hi" : "en");
 
 /** The seller's notification list: unread first in the filter, tap a row to mark it read and open what it is about. */
 export function NotificationsView() {
@@ -112,15 +116,11 @@ export function NotificationsView() {
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <label className="flex min-h-12 cursor-pointer items-center gap-2 text-sm">
-          <input
-            type="checkbox"
-            className="size-5"
-            checked={unreadOnly}
-            onChange={(e) => setUnreadOnly(e.target.checked)}
-          />
-          {t("unreadOnly")}
-        </label>
+        <Checkbox
+          label={t("unreadOnly")}
+          checked={unreadOnly}
+          onChange={(e) => setUnreadOnly(e.target.checked)}
+        />
         <Button
           variant="outline"
           disabled={unread === 0 || mark.isPending}
@@ -129,15 +129,17 @@ export function NotificationsView() {
           {t("markAll")}
         </Button>
       </div>
-      {mark.isError ? <Alert variant="error">{t("markError")}</Alert> : null}
+      <FormMessage tone="error">{mark.isError ? t("markError") : null}</FormMessage>
 
-      {q.isError ? (
-        <EmptyState
-          role="alert"
+      {failedBeforeData(q) ? (
+        <ErrorState
           title={t("errorTitle")}
-          action={<Button onClick={() => void q.refetch()}>{t("retry")}</Button>}
+          hint={t("errorHint")}
+          retryLabel={t("retry")}
+          onRetry={() => void q.refetch()}
+          retrying={q.isFetching}
         />
-      ) : q.isPending ? (
+      ) : !q.data ? (
         showSkeleton ? (
           <div className="space-y-3" aria-busy="true">
             <Skeleton className="h-20 w-full" />
@@ -174,16 +176,12 @@ export function NotificationsView() {
           ))}
         </ul>
       )}
-      {q.hasNextPage ? (
-        <Button
-          variant="outline"
-          className="w-full"
-          disabled={q.isFetchingNextPage}
-          onClick={() => void q.fetchNextPage()}
-        >
-          {q.isFetchingNextPage ? t("loading") : t("loadMore")}
-        </Button>
-      ) : null}
+      <LoadMore
+        hasNextPage={q.hasNextPage}
+        isFetchingNextPage={q.isFetchingNextPage}
+        isFetchNextPageError={q.isFetchNextPageError}
+        fetchNextPage={() => q.fetchNextPage()}
+      />
     </div>
   );
 }

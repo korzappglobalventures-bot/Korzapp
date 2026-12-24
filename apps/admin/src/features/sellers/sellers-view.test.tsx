@@ -94,8 +94,9 @@ describe("Sellers directory", () => {
     serve({ admin_sellers_list: ok(page([item(1)])) });
     renderApp("/sellers");
     await screen.findAllByText("Shop 1");
-    expect(screen.queryByText(/commission/i)).toBeNull();
-    expect(screen.queryByText(/GST threshold/i)).toBeNull();
+    const main = within(screen.getByRole("main")); // the side nav has its own "Fees and commission" item
+    expect(main.queryByText(/commission/i)).toBeNull();
+    expect(main.queryByText(/GST threshold/i)).toBeNull();
     expect(screen.queryByRole("tab")).toBeNull();
     expect(screen.queryByText(/Mock data/i)).toBeNull();
   });
@@ -104,6 +105,7 @@ describe("Sellers directory", () => {
     serve({ admin_sellers_list: ok(page([])) });
     renderApp("/sellers?q=Rangoli&status=on_hold&segment=C&sort=name");
     expect(await screen.findByText("No sellers match these filters.")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Clear filters" })).toBeTruthy(); // a filtered empty list says so
     expect(calls("admin_sellers_list")[0]).toMatchObject({
       p_q: "Rangoli",
       p_status: "on_hold",
@@ -117,9 +119,12 @@ describe("Sellers directory", () => {
     serve({ admin_sellers_list: ok(page([item(1)])) });
     const { router } = renderApp("/sellers");
     await screen.findAllByText("Shop 1");
-    await user.click(screen.getByRole("link", { name: "Suspended" }));
+    const status = screen.getByRole("group", { name: "Status" });
+    await user.click(within(status).getByRole("button", { name: "Suspended" }));
     await waitFor(() => expect(router.state.location.search).toEqual({ status: "suspended" }));
-    await user.click(screen.getByRole("link", { name: "Segment B" }));
+    // One name for the tax segment everywhere: the KYC words, not "Segment B".
+    const segment = screen.getByRole("group", { name: "Tax segment" });
+    await user.click(within(segment).getByRole("button", { name: "Composition" }));
     await waitFor(() =>
       expect(router.state.location.search).toEqual({ status: "suspended", segment: "B" }),
     );
@@ -165,9 +170,7 @@ describe("Sellers directory", () => {
   it("does not read a forbidden load as an empty directory", async () => {
     serve({ admin_sellers_list: async () => ({ data: null, error: { message: "forbidden" } }) });
     renderApp("/sellers");
-    expect(
-      await screen.findByText("You do not have access to the sellers directory."),
-    ).toBeTruthy();
+    expect(await screen.findByText("You do not have access to this desk")).toBeTruthy();
     expect(screen.queryByText("No sellers match these filters.")).toBeNull();
     expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
   });
@@ -182,7 +185,9 @@ describe("Sellers directory", () => {
           : { data: page([item(1)]), error: null },
     });
     renderApp("/sellers");
-    expect(await screen.findByText("Could not load sellers.", {}, { timeout: 4000 })).toBeTruthy();
+    expect(
+      await screen.findByText("Could not load the sellers", {}, { timeout: 4000 }),
+    ).toBeTruthy();
     await user.click(screen.getByRole("button", { name: "Try again" }));
     expect((await screen.findAllByText("Shop 1")).length).toBeGreaterThan(0);
   });
@@ -199,7 +204,7 @@ describe("Sellers directory", () => {
     renderApp("/sellers");
     const table = await screen.findByRole("table", { name: "Seller success funnel" });
     const row = (name: string) => within(table).getByRole("row", { name: new RegExp(`^${name}`) });
-    expect(row("Lead").textContent).toContain("Not available yet");
+    expect(row("Lead").textContent).toContain("Not recorded");
     expect(row("KYC submitted").textContent).toContain("20");
     expect(row("KYC approved").textContent).toContain("50%");
     expect(row("First listing").textContent).toContain("80%");
@@ -227,7 +232,7 @@ describe("Sellers directory", () => {
     renderApp("/sellers");
     const table = await screen.findByRole("table", { name: "Seller success funnel" });
     expect(within(table).queryByText(/%/)).toBeNull();
-    expect(within(table).getAllByText("Not available yet")).toHaveLength(1);
+    expect(within(table).getAllByText("Not recorded")).toHaveLength(1);
   });
 
   it("keeps the list when the funnel fails, and says so", async () => {

@@ -103,7 +103,8 @@ describe("authed layout", () => {
   // jsdom applies no CSS, so both navs are in the DOM. In a browser exactly one is visible: the
   // bottom bar below md (md:hidden) and the sidebar from md up (md:block).
   const navs = async (name = "Main navigation") => {
-    await screen.findByRole("banner");
+    // the page's own PageHeader is a <header> too (inside <main>, so not a banner in a browser; jsdom counts it)
+    await screen.findAllByRole("banner");
     const all = await screen.findAllByRole("navigation", { name });
     expect(all).toHaveLength(2);
     const bottom = all.find((nav) => nav.className.includes("md:hidden"));

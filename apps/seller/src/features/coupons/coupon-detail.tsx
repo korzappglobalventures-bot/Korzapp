@@ -1,5 +1,16 @@
 import { formatPaise } from "@korza/shared";
-import { Alert, Button, Card, EmptyState, Field, Input, Skeleton, useDelayed } from "@korza/ui";
+import {
+  Alert,
+  Button,
+  Card,
+  ConfirmDialog,
+  ErrorState,
+  Field,
+  FormMessage,
+  Input,
+  Skeleton,
+  useDelayed,
+} from "@korza/ui";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { useLocale, useTranslations } from "use-intl";
@@ -17,7 +28,15 @@ import {
 import { actionsFor, mapCouponError } from "./model";
 import type { Coupon } from "./schema";
 
-type Confirm = "pause" | "end" | "delete" | "submit" | null;
+type Confirm = "pause" | "end" | "delete" | "submit" | "withdraw" | null;
+
+const CONFIRM_LABEL = {
+  submit: "confirm.yesSubmit",
+  pause: "confirm.yesPause",
+  end: "confirm.yesEnd",
+  delete: "confirm.yesDelete",
+  withdraw: "confirm.yesWithdraw",
+} as const;
 const KNOWN_ACTIONS = [
   "coupon.create",
   "coupon.update",
@@ -80,7 +99,7 @@ function Body({ c }: { c: Coupon }) {
             <dt className="text-muted-foreground">{t("detail.budget")}</dt>
             <dd>
               {formatPaise(c.used_paise, locale)} /{" "}
-              {c.budget_paise === null ? "-" : formatPaise(c.budget_paise, locale)}
+              {c.budget_paise === null ? t("noBudget") : formatPaise(c.budget_paise, locale)}
             </dd>
             <dt className="text-muted-foreground">{t("detail.minOrder")}</dt>
             <dd>{formatPaise(c.min_order_paise, locale)}</dd>
@@ -111,8 +130,11 @@ function Body({ c }: { c: Coupon }) {
           <p className="text-sm text-muted-foreground">{t("detail.waiting")}</p>
         ) : null}
         {c.held_by_staff ? <Alert variant="error">{t("detail.held")}</Alert> : null}
-        {error ? <Alert variant="error">{t(`errors.${mapCouponError(error)}`)}</Alert> : null}
-
+        {confirm === null ? (
+          <FormMessage tone="error">
+            {error ? t(`errors.${mapCouponError(error)}`) : null}
+          </FormMessage>
+        ) : null}
         {c.status !== "draft" ? (
           <section className="space-y-2">
             <h3 className="text-base font-semibold">{t("detail.redemptions")}</h3>
@@ -144,7 +166,8 @@ function Body({ c }: { c: Coupon }) {
                 <li key={i}>
                   {formatDay(h.at, locale)} ·{" "}
                   {KNOWN_ACTIONS.includes(h.action)
-                    ? t(`history.${h.action}` as never)
+                    ? // message keys cannot hold a dot (use-intl INVALID_KEY), so coupon.create is stored as coupon_create
+                      t(`history.${h.action.replace(/\./g, "_")}` as never)
                     : t("history.other")}
                   {h.by_staff ? ` (${t("detail.byStaff")})` : ""}
                   {h.reason ? ` · ${h.reason}` : ""}
@@ -156,101 +179,51 @@ function Body({ c }: { c: Coupon }) {
       </div>
 
       <div className="space-y-4 lg:col-span-5">
-        {confirm ? (
-          <Card className="space-y-3 rounded-2xl p-5">
-            <p className="text-base font-medium">{t(`confirm.${confirm}`, { code: c.code })}</p>
-            {confirm === "pause" || confirm === "end" ? (
-              <Field label={t("confirm.reason")} hint={t("confirm.reasonHint")}>
-                {(ctl) => (
-                  <Input
-                    {...ctl}
-                    value={reason}
-                    maxLength={500}
-                    onChange={(e) => setReason(e.target.value)}
-                  />
-                )}
-              </Field>
+        <Card className="rounded-2xl p-5">
+          <div className="flex flex-wrap gap-2">
+            {a.edit ? (
+              <Button variant="outline" onClick={() => setEditing(true)}>
+                {t("actions.edit")}
+              </Button>
             ) : null}
-            <div className="flex gap-2">
+            {a.submit ? (
+              <Button onClick={() => setConfirm("submit")}>{t("actions.submit")}</Button>
+            ) : null}
+            {a.withdraw ? (
+              <Button variant="outline" disabled={busy} onClick={() => setConfirm("withdraw")}>
+                {t("actions.withdraw")}
+              </Button>
+            ) : null}
+            {a.pause ? (
+              <Button variant="outline" onClick={() => setConfirm("pause")}>
+                {t("actions.pause")}
+              </Button>
+            ) : null}
+            {a.resume ? (
               <Button
                 disabled={busy}
-                onClick={() => {
-                  const r = reason.trim() || null;
-                  if (confirm === "pause" || confirm === "end")
-                    stop.mutate(
-                      { id: c.id, version: c.version, action: confirm, reason: r },
-                      { onSuccess: done },
-                    );
-                  else if (confirm === "submit")
-                    move.mutate(
-                      { id: c.id, version: c.version, action: "submit" },
-                      { onSuccess: done },
-                    );
-                  else
-                    del.mutate(
-                      { id: c.id, version: c.version },
-                      { onSuccess: () => void navigate({ to: "/coupons" }) },
-                    );
-                }}
+                onClick={() => move.mutate({ id: c.id, version: c.version, action: "resume" })}
               >
-                {t("confirm.yes")}
+                {t("actions.resume")}
               </Button>
-              <Button variant="outline" onClick={done}>
-                {t("confirm.no")}
+            ) : null}
+            {a.end ? (
+              <Button variant="outline" onClick={() => setConfirm("end")}>
+                {t("actions.end")}
               </Button>
-            </div>
-          </Card>
-        ) : (
-          <Card className="rounded-2xl p-5">
-            <div className="flex flex-wrap gap-2">
-              {a.edit ? (
-                <Button variant="outline" onClick={() => setEditing(true)}>
-                  {t("actions.edit")}
-                </Button>
-              ) : null}
-              {a.submit ? (
-                <Button onClick={() => setConfirm("submit")}>{t("actions.submit")}</Button>
-              ) : null}
-              {a.withdraw ? (
-                <Button
-                  variant="outline"
-                  disabled={busy}
-                  onClick={() => move.mutate({ id: c.id, version: c.version, action: "withdraw" })}
-                >
-                  {t("actions.withdraw")}
-                </Button>
-              ) : null}
-              {a.pause ? (
-                <Button variant="outline" onClick={() => setConfirm("pause")}>
-                  {t("actions.pause")}
-                </Button>
-              ) : null}
-              {a.resume ? (
-                <Button
-                  disabled={busy}
-                  onClick={() => move.mutate({ id: c.id, version: c.version, action: "resume" })}
-                >
-                  {t("actions.resume")}
-                </Button>
-              ) : null}
-              {a.end ? (
-                <Button variant="outline" onClick={() => setConfirm("end")}>
-                  {t("actions.end")}
-                </Button>
-              ) : null}
-              {a.remove ? (
-                <Button variant="outline" onClick={() => setConfirm("delete")}>
-                  {t("actions.delete")}
-                </Button>
-              ) : null}
-              {a.duplicate ? (
-                <Button variant="outline" onClick={() => setCopyCode("")}>
-                  {t("actions.duplicate")}
-                </Button>
-              ) : null}
-            </div>
-          </Card>
-        )}
+            ) : null}
+            {a.remove ? (
+              <Button variant="outline" onClick={() => setConfirm("delete")}>
+                {t("actions.delete")}
+              </Button>
+            ) : null}
+            {a.duplicate ? (
+              <Button variant="outline" onClick={() => setCopyCode("")}>
+                {t("actions.duplicate")}
+              </Button>
+            ) : null}
+          </div>
+        </Card>
 
         {copyCode !== null ? (
           <Card className="space-y-3 rounded-2xl p-5">
@@ -286,6 +259,47 @@ function Body({ c }: { c: Coupon }) {
           </Card>
         ) : null}
       </div>
+
+      {/* Every act that ends, removes, pauses or sends asks first in one dialog that names the act (wave 1 T2). */}
+      <ConfirmDialog
+        open={confirm !== null}
+        onOpenChange={(o) => {
+          if (!o) done();
+        }}
+        title={confirm ? t(`confirm.${confirm}`, { code: c.code }) : ""}
+        confirmLabel={confirm ? t(CONFIRM_LABEL[confirm]) : ""}
+        pendingLabel={t("confirm.working")}
+        cancelLabel={t("confirm.no")}
+        tone={confirm === "end" || confirm === "delete" ? "destructive" : "default"}
+        pending={busy}
+        error={error ? t(`errors.${mapCouponError(error)}`) : null}
+        onConfirm={async () => {
+          const r = reason.trim() || null;
+          if (confirm === "pause" || confirm === "end")
+            await stop.mutateAsync({ id: c.id, version: c.version, action: confirm, reason: r });
+          else if (confirm === "submit" || confirm === "withdraw")
+            await move.mutateAsync({ id: c.id, version: c.version, action: confirm });
+          else if (confirm === "delete") {
+            await del.mutateAsync({ id: c.id, version: c.version });
+            await navigate({ to: "/coupons" });
+          }
+          done();
+        }}
+      >
+        {confirm === "pause" || confirm === "end" ? (
+          <Field label={t("confirm.reason")} hint={t("confirm.reasonHint")} className="py-2">
+            {(ctl) => (
+              <Input
+                {...ctl}
+                size="lg"
+                value={reason}
+                maxLength={500}
+                onChange={(e) => setReason(e.target.value)}
+              />
+            )}
+          </Field>
+        ) : null}
+      </ConfirmDialog>
     </div>
   );
 }
@@ -299,14 +313,11 @@ export function CouponDetail({ id }: { id: string }) {
   if (agentOnly) return <p className="text-base">{t("agentNote")}</p>;
   if (q.isError)
     return (
-      <EmptyState
-        role="alert"
+      <ErrorState
         title={t(`errors.${mapCouponError(q.error)}`)}
-        action={
-          <Link to="/coupons" className="text-primary underline">
-            {t("back")}
-          </Link>
-        }
+        retryLabel={t("retry")}
+        onRetry={() => void q.refetch()}
+        retrying={q.isFetching}
       />
     );
   if (!ready || q.isPending)

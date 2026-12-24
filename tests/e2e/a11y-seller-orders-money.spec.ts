@@ -34,6 +34,10 @@ import {
 } from "./helpers/fixtures-seller-orders-money";
 import { failWith, never, type MockFixture } from "./helpers/mock-backend";
 import { gateToCore } from "./helpers/core-set";
+import { registerAuditCapture } from "./helpers/audit-capture";
+
+// UI audit: no-op unless AUDIT_RUN is set (tools/ui-audit).
+registerAuditCapture();
 
 // Core set only by default (helpers/core-set.ts); E2E_SIGNED_IN_FULL=1 runs every case.
 gateToCore([
@@ -85,6 +89,9 @@ const noNativeRequired = async (page: Page) => {
 };
 
 const tab = (page: Page, i: number) => page.getByRole("tab").nth(i);
+// The bank change form: the one holding the IFSC field (the payout request form sits before it on the redesigned page).
+const bankForm = (page: Page) =>
+  page.locator("form").filter({ has: page.locator("input[autocapitalize=characters]") });
 const bankCardButton = (page: Page) =>
   page.locator("h2").nth(1).locator("xpath=..").getByRole("button");
 
@@ -287,9 +294,10 @@ const SCREENS: ScreenCase[] = [
     path: ORDER,
     fixtures: withActions("out_for_delivery", DELIVERY_STATES["outForDelivery"]),
     act: async (page) => {
-      // the "report" button sits after the confirm form
+      // the "report" button sits after the confirm form; reporting replaces the code form (one task at a time)
       await page.locator("form").first().locator("xpath=following-sibling::button").click();
-      await expect(page.locator("form").nth(1)).toBeVisible();
+      await expect(page.locator("main form textarea")).toBeVisible();
+      await expect(page.locator("main form")).toHaveCount(1);
     },
   },
   {
@@ -298,7 +306,7 @@ const SCREENS: ScreenCase[] = [
     fixtures: withActions("out_for_delivery", DELIVERY_STATES["outForDelivery"]),
     act: async (page) => {
       await page.locator("form").first().locator("xpath=following-sibling::button").click();
-      await page.locator("form").nth(1).locator("button[type=submit]").click();
+      await page.locator("main form:has(textarea)").locator("button[type=submit]").click();
       await expectFieldErrors(page);
     },
   },
@@ -517,7 +525,7 @@ const PAYMENTS: ScreenCase[] = [
     fixtures: finance(),
     act: async (page) => {
       await bankCardButton(page).click();
-      await expect(page.locator("form").first()).toBeVisible();
+      await expect(bankForm(page)).toBeVisible();
     },
   },
   {
@@ -526,7 +534,7 @@ const PAYMENTS: ScreenCase[] = [
     fixtures: finance(),
     act: async (page) => {
       await bankCardButton(page).click();
-      await page.locator("form").first().locator("button[type=submit]").click();
+      await bankForm(page).locator("button[type=submit]").click();
       // holder, IFSC and account number; the confirm field is not flagged while both numbers are empty (they match)
       await expect(page.locator("[aria-invalid=true]")).toHaveCount(3);
       await expectFieldErrors(page, 3);
@@ -542,12 +550,12 @@ const PAYMENTS: ScreenCase[] = [
     }),
     act: async (page) => {
       await bankCardButton(page).click();
-      const inputs = page.locator("form").first().locator("input");
+      const inputs = bankForm(page).locator("input");
       await inputs.nth(0).fill("Test Lamp Works");
       await inputs.nth(1).fill("TEST0000001");
       await inputs.nth(2).fill("123456789012");
       await inputs.nth(3).fill("123456789012");
-      await page.locator("form").first().locator("button[type=submit]").click();
+      await bankForm(page).locator("button[type=submit]").click();
       await expect(page.getByRole("alert").first()).toBeVisible();
     },
   },

@@ -7,7 +7,7 @@ import { getCategories, getProducts } from "../../../features/catalog/api";
 import { catalogT } from "../../../features/catalog/catalog-t";
 import { categoryPath } from "../../../features/catalog/paths";
 import { RatedProductList } from "../../../features/catalog/rated-product-list";
-import { CategoryTile, CategoryTiles, EmptyState, SectionHeader } from "@korza/ui";
+import { CategoryTile, CategoryTiles, EmptyState, SectionHeader, ShoppingBag } from "@korza/ui";
 import { Suspense } from "react";
 import { getHomeContent } from "../../../features/home-cms/api";
 import { HomeBanners, HomeCollections } from "../../../features/home-cms/sections";
@@ -124,7 +124,11 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
             liveDelivery
           />
         ) : (
-          <EmptyState title={t("list.emptyTitle")} hint={t("list.emptyHint")} />
+          <EmptyState
+            icon={<ShoppingBag />}
+            title={t("list.emptyTitle")}
+            hint={t("list.emptyHint")}
+          />
         )}
       </section>
     </div>

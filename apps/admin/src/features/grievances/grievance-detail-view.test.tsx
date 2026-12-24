@@ -31,7 +31,7 @@ describe("GrievanceDetailView", () => {
     expect(screen.getByText(/Asha Test/)).toBeTruthy();
     expect(screen.getByText("+919999900101")).toBeTruthy();
     expect(screen.getByText(/Demo Seller/)).toBeTruthy();
-    expect(screen.getByText(/email and SMS are not set up yet/)).toBeTruthy();
+    expect(screen.getByText("Complaint copy not sent.")).toBeTruthy();
     expect(screen.getByText(/recorded in the audit log/)).toBeTruthy();
     expect(calls("grievance_detail")).toHaveLength(1);
   });
@@ -56,7 +56,9 @@ describe("GrievanceDetailView", () => {
     renderApp(`/grievances/${G}`);
     await user.click(await screen.findByRole("button", { name: "Acknowledge within 48h" }));
     await user.click(
-      within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Confirm" }),
+      within(await screen.findByRole("alertdialog")).getByRole("button", {
+        name: "Acknowledge grievance",
+      }),
     );
     await waitFor(() => expect(calls("grievance_acknowledge")).toHaveLength(1));
     expect(calls("grievance_acknowledge")[0]![1]).toEqual({ p_id: G, p_version: 4 });
@@ -71,7 +73,7 @@ describe("GrievanceDetailView", () => {
     renderApp(`/grievances/${G}`);
     await user.click(await screen.findByRole("button", { name: "Reject" }));
     const dialog = await screen.findByRole("alertdialog");
-    await user.click(within(dialog).getByRole("button", { name: "Confirm" }));
+    await user.click(within(dialog).getByRole("button", { name: "Reject grievance" }));
     expect(within(dialog).getByText("Write this before continuing.")).toBeTruthy();
     expect(calls("grievance_reject")).toHaveLength(0);
     await pasteInto(
@@ -79,7 +81,7 @@ describe("GrievanceDetailView", () => {
       within(dialog).getByLabelText(/Why is it being rejected\?/),
       "Duplicate of G-1000",
     );
-    await user.click(within(dialog).getByRole("button", { name: "Confirm" }));
+    await user.click(within(dialog).getByRole("button", { name: "Reject grievance" }));
     await waitFor(() => expect(calls("grievance_reject")).toHaveLength(1));
     expect(calls("grievance_reject")[0]![1]).toEqual({
       p_id: G,
@@ -107,7 +109,7 @@ describe("GrievanceDetailView", () => {
       within(dialog).getByLabelText(/Why is this coming back to investigation\?/),
       "Helpline replied",
     );
-    await user.click(within(dialog).getByRole("button", { name: "Confirm" }));
+    await user.click(within(dialog).getByRole("button", { name: "Start investigating" }));
     await waitFor(() => expect(calls("grievance_investigate")).toHaveLength(1));
     expect(calls("grievance_investigate")[0]![1]).toEqual({
       p_id: G,
@@ -125,7 +127,9 @@ describe("GrievanceDetailView", () => {
     renderApp(`/grievances/${G}`);
     await user.click(await screen.findByRole("button", { name: "Acknowledge within 48h" }));
     await user.click(
-      within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Confirm" }),
+      within(await screen.findByRole("alertdialog")).getByRole("button", {
+        name: "Acknowledge grievance",
+      }),
     );
     expect(await screen.findByText(/Someone else changed this grievance/)).toBeTruthy();
   });
@@ -227,6 +231,8 @@ describe("GrievanceDetailView", () => {
       p_version: 3,
       p_assignee: "officer-2",
     });
+    // A change that saves at once says so politely (operations-11).
+    expect(await screen.findByText("Saved. The assignment is updated.")).toBeTruthy();
   });
 
   it("assigns to me with the signed-in user, and a current assignee can be cleared", async () => {

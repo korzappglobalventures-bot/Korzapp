@@ -1,10 +1,7 @@
 {
   "title": "Sellers",
-  "intro": "Sellers that have passed KYC. Applications still in KYC are in the KYC queue. This directory is read only.",
-  "errorTitle": "Could not load sellers.",
-  "errorHint": "Try again in a moment.",
-  "errorForbidden": "You do not have access to the sellers directory.",
-  "retry": "Try again",
+  "intro": "Sellers that have passed KYC. Applications still in KYC are in the KYC queue.",
+  "errorTitle": "Could not load the sellers",
   "loadMore": "Load more",
   "loadingMore": "Loading…",
   "showing": "Showing {shown} of {total}",
@@ -16,11 +13,6 @@
     "on_hold": "On hold",
     "suspended": "Suspended",
     "closed": "Closed"
-  },
-  "segment": {
-    "A": "Segment A",
-    "B": "Segment B",
-    "C": "Segment C"
   },
   "directory": {
     "tableLabel": "Sellers",
@@ -35,9 +27,9 @@
     "searchLabel": "Search sellers",
     "searchHint": "By shop name, shop address name or city.",
     "searchButton": "Search",
-    "statusFilterLabel": "Filter by status",
-    "segmentFilterLabel": "Filter by tax segment",
-    "sortLabel": "Sort",
+    "statusFilterLabel": "Status",
+    "segmentFilterLabel": "Tax segment",
+    "sortLabel": "Sort by",
     "sort": {
       "newest": "Newest first",
       "name": "Name A to Z"
@@ -45,19 +37,21 @@
     "filterAll": "All",
     "verifiedMaker": "Verified Maker",
     "empty": "No sellers match these filters.",
-    "emptyHint": "Try a different status, segment or search term."
+    "emptyHint": "Try a different status, segment or search term.",
+    "emptyAll": "No sellers yet",
+    "emptyAllHint": "Sellers appear here once their application is approved in the KYC queue."
   },
   "detail": {
     "heading": "Seller",
-    "backToList": "Back to sellers",
+    "backToList": "All sellers",
     "readOnlyNote": "Seller details are read only. You can close or delete a seller below. Opening this page is recorded.",
-    "notFoundTitle": "Seller not found.",
+    "notFoundTitle": "Seller not found",
     "notFoundHint": "If the application is still in KYC, find it in the KYC queue.",
     "kycLink": "Open KYC review",
     "legalName": "Legal name",
     "slug": "Shop address name",
     "city": "City",
-    "state": "State code",
+    "state": "State",
     "segment": "Tax segment",
     "created": "Created",
     "approved": "Approved on",
@@ -68,7 +62,7 @@
     "udyam": "Udyam number",
     "enrolment": "Enrolment number",
     "pan": "PAN",
-    "identifiersNote": "Only the last four characters are shown here. The full values are in the KYC review.",
+    "identifiersNote": "Only the last four characters are shown. The KYC review shows the GSTIN, Udyam and enrolment numbers in full.",
     "headingBank": "Bank account",
     "bankLine": "{status}, ending {last4}",
     "bankNone": "No bank account on file.",
@@ -96,13 +90,9 @@
       "rejected": "Rejected",
       "archived": "Archived"
     },
-    "orders30": "Orders with this seller's items in the last 30 days: {count}",
-    "shipments30": "Shipments in the last 30 days: {count}",
-    "grievancesOpen": "Open grievances about this seller: {count}",
-    "ticketsOpen": "Open support tickets raised by this seller: {count}",
     "headingHistory": "History",
     "historyEmpty": "No history recorded.",
-    "historyNote": "Application and Verified Maker history only. Warnings, holds and suspensions are not recorded yet.",
+    "historyNote": "Shows application and Verified Maker events.",
     "eventKind": {
       "created": "Application created",
       "updated": "Application updated",
@@ -122,13 +112,12 @@
       "failed": "rejected",
       "revoked": "badge revoked"
     },
-    "headingNotYet": "Not available yet",
-    "notYet": {
-      "gstThreshold": "GST threshold alert: turnover is not tracked yet.",
-      "commission": "Commission override for this seller: not available yet.",
-      "fieldVisits": "Field-agent visit log: not available yet.",
-      "actions": "Warn, put on hold, suspend and reinstate: not available yet. The rules have to be decided first."
-    }
+    "loadError": "Could not load this seller",
+    "headingAbout": "About the seller",
+    "orders30Label": "Orders in the last 30 days",
+    "shipments30Label": "Shipments in the last 30 days",
+    "grievancesOpenLabel": "Open grievances about this seller",
+    "ticketsOpenLabel": "Open support tickets raised by this seller"
   },
   "funnel": {
     "heading": "Seller success funnel",
@@ -147,9 +136,9 @@
       "live5": "Live with 5 products",
       "firstSale": "First sale"
     },
-    "notAvailable": "Not available yet",
+    "notAvailable": "Not recorded",
     "sharePct": "{pct}%",
-    "note": "Counts of sellers, no names. KYC submitted, KYC approved, first listing and first sale count sellers that ever reached the stage. Live with 5 products counts sellers in it now: approved or live, with 5 or more published products. The last two rows are not nested: a seller can sell before reaching five products, so a share can be above 100%. Lead is not recorded anywhere yet.",
+    "note": "Counts of sellers, no names. KYC submitted, KYC approved, first listing and first sale count sellers that ever reached the stage. Live with 5 products counts sellers in it now: approved or live, with 5 or more published products. The last two rows are not nested: a seller can sell before reaching five products, so a share can be above 100%. Leads are not recorded.",
     "error": "Could not load the funnel."
   },
   "removal": {
@@ -163,7 +152,6 @@
     "deleteBody": "{name} and their application details will be removed for good. This cannot be undone.",
     "reason": "Reason",
     "cancel": "Cancel",
-    "confirm": "Yes, confirm",
     "working": "Working…",
     "errors": {
       "reason_required": "Write a reason (at least 3 characters).",
@@ -173,6 +161,10 @@
       "maker_checker": "This is your own shop. Another admin must do this.",
       "not_found": "This seller no longer exists.",
       "unknown": "Something went wrong. Please try again."
-    }
-  }
+    },
+    "confirmClose": "Close seller",
+    "confirmDelete": "Delete seller",
+    "deleteBlocked": "Delete is not available: this seller has products, orders, tickets or grievances. Close the seller instead."
+  },
+  "loadMoreFailed": "Could not load more sellers. Try again."
 }

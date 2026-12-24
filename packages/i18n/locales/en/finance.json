@@ -1,7 +1,7 @@
 {
   "title": "Payments",
   "earningsLink": "Order earnings",
-  "errorTitle": "We could not load this. Try again.",
+  "errorTitle": "Could not load this part of Payments",
   "retry": "Try again",
   "loading": "Loading…",
   "loadMore": "Show older",
@@ -51,7 +51,7 @@
     "title": "Bank account",
     "verified": "{holder}, account ending {last4}",
     "pending": "Account ending {last4} is waiting for verification. You can ask for a payout once it is verified.",
-    "none": "No bank account yet. Add one in your application so that we can pay you.",
+    "none": "No bank account yet. Add one so that we can pay you.",
     "changePending": "Your new account ending {last4} is waiting for verification. The account above stays in use until it is checked, and payout requests are paused meanwhile.",
     "changeSent": "New account sent for verification.",
     "changeNote": "We check the new account before it is used. Until then your current account stays in use and you cannot ask for a payout.",
@@ -64,27 +64,34 @@
     "invalid": "Check this value.",
     "mismatch": "The two account numbers do not match.",
     "changeSend": "Send for verification",
-    "cancel": "Cancel"
+    "cancel": "Cancel",
+    "errors": {
+      "holder": "Enter the name on the account (2 to 120 characters).",
+      "ifsc": "IFSC is 11 characters, like SBIN0001234.",
+      "account": "Enter the account number (9 to 18 digits)."
+    }
   },
   "request": {
     "title": "Ask for a payout",
     "amount": "Amount (₹)",
     "amountHint": "Up to {max}",
-    "amountInvalid": "Enter an amount you can ask for.",
+    "amountInvalid": "Enter an amount from ₹0.01 to {max}.",
     "useMax": "Use max",
     "testMode": "Test mode",
     "send": "Send request",
     "sending": "Sending…",
     "sent": "Request sent. Korzapp will review it and pay you by bank transfer.",
     "cancel": "Cancel request",
-    "open": "Your request for {amount} is: {status}.",
+    "open": "{amount} payout request: {status}.",
     "manualNote": "Payouts are made by bank transfer after Korzapp approves. We show the transfer reference here once it is done.",
     "routeNote": "Your payouts are sent to your bank account automatically after each order is delivered and its return period is over. There is nothing to request here.",
     "routeHeld": "Held until the return period ends: {amount}.",
     "flash": "Pay me now (test)",
     "flashing": "Paying…",
     "flashDone": "Test payout done. The money shows as paid with a test reference; nothing was transferred.",
-    "flashHint": "Test system only: completes the request at once with a test reference. No real money moves."
+    "flashHint": "Test system only: completes the request at once with a test reference. No real money moves.",
+    "blockedNoBank": "You can ask for a payout once a bank account is added and verified.",
+    "blockedNothing": "There is nothing to ask for yet. Money shows here after your orders are delivered."
   },
   "statement": {
     "empty": "No money movements yet. They appear after your orders are delivered.",
@@ -137,7 +144,8 @@
       "recorded": "Recorded",
       "reconciled": "Confirmed",
       "discrepancy": "Needs a check"
-    }
+    },
+    "ordersTitle": "Orders with cash collected"
   },
   "deposit": {
     "title": "Security deposit",
@@ -165,7 +173,8 @@
       "received": "Received",
       "forfeited": "Deducted",
       "refunded": "Refunded"
-    }
+    },
+    "refundAmountInvalid": "Enter an amount from ₹0.01 to {max}."
   },
   "errors": {
     "network": "Could not reach the server. Try again.",
@@ -244,5 +253,7 @@
     "requirements": "The partner asked for {count, plural, one {# item} other {# items}}. Our team will tell you which.",
     "note": "Message from our team:",
     "codOk": "Cash on delivery orders are not affected."
-  }
+  },
+  "errorHint": "Check your connection and try again.",
+  "statusUnknown": "Other status"
 }

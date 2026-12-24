@@ -46,7 +46,8 @@ export default async function CartPage({ params }: { params: Params }) {
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-5 px-4 pb-8 pt-5 sm:gap-6 sm:pt-8">
       <h1 className="text-2xl font-bold md:text-3xl">{t("cart.title")}</h1>
-      <Suspense fallback={<Skeleton className="h-64 w-full" />}>
+      {/* About as tall as the empty cart with its category tiles, so the footer does not jump on a phone. */}
+      <Suspense fallback={<Skeleton className="h-[28rem] w-full" />}>
         <CartBody locale={locale} />
       </Suspense>
     </div>

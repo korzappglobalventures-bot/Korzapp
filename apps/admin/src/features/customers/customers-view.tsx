@@ -2,16 +2,25 @@ import {
   Button,
   Card,
   EmptyState,
+  ErrorState,
   Field,
+  FilterPills,
+  FormMessage,
   Input,
+  Select,
   Skeleton,
   StatusChip,
+  buttonVariants,
   cn,
+  formatDate,
+  humaniseCode,
   useDelayed,
 } from "@korza/ui";
+import { GST_STATES } from "@korza/shared";
 import { Link, useNavigate } from "@tanstack/react-router";
-import { useState } from "react";
+import { useId, useState } from "react";
 import { useLocale, useTranslations } from "use-intl";
+import { DeskForbidden } from "../shell/admin-page";
 import {
   classifySearch,
   CUSTOMER_SORTS,
@@ -48,21 +57,34 @@ function directorySearch(
 export function useCustomerStatusLabel() {
   const t = useTranslations("adminCustomers");
   return (status: string) =>
-    t.has(`accountStatus.${status}` as never) ? t(`accountStatus.${status}` as never) : status;
+    t.has(`accountStatus.${status}` as never)
+      ? t(`accountStatus.${status}` as never)
+      : humaniseCode(status);
 }
 
+/** A date without a time in the page's language ("12 Dec 2026"); never a raw ISO string. */
 export function useDateFormat() {
-  const locale = useLocale();
-  const tag = locale === "hi" ? "hi-IN" : "en-IN";
-  return (iso: string) => new Date(iso).toLocaleDateString(tag, { dateStyle: "medium" });
+  const locale = useLocale() === "hi" ? "hi" : "en";
+  return (iso: string) => formatDate(iso, locale);
+}
+
+/**
+ * "Jaipur, Rajasthan": the GST state code ("08") read as its name. A code that is not on the GST list is left out
+ * when it is only digits (it would mean nothing to staff) and kept when it is a short letter code ("RJ").
+ */
+export function placeName(city: string | null | undefined, stateCode: string | null | undefined) {
+  const state = stateCode
+    ? (GST_STATES.find((s) => s.code === stateCode)?.name ??
+      (/^\d+$/.test(stateCode) ? null : stateCode))
+    : null;
+  return [city, state].filter(Boolean).join(", ");
 }
 
 function Rows({ items }: { items: CustomerItem[] }) {
   const t = useTranslations("adminCustomers");
   const statusLabel = useCustomerStatusLabel();
   const date = useDateFormat();
-  const place = (c: CustomerItem) =>
-    c.city ? `${c.city}, ${c.state_code ?? ""}`.replace(/, $/, "") : "—";
+  const place = (c: CustomerItem) => (c.city ? placeName(c.city, c.state_code) : "—");
   const name = (c: CustomerItem) => c.display_name ?? t("noName");
   const linkClass =
     "rounded-sm underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
@@ -148,21 +170,17 @@ function Rows({ items }: { items: CustomerItem[] }) {
   );
 }
 
-function pillClass(active: boolean) {
-  return cn(
-    "min-h-11 content-center rounded-full border px-4 text-sm font-medium",
-    active ? "border-primary bg-primary text-primary-foreground" : "border-border bg-background",
-  );
-}
+const ALL = "all" as const;
 
 function Controls({ search }: { search: CustomersSearch }) {
   const t = useTranslations("adminCustomers");
   const navigate = useNavigate();
+  const sortId = useId();
   const [problem, setProblem] = useState<string | null>(null);
   return (
-    <div className="space-y-3">
+    <div className="space-y-4">
       <form
-        className="flex flex-wrap items-start gap-2"
+        role="search"
         noValidate
         onSubmit={(e) => {
           e.preventDefault();
@@ -173,6 +191,8 @@ function Controls({ search }: { search: CustomersSearch }) {
             if ("problem" in c) {
               // refused here first: no call, no audit row, no use of the hourly limit
               setProblem(t(`searchProblem.${c.problem}`));
+              const input = e.currentTarget.elements.namedItem("q");
+              if (input instanceof HTMLInputElement) input.focus();
               return;
             }
           }
@@ -189,139 +209,160 @@ function Controls({ search }: { search: CustomersSearch }) {
           {...(problem ? { error: problem } : {})}
         >
           {(c) => (
-            <Input
-              {...c}
-              type="search"
-              name="q"
-              autoComplete="off"
-              maxLength={CUSTOMERS_SEARCH_MAX}
-              defaultValue={search.q ?? ""}
-            />
+            <div className="flex max-w-xl items-start gap-2">
+              <Input
+                {...c}
+                type="search"
+                name="q"
+                autoComplete="off"
+                maxLength={CUSTOMERS_SEARCH_MAX}
+                defaultValue={search.q ?? ""}
+                className="max-w-md"
+              />
+              <Button type="submit" variant="outline">
+                {t("searchButton")}
+              </Button>
+            </div>
           )}
         </Field>
-        <Button type="submit" variant="outline" className="mt-7">
-          {t("searchButton")}
-        </Button>
       </form>
-      <div role="group" aria-label={t("statusFilterLabel")} className="flex flex-wrap gap-2">
-        <Link
-          to="/customers"
-          search={directorySearch(search, { status: undefined })}
-          aria-current={search.status === undefined ? "true" : undefined}
-          className={pillClass(search.status === undefined)}
-        >
-          {t("filterAll")}
-        </Link>
-        {CUSTOMER_STATUSES.map((s) => (
-          <Link
-            key={s}
-            to="/customers"
-            search={directorySearch(search, { status: s })}
-            aria-current={search.status === s ? "true" : undefined}
-            className={pillClass(search.status === s)}
+      <div className="flex flex-wrap items-end gap-x-6 gap-y-3">
+        <FilterPills
+          label={t("statusFilterLabel")}
+          options={[
+            { value: ALL, label: t("filterAll") },
+            ...CUSTOMER_STATUSES.map((s) => ({ value: s, label: t(`accountStatus.${s}`) })),
+          ]}
+          value={search.status ?? ALL}
+          onValueChange={(v) =>
+            void navigate({
+              to: "/customers",
+              search: directorySearch(search, { status: v === ALL ? undefined : v }),
+            })
+          }
+        />
+        <div className="space-y-2">
+          <label htmlFor={sortId} className="block text-sm font-medium text-muted-foreground">
+            {t("sortLabel")}
+          </label>
+          <Select
+            id={sortId}
+            wrapperClassName="w-auto"
+            value={search.sort ?? "newest"}
+            onChange={(e) => {
+              const sort = CUSTOMER_SORTS.find((s) => s === e.target.value) ?? "newest";
+              void navigate({ to: "/customers", search: directorySearch(search, { sort }) });
+            }}
           >
-            {t(`accountStatus.${s}`)}
-          </Link>
-        ))}
-      </div>
-      <div role="group" aria-label={t("sortLabel")} className="flex flex-wrap gap-2">
-        {CUSTOMER_SORTS.map((sort) => {
-          const active = (search.sort ?? "newest") === sort;
-          return (
-            <Link
-              key={sort}
-              to="/customers"
-              search={directorySearch(search, { sort })}
-              aria-current={active ? "true" : undefined}
-              className={pillClass(active)}
-            >
-              {t(`sort.${sort}`)}
-            </Link>
-          );
-        })}
+            {CUSTOMER_SORTS.map((sort) => (
+              <option key={sort} value={sort}>
+                {t(`sort.${sort}`)}
+              </option>
+            ))}
+          </Select>
+        </div>
       </div>
     </div>
   );
 }
 
-function errorText(t: ReturnType<typeof useTranslations>, err: Error) {
+function errorState(t: ReturnType<typeof useTranslations>, err: Error) {
   const code = err.message;
   const detail = err instanceof CustomersApiError ? err.detail : undefined;
-  if (code === "forbidden") return { hint: t("errorForbidden"), retry: false };
-  if (code === "rate_limited") return { hint: t("errorRateLimited"), retry: false };
+  if (code === "rate_limited")
+    return { title: t("errorRateLimitedTitle"), hint: t("errorRateLimited"), retry: false };
   if (code === "invalid_input")
     return {
+      title: t("errorInvalidTitle"),
       hint:
         detail && t.has(`searchProblem.${detail}` as never)
           ? t(`searchProblem.${detail}` as never)
           : t("errorInvalid"),
       retry: false,
     };
-  return { hint: t("errorHint"), retry: true };
+  return { title: t("errorTitle"), hint: t("errorHint"), retry: true };
 }
 
 /** /customers: the customer directory, read only. Error before empty: a failed or forbidden load never reads as "no customers". */
 export function CustomersView({ search }: { search: CustomersSearch }) {
   const t = useTranslations("adminCustomers");
+  const tStates = useTranslations("common.adminStates");
   const q = useCustomers(search);
   const showSkeleton = useDelayed(q.isPending);
+  const filtered = Boolean(search.q || search.status);
 
   let body;
-  if (q.isError) {
-    const e = errorText(t, q.error);
-    body = (
-      <EmptyState
-        role="alert"
-        title={t("errorTitle")}
-        hint={e.hint}
-        action={
-          e.retry ? <Button onClick={() => void q.refetch()}>{t("retry")}</Button> : undefined
-        }
-      />
-    );
+  if (q.isError && !q.data) {
+    if (q.error.message === "forbidden") {
+      body = <DeskForbidden hint={t("errorForbidden")} />;
+    } else {
+      const e = errorState(t, q.error);
+      body = (
+        <ErrorState
+          title={e.title}
+          hint={e.hint}
+          headingLevel={2}
+          retryLabel={e.retry ? t("retry") : undefined}
+          onRetry={e.retry ? () => void q.refetch() : undefined}
+          retrying={q.isRefetching}
+        />
+      );
+    }
   } else if (q.isPending) {
-    body = showSkeleton ? (
+    body = (
       <div className="space-y-2" aria-busy="true">
-        {[0, 1, 2, 3].map((i) => (
-          <Skeleton key={i} className="h-10 w-full" />
+        {[0, 1, 2, 3, 4, 5].map((i) => (
+          <Skeleton key={i} className={cn("h-14 w-full", !showSkeleton && "invisible")} />
         ))}
       </div>
-    ) : null;
+    );
   } else {
     const items = q.data.pages.flatMap((p) => p.items);
     const first = q.data.pages[0];
     body =
       items.length === 0 ? (
-        <EmptyState title={t("empty")} hint={t("emptyHint")} />
+        filtered ? (
+          <EmptyState
+            title={t("empty")}
+            hint={t("emptyHint")}
+            headingLevel={2}
+            secondaryAction={
+              <Link to="/customers" className={buttonVariants({ variant: "outline" })}>
+                {tStates("clearFilters")}
+              </Link>
+            }
+          />
+        ) : (
+          <EmptyState title={t("emptyAll")} hint={t("emptyAllHint")} headingLevel={2} />
+        )
       ) : (
         <>
           <Rows items={items} />
-          <p className="text-sm text-muted-foreground" aria-live="polite">
-            {first?.total_capped
-              ? t("showingCapped", { shown: items.length, total: first.total })
-              : t("showing", { shown: items.length, total: first?.total ?? items.length })}
-          </p>
-          {q.hasNextPage ? (
-            <div className="flex justify-center">
+          <div className="flex flex-col items-center gap-2">
+            <p className="text-sm text-muted-foreground" aria-live="polite">
+              {first?.total_capped
+                ? t("showingCapped", { shown: items.length, total: first.total })
+                : t("showing", { shown: items.length, total: first?.total ?? items.length })}
+            </p>
+            {q.isFetchNextPageError ? (
+              <FormMessage tone="error">{t("loadMoreFailed")}</FormMessage>
+            ) : null}
+            {q.hasNextPage ? (
               <Button
                 variant="outline"
-                size="lg"
-                disabled={q.isFetchingNextPage}
+                loading={q.isFetchingNextPage}
                 onClick={() => void q.fetchNextPage()}
               >
                 {q.isFetchingNextPage ? t("loadingMore") : t("loadMore")}
               </Button>
-            </div>
-          ) : null}
+            ) : null}
+          </div>
         </>
       );
   }
 
   return (
     <div className="space-y-4">
-      <p className="rounded-md border border-border bg-muted/40 p-3 text-sm text-muted-foreground">
-        {t("readOnlyNote")}
-      </p>
       <Controls search={search} />
       {body}
     </div>

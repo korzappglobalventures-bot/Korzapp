@@ -1,30 +1,64 @@
-import { Button, Card, EmptyState, Skeleton, StatusChip, useDelayed } from "@korza/ui";
+import { Card, Skeleton, StatusChip, cn, humaniseCode, useDelayed } from "@korza/ui";
 import { formatPaise } from "@korza/shared";
 import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import { useLocale, useTranslations } from "use-intl";
+import {
+  AdminBack,
+  AdminPage,
+  DeskForbidden,
+  DeskLoadError,
+  DeskNotFound,
+} from "../shell/admin-page";
+import { listSearchFor } from "../shell/list-return";
 import { useCustomerDetail } from "./hooks";
 import { isErased, type LiveCustomerDetail } from "./schema";
-import { useCustomerStatusLabel, useDateFormat } from "./customers-view";
+import { placeName, useCustomerStatusLabel, useDateFormat } from "./customers-view";
 
-function Section({ heading, children }: { heading: ReactNode; children: ReactNode }) {
+/** One section: a heading above a card, the same on every admin detail page. */
+function Section({
+  id,
+  heading,
+  children,
+}: {
+  id: string;
+  heading: ReactNode;
+  children: ReactNode;
+}) {
   return (
-    <section className="space-y-2">
-      <h2 className="text-sm font-semibold text-muted-foreground">{heading}</h2>
+    <section aria-labelledby={id} className="space-y-2">
+      <h2 id={id} className="text-base font-semibold">
+        {heading}
+      </h2>
       {children}
     </section>
   );
 }
 
+/** Record facts as label-left / value-right rows. */
+function Facts({ rows }: { rows: readonly (readonly [ReactNode, ReactNode])[] }) {
+  return (
+    <dl className="divide-y divide-border text-sm">
+      {rows.map(([label, value], i) => (
+        <div key={i} className="grid grid-cols-[minmax(0,12rem)_minmax(0,1fr)] gap-3 py-2">
+          <dt className="text-muted-foreground">{label}</dt>
+          <dd>{value}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+/** A translated label for a code, or the code in plain words when no label exists (never the raw code). */
 function useLabel() {
   const t = useTranslations("adminCustomers");
   return (prefix: string, key: string) =>
     t.has(`detail.${prefix}.${key}` as never)
       ? t(`detail.${prefix}.${key}` as never)
-      : key.replaceAll("_", " ");
+      : humaniseCode(key);
 }
 
-// 44 px high like every admin control (DESIGN 1.5), the same as the back link on a support ticket
+// 44 px high like every admin control (DESIGN 1.5)
 const linkClass =
   "inline-flex min-h-11 items-center rounded-sm underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
 
@@ -33,8 +67,8 @@ function ErasurePanel({ d }: { d: { erasure: LiveCustomerDetail["erasure"] } }) 
   const date = useDateFormat();
   const e = d.erasure;
   return (
-    <Section heading={t("detail.headingErasure")}>
-      <Card className="space-y-1 p-3 text-sm">
+    <Section id="customer-erasure" heading={t("detail.headingErasure")}>
+      <Card className="space-y-1 p-4 text-sm">
         {e.state === "none" ? <p>{t("detail.erasureNone")}</p> : null}
         {e.state === "requested" ? (
           <>
@@ -63,39 +97,33 @@ function ErasurePanel({ d }: { d: { erasure: LiveCustomerDetail["erasure"] } }) 
 
 function DetailBody({ d }: { d: LiveCustomerDetail }) {
   const t = useTranslations("adminCustomers");
-  const statusLabel = useCustomerStatusLabel();
+  const tOrders = useTranslations("adminCustomers.detail.orderStatus");
   const label = useLabel();
   const date = useDateFormat();
   const locale = useLocale();
   const money = (p: number) => formatPaise(p, locale === "hi" ? "hi" : "en");
   const c = d.counts;
+  const location = d.default_address
+    ? placeName(d.default_address.city, d.default_address.state_code) || t("detail.notProvided")
+    : t("detail.notProvided");
   return (
     <div className="space-y-6">
-      <Section
-        heading={
-          <StatusChip machine="customer_account" status={d.status} label={statusLabel(d.status)} />
-        }
-      >
-        <Card className="space-y-1 p-3 text-sm">
-          <p>
-            {t("detail.phone")}: {d.phone_masked ?? t("detail.notProvided")}
-          </p>
-          <p>
-            {t("detail.location")}:{" "}
-            {d.default_address
-              ? `${d.default_address.city}, ${d.default_address.state_code}`
-              : t("detail.notProvided")}
-          </p>
-          <p>
-            {t("detail.created")}: {date(d.created_at)}
-          </p>
+      <Section id="customer-account" heading={t("detail.headingAccount")}>
+        <Card className="px-4 py-2">
+          <Facts
+            rows={[
+              [t("detail.phone"), d.phone_masked ?? t("detail.notProvided")],
+              [t("detail.location"), location],
+              [t("detail.created"), date(d.created_at)],
+            ]}
+          />
         </Card>
-        <p className="text-sm text-muted-foreground">{t("detail.privacyNote")}</p>
+        <p className="max-w-prose text-sm text-muted-foreground">{t("detail.privacyNote")}</p>
       </Section>
 
-      <Section heading={t("detail.headingActivity")}>
-        <Card className="p-3">
-          <dl className="grid grid-cols-2 gap-x-4 gap-y-1 text-sm sm:grid-cols-4">
+      <Section id="customer-activity" heading={t("detail.headingActivity")}>
+        <Card className="p-4">
+          <dl className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm sm:grid-cols-4">
             {(
               [
                 ["orders", c.orders],
@@ -116,7 +144,7 @@ function DetailBody({ d }: { d: LiveCustomerDetail }) {
         </Card>
       </Section>
 
-      <Section heading={t("detail.headingOrders")}>
+      <Section id="customer-orders" heading={t("detail.headingOrders")}>
         {d.recent_orders.length === 0 ? (
           <p className="text-sm text-muted-foreground">{t("detail.ordersEmpty")}</p>
         ) : (
@@ -129,7 +157,7 @@ function DetailBody({ d }: { d: LiveCustomerDetail }) {
                     <th
                       key={k}
                       scope="col"
-                      className={`px-3 py-2 font-medium ${k === "total" ? "text-right" : ""}`}
+                      className={cn("px-3 py-2 font-medium", k === "total" && "text-right")}
                     >
                       {t(`detail.orderColumns.${k}`)}
                     </th>
@@ -149,7 +177,17 @@ function DetailBody({ d }: { d: LiveCustomerDetail }) {
                       </Link>
                     </th>
                     <td className="px-3 py-2 tabular-nums">{date(o.placed_at)}</td>
-                    <td className="px-3 py-2">{label("orderStatus", o.status)}</td>
+                    <td className="px-3 py-2">
+                      <StatusChip
+                        machine="order"
+                        status={o.status}
+                        label={
+                          tOrders.has(o.status as never)
+                            ? tOrders(o.status as never)
+                            : humaniseCode(o.status)
+                        }
+                      />
+                    </td>
                     <td className="px-3 py-2 text-right tabular-nums">{money(o.total_paise)}</td>
                   </tr>
                 ))}
@@ -159,7 +197,7 @@ function DetailBody({ d }: { d: LiveCustomerDetail }) {
         )}
       </Section>
 
-      <Section heading={t("detail.headingTickets")}>
+      <Section id="customer-tickets" heading={t("detail.headingTickets")}>
         {d.recent_tickets.length === 0 ? (
           <p className="text-sm text-muted-foreground">{t("detail.ticketsEmpty")}</p>
         ) : (
@@ -199,7 +237,7 @@ function DetailBody({ d }: { d: LiveCustomerDetail }) {
         <p className="text-sm text-muted-foreground">{t("detail.ticketsNote")}</p>
       </Section>
 
-      <Section heading={t("detail.headingConsent")}>
+      <Section id="customer-consent" heading={t("detail.headingConsent")}>
         <p className="text-sm">
           {d.marketing_consent ? t("detail.marketingOn") : t("detail.marketingOff")}
         </p>
@@ -241,13 +279,16 @@ function DetailBody({ d }: { d: LiveCustomerDetail }) {
 
       <ErasurePanel d={d} />
 
-      <Section heading={t("detail.headingNotYet")}>
-        <ul className="list-disc space-y-1 pl-5 text-sm text-muted-foreground">
-          <li>{t("detail.notYet.actions")}</li>
-          <li>{t("detail.notYet.revealPhone")}</li>
-          <li>{t("detail.notYet.returns")}</li>
-          <li>{t("detail.notYet.fraud")}</li>
-        </ul>
+      <Section id="customer-elsewhere" heading={t("detail.headingElsewhere")}>
+        <p className="max-w-prose text-sm text-muted-foreground">{t("detail.elsewhereNote")}</p>
+        <div className="flex flex-wrap gap-x-4">
+          <Link to="/trust" className={linkClass}>
+            {t("detail.openTrust")}
+          </Link>
+          <Link to="/returns" className={linkClass}>
+            {t("detail.openReturns")}
+          </Link>
+        </div>
       </Section>
     </div>
   );
@@ -260,76 +301,91 @@ export function CustomerDetailView({ customerId }: { customerId: string }) {
   const showSkeleton = useDelayed(q.isPending);
   const date = useDateFormat();
   const statusLabel = useCustomerStatusLabel();
+  const back = (
+    <AdminBack to="/customers" search={listSearchFor("/customers")}>
+      {t("detail.backToList")}
+    </AdminBack>
+  );
 
-  let body;
-  let heading: string = t("detail.heading");
   if (q.isError) {
     const code = q.error.message;
-    body = (
-      <EmptyState
-        role="alert"
-        title={code === "not_found" ? t("detail.notFoundTitle") : t("errorTitle")}
-        hint={
-          code === "not_found"
-            ? t("detail.notFoundHint")
-            : code === "forbidden"
-              ? t("errorForbidden")
-              : code === "invalid_input"
-                ? t("detail.notFoundHint")
-                : t("errorHint")
-        }
-        action={
-          ["forbidden", "not_found", "invalid_input"].includes(code) ? undefined : (
-            <Button onClick={() => void q.refetch()}>{t("retry")}</Button>
-          )
-        }
-      />
+    let state;
+    if (code === "not_found" || code === "invalid_input") {
+      state = (
+        <DeskNotFound
+          title={t("detail.notFoundTitle")}
+          hint={t("detail.notFoundHint")}
+          backTo="/customers"
+          backSearch={listSearchFor("/customers")}
+          backLabel={t("detail.backToList")}
+        />
+      );
+    } else if (code === "forbidden") {
+      state = <DeskForbidden hint={t("errorForbidden")} />;
+    } else {
+      state = (
+        <DeskLoadError
+          title={t("detail.errorTitle")}
+          onRetry={() => void q.refetch()}
+          retrying={q.isRefetching}
+        />
+      );
+    }
+    return (
+      <AdminPage title={t("detail.heading")} back={back} narrow>
+        {state}
+      </AdminPage>
     );
-  } else if (q.isPending) {
-    body = showSkeleton ? (
-      <div className="space-y-2" aria-busy="true">
-        {[0, 1, 2, 3].map((i) => (
-          <Skeleton key={i} className="h-10 w-full" />
-        ))}
-      </div>
-    ) : null;
-  } else if (isErased(q.data)) {
-    heading = t("detail.erasedHeading");
-    body = (
-      <div className="space-y-6">
-        <Section
-          heading={
-            <StatusChip machine="customer_account" status="erased" label={statusLabel("erased")} />
-          }
-        >
-          <Card className="space-y-1 p-3 text-sm">
+  }
+
+  if (q.isPending) {
+    return (
+      <AdminPage title={t("detail.heading")} back={back} narrow>
+        <div className="space-y-4" aria-busy="true">
+          {[0, 1, 2, 3].map((i) => (
+            <Skeleton key={i} className={cn("h-32 w-full", !showSkeleton && "invisible")} />
+          ))}
+        </div>
+      </AdminPage>
+    );
+  }
+
+  if (isErased(q.data)) {
+    return (
+      <AdminPage
+        title={t("detail.erasedHeading")}
+        back={back}
+        meta={
+          <StatusChip machine="customer_account" status="erased" label={statusLabel("erased")} />
+        }
+        description={t("detail.readOnlyNote")}
+        narrow
+      >
+        <div className="space-y-6">
+          <Card className="space-y-1 p-4 text-sm">
             <p>{t("detail.erasedNote")}</p>
             <p>
               {t("detail.created")}: {date(q.data.created_at)}
             </p>
           </Card>
-        </Section>
-        <ErasurePanel d={q.data} />
-      </div>
+          <ErasurePanel d={q.data} />
+        </div>
+      </AdminPage>
     );
-  } else {
-    heading = q.data.display_name ?? t("noName");
-    body = <DetailBody d={q.data} />;
   }
 
+  const d = q.data;
   return (
-    <div className="space-y-4">
-      <div className="space-y-1">
-        <Link
-          to="/customers"
-          className="inline-flex min-h-11 items-center text-sm underline underline-offset-2"
-        >
-          {t("detail.backToList")}
-        </Link>
-        <h1 className="text-xl font-semibold">{heading}</h1>
-        <p className="text-sm text-muted-foreground">{t("detail.readOnlyNote")}</p>
-      </div>
-      {body}
-    </div>
+    <AdminPage
+      title={d.display_name ?? t("noName")}
+      back={back}
+      meta={
+        <StatusChip machine="customer_account" status={d.status} label={statusLabel(d.status)} />
+      }
+      description={t("detail.readOnlyNote")}
+      narrow
+    >
+      <DetailBody d={d} />
+    </AdminPage>
   );
 }

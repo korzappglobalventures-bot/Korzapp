@@ -92,7 +92,7 @@ describe("admin orders and sales card", () => {
     REPLY = new Error("boom");
     serve();
     const first = renderApp("/");
-    expect(await screen.findByText("We could not load the trend. Try again.")).toBeTruthy();
+    expect(await screen.findByText("Could not load orders and sales.")).toBeTruthy();
     first?.unmount?.();
   });
 });

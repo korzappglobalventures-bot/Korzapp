@@ -1,10 +1,9 @@
 "use client";
 
-import { Button, Field, Input, inputClassName } from "@korza/ui";
+import { Button, Field, FormMessage, Input, Select, Textarea } from "@korza/ui";
 import type { Locale } from "@korza/i18n";
 import { useTranslations } from "next-intl";
 import { useActionState } from "react";
-import { ActionMessage } from "../cart/action-message";
 import { submitTicket } from "./actions";
 import { TICKET_CATEGORIES } from "./categories";
 import type { SupportActionState } from "./types";
@@ -56,13 +55,7 @@ export function TicketForm({
 
       <Field label={t("form.category")} required>
         {(c) => (
-          <select
-            {...c}
-            name="category"
-            defaultValue={defaultCategory}
-            required
-            className={inputClassName}
-          >
+          <Select {...c} name="category" defaultValue={defaultCategory} required>
             <option value="" disabled>
               {t("form.categoryPlaceholder")}
             </option>
@@ -71,7 +64,7 @@ export function TicketForm({
                 {t(`categories.${key}.name`)}
               </option>
             ))}
-          </select>
+          </Select>
         )}
       </Field>
 
@@ -81,29 +74,21 @@ export function TicketForm({
 
       <Field label={t("form.body")} hint={t("form.bodyHint")} required>
         {(c) => (
-          <textarea
-            {...c}
-            name="body"
-            maxLength={8000}
-            required
-            rows={7}
-            className={`${inputClassName} h-auto min-h-36 py-2`}
-          />
+          <Textarea {...c} name="body" maxLength={8000} required rows={7} className="min-h-36" />
         )}
       </Field>
 
-      {state.status === "error" ? (
-        <ActionMessage key={state.seq} variant="error">
-          {t(errorKey(state.code))}
-        </ActionMessage>
-      ) : null}
       <p className="sr-only" role="status">
         {pending ? t("form.submitting") : ""}
       </p>
-      <div>
+      {/* The result sits beside the button that was pressed (wave 1 T1). */}
+      <div className="flex flex-wrap items-center gap-3">
         <Button type="submit" loading={pending}>
           {t("form.submit")}
         </Button>
+        <FormMessage key={state.status === "error" ? state.seq : 0} tone="error">
+          {state.status === "error" ? t(errorKey(state.code)) : null}
+        </FormMessage>
       </div>
     </form>
   );

@@ -1,5 +1,5 @@
 {
-  "title": "Reports & analytics",
+  "title": "Reports",
   "intro": "Real, read-only numbers from orders, sellers, support and search. Every figure has one definition; times are India time (IST).",
   "window": {
     "label": "Date range",
@@ -16,9 +16,7 @@
   "common": {
     "noData": "No data yet for this period.",
     "loading": "Loading the report",
-    "error": "The report could not be loaded.",
-    "forbidden": "You do not have permission to see reports.",
-    "retry": "Try again",
+    "error": "Could not load this report",
     "asOf": "Figures as of {time} (IST)",
     "period": "Period: {from} to {to}",
     "financialYear": "Financial year {fy}, from 1 April",
@@ -28,7 +26,8 @@
     "snapshot": "Now (not for the period)",
     "perDay": "per day",
     "perMonth": "per month",
-    "notAvailable": "not available"
+    "notAvailable": "not available",
+    "peak": "Highest: {name}, {value}"
   },
   "orders": {
     "placedTitle": "Orders",
@@ -69,9 +68,9 @@
   "supply": {
     "sellersTitle": "Sellers",
     "segmentTitle": "Approved sellers by tax segment",
-    "segmentA": "Segment A (regular GST)",
-    "segmentB": "Segment B (composition)",
-    "segmentC": "Segment C (unregistered)",
+    "segmentA": "Regular GST",
+    "segmentB": "Composition",
+    "segmentC": "Unregistered",
     "active": "Active sellers in this period",
     "activeHint": "Sellers with at least one confirmed order in the period.",
     "liveProducts": "Live products",
@@ -97,13 +96,5 @@
     "zero": "Searches with no result",
     "zeroRate": "Share with no result",
     "logFrom": "The search log starts on {date}; earlier searches are not kept."
-  },
-  "notMeasured": {
-    "title": "What is not measured yet",
-    "intro": "These are left out on purpose, because the data behind them does not exist yet:",
-    "onTime": "On-time delivery (there is no promised delivery date yet).",
-    "modes": "Hyperlocal and courier delivery (not built yet).",
-    "returns": "Returns and RTO rates (the returns module is not built yet).",
-    "gmv": "GMV (it needs the GST and fee rules, which are not final)."
   }
 }

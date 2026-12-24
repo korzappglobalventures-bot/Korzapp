@@ -4,7 +4,15 @@ import {
   GST_STATES,
   type CreateStoreValues,
 } from "@korza/shared";
-import { Alert, Button, Field, Input, inputClassName } from "@korza/ui";
+import {
+  Alert,
+  Button,
+  Field,
+  FieldErrorRow,
+  Input,
+  Select,
+  choiceControlClassName,
+} from "@korza/ui";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
@@ -74,6 +82,57 @@ export function CreateStoreForm() {
   return (
     <form onSubmit={(e) => void onSubmit(e)} noValidate className="space-y-5">
       <p className="text-muted-foreground">{t("create.intro")}</p>
+      <Field
+        label={t("create.name")}
+        hint={t("create.nameHint")}
+        required
+        error={err("display_name")}
+      >
+        {(control) => (
+          <Input size="lg" autoComplete="organization" {...control} {...register("display_name")} />
+        )}
+      </Field>
+
+      <fieldset
+        className="space-y-2"
+        aria-describedby={segmentError ? "segment-error" : undefined}
+        aria-invalid={segmentError ? true : undefined}
+      >
+        <legend className="text-sm font-medium">
+          {t("create.segment")} <span aria-hidden="true">*</span>
+        </legend>
+        {SEGMENTS.map((s) => (
+          <label
+            key={s.value}
+            className={`flex min-h-12 cursor-pointer items-center gap-3 rounded-md border px-3 has-[:checked]:border-primary ${
+              segmentError ? "border-destructive" : "border-border"
+            }`}
+          >
+            <input
+              type="radio"
+              value={s.value}
+              className={choiceControlClassName}
+              {...register("tax_segment")}
+            />
+            <span>{t(`create.${s.label}` as never)}</span>
+          </label>
+        ))}
+        {segmentError ? <FieldErrorRow id="segment-error">{segmentError}</FieldErrorRow> : null}
+      </fieldset>
+
+      <Field label={t("create.state")} required error={err("home_state_code")}>
+        {(control) => (
+          <Select size="lg" {...control} {...register("home_state_code")}>
+            <option value="">{t("create.statePlaceholder")}</option>
+            {GST_STATES.map((s) => (
+              <option key={s.code} value={s.code}>
+                {s.name}
+              </option>
+            ))}
+          </Select>
+        )}
+      </Field>
+
       {saveError ? (
         <Alert variant="error">
           <p>{t(`create.saveErrors.${saveError}` as never)}</p>
@@ -87,59 +146,6 @@ export function CreateStoreForm() {
           ) : null}
         </Alert>
       ) : null}
-
-      <Field
-        label={t("create.name")}
-        hint={t("create.nameHint")}
-        required
-        error={err("display_name")}
-      >
-        {(control) => (
-          <Input size="lg" autoComplete="organization" {...control} {...register("display_name")} />
-        )}
-      </Field>
-
-      <fieldset className="space-y-2" aria-describedby={segmentError ? "segment-error" : undefined}>
-        <legend className="text-sm font-medium">
-          {t("create.segment")} <span aria-hidden="true">*</span>
-        </legend>
-        {SEGMENTS.map((s) => (
-          <label
-            key={s.value}
-            className="flex min-h-12 cursor-pointer items-center gap-3 rounded-md border border-border px-3 has-[:checked]:border-primary"
-          >
-            <input
-              type="radio"
-              value={s.value}
-              className="size-5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-              {...register("tax_segment")}
-            />
-            <span>{t(`create.${s.label}` as never)}</span>
-          </label>
-        ))}
-        {segmentError ? (
-          <p id="segment-error" role="alert" className="text-sm text-destructive">
-            {segmentError}
-          </p>
-        ) : null}
-      </fieldset>
-
-      <Field label={t("create.state")} required error={err("home_state_code")}>
-        {(control) => (
-          <select
-            className={`${inputClassName} h-12`}
-            {...control}
-            {...register("home_state_code")}
-          >
-            <option value="">{t("create.statePlaceholder")}</option>
-            {GST_STATES.map((s) => (
-              <option key={s.code} value={s.code}>
-                {s.name}
-              </option>
-            ))}
-          </select>
-        )}
-      </Field>
 
       <Button type="submit" size="lg" className="w-full" disabled={busy}>
         {busy ? t("create.creating") : t("create.continue")}

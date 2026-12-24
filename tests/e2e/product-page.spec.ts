@@ -5,7 +5,8 @@ import { expect, test, type Page } from "@playwright/test";
 //   demo-besan-ladoo-box  ready stock, handling flag perishable               -> perishable returns line
 // What this guards is the absence of claims the product cannot back yet: no promise date, no delivery
 // fee, no return window in days, no prior price without history. The return-terms text is the PRD
-// position only, with the draft banner and the link to /returns. No sign-in needed.
+// position only, one neutral "being prepared" line (decision D3, no draft banner) and the link to /returns.
+// No sign-in needed.
 
 const DIYA = "/p/demo-brass-diya-set";
 const LADOO = "/p/demo-besan-ladoo-box";
@@ -40,15 +41,15 @@ test.describe("product page information", () => {
     await expectNoRawKeys(page);
   });
 
-  test("return terms state the PRD position, no window in days, draft banner and link", async ({
+  test("return terms state the PRD position, no window in days, no draft banner, and link", async ({
     page,
   }) => {
     await page.goto(DIYA, { waitUntil: "networkidle" });
     const r = returnsSection(page);
     await expect(r.getByRole("heading", { name: "Returns" })).toBeVisible({ timeout: 45_000 });
     await expect(r.getByText(/faulty, not as described, or arrives late/i)).toBeVisible();
-    await expect(r.getByText("The return window is to be confirmed.")).toBeVisible();
-    await expect(r.getByText(/^Draft: this page is a placeholder/)).toBeVisible();
+    await expect(r.getByText("The full return and refund policy is being prepared.")).toBeVisible();
+    await expect(r.getByText(/placeholder|^Draft:/i)).toHaveCount(0);
     await expect(r.getByRole("link", { name: "Read the full returns policy" })).toHaveAttribute(
       "href",
       /\/returns$/,

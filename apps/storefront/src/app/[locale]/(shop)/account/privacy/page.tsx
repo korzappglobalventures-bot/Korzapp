@@ -1,10 +1,9 @@
 import { getMessages, isLocale, type Locale } from "@korza/i18n";
-import { Skeleton } from "@korza/ui";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { getMyConsents, getMyErasure, getMyExports } from "../../../../../features/account/api";
-import { AccountNav } from "../../../../../features/account/account-nav";
+import { AccountFrame, AccountSkeleton } from "../../../../../features/account/account-frame";
 import { privacyT } from "../../../../../features/account/privacy-t";
 import {
   ConsentCard,
@@ -40,13 +39,15 @@ export default async function PrivacyPage({ params }: { params: Params }) {
   if (!isLocale(locale)) notFound();
   const t = privacyT(locale);
   return (
-    <div className="mx-auto flex w-full max-w-3xl flex-col gap-6 px-4 pb-8 pt-8">
-      <h1 className="text-2xl font-bold md:text-3xl">{t("privacy.title")}</h1>
-      <AccountNav locale={locale} current="privacy" />
-      <p className="text-sm text-muted-foreground">{t("privacy.intro")}</p>
-      <Suspense fallback={<Skeleton className="h-64 w-full" />}>
+    <AccountFrame
+      locale={locale}
+      current="privacy"
+      title={t("privacy.title")}
+      intro={t("privacy.intro")}
+    >
+      <Suspense fallback={<AccountSkeleton />}>
         <Body locale={locale} />
       </Suspense>
-    </div>
+    </AccountFrame>
   );
 }

@@ -179,7 +179,7 @@ export const rolesList = {
 export const ticket = (n: number, over: Record<string, unknown> = {}) => ({
   id: uid(400 + n),
   ticket_no: `T-100${n}`,
-  category: "order_issue",
+  category: "order",
   subject: `Parcel question ${n}`,
   status: "open",
   order_id: uid(500 + n),

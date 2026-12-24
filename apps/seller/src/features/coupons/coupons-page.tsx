@@ -139,10 +139,12 @@ export function CouponsPage() {
                       {c.title ? <p className="text-xs text-muted-foreground">{c.title}</p> : null}
                     </td>
                     <td className="px-4 py-3 tabular-nums">
-                      {t("budgetLine", {
-                        used: formatPaise(c.used_paise, locale),
-                        total: c.budget_paise === null ? "-" : formatPaise(c.budget_paise, locale),
-                      })}
+                      {c.budget_paise === null
+                        ? t("budgetLineNoLimit", { used: formatPaise(c.used_paise, locale) })
+                        : t("budgetLine", {
+                            used: formatPaise(c.used_paise, locale),
+                            total: formatPaise(c.budget_paise, locale),
+                          })}
                     </td>
                     <td className="px-4 py-3">
                       <StateChip c={c} />
@@ -189,10 +191,12 @@ export function CouponsPage() {
                       {c.title ? ` · ${c.title}` : ""}
                     </p>
                     <p className="text-sm text-muted-foreground">
-                      {t("budgetLine", {
-                        used: formatPaise(c.used_paise, locale),
-                        total: c.budget_paise === null ? "-" : formatPaise(c.budget_paise, locale),
-                      })}
+                      {c.budget_paise === null
+                        ? t("budgetLineNoLimit", { used: formatPaise(c.used_paise, locale) })
+                        : t("budgetLine", {
+                            used: formatPaise(c.used_paise, locale),
+                            total: formatPaise(c.budget_paise, locale),
+                          })}
                     </p>
                   </Card>
                 </Link>

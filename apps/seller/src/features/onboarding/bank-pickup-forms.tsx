@@ -1,6 +1,7 @@
 import { GST_STATES } from "@korza/shared";
-import { Alert, Button, Card, Field, Input, inputClassName } from "@korza/ui";
-import { useState, type FormEvent } from "react";
+import { Button, Card, Field, Input, Select, focusFirstInvalid } from "@korza/ui";
+import { useRef, useState, type FormEvent } from "react";
+import { StepMessage } from "./step-message";
 import { useTranslations } from "use-intl";
 import { encryptBankAccount, type DetailsPatch } from "./api";
 import { clearDrafts, useDraft } from "./drafts";
@@ -17,11 +18,6 @@ function hash(value: unknown): string {
   let h = 5381;
   for (const ch of JSON.stringify(value)) h = ((h * 33) ^ ch.charCodeAt(0)) >>> 0;
   return h.toString(16);
-}
-
-function ErrorLine({ error }: { error: ActionErrorKey | null }) {
-  const t = useTranslations("onboarding");
-  return error ? <Alert variant="error">{t(`actions.errors.${error}` as never)}</Alert> : null;
 }
 
 /**
@@ -47,12 +43,11 @@ export function BankForm({ app, onSaved }: { app: Application; onSaved?: () => v
     ifsc?: string;
   }>({});
   const [error, setError] = useState<ActionErrorKey | null>(null);
-  const [done, setDone] = useState(false);
+  const formRef = useRef<HTMLFormElement>(null);
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     setError(null);
-    setDone(false);
     const h = holder.trim();
     const acc = account.replace(/[\s-]/g, "");
     const code = ifsc.trim().toUpperCase();
@@ -60,9 +55,24 @@ export function BankForm({ app, onSaved }: { app: Application; onSaved?: () => v
     if (h.length < 2 || h.length > 120) next.holder = t("actions.bank.holderInvalid");
     if (!ACCOUNT.test(acc)) next.account = t("actions.bank.accountInvalid");
     else if (again.replace(/[\s-]/g, "") !== acc) next.again = t("actions.bank.accountMismatch");
+    // An account is already saved and nothing new was typed: "Save and continue" just moves on.
+    if (
+      app.bank &&
+      acc === "" &&
+      again.trim() === "" &&
+      code === app.bank.ifsc &&
+      h === app.bank.holder
+    ) {
+      setErrors({});
+      onSaved?.();
+      return;
+    }
     if (!IFSC.test(code)) next.ifsc = t("actions.bank.ifscInvalid");
     setErrors(next);
-    if (Object.keys(next).length > 0) return;
+    if (Object.keys(next).length > 0) {
+      requestAnimationFrame(() => focusFirstInvalid(formRef.current));
+      return;
+    }
     try {
       const c = await encryptBankAccount(app.seller_id, acc);
       const patch: DetailsPatch = {
@@ -83,7 +93,6 @@ export function BankForm({ app, onSaved }: { app: Application; onSaved?: () => v
       clearDrafts(app.seller_id, ["b.holder", "b.account", "b.again", "b.ifsc"]);
       setAccount("");
       setAgain("");
-      setDone(true);
       onSaved?.();
     } catch (err) {
       setError(mapActionError(err));
@@ -99,10 +108,8 @@ export function BankForm({ app, onSaved }: { app: Application; onSaved?: () => v
           {t("actions.bank.saved", { last4: app.bank.account_last4, ifsc: app.bank.ifsc })}
         </p>
       ) : null}
-      <form onSubmit={(e) => void submit(e)} noValidate className="space-y-4">
-        <ErrorLine error={error} />
-        {done ? <Alert variant="success">{t("actions.bank.done")}</Alert> : null}
-        <Field label={t("actions.bank.holder")} error={errors.holder}>
+      <form ref={formRef} onSubmit={(e) => void submit(e)} noValidate className="space-y-4">
+        <Field label={t("actions.bank.holder")} required error={errors.holder}>
           {(control) => (
             <Input
               size="lg"
@@ -115,6 +122,7 @@ export function BankForm({ app, onSaved }: { app: Application; onSaved?: () => v
         </Field>
         <Field
           label={t("actions.bank.account")}
+          required
           hint={t("actions.bank.accountHint")}
           error={errors.account}
         >
@@ -129,7 +137,7 @@ export function BankForm({ app, onSaved }: { app: Application; onSaved?: () => v
             />
           )}
         </Field>
-        <Field label={t("actions.bank.again")} error={errors.again}>
+        <Field label={t("actions.bank.again")} required error={errors.again}>
           {(control) => (
             <Input
               size="lg"
@@ -141,7 +149,12 @@ export function BankForm({ app, onSaved }: { app: Application; onSaved?: () => v
             />
           )}
         </Field>
-        <Field label={t("actions.bank.ifsc")} hint={t("actions.bank.ifscHint")} error={errors.ifsc}>
+        <Field
+          label={t("actions.bank.ifsc")}
+          required
+          hint={t("actions.bank.ifscHint")}
+          error={errors.ifsc}
+        >
           {(control) => (
             <Input
               size="lg"
@@ -153,8 +166,9 @@ export function BankForm({ app, onSaved }: { app: Application; onSaved?: () => v
             />
           )}
         </Field>
+        <StepMessage error={error} checkFields={Object.keys(errors).length > 0} />
         <Button type="submit" size="lg" className="w-full" disabled={update.isPending}>
-          {update.isPending ? t("actions.saving") : t("actions.bank.save")}
+          {update.isPending ? t("actions.saving") : t("actions.saveAndContinue")}
         </Button>
       </form>
     </Card>
@@ -178,12 +192,11 @@ export function PickupForm({ app, onSaved }: { app: Application; onSaved?: () =>
   const [pincode, setPincode] = useDraft(app.seller_id, "p.pin", app.warehouse?.pincode ?? "");
   const [errors, setErrors] = useState<{ line1?: string; city?: string; pincode?: string }>({});
   const [error, setError] = useState<ActionErrorKey | null>(null);
-  const [done, setDone] = useState(false);
+  const formRef = useRef<HTMLFormElement>(null);
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     setError(null);
-    setDone(false);
     const next: typeof errors = {};
     if (line1.trim().length < 3 || line1.trim().length > 120)
       next.line1 = t("actions.pickup.line1Invalid");
@@ -191,7 +204,10 @@ export function PickupForm({ app, onSaved }: { app: Application; onSaved?: () =>
       next.city = t("actions.pickup.cityInvalid");
     if (!PINCODE.test(pincode.trim())) next.pincode = t("actions.pickup.pincodeInvalid");
     setErrors(next);
-    if (Object.keys(next).length > 0) return;
+    if (Object.keys(next).length > 0) {
+      requestAnimationFrame(() => focusFirstInvalid(formRef.current));
+      return;
+    }
     const stateName = GST_STATES.find((s) => s.code === stateCode)?.name ?? stateCode;
     const address: Record<string, string> = {
       line1: line1.trim(),
@@ -207,6 +223,15 @@ export function PickupForm({ app, onSaved }: { app: Application; onSaved?: () =>
         pincode: pincode.trim(),
       },
     };
+    // Same address as the one saved: "Save and continue" just moves on.
+    if (
+      app.warehouse &&
+      JSON.stringify(app.warehouse.address) === JSON.stringify(address) &&
+      app.warehouse.pincode === pincode.trim()
+    ) {
+      onSaved?.();
+      return;
+    }
     try {
       await update.mutateAsync({
         sellerId: app.seller_id,
@@ -215,7 +240,6 @@ export function PickupForm({ app, onSaved }: { app: Application; onSaved?: () =>
         idempotencyKey: `${formId}-${app.version}-${hash(patch)}`,
       });
       clearDrafts(app.seller_id, ["p.line1", "p.line2", "p.city", "p.state", "p.pin"]);
-      setDone(true);
       onSaved?.();
     } catch (err) {
       setError(mapActionError(err));
@@ -226,10 +250,8 @@ export function PickupForm({ app, onSaved }: { app: Application; onSaved?: () =>
     <Card className="p-4">
       <h2 className="mb-1 text-base font-semibold">{t("actions.pickup.title")}</h2>
       <p className="mb-3 text-sm text-muted-foreground">{t("actions.pickup.hint")}</p>
-      <form onSubmit={(e) => void submit(e)} noValidate className="space-y-4">
-        <ErrorLine error={error} />
-        {done ? <Alert variant="success">{t("actions.pickup.done")}</Alert> : null}
-        <Field label={t("actions.pickup.line1")} error={errors.line1}>
+      <form ref={formRef} onSubmit={(e) => void submit(e)} noValidate className="space-y-4">
+        <Field label={t("actions.pickup.line1")} required error={errors.line1}>
           {(control) => (
             <Input
               size="lg"
@@ -240,7 +262,7 @@ export function PickupForm({ app, onSaved }: { app: Application; onSaved?: () =>
             />
           )}
         </Field>
-        <Field label={t("actions.pickup.line2")}>
+        <Field label={t("actions.pickup.line2")} optionalLabel={t("actions.optional")}>
           {(control) => (
             <Input
               size="lg"
@@ -251,7 +273,7 @@ export function PickupForm({ app, onSaved }: { app: Application; onSaved?: () =>
             />
           )}
         </Field>
-        <Field label={t("actions.pickup.city")} error={errors.city}>
+        <Field label={t("actions.pickup.city")} required error={errors.city}>
           {(control) => (
             <Input
               size="lg"
@@ -262,10 +284,10 @@ export function PickupForm({ app, onSaved }: { app: Application; onSaved?: () =>
             />
           )}
         </Field>
-        <Field label={t("actions.pickup.state")}>
+        <Field label={t("actions.pickup.state")} required>
           {(control) => (
-            <select
-              className={`${inputClassName} h-12`}
+            <Select
+              size="lg"
               {...control}
               value={stateCode}
               onChange={(e) => setStateCode(e.target.value)}
@@ -275,10 +297,10 @@ export function PickupForm({ app, onSaved }: { app: Application; onSaved?: () =>
                   {s.name}
                 </option>
               ))}
-            </select>
+            </Select>
           )}
         </Field>
-        <Field label={t("actions.pickup.pincode")} error={errors.pincode}>
+        <Field label={t("actions.pickup.pincode")} required error={errors.pincode}>
           {(control) => (
             <Input
               size="lg"
@@ -291,8 +313,9 @@ export function PickupForm({ app, onSaved }: { app: Application; onSaved?: () =>
             />
           )}
         </Field>
+        <StepMessage error={error} checkFields={Object.keys(errors).length > 0} />
         <Button type="submit" size="lg" className="w-full" disabled={update.isPending}>
-          {update.isPending ? t("actions.saving") : t("actions.pickup.save")}
+          {update.isPending ? t("actions.saving") : t("actions.saveAndContinue")}
         </Button>
       </form>
     </Card>

@@ -1,3 +1,4 @@
+import { humaniseCode } from "@korza/ui";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useTranslations } from "use-intl";
 import { fetchAdminOrders, fetchOrderSellerOptions } from "./api";
@@ -26,20 +27,26 @@ export function useOrderSellerOptions() {
   });
 }
 
-/** Translated order status label; unknown statuses fall back to the raw code. */
+/** Translated order status label; an unknown status falls back to readable words, never the raw code. */
 export function useOrderStatusLabel() {
   const t = useTranslations("orders");
   return (status: string) => {
     const key = `status.order.${status}`;
-    return t.has(key as never) ? t(key as never) : status;
+    return t.has(key as never) ? t(key as never) : humaniseCode(status);
   };
 }
 
-/** Translated shipment status label; unknown statuses fall back to the raw code, never a crash. */
+/**
+ * Translated shipment status label in STAFF wording: `orders.status.shipment` is written for the seller ("Awaiting
+ * your confirmation", "Returned to you"), so the admin's own words under `orders.admin.shipmentStatus` win where they
+ * differ. An unknown status falls back to readable words, never the raw code.
+ */
 export function useShipmentStatusLabel() {
   const t = useTranslations("orders");
   return (status: string) => {
+    const admin = `admin.shipmentStatus.${status}`;
+    if (t.has(admin as never)) return t(admin as never);
     const key = `status.shipment.${status}`;
-    return t.has(key as never) ? t(key as never) : status;
+    return t.has(key as never) ? t(key as never) : humaniseCode(status);
   };
 }

@@ -1,6 +1,7 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute } from "@tanstack/react-router";
 import { useTranslations } from "use-intl";
 import { OrderDetail } from "../../features/orders/order-detail";
+import { SellerBackLink } from "../../features/shell/seller-page";
 
 export const Route = createFileRoute("/_authed/orders/$shipmentId")({ component: OrderPage });
 
@@ -13,12 +14,9 @@ function OrderPage() {
       tabIndex={-1}
       className="mx-auto w-full max-w-2xl space-y-4 p-4 outline-none"
     >
-      <Link
-        to="/orders"
-        className="inline-flex min-h-12 items-center text-primary underline-offset-4 hover:underline"
-      >
-        {t("seller.back")}
-      </Link>
+      <div data-print="hide">
+        <SellerBackLink back={{ to: "/orders", label: t("seller.back") }} />
+      </div>
       <OrderDetail shipmentId={shipmentId} />
     </main>
   );

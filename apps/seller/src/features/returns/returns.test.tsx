@@ -138,8 +138,8 @@ describe("seller returns list", () => {
     });
     expect(screen.getAllByText("Order KZ-2001", { exact: false }).length).toBeGreaterThan(0);
     expect(screen.getAllByText(/Fault reported/).length).toBeGreaterThan(0);
-    expect(screen.getByRole("button", { name: "Needs your answer (1)" })).toBeTruthy();
-    await user.click(screen.getByRole("button", { name: "Closed (1)" }));
+    expect(screen.getByRole("button", { name: /Needs your answer.*1/ })).toBeTruthy();
+    await user.click(screen.getByRole("button", { name: /Closed.*1/ }));
     expect((await screen.findAllByText(/RCLOSED/)).length).toBeGreaterThan(0);
     expect(screen.getAllByText("Refunded").length).toBeGreaterThan(0);
   });
@@ -171,7 +171,7 @@ describe("seller returns list", () => {
   it("shows a retry state on a failed load", async () => {
     serve({ seller_returns: () => new Error("boom") });
     renderApp("/returns");
-    expect(await screen.findByText("We could not load this. Try again.")).toBeTruthy();
+    expect(await screen.findByText("Could not load your returns")).toBeTruthy();
   });
 
   it("is reachable from More", async () => {
@@ -269,7 +269,7 @@ describe("seller return detail", () => {
     await user.click(await screen.findByRole("button", { name: "Accept return" }));
     const dialog = await screen.findByRole("alertdialog");
     expect(calls("seller_accept_return")).toHaveLength(0);
-    await user.click(within(dialog).getByRole("button", { name: "Yes, accept" }));
+    await user.click(within(dialog).getByRole("button", { name: "Accept return" }));
     await waitFor(() => expect(calls("seller_accept_return")).toHaveLength(1));
     expect(calls("seller_accept_return")[0]![1]).toEqual({ p_id: RET, p_mode: "pickup" });
   });
@@ -286,7 +286,7 @@ describe("seller return detail", () => {
     );
     await user.click(screen.getByRole("button", { name: "Accept return" }));
     await user.click(
-      within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Yes, accept" }),
+      within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Accept return" }),
     );
     await waitFor(() => expect(calls("seller_accept_return")).toHaveLength(1));
     expect(calls("seller_accept_return")[0]![1]).toEqual({ p_id: RET, p_mode: "dropoff" });
@@ -298,7 +298,7 @@ describe("seller return detail", () => {
     renderApp(`/returns/${RET}`);
     await user.click(await screen.findByRole("button", { name: "Reject return" }));
     await user.type(screen.getByLabelText(/Why are you rejecting it/), "no");
-    await user.click(screen.getByRole("button", { name: "Reject return" }));
+    await user.click(screen.getByRole("button", { name: "Continue to reject" }));
     expect(await screen.findByText("Write between 3 and 300 characters.")).toBeTruthy();
     expect(screen.queryByRole("alertdialog")).toBeNull();
     expect(calls("seller_reject_return")).toHaveLength(0);
@@ -313,10 +313,10 @@ describe("seller return detail", () => {
     renderApp(`/returns/${RET}`);
     await user.click(await screen.findByRole("button", { name: "Reject return" }));
     await user.type(screen.getByLabelText(/Why are you rejecting it/), "Window is over");
-    await user.click(screen.getByRole("button", { name: "Reject return" }));
+    await user.click(screen.getByRole("button", { name: "Continue to reject" }));
     const dialog = await screen.findByRole("alertdialog");
     expect(within(dialog).getByText("Window is over")).toBeTruthy();
-    await user.click(within(dialog).getByRole("button", { name: "Yes, reject" }));
+    await user.click(within(dialog).getByRole("button", { name: "Reject return" }));
     await waitFor(() => expect(calls("seller_reject_return")).toHaveLength(1));
     expect(calls("seller_reject_return")[0]![1]).toEqual({ p_id: RET, p_reason: "Window is over" });
   });
@@ -330,7 +330,7 @@ describe("seller return detail", () => {
     renderApp(`/returns/${RET}`);
     await user.click(await screen.findByRole("button", { name: "Accept return" }));
     await user.click(
-      within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Yes, accept" }),
+      within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Accept return" }),
     );
     expect(
       await screen.findByText(

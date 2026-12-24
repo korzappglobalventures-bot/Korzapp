@@ -5,8 +5,9 @@
  * Palette: "Chambal Teal on white" (docs/BRAND.md section 6), a recommendation the client can still change.
  * The brand colour is --primary and its ramp below; swapping the brand stays a token-only change: never
  * hardcode a hex value or a Tailwind palette colour (blue-600, gray-800) in a component.
- * Contrast (WCAG 2.x, on white): primary 5.2:1, foreground 19:1, muted-foreground 6.0:1, warning 6.2:1,
- * success 5.2:1, destructive 6.1:1, info 6.1:1. Hover on a solid primary or destructive fill DARKENS
+ * Contrast (WCAG 2.x, on white): primary 5.2:1, foreground 19:1, muted-foreground 6.0:1, warning 7.0:1,
+ * success 6.2:1, destructive 6.1:1, info 6.1:1 (success and warning darkened in wave 1, D7, so chip text and icons
+ * also pass 4.5:1 on their 10-15% tints over white and cream). Hover on a solid primary or destructive fill DARKENS
  * (--primary-hover 6.7:1, --destructive-hover 7.9:1 with white text); never use bg-primary/90, which
  * lightens the fill to 4.3:1 and fails WCAG AA under the pointer.
  */
@@ -32,11 +33,13 @@
   --primary-foreground: oklch(1 0 0);
   --primary-hover: oklch(0.46 0.09 195); /* #006768, darker than --primary: 6.7:1 with white text */
 
-  --success: oklch(
-    0.52 0.12 150
-  ); /* true green (hue 150), kept apart from the teal brand: paid, delivered, refunded */
+  /* true green (hue 150), kept apart from the teal brand: paid, delivered, refunded. #1F6F38: 6.2:1 on white,
+   * 5.4:1 on its own 10% tint, 4.5:1 on a 15% tint over cream (D7, wave 1; was 0.52 0.12 = 4.3:1 on cream tint) */
+  --success: oklch(0.48 0.115 150);
   --success-foreground: oklch(1 0 0);
-  --warning: oklch(0.5 0.11 62); /* dark amber, readable as text: pending, near-cap, expiring */
+  /* dark amber, readable as text: pending, near-cap, expiring. #824C11: 7.0:1 on white, 6.1:1 on its 10% tint,
+   * 5.1:1 on a 15% tint over cream (D7, wave 1; was 0.5 0.11) */
+  --warning: oklch(0.47 0.1 62);
   --warning-foreground: oklch(1 0 0);
   --info: oklch(0.5 0.13 255); /* blue: neutral info, in-progress */
   --info-foreground: oklch(1 0 0);
@@ -205,9 +208,38 @@
   body {
     @apply bg-background text-foreground;
   }
+  /* Native checkboxes and radios anywhere (including ones written by hand in an app) are brand teal, never the
+   * browser's blue (wave 1 T3). The shared Checkbox and Radio use the same colour. */
+  input[type="checkbox"],
+  input[type="radio"] {
+    accent-color: var(--primary);
+  }
   /* Prices, totals and table numbers: tabular figures, Western digits even in Hindi UI
    * (docs/DESIGN.md 1.6). Apply this class, never a bare font-variant-numeric utility per-call. */
   .tabular-figures {
     font-variant-numeric: tabular-nums;
+  }
+}
+
+/* Print (wave 1 T10): invoices, labels and order pages print without app chrome. Mark anything that must not print
+ * with data-print="hide" (AppHeader, SideNav, BottomNav, the admin sidebar slot and the toast region already are);
+ * paper is white, with no shadows. Use Tailwind's print: variant for one-off tweaks. */
+@media print {
+  [data-print="hide"] {
+    display: none !important;
+  }
+  html,
+  body {
+    background: white !important;
+    color: black !important;
+  }
+  *,
+  *::before,
+  *::after {
+    box-shadow: none !important;
+    text-shadow: none !important;
+  }
+  a {
+    text-decoration: none;
   }
 }

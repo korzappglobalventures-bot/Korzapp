@@ -137,9 +137,8 @@ describe("new product", () => {
     renderApp("/products/new");
     await user.type(await screen.findByLabelText(/Product name/), "ab");
     await user.click(screen.getByRole("button", { name: "Create product" }));
-    expect(
-      (await screen.findAllByText("Please check the values and try again.")).length,
-    ).toBeGreaterThan(0);
+    // a specific message at the field, and focus moves there
+    expect(await screen.findByText("Enter a name of 3 to 200 characters.")).toBeTruthy();
     expect(calls("seller_create_product")).toHaveLength(0);
   });
 });
@@ -184,9 +183,7 @@ describe("product page", () => {
     renderApp(`/products/${PID}`);
     await user.type(await screen.findByLabelText("Selling price (₹)"), "1500");
     await user.click(screen.getByRole("button", { name: "Save price" }));
-    expect(
-      (await screen.findAllByText("Please check the values and try again.")).length,
-    ).toBeGreaterThan(0);
+    expect(await screen.findByText("The selling price cannot be more than the MRP.")).toBeTruthy();
     expect(calls("seller_set_price")).toHaveLength(0);
   });
 
@@ -345,7 +342,8 @@ describe("product page", () => {
       ATTRS = [FABRIC];
       serve({ seller_get_product: () => product({ missing: ["attribute:fabric"] }) });
       renderApp(`/products/${PID}`);
-      expect(await screen.findByText("Fill in: fabric")).toBeTruthy();
+      // the category's label, never the attribute code
+      expect(await screen.findByText("Fill in: Fabric")).toBeTruthy();
     });
   });
 
@@ -377,8 +375,8 @@ describe("product page", () => {
       const user = userEvent.setup();
       renderApp(`/products/${PID}`);
       await user.click(await screen.findByRole("button", { name: "Delete product" }));
-      expect(screen.getByText("Delete this product for good?")).toBeTruthy();
-      await user.click(screen.getByRole("button", { name: "Keep it" }));
+      expect(await screen.findByText("Delete this product for good?")).toBeTruthy();
+      await user.click(screen.getByRole("button", { name: "Keep product" }));
       expect(screen.queryByText("Delete this product for good?")).toBeNull();
       expect(calls("seller_delete_product")).toHaveLength(0);
     });
@@ -398,7 +396,7 @@ describe("product page", () => {
       const user = userEvent.setup();
       renderApp(`/products/${PID}`);
       await user.click(await screen.findByRole("button", { name: "Delete product" }));
-      await user.click(screen.getByRole("button", { name: "Yes, delete it" }));
+      await user.click(await screen.findByRole("button", { name: "Delete product" }));
       await waitFor(() => expect(calls("seller_delete_product")).toHaveLength(1));
       expect(calls("seller_delete_product")[0]![1]).toMatchObject({
         p_product_id: PID,
@@ -427,8 +425,8 @@ describe("product page", () => {
       const user = userEvent.setup();
       renderApp(`/products/${PID}`);
       await user.click(await screen.findByRole("button", { name: "Delete product" }));
-      await user.click(screen.getByRole("button", { name: "Yes, delete it" }));
-      expect(await screen.findByText(text)).toBeTruthy();
+      await user.click(await screen.findByRole("button", { name: "Delete product" }));
+      expect((await screen.findAllByText(text)).length).toBeGreaterThan(0);
       expect(remove).not.toHaveBeenCalled();
     });
   });

@@ -168,11 +168,11 @@ describe("CouponsView", () => {
     const row = await screen.findByRole("group", { name: "WELCOME10" });
     await user.click(await within(row).findByRole("button", { name: "Pause" }));
     const dialog = screen.getByRole("alertdialog");
-    await user.click(within(dialog).getByRole("button", { name: "Confirm" }));
+    await user.click(within(dialog).getByRole("button", { name: "Pause coupon" }));
     expect(within(dialog).getByText("Write a reason before continuing.")).toBeTruthy();
     expect(supabaseMock.rpc.mock.calls.some(([n]) => n === "coupon_pause")).toBe(false);
     await user.type(within(dialog).getByRole("textbox"), "abuse suspected");
-    await user.click(within(dialog).getByRole("button", { name: "Confirm" }));
+    await user.click(within(dialog).getByRole("button", { name: "Pause coupon" }));
     await waitFor(() =>
       expect(supabaseMock.rpc).toHaveBeenCalledWith("coupon_pause", {
         p_id: "c0160000-0000-7000-8000-000000000001",
@@ -189,7 +189,7 @@ describe("CouponsView", () => {
     const row = await screen.findByRole("group", { name: "DRAFT20" });
     await user.click(within(row).getByRole("button", { name: "Start" }));
     await user.click(
-      within(screen.getByRole("alertdialog")).getByRole("button", { name: "Confirm" }),
+      within(screen.getByRole("alertdialog")).getByRole("button", { name: "Start coupon" }),
     );
     expect(
       await within(screen.getByRole("alertdialog")).findByText(

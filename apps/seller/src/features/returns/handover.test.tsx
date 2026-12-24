@@ -82,6 +82,13 @@ beforeEach(() => {
   supabaseMock.storage.from.mockReturnValue({ upload } as never);
 });
 
+/** The shared FileInput hides the native input beside its labelled button: reach the input through the button. */
+function fileInputOf(label: RegExp): HTMLInputElement {
+  return screen
+    .getByLabelText(label)
+    .parentElement!.querySelector("input[type=file]") as HTMLInputElement;
+}
+
 describe("pure helpers", () => {
   it("builds the evidence path the server accepts", () => {
     const p = evidencePath(SELLER, "0b0b0b0b-0000-4000-8000-000000000001");
@@ -170,7 +177,7 @@ describe("hand-over panel", () => {
     renderApp(`/returns/${RET}`);
     await user.type(await screen.findByLabelText(/Return code/), "123456");
     await user.type(screen.getByLabelText(/Handed over by/), "Ravi");
-    await user.upload(screen.getByLabelText(/Photos of the item/), photo());
+    await user.upload(fileInputOf(/Photos of the item/), photo());
     await user.click(screen.getByRole("button", { name: "Confirm hand-over" }));
     const dialog = await screen.findByRole("alertdialog");
     expect(calls("seller_confirm_return_pickup")).toHaveLength(0);
@@ -298,7 +305,7 @@ describe("check the item", () => {
       await screen.findByRole("radio", { name: "There is a problem with the item" }),
     );
     await user.type(screen.getByLabelText(/What is wrong with the item/), "Lid is cracked");
-    await user.upload(screen.getByLabelText(/Photos of the problem/), photo());
+    await user.upload(fileInputOf(/Photos of the problem/), photo());
     await user.click(screen.getByRole("button", { name: "Save the result" }));
     await user.click(
       within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Yes, save" }),

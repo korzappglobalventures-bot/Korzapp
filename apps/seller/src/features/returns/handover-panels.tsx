@@ -11,8 +11,11 @@ import {
   Button,
   Card,
   Field,
+  FileInput,
+  FormMessage,
   Input,
   Textarea,
+  choiceControlClassName,
   formatDateTime,
 } from "@korza/ui";
 import { useState, type FormEvent } from "react";
@@ -86,16 +89,20 @@ function PhotoField({
     <div className="space-y-2">
       <Field label={label} hint={hint} error={error}>
         {(control) => (
-          <input
-            type="file"
+          <FileInput
+            {...control}
+            size="lg"
+            buttonLabel={t("handover.choosePhotos")}
+            noFileLabel={t("handover.noPhotos")}
+            fileName=""
             accept="image/*"
             capture="environment"
             multiple
             disabled={photos.picked.length >= MAX_RETURN_PHOTOS}
-            className="h-12 w-full rounded-md border border-border bg-background py-2"
-            {...control}
-            value=""
-            onChange={(e) => photos.add(e.target.files)}
+            onChange={(e) => {
+              photos.add(e.target.files);
+              e.target.value = "";
+            }}
           />
         )}
       </Field>
@@ -372,7 +379,7 @@ export function QcPanel({ r }: { r: ReturnDetail }) {
               <input
                 type="radio"
                 name="qc-outcome"
-                className="size-5"
+                className={choiceControlClassName}
                 checked={outcome === o}
                 onChange={() => {
                   setOutcome(o);
@@ -413,20 +420,20 @@ export function QcPanel({ r }: { r: ReturnDetail }) {
                 label={t("qc.restockLine", { title: l.title, qty: l.qty })}
               >
                 {(control) => (
+                  // A count, not money: a numeric keypad on a text input (never type="number", DESIGN 3.6).
                   <Input
                     size="lg"
-                    type="number"
+                    className="w-24"
                     inputMode="numeric"
-                    min={0}
-                    max={l.qty}
+                    pattern="[0-9]*"
                     {...control}
-                    value={back[l.order_item_id] ?? 0}
+                    value={String(back[l.order_item_id] ?? 0)}
                     onChange={(e) =>
                       setBack((cur) => ({
                         ...cur,
                         [l.order_item_id]: Math.min(
                           l.qty,
-                          Math.max(0, Math.trunc(Number(e.target.value) || 0)),
+                          Math.max(0, Math.trunc(Number(e.target.value.replace(/\D/g, "")) || 0)),
                         ),
                       }))
                     }

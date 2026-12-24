@@ -1,5 +1,18 @@
-import { Alert, Button, Card, Field, Input, ImageOff } from "@korza/ui";
-import { useState, type FormEvent } from "react";
+import {
+  Button,
+  Card,
+  ChevronLeft,
+  ChevronRight,
+  ConfirmDialog,
+  Field,
+  FileInput,
+  FormMessage,
+  Input,
+  ImageOff,
+  focusFirstInvalid,
+} from "@korza/ui";
+import { useRef, useState, type FormEvent } from "react";
+import { useSellerToast } from "../shell/seller-page";
 import { useTranslations } from "use-intl";
 import { env } from "../../lib/env";
 import type { ProductDetail } from "./detail-schema";
@@ -36,6 +49,10 @@ export function ImageSection({ product }: { product: ProductDetail }) {
   const [queue, setQueue] = useState<FileState[]>([]);
   const [error, setError] = useState<ImageErrorKey | null>(null);
   const [replacing, setReplacing] = useState<string | null>(null);
+  // Upload errors sit by Add photo; errors of a photo's own buttons sit under the photos.
+  const [uploadError, setUploadError] = useState<ImageErrorKey | null>(null);
+  const uploadRef = useRef<HTMLFormElement>(null);
+  const { toast } = useSellerToast();
   const room = MAX_PRODUCT_IMAGES - product.images.length;
   const busy =
     add.isPending ||
@@ -46,9 +63,10 @@ export function ImageSection({ product }: { product: ProductDetail }) {
 
   const upload = async (e: FormEvent) => {
     e.preventDefault();
-    setError(null);
+    setUploadError(null);
     if (files.length === 0) {
-      setError("fileMissing");
+      setUploadError("fileMissing");
+      requestAnimationFrame(() => focusFirstInvalid(uploadRef.current));
       return;
     }
     const batch = files.slice(0, Math.max(room, 0));
@@ -62,6 +80,7 @@ export function ImageSection({ product }: { product: ProductDetail }) {
     setQueue(state);
     const patch = (i: number, p: Partial<FileState>) =>
       setQueue((q) => q.map((x, j) => (j === i ? { ...x, ...p } : x)));
+    let added = 0;
     for (let i = 0; i < batch.length; i++) {
       const file = batch[i]!;
       patch(i, { status: "uploading" });
@@ -77,11 +96,13 @@ export function ImageSection({ product }: { product: ProductDetail }) {
           idempotencyKey: `${formId}-${i}-${file.name}-${file.size}`,
         });
         patch(i, { status: "done" });
+        added++;
       } catch (err) {
         patch(i, { status: "failed", error: errorKey(err) });
-        if (batch.length === 1) setError(errorKey(err)); // a single file: the message is shown above as before
+        if (batch.length === 1) setUploadError(errorKey(err)); // a single file: the message sits by the button
       }
     }
+    if (added > 0) toast({ message: t("images.added", { count: added }), tone: "success" });
     setFiles([]);
     setAlt("");
   };
@@ -139,40 +160,61 @@ export function ImageSection({ product }: { product: ProductDetail }) {
     }
   };
 
+  const removePhoto = async (m: ProductDetail["images"][number]) => {
+    setError(null);
+    try {
+      await remove.mutateAsync({
+        mediaId: m.id,
+        path: m.path,
+        idempotencyKey: `${formId}-rm-${m.id}`,
+      });
+      toast({ message: t("images.removed"), tone: "success" });
+    } catch (err) {
+      setError(errorKey(err));
+      throw err;
+    }
+  };
+
   return (
     <Card className="space-y-3 p-4">
       <h2 className="text-base font-semibold">{t("images.title")}</h2>
-      {error ? <Alert variant="error">{t(`images.errors.${error}` as never)}</Alert> : null}
       {product.images.length === 0 ? (
         <p className="text-sm text-muted-foreground">{t("images.empty")}</p>
       ) : (
         <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">
           {product.images.map((m, i) => (
-            <li key={m.id} className="space-y-1">
-              {/* A leading slash is a demo file the storefront serves, not this app (same rule as the product list): show a tile, not a broken image. */}
-              {m.path.startsWith("/") ? (
-                <div
-                  role="img"
-                  aria-label={m.alt ?? product.title}
-                  className="flex aspect-square w-full items-center justify-center rounded-xl bg-muted text-muted-foreground"
-                >
-                  <ImageOff aria-hidden="true" className="size-8" />
-                </div>
-              ) : (
-                <img
-                  src={`${env.supabaseUrl}/storage/v1/object/public/${m.path}`}
-                  alt={m.alt ?? product.title}
-                  className="aspect-square w-full rounded-xl object-cover"
-                />
-              )}
-              {i === 0 ? (
-                <p className="text-xs font-medium text-primary">{t("images.main")}</p>
-              ) : null}
+            <li key={m.id} className="space-y-2">
+              <div className="relative">
+                {/* A leading slash is a demo file the storefront serves, not this app (same rule as the product list): show a tile, not a broken image. */}
+                {m.path.startsWith("/") ? (
+                  <div
+                    role="img"
+                    aria-label={m.alt ?? product.title}
+                    className="flex aspect-square w-full items-center justify-center rounded-xl bg-muted text-muted-foreground"
+                  >
+                    <ImageOff aria-hidden="true" className="size-8" />
+                  </div>
+                ) : (
+                  <img
+                    src={`${env.supabaseUrl}/storage/v1/object/public/${m.path}`}
+                    alt={m.alt ?? product.title}
+                    className="aspect-square w-full rounded-xl object-cover"
+                  />
+                )}
+                {i === 0 ? (
+                  <p className="absolute top-2 left-2 rounded-md bg-background/90 px-2 py-0.5 text-xs font-medium text-foreground">
+                    {t("images.main")}
+                  </p>
+                ) : null}
+              </div>
               {replacing === m.id ? (
-                <p className="text-xs text-muted-foreground">{t("images.replacing")}</p>
+                <p className="text-xs text-muted-foreground" role="status">
+                  {t("images.replacing")}
+                </p>
               ) : null}
               {product.can_edit ? (
-                <div className="space-y-1">
+                <div className="space-y-2">
+                  {/* The order moves along the grid, so the arrows point left and right. */}
                   <div className="flex gap-1">
                     <Button
                       variant="outline"
@@ -181,7 +223,7 @@ export function ImageSection({ product }: { product: ProductDetail }) {
                       aria-label={`${t("images.moveUp")} ${i + 1}`}
                       onClick={() => move(i, i - 1)}
                     >
-                      ↑
+                      <ChevronLeft aria-hidden="true" className="size-5" />
                     </Button>
                     <Button
                       variant="outline"
@@ -190,9 +232,10 @@ export function ImageSection({ product }: { product: ProductDetail }) {
                       aria-label={`${t("images.moveDown")} ${i + 1}`}
                       onClick={() => move(i, i + 1)}
                     >
-                      ↓
+                      <ChevronRight aria-hidden="true" className="size-5" />
                     </Button>
                   </div>
+                  {/* The main photo keeps the slot of "Make main", so every tile's buttons line up. */}
                   {i > 0 ? (
                     <Button
                       variant="outline"
@@ -203,61 +246,76 @@ export function ImageSection({ product }: { product: ProductDetail }) {
                     >
                       {t("images.makeMain")}
                     </Button>
-                  ) : null}
-                  <label className="block">
-                    <span className="sr-only">{`${t("images.replace")} ${i + 1}`}</span>
-                    <input
-                      type="file"
-                      accept="image/*"
-                      disabled={busy}
-                      aria-label={`${t("images.replace")} ${i + 1}`}
-                      className="w-full text-xs"
-                      onChange={(e) => {
-                        void replace(i, e.target.files?.[0]);
-                        e.target.value = "";
-                      }}
-                    />
-                  </label>
-                  <Button
-                    variant="outline"
-                    className="w-full"
+                  ) : (
+                    <div aria-hidden="true" className="h-[max(2.75rem,var(--target-min,0px))]" />
+                  )}
+                  <FileInput
+                    buttonLabel={t("images.replaceShort")}
+                    fileName=""
+                    accept="image/*"
                     disabled={busy}
-                    aria-label={`${t("images.remove")} ${i + 1}`}
-                    onClick={() =>
-                      void remove
-                        .mutateAsync({
-                          mediaId: m.id,
-                          path: m.path,
-                          idempotencyKey: `${formId}-rm-${m.id}`,
-                        })
-                        .catch((err) => setError(errorKey(err)))
+                    aria-label={`${t("images.replace")} ${i + 1}`}
+                    className="[&>button]:w-full"
+                    onChange={(e) => {
+                      void replace(i, e.target.files?.[0]);
+                      e.target.value = "";
+                    }}
+                  />
+                  <ConfirmDialog
+                    trigger={
+                      <Button
+                        variant="outline"
+                        className="w-full"
+                        disabled={busy}
+                        aria-label={`${t("images.remove")} ${i + 1}`}
+                      >
+                        {t("images.remove")}
+                      </Button>
                     }
-                  >
-                    {t("images.remove")}
-                  </Button>
+                    title={t("images.removeTitle", { n: i + 1 })}
+                    description={t("images.removeHint")}
+                    confirmLabel={t("images.removeYes")}
+                    pendingLabel={t("images.removing")}
+                    cancelLabel={t("images.keep")}
+                    tone="destructive"
+                    onConfirm={() => removePhoto(m)}
+                    error={error ? t(`images.errors.${error}` as never) : null}
+                  />
                 </div>
               ) : null}
             </li>
           ))}
         </ul>
       )}
+      <FormMessage tone="error">{error ? t(`images.errors.${error}` as never) : null}</FormMessage>
       {product.can_edit && room > 0 ? (
-        <form onSubmit={(e) => void upload(e)} noValidate className="space-y-3">
-          <Field label={t("images.file")} hint={t("images.hint", { room })}>
+        <form ref={uploadRef} onSubmit={(e) => void upload(e)} noValidate className="space-y-3">
+          <Field
+            label={t("images.file")}
+            hint={t("images.hint", { room })}
+            required
+            error={uploadError === "fileMissing" ? t("images.errors.fileMissing") : undefined}
+          >
             {(control) => (
-              <input
-                type="file"
+              <FileInput
+                {...control}
+                size="lg"
+                buttonLabel={t("images.chooseFiles")}
+                noFileLabel={t("images.noFile")}
+                fileName={files.map((f) => f.name).join(", ")}
                 accept="image/*"
                 multiple
-                className="h-12 w-full rounded-md border border-border bg-background py-2"
-                {...control}
-                onChange={(e) => setFiles(Array.from(e.target.files ?? []))}
+                onFilesChange={(picked) => {
+                  setFiles(picked);
+                  setUploadError(null);
+                }}
               />
             )}
           </Field>
-          <Field label={t("images.alt")}>
+          <Field label={t("images.alt")} optionalLabel={t("images.optional")}>
             {(control) => (
               <Input
+                size="lg"
                 maxLength={200}
                 {...control}
                 value={alt}
@@ -265,7 +323,12 @@ export function ImageSection({ product }: { product: ProductDetail }) {
               />
             )}
           </Field>
-          <Button type="submit" size="lg" disabled={busy}>
+          <FormMessage tone="error">
+            {uploadError && uploadError !== "fileMissing"
+              ? t(`images.errors.${uploadError}` as never)
+              : null}
+          </FormMessage>
+          <Button type="submit" size="lg" variant="outline" disabled={busy}>
             {busy ? t("images.uploading") : t("images.upload")}
           </Button>
         </form>

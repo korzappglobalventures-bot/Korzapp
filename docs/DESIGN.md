@@ -36,8 +36,8 @@ Roles and values. Full ramp, contrast figures and usage rules are in `BRAND.md` 
 | `--background` | white | Page canvas (like Zepto and Blinkit); photos sit on cream tiles |
 | `--foreground` | ink #0B110F, 19:1 | Body text |
 | `--card`, `--secondary`, `--muted`, `--border` | white, Doria cream #F8F5EC, soft grey-green | Surfaces, soft fills, dividers |
-| `--success` | true green hue 150 | Paid, delivered, refunded (kept apart from the teal brand) |
-| `--warning` | dark amber, 6.2:1 on white | Pending, near-cap, expiring (readable as text) |
+| `--success` | true green hue 150, `oklch(0.48 0.115 150)` = #1F6F38, 6.2:1 on white | Paid, delivered, refunded (kept apart from the teal brand). Darkened 2026-12-23 (wave 1, D7): chip text and icons on the 10% and 15% tints now pass 4.5:1 over white and cream (was #287C42: 4.3:1 on a tint over cream) |
+| `--warning` | dark amber `oklch(0.47 0.1 62)` = #824C11, 7.0:1 on white | Pending, near-cap, expiring (readable as text). Darkened 2026-12-23 with success (5.1:1 on a 15% tint over cream) |
 | `--info` | blue hue 255 | Neutral information, in-progress |
 | `--destructive` | vermilion hue 28 | Errors, cancel, delete, failed; never discounts |
 | `--destructive-hover` | `oklch(0.46 0.18 28)` = #A50F11, 7.9:1 with white text (dark `oklch(0.72 0.15 28)`, outdoor `oklch(0.35 0.17 28)`) | Hover of a solid destructive fill (`hover:bg-destructive-hover`) |
@@ -64,7 +64,7 @@ All status chips come from **one mapping table** in `packages/ui` (`statusMap`):
 | Sponsored / paid placement | dedicated `--sponsored` token + the word "Sponsored" | ads (Wave 2) |
 | Test / mock mode | `warning` + flask icon | sandbox payments (internal builds only) |
 
-Text on a chip is at least 12 px with 4.5:1 contrast.
+Text on a chip is at least 12 px with 4.5:1 contrast. Measured 2026-12-23 (wave 1, D7): success icon or text on its 10% tint 5.4:1 over white and 4.9:1 over cream, on a 15% tint 5.0:1 and 4.5:1; warning 6.1:1 / 5.5:1 and 5.6:1 / 5.1:1. **No status uses a spinner icon** (a static spinner reads as "still loading"): waiting states use a clock, making uses a hammer. **A chip never prints a raw code:** `StatusChip` shows the translated `label`, else the app's `fallbackLabel` ("Other status"), and only as a last resort the humanised status ("Kyc pending"), never a message key.
 
 ### 1.4 Light and dark per surface
 
@@ -195,11 +195,11 @@ One mapping table (Section 1.3); chips are `bg-{token}/10 text-{token}` plus ico
 
 ### 3.3 Empty, loading and error states
 
-One shared `EmptyState` (icon, title, one hint line, optional single action). Loading: skeleton after 300 ms; spinner only inside buttons. Errors say what happened and what to do next ("Payment is still processing. Check My Orders in a minute."), never "Something went wrong" alone. **Check for a query error before showing an empty state** (an empty list must never hide a failure).
+One shared `EmptyState` (icon, title, one hint line, a main action and an optional quieter `secondaryAction` such as "Clear filters"; `headingLevel` makes the title a real heading). The same family gives `ErrorState` (a failed read: role alert, outline "Try again" only when a retry can help), `ForbiddenState` (no permission: never "Try again", always a way back) and `NotFoundState` (a way back plus optional search or browse links). Failed writes use `FormMessage` next to the button, not these. Loading: skeleton after 300 ms; spinner only inside buttons. Errors say what happened and what to do next ("Payment is still processing. Check My Orders in a minute."), never "Something went wrong" alone. **Check for a query error before showing an empty state** (an empty list must never hide a failure).
 
 ### 3.4 Toasts
 
-Auto-dismiss 3–5 s, `aria-live="polite"`, never steal focus, undo for reversible actions. Errors on money actions also show a persistent inline message, not a toast alone.
+Auto-dismiss 3–5 s, `aria-live="polite"`, never steal focus, undo for reversible actions. Errors on money actions also show a persistent inline message, not a toast alone. **Built (wave 1):** `ToastProvider` once per app (words `regionLabel`, `dismissLabel` from the app; default 5 s, pauses while pointed at or focused, above the bottom bar on phones, z 60, no animation under reduced motion) and `useToast().toast({ message, tone, action })`. **Feedback where you tapped:** the result of a form action is a `FormMessage` beside the submit button (success polite, error an alert), and a failed client check calls `focusFirstInvalid(form)` (focuses and centres the first `aria-invalid` or natively invalid control).
 
 ### 3.5 Buttons
 
@@ -207,15 +207,19 @@ Auto-dismiss 3–5 s, `aria-live="polite"`, never steal focus, undo for reversib
 |---|---|
 | `default` | The one primary action per view |
 | `secondary`, `outline`, `ghost` | Supporting actions, filters, toolbars |
-| `destructive` | Confirmed delete/cancel only |
+| `destructive` | Delete, cancel, reject, stop, remove, freeze: the act itself and its confirm button (fill `--destructive`, hover `--destructive-hover`) |
 | `link` | In-text navigation |
+
+**Confirmations (wave 1, T2):** every destructive or money act confirms through `ConfirmDialog` (built on `AlertDialog`): the title is a question naming the thing, the confirm button NAMES the act ("Delete product", "Reject application", never "OK" or "Yes"), `tone="destructive"` paints it red, it stays busy ("Deleting…") and the dialog stays open until the act settles; a failure shows inside the dialog. **One footer order everywhere:** Cancel first, then the act; on wide screens the act is on the right, stacked on a phone the act is on top. Archive and remove confirm too.
 
 Heights follow Section 1.5 targets. Loading shows spinner + label ("Placing order…") and the button is `disabled`; every async action ends in success or a visible error (bounded timeouts in `RULES.md`). No marketing-only button variants in product UI.
 
 ### 3.6 Forms
 
-- Visible labels (no placeholder-only), `*` for required, error under the field (`text-xs text-destructive`), validate on blur, focus the first invalid field on submit, an error summary for many errors.
-- **`DigitsInput`** for phone, OTP, pincode, age, integer quantity (`type="text"`, `inputMode="numeric"`, strips `\D` on type, paste and autofill). **`MoneyInput`** holds a **paise integer**, shows ₹ with `en-IN` grouping, single decimal point. **Never `<input type="number">`** (accepts `e`, `+`, `-`).
+- Visible labels (no placeholder-only), error under the field, validate on blur, focus the first invalid field on submit (`focusFirstInvalid`), an error summary for many errors.
+- **Required and optional, one way (wave 1, T3):** required shows ` *` (hidden from screen readers; the control carries `aria-required`); optional shows the app's muted words ("(optional)") through `Field`'s `optionalLabel`, used on forms where most fields are required. One error row for every control (`FieldErrorRow`: icon + `text-sm text-destructive`, `role="alert"`, tied by `aria-describedby`).
+- **One set of controls (packages/ui):** `Field` + `Input`, `Textarea`, `Select` (native select, Input's height and 16 px text, one chevron), `Checkbox` and `RadioGroup` (native, brand teal through `accent-color`, the whole row is the tap target, radios in a `fieldset` with a `legend`), `FileInput` (outline button with the app's words, the chosen file name beside it, never the browser's "No file chosen"), `MoneyInput` and `DigitsInput`. `globals.css` also turns any hand-written native checkbox or radio teal.
+- **`DigitsInput`** for phone, OTP, pincode, age, integer quantity (`type="text"`, `inputMode="numeric"`, strips `\D` on type, paste and autofill). **`MoneyInput`** (built, wave 1) holds a **paise integer** (`valuePaise`, `onValuePaiseChange`), the person types rupees, ₹ sits inside the field, `inputMode="decimal"`, one decimal point and two decimals at most, `en-IN` grouping on blur ("1,05,000.50"). **Never `<input type="number">`** (accepts `e`, `+`, `-`).
 - **Address form:** pincode first (triggers serviceability), then locality, house, landmark (encouraged), **pin-drop map with an explicit confirm step**, optional DIGIPIN; an inline address-quality hint ("add a landmark to speed delivery"). The map never auto-submits on move.
 - **Consent controls:** unticked, one purpose per control, plain wording, withdrawal as easy as giving (Section 6).
 
@@ -242,6 +246,30 @@ One metric-card pattern per surface, not three: a `Card` with a small tinted ico
 ### 3.10 Avatars in lists
 
 Initial-letter avatar `w-9 h-9 rounded-full bg-primary/10 text-primary font-bold`; maker photos where available. One style everywhere.
+
+### 3.11 Shared building blocks (wave 1, 2026-12-23)
+
+All in `packages/ui`; every word comes from the app as a prop (the package holds no messages).
+
+| Block | Use it for | Rule it enforces |
+|---|---|---|
+| `ConfirmDialog` | Any destructive or money act | Confirm label names the act; Cancel then act, act right (wide) or on top (phone); busy and error inside |
+| `Field`, `RequiredMark`, `FieldErrorRow`, `FieldHintRow` | Every labelled control | Required `*` and optional words one way; hint and error tied by `aria-describedby`; one error style |
+| `Select`, `Checkbox`, `Radio`, `RadioGroup` | Choices | Native controls, Input height, brand teal, row-sized targets (`--target-min`) |
+| `FileInput` | Every upload (photos, CSV, KYC, proof) | App's button words and the chosen name; no native text; `capture` for camera |
+| `MoneyInput` | Every rupee amount | Paise value, rupees typed, ₹ prefix, decimal keypad, Indian grouping on blur |
+| `ToastProvider` / `useToast` | Short success after an act, with Undo | Polite, never takes focus, 5 s, pauses on hover and focus |
+| `FormMessage` | The result beside the button pressed | Success polite, error an alert; region always present |
+| `focusFirstInvalid(form)` | After a failed client check | Focus and centre the first invalid control |
+| `ErrorState`, `ForbiddenState`, `NotFoundState`, `EmptyState` | Whole-screen or section states | Retry only on a failed read; a way back on forbidden and not found; "Clear filters" as `secondaryAction` |
+| `PageHeader`, `BackLink` | The top of every page | Back link above one h1 (the record name), intro capped at 70 characters, actions beside the title from 640 px; back link chevron + destination, target-sized, `asChild` for the router's link |
+| `Tabs` | Sections of one page | One look; roving focus, arrows, Home/End, one tabpanel |
+| `FilterPills` | Narrowing a list | Labelled group of `aria-pressed` buttons, single or multi |
+| `StatusChip` (`label`, `fallbackLabel`) | Every status | No raw code or key on screen; no spinner icon |
+| `formatDate`, `formatTimeRange`, `formatSlot`, `formatMoney` | Dates, slots, amounts | IST, en-IN / hi-IN, "12 Dec 2026", "12 Dec, 5–7 pm", ₹ with Indian grouping, never raw ISO |
+| `toIstInputValue`, `fromIstInputValue` | `datetime-local` inputs (banner schedules) | Typed and shown in IST whatever the browser's zone |
+| `addressLines(snapshot)` | Invoices, labels, order pages | Name, line 1, line 2, landmark, city, state and pincode, phone; never `Object.values` of a snapshot |
+| `data-print="hide"` | Anything that must not print | App header, side nav, bottom nav, admin sidebar slot and toasts are marked; print is white with no shadows |
 
 ---
 
@@ -328,7 +356,7 @@ Target **WCAG 2.1 AA** (2.2 target-size and focus-not-obscured where cheap): con
 - **Touch target per app:** 48 px in the seller app, 44 px in admin and the storefront. Each app sets `--target-min` in its `index.css` (`3rem` seller, `2.75rem` admin); the shared `Button`, `Input` and dialog close read it, so a new control inherits the app's minimum. Links and native controls written by hand must use `min-h-12` (seller) or `min-h-11` (admin), never `md:h-9` style shrinking.
 - **Chart text alternative:** every chart is `role="img"` with a one-sentence summary in its label, followed by `ChartData` (`packages/ui`): a "Show the numbers" disclosure holding a real table with a caption, column headers and one row per bar. No chart may rely on colour alone, and a chart without data prints no table.
 - **Focus after navigation:** after a change of path (not of search params) focus moves to the main `h1` (`RouteFocus` in each app shell). The first page load is left alone, so the skip link stays the first Tab stop.
-- **Tabs pattern:** a tab strip is `role="tablist"` with `role="tab"`, `aria-selected`, `aria-controls`, a `role="tabpanel"`, a roving `tabindex` and Arrow, Home and End keys (payments, finance, reviews in both apps). Filter pills that only change a list are buttons with `aria-pressed`, not tabs.
+- **Tabs pattern:** use the shared `Tabs` (wave 1: one look in every app, a single row under a rule, the selected tab tinted teal with a 2 px teal underline and bold text, sideways scroll with the selected tab scrolled into view); a tab strip is `role="tablist"` with `role="tab"`, `aria-selected`, `aria-controls`, a `role="tabpanel"`, a roving `tabindex` and Arrow, Home and End keys (payments, finance, reviews in both apps). Filter pills that only change a list are buttons with `aria-pressed`, not tabs: use `FilterPills` (a labelled group, single or multi select, the pressed pill tinted with a check mark, optional counts).
 - **One `h1` per screen**, including loading, error and not-found states (use `sr-only` when the design shows no visible title), and no skipped heading levels.
 - **Dialog focus:** a dialog opened from a button returns focus to that button on close; a dialog with no trigger element (opened by code) must remember the opener and restore it.
 - **Form errors** use the shared `Field`: `aria-invalid`, `aria-describedby` to the message, and `role="alert"`.

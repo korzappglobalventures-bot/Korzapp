@@ -81,7 +81,7 @@
     "save": "Save changes",
     "saving": "Saving…",
     "saved": "Saved.",
-    "brand": "Brand (optional)",
+    "brand": "Brand",
     "brandHint": "Leave empty if it is your own make with no brand name.",
     "brandNone": "No brand",
     "brandYours": "(yours)",
@@ -91,7 +91,15 @@
     "brandNewHint": "2 to 60 characters. Use a name you have the right to use. We may ask for proof.",
     "brandAdd": "Add brand",
     "brandAdding": "Adding…",
-    "brandCancel": "Cancel"
+    "brandCancel": "Cancel",
+    "optional": "(optional)",
+    "errorName": "Enter a name of 3 to 200 characters.",
+    "errorCategory": "Choose a category.",
+    "errorHsn": "Enter an HSN code of 4 to 8 digits.",
+    "errorOrigin": "Enter 2 letters, for example IN.",
+    "attributesLoading": "The details for this category are still loading. Try again in a moment.",
+    "checkFields": "Some fields need a change. The first one is selected.",
+    "brandNameInvalid": "Enter a brand name of 2 to 60 characters."
   },
   "sku": {
     "title": "Variants and stock",
@@ -120,14 +128,29 @@
     "active": "Show this variant",
     "save": "Save variant",
     "saving": "Saving…",
-    "inactive": "Hidden"
+    "inactive": "Hidden",
+    "errors": {
+      "code": "Use 1 to 40 letters, digits, spaces or . _ -",
+      "lead": "Enter 1 to 21 days.",
+      "mrp": "Enter an MRP above ₹0.",
+      "weight": "Enter the weight in whole grams."
+    },
+    "saved": "Variant saved.",
+    "optional": "(optional)"
   },
   "money": {
     "selling": "Selling price (₹)",
     "mrpLabel": "MRP (₹)",
     "savePrice": "Save price",
     "currentPrice": "Selling price {amount}",
-    "noPrice": "No price yet"
+    "noPrice": "No price yet",
+    "errors": {
+      "selling": "Enter a selling price above ₹0.",
+      "mrp": "Enter an MRP above ₹0.",
+      "aboveMrp": "The selling price cannot be more than the MRP."
+    },
+    "saving": "Saving price…",
+    "saved": "Price saved."
   },
   "stockForm": {
     "onHand": "Quantity in stock",
@@ -135,7 +158,13 @@
     "save": "Save stock",
     "current": "{onHand} on hand, {available} available",
     "madeToOrder": "Made to order: no stock to keep.",
-    "needsWarehouse": "Add a pickup address first."
+    "needsWarehouse": "Add a pickup address first.",
+    "errors": {
+      "qty": "Enter a whole number, 0 or more.",
+      "threshold": "Enter a whole number, 0 or more, or leave it empty."
+    },
+    "saving": "Saving stock…",
+    "saved": "Stock saved."
   },
   "actions": {
     "title": "Publish",
@@ -155,15 +184,24 @@
       "price": "Set a price for {sku}",
       "category_licence": "This category needs a licence check, so it cannot be listed yet",
       "image": "Add at least one photo",
-      "attribute": "Fill in: {name}"
+      "attribute": "Fill in: {name}",
+      "attributeUnknown": "Fill in the details for this category"
     },
     "done": "Done.",
     "delete": "Delete product",
     "deleteConfirm": "Delete this product for good?",
     "deleteHint": "Its variants, prices and photos are removed and this cannot be undone. Only products that were never published and never ordered can be deleted; anything else can only be archived.",
-    "deleteYes": "Yes, delete it",
-    "deleteNo": "Keep it",
-    "deleting": "Deleting…"
+    "deleteYes": "Delete product",
+    "deleteNo": "Keep product",
+    "deleting": "Deleting…",
+    "archiveConfirm": "Archive this product?",
+    "archiveHint": "It is taken off sale for good and moved out of your active list. You cannot sell it again from this page.",
+    "archiveYes": "Archive product",
+    "archiving": "Archiving…",
+    "removeTitle": "Remove this product",
+    "sent": "Sent for review.",
+    "pausedToast": "Product paused.",
+    "archivedToast": "Product archived."
   },
   "errors": {
     "network": "Could not reach the server. Try again.",
@@ -176,7 +214,7 @@
     "invalidState": "That is not possible in the current status.",
     "noWarehouse": "Add a pickup address in your store settings first.",
     "notActive": "Your store is not approved yet, so you cannot list products.",
-    "unknown": "Something went wrong. Try again.",
+    "unknown": "We could not do that. Nothing was changed; try again in a minute.",
     "tooManyFields": "You have reached the limit of options for this product.",
     "fieldTypeUnsupported": "This kind of option is not available yet.",
     "forbidden": "Only the shop owner can do this.",
@@ -186,7 +224,8 @@
     "deleteHasStock": "Stock was entered for this product, and stock history is kept, so it cannot be deleted. Archive it instead.",
     "deleteHasReferences": "Something else still refers to this product, so it cannot be deleted. Archive it instead.",
     "brandTaken": "This brand name is already used by someone else. Pick it from the list if it is listed, or contact support.",
-    "brandLimit": "You have reached the limit of brands you can add."
+    "brandLimit": "You have reached the limit of brands you can add.",
+    "productLoadTitle": "Could not load this product"
   },
   "images": {
     "title": "Photos",
@@ -195,7 +234,7 @@
     "remove": "Remove",
     "file": "Photo",
     "hint": "A photo from your phone is fine. We shrink it before sending. You can add up to {room} more at once.",
-    "alt": "What the photo shows (optional)",
+    "alt": "What the photo shows",
     "upload": "Add photo",
     "uploading": "Uploading…",
     "full": "You have added the maximum of 8 photos.",
@@ -205,16 +244,16 @@
       "notEditable": "Photos cannot be changed in this status.",
       "stale": "This product changed. We reloaded it; try again.",
       "invalid": "That photo could not be saved.",
-      "duplicateSku": "Something went wrong. Try again.",
-      "incomplete": "Something went wrong. Try again.",
+      "duplicateSku": "We could not save this photo. Try again in a minute.",
+      "incomplete": "We could not save this photo. Try again in a minute.",
       "invalidState": "That is not possible in the current status.",
-      "noWarehouse": "Something went wrong. Try again.",
+      "noWarehouse": "We could not save this photo. Try again in a minute.",
       "notActive": "Your store is not approved yet.",
       "tooManyImages": "You have added the maximum of 8 photos.",
       "imageType": "Choose a photo (JPG, PNG or WebP).",
       "imageTooLarge": "This photo could not be made small enough. Try another one.",
       "fileMissing": "Choose a photo first.",
-      "unknown": "Something went wrong. Try again."
+      "unknown": "We could not save this photo. Try again in a minute."
     },
     "moveUp": "Move earlier",
     "moveDown": "Move later",
@@ -226,7 +265,18 @@
       "uploading": "uploading…",
       "done": "added",
       "failed": "not added"
-    }
+    },
+    "chooseFiles": "Choose photos",
+    "noFile": "No photo chosen yet",
+    "replaceShort": "Replace",
+    "removeTitle": "Remove photo {n}?",
+    "removeHint": "The photo and its file are deleted. This cannot be undone.",
+    "removeYes": "Remove photo",
+    "removing": "Removing…",
+    "keep": "Keep photo",
+    "removed": "Photo removed.",
+    "added": "{count, plural, one {# photo added.} other {# photos added.}}",
+    "optional": "(optional)"
   },
   "attributes": {
     "title": "Details for this category",
@@ -253,18 +303,18 @@
     "attributesFailed": "Could not check the category details. Try again.",
     "categoriesFailed": "Could not load the categories. Reload the page.",
     "preview": "Check your sheet",
-    "counts": "{valid} rows are ready, {invalid} rows have problems.",
+    "counts": "{valid, plural, one {# row is ready} other {# rows are ready}}, {invalid, plural, one {# row has problems} other {# rows have problems}}.",
     "nothingValid": "No row can be imported. Fix the sheet and choose it again.",
     "partial": "Rows with problems are left out. The ready rows can still be imported.",
     "line": "Row {line}",
     "rowOk": "Ready to import.",
-    "start": "Import {count} rows",
+    "start": "{count, plural, one {Import # row} other {Import # rows}}",
     "choose": "Choose another file",
-    "progress": "Importing {done} of {total} rows…",
+    "progress": "{total, plural, one {Importing {done} of # row…} other {Importing {done} of # rows…}}",
     "stop": "Stop",
     "summary": "Import finished",
     "stopped": "You stopped the import. Rows not reached were not imported.",
-    "result": "{imported} variants imported into {products} new draft products. {skipped} skipped, {failed} failed.",
+    "result": "{imported, plural, one {# variant imported} other {# variants imported}} into {products, plural, one {# new draft product} other {# new draft products}}. {skipped} skipped, {failed} failed.",
     "nextSteps": "The new products are drafts. Add at least one photo to each and send it for review.",
     "skippedProduct": "Left out because the product details of this product have a problem.",
     "skippedInvalid": "Left out because of the problems shown before.",
@@ -300,7 +350,9 @@
       "attributeRequired": "The attribute {value} is required for this category.",
       "attributeInvalid": "The value of the attribute {value} is not valid.",
       "attributeUnknown": "The attribute {value} is not used by this category."
-    }
+    },
+    "chooseFile": "Choose CSV file",
+    "noFile": "No file chosen yet"
   },
   "customisation": {
     "title": "Customisation options",
@@ -343,6 +395,17 @@
       "optionLabel": "Every choice needs a name (up to 60 characters).",
       "optionDuplicate": "Two choices have the same name.",
       "optionPrice": "Enter the extra price of each choice in rupees, or leave it empty."
-    }
-  }
+    },
+    "removeTitle": "Remove the option {name}?",
+    "removeHint": "Customers will no longer see it. Orders already placed keep what the customer chose.",
+    "removeYes": "Remove option",
+    "removing": "Removing…",
+    "keep": "Keep option",
+    "saved": "Option saved.",
+    "removed": "Option removed."
+  },
+  "pageTitle": "Product details",
+  "statusUnknown": "Other status",
+  "emptyFilteredHint": "Try another word, or show all your products.",
+  "clearFilters": "Clear search and filters"
 }

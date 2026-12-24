@@ -69,7 +69,8 @@
   "notFound": {
     "title": "We could not find that page",
     "hint": "The page may have moved, or the link may be wrong. Search or browse our shops to find something similar.",
-    "action": "Go to home"
+    "action": "Go to home",
+    "search": "Search products"
   },
   "product": {
     "from": "From",
@@ -90,12 +91,12 @@
     "deliverySelf": "The seller delivers to your door.",
     "deliveryPickup": "You can pick up from the seller's shop.",
     "deliveryNone": "The seller has not set up delivery options yet.",
-    "deliveryTimingUnknown": "Delivery timing and delivery area are not available yet. Fees, if any, are shown at checkout.",
+    "deliveryTimingUnknown": "Any delivery fee is shown at checkout.",
     "returnsHeading": "Returns",
     "returnsPerishable": "Perishable items cannot be returned for change of mind.",
     "returnsMadeToOrder": "Made-to-order items cannot be returned for change of mind.",
     "returnsCovered": "If an item is faulty, not as described, or arrives late, you are still covered.",
-    "returnsWindowTbd": "The return window is to be confirmed.",
+    "returnsWindowTbd": "The full return and refund policy is being prepared.",
     "returnsReadPolicy": "Read the full returns policy",
     "visitShop": "Visit shop",
     "reviewsLink": "See reviews"

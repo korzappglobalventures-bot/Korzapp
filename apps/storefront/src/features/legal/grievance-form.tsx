@@ -1,6 +1,6 @@
 "use client";
 
-import { Button, Field, Input, inputClassName } from "@korza/ui";
+import { Button, Field, FormMessage, Input, Select, Textarea } from "@korza/ui";
 import type { Locale } from "@korza/i18n";
 import { useTranslations } from "next-intl";
 import Link from "next/link";
@@ -84,52 +84,45 @@ export function GrievanceForm({
 
       <Field label={t("grievance.form.category")} required>
         {(c) => (
-          <select
-            {...c}
-            name="category"
-            defaultValue={defaultCategory ?? ""}
-            required
-            className={inputClassName}
-          >
+          <Select {...c} name="category" defaultValue={defaultCategory ?? ""} required>
             <option value="" disabled>
-              {t("grievance.form.category")}
+              {t("grievance.form.categoryPlaceholder")}
             </option>
             {AGAINST_TYPES.map((key) => (
               <option key={key} value={key}>
                 {t(`grievance.form.categoryOptions.${key}`)}
               </option>
             ))}
-          </select>
+          </Select>
         )}
       </Field>
 
       <Field label={t("grievance.form.message")} required>
         {(c) => (
-          <textarea
+          <Textarea
             {...c}
             name="message"
             defaultValue={defaultMessage}
             maxLength={4000}
             required
             rows={6}
-            className={`${inputClassName} h-auto min-h-32 py-2`}
+            className="min-h-32"
           />
         )}
       </Field>
 
-      {state.status === "error" ? (
-        <ActionMessage key={state.seq} variant="error">
-          {t(formErrorKey(state.code))}
-        </ActionMessage>
-      ) : null}
       <p className="sr-only" role="status">
         {pending ? t("grievance.form.submitting") : ""}
       </p>
 
-      <div>
+      {/* The result sits beside the button that was pressed (wave 1 T1). */}
+      <div className="flex flex-wrap items-center gap-3">
         <Button type="submit" loading={pending}>
           {t("grievance.form.submit")}
         </Button>
+        <FormMessage key={state.status === "error" ? state.seq : 0} tone="error">
+          {state.status === "error" ? t(formErrorKey(state.code)) : null}
+        </FormMessage>
       </div>
     </form>
   );

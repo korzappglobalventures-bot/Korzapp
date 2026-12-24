@@ -25,7 +25,11 @@ import {
   X,
   formatDateTime,
   useDelayed,
+  ErrorState,
+  NotFoundState,
+  choiceControlClassName,
 } from "@korza/ui";
+import { failedBeforeData, LoadMore } from "../shell/load-more";
 import { Link } from "@tanstack/react-router";
 import { useState, type ComponentType, type SVGProps } from "react";
 import { useLocale, useTranslations } from "use-intl";
@@ -59,7 +63,7 @@ const GROUP_TONE: Record<ReturnGroup, string> = {
 function useStatusLabel() {
   const t = useTranslations("sellerReturns");
   return (status: string) =>
-    t.has(`status.${status}` as never) ? t(`status.${status}` as never) : status;
+    t.has(`status.${status}` as never) ? t(`status.${status}` as never) : t("statusUnknown");
 }
 
 /** The shop's return requests in four groups. The group counts come from the server, so a tab shows how many wait even before it is opened. */
@@ -120,13 +124,15 @@ export function ReturnsListView() {
           );
         })}
       </div>
-      {q.isError ? (
-        <EmptyState
-          role="alert"
+      {failedBeforeData(q) ? (
+        <ErrorState
           title={t("errorTitle")}
-          action={<Button onClick={() => void q.refetch()}>{t("retry")}</Button>}
+          hint={t("errorHint")}
+          retryLabel={t("retry")}
+          onRetry={() => void q.refetch()}
+          retrying={q.isFetching}
         />
-      ) : q.isPending ? (
+      ) : !q.data ? (
         showSkeleton ? (
           <Skeleton className="h-20 w-full" aria-busy="true" />
         ) : null
@@ -270,16 +276,12 @@ export function ReturnsListView() {
           </ul>
         </>
       )}
-      {q.hasNextPage ? (
-        <Button
-          variant="outline"
-          className="w-full"
-          disabled={q.isFetchingNextPage}
-          onClick={() => void q.fetchNextPage()}
-        >
-          {q.isFetchingNextPage ? t("loading") : t("loadMore")}
-        </Button>
-      ) : null}
+      <LoadMore
+        hasNextPage={q.hasNextPage}
+        isFetchingNextPage={q.isFetchingNextPage}
+        isFetchNextPageError={q.isFetchNextPageError}
+        fetchNextPage={() => q.fetchNextPage()}
+      />
     </div>
   );
 }
@@ -416,7 +418,7 @@ function AnswerPanel({
                   <input
                     type="radio"
                     name="return-mode"
-                    className="size-5"
+                    className={choiceControlClassName}
                     aria-describedby={`return-mode-${m}-hint`}
                     checked={mode === m}
                     onChange={() => setMode(m)}
@@ -464,6 +466,7 @@ function AnswerPanel({
           <AlertDialogFooter>
             <AlertDialogCancel disabled={busy}>{t("confirm.cancel")}</AlertDialogCancel>
             <AlertDialogAction
+              variant={pending?.kind === "reject" ? "destructive" : "default"}
               disabled={busy}
               onClick={(e) => {
                 e.preventDefault();
@@ -492,12 +495,24 @@ export function ReturnDetailView({ returnId }: { returnId: string }) {
   const { agentOnly } = useAgentOnly();
   const showSkeleton = useDelayed(q.isPending);
 
+  // The page's back link (to all returns) stays above these states: it lives in the route.
   if (q.isError)
-    return (
-      <EmptyState
-        role="alert"
-        title={t(q.error.message === "not_found" ? "notFound" : "errorTitle")}
-        action={<Button onClick={() => void q.refetch()}>{t("retry")}</Button>}
+    return q.error.message === "not_found" ? (
+      <NotFoundState
+        title={t("notFound")}
+        back={
+          <Link to="/returns" className={buttonVariants({ variant: "outline", size: "lg" })}>
+            {t("detail.back")}
+          </Link>
+        }
+      />
+    ) : (
+      <ErrorState
+        title={t("detailErrorTitle")}
+        hint={t("errorHint")}
+        retryLabel={t("retry")}
+        onRetry={() => void q.refetch()}
+        retrying={q.isFetching}
       />
     );
   if (q.isPending)
@@ -518,13 +533,6 @@ export function ReturnDetailView({ returnId }: { returnId: string }) {
 
   return (
     <div className="space-y-4">
-      <Link
-        to="/returns"
-        className="inline-flex min-h-12 items-center text-sm underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-      >
-        {t("detail.back")}
-      </Link>
-
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
         <div className="space-y-4 lg:col-span-7">
           <Card className="space-y-2 rounded-2xl p-5">

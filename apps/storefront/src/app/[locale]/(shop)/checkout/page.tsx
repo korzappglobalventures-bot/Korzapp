@@ -1,5 +1,5 @@
 import { getMessages, isLocale, type Locale } from "@korza/i18n";
-import { buttonVariants, EmptyState, Skeleton } from "@korza/ui";
+import { buttonVariants, EmptyState, ShoppingCart, Skeleton } from "@korza/ui";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -36,13 +36,19 @@ async function CheckoutBody({ locale }: { locale: Locale }) {
   );
   if (cart.lineCount === 0) {
     return (
-      <EmptyState title={t("checkout.emptyTitle")} hint={t("checkout.emptyHint")} action={back} />
+      <EmptyState
+        icon={<ShoppingCart />}
+        title={t("checkout.emptyTitle")}
+        hint={t("checkout.emptyHint")}
+        action={back}
+      />
     );
   }
   if (!cart.ok) {
     return (
       <EmptyState
         role="alert"
+        icon={<ShoppingCart />}
         title={t("checkout.blockedTitle")}
         hint={t("checkout.blockedHint")}
         action={back}

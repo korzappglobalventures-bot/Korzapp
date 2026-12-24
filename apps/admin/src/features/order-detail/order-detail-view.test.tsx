@@ -11,7 +11,6 @@ import {
   supabaseMock,
 } from "../../test/supabase-mock";
 
-import { pasteInto } from "../../test/paste-into";
 vi.mock("../../lib/supabase", async () => ({
   supabase: (await import("../../test/supabase-mock")).supabaseMock,
 }));
@@ -91,7 +90,7 @@ beforeEach(() => {
 describe("OrderDetailView", () => {
   it("renders the real order summary, customer, shipping, items and price breakup", async () => {
     renderApp(`/orders/${ORDER_ID}`);
-    await screen.findByText("KZ-000123");
+    await screen.findByRole("heading", { name: "Order KZ-000123" });
     expect(screen.getByText("Customer")).toBeTruthy();
     expect(screen.getByText("Aarav Shah")).toBeTruthy();
     expect(screen.getByText("Shipping address")).toBeTruthy();
@@ -103,20 +102,17 @@ describe("OrderDetailView", () => {
     expect(screen.getByText("Grand total")).toBeTruthy();
     expect(screen.queryByText("GST")).toBeNull();
     expect(screen.queryByText("Discount")).toBeNull();
-    expect(
-      screen.getByText(
-        "This order's data is real. The override actions below are a preview: applying one changes only this screen, not the order.",
-      ),
-    ).toBeTruthy();
+    expect(screen.getByText("Customer, items, price and shipments of this order.")).toBeTruthy();
   });
 
   it("shows the real shipments instead of a fabricated timeline", async () => {
     renderApp(`/orders/${ORDER_ID}`);
     await screen.findByText("Shipments");
     const row = screen.getByText("Shop One").closest("li")!;
-    expect(within(row).getByText("Awaiting your confirmation")).toBeTruthy();
+    // Staff wording, not the seller's "Awaiting your confirmation" (operations-13); the slot day is a date, not ISO.
+    expect(within(row).getByText("Awaiting seller")).toBeTruthy();
     expect(
-      within(row).getByText("Delivery slot: Morning, 2027-01-05, 09:00 to 12:00"),
+      within(row).getByText("Delivery slot: Morning, 5 Jan 2027, 09:00 to 12:00"),
     ).toBeTruthy();
   });
 
@@ -133,104 +129,24 @@ describe("OrderDetailView", () => {
 
   it("closing the sheet navigates back to the orders list", async () => {
     const { router } = renderApp(`/orders/${ORDER_ID}`);
-    await screen.findByText("Overrides");
+    await screen.findByText("Blue vase");
     await userEvent.setup().click(screen.getByRole("button", { name: "Back to orders" }));
     await waitFor(() => expect(router.state.location.pathname).toBe("/orders"));
   });
 
-  it("force cancel requires a reason, then cancels the order and records it in history", async () => {
-    const user = userEvent.setup();
+  it("hides the override preview, which saves nothing (owner decision D9)", async () => {
     renderApp(`/orders/${ORDER_ID}`);
-    await user.click(await screen.findByRole("button", { name: "Force cancel" }));
-    expect(screen.getByText("Force cancel this order?")).toBeTruthy();
-
-    await user.click(screen.getByRole("button", { name: "Confirm" }));
-    expect(screen.getByText("Write a reason before continuing.")).toBeTruthy();
-
-    await pasteInto(
-      user,
-      screen.getByLabelText(/Reason for this override/),
-      "Customer requested by phone",
-    );
-    await user.click(screen.getByRole("button", { name: "Confirm" }));
-
-    await waitFor(() => expect(screen.queryByText("Force cancel this order?")).toBeNull());
-    expect(screen.getByText("Cancelled")).toBeTruthy();
-    expect(screen.getByText((text) => text.includes("Order force-cancelled"))).toBeTruthy();
-    expect(screen.getByText((text) => text.includes("Customer requested by phone"))).toBeTruthy();
-  });
-
-  it("fix address collects the new address (seeded from the real ship_to), then confirms with a reason", async () => {
-    const user = userEvent.setup();
-    renderApp(`/orders/${ORDER_ID}`);
-    await user.click(await screen.findByRole("button", { name: "Fix address" }));
-
-    const line1 = screen.getByLabelText(/Address line 1/);
-    expect((line1 as HTMLInputElement).value).toBe("12, MG Road");
-    await user.clear(line1);
-    await pasteInto(user, line1, "221B Baker Street");
-    await user.clear(screen.getByLabelText(/City/));
-    await user.type(screen.getByLabelText(/City/), "Lucknow");
-    await user.clear(screen.getByLabelText(/State/));
-    await user.type(screen.getByLabelText(/State/), "Uttar Pradesh");
-    await user.clear(screen.getByLabelText(/PIN code/));
-    await user.type(screen.getByLabelText(/PIN code/), "226001");
-    await user.click(screen.getByRole("button", { name: "Continue" }));
-
-    expect(screen.getByText("Save this address?")).toBeTruthy();
-    await pasteInto(
-      user,
-      screen.getByLabelText(/Reason for this override/),
-      "Customer gave a wrong flat number",
-    );
-    await user.click(screen.getByRole("button", { name: "Confirm" }));
-
-    await waitFor(() => expect(screen.getByText("221B Baker Street")).toBeTruthy());
-    expect(screen.getByText("Lucknow, Uttar Pradesh")).toBeTruthy();
-    expect(screen.getByText((text) => text.includes("Shipping address updated"))).toBeTruthy();
-  });
-
-  it("override delivery mode picks a new mode, then confirms with a reason before applying it", async () => {
-    const user = userEvent.setup();
-    renderApp(`/orders/${ORDER_ID}`);
-    await user.click(await screen.findByRole("button", { name: "Override delivery mode" }));
-
-    await user.selectOptions(screen.getByLabelText("Delivery mode"), "COURIER");
-    await user.click(screen.getByRole("button", { name: "Continue" }));
-
-    expect(screen.getByText("Change delivery mode to Courier?")).toBeTruthy();
-    await pasteInto(
-      user,
-      screen.getByLabelText(/Reason for this override/),
-      "Hyperlocal partner unavailable",
-    );
-    await user.click(screen.getByRole("button", { name: "Confirm" }));
-
-    await waitFor(() =>
-      expect(
-        screen.getByText((text) => text.includes("Delivery mode changed to Courier")),
-      ).toBeTruthy(),
-    );
-  });
-
-  it("override status picks a new status, then confirms with a reason before applying it", async () => {
-    const user = userEvent.setup();
-    renderApp(`/orders/${ORDER_ID}`);
-    await user.click(await screen.findByRole("button", { name: "Override status" }));
-
-    await user.selectOptions(screen.getByLabelText("New status"), "closed");
-    await user.click(screen.getByRole("button", { name: "Continue" }));
-
-    expect(screen.getByText("Set status to Closed?")).toBeTruthy();
-    await pasteInto(
-      user,
-      screen.getByLabelText(/Reason for this override/),
-      "Dispute resolved outside the app",
-    );
-    await user.click(screen.getByRole("button", { name: "Confirm" }));
-
-    await waitFor(() =>
-      expect(screen.getByText((text) => text.includes("Status changed to Closed"))).toBeTruthy(),
-    );
+    await screen.findByText("Blue vase");
+    expect(screen.queryByText("Overrides")).toBeNull();
+    expect(screen.queryByText("Override history")).toBeNull();
+    for (const name of [
+      "Force cancel",
+      "Fix address",
+      "Override delivery mode",
+      "Override status",
+    ]) {
+      expect(screen.queryByRole("button", { name })).toBeNull();
+    }
+    expect(screen.queryByText(/kept with the order/)).toBeNull();
   });
 });

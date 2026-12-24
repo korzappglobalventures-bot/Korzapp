@@ -1,9 +1,8 @@
 "use client";
 
-import { Button, Field, inputClassName } from "@korza/ui";
+import { Button, Field, FormMessage, Textarea } from "@korza/ui";
 import { useTranslations } from "next-intl";
 import { useActionState } from "react";
-import { ActionMessage } from "../cart/action-message";
 import { replyToTicket } from "./actions";
 import type { SupportActionState } from "./types";
 
@@ -27,33 +26,27 @@ export function ReplyForm({ ticketId }: { ticketId: string }) {
       <input type="hidden" name="ticketId" value={ticketId} />
       <Field label={t("thread.replyLabel")} required>
         {(c) => (
-          <textarea
-            {...c}
-            name="body"
-            maxLength={8000}
-            required
-            rows={4}
-            className={`${inputClassName} h-auto min-h-24 py-2`}
-          />
+          <Textarea {...c} name="body" maxLength={8000} required rows={4} className="min-h-24" />
         )}
       </Field>
-      {state.status === "error" ? (
-        <ActionMessage key={state.seq} variant="error">
-          {t(errorKey(state.code))}
-        </ActionMessage>
-      ) : null}
-      {state.status === "ok" ? (
-        <ActionMessage key={state.seq} variant="success">
-          {t("thread.sent")}
-        </ActionMessage>
-      ) : null}
       <p className="sr-only" role="status">
         {pending ? t("thread.sending") : ""}
       </p>
-      <div>
+      {/* The result sits beside the button that was pressed (wave 1 T1). */}
+      <div className="flex flex-wrap items-center gap-3">
         <Button type="submit" loading={pending}>
           {t("thread.send")}
         </Button>
+        <FormMessage
+          key={state.status === "idle" ? 0 : state.seq}
+          tone={state.status === "ok" ? "success" : "error"}
+        >
+          {state.status === "error"
+            ? t(errorKey(state.code))
+            : state.status === "ok"
+              ? t("thread.sent")
+              : null}
+        </FormMessage>
       </div>
     </form>
   );

@@ -98,7 +98,8 @@ describe("delivery settings", () => {
       p_expected_version: 0,
       p_patch: { self_enabled: true, self_fee_paise: 4000, self_free_above_paise: 50000 },
     });
-    expect(await screen.findByText("Settings saved.")).toBeTruthy();
+    // beside the button and in a toast
+    expect((await screen.findAllByText("Settings saved.")).length).toBeGreaterThan(0);
   });
 
   it("will not save SELF without a fee, and says the area is not set", async () => {
@@ -108,7 +109,8 @@ describe("delivery settings", () => {
     await user.click(await screen.findByLabelText("I deliver orders myself"));
     expect(screen.getByText(/delivery area is not set yet/)).toBeTruthy();
     await user.click(screen.getByRole("button", { name: "Save settings" }));
-    expect(await screen.findByText("Please check the values and try again.")).toBeTruthy();
+    expect(await screen.findByText("Enter a delivery fee (0 for free).")).toBeTruthy();
+    expect(screen.getByLabelText(/^Delivery fee/)).toBe(document.activeElement);
     expect(calls("set_delivery_settings")).toHaveLength(0);
   });
 
@@ -209,10 +211,11 @@ describe("zones, cut-off and slots", () => {
     expect(mapDeliveryError(new Error("pincode_in_other_zone"))).toBe("pincodeInOtherZone");
   });
 
-  it("says the fee cap is [TBD] while no cap is set", async () => {
+  it("shows no internal note about the fee cap while no cap is set", async () => {
     serve({ get_delivery_settings: () => settings() });
     renderApp("/settings/delivery");
-    expect(await screen.findByText(/\[TBD\] Korzapp has not set a limit/)).toBeTruthy();
+    expect(await screen.findByText("Delivery areas")).toBeTruthy();
+    expect(screen.queryByText(/\[TBD/)).toBeNull();
   });
 
   it("adds a zone with its pincodes and fee in paise", async () => {
@@ -230,8 +233,8 @@ describe("zones, cut-off and slots", () => {
     const user = userEvent.setup();
     renderApp("/settings/delivery");
     await user.click(await screen.findByRole("button", { name: "Add a delivery area" }));
-    await user.type(screen.getByLabelText("Area name"), "Old city");
-    await user.type(screen.getByLabelText("Pincodes"), "302001, 302002");
+    await user.type(screen.getByLabelText(/^Area name/), "Old city");
+    await user.type(screen.getByLabelText(/^Pincodes/), "302001, 302002");
     await user.type(screen.getByLabelText(/Fee for this area/), "30");
     await user.click(screen.getByRole("button", { name: "Save area" }));
     await waitFor(() => expect(calls("upsert_self_delivery_zone")).toHaveLength(1));
@@ -251,14 +254,14 @@ describe("zones, cut-off and slots", () => {
     const user = userEvent.setup();
     renderApp("/settings/delivery");
     await user.click(await screen.findByRole("button", { name: "Add a delivery area" }));
-    await user.type(screen.getByLabelText("Area name"), "Old city");
-    await user.type(screen.getByLabelText("Pincodes"), "12345");
+    await user.type(screen.getByLabelText(/^Area name/), "Old city");
+    await user.type(screen.getByLabelText(/^Pincodes/), "12345");
     await user.click(screen.getByRole("button", { name: "Save area" }));
     expect(await screen.findByText("Enter valid six-digit pincodes.")).toBeTruthy();
     expect(calls("upsert_self_delivery_zone")).toHaveLength(0);
   });
 
-  it("deletes a zone after a second click", async () => {
+  it("deletes a zone only after the confirmation dialog", async () => {
     const zone = {
       id: "z1",
       name: "Old city",
@@ -274,7 +277,7 @@ describe("zones, cut-off and slots", () => {
     renderApp("/settings/delivery");
     await user.click(await screen.findByRole("button", { name: "Delete" }));
     expect(calls("delete_self_delivery_zone")).toHaveLength(0);
-    await user.click(screen.getByRole("button", { name: "Yes, delete this area" }));
+    await user.click(await screen.findByRole("button", { name: "Delete area" }));
     await waitFor(() => expect(calls("delete_self_delivery_zone")).toHaveLength(1));
     expect(calls("delete_self_delivery_zone")[0]![1]).toMatchObject({ p_zone_id: "z1" });
   });

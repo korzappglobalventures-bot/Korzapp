@@ -10,9 +10,12 @@ import {
   EmptyState,
   Skeleton,
   StatusChip,
+  humaniseCode,
+  navIcons,
 } from "@korza/ui";
 import { useState } from "react";
 import { useTranslations } from "use-intl";
+import { DeskQueryError } from "../shell/admin-page";
 import { ReasonDialog, SectionHeading, useStaffText } from "./common";
 import { useChangeAccess, useStaff, useStaffDetail } from "./hooks";
 import { RequestAccessDialog } from "./request-access-dialog";
@@ -93,7 +96,15 @@ function DetailDialog({ userId, onClose }: { userId: string | null; onClose: () 
             <DialogDescription>{detail.data?.masked_phone ?? ""}</DialogDescription>
           </DialogHeader>
           {detail.isPending ? <Skeleton className="h-24 w-full" /> : null}
-          {detail.isError ? <Alert variant="error">{text.error(detail.error)}</Alert> : null}
+          {detail.isError ? (
+            <DeskQueryError
+              error={detail.error}
+              title={t("detail.loadError")}
+              headingLevel={3}
+              onRetry={() => void detail.refetch()}
+              retrying={detail.isFetching}
+            />
+          ) : null}
           {notice ? (
             <Alert variant="success">
               {notice === "executed" ? t("detail.executed") : t("detail.needsSecond")}
@@ -187,7 +198,7 @@ function DetailDialog({ userId, onClose }: { userId: string | null; onClose: () 
                         {text.date(h.at)} ·{" "}
                         {t.has(`audit.${h.action}` as never)
                           ? t(`audit.${h.action}` as never)
-                          : h.action}
+                          : humaniseCode(h.action)}
                         {h.role_code ? ` · ${text.role(h.role_code)}` : ""} · {text.person(h.actor)}
                         {h.reason ? ` — ${h.reason}` : ""}
                       </li>
@@ -209,7 +220,8 @@ function DetailDialog({ userId, onClose }: { userId: string | null; onClose: () 
             : undefined
         }
         reasonRequired
-        confirmLabel={t("confirm.confirm")}
+        confirmLabel={action ? t(`confirm.${action.kind}.action`) : ""}
+        tone={action && action.kind !== "restore" ? "destructive" : "default"}
         pending={change.isPending}
         error={change.error ? text.error(change.error) : null}
         onCancel={() => {
@@ -257,7 +269,6 @@ function PersonRow({ item, onOpen }: { item: StaffItem; onOpen: () => void }) {
 
 export function StaffSection() {
   const t = useTranslations("adminAdminUsers");
-  const text = useStaffText();
   const staff = useStaff();
   const [requestOpen, setRequestOpen] = useState(false);
   const [openId, setOpenId] = useState<string | null>(null);
@@ -271,9 +282,23 @@ export function StaffSection() {
       </div>
       <p className="text-sm text-muted-foreground">{t("staff.intro")}</p>
       {staff.isPending ? <Skeleton className="h-40 w-full" /> : null}
-      {staff.isError ? <Alert variant="error">{text.error(staff.error)}</Alert> : null}
+      {staff.isError ? (
+        <DeskQueryError
+          error={staff.error}
+          title={t("staff.loadError")}
+          onRetry={() => void staff.refetch()}
+          retrying={staff.isFetching}
+        />
+      ) : null}
       {staff.data && items.length === 0 ? (
-        <EmptyState title={t("staff.empty")} hint={t("staff.emptyHint")} />
+        <Card>
+          <EmptyState
+            icon={<navIcons.staff />}
+            title={t("staff.empty")}
+            hint={t("staff.emptyHint")}
+            className="py-8"
+          />
+        </Card>
       ) : null}
       {items.length > 0 ? (
         <Card className="overflow-x-auto">
@@ -304,13 +329,15 @@ export function StaffSection() {
         </Card>
       ) : null}
       {staff.hasNextPage ? (
-        <Button
-          variant="outline"
-          onClick={() => void staff.fetchNextPage()}
-          disabled={staff.isFetchingNextPage}
-        >
-          {t("loadMore")}
-        </Button>
+        <div className="flex justify-center">
+          <Button
+            variant="outline"
+            onClick={() => void staff.fetchNextPage()}
+            loading={staff.isFetchingNextPage}
+          >
+            {t("loadMore")}
+          </Button>
+        </div>
       ) : null}
       <RequestAccessDialog open={requestOpen} onClose={() => setRequestOpen(false)} />
       <DetailDialog userId={openId} onClose={() => setOpenId(null)} />

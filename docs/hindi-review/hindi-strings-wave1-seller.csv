@@ -1,0 +1,215 @@
+key,en,hi_draft,note
+common.sellerUi.toastRegion,Notifications,सूचनाएँ,new
+common.sellerUi.toastDismiss,Dismiss,हटाएँ,new
+common.sellerUi.backToMore,Back to More,और पर वापस जाएँ,new
+common.sellerUi.tryAgain,Try again,फिर कोशिश करें,new
+common.sellerUi.checkConnection,Check your connection and try again.,कनेक्शन जाँचकर फिर कोशिश करें।,new
+common.sellerUi.showMore,Show more,और दिखाएँ,new
+common.sellerUi.loadMoreFailed,Could not load more. What is already shown is still here.,"और नहीं दिखा सके। जो पहले से दिख रहा है, वह यहीं है।",new
+common.sellerUi.statusUnknown,Other status,दूसरी स्थिति,new
+common.sellerUi.saved,Saved.,सेव हो गया।,new
+common.sellerUi.saving,Saving…,सेव हो रहा है…,new
+delivery.self.hint,Customers near you can choose your own delivery. You hand the order over and enter the customer's delivery code.,आपके पास के ग्राहक आपकी अपनी डिलीवरी चुन सकते हैं। आप ऑर्डर सौंपते समय ग्राहक का डिलीवरी कोड डालते हैं।,changed
+delivery.self.freeAboveHint,Orders above this amount ship free.,इससे बड़े ऑर्डर पर डिलीवरी मुफ़्त।,changed
+delivery.errors.checkFields,Some fields need a change. The first one is selected.,कुछ जगह बदलाव चाहिए। पहली जगह चुनी गई है।,new
+delivery.timing.hint,Optional. Customers choose from these at checkout.,वैकल्पिक। ग्राहक चेकआउट पर इनमें से चुनते हैं।,changed
+delivery.zones.feeHint,Leave empty to use your delivery fee above.,खाली छोड़ने पर ऊपर वाला आपका डिलीवरी शुल्क लगेगा।,changed
+delivery.zones.confirmDelete,Delete area,क्षेत्र हटाएँ,changed
+delivery.zones.defaultFee,Uses your delivery fee,आपका डिलीवरी शुल्क लगता है,changed
+delivery.zones.confirmTitle,Delete the area {name}?,क्षेत्र {name} हटाएँ?,new
+delivery.zones.confirmBody,Customers in these pincodes can no longer choose your delivery. This cannot be undone.,इन पिनकोड के ग्राहक अब आपकी डिलीवरी नहीं चुन पाएँगे। इसे वापस नहीं किया जा सकता।,new
+delivery.zones.keep,Keep area,क्षेत्र रखें,new
+delivery.zones.deleting,Deleting…,हटा रहे हैं…,new
+delivery.zones.saved,Area saved.,क्षेत्र सेव हो गया।,new
+delivery.zones.deleted,Area deleted.,क्षेत्र हटा दिया गया।,new
+delivery.zones.feeInvalid,"Enter the fee in rupees, like 30 or 30.50.","शुल्क रुपये में लिखें, जैसे 30 या 30.50।",new
+delivery.optional,(optional),(वैकल्पिक),new
+earnings.notAPayout,"These are your sales numbers; nothing is paid from this page. To ask for a payout, go to Payments.",ये आपकी बिक्री के आँकड़े हैं; इस पेज से कोई भुगतान नहीं होता। भुगतान माँगने के लिए 'भुगतान' पर जाएँ।,changed
+earnings.balances.pendingAmount,Pending: {amount},लंबित: {amount},new
+earnings.estimateNote,The commission shown is an estimate. GST on the commission and tax deducted at source are not included yet.,दिखाया गया कमीशन एक अनुमान है। कमीशन पर GST और स्रोत पर कटा कर अभी शामिल नहीं हैं।,changed
+earnings.goToPayments,Go to Payments,भुगतान पर जाएँ,new
+finance.errorTitle,Could not load this part of Payments,भुगतान का यह हिस्सा लोड नहीं हो सका,changed
+finance.bank.none,No bank account yet. Add one so that we can pay you.,अभी कोई बैंक खाता नहीं है। एक जोड़ें ताकि हम आपको भुगतान कर सकें।,changed
+finance.bank.errors.holder,Enter the name on the account (2 to 120 characters).,खाते पर लिखा नाम लिखें (2 से 120 अक्षर)।,new
+finance.bank.errors.ifsc,"IFSC is 11 characters, like SBIN0001234.","IFSC 11 अक्षरों का होता है, जैसे SBIN0001234।",new
+finance.bank.errors.account,Enter the account number (9 to 18 digits).,खाता संख्या लिखें (9 से 18 अंक)।,new
+finance.request.amountInvalid,Enter an amount from ₹0.01 to {max}.,₹0.01 से {max} तक की राशि लिखें।,changed
+finance.request.open,{amount} payout request: {status}.,{amount} का भुगतान अनुरोध: {status}।,changed
+finance.request.blockedNoBank,You can ask for a payout once a bank account is added and verified.,बैंक खाता जुड़ने और सत्यापित होने के बाद आप भुगतान माँग सकते हैं।,new
+finance.request.blockedNothing,There is nothing to ask for yet. Money shows here after your orders are delivered.,अभी माँगने के लिए कुछ नहीं है। ऑर्डर डिलीवर होने के बाद राशि यहाँ दिखती है।,new
+finance.cod.ordersTitle,Orders with cash collected,नकद वसूली वाले ऑर्डर,new
+finance.deposit.refundAmountInvalid,Enter an amount from ₹0.01 to {max}.,₹0.01 से {max} तक की राशि लिखें।,new
+finance.errorHint,Check your connection and try again.,कनेक्शन जाँचकर फिर कोशिश करें।,new
+finance.statusUnknown,Other status,दूसरी स्थिति,new
+fulfilment.proof.choose,Take or choose a photo,फ़ोटो लें या चुनें,new
+fulfilment.proof.noFile,No photo chosen yet,अभी कोई फ़ोटो नहीं चुनी,new
+fulfilment.invoice.placeholderNote,GST amounts on this invoice follow Korzapp's current tax setting.,इस इनवॉइस में GST की राशि Korzapp की मौजूदा कर सेटिंग के अनुसार है।,changed
+fulfilment.invoice.notFoundHint,The invoice appears here once the order is confirmed.,ऑर्डर पक्का होने के बाद इनवॉइस यहाँ दिखता है।,new
+fulfilment.delivery.wrong,"{left, plural, one {That code is not right. # try left.} other {That code is not right. # tries left.}}","{left, plural, one {यह कोड सही नहीं है। # कोशिश बची है।} other {यह कोड सही नहीं है। # कोशिशें बची हैं।}}",changed
+fulfilment.delivery.reportConfirm,Save failed delivery,असफल डिलीवरी सेव करें,changed
+fulfilment.delivery.cancel,Go back,वापस जाएँ,changed
+fulfilment.delivery.choosePhoto,Take or choose a photo,फ़ोटो लें या चुनें,new
+fulfilment.delivery.noPhoto,No photo chosen yet,अभी कोई फ़ोटो नहीं चुनी,new
+fulfilment.delivery.optional,(optional),(वैकल्पिक),new
+fulfilment.courier.label.summary,"{items, plural, one {# item} other {# items}} · {grams} g · {payment}","{items, plural, one {# आइटम} other {# आइटम}} · {grams} ग्राम · {payment}",changed
+fulfilment.courier.label.order,Order {no},ऑर्डर {no},new
+fulfilment.courier.label.payment.PREPAID,Paid online,ऑनलाइन भुगतान हो चुका,new
+fulfilment.courier.label.payment.COD,Cash on delivery,कैश ऑन डिलीवरी,new
+fulfilment.courier.label.payment.other,Payment: see the order,भुगतान: ऑर्डर देखें,new
+fulfilment.courier.label.loadError,Could not load the label,लेबल लोड नहीं हो सका,new
+fulfilment.panelError,Could not load the delivery steps for this order,इस ऑर्डर के डिलीवरी चरण लोड नहीं हो सके,new
+fulfilment.riderError,Could not load the rider booking,राइडर बुकिंग लोड नहीं हो सकी,new
+fulfilment.courierError,Could not load the courier details,कूरियर की जानकारी लोड नहीं हो सकी,new
+fulfilment.errorHint,Check your connection and try again.,कनेक्शन जाँचकर फिर कोशिश करें।,new
+notifications.errorHint,Check your connection and try again.,कनेक्शन जाँचकर फिर कोशिश करें।,new
+notifyPrefs.retry,Try again,फिर कोशिश करें,new
+onboarding.status.summaryToggle,What you have added,आपने क्या जोड़ा है,new
+onboarding.status.addFirstProduct,Add your first product,अपना पहला उत्पाद जोड़ें,new
+onboarding.status.deliverySettings,Delivery settings,डिलीवरी सेटिंग,new
+onboarding.status.contactSupport,Contact support,सहायता से संपर्क करें,new
+onboarding.status.statusUnknown,Other status,दूसरी स्थिति,new
+onboarding.actions.upload,Upload document,दस्तावेज़ अपलोड करें,changed
+onboarding.actions.errors.unknown,We could not save this step. Nothing was changed; try again in a minute.,हम यह चरण सेव नहीं कर सके। कुछ नहीं बदला; एक मिनट बाद फिर कोशिश करें।,changed
+onboarding.actions.errors.uploadUnknown,We could not upload this document. Nothing was saved; try again in a minute.,हम यह दस्तावेज़ अपलोड नहीं कर सके। कुछ सेव नहीं हुआ; एक मिनट बाद फिर कोशिश करें।,new
+onboarding.actions.steps.back,Previous step,पिछला चरण,changed
+onboarding.actions.steps.next,Skip for now,अभी छोड़ें,changed
+onboarding.actions.steps.nextStep,Next step,अगला चरण,new
+onboarding.actions.pickup.line2,Address line 2,"पता, पंक्ति 2",changed
+onboarding.actions.saveAndContinue,Save and continue,सेव करें और आगे बढ़ें,new
+onboarding.actions.chooseFile,Choose file,फ़ाइल चुनें,new
+onboarding.actions.noFile,No file chosen yet,अभी कोई फ़ाइल नहीं चुनी,new
+onboarding.actions.checkFields,Some fields need a change. The first one is selected.,कुछ जगह बदलाव चाहिए। पहली जगह चुनी गई है।,new
+onboarding.actions.optional,(optional),(वैकल्पिक),new
+orders.seller.errorHint,Check your connection and try again.,कनेक्शन जाँचकर फिर कोशिश करें।,changed
+orders.seller.codOnDelivery,Cash on delivery: {amount},कैश ऑन डिलीवरी: {amount},new
+orders.seller.codPaidLabel,Cash on delivery,कैश ऑन डिलीवरी,new
+orders.seller.allOrders,All orders,सभी ऑर्डर,new
+products.form.brand,Brand,ब्रांड,changed
+products.form.optional,(optional),(वैकल्पिक),new
+products.form.errorName,Enter a name of 3 to 200 characters.,3 से 200 अक्षरों का नाम लिखें।,new
+products.form.errorCategory,Choose a category.,श्रेणी चुनें।,new
+products.form.errorHsn,Enter an HSN code of 4 to 8 digits.,4 से 8 अंकों का HSN कोड लिखें।,new
+products.form.errorOrigin,"Enter 2 letters, for example IN.","2 अक्षर लिखें, जैसे IN।",new
+products.form.attributesLoading,The details for this category are still loading. Try again in a moment.,इस श्रेणी की जानकारी अभी लोड हो रही है। थोड़ी देर बाद फिर कोशिश करें।,new
+products.form.checkFields,Some fields need a change. The first one is selected.,कुछ जगह बदलाव चाहिए। पहली जगह चुनी गई है।,new
+products.form.brandNameInvalid,Enter a brand name of 2 to 60 characters.,2 से 60 अक्षरों का ब्रांड नाम लिखें।,new
+products.sku.errors.code,"Use 1 to 40 letters, digits, spaces or . _ -","1 से 40 अक्षर, अंक, स्पेस या . _ - लिखें।",new
+products.sku.errors.lead,Enter 1 to 21 days.,1 से 21 दिन लिखें।,new
+products.sku.errors.mrp,Enter an MRP above ₹0.,₹0 से ज़्यादा MRP लिखें।,new
+products.sku.errors.weight,Enter the weight in whole grams.,वज़न पूरे ग्राम में लिखें।,new
+products.sku.saved,Variant saved.,वेरिएंट सेव हो गया।,new
+products.sku.optional,(optional),(वैकल्पिक),new
+products.money.errors.selling,Enter a selling price above ₹0.,₹0 से ज़्यादा बिक्री कीमत लिखें।,new
+products.money.errors.mrp,Enter an MRP above ₹0.,₹0 से ज़्यादा MRP लिखें।,new
+products.money.errors.aboveMrp,The selling price cannot be more than the MRP.,बिक्री कीमत MRP से ज़्यादा नहीं हो सकती।,new
+products.money.saving,Saving price…,कीमत सेव हो रही है…,new
+products.money.saved,Price saved.,कीमत सेव हो गई।,new
+products.stockForm.errors.qty,"Enter a whole number, 0 or more.",0 या उससे ज़्यादा पूरी संख्या लिखें।,new
+products.stockForm.errors.threshold,"Enter a whole number, 0 or more, or leave it empty.","0 या उससे ज़्यादा पूरी संख्या लिखें, या खाली छोड़ें।",new
+products.stockForm.saving,Saving stock…,स्टॉक सेव हो रहा है…,new
+products.stockForm.saved,Stock saved.,स्टॉक सेव हो गया।,new
+products.actions.missing.attributeUnknown,Fill in the details for this category,इस श्रेणी की जानकारी भरें,new
+products.actions.deleteYes,Delete product,प्रोडक्ट हटाएँ,changed
+products.actions.deleteNo,Keep product,प्रोडक्ट रखें,changed
+products.actions.archiveConfirm,Archive this product?,यह प्रोडक्ट संग्रहीत करें?,new
+products.actions.archiveHint,It is taken off sale for good and moved out of your active list. You cannot sell it again from this page.,इसे हमेशा के लिए बिक्री से हटा दिया जाता है और आपकी चालू सूची से बाहर कर दिया जाता है। आप इसे इस पेज से फिर नहीं बेच सकते।,new
+products.actions.archiveYes,Archive product,प्रोडक्ट संग्रहीत करें,new
+products.actions.archiving,Archiving…,संग्रहीत हो रहा है…,new
+products.actions.removeTitle,Remove this product,यह प्रोडक्ट हटाएँ,new
+products.actions.sent,Sent for review.,समीक्षा के लिए भेज दिया गया।,new
+products.actions.pausedToast,Product paused.,प्रोडक्ट रोक दिया गया।,new
+products.actions.archivedToast,Product archived.,प्रोडक्ट संग्रहीत हो गया।,new
+products.errors.unknown,We could not do that. Nothing was changed; try again in a minute.,हम यह नहीं कर सके। कुछ नहीं बदला; एक मिनट बाद फिर कोशिश करें।,changed
+products.errors.productLoadTitle,Could not load this product,यह प्रोडक्ट लोड नहीं हो सका,new
+products.images.alt,What the photo shows,फ़ोटो में क्या दिख रहा है,changed
+products.images.errors.duplicateSku,We could not save this photo. Try again in a minute.,हम यह फ़ोटो सेव नहीं कर सके। एक मिनट बाद फिर कोशिश करें।,changed
+products.images.errors.incomplete,We could not save this photo. Try again in a minute.,हम यह फ़ोटो सेव नहीं कर सके। एक मिनट बाद फिर कोशिश करें।,changed
+products.images.errors.noWarehouse,We could not save this photo. Try again in a minute.,हम यह फ़ोटो सेव नहीं कर सके। एक मिनट बाद फिर कोशिश करें।,changed
+products.images.errors.unknown,We could not save this photo. Try again in a minute.,हम यह फ़ोटो सेव नहीं कर सके। एक मिनट बाद फिर कोशिश करें।,changed
+products.images.chooseFiles,Choose photos,फ़ोटो चुनें,new
+products.images.noFile,No photo chosen yet,अभी कोई फ़ोटो नहीं चुनी,new
+products.images.replaceShort,Replace,बदलें,new
+products.images.removeTitle,Remove photo {n}?,फ़ोटो {n} हटाएँ?,new
+products.images.removeHint,The photo and its file are deleted. This cannot be undone.,फ़ोटो और उसकी फ़ाइल हटा दी जाती है। इसे वापस नहीं किया जा सकता।,new
+products.images.removeYes,Remove photo,फ़ोटो हटाएँ,new
+products.images.removing,Removing…,हटा रहे हैं…,new
+products.images.keep,Keep photo,फ़ोटो रखें,new
+products.images.removed,Photo removed.,फ़ोटो हटा दी गई।,new
+products.images.added,"{count, plural, one {# photo added.} other {# photos added.}}","{count, plural, one {# फ़ोटो जोड़ी गई।} other {# फ़ोटो जोड़ी गईं।}}",new
+products.images.optional,(optional),(वैकल्पिक),new
+products.import.counts,"{valid, plural, one {# row is ready} other {# rows are ready}}, {invalid, plural, one {# row has problems} other {# rows have problems}}.","{valid, plural, one {# पंक्ति तैयार है} other {# पंक्तियाँ तैयार हैं}}, {invalid, plural, one {# पंक्ति में गलती है} other {# पंक्तियों में गलती है}}।",changed
+products.import.start,"{count, plural, one {Import # row} other {Import # rows}}","{count, plural, one {# पंक्ति इम्पोर्ट करें} other {# पंक्तियाँ इम्पोर्ट करें}}",changed
+products.import.progress,"{total, plural, one {Importing {done} of # row…} other {Importing {done} of # rows…}}","{total, plural, one {# में से {done} पंक्ति इम्पोर्ट हो रही है…} other {# में से {done} पंक्तियाँ इम्पोर्ट हो रही हैं…}}",changed
+products.import.result,"{imported, plural, one {# variant imported} other {# variants imported}} into {products, plural, one {# new draft product} other {# new draft products}}. {skipped} skipped, {failed} failed.","{products, plural, one {# नए ड्राफ़्ट प्रोडक्ट} other {# नए ड्राफ़्ट प्रोडक्ट}} में {imported, plural, one {# वेरिएंट} other {# वेरिएंट}} इम्पोर्ट हुए। {skipped} छोड़े गए, {failed} विफल।",changed
+products.import.chooseFile,Choose CSV file,CSV फ़ाइल चुनें,new
+products.import.noFile,No file chosen yet,अभी कोई फ़ाइल नहीं चुनी,new
+products.customisation.optionPrice,Extra ₹ for choice {n},विकल्प {n} के लिए अतिरिक्त ₹,changed
+products.customisation.removeTitle,Remove the option {name}?,विकल्प {name} हटाएँ?,new
+products.customisation.removeHint,Customers will no longer see it. Orders already placed keep what the customer chose.,ग्राहक इसे अब नहीं देखेंगे। पहले से दिए गए ऑर्डर में ग्राहक का चुना हुआ बना रहेगा।,new
+products.customisation.removeYes,Remove option,विकल्प हटाएँ,new
+products.customisation.removing,Removing…,हटा रहे हैं…,new
+products.customisation.keep,Keep option,विकल्प रखें,new
+products.customisation.saved,Option saved.,विकल्प सेव हो गया।,new
+products.customisation.removed,Option removed.,विकल्प हटा दिया गया।,new
+products.pageTitle,Product details,प्रोडक्ट की जानकारी,new
+products.statusUnknown,Other status,दूसरी स्थिति,new
+products.emptyFilteredHint,"Try another word, or show all your products.","कोई और शब्द आज़माएँ, या अपने सभी प्रोडक्ट दिखाएँ।",new
+products.clearFilters,Clear search and filters,खोज और फ़िल्टर हटाएँ,new
+sellerCoupons.allCoupons,All coupons,सभी कूपन,new
+sellerCoupons.history.coupon_create,Created,बनाया गया,new
+sellerCoupons.history.coupon_update,Edited,बदला गया,new
+sellerCoupons.history.coupon_request_approval,Sent for review,समीक्षा के लिए भेजा गया,new
+sellerCoupons.history.coupon_activate,Went live,चालू हुआ,new
+sellerCoupons.history.coupon_approve,Approved,मंज़ूर हुआ,new
+sellerCoupons.history.coupon_reject,Not approved,मंज़ूर नहीं हुआ,new
+sellerCoupons.history.coupon_withdraw,Taken back,वापस लिया गया,new
+sellerCoupons.history.coupon_pause,Paused,रोका गया,new
+sellerCoupons.history.coupon_resume,Resumed,फिर चालू किया गया,new
+sellerCoupons.history.coupon_end,Ended,खत्म किया गया,new
+sellerCoupons.history.coupon_release_hold,Hold lifted,रोक हटाई गई,new
+sellerCoupons.history.coupon_duplicate,Copied,कॉपी किया गया,new
+sellerCoupons.confirm.no,Go back,वापस जाएँ,changed
+sellerCoupons.confirm.withdraw,Take back {code}? It is no longer waiting for review.,{code} वापस लें? यह अब समीक्षा के लिए इंतज़ार नहीं करेगा।,new
+sellerCoupons.confirm.yesSubmit,Send for review,समीक्षा के लिए भेजें,new
+sellerCoupons.confirm.yesPause,Pause coupon,कूपन रोकें,new
+sellerCoupons.confirm.yesEnd,End coupon,कूपन खत्म करें,new
+sellerCoupons.confirm.yesDelete,Delete draft,ड्राफ़्ट हटाएँ,new
+sellerCoupons.confirm.yesWithdraw,Take back,वापस लें,new
+sellerCoupons.confirm.working,Working…,हो रहा है…,new
+sellerCoupons.budgetLineNoLimit,"Used {used}, no budget limit","{used} इस्तेमाल हुआ, बजट की कोई सीमा नहीं",new
+sellerCoupons.noBudget,No limit,कोई सीमा नहीं,new
+sellerMaker.form.note,Tell us about your work,अपने काम के बारे में बताएँ,changed
+sellerMaker.form.video,Link to a short video of how you make your products,"आप अपने उत्पाद कैसे बनाते हैं, उसके छोटे वीडियो का लिंक",changed
+sellerMaker.form.location,Workshop location,वर्कशॉप की जगह,changed
+sellerMaker.form.locationButton,Record location,जगह दर्ज करें,new
+sellerMaker.form.optional,(optional),(वैकल्पिक),new
+sellerMaker.form.removePhotoShort,Remove,हटाएँ,new
+sellerMaker.form.sent,Request sent. We will tell you when it is reviewed.,अनुरोध भेज दिया गया। समीक्षा होने पर हम आपको बताएँगे।,new
+sellerMaker.errors.unknown,We could not send your request. Nothing was sent; try again in a minute.,हम आपका अनुरोध नहीं भेज सके। कुछ नहीं भेजा गया; एक मिनट बाद फिर कोशिश करें।,changed
+sellerReturns.errorTitle,Could not load your returns,आपके रिटर्न लोड नहीं हो सके,changed
+sellerReturns.answer.reject,Continue to reject,अस्वीकार करने के लिए आगे बढ़ें,changed
+sellerReturns.confirm.acceptYes,Accept return,रिटर्न स्वीकार करें,changed
+sellerReturns.confirm.rejectYes,Reject return,रिटर्न अस्वीकार करें,changed
+sellerReturns.handover.choosePhotos,Take or choose photos,फ़ोटो लें या चुनें,new
+sellerReturns.handover.noPhotos,No photo chosen yet,अभी कोई फ़ोटो नहीं चुनी,new
+sellerReturns.statusUnknown,Other status,दूसरी स्थिति,new
+sellerReturns.errorHint,Check your connection and try again.,कनेक्शन जाँचकर फिर कोशिश करें।,new
+sellerReturns.detailErrorTitle,Could not load this return,यह रिटर्न लोड नहीं हो सका,new
+sellerReviews.errorTitle,Could not load this list,यह सूची लोड नहीं हो सकी,changed
+sellerReviews.errorHint,Check your connection and try again.,कनेक्शन जाँचकर फिर कोशिश करें।,new
+sellerReviews.statusUnknown,Other status,दूसरी स्थिति,new
+sellerReviews.sent,Sent.,भेज दिया गया।,new
+sellerSupport.errorTitle,Could not load your tickets,आपके टिकट लोड नहीं हो सके,changed
+sellerSupport.form.errors.category,Choose what it is about.,चुनें कि यह किस बारे में है।,new
+sellerSupport.form.errors.subject,Write a subject (up to 200 characters).,विषय लिखें (200 अक्षर तक)।,new
+sellerSupport.form.errors.body,Write what happened (up to 8000 characters).,लिखें कि क्या हुआ (8000 अक्षर तक)।,new
+sellerSupport.thread.closedNote,This ticket is closed ({status}) and takes no new replies. Raise a new ticket if you still need help.,यह टिकट बंद है ({status}) और इसमें नए जवाब नहीं जुड़ते। अभी भी मदद चाहिए तो नया टिकट बनाएँ।,changed
+sellerSupport.thread.sent,Reply sent.,जवाब भेज दिया गया।,new
+sellerSupport.statusUnknown,Other status,दूसरी स्थिति,new
+sellerSupport.errorHint,Check your connection and try again.,कनेक्शन जाँचकर फिर कोशिश करें।,new
+sellerSupport.notFoundHint,It may have been opened from an old link.,हो सकता है यह किसी पुराने लिंक से खुला हो।,new
+sellerSupport.threadErrorTitle,Could not load this ticket,यह टिकट लोड नहीं हो सका,new
+store.fields.grievancePublic,This contact is shown publicly to customers.,यह संपर्क ग्राहकों को सार्वजनिक रूप से दिखाया जाता है।,changed
+store.fields.grievanceName,Contact name,संपर्क व्यक्ति का नाम,changed
+store.fields.grievancePhone,Contact phone,संपर्क फ़ोन,changed
+store.fields.optional,(optional),(वैकल्पिक),new

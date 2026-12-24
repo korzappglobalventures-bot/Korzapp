@@ -47,11 +47,12 @@
     "logoNone": "अभी कोई लोगो नहीं",
     "logoAlt": "आपके स्टोर का लोगो",
     "grievanceTitle": "शिकायत संपर्क",
-    "grievancePublic": "यह संपर्क ग्राहकों को सार्वजनिक रूप से दिखाया जाता है। [TBD: क्लाइंट और DPDP शब्दावली से पुष्टि करें]",
-    "grievanceName": "संपर्क व्यक्ति का नाम (वैकल्पिक)",
-    "grievancePhone": "संपर्क फ़ोन (वैकल्पिक)",
+    "grievancePublic": "यह संपर्क ग्राहकों को सार्वजनिक रूप से दिखाया जाता है।",
+    "grievanceName": "संपर्क व्यक्ति का नाम",
+    "grievancePhone": "संपर्क फ़ोन",
     "grievancePhoneHint": "10 अंकों का मोबाइल नंबर",
-    "grievanceEmail": "संपर्क ईमेल"
+    "grievanceEmail": "संपर्क ईमेल",
+    "optional": "(वैकल्पिक)"
   },
   "errors": {
     "nameLength": "स्टोर का नाम 3 से 60 अक्षरों का होना चाहिए।",

@@ -1,16 +1,18 @@
 import { formatPaise } from "@korza/shared";
-import { Button, Card, EmptyState, Skeleton, formatDateTime, useDelayed } from "@korza/ui";
+import {
+  Button,
+  Card,
+  ErrorState,
+  NotFoundState,
+  Skeleton,
+  addressLines,
+  buttonVariants,
+  formatDateTime,
+  useDelayed,
+} from "@korza/ui";
+import { Link } from "@tanstack/react-router";
 import { useLocale, useTranslations } from "use-intl";
 import { useInvoice } from "./hooks";
-
-/** Reads a snapshot object (address, customer) as lines of text without assuming its keys. */
-function lines(v: Record<string, unknown> | null): string[] {
-  if (!v) return [];
-  return Object.values(v)
-    .filter((x) => typeof x === "string" || typeof x === "number")
-    .map(String)
-    .filter(Boolean);
-}
 
 /** /invoices/$shipmentId: the sale invoice of one shipment, printable. GST figures are the placeholder the platform issued (C-25). */
 export function InvoiceView({ shipmentId }: { shipmentId: string }) {
@@ -25,19 +27,29 @@ export function InvoiceView({ shipmentId }: { shipmentId: string }) {
     return (
       <>
         {heading}
-        <EmptyState
-          role="alert"
-          title={q.error.message === "not_found" ? t("invoice.notFound") : t("invoice.loadError")}
-          {...(q.error.message === "not_found"
-            ? {}
-            : {
-                action: (
-                  <Button size="lg" onClick={() => void q.refetch()}>
-                    {t("retry")}
-                  </Button>
-                ),
-              })}
-        />
+        {q.error.message === "not_found" ? (
+          <NotFoundState
+            title={t("invoice.notFound")}
+            hint={t("invoice.notFoundHint")}
+            back={
+              <Link
+                to="/orders/$shipmentId"
+                params={{ shipmentId }}
+                className={buttonVariants({ variant: "outline", size: "lg" })}
+              >
+                {t("invoice.back")}
+              </Link>
+            }
+          />
+        ) : (
+          <ErrorState
+            title={t("invoice.loadError")}
+            hint={t("errorHint")}
+            retryLabel={t("retry")}
+            onRetry={() => void q.refetch()}
+            retrying={q.isFetching}
+          />
+        )}
       </>
     );
   }
@@ -75,19 +87,23 @@ export function InvoiceView({ shipmentId }: { shipmentId: string }) {
             {v.seller.tax_id ? (
               <p className="text-sm">{t("invoice.taxId", { id: v.seller.tax_id })}</p>
             ) : null}
-            {lines(v.seller.address).map((l) => (
-              <p key={l} className="text-sm text-muted-foreground">
+            {/* Named address parts in reading order, never Object.values of the snapshot (wave 1 T10). */}
+            {addressLines(
+              {
+                ...(v.seller.address ?? {}),
+                pincode: v.seller.address?.["pincode"] ?? v.seller.pincode,
+              },
+              { includeName: false, includePhone: false },
+            ).map((l, i) => (
+              <p key={i} className="text-sm">
                 {l}
               </p>
             ))}
-            {v.seller.pincode ? (
-              <p className="text-sm text-muted-foreground">{v.seller.pincode}</p>
-            ) : null}
           </div>
           <div>
             <p className="text-sm font-medium">{t("invoice.soldTo")}</p>
-            {lines(v.customer).map((l) => (
-              <p key={l} className="text-sm">
+            {addressLines(v.customer, { includePhone: false }).map((l, i) => (
+              <p key={i} className="text-sm">
                 {l}
               </p>
             ))}
@@ -158,7 +174,7 @@ export function InvoiceView({ shipmentId }: { shipmentId: string }) {
         </dl>
         <p className="text-xs text-muted-foreground">{t("invoice.placeholderNote")}</p>
       </Card>
-      <Button size="lg" className="print:hidden" onClick={() => window.print()}>
+      <Button size="lg" data-print="hide" onClick={() => window.print()}>
         {t("invoice.print")}
       </Button>
     </div>

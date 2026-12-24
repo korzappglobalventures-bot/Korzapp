@@ -1,8 +1,9 @@
-import { Card, Skeleton, cn } from "@korza/ui";
+import { Card, Skeleton, Tabs } from "@korza/ui";
 import { Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { useTranslations } from "use-intl";
 import { AuditSection } from "./audit-section";
+import { DeskForbidden, isForbidden } from "../shell/admin-page";
 import { QueryError } from "./common";
 import { ConsentSection } from "./consent-section";
 import { ErasureSection } from "./erasure-section";
@@ -14,9 +15,10 @@ import type { Overview } from "./schema";
 const SECTIONS = ["erasure", "exports", "consent", "audit", "open"] as const;
 type Section = (typeof SECTIONS)[number];
 
+/** The one metric look in the admin app: label above, number below, left aligned (admin-platform-15). */
 function Tile({ label, value }: { label: string; value: number | string }) {
   return (
-    <div className="space-y-0.5 rounded-md border border-border p-3">
+    <div className="space-y-1 rounded-md border border-border p-3">
       <dt className="text-sm text-muted-foreground">{label}</dt>
       <dd className="text-xl font-semibold tabular-nums">{value}</dd>
     </div>
@@ -72,39 +74,33 @@ export function ComplianceView() {
   const t = useTranslations("adminCompliance");
   const [section, setSection] = useState<Section>("erasure");
   const overview = useOverview();
+  // No access to the desk: say it once for the whole page, not once per block (every section would be refused too).
+  if (overview.error && isForbidden(overview.error)) return <DeskForbidden />;
   return (
     <div className="space-y-4">
-      {overview.isPending ? <Skeleton className="h-40 w-full" /> : null}
+      {overview.isPending ? <Skeleton className="h-56 w-full" /> : null}
       {overview.error ? (
-        <QueryError error={overview.error} onRetry={() => void overview.refetch()} />
+        <Card className="p-4">
+          <QueryError
+            error={overview.error}
+            onRetry={() => void overview.refetch()}
+            retrying={overview.isFetching}
+          />
+        </Card>
       ) : null}
       {overview.data ? <OverviewStrip o={overview.data} /> : null}
-      <nav aria-label={t("nav.label")}>
-        <ul className="flex flex-wrap gap-2">
-          {SECTIONS.map((s) => (
-            <li key={s}>
-              <button
-                type="button"
-                aria-current={section === s ? "page" : undefined}
-                onClick={() => setSection(s)}
-                className={cn(
-                  "inline-flex min-h-11 items-center rounded-md border px-4 text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2",
-                  section === s
-                    ? "border-primary bg-primary text-primary-foreground"
-                    : "border-border bg-background hover:bg-accent",
-                )}
-              >
-                {t(`nav.${s}` as never)}
-              </button>
-            </li>
-          ))}
-        </ul>
-      </nav>
-      {section === "erasure" ? <ErasureSection /> : null}
-      {section === "exports" ? <ExportsSection /> : null}
-      {section === "consent" ? <ConsentSection /> : null}
-      {section === "audit" ? <AuditSection /> : null}
-      {section === "open" ? <NotSetSection overview={overview.data} /> : null}
+      <Tabs
+        label={t("nav.label")}
+        tabs={SECTIONS.map((s) => ({ value: s, label: t(`nav.${s}`) }))}
+        value={section}
+        onValueChange={setSection}
+      >
+        {section === "erasure" ? <ErasureSection /> : null}
+        {section === "exports" ? <ExportsSection /> : null}
+        {section === "consent" ? <ConsentSection /> : null}
+        {section === "audit" ? <AuditSection /> : null}
+        {section === "open" ? <NotSetSection overview={overview.data} /> : null}
+      </Tabs>
     </div>
   );
 }

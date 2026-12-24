@@ -90,11 +90,18 @@ describe("admin finance: go-live tab", () => {
     expect(screen.queryByText(/Runbook step oops/)).toBeNull();
   });
 
-  it("shows the plain error with a retry when the read fails (forbidden or network)", async () => {
+  it("shows a load error with a retry when the read fails", async () => {
+    serve(() => new Error("Failed to fetch"));
+    await open();
+    expect(await screen.findByText("Could not load the go-live checks")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Try again" })).toBeTruthy();
+  });
+
+  it("shows a refusal as no access, without a retry", async () => {
     serve(() => new Error("forbidden"));
     await open();
-    expect(await screen.findByRole("alert")).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Try again" })).toBeTruthy();
+    expect(await screen.findByText("You do not have access to this desk")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
   });
 
   it("copies a plain text record and says so; says so too when the clipboard refuses", async () => {

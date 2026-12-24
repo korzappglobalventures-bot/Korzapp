@@ -11,11 +11,13 @@
   "total": "Total {total}",
   "view": "View order",
   "viewLabel": "View order {orderNo}",
+  "partlyDelivered": "Partly delivered",
   "pagination": {
     "label": "Orders pages",
     "previous": "Newer orders",
     "next": "Older orders",
-    "status": "Page {page}"
+    "status": "Page {page}",
+    "range": "{from} to {to} of {total} orders"
   },
   "detail": {
     "back": "All orders",
@@ -203,7 +205,7 @@
     "notFoundHint": "This order may not be yours, or the link is wrong.",
     "detailError": "Could not load this order",
     "errorTitle": "Could not load your orders",
-    "errorHint": "Something went wrong. Please try again.",
+    "errorHint": "Check your connection and try again.",
     "emptyFiltered": "No orders with this status",
     "empty": "No orders yet",
     "emptyHint": "New orders will show up here.",
@@ -229,11 +231,13 @@
       "errorSignedOut": "You are signed out. Sign in again and try once more.",
       "errorGeneric": "Something went wrong and nothing was changed. Please try again."
     },
-    "slot": "Delivery slot"
+    "slot": "Delivery slot",
+    "codOnDelivery": "Cash on delivery: {amount}",
+    "codPaidLabel": "Cash on delivery",
+    "allOrders": "All orders"
   },
   "admin": {
     "title": "Orders",
-    "readOnly": "Read-only list",
     "filterLabel": "Status",
     "filterAll": "All statuses",
     "tableLabel": "Orders",
@@ -248,8 +252,6 @@
     },
     "fulfilment": "{shipments, plural, one {# shipment} other {# shipments}} · {sellers, plural, one {# seller} other {# sellers}}",
     "errorTitle": "Could not load orders",
-    "errorForbidden": "You do not have permission to view orders.",
-    "errorHint": "Something went wrong. Try again.",
     "emptyFiltered": "No orders match these filters",
     "empty": "No orders yet",
     "emptyHint": "Orders will appear here once customers place them.",
@@ -257,9 +259,9 @@
     "detail": {
       "openLabel": "Open order {orderNo}",
       "backToList": "Back to orders",
-      "dataNote": "This order's data is real. The override actions below are a preview: applying one changes only this screen, not the order.",
+      "dataNote": "Customer, items, price and shipments of this order.",
       "notFoundTitle": "We could not find this order",
-      "notFoundHint": "The order id may be wrong, or it does not exist.",
+      "notFoundHint": "Check the order number, or go back to Orders.",
       "notProvided": "Not provided",
       "headingSummary": "Order",
       "headingCustomer": "Customer",
@@ -278,7 +280,7 @@
       "customerName": "Name",
       "customerPhone": "Phone",
       "deliveryModeLabel": "Delivery mode",
-      "taxPlaceholderNote": "Tax details are not calculated yet (GST placeholder).",
+      "taxPlaceholderNote": "Tax is not shown separately on this order.",
       "price": {
         "itemsSubtotal": "Items subtotal",
         "deliveryFee": "Delivery fee",
@@ -315,24 +317,38 @@
         "overrideStatusContinue": "Continue",
         "overrideStatusConfirmTitle": "Set status to {status}?",
         "reasonLabel": "Reason for this override",
-        "reasonHint": "Required, and kept with the order.",
+        "reasonHint": "Required.",
         "reasonRequired": "Write a reason before continuing.",
-        "makerCheckerNote": "This is a preview action on mock data. In the live system, a second admin will need to confirm it before it takes effect.",
-        "cancel": "Cancel",
-        "confirm": "Confirm",
+        "makerCheckerNote": "Preview only: nothing is saved and the order does not change.",
+        "cancel": "Go back",
         "close": "Close",
         "appliedForceCancel": "Order force-cancelled.",
         "appliedFixAddress": "Shipping address updated.",
         "appliedOverrideDeliveryMode": "Delivery mode changed to {mode}.",
         "appliedOverrideStatus": "Status changed to {status}.",
-        "historyEntry": "{summary} — {reason}"
-      }
+        "historyEntry": "{summary} — {reason}",
+        "forceCancelConfirm": "Force cancel order",
+        "fixAddressConfirm": "Save address",
+        "overrideDeliveryModeConfirm": "Change delivery mode",
+        "overrideStatusConfirm": "Change status"
+      },
+      "title": "Order {orderNo}",
+      "errorTitle": "Could not load this order"
     },
     "sellerFilterLabel": "Seller",
     "sellerFilterAll": "All sellers",
     "sellerFilterUnknown": "Selected seller",
     "severalSellers": "Several sellers",
-    "notProvided": "Not available"
+    "notProvided": "Not available",
+    "intro": "Every order placed on the platform. Open one to see its items, payment and shipments.",
+    "emptyFilteredHint": "Try another status or seller, or clear the filters.",
+    "clearFilters": "Clear filters",
+    "shipmentStatus": {
+      "confirmed": "Awaiting seller",
+      "returned_to_seller": "Returned to seller",
+      "rto_in_transit": "Returning to seller",
+      "capacity_rejected": "Seller could not take it"
+    }
   },
   "cancel": {
     "button": "Cancel order",
@@ -463,6 +479,7 @@
     "issuedOn": "Issued on {date}",
     "orderNo": "Order {orderNo}",
     "billTo": "Delivered to",
+    "deliveryCharge": "Delivery charge",
     "placeOfSupply": "Place of supply (state code): {state}",
     "colItem": "Item",
     "colHsn": "HSN",

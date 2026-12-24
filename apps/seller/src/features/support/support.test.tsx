@@ -95,7 +95,10 @@ describe("seller support", () => {
     renderApp("/support");
     await user.click(await screen.findByRole("button", { name: "Raise a ticket" }));
     await user.click(screen.getByRole("button", { name: "Send ticket" }));
-    expect(screen.getAllByText("Check this field.").length).toBe(3);
+    // one specific message per field, not one generic sentence
+    expect(await screen.findByText("Choose what it is about.")).toBeTruthy();
+    expect(screen.getByText("Write a subject (up to 200 characters).")).toBeTruthy();
+    expect(screen.getByText("Write what happened (up to 8000 characters).")).toBeTruthy();
     expect(calls("submit_ticket")).toHaveLength(0);
     await user.selectOptions(screen.getByLabelText(/^What is it about\?/), "payment_refund");
     await user.type(screen.getByLabelText(/^Subject/), "Settlement missing");

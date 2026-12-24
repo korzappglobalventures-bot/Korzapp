@@ -68,7 +68,7 @@ describe("earnings", () => {
   it("says up front that this is not a payout", async () => {
     serve(() => earnings());
     renderApp("/earnings");
-    expect(await screen.findByText(/Nothing here is a payout/)).toBeTruthy();
+    expect(await screen.findByText(/nothing is paid from this page/)).toBeTruthy();
   });
 
   it("links to Payments from the header", async () => {
@@ -162,7 +162,7 @@ describe("earnings", () => {
     );
     const user = userEvent.setup();
     renderApp("/earnings");
-    await user.click(await screen.findByRole("button", { name: "Load more" }));
+    await user.click(await screen.findByRole("button", { name: "Show more" }));
     const table = await screen.findByRole("table");
     expect(await within(table).findByText("Order KZ-002")).toBeTruthy();
     expect(calls()[1]![1]).toMatchObject({ p_after: cursor });

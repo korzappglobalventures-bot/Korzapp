@@ -4,6 +4,7 @@ import {
   Card,
   ChevronRight,
   EmptyState,
+  ErrorState,
   ImageOff,
   Input,
   Skeleton,
@@ -13,7 +14,8 @@ import {
   useDelayed,
 } from "@korza/ui";
 import { Link, useNavigate } from "@tanstack/react-router";
-import { useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
+import { failedBeforeData, LoadMore } from "../shell/load-more";
 import { useLocale, useTranslations } from "use-intl";
 import { env } from "../../lib/env";
 import { PRODUCT_STATUSES, type ProductsSearch } from "./filters";
@@ -44,9 +46,18 @@ function Chips({
     );
   const base = search.q ? { q: search.q } : {};
   const total = counts ? Object.values(counts).reduce((a, b) => a + b, 0) : null;
+  const listRef = useRef<HTMLUListElement>(null);
+  // A later chip that is selected (after a reload or Back) is scrolled into view, so the choice is visible.
+  useEffect(() => {
+    const el = listRef.current?.querySelector<HTMLElement>("[aria-current=page]");
+    el?.scrollIntoView?.({ block: "nearest", inline: "nearest" });
+  }, [search.status]);
   return (
     <nav aria-label={t("filterLabel")}>
-      <ul className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] md:mx-0 md:flex-wrap md:overflow-visible md:px-0 md:pb-0 [&::-webkit-scrollbar]:hidden">
+      <ul
+        ref={listRef}
+        className="-mx-4 flex gap-2 overflow-x-auto px-4 py-1 [scrollbar-width:none] md:mx-0 md:flex-wrap md:overflow-visible md:px-0 [&::-webkit-scrollbar]:hidden"
+      >
         <li className="shrink-0">
           <Link
             to="/products"
@@ -131,7 +142,15 @@ function Thumb({ item, className }: { item: ProductItem; className: string }) {
 
 function StatusBadge({ status }: { status: string }) {
   const t = useTranslations("products");
-  return <StatusChip machine="product" status={status} label={t(`status.${status}` as never)} />;
+  return (
+    <StatusChip
+      machine="product"
+      status={status}
+      label={t(`status.${status}` as never)}
+      fallbackLabel={t("statusUnknown")}
+      className="shrink-0"
+    />
+  );
 }
 
 /** Phone card: the whole card opens the product. */
@@ -332,20 +351,18 @@ export function ProductsList({ search }: { search: ProductsSearch }) {
   const showCommission = ready && !agentOnly;
 
   let body;
-  if (q.isError) {
+  // A failed next page keeps the rows already shown (wave 1 T9): the full-page error is only for a first load.
+  if (failedBeforeData(q)) {
     body = (
-      <EmptyState
-        role="alert"
+      <ErrorState
         title={t("errorTitle")}
         hint={t("errorHint")}
-        action={
-          <Button size="lg" onClick={() => void q.refetch()}>
-            {t("retry")}
-          </Button>
-        }
+        retryLabel={t("retry")}
+        onRetry={() => void q.refetch()}
+        retrying={q.isFetching}
       />
     );
-  } else if (q.isPending) {
+  } else if (!q.data) {
     body = showSkeleton ? (
       <div className="space-y-3" aria-busy="true">
         {[0, 1, 2].map((i) => (
@@ -357,10 +374,19 @@ export function ProductsList({ search }: { search: ProductsSearch }) {
     const items = q.data.pages.flatMap((p) => p.items);
     body =
       items.length === 0 ? (
-        <EmptyState
-          title={search.q || search.status ? t("emptyFiltered") : t("empty")}
-          {...(search.q || search.status ? {} : { hint: t("emptyHint") })}
-        />
+        search.q || search.status ? (
+          <EmptyState
+            title={t("emptyFiltered")}
+            hint={t("emptyFilteredHint")}
+            action={
+              <Link to="/products" className={buttonVariants({ variant: "outline", size: "lg" })}>
+                {t("clearFilters")}
+              </Link>
+            }
+          />
+        ) : (
+          <EmptyState title={t("empty")} hint={t("emptyHint")} />
+        )
       ) : (
         <>
           <ProductsTable items={items} rateOf={rateOf} showCommission={showCommission} />
@@ -374,18 +400,12 @@ export function ProductsList({ search }: { search: ProductsSearch }) {
               </li>
             ))}
           </ul>
-          {q.hasNextPage ? (
-            <div className="flex justify-center">
-              <Button
-                variant="outline"
-                size="lg"
-                disabled={q.isFetchingNextPage}
-                onClick={() => void q.fetchNextPage()}
-              >
-                {q.isFetchingNextPage ? t("loadingMore") : t("loadMore")}
-              </Button>
-            </div>
-          ) : null}
+          <LoadMore
+            hasNextPage={q.hasNextPage}
+            isFetchingNextPage={q.isFetchingNextPage}
+            isFetchNextPageError={q.isFetchNextPageError}
+            fetchNextPage={() => q.fetchNextPage()}
+          />
         </>
       );
   }

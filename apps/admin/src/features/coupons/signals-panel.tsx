@@ -2,6 +2,7 @@ import { Button, Card, Skeleton } from "@korza/ui";
 import { formatPaise } from "@korza/shared";
 import { useState } from "react";
 import { useTranslations } from "use-intl";
+import { DeskQueryError } from "../shell/admin-page";
 import { useAbuseSignals } from "./hooks";
 
 /** Counts only: how many tries and refusals, and which coupons are being redeemed fast. Never who. Read on demand. */
@@ -20,7 +21,15 @@ export function SignalsPanel() {
           <h2 className="text-base font-semibold">{t("signals.title")}</h2>
           <p className="text-sm text-muted-foreground">{t("signals.intro")}</p>
           {q.isPending ? <Skeleton className="h-24 w-full" /> : null}
-          {q.isError ? <p role="alert">{t("signals.error")}</p> : null}
+          {q.isError ? (
+            <DeskQueryError
+              error={q.error}
+              title={t("signals.error")}
+              headingLevel={3}
+              onRetry={() => void q.refetch()}
+              retrying={q.isFetching}
+            />
+          ) : null}
           {s ? (
             <>
               <dl className="grid grid-cols-2 gap-2 text-sm sm:grid-cols-4">

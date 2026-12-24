@@ -168,7 +168,7 @@ describe("seller notifications", () => {
     serve();
     const user = userEvent.setup();
     renderApp("/notifications");
-    await user.click(await screen.findByRole("button", { name: "Show older" }));
+    await user.click(await screen.findByRole("button", { name: "Show more" }));
     await waitFor(() =>
       expect(
         calls("my_notifications").some((c) => (c[1] as { p_after: unknown }).p_after !== null),
