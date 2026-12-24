@@ -196,3 +196,62 @@ export const fieldVisits = (over: Record<string, unknown> = {}) => ({
   ],
   ...over,
 });
+
+// ---- Synonym restore (0245; features/search-synonyms) ----
+export const SYNONYMS_PATH = "/search-synonyms";
+export const synonymFixtures = (over: Record<string, unknown> = {}) => ({
+  ...wave3Base,
+  admin_synonyms_list: {
+    items: [
+      {
+        id: 1,
+        term: "kulhad",
+        equivalents: ["clay cup", "matka cup"],
+        locale: "hi",
+        term_key: "kulhad",
+        equivalent_keys: ["klay kup"],
+        source: "staff",
+        reviewed: false,
+        version: 3,
+        updated_at: "2026-12-16T10:00:00Z",
+      },
+    ],
+    total: 1,
+    next: null,
+  },
+  admin_synonym_history: {
+    items: [
+      {
+        id: 7,
+        at: "2026-12-16T11:00:00Z",
+        action: "search.synonym.update",
+        synonym_id: "1",
+        reason: "typo fix",
+        before: { term: "kulhad", equivalents: ["clay cup"], locale: "hi", reviewed: false },
+        after: {
+          term: "kulhad",
+          equivalents: ["clay cup", "matka cup"],
+          locale: "hi",
+          reviewed: false,
+        },
+        by_me: false,
+        restorable: true,
+        current_version: 3,
+      },
+      {
+        id: 6,
+        at: "2026-12-16T10:00:00Z",
+        action: "search.synonym.create",
+        synonym_id: "1",
+        reason: null,
+        before: null,
+        after: { term: "kulhad", equivalents: ["clay cup"], locale: "hi", reviewed: false },
+        by_me: true,
+        restorable: false,
+        current_version: 3,
+      },
+    ],
+    next_after: null,
+  },
+  ...over,
+});

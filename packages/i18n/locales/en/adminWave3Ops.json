@@ -229,5 +229,15 @@
       "notAvailable": "A visit cannot be logged for this seller in its current state.",
       "network": "We could not save the visit. Check your connection and try again."
     }
+  },
+  "synonymRestore": {
+    "button": "Restore these words",
+    "entry": "Restored",
+    "title": "Put \"{term}\" back to its earlier words?",
+    "body": "The entry will go back to: {words}. It is saved as a new change, so you can undo it from this list. It will not be marked as checked.",
+    "confirm": "Restore",
+    "reason": "Why are you restoring it?",
+    "reasonRequired": "Write a reason.",
+    "unchanged": "The entry already has these words."
   }
 }

@@ -99,6 +99,20 @@ export async function deleteSynonym(a: {
   check(error);
 }
 
+export async function restoreSynonym(a: {
+  historyId: number;
+  expectedVersion: number | null;
+  reason: string;
+}): Promise<Synonym> {
+  const { data, error } = await rpc("admin_synonym_restore", {
+    p_history_id: a.historyId,
+    p_expected_version: a.expectedVersion,
+    p_reason: a.reason,
+  });
+  check(error);
+  return synonymSchema.parse(data);
+}
+
 export async function setReviewed(a: { id: number; reviewed: boolean }): Promise<Synonym> {
   const { data, error } = await rpc("admin_synonym_set_reviewed", {
     p_id: a.id,

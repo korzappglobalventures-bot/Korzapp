@@ -5,6 +5,7 @@ import {
   fetchHistory,
   fetchSynonyms,
   previewSynonym,
+  restoreSynonym,
   saveSynonym,
   setReviewed,
 } from "./api";
@@ -48,6 +49,10 @@ export function useSaveSynonym() {
 export function useDeleteSynonym() {
   const invalidate = useInvalidate();
   return useMutation({ mutationFn: deleteSynonym, onSuccess: invalidate });
+}
+export function useRestoreSynonym() {
+  const invalidate = useInvalidate();
+  return useMutation({ mutationFn: restoreSynonym, onSuccess: invalidate });
 }
 export function useSetReviewed() {
   const invalidate = useInvalidate();

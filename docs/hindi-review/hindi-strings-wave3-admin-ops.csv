@@ -182,3 +182,11 @@ adminWave3Ops.fieldVisits.errors.forbidden,You do not have permission to log vis
 adminWave3Ops.fieldVisits.errors.invalid,"Check the date (today or up to a year back) and the note, then try again.","तारीख (आज या एक साल तक पहले की) और नोट जाँचें, फिर दोबारा कोशिश करें।",admin app is English only today; draft for the native read
 adminWave3Ops.fieldVisits.errors.notAvailable,A visit cannot be logged for this seller in its current state.,इस विक्रेता की मौजूदा स्थिति में विज़िट दर्ज नहीं हो सकती।,admin app is English only today; draft for the native read
 adminWave3Ops.fieldVisits.errors.network,We could not save the visit. Check your connection and try again.,हम विज़िट सहेज नहीं पाए। अपना कनेक्शन जाँचें और दोबारा कोशिश करें।,admin app is English only today; draft for the native read
+adminWave3Ops.synonymRestore.button,Restore these words,ये शब्द वापस लाएँ,admin app is English only today; draft for the native read
+adminWave3Ops.synonymRestore.entry,Restored,वापस लाया गया,admin app is English only today; draft for the native read
+adminWave3Ops.synonymRestore.title,"Put ""{term}"" back to its earlier words?","""{term}"" को पहले वाले शब्दों पर वापस ले जाएँ?",admin app is English only today; draft for the native read
+adminWave3Ops.synonymRestore.body,"The entry will go back to: {words}. It is saved as a new change, so you can undo it from this list. It will not be marked as checked.","प्रविष्टि इन शब्दों पर वापस जाएगी: {words}। यह एक नए बदलाव की तरह सहेजा जाता है, इसलिए आप इसी सूची से इसे पलट सकते हैं। इसे ""जाँचा हुआ"" नहीं माना जाएगा।",admin app is English only today; draft for the native read
+adminWave3Ops.synonymRestore.confirm,Restore,वापस लाएँ,admin app is English only today; draft for the native read
+adminWave3Ops.synonymRestore.reason,Why are you restoring it?,आप इसे वापस क्यों ला रहे हैं?,admin app is English only today; draft for the native read
+adminWave3Ops.synonymRestore.reasonRequired,Write a reason.,कारण लिखें।,admin app is English only today; draft for the native read
+adminWave3Ops.synonymRestore.unchanged,The entry already has these words.,प्रविष्टि में पहले से यही शब्द हैं।,admin app is English only today; draft for the native read

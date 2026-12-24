@@ -297,3 +297,35 @@ for (const vp of ADMIN_VIEWPORTS) {
     });
   }
 }
+
+const SYNONYMS: ScreenCase[] = [
+  {
+    name: "synonym history with restore",
+    path: F.SYNONYMS_PATH,
+    fixtures: F.synonymFixtures(),
+    ready: (p) => p.getByRole("button", { name: "Show" }),
+    act: async (p) => {
+      await p.getByRole("button", { name: "Show" }).click();
+      await expect(p.getByRole("button", { name: "Restore these words" })).toBeVisible();
+    },
+  },
+  {
+    name: "synonym restore dialog",
+    path: F.SYNONYMS_PATH,
+    fixtures: F.synonymFixtures(),
+    ready: (p) => p.getByRole("button", { name: "Show" }),
+    act: async (p) => {
+      await p.getByRole("button", { name: "Show" }).click();
+      await p.getByRole("button", { name: "Restore these words" }).click();
+      await expect(p.getByRole("alertdialog")).toBeVisible();
+    },
+  },
+];
+
+for (const vp of ADMIN_VIEWPORTS) {
+  for (const c of SYNONYMS) {
+    test(`admin ${c.name} (${vp.name})`, async ({ page }) => {
+      await checkScreen(page, { app: "admin", lang: "en", viewport: vp }, c);
+    });
+  }
+}
