@@ -41,6 +41,8 @@ export type SellerGroup = {
   /** The shop's name and, when its page exists, its slug (api.cart_line_cards). Absent = show "Shop n". */
   sellerName?: string | null;
   sellerSlug?: string | null;
+  /** Staff paused this shop's home delivery (checkout_preview switches, 0224). A warning only: the cart is not blocked by it. */
+  deliveryPaused?: boolean;
 };
 
 export type CartView = {

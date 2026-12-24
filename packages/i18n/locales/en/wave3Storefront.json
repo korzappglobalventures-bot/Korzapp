@@ -70,5 +70,9 @@
   "shopRating": {
     "label": "Rated {average} out of 5 from {count} reviews of this shop's products",
     "count": "({count} reviews)"
+  },
+  "cartWarnings": {
+    "categoryOff": "This item is not on sale right now. Please remove it from your cart to continue.",
+    "deliveryPaused": "{shop} has paused home delivery for now. Pick-up may still be offered at checkout, or you can come back later."
   }
 }
