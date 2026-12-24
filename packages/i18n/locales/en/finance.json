@@ -17,7 +17,8 @@
     "action": "Action",
     "detail": "Detail",
     "reference": "Reference",
-    "reason": "Reason"
+    "reason": "Reason",
+    "help": "Help"
   },
   "tabs": {
     "overview": "Balance",
@@ -112,7 +113,25 @@
         "C": "Security deposit received",
         "D": "Security deposit used or returned"
       }
-    }
+    },
+    "intro": "Every money movement on your account, newest first.",
+    "download": "Download statement (CSV)",
+    "downloading": "Preparing the file…",
+    "downloadFailed": "Could not prepare the file, so nothing was downloaded. Check your connection and try again.",
+    "csv": {
+      "date": "Date (IST)",
+      "entry": "Entry",
+      "order": "Order",
+      "reference": "Reference",
+      "amount": "Amount (₹)",
+      "status": "Status",
+      "recorded": "Recorded",
+      "truncated": "This file has only the newest {count} lines."
+    },
+    "question": "Question this line",
+    "questionContext": ": {kind}, {date}",
+    "questionSubject": "Question about a statement line ({date})",
+    "questionBody": "I have a question about this line of my statement.\nDate: {date}\nEntry: {kind}\nAmount: {amount}\nOrder: {order}\nReference: {ref}\n\nMy question: "
   },
   "settlements": {
     "empty": "You have not asked for a payout yet.",
