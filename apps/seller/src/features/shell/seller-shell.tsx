@@ -15,7 +15,17 @@ import { LanguageToggle } from "./language-toggle";
  */
 const ORDERS_PATHS = ["/orders", "/invoices", "/labels"] as const;
 
-export function SellerShell({ children }: { children: ReactNode }) {
+export function SellerShell({
+  children,
+  bare = false,
+}: {
+  children: ReactNode;
+  /**
+   * For a signed-in person with no store yet ("Create your store", routes/_session): header with language and sign-out
+   * only. Every tab and the notification bell need a seller and would only lead to "No seller account yet".
+   */
+  bare?: boolean;
+}) {
   const t = useTranslations("common");
   const pathname = useRouterState({ select: (state) => state.location.pathname });
   // A delivery-agent-only user has no products, payments or earnings to open (the server refuses them): the tabs are not shown at all.
@@ -58,9 +68,11 @@ export function SellerShell({ children }: { children: ReactNode }) {
   ];
   const more = allItems.find((item) => item.key === "more");
   if (more) more.active = !allItems.some((item) => item.key !== "more" && item.active);
-  const navItems = agentOnly
-    ? allItems.filter((item) => item.key !== "products" && item.key !== "payments")
-    : allItems;
+  const navItems = bare
+    ? []
+    : agentOnly
+      ? allItems.filter((item) => item.key !== "products" && item.key !== "payments")
+      : allItems;
 
   return (
     <AppShell
@@ -70,7 +82,7 @@ export function SellerShell({ children }: { children: ReactNode }) {
           appLabel={t("sellerApp")}
           actions={
             <>
-              <NotificationBell />
+              {bare ? null : <NotificationBell />}
               <LanguageToggle />
               <SignOutButton />
             </>
