@@ -583,5 +583,6 @@
       "pickup_missed": "Pickup missed, will be tried again",
       "unknown": "Update"
     }
-  }
+  },
+  "firstItemMore": "{title} and {count, plural, one {# more item} other {# more items}}"
 }

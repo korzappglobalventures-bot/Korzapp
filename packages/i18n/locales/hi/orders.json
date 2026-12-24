@@ -583,5 +583,6 @@
       "pickup_missed": "पिकअप छूट गया, फिर कोशिश होगी",
       "unknown": "अपडेट"
     }
-  }
+  },
+  "firstItemMore": "{title} और {count, plural, one {# अन्य सामान} other {# अन्य सामान}}"
 }
