@@ -234,7 +234,9 @@
     "slot": "Delivery slot",
     "codOnDelivery": "Cash on delivery: {amount}",
     "codPaidLabel": "Cash on delivery",
-    "allOrders": "All orders"
+    "allOrders": "All orders",
+    "pastEndTitle": "No orders on this page",
+    "pastEndHint": "{total, plural, one {There is # order. It is on an earlier page.} other {There are # orders. They are on earlier pages.}}"
   },
   "admin": {
     "title": "Orders",
@@ -402,7 +404,8 @@
     "label": "Pages",
     "previous": "Previous",
     "next": "Next",
-    "pageOf": "Page {page}"
+    "first": "Back to the first page",
+    "range": "{from}–{to} of {total}"
   },
   "paymentMethod": {
     "cod": "Cash on delivery",
