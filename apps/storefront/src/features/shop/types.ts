@@ -12,6 +12,8 @@ export type Shop = {
   makerStory: string | null;
   city: string | null;
   verifiedMaker: boolean;
+  /** A holiday in force today (migration 0233), or null. `message` is seller-written plain text. */
+  holiday: { fromDay: string; toDay: string; message: string | null } | null;
 };
 
 export type ShopProductsPage = { items: ProductSummary[]; nextCursor: string | null };

@@ -50,5 +50,27 @@
     "errorHint": "Check your connection and try again.",
     "retry": "Try again",
     "moreHint": "Orders, cancellations, returns and reviews"
+  },
+  "holiday": {
+    "title": "Store holiday",
+    "hint": "Going away? Set the days you are closed. Your products stay visible, but nobody can place a new order with you until the last day. You can end it early.",
+    "none": "No holiday is set.",
+    "activeNow": "Your store is on holiday from {from} to {to}. New orders are paused.",
+    "upcoming": "A holiday is planned from {from} to {to}.",
+    "from": "First day closed",
+    "to": "Last day closed",
+    "datesInvalid": "The last day cannot be before the first day.",
+    "message": "Message for customers (optional)",
+    "messageHint": "Plain text, up to {max} characters. Shown on your shop page and product pages.",
+    "save": "Save holiday",
+    "end": "End holiday now",
+    "saved": "Holiday saved.",
+    "ended": "Holiday ended. Your store takes orders again.",
+    "error": "We could not save the holiday. Check the days and try again.",
+    "endError": "We could not end the holiday. Try again."
+  },
+  "shopHoliday": {
+    "title": "This shop is on holiday",
+    "range": "Closed from {from} to {to}. You can look around, but new orders are paused until it is back."
   }
 }

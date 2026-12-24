@@ -123,6 +123,7 @@
         "all_zones_inactive": "It has paused its home delivery and does not offer pickup.",
         "hyperlocal_only": "It has no delivery option that we can offer yet.",
         "no_delivery_set_up": "It has not set up delivery yet.",
+        "holiday": "This shop is on holiday and is not taking new orders right now.",
         "switched_off": "This shop has paused its home delivery for now and does not offer pickup.",
         "hyperlocal_quote_pending": "Rider delivery is still being checked.",
         "hyperlocal_unserviceable": "Rider delivery does not reach PIN code {pincode}.",

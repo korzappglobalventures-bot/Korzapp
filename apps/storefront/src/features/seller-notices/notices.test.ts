@@ -38,3 +38,12 @@ describe("formatDay and the translator", () => {
     expect(noticesT("hi")("readyBy.line", { date: "12 जन॰" })).toContain("12 जन॰");
   });
 });
+
+describe("holiday notice strings", () => {
+  it("has the shop notice in both languages, different from each other", () => {
+    const en = noticesT("en")("shopHoliday.title");
+    const hi = noticesT("hi")("shopHoliday.title");
+    expect(en).not.toBe(hi);
+    expect(/[\u0900-\u097F]/.test(hi)).toBe(true);
+  });
+});
