@@ -161,3 +161,24 @@ adminWave3Ops.precheck.items.no_duplicate_shop,No other shop with the same PAN o
 adminWave3Ops.precheck.errors.forbidden,You do not have permission to change these ticks.,इन निशानों को बदलने की आपको अनुमति नहीं है।,admin app is English only today; draft for the native read
 adminWave3Ops.precheck.errors.notEditable,These ticks can no longer be changed for this application.,इस आवेदन के लिए ये निशान अब बदले नहीं जा सकते।,admin app is English only today; draft for the native read
 adminWave3Ops.precheck.errors.network,We could not save the tick. Check your connection and try again.,निशान सहेजा नहीं जा सका। कनेक्शन जाँचकर दोबारा कोशिश करें।,admin app is English only today; draft for the native read
+adminWave3Ops.fieldVisits.heading,Field visits,फ़ील्ड विज़िट,admin app is English only today; draft for the native read
+adminWave3Ops.fieldVisits.advisory,"A plain log of visits to this seller: the date, how it went and a short note. It is a memory aid. It does not score the seller and does not change their status.","इस विक्रेता के पास हुई विज़िट का सीधा-सादा रिकॉर्ड: तारीख, कैसा रहा और एक छोटा नोट। यह याद रखने में मदद के लिए है। इससे विक्रेता को कोई स्कोर नहीं मिलता और उसकी स्थिति नहीं बदलती।",admin app is English only today; draft for the native read
+adminWave3Ops.fieldVisits.empty,No visit has been logged yet.,अभी तक कोई विज़िट दर्ज नहीं हुई।,admin app is English only today; draft for the native read
+adminWave3Ops.fieldVisits.loggedBy,Logged by {name},{name} ने दर्ज किया,admin app is English only today; draft for the native read
+adminWave3Ops.fieldVisits.loadError,We could not load the field visits.,हम फ़ील्ड विज़िट लोड नहीं कर पाए।,admin app is English only today; draft for the native read
+adminWave3Ops.fieldVisits.addHeading,Log a visit,विज़िट दर्ज करें,admin app is English only today; draft for the native read
+adminWave3Ops.fieldVisits.date,Date of the visit,विज़िट की तारीख,admin app is English only today; draft for the native read
+adminWave3Ops.fieldVisits.outcome,How it went,कैसा रहा,admin app is English only today; draft for the native read
+adminWave3Ops.fieldVisits.note,Note,नोट,admin app is English only today; draft for the native read
+adminWave3Ops.fieldVisits.noteHint,"Plain text, {min} to {max} characters. Do not write phone numbers or bank details.","सादा टेक्स्ट, {min} से {max} अक्षर। फ़ोन नंबर या बैंक की जानकारी न लिखें।",admin app is English only today; draft for the native read
+adminWave3Ops.fieldVisits.noteShort,Write at least {min} characters.,कम से कम {min} अक्षर लिखें।,admin app is English only today; draft for the native read
+adminWave3Ops.fieldVisits.save,Save visit,विज़िट सहेजें,admin app is English only today; draft for the native read
+adminWave3Ops.fieldVisits.outcomes.ok,"Visited, all fine","विज़िट हुई, सब ठीक",admin app is English only today; draft for the native read
+adminWave3Ops.fieldVisits.outcomes.follow_up,"Visited, needs a follow-up","विज़िट हुई, आगे फ़ॉलो-अप चाहिए",admin app is English only today; draft for the native read
+adminWave3Ops.fieldVisits.outcomes.not_present,Nobody was there,वहाँ कोई नहीं मिला,admin app is English only today; draft for the native read
+adminWave3Ops.fieldVisits.outcomes.address_not_found,Address not found,पता नहीं मिला,admin app is English only today; draft for the native read
+adminWave3Ops.fieldVisits.outcomes.refused,Seller refused the visit,विक्रेता ने विज़िट से मना किया,admin app is English only today; draft for the native read
+adminWave3Ops.fieldVisits.errors.forbidden,You do not have permission to log visits.,आपको विज़िट दर्ज करने की अनुमति नहीं है।,admin app is English only today; draft for the native read
+adminWave3Ops.fieldVisits.errors.invalid,"Check the date (today or up to a year back) and the note, then try again.","तारीख (आज या एक साल तक पहले की) और नोट जाँचें, फिर दोबारा कोशिश करें।",admin app is English only today; draft for the native read
+adminWave3Ops.fieldVisits.errors.notAvailable,A visit cannot be logged for this seller in its current state.,इस विक्रेता की मौजूदा स्थिति में विज़िट दर्ज नहीं हो सकती।,admin app is English only today; draft for the native read
+adminWave3Ops.fieldVisits.errors.network,We could not save the visit. Check your connection and try again.,हम विज़िट सहेज नहीं पाए। अपना कनेक्शन जाँचें और दोबारा कोशिश करें।,admin app is English only today; draft for the native read

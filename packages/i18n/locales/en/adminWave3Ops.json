@@ -202,5 +202,32 @@
       "notEditable": "These ticks can no longer be changed for this application.",
       "network": "We could not save the tick. Check your connection and try again."
     }
+  },
+  "fieldVisits": {
+    "heading": "Field visits",
+    "advisory": "A plain log of visits to this seller: the date, how it went and a short note. It is a memory aid. It does not score the seller and does not change their status.",
+    "empty": "No visit has been logged yet.",
+    "loggedBy": "Logged by {name}",
+    "loadError": "We could not load the field visits.",
+    "addHeading": "Log a visit",
+    "date": "Date of the visit",
+    "outcome": "How it went",
+    "note": "Note",
+    "noteHint": "Plain text, {min} to {max} characters. Do not write phone numbers or bank details.",
+    "noteShort": "Write at least {min} characters.",
+    "save": "Save visit",
+    "outcomes": {
+      "ok": "Visited, all fine",
+      "follow_up": "Visited, needs a follow-up",
+      "not_present": "Nobody was there",
+      "address_not_found": "Address not found",
+      "refused": "Seller refused the visit"
+    },
+    "errors": {
+      "forbidden": "You do not have permission to log visits.",
+      "invalid": "Check the date (today or up to a year back) and the note, then try again.",
+      "notAvailable": "A visit cannot be logged for this seller in its current state.",
+      "network": "We could not save the visit. Check your connection and try again."
+    }
   }
 }

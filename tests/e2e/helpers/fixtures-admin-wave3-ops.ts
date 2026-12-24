@@ -179,3 +179,20 @@ export const kycFixtures = (over: Record<string, unknown> = {}) => ({
   kyc_precheck_set: precheck({}, ["name_matches", "pan_readable"]),
   ...over,
 });
+
+// ---- Field visits (0244; features/sellers/field-visits.tsx) ----
+export const fieldVisits = (over: Record<string, unknown> = {}) => ({
+  can_add: true,
+  items: [
+    {
+      id: "v1",
+      visited_on: "2026-12-10",
+      outcome: "follow_up",
+      note: "Stock room is small, check again",
+      created_at: "2026-12-10T08:00:00Z",
+      by_name: "Asha",
+      by_me: false,
+    },
+  ],
+  ...over,
+});

@@ -12,6 +12,7 @@ import { installMockBackend } from "./helpers/mock-backend";
 import { gateToCore } from "./helpers/core-set";
 import { registerAuditCapture } from "./helpers/audit-capture";
 import * as F from "./helpers/fixtures-admin-wave3-ops";
+import { sellerDetail, SELLER_A } from "./helpers/fixtures-admin-core";
 
 // UI audit: no-op unless AUDIT_RUN is set (tools/ui-audit).
 registerAuditCapture();
@@ -251,6 +252,46 @@ const CONFIG: ScreenCase[] = [
 
 for (const vp of ADMIN_VIEWPORTS) {
   for (const c of CONFIG) {
+    test(`admin ${c.name} (${vp.name})`, async ({ page }) => {
+      await checkScreen(page, { app: "admin", lang: "en", viewport: vp }, c);
+    });
+  }
+}
+
+const VISITS: ScreenCase[] = [
+  {
+    name: "seller field visits",
+    path: `/sellers/${SELLER_A}`,
+    known: ["color-contrast"], // the seller status chip token, same as the "seller detail" case
+    fixtures: { ...base, admin_seller_detail: sellerDetail, admin_field_visits: F.fieldVisits() },
+    ready: (p) => p.getByRole("heading", { name: "Field visits" }),
+  },
+  {
+    name: "seller field visits read only",
+    path: `/sellers/${SELLER_A}`,
+    known: ["color-contrast"],
+    fixtures: {
+      ...base,
+      admin_seller_detail: sellerDetail,
+      admin_field_visits: F.fieldVisits({ can_add: false }),
+    },
+    ready: (p) => p.getByText("Stock room is small, check again"),
+  },
+  {
+    name: "seller field visits empty with the form",
+    path: `/sellers/${SELLER_A}`,
+    known: ["color-contrast"],
+    fixtures: {
+      ...base,
+      admin_seller_detail: sellerDetail,
+      admin_field_visits: F.fieldVisits({ items: [] }),
+    },
+    ready: (p) => p.getByText("No visit has been logged yet."),
+  },
+];
+
+for (const vp of ADMIN_VIEWPORTS) {
+  for (const c of VISITS) {
     test(`admin ${c.name} (${vp.name})`, async ({ page }) => {
       await checkScreen(page, { app: "admin", lang: "en", viewport: vp }, c);
     });
