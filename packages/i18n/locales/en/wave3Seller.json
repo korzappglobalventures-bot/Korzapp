@@ -143,5 +143,20 @@
     "line": "Expected between {from} and {to}",
     "note": "This is the shop's own estimate, not a promise.",
     "heading": "Out for delivery"
+  },
+  "profit": {
+    "title": "Your cost and estimated profit",
+    "hint": "Optional and private: only you can see your cost. We use it to show a rough profit for this price.",
+    "costLabel": "Your cost for one unit",
+    "optional": "optional",
+    "save": "Save cost",
+    "clear": "Remove cost",
+    "saved": "Cost saved.",
+    "error": "We could not save the cost. Try again.",
+    "estimate": "Estimated profit: about {amount} per unit.",
+    "estimateLoss": "Estimated loss: about {amount} per unit.",
+    "noCost": "Add your cost to see an estimated profit.",
+    "noQuote": "The estimate is not available right now.",
+    "notIncluded": "This is an estimate only. It is the price less commission and your cost. Delivery charges, GST, TCS and TDS are not included, so the final amount can differ."
   }
 }

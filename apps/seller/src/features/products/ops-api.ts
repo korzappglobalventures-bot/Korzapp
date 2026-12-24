@@ -61,3 +61,32 @@ export async function setPauseAtZero(a: {
   if (error) throw new ProductsApiError(error.message);
   return stockRuleSchema.parse(data);
 }
+
+/** Private cost prices of one product's variants (migration 0237). Only the shop's owner side can read them. */
+export const skuCostsSchema = z.object({
+  product_id: z.string(),
+  items: z.array(z.object({ sku_id: z.string(), cost_paise: z.number().int() })),
+});
+export type SkuCosts = z.infer<typeof skuCostsSchema>;
+
+export async function fetchSkuCosts(productId: string): Promise<SkuCosts> {
+  const { data, error } = await supabase
+    .schema("api")
+    .rpc("seller_get_sku_costs", { p_product_id: productId });
+  if (error) throw new ProductsApiError(error.message);
+  return skuCostsSchema.parse(data);
+}
+
+/** `costPaise` null clears the cost. */
+export async function setSkuCost(a: {
+  skuId: string;
+  costPaise: number | null;
+  idempotencyKey: string;
+}): Promise<void> {
+  const { error } = await supabase.schema("api").rpc("seller_set_sku_cost", {
+    p_sku_id: a.skuId,
+    p_cost_paise: a.costPaise,
+    p_idempotency_key: a.idempotencyKey,
+  });
+  if (error) throw new ProductsApiError(error.message);
+}
