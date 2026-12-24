@@ -50,7 +50,8 @@
   "moderationTabs": {
     "label": "Moderation views",
     "queue": "Waiting for review",
-    "find": "Find a product"
+    "find": "Find a product",
+    "duplicates": "Duplicates"
   },
   "find": {
     "label": "Product title",
@@ -118,6 +119,37 @@
       "invalid": "Check the word and try again.",
       "forbidden": "You do not have access to this.",
       "network": "We could not reach the server. Try again.",
+      "unknown": "Something went wrong. Try again."
+    }
+  },
+  "duplicates": {
+    "explain": "Products in the same shop whose titles match once capital letters, punctuation and extra spaces are ignored. Choose the one that stays; the others are archived with your reason and a note to the shop. Orders are not touched. Different shops are never merged.",
+    "count": "{count, plural, one {# product} other {# products}}",
+    "keepLegend": "Which one stays?",
+    "added": "Added {date}",
+    "open": "Open",
+    "reason": "Reason (the shop sees this)",
+    "reasonHint": "At least {min} characters.",
+    "reasonRequired": "Write a reason of at least {min} characters.",
+    "action": "{count, plural, one {Archive the other as a duplicate} other {Archive the others as duplicates}}",
+    "confirmTitle": "{count, plural, one {Archive 1 duplicate?} other {Archive # duplicates?}}",
+    "confirmBody": "These products are archived and the shop is told. The product that stays is: {title}.",
+    "working": "Archiving…",
+    "cancel": "Cancel",
+    "errorTitle": "We could not load the duplicates",
+    "empty": "No duplicates found",
+    "emptyHint": "No shop has two products with the same title.",
+    "truncated": "{count} groups found. The first 100 are shown; archive some and check again.",
+    "recent": "Recently marked",
+    "recentLine": "{title} was archived as a duplicate of {kept} on {date}.",
+    "errors": {
+      "forbidden": "You do not have access to this.",
+      "makerChecker": "You cannot act on a shop you own or created.",
+      "stale": "A product changed while you were working. The list is reloaded; check it and try again.",
+      "invalidState": "One of these products is already archived. The list is reloaded.",
+      "titlesDiffer": "These products no longer match. The list is reloaded.",
+      "invalid": "Check the reason and try again.",
+      "network": "We could not reach the server. Check your connection and try again.",
       "unknown": "Something went wrong. Try again."
     }
   }

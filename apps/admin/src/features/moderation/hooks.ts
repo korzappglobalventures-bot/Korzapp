@@ -1,11 +1,13 @@
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
+  fetchDuplicateGroups,
   fetchFlags,
   fetchQueue,
   fetchReviewProduct,
   fetchTakedownState,
   findProducts,
   liftTakedown,
+  markDuplicate,
   reviewProduct,
   takedownProduct,
 } from "./api";
@@ -90,3 +92,21 @@ function useTakedownWrite(productId: string, fn: typeof takedownProduct) {
 }
 export const useTakedown = (productId: string) => useTakedownWrite(productId, takedownProduct);
 export const useLiftTakedown = (productId: string) => useTakedownWrite(productId, liftTakedown);
+
+export const useDuplicateGroups = () =>
+  useQuery({
+    queryKey: ["moderation-duplicates"],
+    queryFn: fetchDuplicateGroups,
+    retry: (count, err) => err.message !== "forbidden" && count < 1,
+  });
+
+export function useMarkDuplicate() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: markDuplicate,
+    onSettled: () => {
+      void qc.invalidateQueries({ queryKey: ["moderation-duplicates"] });
+      void qc.invalidateQueries({ queryKey: ["moderation-queue"] });
+    },
+  });
+}

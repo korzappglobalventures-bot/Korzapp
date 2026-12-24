@@ -1,10 +1,12 @@
 import { supabase } from "../../lib/supabase";
 import {
+  duplicateGroupsSchema,
   flagsSchema,
   foundProductsSchema,
   takedownStateSchema,
   queuePageSchema,
   reviewProductSchema,
+  type DuplicateGroups,
   type FoundProduct,
   type QueueCursor,
   type QueuePage,
@@ -83,6 +85,22 @@ export const takedownProduct = (a: {
 export const liftTakedown = (a: { productId: string; reason: string; expectedVersion: number }) =>
   call("admin_product_lift_takedown", {
     p_product_id: a.productId,
+    p_reason: a.reason.trim(),
+    p_expected_version: a.expectedVersion,
+  });
+
+export const fetchDuplicateGroups = async (): Promise<DuplicateGroups> =>
+  duplicateGroupsSchema.parse(await call("admin_duplicate_groups", {}));
+
+export const markDuplicate = (a: {
+  duplicateId: string;
+  keptId: string;
+  reason: string;
+  expectedVersion: number;
+}) =>
+  call("admin_mark_duplicate", {
+    p_duplicate_id: a.duplicateId,
+    p_kept_id: a.keptId,
     p_reason: a.reason.trim(),
     p_expected_version: a.expectedVersion,
   });

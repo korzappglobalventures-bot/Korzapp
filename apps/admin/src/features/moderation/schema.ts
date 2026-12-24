@@ -90,3 +90,37 @@ export type QueueItem = z.infer<typeof queueItemSchema>;
 export type QueueCursor = z.infer<typeof cursorSchema>;
 export type QueuePage = z.infer<typeof queuePageSchema>;
 export type ReviewProduct = z.infer<typeof reviewProductSchema>;
+
+/** api.admin_duplicate_groups (migration 0253): products of one shop that share a normalised title. */
+export const duplicateGroupsSchema = z.object({
+  groups: z.array(
+    z.object({
+      seller: z.object({ id: z.string(), display_name: z.string() }),
+      title: z.string(),
+      products: z.array(
+        z.object({
+          product_id: z.string(),
+          title: z.string(),
+          status: z.string(),
+          version: z.number(),
+          created_at: z.string(),
+        }),
+      ),
+    }),
+  ),
+  total_groups: z.number(),
+  truncated: z.boolean(),
+  recent: z.array(
+    z.object({
+      duplicate_id: z.string(),
+      duplicate_title: z.string(),
+      kept_id: z.string(),
+      kept_title: z.string(),
+      reason: z.string(),
+      marked_at: z.string(),
+      by_you: z.boolean(),
+    }),
+  ),
+});
+export type DuplicateGroups = z.infer<typeof duplicateGroupsSchema>;
+export type DuplicateGroup = DuplicateGroups["groups"][number];
