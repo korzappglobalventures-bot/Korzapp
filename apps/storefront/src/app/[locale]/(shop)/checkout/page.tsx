@@ -79,7 +79,8 @@ export default async function CheckoutPage({ params }: { params: Params }) {
   const { locale } = await params;
   if (!isLocale(locale)) notFound();
   return (
-    <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 pb-8 pt-8">
+    // At least a screen tall, so the footer stays below the fold while checkout loads (CLS 0.18 to 0.36).
+    <div className="mx-auto flex min-h-dvh w-full max-w-6xl flex-col gap-6 px-4 pb-8 pt-8">
       <h1 className="text-2xl font-bold md:text-3xl">{checkoutT(locale)("checkout.title")}</h1>
       <Suspense fallback={<Skeleton className="h-96 w-full" />}>
         <CheckoutBody locale={locale} />
