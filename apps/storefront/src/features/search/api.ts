@@ -12,6 +12,7 @@ import type {
   Suggestion,
   SuggestionKind,
 } from "./types";
+import { unstable_rethrow } from "next/navigation";
 
 // Public search reads (api.search_products, api.search_suggest). Anonymous and shared between
 // visitors like the catalogue reads. An RPC failure is NEVER turned into an empty result
@@ -99,6 +100,8 @@ export async function searchProducts(
     const out = await fetchSearch(toRpcArgs(state, pincode));
     return out === "invalid" ? { status: "invalid" } : { status: "ok", result: out };
   } catch (e) {
+    // Next.js aborts a cached read when a prerender ends; that is not a failure to log or to show.
+    unstable_rethrow(e);
     console.error("search failed", e instanceof Error ? e.message : e);
     return { status: "error" };
   }
@@ -179,6 +182,8 @@ export async function searchHelp(
   try {
     return await fetchSearchHelp(state.q, toRpcArgs(state, pincode).p_filters);
   } catch (e) {
+    // Next.js aborts a cached read when a prerender ends; that is not a failure to log or to show.
+    unstable_rethrow(e);
     console.error("search help failed", e instanceof Error ? e.message : e);
     return null;
   }

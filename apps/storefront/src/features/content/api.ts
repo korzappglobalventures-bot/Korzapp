@@ -2,6 +2,7 @@ import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
 import { createAnonClient } from "../../lib/supabase/anon";
 import { parseFaqs, parsePage, type PublicFaq, type PublishedPage } from "./parse";
+import { unstable_rethrow } from "next/navigation";
 
 // Published pages and FAQs (migration 0207), the same for every visitor, so they are cached and shared ('minutes': a change by staff shows within about a
 // minute). A read THROWS inside the cache (a failure must not be cached as "nothing published"); the exported functions turn any failure into the
@@ -25,6 +26,8 @@ export async function getPublishedPage(
   try {
     return await fetchPage(key, locale);
   } catch (e) {
+    // Next.js aborts a cached read when a prerender ends; that is not a failure to log or to show.
+    unstable_rethrow(e);
     console.error("published page failed", e instanceof Error ? e.message : e);
     return null;
   }
@@ -45,6 +48,8 @@ export async function getFaqs(locale: "en" | "hi"): Promise<PublicFaq[]> {
   try {
     return await fetchFaqs(locale);
   } catch (e) {
+    // Next.js aborts a cached read when a prerender ends; that is not a failure to log or to show.
+    unstable_rethrow(e);
     console.error("faqs failed", e instanceof Error ? e.message : e);
     return [];
   }

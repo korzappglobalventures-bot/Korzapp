@@ -37,8 +37,10 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   };
 }
 
-async function CollectionBody({ locale, params }: { locale: Locale; params: Params }) {
-  const { id } = await params;
+async function CollectionBody({ params }: { params: Params }) {
+  const { locale: rawLocale, id } = await params;
+  if (!isLocale(rawLocale)) notFound();
+  const locale: Locale = rawLocale;
   const collection = await findCollection(id);
   // An unknown, ended or emptied collection is a real 404, like an unknown category.
   if (!collection) notFound();
@@ -76,9 +78,7 @@ async function CollectionBody({ locale, params }: { locale: Locale; params: Para
 
 // "See all" from a home rail (MISSING A4). Static shell; the id is runtime data, read inside <Suspense>. The content is
 // the cached home read (tags cms:home and collection:{id}), so a collection page changes when the home rail does.
-export default async function CollectionPage({ params }: { params: Params }) {
-  const { locale } = await params;
-  if (!isLocale(locale)) notFound();
+export default function CollectionPage({ params }: { params: Params }) {
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-5 px-4 pt-5 pb-8 sm:gap-6 sm:pt-8">
       <Suspense
@@ -90,7 +90,7 @@ export default async function CollectionPage({ params }: { params: Params }) {
           </div>
         }
       >
-        <CollectionBody locale={locale} params={params} />
+        <CollectionBody params={params} />
       </Suspense>
     </div>
   );
