@@ -21,6 +21,8 @@
     "headingWithQuery": "Results for “{query}”",
     "promptTitle": "What are you looking for?",
     "promptHint": "Type a product, a maker or a category in the search box. You can search in English, Hindi or both.",
+    "tooShortTitle": "Type a little more",
+    "tooShortHint": "Search needs at least 2 letters. Add another letter or word, for example “diya” or “ladoo”.",
     "promptAction": "Browse all products",
     "status": "{count, plural, =0 {No results} one {# result} other {# results}}{hasMore, select, true {. More on the next page.} other {.}}",
     "invalidTitle": "We could not search for that",

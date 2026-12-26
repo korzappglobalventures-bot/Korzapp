@@ -59,6 +59,7 @@
   "checkout": {
     "title": "Checkout",
     "backToCart": "Back to cart",
+    "buyNowNote": "Buy now keeps the other items in your cart.",
     "emptyTitle": "There is nothing to check out",
     "emptyHint": "Your cart is empty. Add something first.",
     "blockedTitle": "Some items need your attention",

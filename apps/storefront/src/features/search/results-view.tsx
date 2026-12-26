@@ -20,6 +20,7 @@ import { FilterPanel } from "./filter-panel";
 import {
   activeFilterCount,
   clearedFilters,
+  isQueryTooShort,
   nextPageState,
   pageNumber,
   previousPageState,
@@ -52,6 +53,27 @@ export async function ResultsView({
       <>
         <h1 className="text-2xl font-bold sm:text-3xl">{t("page.heading")}</h1>
         <EmptyState icon={<Search />} title={t("page.promptTitle")} hint={t("page.promptHint")} />
+        <BrowseCategories
+          locale={locale}
+          heading={t("page.browseHeading")}
+          headingId="search-browse"
+        />
+      </>
+    );
+  }
+
+  // One letter: answer at once with a hint, never reaching the database.
+  if (isQueryTooShort(state.q)) {
+    return (
+      <>
+        <h1 className="text-2xl font-bold [overflow-wrap:anywhere] sm:text-3xl">
+          {t("page.headingWithQuery", { query: state.q })}
+        </h1>
+        <EmptyState
+          icon={<Search />}
+          title={t("page.tooShortTitle")}
+          hint={t("page.tooShortHint")}
+        />
         <BrowseCategories
           locale={locale}
           heading={t("page.browseHeading")}

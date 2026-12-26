@@ -15,6 +15,7 @@ import { localePath } from "../catalog/paths";
 import { placeOrder } from "./actions";
 import { AddressSection } from "./address-section";
 import type { AddressItem } from "./address-types";
+import { BuyNowNote } from "./buy-now-note";
 import {
   blockedOffers,
   checkoutSwitchedOff,
@@ -336,6 +337,7 @@ export function CheckoutClient({
       </aside>
 
       <div className="flex flex-col gap-6">
+        <BuyNowNote lineCount={cart.lineCount} />
         <section aria-labelledby="step-address" className="flex flex-col gap-2">
           <StepHeading n={1} id="step-address">
             {t("checkout.step1")}
