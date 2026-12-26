@@ -117,7 +117,8 @@
     "line2": "Address line 2 (optional)",
     "line2Invalid": "Address line 2 can be up to 120 characters.",
     "city": "City",
-    "cityInvalid": "Enter the city.",
+    "cityPlaceholder": "Choose your city",
+    "cityInvalid": "Korza currently serves Kota, Rajasthan only.",
     "state": "State",
     "statePlaceholder": "Choose a state",
     "stateInvalid": "Choose the state.",
@@ -131,6 +132,7 @@
       "stale": "This address changed. We reloaded it; check and try again.",
       "invalid": "Please check the address and try again.",
       "notActive": "Your store is not approved yet.",
+      "locationNotServed": "Korza currently serves Kota, Rajasthan only.",
       "unknown": "Something went wrong. Try again."
     }
   },

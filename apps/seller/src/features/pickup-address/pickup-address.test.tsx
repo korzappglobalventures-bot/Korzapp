@@ -42,7 +42,7 @@ const none = (over: Record<string, unknown> = {}) => ({
 const saved = (over: Record<string, unknown> = {}) =>
   none({
     label: "Main pickup",
-    address: { line1: "12 Market Rd", city: "Jaipur", state_code: "08", state: "Rajasthan" },
+    address: { line1: "12 Market Rd", city: "Kota", state_code: "08", state: "Rajasthan" },
     pincode: "302001",
     version: 1,
     has_address: true,
@@ -75,6 +75,7 @@ describe("mapPickupAddressError", () => {
     expect(mapPickupAddressError(new Error("stale_version"))).toBe("stale");
     expect(mapPickupAddressError(new Error("invalid_input"))).toBe("invalid");
     expect(mapPickupAddressError(new Error("seller_not_active"))).toBe("notActive");
+    expect(mapPickupAddressError(new Error("location_not_served"))).toBe("locationNotServed");
     expect(mapPickupAddressError(new Error("Failed to fetch"))).toBe("network");
     expect(mapPickupAddressError(new Error("whatever"))).toBe("unknown");
   });
@@ -90,7 +91,7 @@ describe("pickup address card", () => {
     renderApp("/settings/delivery");
     expect(await screen.findByText(/have not added a pickup address yet/)).toBeTruthy();
     await user.type(screen.getByLabelText(/^Address line 1/), "  12 Market Rd ");
-    await user.type(screen.getByLabelText(/^City/), "Jaipur");
+    await user.selectOptions(screen.getByLabelText(/^City/), "Kota");
     await user.selectOptions(screen.getByLabelText(/^State/), "08");
     await user.type(screen.getByLabelText(/^PIN code/), "302001");
     await user.click(screen.getByRole("button", { name: "Save pickup address" }));
@@ -99,7 +100,7 @@ describe("pickup address card", () => {
       p_seller_id: SELLER,
       p_expected_version: 0,
       p_label: "Main pickup",
-      p_address: { line1: "12 Market Rd", city: "Jaipur", state_code: "08", state: "Rajasthan" },
+      p_address: { line1: "12 Market Rd", city: "Kota", state_code: "08", state: "Rajasthan" },
       p_pincode: "302001",
     });
     expect((await screen.findAllByText("Pickup address saved.")).length).toBeGreaterThan(0);
@@ -113,7 +114,7 @@ describe("pickup address card", () => {
     await user.type(screen.getByLabelText(/^PIN code/), "012345");
     await user.click(screen.getByRole("button", { name: "Save pickup address" }));
     expect(await screen.findByText("Enter the address (3 to 120 characters).")).toBeTruthy();
-    expect(screen.getByText("Enter the city.")).toBeTruthy();
+    expect(screen.getByText("Korza currently serves Kota, Rajasthan only.")).toBeTruthy();
     expect(screen.getByText("Choose the state.")).toBeTruthy();
     expect(screen.getByText("Enter a valid 6-digit PIN code.")).toBeTruthy();
     expect(calls("set_pickup_address")).toHaveLength(0);
@@ -138,7 +139,7 @@ describe("pickup address card", () => {
     expect(calls("set_pickup_address")[0]![1]).toMatchObject({
       p_expected_version: 1,
       p_label: "Main pickup",
-      p_address: { line1: "99 New St" },
+      p_address: { line1: "99 New St", city: "Kota", state_code: "08", state: "Rajasthan" },
     });
     expect((await screen.findAllByText("Pickup address saved.")).length).toBeGreaterThan(0);
   });

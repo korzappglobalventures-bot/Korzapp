@@ -1,4 +1,4 @@
-import { GST_STATES } from "@korza/shared";
+import { isServedCity, SERVED_CITIES, SERVED_STATES } from "@korza/shared";
 import { Button, Card, Field, Input, Select, focusFirstInvalid } from "@korza/ui";
 import { useRef, useState, type FormEvent } from "react";
 import { StepMessage } from "./step-message";
@@ -200,15 +200,14 @@ export function PickupForm({ app, onSaved }: { app: Application; onSaved?: () =>
     const next: typeof errors = {};
     if (line1.trim().length < 3 || line1.trim().length > 120)
       next.line1 = t("actions.pickup.line1Invalid");
-    if (city.trim().length < 2 || city.trim().length > 60)
-      next.city = t("actions.pickup.cityInvalid");
+    if (!isServedCity(stateCode, city)) next.city = t("actions.pickup.cityInvalid");
     if (!PINCODE.test(pincode.trim())) next.pincode = t("actions.pickup.pincodeInvalid");
     setErrors(next);
     if (Object.keys(next).length > 0) {
       requestAnimationFrame(() => focusFirstInvalid(formRef.current));
       return;
     }
-    const stateName = GST_STATES.find((s) => s.code === stateCode)?.name ?? stateCode;
+    const stateName = SERVED_STATES.find((s) => s.code === stateCode)?.name ?? stateCode;
     const address: Record<string, string> = {
       line1: line1.trim(),
       city: city.trim(),
@@ -275,13 +274,14 @@ export function PickupForm({ app, onSaved }: { app: Application; onSaved?: () =>
         </Field>
         <Field label={t("actions.pickup.city")} required error={errors.city}>
           {(control) => (
-            <Input
-              size="lg"
-              autoComplete="address-level2"
-              {...control}
-              value={city}
-              onChange={(e) => setCity(e.target.value)}
-            />
+            <Select size="lg" {...control} value={city} onChange={(e) => setCity(e.target.value)}>
+              <option value="">{t("actions.pickup.cityPlaceholder")}</option>
+              {SERVED_CITIES.map((c) => (
+                <option key={c} value={c}>
+                  {c}
+                </option>
+              ))}
+            </Select>
           )}
         </Field>
         <Field label={t("actions.pickup.state")} required>
@@ -292,7 +292,7 @@ export function PickupForm({ app, onSaved }: { app: Application; onSaved?: () =>
               value={stateCode}
               onChange={(e) => setStateCode(e.target.value)}
             >
-              {GST_STATES.map((s) => (
+              {SERVED_STATES.map((s) => (
                 <option key={s.code} value={s.code}>
                   {s.name}
                 </option>

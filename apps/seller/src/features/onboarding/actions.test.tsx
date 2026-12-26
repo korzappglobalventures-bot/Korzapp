@@ -386,7 +386,7 @@ describe("application actions", () => {
               missing: ["consent"],
               warehouse: {
                 label: "Main pickup",
-                address: { line1: "12 Market Road", city: "Jaipur" },
+                address: { line1: "12 Market Road", city: "Kota" },
                 pincode: "302001",
               },
             }),
@@ -410,7 +410,7 @@ describe("application actions", () => {
       expect(await screen.findByText("Enter a valid 6-digit PIN code.")).toBeTruthy();
       expect(calls("update_seller_application")).toHaveLength(0);
       await user.type(screen.getByLabelText(/^Address line 1/), "12 Market Road");
-      await user.type(screen.getByLabelText(/^City/), "Jaipur");
+      await user.selectOptions(screen.getByLabelText(/^City/), "Kota");
       await user.clear(screen.getByLabelText(/^PIN code/));
       await user.type(screen.getByLabelText(/^PIN code/), "302001");
       await user.click(screen.getByRole("button", { name: "Save and continue" }));
@@ -423,7 +423,7 @@ describe("application actions", () => {
       expect(patch.warehouse).toMatchObject({
         label: "Main pickup",
         pincode: "302001",
-        address: { line1: "12 Market Road", city: "Jaipur", state_code: "08" },
+        address: { line1: "12 Market Road", city: "Kota", state_code: "08" },
       });
       expect(await screen.findByText("Step 4 of 5")).toBeTruthy();
     });

@@ -17,6 +17,7 @@
     "segmentC": "Not registered for GST",
     "state": "State",
     "statePlaceholder": "Choose your state",
+    "stateHint": "Korza currently serves Kota, Rajasthan only.",
     "continue": "Continue",
     "creating": "Creating…",
     "viewApplication": "View your application",
@@ -31,6 +32,7 @@
       "alreadyHasStore": "You already have a store application.",
       "unavailable": "Creating a store is not available yet. Please try again later.",
       "invalid": "Some details were not accepted. Check them and try again.",
+      "locationNotServed": "Korza currently serves Kota, Rajasthan only.",
       "unknown": "We could not create your store. Please try again."
     }
   },
@@ -218,6 +220,7 @@
       "unavailable": "This is not available yet. Please try again later.",
       "unknown": "We could not save this step. Nothing was changed; try again in a minute.",
       "accountInvalid": "Enter a valid account number (9 to 18 digits).",
+      "locationNotServed": "Korza currently serves Kota, Rajasthan only.",
       "uploadUnknown": "We could not upload this document. Nothing was saved; try again in a minute."
     },
     "steps": {
@@ -257,7 +260,8 @@
       "line1Invalid": "Enter the address (3 to 120 characters).",
       "line2": "Address line 2",
       "city": "City",
-      "cityInvalid": "Enter the city.",
+      "cityPlaceholder": "Choose your city",
+      "cityInvalid": "Korza currently serves Kota, Rajasthan only.",
       "state": "State",
       "pincode": "PIN code",
       "pincodeInvalid": "Enter a valid 6-digit PIN code.",

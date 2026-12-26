@@ -113,11 +113,19 @@ select throws_ok(
 -- ============================================================================
 select throws_ok(
   $$ select api.set_pickup_address('b1080000-0000-7000-8000-0000000000a2'::uuid, 1, 'Main',
-       jsonb_build_object('line1', 'New Lane 9', 'city', 'Pune', 'state_code', '27', 'state', 'Maharashtra'), '411001', 'k-stale0') $$,
+       jsonb_build_object('line1', 'New Lane 9', 'city', 'Kota', 'state_code', '08', 'state', 'Rajasthan'), '411001', 'k-stale0') $$,
   'P0001', 'stale_version', 'a never-saved address expects version 0, not 1');
+select throws_ok(
+  $$ select api.set_pickup_address('b1080000-0000-7000-8000-0000000000a2'::uuid, 0, 'Main',
+       jsonb_build_object('line1', 'New Lane 9', 'city', 'Pune', 'state_code', '27', 'state', 'Maharashtra'), '411001', 'k-bad-location') $$,
+  'P0001', 'location_not_served', 'a city other than Kota is rejected even when every field is otherwise well-formed');
+select throws_ok(
+  $$ select api.set_pickup_address('b1080000-0000-7000-8000-0000000000a2'::uuid, 5, 'Main',
+       jsonb_build_object('line1', 'New Lane 9', 'city', '  KOTA  ', 'state_code', '08', 'state', 'Rajasthan'), '411001', 'k-case-ok') $$,
+  'P0001', 'stale_version', 'the city match ignores case and surrounding space ("  KOTA  " reaches the version check, not location_not_served)');
 
 insert into res select 'w1', api.set_pickup_address('b1080000-0000-7000-8000-0000000000a2'::uuid, 0, 'Main warehouse',
-  jsonb_build_object('line1', 'New Lane 9', 'line2', 'Near the market', 'city', 'Pune', 'state_code', '27', 'state', 'Maharashtra'),
+  jsonb_build_object('line1', 'New Lane 9', 'line2', 'Near the market', 'city', 'Kota', 'state_code', '08', 'state', 'Rajasthan'),
   '411001', 'k-s2-first');
 select is((select r ->> 'has_address' from res where tag = 'w1'), 'true', 'S2: now has an address');
 select is((select r -> 'address' ->> 'line2' from res where tag = 'w1'), 'Near the market', 'S2: optional line2 saved');
@@ -125,7 +133,7 @@ select is((select (r ->> 'version')::int from res where tag = 'w1'), 1, 'S2: ver
 
 -- replay: same idempotency key, same input -> the stored response, not a second insert
 insert into res select 'w2', api.set_pickup_address('b1080000-0000-7000-8000-0000000000a2'::uuid, 0, 'Main warehouse',
-  jsonb_build_object('line1', 'New Lane 9', 'line2', 'Near the market', 'city', 'Pune', 'state_code', '27', 'state', 'Maharashtra'),
+  jsonb_build_object('line1', 'New Lane 9', 'line2', 'Near the market', 'city', 'Kota', 'state_code', '08', 'state', 'Rajasthan'),
   '411001', 'k-s2-first');
 select is((select (r ->> 'version')::int from res where tag = 'w2'), 1, 'replay returns the same version, not a second save');
 
@@ -135,11 +143,11 @@ select is((select (r ->> 'version')::int from res where tag = 'w2'), 1, 'replay 
 select set_config('request.jwt.claims', '{"sub":"b1080000-0000-7000-8000-000000000001","role":"authenticated"}', true);
 select throws_ok(
   $$ select api.set_pickup_address('b1080000-0000-7000-8000-0000000000a1'::uuid, 9,
-       'Main pickup', jsonb_build_object('line1', 'New Line 1', 'city', 'Bengaluru', 'state_code', '29', 'state', 'Karnataka'), '560001', 'k-s1-stale') $$,
+       'Main pickup', jsonb_build_object('line1', 'New Line 1', 'city', 'Kota', 'state_code', '08', 'state', 'Rajasthan'), '560001', 'k-s1-stale') $$,
   'P0001', 'stale_version', 'editing S1 with the wrong version is refused');
 
 insert into res select 'w3', api.set_pickup_address('b1080000-0000-7000-8000-0000000000a1'::uuid, 1, 'Main pickup',
-  jsonb_build_object('line1', 'New Line 1', 'city', 'Bengaluru', 'state_code', '29', 'state', 'Karnataka'), '560001', 'k-s1-edit');
+  jsonb_build_object('line1', 'New Line 1', 'city', 'Kota', 'state_code', '08', 'state', 'Rajasthan'), '560001', 'k-s1-edit');
 select is((select r -> 'address' ->> 'line1' from res where tag = 'w3'), 'New Line 1', 'S1: line1 replaced');
 select is((select (r ->> 'version')::int from res where tag = 'w3'), 2, 'S1: version incremented, not reset');
 

@@ -48,7 +48,37 @@ export const GST_STATES = [
   { code: "38", name: "Ladakh" },
 ] as const;
 
-const STATE_CODES: readonly string[] = GST_STATES.map((s) => s.code);
+/**
+ * Korza serves one city today (owner decision, 2026-12-26; the launch city itself was already confirmed, PRD 2.1/10:
+ * "Launch city (Kota, confirmed 2026-12-21)"): Kota, Rajasthan. Business details' home state and the pickup/warehouse
+ * address are restricted to it on both the client and the server (DBSCHEMA C-275, migration 0275). Widening to more
+ * cities later means growing this list, not changing the shape of a form or an RPC.
+ */
+export const SERVED_LOCATIONS = [{ stateCode: "08", city: "Kota" }] as const;
+
+export const SERVED_STATES = GST_STATES.filter((s) =>
+  SERVED_LOCATIONS.some((l) => l.stateCode === s.code),
+);
+
+const SERVED_STATE_CODES: readonly string[] = SERVED_LOCATIONS.map((l) => l.stateCode);
+
+/**
+ * Every city Korza serves, for a city picker that does not need to wait on a state pick first (today there is
+ * exactly one, so field order in a form does not matter; a later city tied to a specific state can switch a form
+ * to `citiesServedIn` instead).
+ */
+export const SERVED_CITIES: readonly string[] = [...new Set(SERVED_LOCATIONS.map((l) => l.city))];
+
+/** Cities served for a given state code, for a state-scoped city picker. Empty when the state itself is not served. */
+export function citiesServedIn(stateCode: string): string[] {
+  return SERVED_LOCATIONS.filter((l) => l.stateCode === stateCode).map((l) => l.city);
+}
+
+/** Whether (stateCode, city) is one Korza serves today. City match ignores case and surrounding space. */
+export function isServedCity(stateCode: string, city: string): boolean {
+  const norm = city.trim().toLowerCase();
+  return SERVED_LOCATIONS.some((l) => l.stateCode === stateCode && l.city.toLowerCase() === norm);
+}
 
 export const createStoreSchema = z.object({
   display_name: z
@@ -60,7 +90,7 @@ export const createStoreSchema = z.object({
   tax_segment: z
     .string()
     .refine((v) => (TAX_SEGMENTS as readonly string[]).includes(v), "segmentRequired"),
-  home_state_code: z.string().refine((v) => STATE_CODES.includes(v), "stateRequired"),
+  home_state_code: z.string().refine((v) => SERVED_STATE_CODES.includes(v), "stateRequired"),
 });
 
 export type CreateStoreValues = z.infer<typeof createStoreSchema>;

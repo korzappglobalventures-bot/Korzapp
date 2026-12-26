@@ -56,6 +56,7 @@ select throws_ok($$select api.create_seller_application('Second Store', 'B', '08
 select throws_ok($$select api.create_seller_application('ab', 'B', '08', 'k-bad-1')$$, 'P0001', 'invalid_input', 'name too short');
 select throws_ok($$select api.create_seller_application('Good Name', 'D', '08', 'k-bad-2')$$, 'P0001', 'invalid_input', 'bad segment');
 select throws_ok($$select api.create_seller_application('Good Name', 'B', '25', 'k-bad-3')$$, 'P0001', 'invalid_input', 'state code 25 is not a GST state');
+select throws_ok($$select api.create_seller_application('Good Name', 'B', '27', 'k-bad-kota')$$, 'P0001', 'location_not_served', 'Korza serves Kota, Rajasthan only - a valid GST state other than 08 is refused');
 select throws_ok($$select api.create_seller_application('Good Name', 'B', '08', '')$$, 'P0001', 'invalid_input', 'empty idempotency key');
 select set_config('request.jwt.claims', '{"role":"authenticated"}', true);
 select throws_ok($$select api.create_seller_application('Good Name', 'B', '08', 'k-anon')$$, 'P0001', 'not_authenticated', 'no user: not_authenticated');
@@ -103,10 +104,12 @@ select is(api.update_seller_application(current_setting('t.s1')::uuid, 4,
 select is(api.update_seller_application(current_setting('t.s1')::uuid, 5,
   '{"bank":{"holder":"Store One Traders","ifsc":"HDFC0001234","account_enc":"AAECAwQFBg==","account_last4":"9999","key_id":"dev-1"}}', 'k-up-11') -> 'bank' ->> 'account_last4', '9999', 'a new bank account replaces the unverified one');
 select is(api.update_seller_application(current_setting('t.s1')::uuid, 6,
-  '{"warehouse":{"label":"Main","address":{"line1":"1 Market Road"},"pincode":"302001"}}', 'k-up-12') -> 'warehouse' ->> 'pincode', '302001', 'warehouse saved');
+  '{"warehouse":{"label":"Main","address":{"line1":"1 Market Road","city":"Kota","state_code":"08"},"pincode":"302001"}}', 'k-up-12') -> 'warehouse' ->> 'pincode', '302001', 'warehouse saved');
 select is(api.update_seller_application(current_setting('t.s1')::uuid, 7,
-  '{"warehouse":{"label":"Main 2","address":{"line1":"2 Market Road"},"pincode":"302002"}}', 'k-up-13') -> 'warehouse' ->> 'label', 'Main 2', 'warehouse updated in place');
+  '{"warehouse":{"label":"Main 2","address":{"line1":"2 Market Road","city":"Kota","state_code":"08"},"pincode":"302002"}}', 'k-up-13') -> 'warehouse' ->> 'label', 'Main 2', 'warehouse updated in place');
 select throws_ok(format($$select api.update_seller_application(%L, 8, '{"warehouse":{"label":"M","address":{},"pincode":"12"}}', 'k-up-14')$$, current_setting('t.s1')), 'P0001', 'invalid_input', 'bad pincode rejected');
+select throws_ok(format($$select api.update_seller_application(%L, 8, '{"warehouse":{"label":"M","address":{"line1":"3 Market Road","city":"Jaipur","state_code":"08"},"pincode":"302003"}}', 'k-up-14b')$$, current_setting('t.s1')), 'P0001', 'location_not_served', 'a city other than Kota is rejected');
+select throws_ok(format($$select api.update_seller_application(%L, 8, '{"home_state_code":"27"}', 'k-up-14c')$$, current_setting('t.s1')), 'P0001', 'location_not_served', 'a state other than Rajasthan is rejected');
 
 -- others cannot touch S1
 select set_config('request.jwt.claims', '{"sub":"b4800000-0000-7000-8000-000000000004","role":"authenticated","aal":"aal2"}', true);
