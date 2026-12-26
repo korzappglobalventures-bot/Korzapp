@@ -299,6 +299,18 @@ export const changeProductStatus = (a: {
     p_idempotency_key: a.idempotencyKey,
   });
 
+/** Takes back the last pause or archive of this shop's own, within two minutes (migration 0284). */
+export const undoProductStatus = (a: {
+  productId: string;
+  expectedVersion: number;
+  idempotencyKey: string;
+}) =>
+  callProduct("seller_undo_product_status", {
+    p_product_id: a.productId,
+    p_expected_version: a.expectedVersion,
+    p_idempotency_key: a.idempotencyKey,
+  });
+
 /** Creates a customisation field, or edits the one with the same code (migration 0083). Draft, rejected or paused products only. */
 export const saveCustomisationField = (a: {
   productId: string;

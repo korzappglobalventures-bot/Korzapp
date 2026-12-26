@@ -154,6 +154,7 @@ export function ZonesCard({ settings }: { settings: DeliverySettings }) {
   const t = useTranslations("delivery");
   const locale = useLocale() === "hi" ? "hi" : "en";
   const del = useDeleteZone();
+  const upsert = useUpsertZone();
   const { toast } = useSellerToast();
   const [editing, setEditing] = useState<Zone | "new" | null>(null);
   const [error, setError] = useState<DeliveryErrorKey | null>(null);
@@ -168,7 +169,29 @@ export function ZonesCard({ settings }: { settings: DeliverySettings }) {
         zoneId: zone.id,
         idempotencyKey: `del-${zone.id}`,
       });
-      toast({ message: t("zones.deleted"), tone: "success" });
+      toast({
+        message: t("zones.deleted"),
+        tone: "success",
+        duration: 8000,
+        action: {
+          label: t("zones.undo"),
+          // A zone has no restore call: the same area is created again (a new id, same name, pincodes, fee and state).
+          onClick: () => {
+            const args = {
+              sellerId: settings.seller_id,
+              zoneId: null,
+              name: zone.name,
+              pincodes: zone.pincodes,
+              feePaise: zone.fee_paise,
+              active: zone.active,
+            };
+            upsert
+              .mutateAsync({ ...args, idempotencyKey: `undo-${zone.id}` })
+              .then(() => toast({ message: t("zones.restored"), tone: "success" }))
+              .catch(() => toast({ message: t("zones.undoFailed"), tone: "error" }));
+          },
+        },
+      });
     } catch (err) {
       setError(mapDeliveryError(err));
       throw err;

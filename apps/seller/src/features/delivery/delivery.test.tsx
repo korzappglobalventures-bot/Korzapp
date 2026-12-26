@@ -342,6 +342,33 @@ describe("zones, cut-off and slots", () => {
     expect(calls("delete_self_delivery_zone")[0]![1]).toMatchObject({ p_zone_id: "z1" });
   });
 
+  it("offers Undo after a zone is deleted and creates the same area again", async () => {
+    const zone = {
+      id: "z1",
+      name: "Old city",
+      pincodes: ["302001", "302002"],
+      fee_paise: 2500,
+      active: true,
+    };
+    serve({
+      get_delivery_settings: () => settings({ zones: [zone], zone_count: 1 }),
+      delete_self_delivery_zone: () => settings(),
+      upsert_self_delivery_zone: () => settings({ zones: [{ ...zone, id: "z2" }], zone_count: 1 }),
+    });
+    const user = userEvent.setup();
+    renderApp("/settings/delivery");
+    await user.click(await screen.findByRole("button", { name: "Delete" }));
+    await user.click(await screen.findByRole("button", { name: "Delete area" }));
+    await user.click(await screen.findByRole("button", { name: "Undo" }));
+    await waitFor(() => expect(calls("upsert_self_delivery_zone")).toHaveLength(1));
+    expect(calls("upsert_self_delivery_zone")[0]![1]).toMatchObject({
+      p_zone_id: null,
+      p_name: "Old city",
+      p_pincodes: ["302001", "302002"],
+      p_fee_paise: 2500,
+    });
+  });
+
   it("saves a cut-off and a slot through the settings patch", async () => {
     serve({
       get_delivery_settings: () => settings(),

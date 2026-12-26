@@ -221,7 +221,10 @@
     "removeTitle": "Remove this product",
     "sent": "Sent for review.",
     "pausedToast": "Product paused.",
-    "archivedToast": "Product archived."
+    "archivedToast": "Product archived.",
+    "undo": "Undo",
+    "undone": "Change undone.",
+    "undoFailed": "Could not undo. Too much time has passed or the product changed."
   },
   "errors": {
     "network": "Could not reach the server. Try again.",
@@ -291,11 +294,12 @@
     "noFile": "No photo chosen yet",
     "replaceShort": "Replace",
     "removeTitle": "Remove photo {n}?",
-    "removeHint": "The photo and its file are deleted. This cannot be undone.",
+    "removeHint": "The photo and its file are deleted a few seconds later. You can undo it until then.",
     "removeYes": "Remove photo",
     "removing": "Removing…",
     "keep": "Keep photo",
     "removed": "Photo removed.",
+    "undo": "Undo",
     "added": "{count, plural, one {# photo added.} other {# photos added.}}",
     "optional": "(optional)"
   },

@@ -11,7 +11,7 @@ import {
   ImageOff,
   focusFirstInvalid,
 } from "@korza/ui";
-import { useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useSellerToast } from "../shell/seller-page";
 import { useTranslations } from "use-intl";
 import { env } from "../../lib/env";
@@ -34,6 +34,9 @@ const errorKey = (err: unknown): ImageErrorKey =>
       : "imageTooLarge"
     : mapProductError(err);
 
+/** How long a removed photo waits before it is really deleted, and how long "Undo" stays on screen. */
+export const photoUndo = { ms: 8000 };
+
 /**
  * Photos of a product. The first photo is the main one: "Make main" and the arrows change the order, "Replace" swaps a photo in place, "Remove"
  * deletes it and its file. Several files can be added at once; they go one after the other and each shows its own state. Editable products only.
@@ -54,7 +57,13 @@ export function ImageSection({ product }: { product: ProductDetail }) {
   const uploadRef = useRef<HTMLFormElement>(null);
   const { toast } = useSellerToast();
   const room = MAX_PRODUCT_IMAGES - product.images.length;
+  // A removed photo is hidden at once and really deleted after a short wait, so "Undo" in the toast is a true undo.
+  const [hidden, setHidden] = useState<ReadonlySet<string>>(new Set());
+  const pendingRemovals = useRef(
+    new Map<string, { run: () => void; timer: ReturnType<typeof setTimeout> }>(),
+  );
   const busy =
+    hidden.size > 0 ||
     add.isPending ||
     remove.isPending ||
     reorder.isPending ||
@@ -160,20 +169,50 @@ export function ImageSection({ product }: { product: ProductDetail }) {
     }
   };
 
-  const removePhoto = async (m: ProductDetail["images"][number]) => {
+  const unhide = (id: string) =>
+    setHidden((h) => {
+      const n = new Set(h);
+      n.delete(id);
+      return n;
+    });
+  const removePhoto = (m: ProductDetail["images"][number]) => {
     setError(null);
-    try {
-      await remove.mutateAsync({
-        mediaId: m.id,
-        path: m.path,
-        idempotencyKey: `${formId}-rm-${m.id}`,
-      });
-      toast({ message: t("images.removed"), tone: "success" });
-    } catch (err) {
-      setError(errorKey(err));
-      throw err;
-    }
+    const commit = () => {
+      const entry = pendingRemovals.current.get(m.id);
+      if (!entry) return;
+      clearTimeout(entry.timer);
+      pendingRemovals.current.delete(m.id);
+      remove
+        .mutateAsync({ mediaId: m.id, path: m.path, idempotencyKey: `${formId}-rm-${m.id}` })
+        .catch((err) => setError(errorKey(err)))
+        .finally(() => unhide(m.id));
+    };
+    pendingRemovals.current.set(m.id, { run: commit, timer: setTimeout(commit, photoUndo.ms) });
+    setHidden((h) => new Set(h).add(m.id));
+    toast({
+      message: t("images.removed"),
+      tone: "success",
+      duration: photoUndo.ms,
+      action: {
+        label: t("images.undo"),
+        onClick: () => {
+          const entry = pendingRemovals.current.get(m.id);
+          if (!entry) return;
+          clearTimeout(entry.timer);
+          pendingRemovals.current.delete(m.id);
+          unhide(m.id);
+        },
+      },
+    });
+    return Promise.resolve();
   };
+  // Leaving the page keeps the seller's decision: a photo still waiting is removed then.
+  useEffect(() => {
+    const pending = pendingRemovals.current;
+    return () => {
+      for (const entry of [...pending.values()]) entry.run();
+    };
+  }, []);
 
   return (
     <Card className="space-y-3 p-4">
@@ -182,109 +221,111 @@ export function ImageSection({ product }: { product: ProductDetail }) {
         <p className="text-sm text-muted-foreground">{t("images.empty")}</p>
       ) : (
         <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-          {product.images.map((m, i) => (
-            <li key={m.id} className="space-y-2">
-              <div className="relative">
-                {/* A leading slash is a demo file the storefront serves, not this app (same rule as the product list): show a tile, not a broken image. */}
-                {m.path.startsWith("/") ? (
-                  <div
-                    role="img"
-                    aria-label={m.alt ?? product.title}
-                    className="flex aspect-square w-full items-center justify-center rounded-xl bg-muted text-muted-foreground"
-                  >
-                    <ImageOff aria-hidden="true" className="size-8" />
-                  </div>
-                ) : (
-                  <img
-                    src={`${env.supabaseUrl}/storage/v1/object/public/${m.path}`}
-                    alt={m.alt ?? product.title}
-                    className="aspect-square w-full rounded-xl object-cover"
-                  />
-                )}
-                {i === 0 ? (
-                  <p className="absolute top-2 left-2 rounded-md bg-background/90 px-2 py-0.5 text-xs font-medium text-foreground">
-                    {t("images.main")}
+          {product.images.map((m, i) =>
+            hidden.has(m.id) ? null : (
+              <li key={m.id} className="space-y-2">
+                <div className="relative">
+                  {/* A leading slash is a demo file the storefront serves, not this app (same rule as the product list): show a tile, not a broken image. */}
+                  {m.path.startsWith("/") ? (
+                    <div
+                      role="img"
+                      aria-label={m.alt ?? product.title}
+                      className="flex aspect-square w-full items-center justify-center rounded-xl bg-muted text-muted-foreground"
+                    >
+                      <ImageOff aria-hidden="true" className="size-8" />
+                    </div>
+                  ) : (
+                    <img
+                      src={`${env.supabaseUrl}/storage/v1/object/public/${m.path}`}
+                      alt={m.alt ?? product.title}
+                      className="aspect-square w-full rounded-xl object-cover"
+                    />
+                  )}
+                  {i === 0 ? (
+                    <p className="absolute top-2 left-2 rounded-md bg-background/90 px-2 py-0.5 text-xs font-medium text-foreground">
+                      {t("images.main")}
+                    </p>
+                  ) : null}
+                </div>
+                {replacing === m.id ? (
+                  <p className="text-xs text-muted-foreground" role="status">
+                    {t("images.replacing")}
                   </p>
                 ) : null}
-              </div>
-              {replacing === m.id ? (
-                <p className="text-xs text-muted-foreground" role="status">
-                  {t("images.replacing")}
-                </p>
-              ) : null}
-              {product.can_edit ? (
-                <div className="space-y-2">
-                  {/* The order moves along the grid, so the arrows point left and right. */}
-                  <div className="flex gap-1">
-                    <Button
-                      variant="outline"
-                      className="flex-1"
-                      disabled={busy || i === 0}
-                      aria-label={`${t("images.moveUp")} ${i + 1}`}
-                      onClick={() => move(i, i - 1)}
-                    >
-                      <ChevronLeft aria-hidden="true" className="size-5" />
-                    </Button>
-                    <Button
-                      variant="outline"
-                      className="flex-1"
-                      disabled={busy || i === ids.length - 1}
-                      aria-label={`${t("images.moveDown")} ${i + 1}`}
-                      onClick={() => move(i, i + 1)}
-                    >
-                      <ChevronRight aria-hidden="true" className="size-5" />
-                    </Button>
-                  </div>
-                  {/* The main photo keeps the slot of "Make main", so every tile's buttons line up. */}
-                  {i > 0 ? (
-                    <Button
-                      variant="outline"
-                      className="w-full"
-                      disabled={busy}
-                      aria-label={`${t("images.makeMain")} ${i + 1}`}
-                      onClick={() => move(i, 0)}
-                    >
-                      {t("images.makeMain")}
-                    </Button>
-                  ) : (
-                    <div aria-hidden="true" className="h-[max(2.75rem,var(--target-min,0px))]" />
-                  )}
-                  <FileInput
-                    buttonLabel={t("images.replaceShort")}
-                    fileName=""
-                    accept="image/*"
-                    disabled={busy}
-                    aria-label={`${t("images.replace")} ${i + 1}`}
-                    className="[&>button]:w-full"
-                    onChange={(e) => {
-                      void replace(i, e.target.files?.[0]);
-                      e.target.value = "";
-                    }}
-                  />
-                  <ConfirmDialog
-                    trigger={
+                {product.can_edit ? (
+                  <div className="space-y-2">
+                    {/* The order moves along the grid, so the arrows point left and right. */}
+                    <div className="flex gap-1">
+                      <Button
+                        variant="outline"
+                        className="flex-1"
+                        disabled={busy || i === 0}
+                        aria-label={`${t("images.moveUp")} ${i + 1}`}
+                        onClick={() => move(i, i - 1)}
+                      >
+                        <ChevronLeft aria-hidden="true" className="size-5" />
+                      </Button>
+                      <Button
+                        variant="outline"
+                        className="flex-1"
+                        disabled={busy || i === ids.length - 1}
+                        aria-label={`${t("images.moveDown")} ${i + 1}`}
+                        onClick={() => move(i, i + 1)}
+                      >
+                        <ChevronRight aria-hidden="true" className="size-5" />
+                      </Button>
+                    </div>
+                    {/* The main photo keeps the slot of "Make main", so every tile's buttons line up. */}
+                    {i > 0 ? (
                       <Button
                         variant="outline"
                         className="w-full"
                         disabled={busy}
-                        aria-label={`${t("images.remove")} ${i + 1}`}
+                        aria-label={`${t("images.makeMain")} ${i + 1}`}
+                        onClick={() => move(i, 0)}
                       >
-                        {t("images.remove")}
+                        {t("images.makeMain")}
                       </Button>
-                    }
-                    title={t("images.removeTitle", { n: i + 1 })}
-                    description={t("images.removeHint")}
-                    confirmLabel={t("images.removeYes")}
-                    pendingLabel={t("images.removing")}
-                    cancelLabel={t("images.keep")}
-                    tone="destructive"
-                    onConfirm={() => removePhoto(m)}
-                    error={error ? t(`images.errors.${error}` as never) : null}
-                  />
-                </div>
-              ) : null}
-            </li>
-          ))}
+                    ) : (
+                      <div aria-hidden="true" className="h-[max(2.75rem,var(--target-min,0px))]" />
+                    )}
+                    <FileInput
+                      buttonLabel={t("images.replaceShort")}
+                      fileName=""
+                      accept="image/*"
+                      disabled={busy}
+                      aria-label={`${t("images.replace")} ${i + 1}`}
+                      className="[&>button]:w-full"
+                      onChange={(e) => {
+                        void replace(i, e.target.files?.[0]);
+                        e.target.value = "";
+                      }}
+                    />
+                    <ConfirmDialog
+                      trigger={
+                        <Button
+                          variant="outline"
+                          className="w-full"
+                          disabled={busy}
+                          aria-label={`${t("images.remove")} ${i + 1}`}
+                        >
+                          {t("images.remove")}
+                        </Button>
+                      }
+                      title={t("images.removeTitle", { n: i + 1 })}
+                      description={t("images.removeHint")}
+                      confirmLabel={t("images.removeYes")}
+                      pendingLabel={t("images.removing")}
+                      cancelLabel={t("images.keep")}
+                      tone="destructive"
+                      onConfirm={() => removePhoto(m)}
+                      error={error ? t(`images.errors.${error}` as never) : null}
+                    />
+                  </div>
+                ) : null}
+              </li>
+            ),
+          )}
         </ul>
       )}
       <FormMessage tone="error">{error ? t(`images.errors.${error}` as never) : null}</FormMessage>

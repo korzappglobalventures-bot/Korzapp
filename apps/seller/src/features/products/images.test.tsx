@@ -2,6 +2,7 @@ import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { clearAccessCache } from "../auth/access";
+import { photoUndo } from "./image-section";
 import { renderApp } from "../../test/render-app";
 import { fakeSession, resetSupabaseMock, setSession, supabaseMock } from "../../test/supabase-mock";
 
@@ -71,6 +72,10 @@ function serve(handlers: Record<string, Handler>) {
   });
 }
 const calls = (name: string) => supabaseMock.rpc.mock.calls.filter((c) => c[0] === name);
+
+beforeEach(() => {
+  photoUndo.ms = 20;
+});
 
 beforeEach(() => {
   resetSupabaseMock();
@@ -169,6 +174,22 @@ describe("product photos", () => {
     await waitFor(() => expect(calls("seller_remove_product_image")).toHaveLength(1));
     expect(calls("seller_remove_product_image")[0]![1]).toMatchObject({ p_media_id: "m-0" });
     expect(await screen.findByText("No photos yet. Add at least one clear photo.")).toBeTruthy();
+  });
+
+  it("hides a removed photo at once and deletes it only after the wait, or when the page is left", async () => {
+    photoUndo.ms = 60_000;
+    serve({
+      seller_get_product: () => product({ images: [image(0)] }),
+      seller_remove_product_image: () => product({ images: [] }),
+    });
+    const user = userEvent.setup();
+    const { unmount } = renderApp(`/products/${PID}`);
+    await user.click(await screen.findByRole("button", { name: "Remove 1" }));
+    await user.click(await screen.findByRole("button", { name: "Remove photo" }));
+    await waitFor(() => expect(screen.queryByRole("button", { name: "Remove 1" })).toBeNull());
+    expect(calls("seller_remove_product_image")).toHaveLength(0);
+    unmount();
+    await waitFor(() => expect(calls("seller_remove_product_image")).toHaveLength(1));
   });
 
   it("hides upload and remove while the product is in review", async () => {

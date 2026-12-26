@@ -103,6 +103,9 @@
     "deleting": "Deleting…",
     "saved": "Area saved.",
     "deleted": "Area deleted.",
+    "undo": "Undo",
+    "restored": "Area restored.",
+    "undoFailed": "Could not restore the area.",
     "feeInvalid": "Enter the fee in rupees, like 30 or 30.50.",
     "defaultFeeAmount": "Uses your delivery fee ({fee})"
   },

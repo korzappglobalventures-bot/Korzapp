@@ -21,6 +21,7 @@ import { hashOf, mapProductError, type ProductErrorKey } from "./errors";
 import {
   useCategoryAttributes,
   useChangeProductStatus,
+  useUndoProductStatus,
   useDeleteProduct,
   useProduct,
   useSubmitProduct,
@@ -143,6 +144,7 @@ function Actions({ product }: { product: ProductDetail }) {
   const t = useTranslations("products");
   const submit = useSubmitProduct();
   const change = useChangeProductStatus();
+  const undoStatus = useUndoProductStatus();
   const del = useDeleteProduct();
   const navigate = useNavigate();
   const { toast } = useSellerToast();
@@ -157,21 +159,47 @@ function Actions({ product }: { product: ProductDetail }) {
   const busy = submit.isPending || change.isPending || del.isPending;
   const canDelete = product.status === "draft" || product.status === "rejected";
 
-  const run = async (fn: () => Promise<unknown>, done?: string) => {
+  /** The success toast of a pause or archive carries "Undo" (migration 0284): it takes the change back if nothing else touched the product. */
+  const announce = (done: string, result: unknown, undoable: boolean) => {
+    const version = (result as { version?: number } | null)?.version;
+    if (!undoable || typeof version !== "number") {
+      toast({ message: done, tone: "success" });
+      return;
+    }
+    toast({
+      message: done,
+      tone: "success",
+      duration: 8000,
+      action: {
+        label: t("actions.undo"),
+        onClick: () => {
+          undoStatus
+            .mutateAsync({
+              productId: product.product_id,
+              expectedVersion: version,
+              idempotencyKey: `${formId}-undo-${version}`,
+            })
+            .then(() => toast({ message: t("actions.undone"), tone: "success" }))
+            .catch(() => toast({ message: t("actions.undoFailed"), tone: "error" }));
+        },
+      },
+    });
+  };
+  const run = async (fn: () => Promise<unknown>, done?: string, undoable = false) => {
     setError(null);
     try {
-      await fn();
-      if (done) toast({ message: done, tone: "success" });
+      const result = await fn();
+      if (done) announce(done, result, undoable);
     } catch (err) {
       setError(mapProductError(err));
     }
   };
   /** For a confirmation dialog: rethrows so the dialog stays open and shows the error. */
-  const runInDialog = async (fn: () => Promise<unknown>, done?: string) => {
+  const runInDialog = async (fn: () => Promise<unknown>, done?: string, undoable = false) => {
     setError(null);
     try {
-      await fn();
-      if (done) toast({ message: done, tone: "success" });
+      const result = await fn();
+      if (done) announce(done, result, undoable);
     } catch (err) {
       setError(mapProductError(err));
       throw err;
@@ -187,6 +215,7 @@ function Actions({ product }: { product: ProductDetail }) {
     run(
       () => change.mutateAsync(changeArgs(action)),
       action === "pause" ? t("actions.pausedToast") : t("actions.sent"),
+      action === "pause",
     );
   const canArchive = ["draft", "rejected", "paused"].includes(product.status);
   const errorText = error ? t(`errors.${error}` as never) : null;
@@ -282,6 +311,7 @@ function Actions({ product }: { product: ProductDetail }) {
                   runInDialog(
                     () => change.mutateAsync(changeArgs("archive")),
                     t("actions.archivedToast"),
+                    true,
                   )
                 }
                 error={errorText}

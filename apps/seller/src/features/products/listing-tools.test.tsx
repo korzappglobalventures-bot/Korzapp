@@ -455,6 +455,27 @@ describe("product page", () => {
     expect(await screen.findByText(/This product is paused and not for sale/)).toBeTruthy();
   });
 
+  it("offers Undo after a pause and takes the pause back with the new version", async () => {
+    serve({
+      seller_get_product: () => product({ status: "published", can_edit: false, missing: [] }),
+      seller_change_product_status: () =>
+        product({ status: "paused", version: 2, can_edit: true, missing: [] }),
+      seller_undo_product_status: () =>
+        product({ status: "published", version: 3, can_edit: false, missing: [] }),
+    });
+    const user = userEvent.setup();
+    renderApp(`/products/${PID}`);
+    await screen.findByText("This product is live.");
+    await user.click(screen.getByRole("button", { name: "Pause" }));
+    await user.click(await screen.findByRole("button", { name: "Undo" }));
+    await waitFor(() => expect(calls("seller_undo_product_status")).toHaveLength(1));
+    expect(calls("seller_undo_product_status")[0]![1]).toMatchObject({
+      p_product_id: PID,
+      p_expected_version: 2,
+    });
+    expect(await screen.findByText("This product is live.")).toBeTruthy();
+  });
+
   it("says when the product is not found", async () => {
     serve({ seller_get_product: () => new Error("not_found") });
     renderApp(`/products/${PID}`);

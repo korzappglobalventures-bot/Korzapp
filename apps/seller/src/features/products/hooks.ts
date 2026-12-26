@@ -6,6 +6,7 @@ import {
   removeProductImage,
   reorderProductImages,
   changeProductStatus,
+  undoProductStatus,
   createProduct,
   deleteCustomisationField,
   fetchCategories,
@@ -117,6 +118,7 @@ export const useSetPrice = () => useProductWrite(setPrice);
 export const useSetStock = () => useProductWrite(setStock);
 export const useSubmitProduct = () => useProductWrite(submitProduct);
 export const useChangeProductStatus = () => useProductWrite(changeProductStatus);
+export const useUndoProductStatus = () => useProductWrite(undoProductStatus);
 
 export const useAddProductImage = () => useProductWrite(addProductImage);
 export const useRemoveProductImage = () => useProductWrite(removeProductImage);
