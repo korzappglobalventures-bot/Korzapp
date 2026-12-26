@@ -72,7 +72,7 @@ export type Machine =
 export const statusMap: Record<Machine, Record<string, StatusEntry>> = {
   shipment: {
     pending_payment: { token: "warning", icon: Clock, labelKey: "status.shipment.pending_payment" },
-    confirmed: { token: "info", icon: Clock, labelKey: "status.shipment.confirmed" },
+    confirmed: { token: "warning", icon: Clock, labelKey: "status.shipment.confirmed" },
     seller_accepted: { token: "info", icon: Clock, labelKey: "status.shipment.seller_accepted" },
     in_production: { token: "info", icon: Hammer, labelKey: "status.shipment.in_production" },
     ready: { token: "warning", icon: PackageCheck, labelKey: "status.shipment.ready" },
