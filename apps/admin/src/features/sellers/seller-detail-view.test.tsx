@@ -247,6 +247,7 @@ describe("Seller detail", () => {
     });
     renderApp(`/sellers/${ID}`);
     await screen.findByRole("heading", { name: "Rangoli Home Studio" });
-    await waitFor(() => expect(screen.queryByText("Field visits")).toBeNull());
+    // the side nav of a staff member who holds the key also says "Field visits" (0271), so look for the panel heading
+    await waitFor(() => expect(screen.queryByRole("heading", { name: "Field visits" })).toBeNull());
   });
 });
