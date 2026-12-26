@@ -311,3 +311,8 @@
 2,seller,products,products.errors.duplicateBarcode,"Another variant of this product already has this barcode.","इस उत्पाद के दूसरे वेरिएंट में यही बारकोड पहले से है।",,
 2,seller,products,products.actions.missing.licence_fssai,"Add your shop's FSSAI number in Settings, Licences","सेटिंग्स, लाइसेंस में अपनी दुकान का FSSAI नंबर जोड़ें",,
 2,storefront,database,catalog.attribute.label_hi,"FSSAI licence number","FSSAI लाइसेंस नंबर",,
+2,admin,wave3AdminCatalog,wave3AdminCatalog.licences.fssaiNumber,"FSSAI number","FSSAI नंबर",,
+2,admin,wave3AdminCatalog,wave3AdminCatalog.licences.expiryLine,"Expires {expiry}","समाप्ति {expiry}",,
+2,admin,wave3AdminCatalog,wave3AdminCatalog.licences.enteredByShop,"Entered by the shop's owner.","दुकान के मालिक ने लिखा है।",,
+2,admin,wave3AdminCatalog,wave3AdminCatalog.licences.enteredByStaff,"Entered by Korza staff.","Korza स्टाफ़ ने लिखा है।",,
+2,admin,wave3AdminCatalog,wave3AdminCatalog.licences.checkBeforeVerify,"Compare it with the licence certificate before you mark it as verified.","जाँचा हुआ मार्क करने से पहले इसे लाइसेंस के सर्टिफ़िकेट से मिला लें।",,

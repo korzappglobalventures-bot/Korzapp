@@ -91,6 +91,36 @@ describe("shop licences on the review page", () => {
     expect(screen.getByText("Needed by: Food")).toBeTruthy();
   });
 
+  it("shows the FSSAI number large, and who entered it", async () => {
+    checklist = [
+      row({
+        status: "unverified",
+        number: "12345678901234",
+        entered_at: "2026-12-01T01:00:00Z",
+        entered_by_shop: true,
+      }),
+    ];
+    renderApp(`/moderation/${PID}`);
+    expect(await screen.findByText("12345678901234")).toBeTruthy();
+    expect(screen.getByText("FSSAI number:")).toBeTruthy();
+    expect(screen.getByText(/Entered by the shop's owner\./)).toBeTruthy();
+    expect(screen.getByText(/Compare it with the licence certificate/)).toBeTruthy();
+  });
+
+  it("says staff entered it, with no reminder to compare", async () => {
+    checklist = [
+      row({
+        status: "verified",
+        number: "12345678901234",
+        verified_at: "2026-12-02T01:00:00Z",
+        entered_by_shop: false,
+      }),
+    ];
+    renderApp(`/moderation/${PID}`);
+    expect(await screen.findByText(/Entered by Korza staff\./)).toBeTruthy();
+    expect(screen.queryByText(/Compare it with the licence certificate/)).toBeNull();
+  });
+
   it("records a licence with the kind, number and expiry", async () => {
     const user = userEvent.setup();
     renderApp(`/moderation/${PID}`);

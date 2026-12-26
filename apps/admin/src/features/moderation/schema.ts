@@ -139,6 +139,8 @@ export const licenceRowSchema = z.object({
   entered_at: z.string().nullable(),
   verified_at: z.string().nullable(),
   verified_by_you: z.boolean().nullable(),
+  /** Migration 0280: true when the shop's owner typed the number, false when staff did, null when no number is recorded. */
+  entered_by_shop: z.boolean().nullable().optional(),
 });
 export const sellerLicencesSchema = z.object({
   seller: z.object({ id: z.string(), display_name: z.string() }),

@@ -235,7 +235,12 @@
       "network": "We could not reach the server. Check your connection and try again.",
       "unknown": "Something went wrong. Try again."
     },
-    "heading": "Shop licences"
+    "heading": "Shop licences",
+    "fssaiNumber": "FSSAI number",
+    "expiryLine": "Expires {expiry}",
+    "enteredByShop": "Entered by the shop's owner.",
+    "enteredByStaff": "Entered by Korza staff.",
+    "checkBeforeVerify": "Compare it with the licence certificate before you mark it as verified."
   },
   "sellerLicences": {
     "title": "Licences",

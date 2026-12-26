@@ -93,6 +93,9 @@ function serve(handlers: Record<string, (args: Record<string, unknown>) => Reply
   supabaseMock.rpc.mockImplementation(async (name, args) => {
     if (name === "holds_permission") return { data: true, error: null };
     if (name === "admin_field_visits" && !handlers[name]) return { data: VISITS, error: null };
+    // staff who may not moderate listings get the licence read refused, and the panel draws nothing
+    if (name === "admin_seller_licences" && !handlers[name])
+      return { data: null, error: { message: "forbidden" } };
     const h = handlers[name];
     return h
       ? h((args ?? {}) as Record<string, unknown>)
@@ -137,6 +140,45 @@ describe("Seller detail", () => {
     expect(screen.getByRole("link", { name: "Open KYC review" }).getAttribute("href")).toBe(
       `/kyc/${ID}`,
     );
+  });
+
+  it("shows the shop's FSSAI number and who entered it, for staff who may moderate listings", async () => {
+    serve({
+      admin_seller_detail: ok(detail()),
+      admin_seller_licences: ok({
+        seller: { id: ID, display_name: "Rangoli Home Studio" },
+        checklist: [
+          {
+            code: "fssai",
+            name: "fssai",
+            required: true,
+            required_count: 1,
+            categories: ["Food"],
+            status: "unverified",
+            number: "12345678901234",
+            expires_on: null,
+            note: null,
+            entered_at: "2026-12-01T01:00:00Z",
+            verified_at: null,
+            verified_by_you: null,
+            entered_by_shop: true,
+          },
+        ],
+        codes: ["fssai"],
+      }),
+    });
+    renderApp(`/sellers/${ID}`);
+    expect(await screen.findByText("12345678901234")).toBeTruthy();
+    expect(screen.getByText(/Entered by the shop's owner\./)).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Mark as verified" })).toBeTruthy();
+  });
+
+  it("draws no licence panel when the read is refused", async () => {
+    serve({ admin_seller_detail: ok(detail()) });
+    renderApp(`/sellers/${ID}`);
+    await screen.findByRole("heading", { name: "Rangoli Home Studio" });
+    expect(screen.queryByText(/^Licences of /)).toBeNull();
+    expect(screen.queryByText("We could not load the licences.")).toBeNull();
   });
 
   it("asks the RPC for exactly this seller", async () => {

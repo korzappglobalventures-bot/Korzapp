@@ -108,6 +108,21 @@ update parties.seller_licence set expires_on = current_date - 1 where seller_id 
 select is(pg_temp.rows() -> 0 ->> 'value', '99999999999999', 'verified but expired: the shop row is not shown');
 
 -- ============================================================================
+-- D2. who entered the number (0280): staff see a yes or no, the shop's own view does not carry it
+-- ============================================================================
+create function pg_temp.fssai_row(p_seller uuid) returns jsonb language sql as $$
+  select e from jsonb_array_elements(parties.licence_checklist(p_seller, null)) e where e ->> 'code' = 'fssai' $$;
+select is(pg_temp.fssai_row('5e790000-0000-7000-8000-000000000001') -> 'entered_by_shop', 'true'::jsonb, 'a number the owner typed: entered_by_shop is true');
+update parties.seller_licence set entered_by = '0a790000-0000-7000-8000-0000000000a2' where seller_id = '5e790000-0000-7000-8000-000000000001' and code = 'fssai';
+select is(pg_temp.fssai_row('5e790000-0000-7000-8000-000000000001') -> 'entered_by_shop', 'false'::jsonb, 'a number staff entered: false');
+select is(pg_temp.fssai_row('5e790000-0000-7000-8000-000000000002'), null::jsonb, 'a shop with no licence has no row');
+update parties.seller_licence set entered_by = '0a790000-0000-7000-8000-000000000001' where seller_id = '5e790000-0000-7000-8000-000000000001' and code = 'fssai';
+set local role authenticated;
+select set_config('request.jwt.claims', '{"sub":"0a790000-0000-7000-8000-000000000001","role":"authenticated"}', true);
+select ok(not (api.seller_my_licences() -> 'checklist' -> 0 ? 'entered_by_shop'), 'the shop''s own licence view does not carry it');
+reset role;
+
+-- ============================================================================
 -- E. barcode
 -- ============================================================================
 set local role authenticated;

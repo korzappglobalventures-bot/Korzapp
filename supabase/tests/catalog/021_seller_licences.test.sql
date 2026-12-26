@@ -91,7 +91,7 @@ select is((select jsonb_agg(c->>'code' order by c->>'code') from jsonb_array_ele
           '["fssai"]'::jsonb, 'only the licence a live product needs');
 select is(api.admin_seller_licences('c0254000-0000-7000-8000-0000000000e1')->'checklist'->0->>'status', 'missing', 'missing');
 select is((select array_agg(k order by k) from jsonb_object_keys(api.admin_seller_licences('c0254000-0000-7000-8000-0000000000e1')->'checklist'->0) k),
-          array['categories', 'code', 'entered_at', 'expires_on', 'name', 'note', 'number', 'required', 'required_count', 'status', 'verified_at', 'verified_by_you'], 'key set of a checklist row');
+          array['categories', 'code', 'entered_at', 'entered_by_shop', 'expires_on', 'name', 'note', 'number', 'required', 'required_count', 'status', 'verified_at', 'verified_by_you'], 'key set of a checklist row');
 select throws_ok($$select api.admin_seller_licences('00000000-0000-7000-8000-00000000dead')$$, 'P0001', 'not_found', 'unknown shop');
 select is(jsonb_array_length(api.admin_seller_licences('c0254000-0000-7000-8000-0000000000e2')->'checklist'), 0, 'a shop with no requirement has an empty list');
 

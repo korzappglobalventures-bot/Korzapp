@@ -152,17 +152,39 @@ export function LicencesPanel({ sellerId }: { sellerId: string }) {
                 </p>
               ) : null}
               {r.number ? (
-                <p className="text-sm [overflow-wrap:anywhere]">
-                  {t("licences.numberLine", {
-                    number: r.number,
-                    expiry: r.expires_on
-                      ? formatDate(r.expires_on, locale)
-                      : t("licences.noExpiry"),
-                  })}
-                  {r.verified_at
-                    ? ` · ${t("licences.verifiedAt", { at: formatDate(r.verified_at, locale) })}`
-                    : ""}
-                </p>
+                <div className="space-y-1">
+                  {r.code === "fssai" ? (
+                    <p className="text-sm">
+                      <span className="text-muted-foreground">{t("licences.fssaiNumber")}: </span>
+                      <span className="font-mono text-base font-semibold [overflow-wrap:anywhere]">
+                        {r.number}
+                      </span>
+                    </p>
+                  ) : null}
+                  <p className="text-sm [overflow-wrap:anywhere]">
+                    {(() => {
+                      const expiry = r.expires_on
+                        ? formatDate(r.expires_on, locale)
+                        : t("licences.noExpiry");
+                      return r.code === "fssai"
+                        ? t("licences.expiryLine", { expiry })
+                        : t("licences.numberLine", { number: r.number, expiry });
+                    })()}
+                    {r.verified_at
+                      ? ` · ${t("licences.verifiedAt", { at: formatDate(r.verified_at, locale) })}`
+                      : ""}
+                  </p>
+                  {r.entered_by_shop === true || r.entered_by_shop === false ? (
+                    <p className="text-sm text-muted-foreground">
+                      {r.entered_by_shop
+                        ? t("licences.enteredByShop")
+                        : t("licences.enteredByStaff")}
+                      {r.entered_by_shop && r.status === "unverified"
+                        ? ` ${t("licences.checkBeforeVerify")}`
+                        : ""}
+                    </p>
+                  ) : null}
+                </div>
               ) : null}
               <div className="flex flex-wrap gap-2 pt-1">
                 <Button type="button" size="sm" variant="outline" onClick={() => startEdit(r)}>

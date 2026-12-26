@@ -235,7 +235,12 @@
       "network": "सर्वर से जुड़ नहीं पाए। कनेक्शन जाँचकर दोबारा करें।",
       "unknown": "कुछ गड़बड़ हुई। दोबारा करें।"
     },
-    "heading": "दुकान के लाइसेंस"
+    "heading": "दुकान के लाइसेंस",
+    "fssaiNumber": "FSSAI नंबर",
+    "expiryLine": "समाप्ति {expiry}",
+    "enteredByShop": "दुकान के मालिक ने लिखा है।",
+    "enteredByStaff": "Korza स्टाफ़ ने लिखा है।",
+    "checkBeforeVerify": "जाँचा हुआ मार्क करने से पहले इसे लाइसेंस के सर्टिफ़िकेट से मिला लें।"
   },
   "sellerLicences": {
     "title": "लाइसेंस",

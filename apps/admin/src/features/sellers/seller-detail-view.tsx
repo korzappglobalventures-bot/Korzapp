@@ -21,6 +21,7 @@ import {
 } from "../shell/admin-page";
 import { listSearchFor } from "../shell/list-return";
 import { Fact, FactCard, FactList } from "./facts";
+import { LicencesPanel } from "../moderation/licences-panel";
 import { FieldVisitsPanel } from "./field-visits";
 import { useSellerDetail } from "./hooks";
 import { SellerRemoval } from "./seller-removal";
@@ -278,6 +279,8 @@ export function SellerDetailView({ sellerId }: { sellerId: string }) {
       <div className="space-y-4">
         <DetailBody d={d} />
         <FieldVisitsPanel sellerId={sellerId} />
+        {/* Shows itself only to staff who may moderate listings; for anyone else the read is refused and nothing is drawn. */}
+        <LicencesPanel sellerId={sellerId} />
         <SellerRemoval
           sellerId={sellerId}
           name={d.display_name}
