@@ -70,7 +70,7 @@ begin
     ('kids-clothing',         'Kids'' clothing',               'बच्चों के कपड़े',                'fashion', 3),
     ('footwear',              'Footwear',                      'जूते-चप्पल',                   'fashion', 4),
     ('bags-accessories',      'Bags and accessories',          'बैग और एक्सेसरीज़',             'fashion', 5),
-    ('jewellery',             'Jewellery and artificial jewellery', 'गहने और आर्टिफ़िशियल ज्वेलरी', 'fashion', 6),
+    ('jewellery',             'Artificial jewellery',          'आर्टिफ़िशियल ज्वेलरी',          'fashion', 6),
     ('rings',                 'Rings',                         'अंगूठियाँ',                    'jewellery', 1),
     ('necklaces-pendants',    'Necklaces and pendants',        'हार और पेंडेंट',               'jewellery', 2),
     ('earrings',              'Earrings',                      'बालियाँ और झुमके',              'jewellery', 3),
@@ -124,6 +124,14 @@ begin
       if found then n_cat := n_cat + 1; end if;
     end loop;
   end loop;
+
+  -- Korza lists ARTIFICIAL jewellery only for now (owner decision 2026-12-26): real gold, silver and diamond jewellery needs BIS hallmark and HUID, gemstone
+  -- certificates and a daily rate, none of which exists. An earlier run named this category "Jewellery and artificial jewellery"; rename it, but only
+  -- while it still has that name (a name staff changed is never overwritten).
+  update catalog.category set name = 'Artificial jewellery'
+   where slug = 'jewellery' and name = 'Jewellery and artificial jewellery';
+  update catalog.category set name_hi = 'आर्टिफ़िशियल ज्वेलरी'
+   where slug = 'jewellery' and name_hi = 'गहने और आर्टिफ़िशियल ज्वेलरी';
 
   -- Existing categories: only an order position, and a Hindi name where none is set. Rider walk test goes last.
   update catalog.category c set sort_order = v.pos
@@ -191,8 +199,7 @@ begin
        array['Handbag', 'Backpack', 'Wallet or purse', 'Belt', 'Scarf or stole', 'Cap or hat', 'Sunglasses', 'Other'], true),
     (array['bags-accessories'], 'material', 'Material', 'text', null, false),
     (array['jewellery'], 'material', 'Material', 'enum',
-       array['Gold', 'Silver', 'Brass', 'Copper', 'Alloy', 'Stainless steel', 'Artificial or imitation', 'Beads or thread', 'Other'], true),
-    (array['jewellery'], 'purity', 'Purity or hallmark', 'text', null, false),
+       array['Alloy', 'Brass', 'Copper', 'Stainless steel', 'Beads or thread', 'Artificial or imitation', 'Other'], true),
     (array['jewellery'], 'net_weight_g', 'Jewellery weight in grams', 'number', null, false),
     (array['jewellery'], 'gender', 'For', 'enum', array['Women', 'Men', 'Kids', 'Unisex'], true),
     (array['jewellery'], 'plating', 'Plating', 'enum', array['Gold plated', 'Silver plated', 'Rose gold plated', 'Rhodium plated', 'Oxidised', 'None'], false),
@@ -301,17 +308,20 @@ begin
      and c.slug in ('grocery-staples', 'fruits-vegetables', 'dairy-eggs', 'snacks-namkeen', 'sweets-mithai', 'beverages', 'bakery-cakes', 'dry-fruits-nuts', 'packaged-ready-to-eat');
   delete from catalog.attribute a using catalog.category c
    where a.category_id = c.id and a.code = 'packed_by' and c.slug = 'food-and-snacks';
+  -- Purity or hallmark is for real gold and silver, which Korza does not list: removed from the jewellery fields.
+  delete from catalog.attribute a using catalog.category c
+   where a.category_id = c.id and a.code = 'purity' and c.slug = 'jewellery';
   update catalog.category set required_licences = array['fssai']
    where slug in ('grocery-staples', 'dairy-eggs', 'snacks-namkeen', 'sweets-mithai', 'beverages', 'bakery-cakes', 'dry-fruits-nuts', 'packaged-ready-to-eat')
      and not ('fssai' = any (required_licences));
 
-  -- Jewellery material gained 'Alloy' and 'Stainless steel' (artificial jewellery is mostly alloy). An attribute created by an earlier run keeps its old
+  -- Jewellery material is the artificial-jewellery list (alloy, brass, copper, stainless steel, beads or thread; no gold or silver). An attribute created by an earlier run keeps its old
   -- choice list, so it is updated here; the trigger of migration 0278 clears its Hindi list and the fill below builds it again.
   update catalog.attribute a
-     set enum_values = array['Gold', 'Silver', 'Brass', 'Copper', 'Alloy', 'Stainless steel', 'Artificial or imitation', 'Beads or thread', 'Other']
+     set enum_values = array['Alloy', 'Brass', 'Copper', 'Stainless steel', 'Beads or thread', 'Artificial or imitation', 'Other']
     from catalog.category c
    where a.category_id = c.id and c.slug = 'jewellery' and a.code = 'material'
-     and not ('Alloy' = any (a.enum_values));
+     and a.enum_values is distinct from array['Alloy', 'Brass', 'Copper', 'Stainless steel', 'Beads or thread', 'Artificial or imitation', 'Other'];
 
   -- Hindi labels (migration 0277). Matched by the English label, only where none is set, so a label staff changed is never overwritten.
   -- A draft for a native read: docs/hindi-review/hindi-strings-categories.csv. Enum VALUES stay English.
