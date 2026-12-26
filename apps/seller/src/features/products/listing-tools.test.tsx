@@ -174,6 +174,30 @@ describe("product page", () => {
     ).toBe(true);
   });
 
+  it("shows a mobile progress bar that jumps back to Publish", async () => {
+    serve({ seller_get_product: () => product() });
+    renderApp(`/products/${PID}`);
+    const bar = (await screen.findByTestId("product-publish-bar")) as HTMLElement;
+    expect(bar.textContent).toContain("1 thing left to publish");
+    const link = bar.querySelector("a")!;
+    expect(link.getAttribute("href")).toBe("#section-publish");
+  });
+
+  it("tells the mobile progress bar it is ready once nothing is missing", async () => {
+    serve({ seller_get_product: () => product({ missing: [], can_submit: true }) });
+    renderApp(`/products/${PID}`);
+    expect((await screen.findByTestId("product-publish-bar")).textContent).toContain(
+      "Ready to send for review",
+    );
+  });
+
+  it("has no mobile progress bar once the product cannot be edited", async () => {
+    serve({ seller_get_product: () => product({ status: "published", can_edit: false }) });
+    renderApp(`/products/${PID}`);
+    await screen.findByText("This product is live.");
+    expect(screen.queryByTestId("product-publish-bar")).toBeNull();
+  });
+
   it("sets the price in paise", async () => {
     serve({
       seller_get_product: () => product(),

@@ -12,7 +12,7 @@ function ProductPage() {
     <main
       id="main-content"
       tabIndex={-1}
-      className="mx-auto w-full max-w-2xl space-y-4 p-4 outline-none"
+      className="mx-auto w-full max-w-6xl space-y-4 p-4 md:p-6 outline-none"
     >
       <div data-print="hide">
         <SellerBackLink back={{ to: "/products", label: t("back") }} />

@@ -116,6 +116,29 @@ function DetailsSummary({ product }: { product: ProductDetail }) {
   );
 }
 
+/** Mobile only (the desktop right rail is already sticky): a bar pinned to the bottom of the screen while
+ * editing a draft or rejected product, so the publish progress and a jump back to it are visible without
+ * scrolling all the way up through a long product form. */
+function MobilePublishBar({ product }: { product: ProductDetail }) {
+  const t = useTranslations("products");
+  const count = product.missing.length;
+  return (
+    <div
+      data-testid="product-publish-bar"
+      className="sticky bottom-[calc(3.5rem+env(safe-area-inset-bottom))] z-30 -mx-4 border-t border-border bg-background/95 p-3 backdrop-blur lg:hidden"
+    >
+      <a href="#section-publish" className="flex items-center justify-between gap-3 text-sm">
+        <span className="font-medium">
+          {count > 0 ? t("mobileBar.missing", { count }) : t("mobileBar.ready")}
+        </span>
+        <span className="shrink-0 text-primary underline-offset-4 hover:underline">
+          {t("mobileBar.goToPublish")}
+        </span>
+      </a>
+    </div>
+  );
+}
+
 function Actions({ product }: { product: ProductDetail }) {
   const t = useTranslations("products");
   const submit = useSubmitProduct();
@@ -182,7 +205,11 @@ function Actions({ product }: { product: ProductDetail }) {
       {product.status === "archived" ? <Alert variant="info">{t("actions.archived")}</Alert> : null}
       {(product.status === "draft" || product.status === "rejected") &&
       product.missing.length > 0 ? (
-        <div role="status" aria-label={t("actions.missingTitle")}>
+        <div
+          role="status"
+          aria-label={t("actions.missingTitle")}
+          className="rounded-lg border border-border bg-muted/40 p-3"
+        >
           <p className="text-sm font-medium">{t("actions.missingTitle")}</p>
           <ul className="list-disc pl-5 text-sm text-muted-foreground">
             {product.missing.map((m) => (
@@ -338,6 +365,13 @@ export function ProductDetailView({ productId }: { productId: string }) {
     );
   }
   const product = q.data;
+  const sectionClass = "scroll-mt-6";
+  const jump: [string, string][] = [
+    ["section-details", t("jump.details")],
+    ["section-photos", t("jump.photos")],
+    ["section-variants", t("jump.variants")],
+    ["section-rules", t("jump.rules")],
+  ];
   return (
     <div className="space-y-4">
       {/* The product's name is the page heading (one h1 per screen). */}
@@ -351,33 +385,71 @@ export function ProductDetailView({ productId }: { productId: string }) {
           className="self-start"
         />
       </div>
-      <Actions product={product} />
-      {product.can_edit ? (
-        <>
-          <Card className="p-4">
-            <h2 className="mb-3 text-base font-semibold">{t("form.title")}</h2>
-            <ProductForm product={product} />
-          </Card>
-          <ImageSection product={product} />
-          <CommissionPanel product={product} />
-          <SkuSection product={product} />
-          <CapacitySection product={product} />
-          <StockRuleSection product={product} />
-          <CustomisationSection product={product} />
-        </>
-      ) : (
-        // A product that cannot be edited is mostly about price and stock (the daily task): they come first (products-7).
-        <>
-          <SkuSection product={product} />
-          <CapacitySection product={product} />
-          <StockRuleSection product={product} />
-          <DetailsSummary product={product} />
-          <AttributesSummary product={product} />
-          <ImageSection product={product} />
-          <CommissionPanel product={product} />
-          <CustomisationSection product={product} />
-        </>
-      )}
+      {product.can_edit && (product.status === "draft" || product.status === "rejected") ? (
+        <MobilePublishBar product={product} />
+      ) : null}
+      {/* The actions stay first in the page order (phones and screen readers); on a wide screen they sit in a sticky right rail. */}
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-start">
+        <div
+          id="section-publish"
+          className="scroll-mt-6 space-y-4 lg:sticky lg:top-6 lg:col-span-4 lg:col-start-9 lg:row-start-1 lg:max-h-[calc(100vh-3rem)] lg:overflow-y-auto"
+        >
+          <Actions product={product} />
+          {product.can_edit ? (
+            <nav
+              aria-label={t("jump.title")}
+              className="hidden rounded-2xl border border-border bg-card p-4 lg:block"
+            >
+              <p className="mb-2 text-sm font-medium text-muted-foreground">{t("jump.title")}</p>
+              <ul className="space-y-1 text-sm">
+                {jump.map(([id, label]) => (
+                  <li key={id}>
+                    <a href={`#${id}`} className="text-primary underline-offset-4 hover:underline">
+                      {label}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </nav>
+          ) : null}
+        </div>
+        {product.can_edit ? (
+          <div className="space-y-4 lg:col-span-8 lg:col-start-1 lg:row-start-1">
+            <div id="section-details" className={sectionClass}>
+              <Card className="p-4">
+                <h2 className="mb-3 text-base font-semibold">{t("form.title")}</h2>
+                <ProductForm product={product} />
+              </Card>
+            </div>
+            <div id="section-photos" className={sectionClass}>
+              <ImageSection product={product} />
+            </div>
+            <CommissionPanel product={product} />
+            <div id="section-variants" className={sectionClass}>
+              <SkuSection product={product} />
+            </div>
+            <div id="section-rules" className={`${sectionClass} space-y-4`}>
+              <CapacitySection product={product} />
+              <StockRuleSection product={product} />
+            </div>
+            <CustomisationSection product={product} />
+          </div>
+        ) : (
+          // A product that cannot be edited is mostly about price and stock (the daily task): they come first (products-7).
+          <div className="space-y-4 lg:col-span-8 lg:col-start-1 lg:row-start-1">
+            <SkuSection product={product} />
+            <CapacitySection product={product} />
+            <StockRuleSection product={product} />
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2 md:items-start">
+              <DetailsSummary product={product} />
+              <AttributesSummary product={product} />
+            </div>
+            <ImageSection product={product} />
+            <CommissionPanel product={product} />
+            <CustomisationSection product={product} />
+          </div>
+        )}
+      </div>
     </div>
   );
 }

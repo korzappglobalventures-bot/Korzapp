@@ -42,8 +42,8 @@ export function AttributeFields({
   if (defs.length === 0) return null;
 
   return (
-    <fieldset className="space-y-4 rounded-lg border border-border p-3">
-      <legend className="px-1 text-sm font-medium">{t("attributes.title")}</legend>
+    <fieldset className="grid grid-cols-1 gap-4 rounded-lg border border-border bg-muted/30 p-4 sm:grid-cols-2">
+      <legend className="px-1 text-sm font-medium sm:col-span-2">{t("attributes.title")}</legend>
       {defs.map((d) => {
         const err = errors[d.code];
         const value = raw[d.code] ?? "";
@@ -96,7 +96,7 @@ export function AttributeFields({
         );
       })}
       {keptCount > 0 ? (
-        <p className="text-sm text-muted-foreground">
+        <p className="text-sm text-muted-foreground sm:col-span-2">
           {t("attributes.kept", { count: keptCount })}
         </p>
       ) : null}

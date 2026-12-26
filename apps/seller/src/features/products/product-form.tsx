@@ -209,39 +209,41 @@ export function ProductForm({ product }: { product?: ProductDetail }) {
           />
         )}
       </Field>
-      <Field
-        label={t("form.hsn")}
-        hint={t("form.hsnHint")}
-        required
-        {...(fieldErrors.hsn ? { error: t("form.errorHsn") } : {})}
-      >
-        {(control) => (
-          <Input
-            size="lg"
-            inputMode="numeric"
-            {...control}
-            value={hsn}
-            onChange={(e) => setHsn(e.target.value)}
-          />
-        )}
-      </Field>
-      <Field
-        label={t("form.origin")}
-        required
-        {...(fieldErrors.origin ? { error: t("form.errorOrigin") } : {})}
-      >
-        {(control) => (
-          <Input
-            size="lg"
-            maxLength={2}
-            autoCapitalize="characters"
-            className="w-24 uppercase"
-            {...control}
-            value={origin}
-            onChange={(e) => setOrigin(e.target.value.toUpperCase())}
-          />
-        )}
-      </Field>
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <Field
+          label={t("form.hsn")}
+          hint={t("form.hsnHint")}
+          required
+          {...(fieldErrors.hsn ? { error: t("form.errorHsn") } : {})}
+        >
+          {(control) => (
+            <Input
+              size="lg"
+              inputMode="numeric"
+              {...control}
+              value={hsn}
+              onChange={(e) => setHsn(e.target.value)}
+            />
+          )}
+        </Field>
+        <Field
+          label={t("form.origin")}
+          required
+          {...(fieldErrors.origin ? { error: t("form.errorOrigin") } : {})}
+        >
+          {(control) => (
+            <Input
+              size="lg"
+              maxLength={2}
+              autoCapitalize="characters"
+              className="w-24 uppercase"
+              {...control}
+              value={origin}
+              onChange={(e) => setOrigin(e.target.value.toUpperCase())}
+            />
+          )}
+        </Field>
+      </div>
       <Checkbox
         label={t("form.maker")}
         checked={maker}

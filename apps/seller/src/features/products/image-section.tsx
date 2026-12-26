@@ -49,7 +49,7 @@ export function ImageSection({ product }: { product: ProductDetail }) {
   const [queue, setQueue] = useState<FileState[]>([]);
   const [error, setError] = useState<ImageErrorKey | null>(null);
   const [replacing, setReplacing] = useState<string | null>(null);
-  // Upload errors sit by Add photo; errors of a photo's own buttons sit under the photos.
+  // Upload errors sit by Upload photo; errors of a photo's own buttons sit under the photos.
   const [uploadError, setUploadError] = useState<ImageErrorKey | null>(null);
   const uploadRef = useRef<HTMLFormElement>(null);
   const { toast } = useSellerToast();
@@ -289,7 +289,12 @@ export function ImageSection({ product }: { product: ProductDetail }) {
       )}
       <FormMessage tone="error">{error ? t(`images.errors.${error}` as never) : null}</FormMessage>
       {product.can_edit && room > 0 ? (
-        <form ref={uploadRef} onSubmit={(e) => void upload(e)} noValidate className="space-y-3">
+        <form
+          ref={uploadRef}
+          onSubmit={(e) => void upload(e)}
+          noValidate
+          className="space-y-3 rounded-lg border border-dashed border-border bg-muted/20 p-4"
+        >
           <Field
             label={t("images.file")}
             hint={t("images.hint", { room })}
@@ -328,7 +333,12 @@ export function ImageSection({ product }: { product: ProductDetail }) {
               ? t(`images.errors.${uploadError}` as never)
               : null}
           </FormMessage>
-          <Button type="submit" size="lg" variant="outline" disabled={busy}>
+          <Button
+            type="submit"
+            size="lg"
+            variant={files.length > 0 ? "default" : "outline"}
+            disabled={busy}
+          >
             {busy ? t("images.uploading") : t("images.upload")}
           </Button>
         </form>

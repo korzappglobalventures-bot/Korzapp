@@ -256,7 +256,7 @@
     "file": "Photo",
     "hint": "A photo from your phone is fine. We shrink it before sending. You can add up to {room} more at once.",
     "alt": "What the photo shows",
-    "upload": "Add photo",
+    "upload": "Upload photo",
     "uploading": "Uploading…",
     "full": "You have added the maximum of 8 photos.",
     "errors": {
@@ -475,5 +475,17 @@
     "maker": "Made by the seller",
     "noDescription": "No description.",
     "locked": "These details cannot be changed in the product's current state."
+  },
+  "jump": {
+    "title": "Jump to",
+    "details": "Go to details",
+    "photos": "Go to photos",
+    "variants": "Go to variants",
+    "rules": "Go to stock rules"
+  },
+  "mobileBar": {
+    "missing": "{count, plural, one {# thing left to publish} other {# things left to publish}}",
+    "ready": "Ready to send for review",
+    "goToPublish": "Go to Publish"
   }
 }
