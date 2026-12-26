@@ -1,4 +1,4 @@
-import { GST_STATES } from "@korza/shared";
+import { isServedCity, SERVED_CITIES, SERVED_STATES } from "@korza/shared";
 import {
   Alert,
   Button,
@@ -53,9 +53,9 @@ function AddressForm({ current }: { current: PickupAddress }) {
     if (line1.trim().length < 3 || line1.trim().length > 120)
       next.line1 = t("pickupAddress.line1Invalid");
     if (line2.trim().length > 120) next.line2 = t("pickupAddress.line2Invalid");
-    if (city.trim().length < 2 || city.trim().length > 60)
-      next.city = t("pickupAddress.cityInvalid");
-    if (!GST_STATES.some((s) => s.code === stateCode)) next.state = t("pickupAddress.stateInvalid");
+    if (!SERVED_STATES.some((s) => s.code === stateCode))
+      next.state = t("pickupAddress.stateInvalid");
+    if (!isServedCity(stateCode, city)) next.city = t("pickupAddress.cityInvalid");
     if (!PINCODE.test(pincode.trim())) next.pincode = t("pickupAddress.pincodeInvalid");
     setErrors(next);
     if (Object.keys(next).length > 0) {
@@ -63,7 +63,7 @@ function AddressForm({ current }: { current: PickupAddress }) {
       return;
     }
 
-    const stateName = GST_STATES.find((s) => s.code === stateCode)?.name ?? stateCode;
+    const stateName = SERVED_STATES.find((s) => s.code === stateCode)?.name ?? stateCode;
     const address: Record<string, string> = {
       line1: line1.trim(),
       city: city.trim(),
@@ -124,14 +124,20 @@ function AddressForm({ current }: { current: PickupAddress }) {
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <Field label={t("pickupAddress.city")} required error={errors.city}>
             {(control) => (
-              <Input
+              <Select
                 size="lg"
-                autoComplete="address-level2"
                 disabled={readOnly}
                 {...control}
                 value={city}
                 onChange={(e) => setCity(e.target.value)}
-              />
+              >
+                <option value="">{t("pickupAddress.cityPlaceholder")}</option>
+                {SERVED_CITIES.map((c) => (
+                  <option key={c} value={c}>
+                    {c}
+                  </option>
+                ))}
+              </Select>
             )}
           </Field>
           <Field label={t("pickupAddress.pincode")} required error={errors.pincode}>
@@ -159,7 +165,7 @@ function AddressForm({ current }: { current: PickupAddress }) {
               onChange={(e) => setStateCode(e.target.value)}
             >
               <option value="">{t("pickupAddress.statePlaceholder")}</option>
-              {GST_STATES.map((s) => (
+              {SERVED_STATES.map((s) => (
                 <option key={s.code} value={s.code}>
                   {s.name}
                 </option>

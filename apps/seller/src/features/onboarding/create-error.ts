@@ -1,6 +1,12 @@
 /** Keys under "onboarding.create.saveErrors". Raw server and provider text is never shown. */
 export type CreateErrorKey =
-  "network" | "forbidden" | "alreadyHasStore" | "unavailable" | "invalid" | "unknown";
+  | "network"
+  | "forbidden"
+  | "alreadyHasStore"
+  | "unavailable"
+  | "invalid"
+  | "locationNotServed"
+  | "unknown";
 
 export function mapCreateError(error: unknown): CreateErrorKey {
   const message = error instanceof Error ? error.message : "";
@@ -13,6 +19,8 @@ export function mapCreateError(error: unknown): CreateErrorKey {
       return "alreadyHasStore";
     case "invalid_input":
       return "invalid";
+    case "location_not_served":
+      return "locationNotServed";
   }
   // The RPC arrives with migration 0048; until then PostgREST says the function is not in the schema cache.
   if (/could not find the function|PGRST202/i.test(message)) return "unavailable";
@@ -32,6 +40,7 @@ export type ActionErrorKey =
   | "fileSize"
   | "panInvalid"
   | "accountInvalid"
+  | "locationNotServed"
   | "unavailable"
   | "unknown";
 
@@ -46,6 +55,8 @@ export function mapActionError(error: unknown): ActionErrorKey {
       return "incomplete";
     case "invalid_input":
       return "invalid";
+    case "location_not_served":
+      return "locationNotServed";
     case "invalid_account_number":
       return "accountInvalid";
     case "invalid_pan":

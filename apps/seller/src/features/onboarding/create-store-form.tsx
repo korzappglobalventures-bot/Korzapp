@@ -1,7 +1,7 @@
 import {
   createStoreDefaults,
   createStoreSchema,
-  GST_STATES,
+  SERVED_STATES,
   type CreateStoreValues,
 } from "@korza/shared";
 import {
@@ -120,11 +120,16 @@ export function CreateStoreForm() {
         {segmentError ? <FieldErrorRow id="segment-error">{segmentError}</FieldErrorRow> : null}
       </fieldset>
 
-      <Field label={t("create.state")} required error={err("home_state_code")}>
+      <Field
+        label={t("create.state")}
+        hint={t("create.stateHint")}
+        required
+        error={err("home_state_code")}
+      >
         {(control) => (
           <Select size="lg" {...control} {...register("home_state_code")}>
             <option value="">{t("create.statePlaceholder")}</option>
-            {GST_STATES.map((s) => (
+            {SERVED_STATES.map((s) => (
               <option key={s.code} value={s.code}>
                 {s.name}
               </option>
