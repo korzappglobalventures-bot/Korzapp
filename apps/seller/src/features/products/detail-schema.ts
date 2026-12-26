@@ -88,6 +88,8 @@ export const categoriesSchema = z.object({
       id: z.string(),
       parent_id: z.string().nullable(),
       name: z.string(),
+      /** The Hindi name staff set (migration 0250); null or missing when none. */
+      name_hi: z.string().nullable().optional(),
       depth: z.number(),
     }),
   ),

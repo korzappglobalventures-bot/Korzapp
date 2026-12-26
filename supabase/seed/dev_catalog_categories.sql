@@ -1,0 +1,259 @@
+-- ============================================================================================================
+-- DEV ONLY - never run in production.
+-- Korza category tree and category attributes (owner request 2026-12-26): 32 new categories under 17 top-level groups, a Hindi
+-- name for each, and the attribute fields a seller fills in for each category (food: FSSAI number, veg mark, net quantity,
+-- shelf life; clothes: fabric, fit; electronics: warranty; and so on).
+--
+-- WHY A SEED AND NOT A MIGRATION: which categories open, which attributes are required and the wording are the client's
+-- decisions (PHASES section 15 #60 stays open; 0072 says "which attributes each category needs is the client's decision").
+-- A migration would also run in production and in CI. When the client approves the list, turn this file into a migration.
+--
+-- WHAT IT DOES NOT TOUCH: required_licences and restricted stay empty on purpose. catalog.product_gaps (0072) adds the gap
+-- 'category_licence' for any category with a licence or the restricted flag, and nothing can clear that gap yet (the per-seller
+-- licence checklist is not built), so a food seller could never submit. FSSAI is therefore a REQUIRED ATTRIBUTE (text) on the
+-- packaged food categories instead. HSN rates, GST and commission are not seeded (client and CA). Existing categories
+-- (home-decor, food-and-snacks, handicrafts, rider-walk-test) keep their products, slugs, names and status; they only get a
+-- sort position and, where empty, a Hindi name. Nothing is deactivated.
+--
+-- Hindi names are a DRAFT for a native read (docs/hindi-review/hindi-strings-categories.csv). Attribute labels are English only
+-- (catalog.attribute has no Hindi column).
+--
+-- Idempotent: every insert is `on conflict do nothing`, so a re-run changes nothing that exists and never overwrites a change
+-- staff made in admin Catalog governance. One DO block on purpose (a SQL editor may split a script and drop temp tables).
+-- Run: supabase db query --linked -f supabase/seed/dev_catalog_categories.sql
+-- ============================================================================================================
+do $seed$
+declare
+  r record;
+  v_id uuid;
+  v_parent uuid;
+  v_path text;
+  n_cat int := 0;
+  n_attr int := 0;
+begin
+  perform set_config('lock_timeout', '5s', true);
+
+  -- DEV GUARD (same marker as dev_demo.sql, see supabase/seed/README.md)
+  if not exists (
+    select 1 from platform.config_value c
+     where c.key = 'env.name' and c.scope = 'global' and c.value = '"dev"'::jsonb and c.valid @> now()
+  ) then
+    raise exception 'dev_catalog_categories.sql refused: this database has no env.name=dev marker (DEV ONLY seed)'
+      using errcode = 'P0001';
+  end if;
+
+  -- The three existing groups this seed hangs children under must exist (dev_demo.sql or an earlier setup made them).
+  for r in select s from unnest(array['food-and-snacks', 'home-decor', 'handicrafts']) s loop
+    if not exists (select 1 from catalog.category c where c.slug = r.s) then
+      raise exception 'seed: the existing category % is missing', r.s using errcode = 'P0001';
+    end if;
+  end loop;
+
+  -- ===== new categories (parents first; a parent is the slug of an existing or earlier row) =====
+  create temp table _cat (slug text primary key, name text not null, name_hi text not null, parent text, sort int not null) on commit drop;
+  insert into _cat (slug, name, name_hi, parent, sort) values
+    -- Food and snacks (existing group, sort 10)
+    ('grocery-staples',       'Grocery and staples',           'किराना और राशन',              'food-and-snacks', 1),
+    ('fruits-vegetables',     'Fruits and vegetables',         'फल और सब्ज़ियाँ',              'food-and-snacks', 2),
+    ('dairy-eggs',            'Dairy and eggs',                'दूध, डेयरी और अंडे',            'food-and-snacks', 3),
+    ('snacks-namkeen',        'Snacks and namkeen',            'स्नैक्स और नमकीन',             'food-and-snacks', 4),
+    ('sweets-mithai',         'Sweets and mithai',             'मिठाई',                        'food-and-snacks', 5),
+    ('beverages',             'Beverages',                     'पेय पदार्थ',                   'food-and-snacks', 6),
+    ('bakery-cakes',          'Bakery and cakes',              'बेकरी और केक',                 'food-and-snacks', 7),
+    ('dry-fruits-nuts',       'Dry fruits and nuts',           'सूखे मेवे',                    'food-and-snacks', 8),
+    ('packaged-ready-to-eat', 'Packaged and ready-to-eat food','पैकेट बंद और तैयार खाना',       'food-and-snacks', 9),
+    -- Fashion (new group, sort 20)
+    ('fashion',               'Fashion',                       'फैशन',                         null, 20),
+    ('mens-clothing',         'Men''s clothing',               'पुरुषों के कपड़े',               'fashion', 1),
+    ('womens-clothing',       'Women''s clothing',             'महिलाओं के कपड़े',              'fashion', 2),
+    ('kids-clothing',         'Kids'' clothing',               'बच्चों के कपड़े',                'fashion', 3),
+    ('footwear',              'Footwear',                      'जूते-चप्पल',                   'fashion', 4),
+    ('bags-accessories',      'Bags and accessories',          'बैग और एक्सेसरीज़',             'fashion', 5),
+    ('jewellery',             'Jewellery and artificial jewellery', 'गहने और आर्टिफ़िशियल ज्वेलरी', 'fashion', 6),
+    -- Home (Home decor already exists at sort 30)
+    ('kitchen-dining',        'Kitchen and dining',            'रसोई और डाइनिंग',               null, 40),
+    ('furniture',             'Furniture',                     'फ़र्नीचर',                      null, 50),
+    ('bedding-furnishing',    'Bedding and home furnishing',   'बेडिंग और होम फ़र्निशिंग',        null, 60),
+    ('cleaning-household',    'Cleaning and household',        'सफ़ाई और घरेलू सामान',           null, 70),
+    ('puja-festival',         'Puja and festival',             'पूजा और त्योहार',                null, 80),
+    -- Handicrafts (existing group, sort 90)
+    ('handloom-textiles',     'Handloom and textiles',         'हथकरघा और कपड़ा',               'handicrafts', 1),
+    ('pottery-terracotta',    'Pottery and terracotta',        'मिट्टी के बर्तन और टेराकोटा',      'handicrafts', 2),
+    ('art-paintings',         'Art and paintings',             'कला और पेंटिंग',                'handicrafts', 3),
+    -- Everything else, one level
+    ('beauty-personal-care',  'Beauty and personal care',      'ब्यूटी और पर्सनल केयर',          null, 100),
+    ('health-wellness',       'Health and wellness',           'सेहत और वेलनेस',                null, 110),
+    ('stationery-books',      'Stationery and books',          'स्टेशनरी और किताबें',            null, 120),
+    ('toys-games',            'Toys and games',                'खिलौने और खेल',                 null, 130),
+    ('gifts-hampers',         'Gifts and hampers',             'उपहार और हैम्पर',               null, 140),
+    ('electronics-accessories','Electronics and accessories',  'इलेक्ट्रॉनिक्स और एक्सेसरीज़',    null, 150),
+    ('pet-supplies',          'Pet supplies',                  'पालतू जानवरों का सामान',         null, 160),
+    ('plants-gardening',      'Plants and gardening',          'पौधे और बागवानी',               null, 170);
+
+  if exists (select 1 from _cat where char_length(name) not between 2 and 80 or char_length(name_hi) not between 2 and 80
+                or slug !~ '^[a-z0-9]+(-[a-z0-9]+)*$') then
+    raise exception 'seed: a category name or slug is out of range' using errcode = 'P0001';
+  end if;
+
+  for r in select * from _cat order by (parent is not null), sort, slug loop
+    v_parent := null;
+    v_path := r.slug;
+    if r.parent is not null then
+      select c.id, coalesce(c.path, c.slug) into v_parent, v_path from catalog.category c where c.slug = r.parent;
+      if v_parent is null then raise exception 'seed: parent % not found', r.parent using errcode = 'P0001'; end if;
+      v_path := v_path || '/' || r.slug;
+    end if;
+    insert into catalog.category (id, parent_id, slug, name, name_hi, path, wave, required_licences, restricted, sort_order, active)
+    values (gen_random_uuid(), v_parent, r.slug, r.name, r.name_hi, v_path, 1, '{}', false, r.sort, true)
+    on conflict (slug) do nothing;
+    if found then n_cat := n_cat + 1; end if;
+  end loop;
+
+  -- Existing categories: only an order position, and a Hindi name where none is set. Rider walk test goes last.
+  update catalog.category c set sort_order = v.pos
+    from (values ('food-and-snacks', 10), ('home-decor', 30), ('handicrafts', 90), ('rider-walk-test', 900)) v(slug, pos)
+   where c.slug = v.slug and c.parent_id is null;
+  update catalog.category c set name_hi = v.hi
+    from (values ('food-and-snacks', 'खाना और स्नैक्स'), ('home-decor', 'घर की सजावट'), ('handicrafts', 'हस्तशिल्प')) v(slug, hi)
+   where c.slug = v.slug and c.name_hi is null;
+
+  -- ===== attributes =====
+  -- slugs: the categories the field applies to (a field on a group also applies to its children). type text, number, bool, enum.
+  -- Values are checked by catalog.attribute_problems (text up to 200 characters, enum from the list). req = blocks "send for review".
+  create temp table _attr (slugs text[] not null, code text not null, label text not null, type text not null, enum text[], req boolean not null)
+    on commit drop;
+  insert into _attr (slugs, code, label, type, enum, req) values
+    -- ---- Food and snacks (the group, so every food child inherits these)
+    (array['food-and-snacks'], 'diet',         'Veg or non-veg',                                     'enum', array['Vegetarian', 'Non-vegetarian', 'Contains egg'], true),
+    (array['food-and-snacks'], 'net_quantity', 'Net quantity (for example 500 g or 1 litre)',        'text', null, true),
+    (array['food-and-snacks'], 'shelf_life',   'Shelf life or best before (for example 6 months)',   'text', null, true),
+    (array['food-and-snacks'], 'ingredients',  'Main ingredients (up to 200 characters)',            'text', null, false),
+    (array['food-and-snacks'], 'allergens',    'Allergens, if any (for example nuts, milk, gluten)', 'text', null, false),
+    (array['food-and-snacks'], 'storage',      'Storage instructions',                               'text', null, false),
+    (array['food-and-snacks'], 'packed_by',    'Manufacturer or packer name and address',            'text', null, false),
+    (array['grocery-staples', 'dairy-eggs', 'snacks-namkeen', 'sweets-mithai', 'beverages', 'bakery-cakes', 'dry-fruits-nuts', 'packaged-ready-to-eat'],
+       'fssai_number', 'FSSAI licence or registration number', 'text', null, true),
+    (array['fruits-vegetables'], 'fssai_number', 'FSSAI licence or registration number, if you have one', 'text', null, false),
+    (array['fruits-vegetables'], 'organic',      'Organically grown',                                'bool', null, false),
+    -- ---- Fashion
+    (array['mens-clothing'],   'garment_type', 'Type of clothing', 'enum',
+       array['Shirt', 'T-shirt', 'Kurta', 'Trousers or jeans', 'Ethnic set', 'Jacket or sweater', 'Innerwear or nightwear', 'Other'], true),
+    (array['womens-clothing'], 'garment_type', 'Type of clothing', 'enum',
+       array['Saree', 'Kurta or kurti', 'Suit set', 'Lehenga', 'Dress', 'Top or tunic', 'Bottom wear', 'Dupatta or stole', 'Innerwear or nightwear', 'Other'], true),
+    (array['kids-clothing'],   'garment_type', 'Type of clothing', 'enum',
+       array['Top or T-shirt', 'Bottom wear', 'Dress or frock', 'Ethnic wear', 'Set', 'Innerwear or nightwear', 'Other'], true),
+    (array['mens-clothing', 'womens-clothing', 'kids-clothing'], 'fabric', 'Fabric or material', 'text', null, true),
+    (array['mens-clothing', 'womens-clothing', 'kids-clothing'], 'fit', 'Fit', 'enum', array['Regular', 'Slim', 'Loose', 'Free size'], false),
+    (array['mens-clothing', 'womens-clothing', 'kids-clothing'], 'occasion', 'Occasion', 'enum',
+       array['Daily wear', 'Casual', 'Festive', 'Formal', 'Wedding', 'Sports'], false),
+    (array['mens-clothing', 'womens-clothing', 'kids-clothing'], 'care', 'Wash and care instructions', 'text', null, false),
+    (array['kids-clothing'],   'age_range', 'Age range (for example 2 to 4 years)', 'text', null, false),
+    (array['footwear'], 'footwear_type', 'Type of footwear', 'enum',
+       array['Sandals', 'Casual shoes', 'Sports shoes', 'Formal shoes', 'Slippers', 'Ethnic footwear', 'Other'], true),
+    (array['footwear'], 'gender', 'For', 'enum', array['Men', 'Women', 'Kids', 'Unisex'], true),
+    (array['footwear'], 'material', 'Material', 'text', null, false),
+    (array['bags-accessories'], 'accessory_type', 'Type', 'enum',
+       array['Handbag', 'Backpack', 'Wallet or purse', 'Belt', 'Scarf or stole', 'Cap or hat', 'Sunglasses', 'Other'], true),
+    (array['bags-accessories'], 'material', 'Material', 'text', null, false),
+    (array['jewellery'], 'material', 'Material', 'enum',
+       array['Gold', 'Silver', 'Brass', 'Copper', 'Artificial or imitation', 'Beads or thread', 'Other'], true),
+    (array['jewellery'], 'purity', 'Purity or hallmark (for example 22K, BIS hallmark)', 'text', null, false),
+    (array['jewellery'], 'net_weight_g', 'Weight of the jewellery in grams', 'number', null, false),
+    -- ---- Home
+    (array['home-decor'], 'material',   'Material', 'text', null, false),
+    (array['home-decor'], 'dimensions', 'Size (for example 20 x 10 cm)', 'text', null, false),
+    (array['kitchen-dining'], 'material', 'Material', 'text', null, false),
+    (array['kitchen-dining'], 'capacity', 'Capacity or size (for example 500 ml)', 'text', null, false),
+    (array['kitchen-dining'], 'pieces_in_pack', 'Number of pieces in the pack', 'number', null, false),
+    (array['kitchen-dining'], 'food_safe', 'Safe for food use', 'bool', null, false),
+    (array['furniture'], 'material',   'Material', 'text', null, false),
+    (array['furniture'], 'dimensions', 'Size: length x width x height', 'text', null, true),
+    (array['furniture'], 'assembly',   'Assembly', 'enum', array['Ready to use', 'Self-assembly needed', 'Installation by seller'], false),
+    (array['furniture'], 'warranty',   'Warranty (for example 1 year)', 'text', null, false),
+    (array['bedding-furnishing'], 'material', 'Material', 'text', null, false),
+    (array['bedding-furnishing'], 'bed_size', 'Bed size', 'enum', array['Single', 'Double', 'Queen', 'King', 'Free size', 'Other'], false),
+    (array['bedding-furnishing'], 'pieces_in_set', 'Number of pieces in the set', 'number', null, false),
+    (array['bedding-furnishing'], 'care', 'Wash and care instructions', 'text', null, false),
+    (array['cleaning-household'], 'net_quantity', 'Net quantity (for example 500 ml or 1 kg)', 'text', null, true),
+    (array['cleaning-household'], 'packed_by',    'Manufacturer or packer name and address', 'text', null, true),
+    (array['puja-festival'], 'item_type', 'Type', 'enum',
+       array['Idol or murti', 'Diya or lamp', 'Incense or agarbatti', 'Puja thali or accessories', 'Festival decoration', 'Rangoli', 'Other'], false),
+    (array['puja-festival'], 'material', 'Material', 'text', null, false),
+    -- ---- Handicrafts (the group) and its children
+    (array['handicrafts'], 'material',  'Material', 'text', null, false),
+    (array['handicrafts'], 'technique', 'How it is made (for example hand-carved, hand-painted)', 'text', null, false),
+    (array['handloom-textiles'], 'fabric', 'Fabric', 'text', null, true),
+    (array['handloom-textiles'], 'weave',  'Weave or craft (for example Banarasi, Ikat)', 'text', null, false),
+    (array['pottery-terracotta'], 'food_safe', 'Safe for food use', 'bool', null, false),
+    (array['art-paintings'], 'medium', 'Medium', 'enum', array['Oil', 'Acrylic', 'Watercolour', 'Ink or pencil', 'Print', 'Mixed media', 'Other'], true),
+    (array['art-paintings'], 'artist_name', 'Artist name', 'text', null, false),
+    (array['art-paintings'], 'framed', 'Comes framed', 'bool', null, false),
+    (array['art-paintings'], 'art_size', 'Size (for example 12 x 16 inches)', 'text', null, false),
+    -- ---- Beauty, health, stationery, toys, gifts, electronics, pets, plants
+    (array['beauty-personal-care'], 'net_quantity', 'Net quantity (for example 100 ml or 50 g)', 'text', null, true),
+    (array['beauty-personal-care'], 'shelf_life',   'Expiry date or shelf life', 'text', null, true),
+    (array['beauty-personal-care'], 'ingredients',  'Main ingredients (up to 200 characters)', 'text', null, true),
+    (array['beauty-personal-care'], 'packed_by',    'Manufacturer or packer name and address', 'text', null, true),
+    (array['beauty-personal-care'], 'skin_hair_type', 'Suitable for', 'enum', array['All types', 'Dry', 'Oily', 'Sensitive', 'Combination', 'Not applicable'], false),
+    (array['health-wellness'], 'net_quantity', 'Net quantity (for example 100 g or 60 capsules)', 'text', null, true),
+    (array['health-wellness'], 'shelf_life',   'Expiry date or shelf life', 'text', null, true),
+    (array['health-wellness'], 'ingredients',  'Main ingredients (up to 200 characters)', 'text', null, true),
+    (array['health-wellness'], 'packed_by',    'Manufacturer or packer name and address', 'text', null, true),
+    (array['health-wellness'], 'certification', 'Licence or certification number, if any', 'text', null, false),
+    (array['stationery-books'], 'item_type', 'Type', 'enum', array['Book', 'Notebook or diary', 'Pen or writing', 'Art supplies', 'Office supplies', 'Other'], true),
+    (array['stationery-books'], 'author',   'Author (for books)', 'text', null, false),
+    (array['stationery-books'], 'language', 'Language (for books)', 'text', null, false),
+    (array['stationery-books'], 'isbn',     'ISBN (for books)', 'text', null, false),
+    (array['toys-games'], 'age_group', 'Suitable age', 'enum',
+       array['0 to 2 years', '3 to 5 years', '6 to 8 years', '9 to 12 years', '13 years and above', 'All ages'], true),
+    (array['toys-games'], 'material', 'Material', 'text', null, false),
+    (array['toys-games'], 'certification', 'Safety certification, if any', 'text', null, false),
+    (array['gifts-hampers'], 'box_contents', 'What is in the box (up to 200 characters)', 'text', null, true),
+    (array['gifts-hampers'], 'occasion', 'Occasion', 'enum', array['Birthday', 'Wedding', 'Festival', 'Anniversary', 'Corporate', 'Any occasion'], false),
+    (array['electronics-accessories'], 'warranty', 'Warranty (for example 1 year, or none)', 'text', null, true),
+    (array['electronics-accessories'], 'box_contents', 'What is in the box (up to 200 characters)', 'text', null, true),
+    (array['electronics-accessories'], 'model_number', 'Model number', 'text', null, false),
+    (array['electronics-accessories'], 'certification', 'BIS or other certification number, if any', 'text', null, false),
+    (array['pet-supplies'], 'pet_type', 'For which pet', 'enum', array['Dog', 'Cat', 'Bird', 'Fish', 'Small animals', 'Other'], true),
+    (array['pet-supplies'], 'net_quantity', 'Net quantity (for example 1 kg)', 'text', null, false),
+    (array['pet-supplies'], 'shelf_life', 'Expiry date or shelf life (for food)', 'text', null, false),
+    (array['plants-gardening'], 'item_type', 'Type', 'enum', array['Plant', 'Seeds', 'Pot or planter', 'Soil or fertiliser', 'Garden tools', 'Other'], true),
+    (array['plants-gardening'], 'plant_size', 'Plant or pot size (for example 6 inch pot)', 'text', null, false),
+    (array['plants-gardening'], 'light_need', 'Light needed', 'enum', array['Full sun', 'Partial sun', 'Shade', 'Not applicable'], false),
+    (array['plants-gardening'], 'care_note', 'Care instructions', 'text', null, false);
+
+  -- The same limits api.admin_attribute_save enforces (0128), so a bad row fails here and not in a seller's form.
+  if exists (
+    select 1 from _attr a
+     where a.code !~ '^[a-z][a-z0-9_]{1,39}$' or a.code = 'title_hi'
+        or char_length(a.label) not between 1 and 60
+        or a.type not in ('text', 'number', 'enum', 'bool')
+        or (a.type = 'enum') <> (a.enum is not null)
+        or (a.type = 'enum' and (cardinality(a.enum) not between 1 and 50
+              or (select count(distinct x) from unnest(a.enum) x) <> cardinality(a.enum)
+              or exists (select 1 from unnest(a.enum) x where x = '' or char_length(x) > 60)))
+  ) then
+    raise exception 'seed: an attribute definition breaks the limits' using errcode = 'P0001';
+  end if;
+
+  for r in select a.code, a.label, a.type, a.enum, a.req, s as slug from _attr a, unnest(a.slugs) s loop
+    select c.id into v_id from catalog.category c where c.slug = r.slug;
+    if v_id is null then raise exception 'seed: attribute % names the unknown category %', r.code, r.slug using errcode = 'P0001'; end if;
+    insert into catalog.attribute (id, category_id, code, label, type, enum_values, required, filterable)
+    values (gen_random_uuid(), v_id, r.code, r.label, r.type, r.enum, r.req, false)
+    on conflict (category_id, code) do nothing;
+    if found then n_attr := n_attr + 1; end if;
+  end loop;
+
+  -- A code must not repeat along one category chain (a child field with the code of its group's field would show twice).
+  if exists (
+    select 1 from catalog.category c
+     where c.slug in (select slug from _cat union select x from unnest(array['food-and-snacks', 'home-decor', 'handicrafts']) x)
+       and (select count(*) - count(distinct a.code) from catalog.applicable_attributes(c.id) a) > 0
+  ) then
+    raise exception 'seed: an attribute code repeats along a category chain' using errcode = 'P0001';
+  end if;
+
+  raise notice 'dev_catalog_categories: % categories and % attributes added (existing ones are left as they are)', n_cat, n_attr;
+end
+$seed$;

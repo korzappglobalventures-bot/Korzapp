@@ -231,6 +231,67 @@ describe("product page", () => {
     });
   });
 
+  it("saves the options a customer chooses and the packed parcel size with a variant", async () => {
+    serve({
+      seller_get_product: () => product({ skus: [], missing: ["sku"] }),
+      seller_save_sku: () => product(),
+    });
+    const user = userEvent.setup();
+    renderApp(`/products/${PID}`);
+    await user.click(await screen.findByRole("button", { name: "Add a variant" }));
+    await user.type(screen.getByLabelText(/Your SKU code/), "TEE-RED-M");
+    await user.type(screen.getByLabelText(/Size or pack/), "M");
+    await user.type(screen.getByLabelText(/^Colour/), "Red");
+    await user.type(screen.getByLabelText(/^MRP/), "1000");
+    await user.type(screen.getByLabelText("Length"), "30");
+    await user.type(screen.getByLabelText("Width"), "20,5");
+    await user.type(screen.getByLabelText("Height"), "4");
+    await user.click(screen.getByRole("button", { name: "Save variant" }));
+    await waitFor(() => expect(calls("seller_save_sku")).toHaveLength(1));
+    expect(calls("seller_save_sku")[0]![1]).toMatchObject({
+      p_sku: {
+        seller_sku: "TEE-RED-M",
+        variant: { size: "M", colour: "Red" },
+        dims_mm: [300, 205, 40],
+      },
+    });
+  });
+
+  it("sends no options and no size when the seller leaves them empty", async () => {
+    serve({
+      seller_get_product: () => product({ skus: [], missing: ["sku"] }),
+      seller_save_sku: () => product(),
+    });
+    const user = userEvent.setup();
+    renderApp(`/products/${PID}`);
+    await user.click(await screen.findByRole("button", { name: "Add a variant" }));
+    await user.type(screen.getByLabelText(/Your SKU code/), "POT-1");
+    await user.type(screen.getByLabelText(/^MRP/), "1000");
+    await user.click(screen.getByRole("button", { name: "Save variant" }));
+    await waitFor(() => expect(calls("seller_save_sku")).toHaveLength(1));
+    expect(calls("seller_save_sku")[0]![1]).toMatchObject({
+      p_sku: { variant: {}, dims_mm: null },
+    });
+  });
+
+  it("does not save a parcel size with only some of the three boxes filled", async () => {
+    serve({
+      seller_get_product: () => product({ skus: [], missing: ["sku"] }),
+      seller_save_sku: () => product(),
+    });
+    const user = userEvent.setup();
+    renderApp(`/products/${PID}`);
+    await user.click(await screen.findByRole("button", { name: "Add a variant" }));
+    await user.type(screen.getByLabelText(/Your SKU code/), "POT-1");
+    await user.type(screen.getByLabelText(/^MRP/), "1000");
+    await user.type(screen.getByLabelText("Length"), "30");
+    await user.click(screen.getByRole("button", { name: "Save variant" }));
+    expect(
+      await screen.findByText("Fill in length, width and height, each from 0.1 to 1000 cm."),
+    ).toBeTruthy();
+    expect(calls("seller_save_sku")).toHaveLength(0);
+  });
+
   it("explains a duplicate code", async () => {
     serve({
       seller_get_product: () => product({ skus: [], missing: ["sku"] }),

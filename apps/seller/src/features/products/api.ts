@@ -6,6 +6,7 @@ import {
   variantPathsOf,
   type ProductImageVariant,
 } from "./product-image";
+import { orderAsTree } from "./category-tree";
 import { PRODUCTS_PAGE_SIZE, type ProductStatus } from "./filters";
 import {
   brandSchema,
@@ -160,7 +161,7 @@ export async function fetchSellerId(): Promise<string> {
 export async function fetchCategories() {
   const { data, error } = await supabase.schema("api").rpc("list_categories");
   if (error) throw new ProductsApiError(error.message);
-  return categoriesSchema.parse(data).categories;
+  return orderAsTree(categoriesSchema.parse(data).categories);
 }
 
 export async function fetchCategoryAttributes(categoryId: string) {
