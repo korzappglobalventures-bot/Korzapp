@@ -19,6 +19,15 @@ import { useFocusFirstField, useReturnFocus } from "./form-focus";
 import type { ProductDetail, Sku } from "./detail-schema";
 import { hashOf, mapProductError, type ProductErrorKey } from "./errors";
 import { useSaveSku, useSetPrice, useSetStock } from "./hooks";
+import {
+  VARIANT_KEYS,
+  VARIANT_VALUE_MAX,
+  dimsInputsFrom,
+  mergeVariant,
+  parseDimsCm,
+  variantInputsFrom,
+  type VariantInputs,
+} from "./sku-fields";
 
 const STOCK_TYPES = ["ready", "one_of_a_kind", "made_to_order"] as const;
 const FLAGS = ["fragile", "perishable", "liquid", "hazardous", "oversize"] as const;
@@ -33,7 +42,13 @@ function Result({ error, saved }: { error: ProductErrorKey | null; saved: string
   );
 }
 
-type SkuFieldErrors = { code?: boolean; lead?: boolean; mrp?: boolean; weight?: boolean };
+type SkuFieldErrors = {
+  code?: boolean;
+  lead?: boolean;
+  mrp?: boolean;
+  weight?: boolean;
+  dims?: boolean;
+};
 
 /** Add a variant (sku = undefined) or edit one. The stock type and the MRP are fixed after creation: price changes go through the price form. */
 function SkuForm({
@@ -53,6 +68,8 @@ function SkuForm({
   const [lead, setLead] = useState(sku?.lead_time_days ? String(sku.lead_time_days) : "");
   const [mrpPaise, setMrpPaise] = useState<number | null>(null);
   const [weight, setWeight] = useState(sku?.weight_g ? String(sku.weight_g) : "");
+  const [options, setOptions] = useState<VariantInputs>(() => variantInputsFrom(sku?.variant));
+  const [dims, setDims] = useState<[string, string, string]>(() => dimsInputsFrom(sku?.dims_mm));
   const [flags, setFlags] = useState<string[]>(sku?.handling_flags ?? []);
   const [active, setActive] = useState(sku?.active ?? true);
   const [error, setError] = useState<ProductErrorKey | null>(null);
@@ -75,6 +92,8 @@ function SkuForm({
     )
       next.lead = true;
     if (weightG !== null && (!Number.isInteger(weightG) || weightG < 1)) next.weight = true;
+    const parsedDims = parseDimsCm(dims[0], dims[1], dims[2]);
+    if (!parsedDims.ok) next.dims = true;
     setBad(next);
     if (Object.keys(next).length > 0) {
       requestAnimationFrame(() => focusFirstInvalid(formRef.current));
@@ -84,6 +103,8 @@ function SkuForm({
       seller_sku: code.trim(),
       lead_time_days: type === "made_to_order" ? leadDays : null,
       weight_g: weightG,
+      variant: mergeVariant(sku?.variant, options),
+      dims_mm: parsedDims.ok ? parsedDims.mm : null,
       handling_flags: flags,
       active,
     };
@@ -118,6 +139,27 @@ function SkuForm({
           <Input size="lg" {...control} value={code} onChange={(e) => setCode(e.target.value)} />
         )}
       </Field>
+      <fieldset className="space-y-3">
+        <legend className="text-sm font-medium">{t("sku.options")}</legend>
+        <p className="text-sm text-muted-foreground">{t("sku.optionsHint")}</p>
+        {VARIANT_KEYS.map((key) => (
+          <Field
+            key={key}
+            label={t(`sku.option.${key}` as never)}
+            optionalLabel={t("sku.optional")}
+          >
+            {(control) => (
+              <Input
+                size="lg"
+                maxLength={VARIANT_VALUE_MAX}
+                {...control}
+                value={options[key]}
+                onChange={(e) => setOptions((o) => ({ ...o, [key]: e.target.value }))}
+              />
+            )}
+          </Field>
+        ))}
+      </fieldset>
       {!sku ? (
         <Field label={t("sku.type")} required>
           {(control) => (
@@ -176,6 +218,36 @@ function SkuForm({
             value={weight}
             onChange={(e) => setWeight(e.target.value)}
           />
+        )}
+      </Field>
+      <Field
+        label={t("sku.dims")}
+        hint={t("sku.dimsHint")}
+        optionalLabel={t("sku.optional")}
+        error={bad.dims ? t("sku.errors.dims") : undefined}
+      >
+        {(control) => (
+          <div className="flex flex-wrap gap-2">
+            {(["length", "width", "height"] as const).map((side, i) => (
+              <Input
+                key={side}
+                size="lg"
+                className="w-28"
+                inputMode="decimal"
+                placeholder={t(`sku.dim.${side}` as never)}
+                aria-label={t(`sku.dim.${side}` as never)}
+                {...(i === 0 ? control : { "aria-invalid": bad.dims ? true : undefined })}
+                value={dims[i] ?? ""}
+                onChange={(e) =>
+                  setDims((d) => {
+                    const next: [string, string, string] = [d[0], d[1], d[2]];
+                    next[i] = e.target.value;
+                    return next;
+                  })
+                }
+              />
+            ))}
+          </div>
         )}
       </Field>
       <fieldset className="space-y-1">

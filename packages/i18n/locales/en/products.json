@@ -117,6 +117,20 @@
     "leadTime": "Days to make (1 to 21)",
     "mrp": "MRP (₹)",
     "weight": "Weight (grams)",
+    "options": "Options customers choose between",
+    "optionsHint": "For example size M, colour red or a pack of 500 g. Leave these empty if there is only one kind.",
+    "option": {
+      "size": "Size or pack (for example M, 500 g)",
+      "colour": "Colour",
+      "option": "Other option (for example flavour)"
+    },
+    "dims": "Packed parcel size (cm)",
+    "dimsHint": "Length, width and height of the packed parcel. Fill in all three, or none.",
+    "dim": {
+      "length": "Length",
+      "width": "Width",
+      "height": "Height"
+    },
     "flags": "Handling",
     "flag": {
       "fragile": "Fragile",
@@ -133,7 +147,8 @@
       "code": "Use 1 to 40 letters, digits, spaces or . _ -",
       "lead": "Enter 1 to 21 days.",
       "mrp": "Enter an MRP above ₹0.",
-      "weight": "Enter the weight in whole grams."
+      "weight": "Enter the weight in whole grams.",
+      "dims": "Fill in length, width and height, each from 0.1 to 1000 cm."
     },
     "saved": "Variant saved.",
     "optional": "(optional)"

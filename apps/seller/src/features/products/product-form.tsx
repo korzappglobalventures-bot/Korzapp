@@ -11,8 +11,9 @@ import {
 import { useNavigate } from "@tanstack/react-router";
 import { useRef, useState, type FormEvent } from "react";
 import { useSellerToast } from "../shell/seller-page";
-import { useTranslations } from "use-intl";
+import { useLocale, useTranslations } from "use-intl";
 import type { ProductFields } from "./api";
+import { categoryName } from "./category-tree";
 import type { ProductDetail } from "./detail-schema";
 import { hashOf, mapProductError, type ProductErrorKey } from "./errors";
 import {
@@ -37,6 +38,7 @@ import {
 /** Create ("/products/new") or edit (a draft, rejected or paused product) the product's own fields. */
 export function ProductForm({ product }: { product?: ProductDetail }) {
   const t = useTranslations("products");
+  const locale = useLocale();
   const navigate = useNavigate();
   const categories = useCategories();
   const sellerId = useSellerId();
@@ -174,7 +176,7 @@ export function ProductForm({ product }: { product?: ProductDetail }) {
             {(categories.data ?? []).map((c) => (
               <option key={c.id} value={c.id}>
                 {"— ".repeat(Math.max(0, c.depth - 1))}
-                {c.name}
+                {categoryName(c, locale)}
               </option>
             ))}
           </Select>
