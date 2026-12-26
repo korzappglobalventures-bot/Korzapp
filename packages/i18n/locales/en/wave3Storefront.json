@@ -73,7 +73,7 @@
   },
   "cartWarnings": {
     "categoryOff": "This item is not on sale right now. Please remove it from your cart to continue.",
-    "deliveryPaused": "{shop} has paused home delivery for now. Pick-up may still be offered at checkout, or you can come back later."
+    "deliveryPaused": "{shop} has paused home delivery for now. Remove its items or choose pickup."
   },
   "helpful": {
     "mark": "Helpful",
