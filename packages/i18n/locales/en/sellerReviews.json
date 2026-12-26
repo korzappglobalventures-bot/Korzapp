@@ -37,6 +37,13 @@
     "empty": "No questions on your products yet.",
     "noAnswers": "No answer yet",
     "answers": "{count} answers so far",
+    "answersHeading": "Answers so far",
+    "answerBy": "{name} ({type})",
+    "type": {
+      "seller": "Shop",
+      "customer": "Customer",
+      "staff": "Korzapp"
+    },
     "answerLabel": "Your answer (shown on the product page at once)",
     "send": "Send answer"
   },
