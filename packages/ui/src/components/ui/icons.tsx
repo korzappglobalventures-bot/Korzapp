@@ -50,4 +50,5 @@ export {
   UtensilsCrossed,
   Wallet,
   X,
+  ZoomIn,
 } from "lucide-react";

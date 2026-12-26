@@ -4,15 +4,19 @@ import {
   Button,
   Card,
   ConfirmDialog,
+  Dialog,
+  DialogContent,
+  DialogTitle,
   Field,
   FormMessage,
   Skeleton,
   StatusChip,
   Textarea,
+  ZoomIn,
   humaniseCode,
   useDelayed,
 } from "@korza/ui";
-import { useRef, useState } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import { useLocale, useTranslations } from "use-intl";
 import { env } from "../../lib/env";
 import { Fact, FactCard, FactList } from "../sellers/facts";
@@ -28,7 +32,73 @@ import {
 import { listSearchFor } from "../shell/list-return";
 import { useDecision, useModerationFlags, useReviewProduct } from "./hooks";
 import { LicencesPanel } from "./licences-panel";
+import type { ReviewProduct } from "./schema";
 import { TakedownPanel } from "./takedown-panel";
+
+type ModerationImage = ReviewProduct["images"][number];
+
+function imageUrl(path: string): string {
+  return `${env.supabaseUrl}/storage/v1/object/public/${path}`;
+}
+
+/** A pill in the same neutral style the licences checklist uses for a status that is not success/failure. */
+function Pill({ children }: { children: ReactNode }) {
+  return (
+    <span className="rounded-full border border-border px-2 py-0.5 text-xs font-medium text-muted-foreground">
+      {children}
+    </span>
+  );
+}
+
+/**
+ * The photos card: a single photo shown large, or a gallery grid for several. Either way, clicking a photo opens
+ * it full size in a dialog (products-15 CRITICAL: exactly one <img> per item on first render, never a hero copy
+ * plus a thumbnail copy of the same item, so a one-photo listing still has exactly one <img> on the page).
+ */
+function PhotoShowcase({ images, title }: { images: ModerationImage[]; title: string }) {
+  const t = useTranslations("moderation");
+  const [zoom, setZoom] = useState<ModerationImage | null>(null);
+  if (images.length === 0) {
+    return <p className="text-sm text-muted-foreground">{t("noPhotos")}</p>;
+  }
+  const frameClass =
+    images.length === 1
+      ? "aspect-auto max-h-80 w-full rounded-lg border border-border bg-muted/30 object-contain"
+      : "aspect-square w-full rounded-md border border-border object-cover";
+  return (
+    <>
+      <ul className={images.length === 1 ? "" : "grid grid-cols-2 gap-3 sm:grid-cols-3"}>
+        {images.map((m) => (
+          <li key={m.id} className="relative">
+            <button
+              type="button"
+              className="group block w-full rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+              aria-label={t("photoZoom.open")}
+              onClick={() => setZoom(m)}
+            >
+              <img src={imageUrl(m.path)} alt={m.alt ?? title} className={frameClass} />
+              <span className="pointer-events-none absolute right-2 top-2 flex size-8 items-center justify-center rounded-full border border-border bg-background/90 text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">
+                <ZoomIn aria-hidden="true" className="size-4" />
+              </span>
+            </button>
+          </li>
+        ))}
+      </ul>
+      <Dialog open={zoom !== null} onOpenChange={(open) => !open && setZoom(null)}>
+        <DialogContent className="max-w-3xl p-2 sm:p-4">
+          <DialogTitle className="sr-only">{t("photoZoom.title")}</DialogTitle>
+          {zoom ? (
+            <img
+              src={imageUrl(zoom.path)}
+              alt={zoom.alt ?? title}
+              className="max-h-[80vh] w-full rounded-md object-contain"
+            />
+          ) : null}
+        </DialogContent>
+      </Dialog>
+    </>
+  );
+}
 
 type ErrorKey =
   | "network"
@@ -185,7 +255,6 @@ export function ModerationReview({ productId }: { productId: string }) {
 
   return (
     <AdminPage
-      narrow
       title={p.title}
       back={<BackToQueue />}
       description={[p.seller?.display_name, p.category.name].filter(Boolean).join(" · ")}
@@ -198,135 +267,153 @@ export function ModerationReview({ productId }: { productId: string }) {
         />
       }
     >
-      <div className="space-y-4">
-        {done ? (
-          <div ref={focusOnMount} tabIndex={-1} className="outline-none">
-            <Alert variant="success">{t("done")}</Alert>
-          </div>
-        ) : null}
-        {p.own_product ? <Alert variant="info">{t("own")}</Alert> : null}
-        {!inReview ? <Alert variant="info">{t("notInReview")}</Alert> : null}
-        {flags.data?.get(productId) ? (
-          <Alert variant="info">
-            {w3("flags.alert", { words: flags.data.get(productId)!.join(", ") })}
-          </Alert>
-        ) : null}
-        <FactCard title={t("photos")}>
-          {p.images.length === 0 ? (
-            <p className="text-sm text-muted-foreground">{t("noPhotos")}</p>
-          ) : (
-            <ul className="grid grid-cols-3 gap-2">
-              {p.images.map((m) => (
-                <li key={m.id}>
-                  <img
-                    src={`${env.supabaseUrl}/storage/v1/object/public/${m.path}`}
-                    alt={m.alt ?? p.title}
-                    className="aspect-square w-full rounded-md object-cover"
-                  />
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-start">
+        <div className="space-y-4 lg:col-span-7">
+          {done ? (
+            <div ref={focusOnMount} tabIndex={-1} className="outline-none">
+              <Alert variant="success">{t("done")}</Alert>
+            </div>
+          ) : null}
+          {p.own_product ? <Alert variant="info">{t("own")}</Alert> : null}
+          {!inReview ? <Alert variant="info">{t("notInReview")}</Alert> : null}
+          {flags.data?.get(productId) ? (
+            <Alert variant="info">
+              {w3("flags.alert", { words: flags.data.get(productId)!.join(", ") })}
+            </Alert>
+          ) : null}
+          <FactCard title={t("photos")}>
+            <PhotoShowcase images={p.images} title={p.title} />
+          </FactCard>
+          <FactCard title={t("details")}>
+            {p.description ? (
+              <p className="whitespace-pre-wrap rounded-md bg-muted/40 p-3 text-sm">
+                {p.description}
+              </p>
+            ) : null}
+            <FactList>
+              <Fact
+                label={t("hsn")}
+                value={<span className="font-mono tabular-nums">{p.hsn_code}</span>}
+              />
+              <Fact label={t("origin")} value={countryName(p.origin_country, locale)} />
+              <Fact
+                label={t("brand")}
+                value={
+                  p.brand ? (
+                    <span className="inline-flex flex-wrap items-center justify-end gap-1.5">
+                      {p.brand.name}
+                      <span
+                        className={`rounded-full border px-2 py-0.5 text-xs font-medium ${
+                          p.brand.verified
+                            ? "border-success text-success"
+                            : "border-border text-muted-foreground"
+                        }`}
+                      >
+                        {p.brand.verified ? t("brandVerified") : t("brandUnverified")}
+                      </span>
+                    </span>
+                  ) : (
+                    t("brandNone")
+                  )
+                }
+              />
+              <Fact label={t("maker")} value={p.is_maker_made ? t("yes") : t("no")} />
+            </FactList>
+          </FactCard>
+          <FactCard title={t("variantsTitle")}>
+            <ul className="divide-y divide-border text-sm">
+              {p.skus.map((s) => (
+                <li
+                  key={s.sku_id}
+                  className="flex flex-wrap items-center justify-between gap-3 py-2"
+                >
+                  <span className="flex flex-wrap items-center gap-2">
+                    <span className="font-mono">{s.seller_sku}</span>
+                    <Pill>
+                      {stockType(s.stock_type)}
+                      {s.lead_time_days ? ` · ${t("leadDays", { days: s.lead_time_days })}` : ""}
+                    </Pill>
+                    {!s.active ? <Pill>{t("hidden")}</Pill> : null}
+                  </span>
+                  <span className="text-right tabular-nums">
+                    <span className="font-semibold">
+                      {s.selling_paise ? formatPaise(s.selling_paise, locale) : t("noPrice")}
+                    </span>
+                    <span className="text-muted-foreground">
+                      {" "}
+                      / {t("mrp")} {formatPaise(s.mrp_paise, locale)}
+                    </span>
+                  </span>
                 </li>
               ))}
             </ul>
-          )}
-        </FactCard>
-        <FactCard title={t("details")}>
-          {p.description ? <p className="whitespace-pre-wrap text-sm">{p.description}</p> : null}
-          <FactList>
-            <Fact label={t("hsn")} value={p.hsn_code} />
-            <Fact label={t("origin")} value={countryName(p.origin_country, locale)} />
-            <Fact
-              label={t("brand")}
-              value={
-                p.brand
-                  ? `${p.brand.name} (${p.brand.verified ? t("brandVerified") : t("brandUnverified")})`
-                  : t("brandNone")
-              }
-            />
-            <Fact label={t("maker")} value={p.is_maker_made ? t("yes") : t("no")} />
-          </FactList>
-        </FactCard>
-        <FactCard title={t("variantsTitle")}>
-          <ul className="divide-y divide-border text-sm">
-            {p.skus.map((s) => (
-              <li key={s.sku_id} className="flex flex-wrap justify-between gap-3 py-2">
-                <span>
-                  {s.seller_sku} · {stockType(s.stock_type)}
-                  {s.lead_time_days ? ` · ${t("leadDays", { days: s.lead_time_days })}` : ""}
-                  {!s.active ? ` · ${t("hidden")}` : ""}
-                </span>
-                <span className="tabular-nums">
-                  {s.selling_paise ? formatPaise(s.selling_paise, locale) : t("noPrice")}
-                  <span className="text-muted-foreground">
-                    {" "}
-                    / {t("mrp")} {formatPaise(s.mrp_paise, locale)}
-                  </span>
-                </span>
-              </li>
-            ))}
-          </ul>
-        </FactCard>
-        {inReview && !p.own_product ? (
-          <Card className="space-y-3 p-4">
-            <h2 className="text-base font-semibold">{t("decisionTitle")}</h2>
-            <Field
-              label={t("reason")}
-              hint={t("reasonHint")}
-              error={reasonMissing ? t("errors.reasonRequired") : undefined}
-            >
-              {(c) => (
-                <Textarea
-                  {...c}
-                  ref={reasonRef}
-                  className="min-h-24"
-                  maxLength={2000}
-                  value={reason}
-                  onChange={(e) => {
-                    setReason(e.target.value);
-                    if (e.target.value.trim()) setReasonMissing(false);
-                  }}
-                />
-              )}
-            </Field>
-            {error && !confirmingReject ? (
-              <FormMessage tone="error">{t(`errors.${error}` as never)}</FormMessage>
-            ) : null}
-            <div className="flex flex-wrap gap-2">
-              <Button size="lg" loading={decide.isPending && !confirmingReject} onClick={approve}>
-                {decide.isPending && !confirmingReject ? t("working") : t("approve")}
-              </Button>
-              <ConfirmDialog
-                open={confirmingReject}
-                onOpenChange={(open) => (open ? askReject() : setConfirmingReject(false))}
-                trigger={
-                  <Button size="lg" variant="outline" disabled={decide.isPending}>
-                    {t("reject")}
-                  </Button>
-                }
-                title={t("rejectConfirm.title")}
-                description={t("rejectConfirm.body", { seller: p.seller?.display_name ?? "" })}
-                confirmLabel={t("rejectConfirm.action")}
-                pendingLabel={t("working")}
-                cancelLabel={t("cancel")}
-                tone="destructive"
-                onConfirm={() => send("reject")}
-                error={error ? t(`errors.${error}` as never) : null}
+          </FactCard>
+        </div>
+        <div className="space-y-4 lg:sticky lg:top-6 lg:col-span-5">
+          {inReview && !p.own_product ? (
+            <Card className="space-y-3 border-t-4 border-t-primary p-4">
+              <h2 className="text-base font-semibold">{t("decisionTitle")}</h2>
+              <Field
+                label={t("reason")}
+                hint={t("reasonHint")}
+                error={reasonMissing ? t("errors.reasonRequired") : undefined}
               >
-                <figure className="space-y-1 rounded-md bg-muted p-3 text-sm">
-                  <figcaption className="font-medium text-muted-foreground">
-                    {t("rejectConfirm.reasonLabel")}
-                  </figcaption>
-                  <blockquote className="whitespace-pre-wrap">{reason.trim()}</blockquote>
-                </figure>
-              </ConfirmDialog>
-            </div>
-          </Card>
-        ) : null}
-        {p.seller?.id && !p.own_product ? <LicencesPanel sellerId={p.seller.id} /> : null}
-        <TakedownPanel
-          productId={productId}
-          status={p.status}
-          version={p.version}
-          own={p.own_product}
-        />
+                {(c) => (
+                  <Textarea
+                    {...c}
+                    ref={reasonRef}
+                    className="min-h-24"
+                    maxLength={2000}
+                    value={reason}
+                    onChange={(e) => {
+                      setReason(e.target.value);
+                      if (e.target.value.trim()) setReasonMissing(false);
+                    }}
+                  />
+                )}
+              </Field>
+              {error && !confirmingReject ? (
+                <FormMessage tone="error">{t(`errors.${error}` as never)}</FormMessage>
+              ) : null}
+              <div className="flex flex-wrap gap-2">
+                <Button size="lg" loading={decide.isPending && !confirmingReject} onClick={approve}>
+                  {decide.isPending && !confirmingReject ? t("working") : t("approve")}
+                </Button>
+                <ConfirmDialog
+                  open={confirmingReject}
+                  onOpenChange={(open) => (open ? askReject() : setConfirmingReject(false))}
+                  trigger={
+                    <Button size="lg" variant="outline" disabled={decide.isPending}>
+                      {t("reject")}
+                    </Button>
+                  }
+                  title={t("rejectConfirm.title")}
+                  description={t("rejectConfirm.body", { seller: p.seller?.display_name ?? "" })}
+                  confirmLabel={t("rejectConfirm.action")}
+                  pendingLabel={t("working")}
+                  cancelLabel={t("cancel")}
+                  tone="destructive"
+                  onConfirm={() => send("reject")}
+                  error={error ? t(`errors.${error}` as never) : null}
+                >
+                  <figure className="space-y-1 rounded-md bg-muted p-3 text-sm">
+                    <figcaption className="font-medium text-muted-foreground">
+                      {t("rejectConfirm.reasonLabel")}
+                    </figcaption>
+                    <blockquote className="whitespace-pre-wrap">{reason.trim()}</blockquote>
+                  </figure>
+                </ConfirmDialog>
+              </div>
+            </Card>
+          ) : null}
+          {p.seller?.id && !p.own_product ? <LicencesPanel sellerId={p.seller.id} /> : null}
+          <TakedownPanel
+            productId={productId}
+            status={p.status}
+            version={p.version}
+            own={p.own_product}
+          />
+        </div>
       </div>
     </AdminPage>
   );
