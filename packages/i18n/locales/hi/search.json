@@ -82,7 +82,14 @@
     "clearAll": "सब हटाएँ",
     "toggle": "फ़िल्टर और क्रम",
     "priceMinShort": "न्यूनतम",
-    "priceMaxShort": "अधिकतम"
+    "priceMaxShort": "अधिकतम",
+    "diet": "शाकाहारी या मांसाहारी",
+    "dietAny": "सभी",
+    "gender": "किसके लिए",
+    "genderAny": "कोई भी",
+    "material": "सामग्री",
+    "materialAny": "सभी सामग्री",
+    "attributeOption": "{name}: {count}"
   },
   "pagination": {
     "label": "खोज परिणाम पृष्ठ",

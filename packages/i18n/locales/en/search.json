@@ -82,7 +82,14 @@
     "clearAll": "Clear all",
     "toggle": "Filters and sort",
     "priceMinShort": "Min",
-    "priceMaxShort": "Max"
+    "priceMaxShort": "Max",
+    "diet": "Veg or non-veg",
+    "dietAny": "All",
+    "gender": "For",
+    "genderAny": "Anyone",
+    "material": "Material",
+    "materialAny": "All materials",
+    "attributeOption": "{name} ({count})"
   },
   "pagination": {
     "label": "Search results pages",

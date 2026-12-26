@@ -194,10 +194,10 @@ begin
     (array['footwear'], 'footwear_type', 'Type of footwear', 'enum',
        array['Sandals', 'Casual shoes', 'Sports shoes', 'Formal shoes', 'Slippers', 'Ethnic footwear', 'Other'], true),
     (array['footwear'], 'gender', 'For', 'enum', array['Men', 'Women', 'Kids', 'Unisex'], true),
-    (array['footwear'], 'material', 'Material', 'text', null, false),
+    (array['footwear'], 'material', 'Material', 'enum', array['Wood', 'Metal', 'Brass', 'Copper', 'Stainless steel', 'Iron', 'Glass', 'Ceramic', 'Clay or terracotta', 'Stone or marble', 'Plastic', 'Leather', 'Rubber', 'Canvas', 'Synthetic', 'Cotton', 'Silk', 'Jute', 'Paper or cardboard', 'Cane or bamboo', 'Other'], false),
     (array['bags-accessories'], 'accessory_type', 'Type', 'enum',
        array['Handbag', 'Backpack', 'Wallet or purse', 'Belt', 'Scarf or stole', 'Cap or hat', 'Sunglasses', 'Other'], true),
-    (array['bags-accessories'], 'material', 'Material', 'text', null, false),
+    (array['bags-accessories'], 'material', 'Material', 'enum', array['Wood', 'Metal', 'Brass', 'Copper', 'Stainless steel', 'Iron', 'Glass', 'Ceramic', 'Clay or terracotta', 'Stone or marble', 'Plastic', 'Leather', 'Rubber', 'Canvas', 'Synthetic', 'Cotton', 'Silk', 'Jute', 'Paper or cardboard', 'Cane or bamboo', 'Other'], false),
     (array['jewellery'], 'material', 'Material', 'enum',
        array['Alloy', 'Brass', 'Copper', 'Stainless steel', 'Beads or thread', 'Artificial or imitation', 'Other'], true),
     (array['jewellery'], 'net_weight_g', 'Jewellery weight in grams', 'number', null, false),
@@ -216,17 +216,17 @@ begin
     (array['jewellery'], 'pack_contents', 'What is in the pack', 'text', null, true),
     (array['mens-clothing', 'womens-clothing', 'kids-clothing', 'footwear', 'bags-accessories', 'jewellery', 'home-decor', 'furniture', 'cleaning-household', 'puja-festival', 'handicrafts', 'beauty-personal-care', 'health-wellness', 'stationery-books', 'toys-games', 'gifts-hampers', 'electronics-accessories', 'pet-supplies', 'plants-gardening'], 'pieces_in_pack', 'Number of pieces in the pack', 'number', null, false),
     -- ---- Home
-    (array['home-decor'], 'material',   'Material', 'text', null, false),
+    (array['home-decor'], 'material',   'Material', 'enum', array['Wood', 'Metal', 'Brass', 'Copper', 'Stainless steel', 'Iron', 'Glass', 'Ceramic', 'Clay or terracotta', 'Stone or marble', 'Plastic', 'Leather', 'Rubber', 'Canvas', 'Synthetic', 'Cotton', 'Silk', 'Jute', 'Paper or cardboard', 'Cane or bamboo', 'Other'], false),
     (array['home-decor'], 'dimensions', 'Size', 'text', null, false),
-    (array['kitchen-dining'], 'material', 'Material', 'text', null, false),
+    (array['kitchen-dining'], 'material', 'Material', 'enum', array['Wood', 'Metal', 'Brass', 'Copper', 'Stainless steel', 'Iron', 'Glass', 'Ceramic', 'Clay or terracotta', 'Stone or marble', 'Plastic', 'Leather', 'Rubber', 'Canvas', 'Synthetic', 'Cotton', 'Silk', 'Jute', 'Paper or cardboard', 'Cane or bamboo', 'Other'], false),
     (array['kitchen-dining'], 'capacity', 'Capacity or size', 'text', null, false),
     (array['kitchen-dining'], 'pieces_in_pack', 'Number of pieces in the pack', 'number', null, false),
     (array['kitchen-dining'], 'food_safe', 'Safe for food use', 'bool', null, false),
-    (array['furniture'], 'material',   'Material', 'text', null, false),
+    (array['furniture'], 'material',   'Material', 'enum', array['Wood', 'Metal', 'Brass', 'Copper', 'Stainless steel', 'Iron', 'Glass', 'Ceramic', 'Clay or terracotta', 'Stone or marble', 'Plastic', 'Leather', 'Rubber', 'Canvas', 'Synthetic', 'Cotton', 'Silk', 'Jute', 'Paper or cardboard', 'Cane or bamboo', 'Other'], false),
     (array['furniture'], 'dimensions', 'Size: length x width x height', 'text', null, true),
     (array['furniture'], 'assembly',   'Assembly', 'enum', array['Ready to use', 'Self-assembly needed', 'Installation by seller'], false),
     (array['furniture'], 'warranty',   'Warranty', 'text', null, false),
-    (array['bedding-furnishing'], 'material', 'Material', 'text', null, false),
+    (array['bedding-furnishing'], 'material', 'Material', 'enum', array['Wood', 'Metal', 'Brass', 'Copper', 'Stainless steel', 'Iron', 'Glass', 'Ceramic', 'Clay or terracotta', 'Stone or marble', 'Plastic', 'Leather', 'Rubber', 'Canvas', 'Synthetic', 'Cotton', 'Silk', 'Jute', 'Paper or cardboard', 'Cane or bamboo', 'Other'], false),
     (array['bedding-furnishing'], 'bed_size', 'Bed size', 'enum', array['Single', 'Double', 'Queen', 'King', 'Free size', 'Other'], false),
     (array['bedding-furnishing'], 'pieces_in_set', 'Number of pieces in the set', 'number', null, false),
     (array['bedding-furnishing'], 'care', 'Wash and care instructions', 'text', null, false),
@@ -234,9 +234,9 @@ begin
     (array['cleaning-household'], 'packed_by',    'Manufacturer or packer name and address', 'text', null, true),
     (array['puja-festival'], 'item_type', 'Type', 'enum',
        array['Idol or murti', 'Diya or lamp', 'Incense or agarbatti', 'Puja thali or accessories', 'Festival decoration', 'Rangoli', 'Other'], false),
-    (array['puja-festival'], 'material', 'Material', 'text', null, false),
+    (array['puja-festival'], 'material', 'Material', 'enum', array['Wood', 'Metal', 'Brass', 'Copper', 'Stainless steel', 'Iron', 'Glass', 'Ceramic', 'Clay or terracotta', 'Stone or marble', 'Plastic', 'Leather', 'Rubber', 'Canvas', 'Synthetic', 'Cotton', 'Silk', 'Jute', 'Paper or cardboard', 'Cane or bamboo', 'Other'], false),
     -- ---- Handicrafts (the group) and its children
-    (array['handicrafts'], 'material',  'Material', 'text', null, false),
+    (array['handicrafts'], 'material',  'Material', 'enum', array['Wood', 'Metal', 'Brass', 'Copper', 'Stainless steel', 'Iron', 'Glass', 'Ceramic', 'Clay or terracotta', 'Stone or marble', 'Plastic', 'Leather', 'Rubber', 'Canvas', 'Synthetic', 'Cotton', 'Silk', 'Jute', 'Paper or cardboard', 'Cane or bamboo', 'Other'], false),
     (array['handicrafts'], 'technique', 'How it is made', 'text', null, false),
     (array['handloom-textiles'], 'fabric', 'Fabric', 'text', null, true),
     (array['handloom-textiles'], 'weave',  'Weave or craft', 'text', null, false),
@@ -262,7 +262,7 @@ begin
     (array['stationery-books'], 'isbn',     'ISBN (for books)', 'text', null, false),
     (array['toys-games'], 'age_group', 'Suitable age', 'enum',
        array['0 to 2 years', '3 to 5 years', '6 to 8 years', '9 to 12 years', '13 years and above', 'All ages'], true),
-    (array['toys-games'], 'material', 'Material', 'text', null, false),
+    (array['toys-games'], 'material', 'Material', 'enum', array['Wood', 'Metal', 'Brass', 'Copper', 'Stainless steel', 'Iron', 'Glass', 'Ceramic', 'Clay or terracotta', 'Stone or marble', 'Plastic', 'Leather', 'Rubber', 'Canvas', 'Synthetic', 'Cotton', 'Silk', 'Jute', 'Paper or cardboard', 'Cane or bamboo', 'Other'], false),
     (array['toys-games'], 'certification', 'Safety certification', 'text', null, false),
     (array['gifts-hampers'], 'box_contents', 'What is in the box', 'text', null, true),
     (array['gifts-hampers'], 'occasion', 'Occasion', 'enum', array['Birthday', 'Wedding', 'Festival', 'Anniversary', 'Corporate', 'Any occasion'], false),
@@ -322,6 +322,15 @@ begin
     from catalog.category c
    where a.category_id = c.id and c.slug = 'jewellery' and a.code = 'material'
      and a.enum_values is distinct from array['Alloy', 'Brass', 'Copper', 'Stainless steel', 'Beads or thread', 'Artificial or imitation', 'Other'];
+
+  -- Material is a DROPDOWN everywhere (search filters by it, and free text would split into "Brass", "brass" and "Pure brass"). An earlier run made it a text
+  -- box on these categories; convert it while no product holds a value (the Hindi list is rebuilt below). A category where staff already changed the type is left alone.
+  update catalog.attribute a
+     set type = 'enum', enum_values = array['Wood', 'Metal', 'Brass', 'Copper', 'Stainless steel', 'Iron', 'Glass', 'Ceramic', 'Clay or terracotta', 'Stone or marble', 'Plastic', 'Leather', 'Rubber', 'Canvas', 'Synthetic', 'Cotton', 'Silk', 'Jute', 'Paper or cardboard', 'Cane or bamboo', 'Other']
+    from catalog.category c
+   where a.category_id = c.id and a.code = 'material' and a.type = 'text'
+     and c.slug in ('footwear', 'bags-accessories', 'home-decor', 'kitchen-dining', 'furniture', 'bedding-furnishing', 'puja-festival', 'handicrafts', 'toys-games')
+     and not exists (select 1 from catalog.product p where p.category_id = c.id and p.attributes ? 'material');
 
   -- Hindi labels (migration 0277). Matched by the English label, only where none is set, so a label staff changed is never overwritten.
   -- A draft for a native read: docs/hindi-review/hindi-strings-categories.csv. Enum VALUES stay English.
@@ -587,7 +596,24 @@ begin
     ('Traditional', 'पारंपरिक'),
     ('Modern', 'आधुनिक'),
     ('Temple', 'टेंपल'),
-    ('Minimal', 'मिनिमल');
+    ('Minimal', 'मिनिमल'),
+    ('Wood', 'लकड़ी'),
+    ('Metal', 'धातु'),
+    ('Iron', 'लोहा'),
+    ('Glass', 'काँच'),
+    ('Ceramic', 'सिरेमिक'),
+    ('Clay or terracotta', 'मिट्टी या टेराकोटा'),
+    ('Stone or marble', 'पत्थर या संगमरमर'),
+    ('Plastic', 'प्लास्टिक'),
+    ('Leather', 'चमड़ा'),
+    ('Rubber', 'रबर'),
+    ('Canvas', 'कैनवस'),
+    ('Synthetic', 'सिंथेटिक'),
+    ('Cotton', 'सूती'),
+    ('Silk', 'रेशम'),
+    ('Jute', 'जूट'),
+    ('Paper or cardboard', 'काग़ज़ या गत्ता'),
+    ('Cane or bamboo', 'बेंत या बाँस');
   update catalog.attribute a
      set enum_values_hi = (select array_agg(h.hi order by t.o) from unnest(a.enum_values) with ordinality t(v, o) join _enum_hi h on h.en = t.v)
    where a.type = 'enum' and a.enum_values_hi is null

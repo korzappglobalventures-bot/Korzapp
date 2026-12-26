@@ -7,10 +7,18 @@ export type FacetOrigin = { code: string; count: number };
 /** A brand with the number of matching products (migration 0156). The list is empty while no product has a brand. */
 export type FacetBrand = { name: string; count: number };
 
+/** One choice of an attribute filter (migration 0283): the stored English value, its Hindi word (null when none) and the number of matching products. */
+export type FacetChoice = { value: string; valueHi: string | null; count: number };
+/** The attribute filters search offers: diet, gender and material. */
+export type AttributeKey = "diet" | "gender" | "material";
+export type AttributeFacets = Record<AttributeKey, FacetChoice[]>;
+
 export type SearchFacets = {
   categories: FacetCategory[];
   origin: FacetOrigin[];
   brands: FacetBrand[];
+  /** Empty lists on a server older than migration 0283. */
+  attributes: AttributeFacets;
   /** Paise. Null when nothing matched. */
   price: { min: number; max: number } | null;
   inStock: { in: number; out: number };

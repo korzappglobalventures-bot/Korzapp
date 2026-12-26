@@ -57,6 +57,16 @@ export function FilterPanel({
   const categories = facets?.categories ?? [];
   const origins = facets?.origin ?? [];
   const brands = facets?.brands ?? [];
+  const attributeSelects = ATTRIBUTE_FILTERS.map((key) => {
+    const choices = facets?.attributes[key] ?? [];
+    const selected = state[key];
+    return {
+      key,
+      choices,
+      selected,
+      known: !selected || choices.some((c) => c.value.toLowerCase() === selected.toLowerCase()),
+    };
+  });
   const activeCount = activeFilterCount(state);
   const selectedCategoryKnown =
     !state.category || categories.some((c) => c.slug === state.category);
@@ -208,6 +218,28 @@ export function FilterPanel({
         </div>
       ) : null}
 
+      {attributeSelects.map(({ key, choices, selected, known }) =>
+        choices.length > 0 || selected ? (
+          <div key={key}>
+            <Label htmlFor={`${idPrefix}-${key}`}>{t(`filters.${key}` as never)}</Label>
+            <select
+              id={`${idPrefix}-${key}`}
+              name={key}
+              defaultValue={selected ?? ""}
+              className={fieldClass}
+            >
+              <option value="">{t(`filters.${key}Any` as never)}</option>
+              {!known && selected ? <option value={selected}>{selected}</option> : null}
+              {choices.map((c) => (
+                <option key={c.value} value={c.value}>
+                  {t("filters.attributeOption", { name: choiceName(c, locale), count: c.count })}
+                </option>
+              ))}
+            </select>
+          </div>
+        ) : null,
+      )}
+
       <div>
         <Label htmlFor={`${idPrefix}-rating`}>{t("filters.rating")}</Label>
         <select
@@ -276,4 +308,12 @@ export function FilterPanel({
       </div>
     </form>
   );
+}
+
+/** The attribute filters search offers, in the order the panel shows them (migration 0283). */
+export const ATTRIBUTE_FILTERS = ["diet", "gender", "material"] as const;
+
+/** The word a visitor reads for a choice: the Hindi word on the Hindi page when there is one, else the stored English value. */
+export function choiceName(c: { value: string; valueHi: string | null }, locale: string): string {
+  return locale === "hi" && c.valueHi ? c.valueHi : c.value;
 }

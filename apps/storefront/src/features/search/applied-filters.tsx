@@ -1,7 +1,7 @@
 import type { Locale } from "@korza/i18n";
 import { formatPaise } from "@korza/shared";
 import { RemovableChip } from "@korza/ui";
-import { regionName } from "./filter-panel";
+import { ATTRIBUTE_FILTERS, choiceName, regionName } from "./filter-panel";
 import { clearedFilters, searchHref, type SearchState } from "./params";
 import type { SearchT } from "./search-t";
 import type { SearchFacets } from "./types";
@@ -51,6 +51,19 @@ export function AppliedFilters({
     });
   }
   if (state.brand) chips.push({ key: "brand", label: state.brand, without: { brand: null } });
+  for (const key of ATTRIBUTE_FILTERS) {
+    const value = state[key];
+    if (!value) continue;
+    // the facet carries the Hindi word; a choice no longer in the facets is shown as it is in the URL
+    const known = facets?.attributes[key].find(
+      (c) => c.value.toLowerCase() === value.toLowerCase(),
+    );
+    chips.push({
+      key,
+      label: known ? choiceName(known, locale) : value,
+      without: { [key]: null },
+    });
+  }
   if (state.minRating !== null) {
     chips.push({
       key: "rating",

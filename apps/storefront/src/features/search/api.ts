@@ -4,7 +4,9 @@ import { createAnonClient } from "../../lib/supabase/anon";
 import { arr, bool, CatalogError, num, optStr, parseProductItem, rec, str } from "../catalog/api";
 import { toRpcArgs, type SearchState } from "./params";
 import type {
+  AttributeFacets,
   FacetCategory,
+  FacetChoice,
   SearchHelp,
   SearchFacets,
   SearchOutcome,
@@ -39,6 +41,25 @@ function parseFacets(v: unknown): SearchFacets {
     const c = rec(raw, "facet brand");
     return { name: str(c["name"], "brand.name"), count: num(c["count"], "brand.count") };
   });
+  // `attributes` arrived with migration 0283; a response without it is read as no choices.
+  const choices = (raw: unknown, what: string): FacetChoice[] =>
+    raw == null
+      ? []
+      : arr(raw, what).map((x) => {
+          const c = rec(x, what);
+          const hi = c["value_hi"];
+          return {
+            value: str(c["value"], `${what}.value`),
+            valueHi: typeof hi === "string" && hi.trim() !== "" ? hi : null,
+            count: num(c["count"], `${what}.count`),
+          };
+        });
+  const attrs = o["attributes"] == null ? {} : rec(o["attributes"], "facets.attributes");
+  const attributes: AttributeFacets = {
+    diet: choices(attrs["diet"], "facets.attributes.diet"),
+    gender: choices(attrs["gender"], "facets.attributes.gender"),
+    material: choices(attrs["material"], "facets.attributes.material"),
+  };
   let price: SearchFacets["price"] = null;
   if (o["price"] != null) {
     const p = rec(o["price"], "facets.price");
@@ -52,6 +73,7 @@ function parseFacets(v: unknown): SearchFacets {
     categories,
     origin,
     brands,
+    attributes,
     price,
     inStock: { in: num(stock["in"], "in_stock.in"), out: num(stock["out"], "in_stock.out") },
   };

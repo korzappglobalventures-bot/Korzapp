@@ -111,7 +111,7 @@
     "requiredLabel": "Required before a product is sent for review",
     "requiredHint": "Only applies the next time a seller submits. Products already live are not touched.",
     "filterableLabel": "Filterable",
-    "filterableHint": "Kept with the attribute. Search does not filter by attributes.",
+    "filterableHint": "Kept with the attribute. Search filters by three attributes today (diet, gender and material), whatever this box says.",
     "codeInvalid": "The code must start with a letter and use lower-case letters, digits and underscores (2 to 40 characters).",
     "labelRequired": "Enter a label.",
     "optionsRequired": "Enter at least one option.",

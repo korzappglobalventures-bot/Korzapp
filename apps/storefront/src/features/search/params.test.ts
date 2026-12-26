@@ -92,6 +92,9 @@ describe("parseSearchParams", () => {
       maxPaise: 90050,
       origin: "IN",
       brand: null,
+      diet: null,
+      gender: null,
+      material: null,
       inStockOnly: true,
       minRating: null,
       deliverable: false,
@@ -314,5 +317,39 @@ describe("isQueryTooShort", () => {
   it("is false from two characters (the same rule as the suggest box)", () => {
     expect(isQueryTooShort("ab")).toBe(false);
     expect(isQueryTooShort("घी")).toBe(false);
+  });
+});
+
+describe("the diet, gender and material filters", () => {
+  it("reads, writes and sends each one", () => {
+    const sp = { q: "atta", diet: "Vegetarian", gender: "Women", material: "Brass" };
+    const s = parseSearchParams(sp);
+    expect([s.diet, s.gender, s.material]).toEqual(["Vegetarian", "Women", "Brass"]);
+    expect(toSearchParams(s).toString()).toBe("q=atta&diet=Vegetarian&gender=Women&material=Brass");
+    expect(parseSearchParams(Object.fromEntries(toSearchParams(s)))).toEqual(s);
+    expect(toRpcArgs(s).p_filters).toEqual({
+      diet: "Vegetarian",
+      gender: "Women",
+      material: "Brass",
+    });
+  });
+  it("cleans a value: control characters, repeated spaces, a list, an empty one and a long one", () => {
+    expect(parseSearchParams({ q: "x", diet: "  Non-\n  vegetarian " }).diet).toBe(
+      "Non- vegetarian",
+    );
+    expect(parseSearchParams({ q: "x", gender: ["Men", "Women"] }).gender).toBe("Men");
+    expect(parseSearchParams({ q: "x", material: "   " }).material).toBeNull();
+    expect(parseSearchParams({ q: "x" }).diet).toBeNull();
+    expect(
+      Array.from(parseSearchParams({ q: "x", material: "ब".repeat(90) }).material ?? ""),
+    ).toHaveLength(60);
+  });
+  it("counts as a filter, is dropped by clearing, and is never sent when empty", () => {
+    const s = { ...emptyState("atta"), diet: "Vegetarian", material: "Brass" };
+    expect(activeFilterCount(s)).toBe(2);
+    expect(clearedFilters(s).diet).toBeNull();
+    expect(clearedFilters(s).material).toBeNull();
+    expect(toRpcArgs(emptyState("atta")).p_filters).toEqual({});
+    expect(searchHref("en", { q: "atta", gender: "Men" })).toContain("gender=Men");
   });
 });
