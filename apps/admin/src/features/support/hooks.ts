@@ -59,3 +59,12 @@ export const useSupportStaff = () =>
 
 export const useCurrentUserId = () =>
   useQuery({ queryKey: ["admin-support", "me"], queryFn: api.currentUserId, staleTime: Infinity });
+
+/** The pictures on a ticket, by message id. Links last five minutes, so the list is refreshed a little before that. */
+export const useTicketPictures = (ticketId: string) =>
+  useQuery({
+    queryKey: ["admin-support", "pictures", ticketId],
+    queryFn: () => api.fetchPictures(ticketId),
+    staleTime: 4 * 60 * 1000,
+    retry: false,
+  });

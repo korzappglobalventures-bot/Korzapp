@@ -1,0 +1,7 @@
+key,en,hi_draft,note
+sellerSupport.thread.pictures,Pictures from the customer,ग्राहक की भेजी तस्वीरें,"draft, needs a native read"
+sellerSupport.thread.pictureAlt,Picture {n} from the customer,ग्राहक की तस्वीर {n},"draft, needs a native read"
+sellerSupport.thread.openPicture,(opens in a new tab),(नए टैब में खुलती है),"draft, needs a native read"
+adminSupport.thread.pictures,Pictures from the customer,ग्राहक की भेजी तस्वीरें,"draft, needs a native read"
+adminSupport.thread.pictureAlt,Picture {n} from the customer,ग्राहक की तस्वीर {n},"draft, needs a native read"
+adminSupport.thread.openPicture,(opens in a new tab),(नए टैब में खुलती है),"draft, needs a native read"

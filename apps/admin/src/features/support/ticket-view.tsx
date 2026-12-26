@@ -29,7 +29,13 @@ import { listSearchFor } from "../shell/list-return";
 import * as api from "./api";
 import { TicketPriorityChip, TicketStatusChip, useCategoryLabel } from "./chips";
 import { mapSupportError, type SupportErrorKey } from "./errors";
-import { useCurrentUserId, useSupportStaff, useThread, useTicketAction } from "./hooks";
+import {
+  useCurrentUserId,
+  useSupportStaff,
+  useThread,
+  useTicketAction,
+  useTicketPictures,
+} from "./hooks";
 import { asLocale, ticketTitle } from "./support-view";
 import {
   TICKET_PRIORITIES,
@@ -192,7 +198,7 @@ function Controls({ ticket }: { ticket: Ticket }) {
   );
 }
 
-function Message({ m }: { m: TicketMessage }) {
+function Message({ m, urls }: { m: TicketMessage; urls?: string[] | undefined }) {
   const t = useTranslations("adminSupport");
   const locale = asLocale(useLocale());
   const internal = m.is_internal === true;
@@ -213,6 +219,23 @@ function Message({ m }: { m: TicketMessage }) {
           </span>
         </p>
         <p className="whitespace-pre-wrap text-sm">{m.body}</p>
+        {urls && urls.length > 0 ? (
+          <ul className="flex flex-wrap gap-2 pt-1" aria-label={t("thread.pictures")}>
+            {urls.map((url, n) => (
+              <li key={url}>
+                <a href={url} target="_blank" rel="noreferrer">
+                  <img
+                    src={url}
+                    alt={t("thread.pictureAlt", { n: n + 1 })}
+                    loading="lazy"
+                    className="size-20 rounded-md border border-border object-cover"
+                  />
+                  <span className="sr-only"> {t("thread.openPicture")}</span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        ) : null}
       </Card>
     </li>
   );
@@ -277,6 +300,7 @@ export function TicketView({ ticketId }: { ticketId: string }) {
   const locale = asLocale(useLocale());
   const category = useCategoryLabel();
   const q = useThread(ticketId);
+  const pictures = useTicketPictures(ticketId);
   const showSkeleton = useDelayed(q.isPending);
   const backSearch = listSearchFor("/support");
   const back = (
@@ -393,7 +417,7 @@ export function TicketView({ ticketId }: { ticketId: string }) {
         </h2>
         <ul className="space-y-3">
           {messages.map((m) => (
-            <Message key={m.id} m={m} />
+            <Message key={m.id} m={m} urls={pictures.data?.[m.id]} />
           ))}
         </ul>
         {q.hasNextPage ? (

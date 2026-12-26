@@ -23,7 +23,7 @@ import { useRef, useState, type FormEvent } from "react";
 import { useLocale, useTranslations } from "use-intl";
 import * as api from "./api";
 import { mapSupportError, type SupportErrorKey } from "./errors";
-import { useSupportAction, useThread, useTickets } from "./hooks";
+import { useSupportAction, useThread, useTicketPictures, useTickets } from "./hooks";
 import { TICKET_CATEGORIES } from "./schema";
 import { useSellerToast } from "../shell/seller-page";
 
@@ -228,11 +228,35 @@ export function SupportListView({
   );
 }
 
+/** The customer's pictures on one message: small links that open the full picture in a new tab. */
+export function Pictures({ urls }: { urls: string[] | undefined }) {
+  const t = useTranslations("sellerSupport");
+  if (!urls || urls.length === 0) return null;
+  return (
+    <ul className="flex flex-wrap gap-2 pt-1" aria-label={t("thread.pictures")}>
+      {urls.map((url, n) => (
+        <li key={url}>
+          <a href={url} target="_blank" rel="noreferrer">
+            <img
+              src={url}
+              alt={t("thread.pictureAlt", { n: n + 1 })}
+              loading="lazy"
+              className="size-20 rounded-md border border-border object-cover"
+            />
+            <span className="sr-only"> {t("thread.openPicture")}</span>
+          </a>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 /** One ticket: the conversation and a reply box (hidden once the ticket is resolved or closed). */
 export function SupportThreadView({ ticketId }: { ticketId: string }) {
   const t = useTranslations("sellerSupport");
   const locale = asLocale(useLocale());
   const q = useThread(ticketId);
+  const pictures = useTicketPictures(ticketId);
   const post = useSupportAction(api.postMessage);
   const showSkeleton = useDelayed(q.isPending);
   const [body, setBody] = useState("");
@@ -320,6 +344,7 @@ export function SupportThreadView({ ticketId }: { ticketId: string }) {
                 </span>
               </p>
               <p className="whitespace-pre-wrap text-sm">{m.body}</p>
+              <Pictures urls={pictures.data?.[m.id]} />
             </Card>
           </li>
         ))}

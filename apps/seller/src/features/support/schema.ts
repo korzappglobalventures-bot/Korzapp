@@ -45,3 +45,8 @@ export type TicketsPage = z.infer<typeof ticketsPageSchema>;
 export type TicketCursor = z.infer<typeof cursor>;
 export type TicketMessage = z.infer<typeof messageSchema>;
 export type Thread = z.infer<typeof threadSchema>;
+
+/** api.ticket_attachments (0226): one entry per picture, with the object name in the private bucket. */
+export const picturesSchema = z.array(
+  z.object({ message_id: z.number(), media_id: z.string(), path: z.string() }),
+);
