@@ -49,6 +49,7 @@
       "returns": "Returns",
       "deliveryExceptions": "Delivery exceptions",
       "sellers": "Sellers",
+      "fieldVisits": "Field visits",
       "kyc": "Seller applications",
       "maker": "Verified Maker requests",
       "moderation": "Listing review",

@@ -155,6 +155,31 @@ describe("seller support", () => {
     });
   });
 
+  it("shows the customer's pictures under their message, from short-lived links", async () => {
+    const PATH = "customers/u1/tickets/f1.webp";
+    supabaseMock.storage.from.mockReturnValue({
+      createSignedUrls: vi.fn(async (paths: string[]) => ({
+        data: paths.map((path) => ({ path, signedUrl: `https://signed.test/${path}` })),
+        error: null,
+      })),
+    } as never);
+    serve({
+      get_ticket: () => thread(),
+      ticket_attachments: () => [{ message_id: 1, media_id: "f1", path: PATH }],
+    });
+    renderApp(`/support/${TICKET}`);
+    const img = (await screen.findByAltText("Picture 1 from the customer")) as HTMLImageElement;
+    expect(img.src).toBe(`https://signed.test/${PATH}`);
+    expect(calls("ticket_attachments")[0]![1]).toEqual({ p_ticket_id: TICKET });
+  });
+
+  it("still shows the thread when the pictures cannot be read", async () => {
+    serve({ get_ticket: () => thread(), ticket_attachments: () => new Error("not_found") });
+    renderApp(`/support/${TICKET}`);
+    expect(await screen.findByText("Where is my payout?")).toBeTruthy();
+    expect(screen.queryByAltText(/Picture 1/)).toBeNull();
+  });
+
   it("offers no reply box on a closed ticket", async () => {
     serve({ get_ticket: () => thread(ticket({ status: "closed" })) });
     renderApp(`/support/${TICKET}`);

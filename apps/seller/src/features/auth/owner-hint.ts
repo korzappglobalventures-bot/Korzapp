@@ -1,14 +1,13 @@
-import { useStore } from "../store/hooks";
+import { useSellerAccess } from "./seller-role";
 
 /**
- * True when the signed-in person is shop staff, not the owner, as far as the screen can tell: api.get_my_store answers
- * can_edit through api.has_seller_permission(store.settings), which holds for the owner (seller_staff grants are
- * [TBD, client] and unseeded, migration 0005). Used only to LABEL owner-only money actions (payout request, bank
- * change, deposit refund: parties.finance_seller(.., owner only), 0073) instead of letting them fail on submit.
- * false while it loads, on any error and for an agent (no store answer): the server stays the authority and still
- * refuses a non-owner with "forbidden". A cleaner source would be an is_owner flag on api.my_seller_access (class B).
+ * True when the signed-in person is shop staff, not the owner: api.my_seller_access answers `is_owner` (migration 0273), the same
+ * fact the server uses to allow the owner-only money actions (payout request, bank change, deposit refund: parties.finance_seller(.., owner only), 0073).
+ * Used only to LABEL those actions instead of letting them fail on submit. false while it loads, on any error, for an older server
+ * that does not send `is_owner`, and for a delivery agent (who sees no money screens): the server stays the authority and still refuses
+ * a non-owner with "forbidden".
  */
 export function useNotOwnerHint(): boolean {
-  const q = useStore();
-  return q.data?.can_edit === false;
+  const q = useSellerAccess();
+  return q.data?.is_owner === false && q.data.agent_only === false && q.data.seller_count > 0;
 }

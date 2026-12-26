@@ -121,19 +121,12 @@ describe("payments screen", () => {
   it("labels the owner-only actions for shop staff instead of offering them (class A 14)", async () => {
     serve({
       seller_finance_summary: () => summary(),
-      // api.get_my_store answers can_edit false for staff without store.settings: the screen's owner hint.
-      get_my_store: () => ({
-        seller_id: SELLER,
-        display_name: "Fin One",
-        slug: "fin-one",
-        status: "approved",
-        logo_path: null,
-        description: null,
-        maker_story: null,
-        grievance: { name: null, phone: null, email: null },
-        version: 1,
-        can_edit: false,
-        updated_at: null,
+      // api.my_seller_access answers is_owner false for shop staff (migration 0273): the screen's owner hint.
+      my_seller_access: () => ({
+        seller_count: 1,
+        agent_only: false,
+        is_owner: false,
+        sellers: [],
       }),
     });
     renderApp("/payments");

@@ -37,6 +37,13 @@
     "empty": "आपके प्रोडक्ट पर अभी तक कोई सवाल नहीं है।",
     "noAnswers": "अभी तक कोई जवाब नहीं",
     "answers": "अब तक {count} जवाब",
+    "answersHeading": "अब तक के जवाब",
+    "answerBy": "{name}, {type}",
+    "type": {
+      "seller": "दुकान",
+      "customer": "ग्राहक",
+      "staff": "Korzapp टीम"
+    },
     "answerLabel": "आपका जवाब (प्रोडक्ट पेज पर तुरंत दिखेगा)",
     "send": "जवाब भेजें"
   },

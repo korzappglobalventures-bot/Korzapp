@@ -154,6 +154,24 @@ function QuestionCard({ question }: { question: Question }) {
             ? t("questions.noAnswers")
             : t("questions.answers", { count: question.answers })}
         </p>
+        {question.answer_items.length > 0 ? (
+          <ul className="space-y-2" aria-label={t("questions.answersHeading")}>
+            {question.answer_items.map((a) => (
+              <li key={a.id} className="rounded-md bg-muted/50 p-2 text-sm">
+                <p className="whitespace-pre-wrap">{a.body}</p>
+                <p className="text-xs text-muted-foreground">
+                  {a.answered_by_name
+                    ? t("questions.answerBy", {
+                        name: a.answered_by_name,
+                        type: t(`questions.type.${a.answerer_type}`),
+                      })
+                    : t(`questions.type.${a.answerer_type}`)}
+                  {` · ${formatDateTime(a.answered_at, locale)}`}
+                </p>
+              </li>
+            ))}
+          </ul>
+        ) : null}
         <TextForm
           label={t("questions.answerLabel")}
           submit={t("questions.send")}

@@ -41,6 +41,9 @@ export async function submitTicket(
   if (body === "" || body.length > 8000) return fail("invalid_input");
   if (orderId !== "" && !UUID.test(orderId)) return fail("invalid_input");
   if (shipmentId !== "" && !UUID.test(shipmentId)) return fail("invalid_input");
+  // Pictures the browser already uploaded (migration 0270): file uuids, at most 3, each checked again by the database.
+  const attachments = parseAttachmentIds(text(fd, "attachments"));
+  if (!attachments) return fail("invalid_input");
   let id: string;
   try {
     const o = rec(
@@ -51,6 +54,7 @@ export async function submitTicket(
         p_order_id: orderId === "" ? null : orderId,
         p_shipment_id: shipmentId === "" ? null : shipmentId,
         p_idempotency_key: key !== "" && key.length <= 100 ? key : null,
+        ...(attachments.length > 0 ? { p_attachment_media_ids: attachments } : {}),
       }),
       "ticket",
     );

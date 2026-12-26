@@ -96,6 +96,9 @@
   "thread": {
     "back": "सभी टिकट",
     "title": "बातचीत",
+    "pictures": "ग्राहक की भेजी तस्वीरें",
+    "pictureAlt": "ग्राहक की तस्वीर {n}",
+    "openPicture": "(नए टैब में खुलती है)",
     "orderLink": "ऑर्डर {orderNo} खोलें",
     "firstResponseDue": "पहला जवाब {when} तक देना है।",
     "resolveDue": "{when} तक हल करना है।",

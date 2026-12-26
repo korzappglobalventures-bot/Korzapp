@@ -68,6 +68,12 @@ export const NAV_GROUPS: readonly NavGroup[] = [
         icon: UserPlus,
         any: ["sellers.onboard_assisted"],
       },
+      {
+        key: "fieldVisits",
+        to: "/field-visits",
+        icon: navIcons.sellers,
+        any: ["sellers.field_visit"],
+      },
       { key: "kyc", to: "/kyc", icon: navIcons.kyc, any: ["sellers.kyc.review"], badgeKey: "kyc" },
       {
         key: "maker",

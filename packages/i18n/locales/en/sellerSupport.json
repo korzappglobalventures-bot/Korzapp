@@ -50,6 +50,9 @@
   "thread": {
     "back": "All tickets",
     "title": "Conversation",
+    "pictures": "Pictures from the customer",
+    "pictureAlt": "Picture {n} from the customer",
+    "openPicture": "(opens in a new tab)",
     "you": "You",
     "author": {
       "staff": "Korzapp support",

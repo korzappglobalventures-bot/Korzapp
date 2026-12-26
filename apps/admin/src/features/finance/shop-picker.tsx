@@ -2,6 +2,7 @@ import { Button, Field, FieldErrorRow, Input } from "@korza/ui";
 import { useId, useState } from "react";
 import { useTranslations } from "use-intl";
 import { useSellerSearch } from "../flags/hooks";
+import { useFinanceSellerSearch } from "./hooks";
 import { usePermissions } from "../shell/use-nav-access";
 
 export interface Shop {
@@ -17,8 +18,9 @@ const SELLERS_VIEW = ["sellers.view"] as const;
  * screen until it is changed, so money is never recorded against a shop nobody saw.
  *
  * Staff who hold `sellers.view` search every shop (the same search as the Flags desk). Finance roles do not hold that
- * key, so for them the list is the shops the finance desk already shows (`known`: deposits, COD and payout requests).
- * Reusable: another desk can pass its own `known` list.
+ * key: they search the shops past KYC by name or city through `api.admin_finance_sellers` (migration 0274; id, name and
+ * city only). If that search is not available, the list falls back to the shops the finance desk already shows
+ * (`known`: deposits, COD and payout requests). Reusable: another desk can pass its own `known` list.
  */
 export function ShopPicker({
   label,
@@ -44,19 +46,22 @@ export function ShopPicker({
   const canSearch = perms.ready && perms.has("sellers.view");
   const term = q.trim();
   const search = useSellerSearch(canSearch && !value ? term : "");
-  const server = canSearch && !search.isError;
+  const financeSearch = useFinanceSellerSearch(perms.ready && !canSearch && !value ? term : "");
+  // Which server search answers: the directory for `sellers.view`, otherwise the finance search; a failed one falls back to `known`.
+  const serverSearch = canSearch ? search : perms.ready ? financeSearch : null;
+  const server = serverSearch !== null && !serverSearch.isError;
   const local = known
     .filter((s) => s.name.toLowerCase().includes(term.toLowerCase()))
     .filter((s, i, all) => all.findIndex((x) => x.id === s.id) === i)
     .slice(0, 8);
   const results: Shop[] = server
-    ? (search.data?.items ?? []).map((s) => ({
+    ? (serverSearch?.data?.items ?? []).map((s) => ({
         id: s.seller_id,
         name: s.display_name,
         city: s.city,
       }))
     : local;
-  const waiting = server && term.length >= 2 && search.isPending;
+  const waiting = server && term.length >= 2 && (serverSearch?.isPending ?? false);
   const show = !value && (server ? term.length >= 2 : term.length >= 1 || known.length <= 8);
 
   if (value) {

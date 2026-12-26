@@ -82,3 +82,8 @@ export const sellerOptionsSchema = z.array(
   z.object({ seller_id: z.string(), display_name: z.string() }),
 );
 export type SellerOption = z.infer<typeof sellerOptionsSchema>[number];
+
+/** api.ticket_attachments (0226): one entry per picture, with the object name in the private bucket. */
+export const picturesSchema = z.array(
+  z.object({ message_id: z.number(), media_id: z.string(), path: z.string() }),
+);
