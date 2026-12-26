@@ -231,7 +231,11 @@ describe("/settings/commission", () => {
   it("makes no call and shows no list to a delivery-agent-only person", async () => {
     serve({ agent: true });
     renderApp("/settings/commission");
-    expect(await screen.findByText("This page is not available for your role.")).toBeTruthy();
+    expect(
+      await screen.findByText(
+        "Your account is for deliveries. Orders to deliver are under Orders.",
+      ),
+    ).toBeTruthy();
     expect(calls("seller_rate_requests")).toHaveLength(0);
   });
 });

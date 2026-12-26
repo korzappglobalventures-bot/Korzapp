@@ -33,7 +33,6 @@
     "errorTitle": "We could not load your requests.",
     "retry": "Try again",
     "untitled": "Product",
-    "agentNote": "This page is not available for your role.",
     "rates": "Asked for {proposed}% (rate at the time: {current}%)",
     "decisionReason": "Reply from Korzapp: {reason}",
     "asked": "Asked on {date}",
