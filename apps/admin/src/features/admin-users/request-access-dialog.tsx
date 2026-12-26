@@ -15,6 +15,7 @@ import { useState } from "react";
 import { useTranslations } from "use-intl";
 import { useRequestGrant, useRoles } from "./hooks";
 import { useStaffText } from "./common";
+import { useReturnFocus } from "../shell/use-return-focus";
 
 /**
  * Ask for a platform role for a person who has already signed in. The number must match exactly. The warning and the
@@ -22,9 +23,10 @@ import { useStaffText } from "./common";
  * controls the phone number can sign in during the invitation.
  */
 export function RequestAccessDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const focus = useReturnFocus();
   return (
     <Dialog open={open} onOpenChange={(next) => (next ? undefined : onClose())}>
-      <DialogContent>
+      <DialogContent {...focus}>
         <RequestAccessBody onClose={onClose} />
       </DialogContent>
     </Dialog>

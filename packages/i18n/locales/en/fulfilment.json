@@ -179,5 +179,53 @@
   "panelError": "Could not load the delivery steps for this order",
   "riderError": "Could not load the rider booking",
   "courierError": "Could not load the courier details",
-  "errorHint": "Check your connection and try again."
+  "errorHint": "Check your connection and try again.",
+  "mode": {
+    "title": "Deliveries",
+    "intro": "Your shop's own deliveries, the ones on the way first.",
+    "groups": {
+      "out_for_delivery": "On the way ({count})",
+      "delivery_failed": "To try again ({count})",
+      "packed": "Packed, ready to go out ({count})"
+    },
+    "groupError": {
+      "out_for_delivery": "Could not load the deliveries on the way",
+      "delivery_failed": "Could not load the deliveries to try again",
+      "packed": "Could not load the packed orders"
+    },
+    "errorHint": "Check your internet and tap Try again.",
+    "more": "More orders wait than fit here.",
+    "allOrders": "See all orders",
+    "open": {
+      "drop": "Deliver order {no}",
+      "packed": "Take out order {no}",
+      "failed": "Try order {no} again"
+    },
+    "emptyTitle": "No deliveries right now",
+    "emptyHint": "Packed orders that you deliver yourself show up here.",
+    "backToList": "Back to deliveries",
+    "notFoundTitle": "This delivery was not found",
+    "notFoundHint": "It may belong to another shop, or the link is old.",
+    "dropError": "Could not load this delivery",
+    "slot": "Slot: {slot}",
+    "takeOutHint": "Tap when you leave the shop with this parcel.",
+    "takingOut": "Saving…",
+    "saving": "Saving…",
+    "keyDelete": "Delete last digit",
+    "keyClear": "Clear code",
+    "offlineCode": "You are offline. Connect to the internet to check the code.",
+    "nothingToDo": "Nothing to do on this order right now.",
+    "fullOrder": "Open the full order (photo, who received it)",
+    "sync": {
+      "online": "Online",
+      "offline": "Offline: connect to send or check anything",
+      "syncing": "Updating…",
+      "now": "Sync now"
+    }
+  },
+  "headings": {
+    "deliver": "Deliver the order",
+    "handOver": "Hand over at your store",
+    "done": "Delivery done"
+  }
 }

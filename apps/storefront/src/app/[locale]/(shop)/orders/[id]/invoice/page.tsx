@@ -8,6 +8,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { localePath } from "../../../../../../features/catalog/paths";
 import { stateName } from "../../../../../../features/checkout/india-states";
+import { getMyOrder } from "../../../../../../features/orders/api";
 import { ordersT } from "../../../../../../features/orders/orders-t";
 import { PrintButton } from "../../../../../../features/orders/print-button";
 import { getOrderInvoices, getOrderTimeline } from "../../../../../../features/orders/tracking-api";
@@ -40,8 +41,13 @@ async function InvoiceBody({ params }: { params: Params }) {
 
   // The invoice keeps only name, city, state and pincode of the customer; the order's frozen ship-to has the street
   // (decision D6: "Delivered to" shows the full address). A failed timeline read falls back to the short form.
-  const [data, timeline] = await withSignIn(locale, `/orders/${id}/invoice`, () =>
-    Promise.all([getOrderInvoices(id), getOrderTimeline(id).catch(() => null)]),
+  // The order read gives the coupon discount (a failed read only leaves the note out).
+  const [data, timeline, order] = await withSignIn(locale, `/orders/${id}/invoice`, () =>
+    Promise.all([
+      getOrderInvoices(id),
+      getOrderTimeline(id).catch(() => null),
+      getMyOrder(id).catch(() => null),
+    ]),
   );
   if (!data) notFound();
   const shipTo = timeline?.shipTo;
@@ -58,6 +64,19 @@ async function InvoiceBody({ params }: { params: Params }) {
         </BackLink>
         {data.invoices.length > 0 ? <PrintButton label={t("invoice.print")} /> : null}
       </div>
+
+      {/* MISSING A5: the coupon discount. The invoice lines are already net of it (migration 0162; how a discount is shown on a
+          tax invoice is [VERIFY - CA]), so it is a note beside the invoices, never a line that would be subtracted twice. */}
+      {data.invoices.length > 0 && order && order.totals.discountPaise > 0 ? (
+        <p className="rounded-md bg-secondary px-4 py-3 text-sm">
+          {order.couponCode
+            ? t("invoice.couponNote", {
+                code: order.couponCode,
+                amount: money(order.totals.discountPaise),
+              })
+            : t("invoice.discountNote", { amount: money(order.totals.discountPaise) })}
+        </p>
+      ) : null}
 
       {data.invoices.length === 0 ? (
         <p>{data.paymentMethod === "prepaid" ? t("invoice.unavailable") : t("invoice.none")}</p>

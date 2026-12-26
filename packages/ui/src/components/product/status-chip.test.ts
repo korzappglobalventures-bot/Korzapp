@@ -9,6 +9,9 @@ describe("statusAppearance", () => {
     expect(statusAppearance("order", "pending_payment").token).toBe("warning");
     expect(statusAppearance("order", "payment_failed").token).toBe("destructive");
   });
+  it("shows a shipment awaiting the seller's confirmation in the warning tone", () => {
+    expect(statusAppearance("shipment", "confirmed").token).toBe("warning");
+  });
   it("falls back to a neutral entry for an unknown status", () => {
     expect(statusAppearance("order", "nope").token).toBe("muted");
   });

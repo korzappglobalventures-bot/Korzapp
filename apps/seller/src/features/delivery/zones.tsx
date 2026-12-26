@@ -200,7 +200,13 @@ export function ZonesCard({ settings }: { settings: DeliverySettings }) {
                   )}
                 </p>
                 <p className="text-sm">
-                  {z.fee_paise === null ? t("zones.defaultFee") : formatPaise(z.fee_paise, locale)}
+                  {z.fee_paise !== null
+                    ? formatPaise(z.fee_paise, locale)
+                    : settings.self_fee_paise !== null
+                      ? t("zones.defaultFeeAmount", {
+                          fee: formatPaise(settings.self_fee_paise, locale),
+                        })
+                      : t("zones.defaultFee")}
                 </p>
               </div>
               <p className="text-sm text-muted-foreground">{z.pincodes.join(", ")}</p>

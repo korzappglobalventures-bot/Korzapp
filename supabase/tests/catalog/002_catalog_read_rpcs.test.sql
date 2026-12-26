@@ -124,7 +124,7 @@ set local role anon;
 select is((select array_agg(c->>'slug' order by ord) from jsonb_array_elements(api.list_categories()->'categories') with ordinality t(c, ord)),
           array['c33-root','c33-other','c33-child'], 'categories: active only, parents before children, by sort order (inactive and orphan hidden)');
 select is((select array_agg(k order by k) from jsonb_object_keys((api.list_categories()->'categories')->0) k),
-          array['depth','id','name','parent_id','slug','sort_order'], 'category keys are exactly the public set');
+          array['depth','id','name','name_hi','parent_id','slug','sort_order'], 'category keys are exactly the public set');
 select is((select (c->>'depth')::int from jsonb_array_elements(api.list_categories()->'categories') c where c->>'slug' = 'c33-child'),
           2, 'child category has depth 2');
 reset role;

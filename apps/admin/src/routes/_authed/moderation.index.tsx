@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useTranslations } from "use-intl";
-import { QueueView } from "../../features/moderation/queue-view";
+import { ModerationHome } from "../../features/moderation/moderation-home";
 import { AdminPage } from "../../features/shell/admin-page";
 import { useRememberListSearch } from "../../features/shell/list-return";
 
@@ -11,7 +11,7 @@ function ModerationPage() {
   useRememberListSearch("/moderation");
   return (
     <AdminPage title={t("title")} description={t("intro")}>
-      <QueueView />
+      <ModerationHome />
     </AdminPage>
   );
 }

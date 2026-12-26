@@ -4,6 +4,7 @@ import {
   clearedFilters,
   decodeTrail,
   emptyState,
+  isQueryTooShort,
   encodeTrail,
   nextPageState,
   normalizeQuery,
@@ -299,5 +300,19 @@ describe("the deliverable filter", () => {
     expect(toRpcArgs(s).p_pincode).toBeNull();
     expect(toRpcArgs(emptyState("diya"), "560001").p_pincode).toBeNull();
     expect(toRpcArgs(emptyState("diya"), "560001").p_filters).toEqual({});
+  });
+});
+
+describe("isQueryTooShort", () => {
+  it("is false for an empty query (the prompt state handles that)", () => {
+    expect(isQueryTooShort("")).toBe(false);
+  });
+  it("is true for one character, in any script", () => {
+    expect(isQueryTooShort("a")).toBe(true);
+    expect(isQueryTooShort("क")).toBe(true);
+  });
+  it("is false from two characters (the same rule as the suggest box)", () => {
+    expect(isQueryTooShort("ab")).toBe(false);
+    expect(isQueryTooShort("घी")).toBe(false);
   });
 });

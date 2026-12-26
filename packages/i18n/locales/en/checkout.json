@@ -8,7 +8,9 @@
     "added": "Added to cart. You now have {qty} of this item in your cart.",
     "viewCart": "View cart",
     "paymentNote": "Payment options are shown at checkout.",
-    "soldOut": "Out of stock"
+    "soldOut": "Out of stock",
+    "buyNow": "Buy now",
+    "buying": "Going to checkout…"
   },
   "cart": {
     "title": "Your cart",
@@ -57,6 +59,7 @@
   "checkout": {
     "title": "Checkout",
     "backToCart": "Back to cart",
+    "buyNowNote": "Buy now keeps the other items in your cart.",
     "emptyTitle": "There is nothing to check out",
     "emptyHint": "Your cart is empty. Add something first.",
     "blockedTitle": "Some items need your attention",
@@ -121,6 +124,7 @@
         "all_zones_inactive": "It has paused its home delivery and does not offer pickup.",
         "hyperlocal_only": "It has no delivery option that we can offer yet.",
         "no_delivery_set_up": "It has not set up delivery yet.",
+        "holiday": "This shop is on holiday and is not taking new orders right now.",
         "switched_off": "This shop has paused its home delivery for now and does not offer pickup.",
         "hyperlocal_quote_pending": "Rider delivery is still being checked.",
         "hyperlocal_unserviceable": "Rider delivery does not reach PIN code {pincode}.",
@@ -146,7 +150,17 @@
       "blocked": "Some shops cannot deliver to this address. Fix them above before you place the order.",
       "riderChecking": "Checking rider delivery for this address…",
       "riderEta": "about {minutes} min",
-      "courierEta": "about {days} days"
+      "courierEta": "about {days} days",
+      "pickupHours": "Pickup hours:",
+      "day": {
+        "mon": "Mon",
+        "tue": "Tue",
+        "wed": "Wed",
+        "thu": "Thu",
+        "fri": "Fri",
+        "sat": "Sat",
+        "sun": "Sun"
+      }
     },
     "closed": "Ordering is paused for a short while. Your cart is saved. Please try again later.",
     "codOffAll": "Cash on delivery is not available right now. Please choose another way to pay.",
@@ -291,6 +305,7 @@
     "customisation_type_unsupported": "This option is not available yet.",
     "delivery_choice_invalid": "The delivery option you picked is no longer available for this address. Check the options above and place your order again.",
     "delivery_slot_invalid": "The delivery slot you picked can no longer be booked. Choose another slot, or none, and place your order again.",
+    "capacity_exceeded": "The shop cannot take more of this made-to-order item today. Please try again tomorrow or choose a smaller quantity.",
     "coupon_unavailable": "Your coupon no longer applies, so your total has changed. Check the new total below and place your order again."
   },
   "error": {

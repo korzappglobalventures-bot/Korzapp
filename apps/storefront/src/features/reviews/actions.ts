@@ -3,7 +3,7 @@
 // Review and Q&A Server Actions. Inputs are validated BEFORE any RPC; raw database text is never returned, only a stable
 // code that the component maps to a translated message. Every write is an api.* RPC with the signed-in cookie client.
 import { RpcError, callRpc, isAuthError } from "../../lib/rpc";
-import { getQuestions, getReviews } from "./api";
+import { getMyHelpfulVotes, getQuestions, getReviews } from "./api";
 import {
   LIMITS,
   cleanText,
@@ -76,6 +76,26 @@ export async function deleteReview(_prev: WriteState, formData: FormData): Promi
   }
 }
 
+export type HelpfulResult =
+  | { status: "ok"; helpful: boolean; count: number }
+  | { status: "signed_out" }
+  | { status: "error"; code: string };
+
+/** Mark a published review helpful, or take the mark back. Never changes the rating; one mark per person, not on your own review. */
+export async function setReviewHelpful(reviewId: string, helpful: boolean): Promise<HelpfulResult> {
+  if (!isUuid(reviewId) || typeof helpful !== "boolean")
+    return { status: "error", code: "invalid_input" };
+  try {
+    const res = await callRpc("set_review_helpful", { p_review_id: reviewId, p_helpful: helpful });
+    const o = (res ?? {}) as { helpful_count?: unknown };
+    const count = typeof o.helpful_count === "number" && o.helpful_count >= 0 ? o.helpful_count : 0;
+    return { status: "ok", helpful, count };
+  } catch (e) {
+    if (isAuthError(e)) return { status: "signed_out" };
+    return { status: "error", code: e instanceof RpcError ? e.code : "network" };
+  }
+}
+
 /** Report a published review. It never hides the review by itself; staff decide. */
 export async function reportReview(_prev: WriteState, formData: FormData): Promise<WriteState> {
   const input = parseReportForm(formData);
@@ -140,7 +160,8 @@ export async function loadMoreReviews(
   if (!isUuid(productId) || !validCursor(cursor)) return { status: "error" };
   try {
     const page = await getReviews(productId, cursor);
-    return { status: "ok", items: page.items, next: page.next };
+    const voted = await getMyHelpfulVotes(page.items.map((r) => r.id));
+    return { status: "ok", items: page.items, next: page.next, voted };
   } catch {
     return { status: "error" };
   }

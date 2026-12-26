@@ -27,6 +27,7 @@ import {
   useCreateCategory,
   useDeleteAttribute,
   useSaveAttribute,
+  useSetCategoryNameHi,
   useUpdateCategory,
 } from "./hooks";
 import { errorKey, orderTree, parseEnumText, previewFields } from "./helpers";
@@ -104,8 +105,11 @@ function CategoryDialog({
   const licenceName = useLicenceName();
   const create = useCreateCategory();
   const update = useUpdateCategory();
+  const setHi = useSetCategoryNameHi();
+  const w3 = useTranslations("wave3AdminCatalog");
   const editing = category !== null;
   const [name, setName] = useState(category?.name ?? "");
+  const [nameHi, setNameHi] = useState(category?.name_hi ?? "");
   const [slug, setSlug] = useState("");
   const [parentId, setParentId] = useState(category?.parent_id ?? "");
   const [wave, setWave] = useState(String(category?.wave ?? 1));
@@ -115,8 +119,13 @@ function CategoryDialog({
   const [reason, setReason] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
-  const fieldErrors = ["nameRequired", "slugInvalid", "reasonRequired"];
-  const fieldError = (key: string) => (error === key ? t(`categories.${key}` as never) : undefined);
+  const fieldErrors = ["nameRequired", "slugInvalid", "reasonRequired", "nameHiShort"];
+  const fieldError = (key: string) =>
+    error === key
+      ? key === "nameHiShort"
+        ? w3("nameHi.tooShort")
+        : t(`categories.${key}` as never)
+      : undefined;
   const formRef = useFocusInvalid(attempt, error !== null && fieldErrors.includes(error));
   const fail = (key: string) => {
     setError(key);
@@ -139,7 +148,7 @@ function CategoryDialog({
     category.live_products > 0 &&
     ((restricted && !category.restricted) ||
       licences.some((l) => !category.required_licences.includes(l)));
-  const pending = create.isPending || update.isPending;
+  const pending = create.isPending || update.isPending || setHi.isPending;
 
   const submit = () => {
     setError(null);
@@ -169,8 +178,18 @@ function CategoryDialog({
     if (restricted !== category.restricted) patch.restricted = restricted;
     if ([...licences].sort().join() !== [...category.required_licences].sort().join())
       patch.required_licences = licences;
-    if (Object.keys(patch).length === 0) return onClose();
-    update.mutate({ categoryId: category.id, patch, reason: reason.trim() || null }, done);
+    const hiChanged = nameHi.trim() !== (category.name_hi ?? "");
+    if (hiChanged && nameHi.trim() !== "" && nameHi.trim().length < 2) return fail("nameHiShort");
+    if (Object.keys(patch).length === 0 && !hiChanged) return onClose();
+    const saveHi = () =>
+      hiChanged
+        ? setHi.mutateAsync({ categoryId: category.id, nameHi })
+        : Promise.resolve(undefined);
+    const run =
+      Object.keys(patch).length > 0
+        ? update.mutateAsync({ categoryId: category.id, patch, reason: reason.trim() || null })
+        : Promise.resolve(undefined);
+    run.then(saveHi).then(onClose, (e: Error) => setError(e.message));
   };
 
   return (
@@ -193,6 +212,23 @@ function CategoryDialog({
           <Field label={t("categories.nameLabel")} error={fieldError("nameRequired")} required>
             {(c) => <Input {...c} value={name} onChange={(e) => setName(e.target.value)} />}
           </Field>
+          {editing ? (
+            <Field
+              label={w3("nameHi.label")}
+              hint={w3("nameHi.hint")}
+              error={fieldError("nameHiShort")}
+            >
+              {(c) => (
+                <Input
+                  {...c}
+                  lang="hi"
+                  maxLength={80}
+                  value={nameHi}
+                  onChange={(e) => setNameHi(e.target.value)}
+                />
+              )}
+            </Field>
+          ) : null}
           {editing ? (
             <p className="text-sm text-muted-foreground">
               {t("categories.slugFixed", { slug: category.slug })}
@@ -704,6 +740,11 @@ export function CategoriesTab() {
                     )}
                   >
                     <span className="font-medium">{c.name}</span>
+                    {c.name_hi ? (
+                      <span lang="hi" className="text-sm text-muted-foreground">
+                        {c.name_hi}
+                      </span>
+                    ) : null}
                     <span className="text-xs text-muted-foreground">
                       {t("wave", { n: c.wave })}
                       {c.active ? "" : ` · ${t("categories.inactive")}`}

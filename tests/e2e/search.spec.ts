@@ -27,9 +27,7 @@ test.describe("search", () => {
     await page.goto("/search?q=diya");
     await expect(page.getByRole("heading", { level: 1, name: "Results for “diya”" })).toBeVisible();
     await expect(card(page, DIYA).first()).toBeVisible();
-    await expect(
-      page.getByRole("status").filter({ hasText: /products? on this page/ }),
-    ).toBeVisible();
+    await expect(page.getByRole("status").filter({ hasText: /^\d+ results?\b/ })).toBeVisible();
     await expectNoRawKeys(page);
   });
 
@@ -169,11 +167,11 @@ test.describe("search", () => {
   test("paging: Previous/Next links follow the cursor, never show a total", async ({ page }) => {
     // The demo catalogue has 8 products, so a one-page result has no Next link and says so.
     await page.goto("/search?q=hand");
-    await expect(page.getByText(/This is the last page|More results are available/)).toBeVisible();
+    await expect(page.getByRole("status").filter({ hasText: /^\d+ results?\b/ })).toBeVisible();
     const next = page.getByRole("link", { name: "Next page" });
     if ((await next.count()) === 0) {
       await expect(page.getByRole("link", { name: "Previous page" })).toHaveCount(0);
-      await expect(page.getByText("This is the last page.")).toBeVisible();
+      await expect(page.getByText("More on the next page.")).toHaveCount(0);
     } else {
       await next.click();
       await expect(page).toHaveURL(/after=/);
@@ -182,7 +180,7 @@ test.describe("search", () => {
       await expect(page).not.toHaveURL(/after=/);
       await expect(page.getByText("Page 1")).toBeVisible();
     }
-    // Page-level counts only ("N products on this page"), never a grand total.
+    // Page-level counts only ("N results", the result count wording changed on purpose in wave 2), never a grand total.
     await expect(page.getByText(/\bof \d+ (results|products)\b/)).toHaveCount(0);
   });
 

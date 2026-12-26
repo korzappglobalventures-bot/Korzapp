@@ -1,0 +1,5 @@
+key,en,hi_draft,note
+"wave3Storefront.cartWarnings.deliveryPaused","{shop} has paused home delivery for now. Remove its items or choose pickup.","{shop} ने अभी के लिए घर पर डिलीवरी रोक दी है। इसके सामान हटा दें या खुद दुकान से ले जाना (पिकअप) चुनें।","owner decisions lane S task 1; replaces the earlier wording; draft for a native read"
+"checkout.checkout.buyNowNote","Buy now keeps the other items in your cart.","अभी खरीदें दबाने पर आपकी कार्ट के बाकी सामान कार्ट में ही रहते हैं।","owner decisions lane S task 2; shown on checkout when the cart has more than one line; draft for a native read"
+"search.page.tooShortTitle","Type a little more","थोड़ा और लिखें","owner decisions lane S task 3; draft for a native read"
+"search.page.tooShortHint","Search needs at least 2 letters. Add another letter or word, for example “diya” or “ladoo”.","खोज के लिए कम से कम 2 अक्षर चाहिए। एक और अक्षर या शब्द जोड़ें, जैसे “दीया” या “लड्डू”।","owner decisions lane S task 3; draft for a native read"

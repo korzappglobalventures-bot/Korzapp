@@ -61,6 +61,25 @@ export function ref(v: unknown, what: string) {
     name: str(o["name"], `${what}.name`),
   };
 }
+/**
+ * The optional public details in get_product's seller object. A blank, missing or odd value is null (never "", never a
+ * failed page): these lines are extras under the seller's name.
+ */
+function sellerIdentity(v: unknown) {
+  const o = rec(v, "seller");
+  const opt = (k: string) => {
+    const raw = o[k];
+    const s = typeof raw === "string" ? raw.trim() : "";
+    return s ? s : null;
+  };
+  return {
+    gstin: opt("gstin"),
+    udyam: opt("udyam_number"),
+    city: opt("city"),
+    stateCode: opt("state_code"),
+  };
+}
+
 export function seller(v: unknown) {
   const o = rec(v, "seller");
   return {
@@ -79,6 +98,7 @@ function parseCategories(data: unknown): Category[] {
       parentId: optStr(o["parent_id"], "category.parent_id"),
       slug: str(o["slug"], "category.slug"),
       name: str(o["name"], "category.name"),
+      nameHi: optStr(o["name_hi"], "category.name_hi"),
       sortOrder: num(o["sort_order"], "category.sort_order"),
       depth: num(o["depth"], "category.depth"),
     };
@@ -196,6 +216,7 @@ function parseProduct(data: unknown): Product {
     category: ref(o["category"], "category"),
     categoryPath: arr(o["category_path"], "category_path").map((c) => ref(c, "category_path item")),
     seller: seller(o["seller"]),
+    sellerIdentity: sellerIdentity(o["seller"]),
     delivery: parseDelivery(o["delivery"]),
     skus,
     customisationFields: parseCustomisationFields(o["customisation_fields"]),

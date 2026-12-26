@@ -4,6 +4,7 @@ import {
   codAccountsSchema,
   depositQueueSchema,
   deadLettersSchema,
+  financeSellersSchema,
   disputeDetailSchema,
   disputeListSchema,
   goLiveSchema,
@@ -16,6 +17,8 @@ import {
   reconBreaksSchema,
   reconMarksSchema,
   reconOverviewSchema,
+  reconRunsSchema,
+  sellerDepositSchema,
   sellerFinanceSchema,
   type Audit,
   type CodAccounts,
@@ -23,6 +26,7 @@ import {
   type DepositQueue,
   type DisputeDetail,
   type DisputeListItem,
+  type FinanceSellers,
   type GoLive,
   type LinkedAccounts,
   type ManualRefunds,
@@ -32,6 +36,8 @@ import {
   type ReconBreakDetail,
   type ReconBreaks,
   type ReconOverview,
+  type ReconRuns,
+  type SellerDeposit,
   type SellerFinance,
 } from "./schema";
 
@@ -44,6 +50,12 @@ async function call(name: string, args: Record<string, unknown> = {}): Promise<u
   return data;
 }
 
+/** Shops past KYC by name or city, for a finance role that cannot use the seller directory. */
+export const searchFinanceSellers = async (query: string): Promise<FinanceSellers> =>
+  financeSellersSchema.parse(
+    await call("admin_finance_sellers", { p_query: query.trim(), p_limit: 8 }),
+  );
+
 export const fetchQueue = async (status: string | null, after: Queue["next"]): Promise<Queue> =>
   queueSchema.parse(
     await call("admin_settlement_queue", { p_status: status, p_limit: 25, p_after: after }),
@@ -54,6 +66,14 @@ export const fetchDeposits = async (): Promise<DepositQueue> =>
   depositQueueSchema.parse(await call("admin_deposit_queue"));
 export const fetchSellerFinance = async (sellerId: string): Promise<SellerFinance> =>
   sellerFinanceSchema.parse(await call("admin_seller_finance", { p_seller_id: sellerId }));
+
+export const fetchSellerDeposit = async (sellerId: string): Promise<SellerDeposit> =>
+  sellerDepositSchema.parse(await call("admin_seller_deposit", { p_seller_id: sellerId }));
+export const fetchReconRuns = async (): Promise<ReconRuns> =>
+  reconRunsSchema.parse(await call("admin_recon_runs", { p_limit: 50 }));
+/** Manual payouts (bank transfer recorded by hand) or route (held transfers through the payment partner); reason required. */
+export const setPayoutMode = (a: { sellerId: string; mode: "manual" | "route"; reason: string }) =>
+  call("admin_set_payout_mode", { p_seller_id: a.sellerId, p_mode: a.mode, p_reason: a.reason });
 
 export const decideSettlement = (a: {
   id: string;

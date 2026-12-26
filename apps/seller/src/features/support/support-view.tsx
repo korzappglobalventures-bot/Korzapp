@@ -23,19 +23,32 @@ import { useRef, useState, type FormEvent } from "react";
 import { useLocale, useTranslations } from "use-intl";
 import * as api from "./api";
 import { mapSupportError, type SupportErrorKey } from "./errors";
-import { useSupportAction, useThread, useTickets } from "./hooks";
+import { useSupportAction, useThread, useTicketPictures, useTickets } from "./hooks";
 import { TICKET_CATEGORIES } from "./schema";
 import { useSellerToast } from "../shell/seller-page";
 
 const asLocale = (l: string) => (l === "hi" ? "hi" : "en");
 
+/** Words another screen puts into a new ticket (e.g. "Question this line" on the statement); the seller can change all of it. */
+export type TicketPrefill = { category?: string; subject?: string; body?: string };
+
 /** Raise a ticket. The idempotency key lives as long as the form, so a double tap sends one ticket. */
-function NewTicketForm({ onDone }: { onDone: (id: string) => void }) {
+function NewTicketForm({
+  onDone,
+  prefill,
+}: {
+  onDone: (id: string) => void;
+  prefill?: TicketPrefill | undefined;
+}) {
   const t = useTranslations("sellerSupport");
   const key = useRef(crypto.randomUUID());
-  const [category, setCategory] = useState("");
-  const [subject, setSubject] = useState("");
-  const [body, setBody] = useState("");
+  const [category, setCategory] = useState(
+    prefill?.category && (TICKET_CATEGORIES as readonly string[]).includes(prefill.category)
+      ? prefill.category
+      : "",
+  );
+  const [subject, setSubject] = useState(prefill?.subject ?? "");
+  const [body, setBody] = useState(prefill?.body ?? "");
   const [bad, setBad] = useState<string[]>([]);
   const [error, setError] = useState<SupportErrorKey | null>(null);
   const submit = useSupportAction(api.submitTicket);
@@ -118,12 +131,19 @@ function NewTicketForm({ onDone }: { onDone: (id: string) => void }) {
   );
 }
 
-/** The shop's tickets, newest first, and a form to raise one. */
-export function SupportListView() {
+/** The shop's tickets, newest first, and a form to raise one (opened at once, filled in, when `prefill` is given). */
+export function SupportListView({
+  prefill,
+  onPrefillUsed,
+}: {
+  prefill?: TicketPrefill | undefined;
+  /** Called when the form opened from a prefill is closed, so the address bar drops the words. */
+  onPrefillUsed?: () => void;
+} = {}) {
   const t = useTranslations("sellerSupport");
   const locale = asLocale(useLocale());
   const navigate = useNavigate();
-  const [creating, setCreating] = useState(false);
+  const [creating, setCreating] = useState(prefill !== undefined);
   const q = useTickets();
   const showSkeleton = useDelayed(q.isPending);
   const items = q.data?.pages.flatMap((p) => p.items) ?? [];
@@ -132,9 +152,17 @@ export function SupportListView() {
     return (
       <div className="space-y-3">
         <NewTicketForm
+          prefill={prefill}
           onDone={(id) => void navigate({ to: "/support/$ticketId", params: { ticketId: id } })}
         />
-        <Button variant="ghost" size="lg" onClick={() => setCreating(false)}>
+        <Button
+          variant="ghost"
+          size="lg"
+          onClick={() => {
+            setCreating(false);
+            onPrefillUsed?.();
+          }}
+        >
           {t("form.cancel")}
         </Button>
       </div>
@@ -200,11 +228,35 @@ export function SupportListView() {
   );
 }
 
+/** The customer's pictures on one message: small links that open the full picture in a new tab. */
+export function Pictures({ urls }: { urls: string[] | undefined }) {
+  const t = useTranslations("sellerSupport");
+  if (!urls || urls.length === 0) return null;
+  return (
+    <ul className="flex flex-wrap gap-2 pt-1" aria-label={t("thread.pictures")}>
+      {urls.map((url, n) => (
+        <li key={url}>
+          <a href={url} target="_blank" rel="noreferrer">
+            <img
+              src={url}
+              alt={t("thread.pictureAlt", { n: n + 1 })}
+              loading="lazy"
+              className="size-20 rounded-md border border-border object-cover"
+            />
+            <span className="sr-only"> {t("thread.openPicture")}</span>
+          </a>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 /** One ticket: the conversation and a reply box (hidden once the ticket is resolved or closed). */
 export function SupportThreadView({ ticketId }: { ticketId: string }) {
   const t = useTranslations("sellerSupport");
   const locale = asLocale(useLocale());
   const q = useThread(ticketId);
+  const pictures = useTicketPictures(ticketId);
   const post = useSupportAction(api.postMessage);
   const showSkeleton = useDelayed(q.isPending);
   const [body, setBody] = useState("");
@@ -292,6 +344,7 @@ export function SupportThreadView({ ticketId }: { ticketId: string }) {
                 </span>
               </p>
               <p className="whitespace-pre-wrap text-sm">{m.body}</p>
+              <Pictures urls={pictures.data?.[m.id]} />
             </Card>
           </li>
         ))}

@@ -47,7 +47,7 @@ describe("the More hub", () => {
     renderApp("/more");
     await screen.findByRole("heading", { name: "Your store" });
     const shopHeading = screen.getByRole("heading", { name: "Your store" });
-    expect(within(shopHeading).getByText("5")).toBeTruthy();
+    expect(within(shopHeading).getByText("7")).toBeTruthy();
 
     await user.type(screen.getByRole("searchbox"), "store");
     expect(await screen.findByRole("link", { name: /Store profile/ })).toBeTruthy();
@@ -70,5 +70,31 @@ describe("the More hub", () => {
     expect(await screen.findByText(/Your account is for deliveries/)).toBeTruthy();
     expect(screen.queryByText("Store profile")).toBeNull();
     expect(screen.queryByRole("searchbox")).toBeNull();
+  });
+
+  it("gives a delivery agent their own screens: returns, support and notifications (class A 14)", async () => {
+    serveAccess(true);
+    renderApp("/more");
+    await screen.findByText(/Your account is for deliveries/);
+    expect(screen.getByRole("link", { name: /^Returns/ }).getAttribute("href")).toBe("/returns");
+    expect(screen.getByRole("link", { name: /^Support tickets/ }).getAttribute("href")).toBe(
+      "/support",
+    );
+    const main = within(screen.getByRole("main"));
+    expect(main.getByRole("link", { name: /^Notifications/ }).getAttribute("href")).toBe(
+      "/notifications",
+    );
+    // The deliveries screen (delivery mode) exists since wave 2.
+    expect(screen.getByRole("link", { name: /My deliveries/ }).getAttribute("href")).toBe(
+      "/deliveries",
+    );
+  });
+
+  it("shows the agent note, not an error, on a screen typed into the address bar", async () => {
+    serveAccess(true);
+    renderApp("/payments");
+    expect(await screen.findByText("This page is for the shop owner and staff")).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Go to Orders" })).toBeTruthy();
+    expect(supabaseMock.rpc.mock.calls.some((c) => c[0] === "seller_finance_summary")).toBe(false);
   });
 });

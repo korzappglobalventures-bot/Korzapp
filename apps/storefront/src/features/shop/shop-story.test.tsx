@@ -2,7 +2,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { ShopStory } from "./shop-story";
 
-const props = { heading: "Story", note: "Written by the seller", empty: "No story yet" };
+const props = { heading: "Story", note: "Written by the seller" };
 
 describe("ShopStory", () => {
   it("renders seller text as escaped plain text, never as HTML", () => {
@@ -23,9 +23,9 @@ describe("ShopStory", () => {
     expect(out).toContain("whitespace-pre-line");
     expect(out).toContain("one\ntwo");
   });
-  it("shows the empty line when there is no story", () => {
-    const out = renderToStaticMarkup(<ShopStory {...props} story={null} />);
-    expect(out).toContain("No story yet");
-    expect(out).not.toContain("Written by the seller");
+  // Changed on purpose in wave 2 (storefront-discovery-25): no story, no card.
+  it("renders nothing when there is no story", () => {
+    expect(renderToStaticMarkup(<ShopStory {...props} story={null} />)).toBe("");
+    expect(renderToStaticMarkup(<ShopStory {...props} story={"  "} />)).toBe("");
   });
 });

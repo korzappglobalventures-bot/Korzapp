@@ -2,6 +2,7 @@ import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
 import { createAnonClient } from "../../lib/supabase/anon";
 import { EMPTY_HOME, parseHomeContent, type HomeContent } from "./parse";
+import { unstable_rethrow } from "next/navigation";
 
 // Public home page content: active banners and curated collections (migration 0092). Display data only: price and stock are
 // recomputed at cart and checkout. Shared between visitors ('minutes' = revalidate 1 min) and tagged `cms:home` plus one
@@ -23,6 +24,8 @@ export async function getHomeContent(): Promise<HomeContent> {
   try {
     return await fetchHomeContent();
   } catch (e) {
+    // Next.js aborts a cached read when a prerender ends; that is not a failure to log or to show.
+    unstable_rethrow(e);
     console.error("home content failed", e instanceof Error ? e.message : e);
     return EMPTY_HOME;
   }

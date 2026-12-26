@@ -4,7 +4,8 @@ import { mapProductError, type ProductErrorKey } from "../errors";
 import { groupProducts, isValid, type ImportRow } from "./model";
 
 /** Problems that belong to the product, not to one variant row. */
-const PRODUCT_LEVEL = /^(title|category|hsn|origin|maker|ref|productMismatch|attribute)/;
+const PRODUCT_LEVEL =
+  /^(title|category|description|hsn|origin|maker|ref|productMismatch|attribute)/;
 const productProblems = (r: ImportRow) => r.errors.filter((e) => PRODUCT_LEVEL.test(e.code));
 
 export type RowOutcome =

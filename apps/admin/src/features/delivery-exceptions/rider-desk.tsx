@@ -26,11 +26,24 @@ import { ReturnPickupsTable } from "./return-pickups-table";
 /** Rider delivery (HYPERLOCAL) for staff: is it on, which accounts exist, what happened in the last day, and a rebook
  * action. Read mostly; money is not shown to sellers, only here. One status line on top; the health numbers, the
  * accounts, the approved settings and the switch-on checklist sit behind a disclosure (wave 1 operations-5). */
-export function RiderDesk() {
+export function RiderDesk({
+  status: statusProp,
+  onStatusChange,
+  pickupStatus,
+  onPickupStatusChange,
+}: {
+  /** The booking status filter from the URL; without it the desk keeps its own (tests). */
+  status?: string | undefined;
+  onStatusChange?: ((status: string) => void) | undefined;
+  pickupStatus?: string | undefined;
+  onPickupStatusChange?: ((status: string) => void) | undefined;
+} = {}) {
   const t = useTranslations("adminDeliveryExceptions");
   const locale = useLocale() === "hi" ? "hi" : "en";
   const qc = useQueryClient();
-  const [status, setStatus] = useState<string>("");
+  const [ownStatus, setOwnStatus] = useState("");
+  const status = onStatusChange ? (statusProp ?? "") : ownStatus;
+  const setStatus = onStatusChange ?? setOwnStatus;
   const [target, setTarget] = useState<string | null>(null);
   const [reason, setReason] = useState("");
   const [error, setError] = useState<"reason" | "failed" | null>(null);
@@ -278,7 +291,7 @@ export function RiderDesk() {
           </div>
         </form>
       ) : null}
-      <ReturnPickupsTable />
+      <ReturnPickupsTable status={pickupStatus} onStatusChange={onPickupStatusChange} />
     </section>
   );
 }

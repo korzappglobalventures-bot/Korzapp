@@ -20,6 +20,7 @@ import { ReasonDialog, SectionHeading, useStaffText } from "./common";
 import { useChangeAccess, useStaff, useStaffDetail } from "./hooks";
 import { RequestAccessDialog } from "./request-access-dialog";
 import type { RoleRow, StaffItem } from "./schema";
+import { useReturnFocus } from "../shell/use-return-focus";
 
 type Action = { kind: "suspend" | "restore" | "remove"; userId: string; row: RoleRow };
 
@@ -47,6 +48,7 @@ function DetailDialog({ userId, onClose }: { userId: string | null; onClose: () 
   const text = useStaffText();
   const detail = useStaffDetail(userId);
   const change = useChangeAccess();
+  const focus = useReturnFocus();
   const [action, setAction] = useState<Action | null>(null);
   const [notice, setNotice] = useState<"executed" | "needs_second" | null>(null);
 
@@ -90,7 +92,7 @@ function DetailDialog({ userId, onClose }: { userId: string | null; onClose: () 
         open={userId !== null}
         onOpenChange={(next) => (next ? undefined : (setNotice(null), onClose()))}
       >
-        <DialogContent className="max-h-[90vh] overflow-y-auto">
+        <DialogContent {...focus} className="max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>{detail.data ? text.person(detail.data) : t("detail.title")}</DialogTitle>
             <DialogDescription>{detail.data?.masked_phone ?? ""}</DialogDescription>

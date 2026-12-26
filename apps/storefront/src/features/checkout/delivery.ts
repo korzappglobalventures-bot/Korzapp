@@ -6,6 +6,8 @@
 // this shop, and the page adds the chosen mode's fee to the total it sends as the expected total. The database computes
 // it (parties.delivery_fee); this file never works a fee out. Not here on purpose: no promise date, no cancelling.
 
+import type { PickupHours } from "../seller-notices/pickup-hours";
+
 export type DeliveryMode = "SELF" | "PICKUP" | "HYPERLOCAL" | "COURIER";
 
 export type DeliverySlot = { index: number; label: string; from: string; to: string };
@@ -34,6 +36,8 @@ export type DeliveryOffer = {
   hyperlocal?: { state: string; etaMinutes: number | null } | null | undefined;
   /** Courier delivery (migration 0211): offered | no_bands | weight_missing | too_heavy | unserviceable | no_pickup_point, or null when the shop does not use it. */
   courier?: { state: string; etaDays: number | null } | null | undefined;
+  /** The shop's own pickup hours (migration 0234), present only when pickup is offered and hours were set. */
+  pickupHours?: PickupHours | null | undefined;
 };
 
 /** What staff switched off (migration 0120). The server enforces it in place_order; this only lets the page say it first. */

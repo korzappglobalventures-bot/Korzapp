@@ -79,6 +79,28 @@ describe("seller support", () => {
     expect(screen.getByText(/Waiting for your reply/)).toBeTruthy();
   });
 
+  it("opens the form filled in from another screen (?new=1), every word editable", async () => {
+    serve({ list_my_tickets: () => ({ items: [], next: null }) });
+    renderApp(
+      "/support?new=1&category=payment_refund&subject=Question%20about%20a%20line&body=Order%3A%20KZ-77",
+    );
+    expect(((await screen.findByLabelText(/^What is it about/)) as HTMLSelectElement).value).toBe(
+      "payment_refund",
+    );
+    expect((screen.getByLabelText(/^Subject/) as HTMLInputElement).value).toBe(
+      "Question about a line",
+    );
+    expect((screen.getByLabelText(/^Details/) as HTMLTextAreaElement).value).toBe("Order: KZ-77");
+  });
+
+  it("ignores an unknown category in the address", async () => {
+    serve({ list_my_tickets: () => ({ items: [], next: null }) });
+    renderApp("/support?new=1&category=nonsense");
+    expect(((await screen.findByLabelText(/^What is it about/)) as HTMLSelectElement).value).toBe(
+      "",
+    );
+  });
+
   it("shows an empty list", async () => {
     serve({ list_my_tickets: () => ({ items: [], next: null }) });
     renderApp("/support");
@@ -131,6 +153,31 @@ describe("seller support", () => {
       p_ticket_id: TICKET,
       p_body: "UTR is 123456",
     });
+  });
+
+  it("shows the customer's pictures under their message, from short-lived links", async () => {
+    const PATH = "customers/u1/tickets/f1.webp";
+    supabaseMock.storage.from.mockReturnValue({
+      createSignedUrls: vi.fn(async (paths: string[]) => ({
+        data: paths.map((path) => ({ path, signedUrl: `https://signed.test/${path}` })),
+        error: null,
+      })),
+    } as never);
+    serve({
+      get_ticket: () => thread(),
+      ticket_attachments: () => [{ message_id: 1, media_id: "f1", path: PATH }],
+    });
+    renderApp(`/support/${TICKET}`);
+    const img = (await screen.findByAltText("Picture 1 from the customer")) as HTMLImageElement;
+    expect(img.src).toBe(`https://signed.test/${PATH}`);
+    expect(calls("ticket_attachments")[0]![1]).toEqual({ p_ticket_id: TICKET });
+  });
+
+  it("still shows the thread when the pictures cannot be read", async () => {
+    serve({ get_ticket: () => thread(), ticket_attachments: () => new Error("not_found") });
+    renderApp(`/support/${TICKET}`);
+    expect(await screen.findByText("Where is my payout?")).toBeTruthy();
+    expect(screen.queryByAltText(/Picture 1/)).toBeNull();
   });
 
   it("offers no reply box on a closed ticket", async () => {

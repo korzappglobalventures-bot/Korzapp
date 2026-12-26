@@ -34,6 +34,20 @@ function discountOf(v: unknown): number {
   return typeof v === "number" && Number.isFinite(v) && v > 0 ? v : 0;
 }
 
+/** Seller ids whose home delivery staff paused (checkout_preview switches.self_delivery_paused_sellers, 0224). An older database has no key: none. */
+export function pausedSellerIds(switches: unknown): string[] {
+  if (typeof switches !== "object" || switches === null) return [];
+  const list = (switches as Record<string, unknown>)["self_delivery_paused_sellers"];
+  if (!Array.isArray(list)) return [];
+  const ids: string[] = [];
+  for (const x of list) {
+    const id =
+      typeof x === "object" && x !== null ? (x as Record<string, unknown>)["seller_id"] : null;
+    if (typeof id === "string") ids.push(id);
+  }
+  return ids;
+}
+
 function parsePreview(data: unknown) {
   const o = rec(data, "preview");
   const lines: PreviewLine[] = arr(o["lines"], "preview.lines").map((raw) => {
@@ -63,10 +77,12 @@ function parsePreview(data: unknown) {
       discount: discountOf(s["discount_paise"]),
     };
   });
+  const pausedShops = new Set(pausedSellerIds(o["switches"]));
   const sellerFees = new Map(sellers.map((s) => [s.id, s.fee] as const));
   const sellerDiscounts = new Map(sellers.map((s) => [s.id, s.discount] as const));
   const coupon = parseCoupon(o["coupon"]);
   return {
+    pausedShops,
     sellerFees,
     sellerDiscounts,
     coupon,
@@ -97,6 +113,7 @@ function buildView(
         subtotalPaise: 0,
         deliveryFeePaise: preview.sellerFees.get(line.sellerId) ?? 0,
         discountPaise: preview.sellerDiscounts.get(line.sellerId) ?? 0,
+        ...(preview.pausedShops.has(line.sellerId) ? { deliveryPaused: true } : {}),
       };
       groups.push(g);
     }
@@ -125,7 +142,7 @@ function buildView(
  * Photo, product link and shop name for these lines (api.cart_line_cards, 0217): ONE read per cart, none for an empty one. A display
  * extra: any failure (including the function not being applied yet) gives an empty map and the cart renders exactly as without it.
  */
-async function readLineCards(
+export async function readLineCards(
   lines: readonly { skuId: string }[],
 ): Promise<Map<string, RawLineCard>> {
   const ids = skuIdsOf(lines);

@@ -1,4 +1,4 @@
-import { screen, waitFor } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { clearAccessCache } from "../auth/access";
@@ -102,6 +102,27 @@ describe("delivery settings", () => {
     expect((await screen.findAllByText("Settings saved.")).length).toBeGreaterThan(0);
   });
 
+  it("shows the save bar only when the form has changes, and keeps room under the last field", async () => {
+    serve({ get_delivery_settings: () => settings() });
+    const user = userEvent.setup();
+    renderApp("/settings/delivery");
+    const toggle = await screen.findByLabelText("I deliver orders myself");
+    expect(screen.queryByTestId("delivery-save-bar")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Save settings" })).toBeNull();
+    await user.click(toggle);
+    const bar = await screen.findByTestId("delivery-save-bar");
+    expect(bar.className).toContain("sticky");
+    // A real button, in the tab order after the form (not tabindex -1, not hidden).
+    const save = within(bar).getByRole("button", { name: "Save settings" });
+    expect(save.getAttribute("tabindex")).not.toBe("-1");
+    expect(save.getAttribute("form")).toBeTruthy();
+    // The page leaves space so the bar never covers the last field.
+    expect(bar.closest(".pb-24")).not.toBeNull();
+    // Undoing the change hides the bar again.
+    await user.click(toggle);
+    await waitFor(() => expect(screen.queryByTestId("delivery-save-bar")).toBeNull());
+  });
+
   it("will not save SELF without a fee, and says the area is not set", async () => {
     serve({ get_delivery_settings: () => settings() });
     const user = userEvent.setup();
@@ -185,6 +206,45 @@ describe("delivery settings", () => {
     );
   });
 
+  it("says once, under the title, that settings and pickup address are closed for changes", async () => {
+    serve({
+      get_delivery_settings: () => settings({ can_edit: false }),
+      get_pickup_address: () => ({
+        seller_id: SELLER,
+        label: "Main pickup",
+        address: { line1: "12 Market Rd", city: "Jaipur", state_code: "08", state: "Rajasthan" },
+        pincode: "302001",
+        version: 1,
+        has_address: true,
+        can_edit: false,
+        updated_at: null,
+      }),
+    });
+    renderApp("/settings/delivery");
+    expect(
+      await screen.findByText(
+        "You can change delivery settings and your pickup address once your store is approved.",
+      ),
+    ).toBeTruthy();
+    expect(screen.queryAllByText(/once your store is approved/)).toHaveLength(1);
+  });
+
+  it("shows the amount an area without its own fee uses", async () => {
+    serve({
+      get_delivery_settings: () =>
+        settings({
+          self_enabled: true,
+          self_fee_paise: 3000,
+          zone_count: 1,
+          zones: [
+            { id: "z1", name: "Old city", pincodes: ["302001"], fee_paise: null, active: true },
+          ],
+        }),
+    });
+    renderApp("/settings/delivery");
+    expect(await screen.findByText("Uses your delivery fee (₹30)")).toBeTruthy();
+  });
+
   it("shows the pickup address card, pre-filled, above the settings", async () => {
     serve({ get_delivery_settings: () => settings() });
     renderApp("/settings/delivery");
@@ -234,7 +294,7 @@ describe("zones, cut-off and slots", () => {
     renderApp("/settings/delivery");
     await user.click(await screen.findByRole("button", { name: "Add a delivery area" }));
     await user.type(screen.getByLabelText(/^Area name/), "Old city");
-    await user.type(screen.getByLabelText(/^Pincodes/), "302001, 302002");
+    await user.type(screen.getByLabelText(/^PIN codes/), "302001, 302002");
     await user.type(screen.getByLabelText(/Fee for this area/), "30");
     await user.click(screen.getByRole("button", { name: "Save area" }));
     await waitFor(() => expect(calls("upsert_self_delivery_zone")).toHaveLength(1));
@@ -255,9 +315,9 @@ describe("zones, cut-off and slots", () => {
     renderApp("/settings/delivery");
     await user.click(await screen.findByRole("button", { name: "Add a delivery area" }));
     await user.type(screen.getByLabelText(/^Area name/), "Old city");
-    await user.type(screen.getByLabelText(/^Pincodes/), "12345");
+    await user.type(screen.getByLabelText(/^PIN codes/), "12345");
     await user.click(screen.getByRole("button", { name: "Save area" }));
-    expect(await screen.findByText("Enter valid six-digit pincodes.")).toBeTruthy();
+    expect(await screen.findByText("Enter valid six-digit PIN codes.")).toBeTruthy();
     expect(calls("upsert_self_delivery_zone")).toHaveLength(0);
   });
 
@@ -312,6 +372,8 @@ describe("zones, cut-off and slots", () => {
     });
     const user = userEvent.setup();
     renderApp("/settings/delivery");
+    // The save bar shows once the form is changed.
+    await user.type(await screen.findByLabelText("Slot 2 name"), "x");
     await user.click(await screen.findByRole("button", { name: "Save settings" }));
     expect(await screen.findByText(/no overlap with another slot/)).toBeTruthy();
     expect(calls("set_delivery_settings")).toHaveLength(0);

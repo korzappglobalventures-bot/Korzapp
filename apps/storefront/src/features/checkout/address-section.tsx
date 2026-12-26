@@ -58,9 +58,11 @@ export function DeleteAddress({ addressId, name, t }: { addressId: string; name:
   if (!confirming) {
     return (
       <div className="flex flex-col gap-2">
+        {/* A quiet destructive text button, set apart from Edit (the confirmation step carries the filled one). */}
         <Button
           type="button"
-          variant="outline"
+          variant="ghost"
+          className="text-destructive hover:bg-destructive/10 hover:text-destructive"
           onClick={() => setConfirming(true)}
           aria-label={t("address.deleteLabel", { name })}
         >

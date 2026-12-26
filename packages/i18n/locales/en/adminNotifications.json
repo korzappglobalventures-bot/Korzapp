@@ -110,7 +110,8 @@
     "grievance_received": "Grievance received",
     "grievance_acknowledged": "Grievance acknowledged",
     "grievance_resolved": "Grievance resolved",
-    "export_ready": "Data export ready"
+    "export_ready": "Data export ready",
+    "erasure_scheduled": "Account deletion scheduled"
   },
   "failure": {
     "provider_unavailable": "Provider not available",

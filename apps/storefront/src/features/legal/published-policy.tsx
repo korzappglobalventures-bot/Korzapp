@@ -18,7 +18,7 @@ export async function PublishedPolicy({
   children,
 }: {
   locale: Locale;
-  pageKey: "terms" | "privacy" | "shipping" | "returns";
+  pageKey: "terms" | "privacy" | "shipping" | "returns" | "grievance";
   heading: string;
   /** Extra links under the text, on the placeholder too (the returns page's "Your returns"). */
   children?: ReactNode;

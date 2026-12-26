@@ -56,9 +56,18 @@ export function CreateStoreForm() {
   // One id per mounted form. The idempotency key adds a hash of the values, so a retry of the same values reuses the key and a changed value gets a new one.
   const [formId] = useState(() => crypto.randomUUID());
 
+  // The schema's messages are catalogue keys. A radio group that was never touched reaches the resolver as null, and
+  // zod then answers with its own English type message: the field's own message is shown instead, never a raw key.
+  const FIELD_MESSAGE: Record<keyof CreateStoreValues, string> = {
+    display_name: "nameLength",
+    tax_segment: "segmentRequired",
+    home_state_code: "stateRequired",
+  };
   const err = (name: keyof CreateStoreValues) => {
     const message = errors[name]?.message;
-    return message ? t(`create.errors.${message}` as never) : undefined;
+    if (!message) return undefined;
+    const key = t.has(`create.errors.${message}` as never) ? message : FIELD_MESSAGE[name];
+    return t(`create.errors.${key}` as never);
   };
 
   const onSubmit = handleSubmit(async (values) => {

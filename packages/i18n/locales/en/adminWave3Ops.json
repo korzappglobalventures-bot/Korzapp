@@ -1,0 +1,263 @@
+{
+  "overrides": {
+    "heading": "Overrides",
+    "loadFailed": "Could not load what can be changed on this order.",
+    "retry": "Try again",
+    "working": "Saving…",
+    "goBack": "Go back",
+    "reasonLabel": "Reason (kept with the order)",
+    "reasonHint": "Required, at least {min} characters. It is saved with who made the change.",
+    "reasonShort": "Write a reason of at least {min} characters.",
+    "unknownSeller": "Unknown seller",
+    "byYou": "by you",
+    "historyHeading": "Override history",
+    "historyEmpty": "No overrides applied to this order.",
+    "historyReason": "Reason: {reason}",
+    "history": {
+      "force_cancel": "Order cancelled by staff",
+      "fix_address": "Delivery address corrected by staff",
+      "change_delivery_mode": "Delivery mode changed by staff"
+    },
+    "cancel": {
+      "button": "Cancel order",
+      "title": "Cancel this order?",
+      "body": "The order and its shipments are cancelled and the held stock goes back on sale. The customer is told. Nothing was paid online, so there is nothing to refund.",
+      "bodyPaid": "The order and its shipments are cancelled and the held stock goes back on sale. The whole online payment is sent for refund. The customer is told.",
+      "confirm": "Cancel order"
+    },
+    "address": {
+      "button": "Fix address",
+      "title": "Correct the delivery address",
+      "body": "Only the street, landmark, city and PIN code can change. The state stays the same. The customer is told.",
+      "line1": "Address line 1",
+      "line2": "Address line 2 (optional)",
+      "landmark": "Landmark (optional)",
+      "city": "City",
+      "pincode": "PIN code",
+      "stateFixed": "State: {state} (cannot be changed here)",
+      "confirm": "Save address"
+    },
+    "mode": {
+      "listLabel": "Delivery mode by shipment",
+      "button": "Change delivery mode",
+      "title": "Change the delivery mode",
+      "body": "Only before the shop packs the parcel, and only between delivery by the shop and pickup by the customer.",
+      "newMode": "New delivery mode",
+      "confirm": "Change to {mode}"
+    },
+    "blocks": {
+      "invalidState": "not possible at this stage of the order.",
+      "manualRequired": "needs a person to handle it outside this screen (money or a fee would change).",
+      "refundInProgress": "not possible while a refund is in progress.",
+      "modeUnavailable": "the shop does not offer another mode, or home delivery is switched off for it."
+    },
+    "errors": {
+      "network": "Could not reach the server. Check the connection and try again.",
+      "forbidden": "You do not have permission to change orders.",
+      "invalid": "Check the details and the reason (at least 10 characters).",
+      "notFound": "This order or shipment no longer exists.",
+      "invalidState": "The order has moved on and this change is no longer possible. Refresh the order.",
+      "manualRequired": "This cannot be done here because money or a fee would change. A person must handle it outside this screen.",
+      "refundInProgress": "A refund is in progress on this order. Try again when it is done.",
+      "modeUnavailable": "That delivery mode is not available for this shop.",
+      "sameValue": "Nothing would change: the value is the same.",
+      "stateChange": "The state cannot be changed here.",
+      "unknown": "Something went wrong. Try again."
+    }
+  },
+  "config": {
+    "title": "Platform settings",
+    "intro": "Change an approved setting that the platform reads. Every change is proposed by one person and approved by a different person.",
+    "notice": "Nothing here is a business decision made for you. A setting that has no value stays unset, and the platform then uses its built-in default. Money, tax and commission values need the client or the accountant before they are approved.",
+    "loadError": "We could not load the platform settings.",
+    "working": "Working...",
+    "goBack": "Go back",
+    "reasonLabel": "Reason",
+    "reasonHint": "Say why, at least {min} characters. It is kept in the audit history.",
+    "reasonShort": "Write at least {min} characters.",
+    "notSet": "not set",
+    "notApprovedNote": "Written directly in the database, not approved on this screen. Read only here.",
+    "unknownNote": "This setting is not managed on this screen.",
+    "errors": {
+      "forbidden": "You do not have permission to manage platform settings, or your 2-step sign-in has expired.",
+      "invalid": "Check the key, the value and the reason, then try again.",
+      "unknownKey": "This setting cannot be changed on this screen.",
+      "notFound": "That proposal no longer exists.",
+      "invalidState": "That proposal was already decided or withdrawn.",
+      "makerChecker": "A different person must decide your proposal.",
+      "alreadyPending": "This setting already has a proposal waiting. Decide or withdraw it first.",
+      "sameValue": "This is already the value in force.",
+      "nothingToEnd": "This setting has no value in force, so there is nothing to end.",
+      "stale": "The value changed after this proposal was written. Reject it and propose again.",
+      "conflict": "The change could not be saved. Reload and try again.",
+      "network": "We could not reach the server. Check your connection and try again.",
+      "unknown": "Something went wrong. Try again."
+    },
+    "propose": {
+      "heading": "Propose a change",
+      "intro": "A proposal changes nothing until a second person approves it.",
+      "keyLabel": "Setting key",
+      "keyHint": "Start typing to see the keys this screen can change.",
+      "keyUnknown": "This key cannot be changed on this screen.",
+      "keyRequired": "Choose a setting key.",
+      "actionLabel": "What to do",
+      "actionSet": "Set a value",
+      "actionEnd": "End the value in force (go back to the built-in default)",
+      "endNote": "After approval the setting has no value, and the platform uses its built-in default.",
+      "valueLabel": "New value",
+      "choose": "Choose",
+      "send": "Send for approval",
+      "done": "Sent. A different person must approve it before anything changes.",
+      "confirmTitle": "Send a change for {key}?",
+      "confirmEnd": "This asks to end the value in force. Nothing changes until a different person approves.",
+      "confirmSet": "This asks to set the value to {value}. Nothing changes until a different person approves.",
+      "value": {
+        "empty": "Enter a value.",
+        "number": "Enter a whole number in the allowed range.",
+        "choice": "Choose one of the allowed values.",
+        "text": "Use 1 to 200 characters.",
+        "list": "Enter one item per line, at most 200 items."
+      },
+      "hint": {
+        "int": "A whole number.",
+        "paise": "A whole number of paise (100 paise = 1 rupee).",
+        "bps": "Basis points, a whole number from 0 to 10000 (100 = 1%).",
+        "boolean": "Choose true or false.",
+        "text": "Plain text, 1 to 200 characters.",
+        "list": "One item per line."
+      }
+    },
+    "pending": {
+      "heading": "Waiting for a second person",
+      "empty": "No proposal is waiting.",
+      "by": "Proposed by {name}",
+      "endLine": "End the value in force",
+      "setLine": "Set to",
+      "currentLine": "now",
+      "approve": "Approve",
+      "reject": "Reject",
+      "approveTitle": "Approve the change for {key}?",
+      "rejectTitle": "Reject the change for {key}?",
+      "endSummary": "The value in force will end.",
+      "setSummary": "The value will become {value}.",
+      "staleNote": "The value changed after this proposal was written. It cannot be approved; reject it and propose again.",
+      "withdraw": "Withdraw",
+      "needsOther": "A different person must decide this.",
+      "optionalNote": "Note (optional)"
+    },
+    "history": {
+      "show": "Show history",
+      "hide": "Hide history",
+      "rows": "Values over time",
+      "proposals": "Proposals",
+      "noRows": "No value has ever been set.",
+      "noProposals": "No proposal yet.",
+      "setBy": "proposed by {maker}, approved by {checker}"
+    },
+    "values": {
+      "heading": "Values",
+      "intro": "Every value the platform has read, newest first.",
+      "search": "Search by key",
+      "status": "Status",
+      "all": "All",
+      "empty": "No values match.",
+      "more": "Show more"
+    },
+    "status": {
+      "in_force": "In force",
+      "ended": "Ended",
+      "not_approved": "Not approved"
+    },
+    "proposalStatus": {
+      "pending": "Waiting",
+      "approved": "Approved",
+      "rejected": "Rejected",
+      "withdrawn": "Withdrawn"
+    }
+  },
+  "deliveryProof": {
+    "view": "View photo",
+    "reload": "Reload photo",
+    "hide": "Hide photo",
+    "loading": "Loading...",
+    "failed": "Could not load the photo. Try again, or ask the owner if the photo link service is switched on.",
+    "alt": "Photo taken by the shop at the hand-over"
+  },
+  "precheck": {
+    "heading": "Reviewer pre-check",
+    "advisory": "Tick what you have checked while reading the file. This is a memory aid for reviewers: it does not block approving, rejecting or asking for information.",
+    "readOnly": "These ticks can no longer be changed for this application.",
+    "tickedBy": "Ticked by {name}, {when}",
+    "loadError": "We could not load the pre-check list.",
+    "items": {
+      "name_matches": "The name on the application matches the PAN and the other documents",
+      "pan_readable": "The PAN document is readable and complete",
+      "documents_clear": "Every uploaded document is clear, not cropped, not expired",
+      "bank_name_matches": "The bank account holder name matches the seller or business name",
+      "pickup_address_complete": "The pickup address is complete and in service",
+      "no_duplicate_shop": "No other shop with the same PAN or the same bank account"
+    },
+    "errors": {
+      "forbidden": "You do not have permission to change these ticks.",
+      "notEditable": "These ticks can no longer be changed for this application.",
+      "network": "We could not save the tick. Check your connection and try again."
+    }
+  },
+  "fieldVisitsDesk": {
+    "title": "Field visits",
+    "intro": "The shops you may visit. Open one to read its visit log or to log a new visit.",
+    "search": "Find a shop",
+    "searchHint": "By shop name or city.",
+    "listLabel": "Shops to visit",
+    "empty": "There are no shops to visit yet.",
+    "noMatch": "No shop matches your search.",
+    "cityUnknown": "City not known",
+    "open": "Open visit log",
+    "back": "All shops",
+    "showing": "Showing {count}",
+    "more": "Show more",
+    "loadingMore": "Loading more shops",
+    "moreFailed": "We could not load more shops. The ones above are still here.",
+    "loadError": "We could not load the shops.",
+    "loadErrorHint": "Check your connection and try again.",
+    "notFoundTitle": "Shop not found",
+    "notFoundHint": "This shop is not on your list. It may still be in the application stage."
+  },
+  "fieldVisits": {
+    "heading": "Field visits",
+    "advisory": "A plain log of visits to this seller: the date, how it went and a short note. It is a memory aid. It does not score the seller and does not change their status.",
+    "empty": "No visit has been logged yet.",
+    "loggedBy": "Logged by {name}",
+    "loadError": "We could not load the field visits.",
+    "addHeading": "Log a visit",
+    "date": "Date of the visit",
+    "outcome": "How it went",
+    "note": "Note",
+    "noteHint": "Plain text, {min} to {max} characters. Do not write phone numbers or bank details.",
+    "noteShort": "Write at least {min} characters.",
+    "save": "Save visit",
+    "outcomes": {
+      "ok": "Visited, all fine",
+      "follow_up": "Visited, needs a follow-up",
+      "not_present": "Nobody was there",
+      "address_not_found": "Address not found",
+      "refused": "Seller refused the visit"
+    },
+    "errors": {
+      "forbidden": "You do not have permission to log visits.",
+      "invalid": "Check the date (today or up to a year back) and the note, then try again.",
+      "notAvailable": "A visit cannot be logged for this seller in its current state.",
+      "network": "We could not save the visit. Check your connection and try again."
+    }
+  },
+  "synonymRestore": {
+    "button": "Restore these words",
+    "entry": "Restored",
+    "title": "Put \"{term}\" back to its earlier words?",
+    "body": "The entry will go back to: {words}. It is saved as a new change, so you can undo it from this list. It will not be marked as checked.",
+    "confirm": "Restore",
+    "reason": "Why are you restoring it?",
+    "reasonRequired": "Write a reason.",
+    "unchanged": "The entry already has these words."
+  }
+}

@@ -5,6 +5,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { localePath } from "../../../../../../features/catalog/paths";
+import { getReturnCreditNote } from "../../../../../../features/credit-note/api";
+import { wave3T } from "../../../../../../features/wave3/wave3-t";
 import { CancelReturn } from "../../../../../../features/returns/cancel-return";
 import { getMyReturn, getReturnRider } from "../../../../../../features/returns/api";
 import { isUuid, nextMessage, statusMessage } from "../../../../../../features/returns/core";
@@ -46,6 +48,10 @@ async function Body({ params, searchParams }: { params: Params; searchParams: Se
   const r = await withSignIn(locale, `/account/returns/${id}`, () => getMyReturn(id));
   if (!r) notFound();
   const rider = r.status === "pickup_scheduled" ? await getReturnRider(id) : null;
+  // a refunded return may have a credit note; a failed read only leaves the link out
+  const creditNote =
+    r.status === "refunded" ? await getReturnCreditNote(id).catch(() => null) : null;
+  const tw = wave3T(locale);
   const by = (b: string) =>
     b === "customer"
       ? t("detail.by.customer")
@@ -155,6 +161,14 @@ async function Body({ params, searchParams }: { params: Params; searchParams: Se
         >
           {t("detail.toOrder")}
         </Link>
+        {creditNote?.creditNote ? (
+          <Link
+            href={localePath(locale, `/account/returns/${id}/credit-note`)}
+            className={buttonVariants({ variant: "outline" })}
+          >
+            {tw("creditNote.link")}
+          </Link>
+        ) : null}
       </div>
     </>
   );

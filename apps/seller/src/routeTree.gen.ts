@@ -17,10 +17,13 @@ import { Route as AuthedEarningsRouteImport } from './routes/_authed/earnings'
 import { Route as AuthedMoreRouteImport } from './routes/_authed/more'
 import { Route as AuthedNotificationsRouteImport } from './routes/_authed/notifications'
 import { Route as AuthedPaymentsRouteImport } from './routes/_authed/payments'
+import { Route as AuthedPerformanceRouteImport } from './routes/_authed/performance'
 import { Route as AuthedReviewsRouteImport } from './routes/_authed/reviews'
 import { Route as AuthedCouponsIndexRouteImport } from './routes/_authed/coupons.index'
 import { Route as AuthedCouponsCouponIdRouteImport } from './routes/_authed/coupons.$couponId'
 import { Route as AuthedCouponsNewRouteImport } from './routes/_authed/coupons.new'
+import { Route as AuthedDeliveriesIndexRouteImport } from './routes/_authed/deliveries.index'
+import { Route as AuthedDeliveriesShipmentIdRouteImport } from './routes/_authed/deliveries.$shipmentId'
 import { Route as AuthedInvoicesShipmentIdRouteImport } from './routes/_authed/invoices.$shipmentId'
 import { Route as AuthedLabelsShipmentIdRouteImport } from './routes/_authed/labels.$shipmentId'
 import { Route as AuthedOnboardingStatusRouteImport } from './routes/_authed/onboarding.status'
@@ -32,8 +35,10 @@ import { Route as AuthedProductsImportRouteImport } from './routes/_authed/produ
 import { Route as AuthedProductsNewRouteImport } from './routes/_authed/products.new'
 import { Route as AuthedReturnsIndexRouteImport } from './routes/_authed/returns.index'
 import { Route as AuthedReturnsReturnIdRouteImport } from './routes/_authed/returns.$returnId'
+import { Route as AuthedSettingsAgreementRouteImport } from './routes/_authed/settings.agreement'
 import { Route as AuthedSettingsCommissionRouteImport } from './routes/_authed/settings.commission'
 import { Route as AuthedSettingsDeliveryRouteImport } from './routes/_authed/settings.delivery'
+import { Route as AuthedSettingsLicencesRouteImport } from './routes/_authed/settings.licences'
 import { Route as AuthedSettingsMakerRouteImport } from './routes/_authed/settings.maker'
 import { Route as AuthedSettingsMessagesRouteImport } from './routes/_authed/settings.messages'
 import { Route as AuthedSettingsStoreRouteImport } from './routes/_authed/settings.store'
@@ -79,6 +84,11 @@ const AuthedPaymentsRoute = AuthedPaymentsRouteImport.update({
   path: '/payments',
   getParentRoute: () => AuthedRoute,
 } as any)
+const AuthedPerformanceRoute = AuthedPerformanceRouteImport.update({
+  id: '/performance',
+  path: '/performance',
+  getParentRoute: () => AuthedRoute,
+} as any)
 const AuthedReviewsRoute = AuthedReviewsRouteImport.update({
   id: '/reviews',
   path: '/reviews',
@@ -99,6 +109,17 @@ const AuthedCouponsNewRoute = AuthedCouponsNewRouteImport.update({
   path: '/coupons/new',
   getParentRoute: () => AuthedRoute,
 } as any)
+const AuthedDeliveriesIndexRoute = AuthedDeliveriesIndexRouteImport.update({
+  id: '/deliveries/',
+  path: '/deliveries/',
+  getParentRoute: () => AuthedRoute,
+} as any)
+const AuthedDeliveriesShipmentIdRoute =
+  AuthedDeliveriesShipmentIdRouteImport.update({
+    id: '/deliveries/$shipmentId',
+    path: '/deliveries/$shipmentId',
+    getParentRoute: () => AuthedRoute,
+  } as any)
 const AuthedInvoicesShipmentIdRoute =
   AuthedInvoicesShipmentIdRouteImport.update({
     id: '/invoices/$shipmentId',
@@ -155,6 +176,11 @@ const AuthedReturnsReturnIdRoute = AuthedReturnsReturnIdRouteImport.update({
   path: '/returns/$returnId',
   getParentRoute: () => AuthedRoute,
 } as any)
+const AuthedSettingsAgreementRoute = AuthedSettingsAgreementRouteImport.update({
+  id: '/settings/agreement',
+  path: '/settings/agreement',
+  getParentRoute: () => AuthedRoute,
+} as any)
 const AuthedSettingsCommissionRoute =
   AuthedSettingsCommissionRouteImport.update({
     id: '/settings/commission',
@@ -164,6 +190,11 @@ const AuthedSettingsCommissionRoute =
 const AuthedSettingsDeliveryRoute = AuthedSettingsDeliveryRouteImport.update({
   id: '/settings/delivery',
   path: '/settings/delivery',
+  getParentRoute: () => AuthedRoute,
+} as any)
+const AuthedSettingsLicencesRoute = AuthedSettingsLicencesRouteImport.update({
+  id: '/settings/licences',
+  path: '/settings/licences',
   getParentRoute: () => AuthedRoute,
 } as any)
 const AuthedSettingsMakerRoute = AuthedSettingsMakerRouteImport.update({
@@ -204,9 +235,11 @@ export interface FileRoutesByFullPath {
   '/more': typeof AuthedMoreRoute
   '/notifications': typeof AuthedNotificationsRoute
   '/payments': typeof AuthedPaymentsRoute
+  '/performance': typeof AuthedPerformanceRoute
   '/reviews': typeof AuthedReviewsRoute
   '/coupons/$couponId': typeof AuthedCouponsCouponIdRoute
   '/coupons/new': typeof AuthedCouponsNewRoute
+  '/deliveries/$shipmentId': typeof AuthedDeliveriesShipmentIdRoute
   '/invoices/$shipmentId': typeof AuthedInvoicesShipmentIdRoute
   '/labels/$shipmentId': typeof AuthedLabelsShipmentIdRoute
   '/onboarding/status': typeof AuthedOnboardingStatusRoute
@@ -215,13 +248,16 @@ export interface FileRoutesByFullPath {
   '/products/import': typeof AuthedProductsImportRoute
   '/products/new': typeof AuthedProductsNewRoute
   '/returns/$returnId': typeof AuthedReturnsReturnIdRoute
+  '/settings/agreement': typeof AuthedSettingsAgreementRoute
   '/settings/commission': typeof AuthedSettingsCommissionRoute
   '/settings/delivery': typeof AuthedSettingsDeliveryRoute
+  '/settings/licences': typeof AuthedSettingsLicencesRoute
   '/settings/maker': typeof AuthedSettingsMakerRoute
   '/settings/messages': typeof AuthedSettingsMessagesRoute
   '/settings/store': typeof AuthedSettingsStoreRoute
   '/support/$ticketId': typeof AuthedSupportTicketIdRoute
   '/coupons/': typeof AuthedCouponsIndexRoute
+  '/deliveries/': typeof AuthedDeliveriesIndexRoute
   '/orders/': typeof AuthedOrdersIndexRoute
   '/products/': typeof AuthedProductsIndexRoute
   '/returns/': typeof AuthedReturnsIndexRoute
@@ -235,9 +271,11 @@ export interface FileRoutesByTo {
   '/more': typeof AuthedMoreRoute
   '/notifications': typeof AuthedNotificationsRoute
   '/payments': typeof AuthedPaymentsRoute
+  '/performance': typeof AuthedPerformanceRoute
   '/reviews': typeof AuthedReviewsRoute
   '/coupons/$couponId': typeof AuthedCouponsCouponIdRoute
   '/coupons/new': typeof AuthedCouponsNewRoute
+  '/deliveries/$shipmentId': typeof AuthedDeliveriesShipmentIdRoute
   '/invoices/$shipmentId': typeof AuthedInvoicesShipmentIdRoute
   '/labels/$shipmentId': typeof AuthedLabelsShipmentIdRoute
   '/onboarding/status': typeof AuthedOnboardingStatusRoute
@@ -246,13 +284,16 @@ export interface FileRoutesByTo {
   '/products/import': typeof AuthedProductsImportRoute
   '/products/new': typeof AuthedProductsNewRoute
   '/returns/$returnId': typeof AuthedReturnsReturnIdRoute
+  '/settings/agreement': typeof AuthedSettingsAgreementRoute
   '/settings/commission': typeof AuthedSettingsCommissionRoute
   '/settings/delivery': typeof AuthedSettingsDeliveryRoute
+  '/settings/licences': typeof AuthedSettingsLicencesRoute
   '/settings/maker': typeof AuthedSettingsMakerRoute
   '/settings/messages': typeof AuthedSettingsMessagesRoute
   '/settings/store': typeof AuthedSettingsStoreRoute
   '/support/$ticketId': typeof AuthedSupportTicketIdRoute
   '/coupons': typeof AuthedCouponsIndexRoute
+  '/deliveries': typeof AuthedDeliveriesIndexRoute
   '/orders': typeof AuthedOrdersIndexRoute
   '/products': typeof AuthedProductsIndexRoute
   '/returns': typeof AuthedReturnsIndexRoute
@@ -268,10 +309,12 @@ export interface FileRoutesById {
   '/_authed/more': typeof AuthedMoreRoute
   '/_authed/notifications': typeof AuthedNotificationsRoute
   '/_authed/payments': typeof AuthedPaymentsRoute
+  '/_authed/performance': typeof AuthedPerformanceRoute
   '/_authed/reviews': typeof AuthedReviewsRoute
   '/_authed/': typeof AuthedIndexRoute
   '/_authed/coupons/$couponId': typeof AuthedCouponsCouponIdRoute
   '/_authed/coupons/new': typeof AuthedCouponsNewRoute
+  '/_authed/deliveries/$shipmentId': typeof AuthedDeliveriesShipmentIdRoute
   '/_authed/invoices/$shipmentId': typeof AuthedInvoicesShipmentIdRoute
   '/_authed/labels/$shipmentId': typeof AuthedLabelsShipmentIdRoute
   '/_authed/onboarding/status': typeof AuthedOnboardingStatusRoute
@@ -280,13 +323,16 @@ export interface FileRoutesById {
   '/_authed/products/import': typeof AuthedProductsImportRoute
   '/_authed/products/new': typeof AuthedProductsNewRoute
   '/_authed/returns/$returnId': typeof AuthedReturnsReturnIdRoute
+  '/_authed/settings/agreement': typeof AuthedSettingsAgreementRoute
   '/_authed/settings/commission': typeof AuthedSettingsCommissionRoute
   '/_authed/settings/delivery': typeof AuthedSettingsDeliveryRoute
+  '/_authed/settings/licences': typeof AuthedSettingsLicencesRoute
   '/_authed/settings/maker': typeof AuthedSettingsMakerRoute
   '/_authed/settings/messages': typeof AuthedSettingsMessagesRoute
   '/_authed/settings/store': typeof AuthedSettingsStoreRoute
   '/_authed/support/$ticketId': typeof AuthedSupportTicketIdRoute
   '/_authed/coupons/': typeof AuthedCouponsIndexRoute
+  '/_authed/deliveries/': typeof AuthedDeliveriesIndexRoute
   '/_authed/orders/': typeof AuthedOrdersIndexRoute
   '/_authed/products/': typeof AuthedProductsIndexRoute
   '/_authed/returns/': typeof AuthedReturnsIndexRoute
@@ -302,9 +348,11 @@ export interface FileRouteTypes {
     | '/more'
     | '/notifications'
     | '/payments'
+    | '/performance'
     | '/reviews'
     | '/coupons/$couponId'
     | '/coupons/new'
+    | '/deliveries/$shipmentId'
     | '/invoices/$shipmentId'
     | '/labels/$shipmentId'
     | '/onboarding/status'
@@ -313,13 +361,16 @@ export interface FileRouteTypes {
     | '/products/import'
     | '/products/new'
     | '/returns/$returnId'
+    | '/settings/agreement'
     | '/settings/commission'
     | '/settings/delivery'
+    | '/settings/licences'
     | '/settings/maker'
     | '/settings/messages'
     | '/settings/store'
     | '/support/$ticketId'
     | '/coupons/'
+    | '/deliveries/'
     | '/orders/'
     | '/products/'
     | '/returns/'
@@ -333,9 +384,11 @@ export interface FileRouteTypes {
     | '/more'
     | '/notifications'
     | '/payments'
+    | '/performance'
     | '/reviews'
     | '/coupons/$couponId'
     | '/coupons/new'
+    | '/deliveries/$shipmentId'
     | '/invoices/$shipmentId'
     | '/labels/$shipmentId'
     | '/onboarding/status'
@@ -344,13 +397,16 @@ export interface FileRouteTypes {
     | '/products/import'
     | '/products/new'
     | '/returns/$returnId'
+    | '/settings/agreement'
     | '/settings/commission'
     | '/settings/delivery'
+    | '/settings/licences'
     | '/settings/maker'
     | '/settings/messages'
     | '/settings/store'
     | '/support/$ticketId'
     | '/coupons'
+    | '/deliveries'
     | '/orders'
     | '/products'
     | '/returns'
@@ -365,10 +421,12 @@ export interface FileRouteTypes {
     | '/_authed/more'
     | '/_authed/notifications'
     | '/_authed/payments'
+    | '/_authed/performance'
     | '/_authed/reviews'
     | '/_authed/'
     | '/_authed/coupons/$couponId'
     | '/_authed/coupons/new'
+    | '/_authed/deliveries/$shipmentId'
     | '/_authed/invoices/$shipmentId'
     | '/_authed/labels/$shipmentId'
     | '/_authed/onboarding/status'
@@ -377,13 +435,16 @@ export interface FileRouteTypes {
     | '/_authed/products/import'
     | '/_authed/products/new'
     | '/_authed/returns/$returnId'
+    | '/_authed/settings/agreement'
     | '/_authed/settings/commission'
     | '/_authed/settings/delivery'
+    | '/_authed/settings/licences'
     | '/_authed/settings/maker'
     | '/_authed/settings/messages'
     | '/_authed/settings/store'
     | '/_authed/support/$ticketId'
     | '/_authed/coupons/'
+    | '/_authed/deliveries/'
     | '/_authed/orders/'
     | '/_authed/products/'
     | '/_authed/returns/'
@@ -455,6 +516,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthedPaymentsRouteImport
       parentRoute: typeof AuthedRoute
     }
+    '/_authed/performance': {
+      id: '/_authed/performance'
+      path: '/performance'
+      fullPath: '/performance'
+      preLoaderRoute: typeof AuthedPerformanceRouteImport
+      parentRoute: typeof AuthedRoute
+    }
     '/_authed/reviews': {
       id: '/_authed/reviews'
       path: '/reviews'
@@ -481,6 +549,20 @@ declare module '@tanstack/react-router' {
       path: '/coupons/new'
       fullPath: '/coupons/new'
       preLoaderRoute: typeof AuthedCouponsNewRouteImport
+      parentRoute: typeof AuthedRoute
+    }
+    '/_authed/deliveries/': {
+      id: '/_authed/deliveries/'
+      path: '/deliveries'
+      fullPath: '/deliveries/'
+      preLoaderRoute: typeof AuthedDeliveriesIndexRouteImport
+      parentRoute: typeof AuthedRoute
+    }
+    '/_authed/deliveries/$shipmentId': {
+      id: '/_authed/deliveries/$shipmentId'
+      path: '/deliveries/$shipmentId'
+      fullPath: '/deliveries/$shipmentId'
+      preLoaderRoute: typeof AuthedDeliveriesShipmentIdRouteImport
       parentRoute: typeof AuthedRoute
     }
     '/_authed/invoices/$shipmentId': {
@@ -560,6 +642,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthedReturnsReturnIdRouteImport
       parentRoute: typeof AuthedRoute
     }
+    '/_authed/settings/agreement': {
+      id: '/_authed/settings/agreement'
+      path: '/settings/agreement'
+      fullPath: '/settings/agreement'
+      preLoaderRoute: typeof AuthedSettingsAgreementRouteImport
+      parentRoute: typeof AuthedRoute
+    }
     '/_authed/settings/commission': {
       id: '/_authed/settings/commission'
       path: '/settings/commission'
@@ -572,6 +661,13 @@ declare module '@tanstack/react-router' {
       path: '/settings/delivery'
       fullPath: '/settings/delivery'
       preLoaderRoute: typeof AuthedSettingsDeliveryRouteImport
+      parentRoute: typeof AuthedRoute
+    }
+    '/_authed/settings/licences': {
+      id: '/_authed/settings/licences'
+      path: '/settings/licences'
+      fullPath: '/settings/licences'
+      preLoaderRoute: typeof AuthedSettingsLicencesRouteImport
       parentRoute: typeof AuthedRoute
     }
     '/_authed/settings/maker': {
@@ -624,10 +720,12 @@ interface AuthedRouteChildren {
   AuthedMoreRoute: typeof AuthedMoreRoute
   AuthedNotificationsRoute: typeof AuthedNotificationsRoute
   AuthedPaymentsRoute: typeof AuthedPaymentsRoute
+  AuthedPerformanceRoute: typeof AuthedPerformanceRoute
   AuthedReviewsRoute: typeof AuthedReviewsRoute
   AuthedIndexRoute: typeof AuthedIndexRoute
   AuthedCouponsCouponIdRoute: typeof AuthedCouponsCouponIdRoute
   AuthedCouponsNewRoute: typeof AuthedCouponsNewRoute
+  AuthedDeliveriesShipmentIdRoute: typeof AuthedDeliveriesShipmentIdRoute
   AuthedInvoicesShipmentIdRoute: typeof AuthedInvoicesShipmentIdRoute
   AuthedLabelsShipmentIdRoute: typeof AuthedLabelsShipmentIdRoute
   AuthedOnboardingStatusRoute: typeof AuthedOnboardingStatusRoute
@@ -636,13 +734,16 @@ interface AuthedRouteChildren {
   AuthedProductsImportRoute: typeof AuthedProductsImportRoute
   AuthedProductsNewRoute: typeof AuthedProductsNewRoute
   AuthedReturnsReturnIdRoute: typeof AuthedReturnsReturnIdRoute
+  AuthedSettingsAgreementRoute: typeof AuthedSettingsAgreementRoute
   AuthedSettingsCommissionRoute: typeof AuthedSettingsCommissionRoute
   AuthedSettingsDeliveryRoute: typeof AuthedSettingsDeliveryRoute
+  AuthedSettingsLicencesRoute: typeof AuthedSettingsLicencesRoute
   AuthedSettingsMakerRoute: typeof AuthedSettingsMakerRoute
   AuthedSettingsMessagesRoute: typeof AuthedSettingsMessagesRoute
   AuthedSettingsStoreRoute: typeof AuthedSettingsStoreRoute
   AuthedSupportTicketIdRoute: typeof AuthedSupportTicketIdRoute
   AuthedCouponsIndexRoute: typeof AuthedCouponsIndexRoute
+  AuthedDeliveriesIndexRoute: typeof AuthedDeliveriesIndexRoute
   AuthedOrdersIndexRoute: typeof AuthedOrdersIndexRoute
   AuthedProductsIndexRoute: typeof AuthedProductsIndexRoute
   AuthedReturnsIndexRoute: typeof AuthedReturnsIndexRoute
@@ -654,10 +755,12 @@ const AuthedRouteChildren: AuthedRouteChildren = {
   AuthedMoreRoute: AuthedMoreRoute,
   AuthedNotificationsRoute: AuthedNotificationsRoute,
   AuthedPaymentsRoute: AuthedPaymentsRoute,
+  AuthedPerformanceRoute: AuthedPerformanceRoute,
   AuthedReviewsRoute: AuthedReviewsRoute,
   AuthedIndexRoute: AuthedIndexRoute,
   AuthedCouponsCouponIdRoute: AuthedCouponsCouponIdRoute,
   AuthedCouponsNewRoute: AuthedCouponsNewRoute,
+  AuthedDeliveriesShipmentIdRoute: AuthedDeliveriesShipmentIdRoute,
   AuthedInvoicesShipmentIdRoute: AuthedInvoicesShipmentIdRoute,
   AuthedLabelsShipmentIdRoute: AuthedLabelsShipmentIdRoute,
   AuthedOnboardingStatusRoute: AuthedOnboardingStatusRoute,
@@ -666,13 +769,16 @@ const AuthedRouteChildren: AuthedRouteChildren = {
   AuthedProductsImportRoute: AuthedProductsImportRoute,
   AuthedProductsNewRoute: AuthedProductsNewRoute,
   AuthedReturnsReturnIdRoute: AuthedReturnsReturnIdRoute,
+  AuthedSettingsAgreementRoute: AuthedSettingsAgreementRoute,
   AuthedSettingsCommissionRoute: AuthedSettingsCommissionRoute,
   AuthedSettingsDeliveryRoute: AuthedSettingsDeliveryRoute,
+  AuthedSettingsLicencesRoute: AuthedSettingsLicencesRoute,
   AuthedSettingsMakerRoute: AuthedSettingsMakerRoute,
   AuthedSettingsMessagesRoute: AuthedSettingsMessagesRoute,
   AuthedSettingsStoreRoute: AuthedSettingsStoreRoute,
   AuthedSupportTicketIdRoute: AuthedSupportTicketIdRoute,
   AuthedCouponsIndexRoute: AuthedCouponsIndexRoute,
+  AuthedDeliveriesIndexRoute: AuthedDeliveriesIndexRoute,
   AuthedOrdersIndexRoute: AuthedOrdersIndexRoute,
   AuthedProductsIndexRoute: AuthedProductsIndexRoute,
   AuthedReturnsIndexRoute: AuthedReturnsIndexRoute,

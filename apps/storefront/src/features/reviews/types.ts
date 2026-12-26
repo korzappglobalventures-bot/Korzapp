@@ -19,6 +19,8 @@ export type ReviewItem = {
   reviewer: string | null;
   createdAt: string;
   sellerReply: string | null;
+  /** How many people marked it helpful (api.list_product_reviews, 0 for an older answer). Never changes the rating. */
+  helpfulCount: number;
 };
 
 export type Cursor = { beforeAt: string; beforeId: string };
@@ -89,6 +91,6 @@ export type WriteState =
   | { status: "error"; code: string; seq: number };
 
 export type MoreReviewsResult =
-  { status: "ok"; items: ReviewItem[]; next: Cursor | null } | { status: "error" };
+  { status: "ok"; items: ReviewItem[]; next: Cursor | null; voted: string[] } | { status: "error" };
 export type MoreQuestionsResult =
   { status: "ok"; items: QuestionItem[]; next: Cursor | null } | { status: "error" };

@@ -26,6 +26,7 @@ import {
   useReconOverview,
 } from "./hooks";
 import type { DisputeListItem, ReconBreak } from "./schema";
+import { ReconRuns } from "./shop-money";
 
 // The reconciliation break desk and the dispute response desk (docs/RAZORPAY-PLAN.md S6 and S7, DBSCHEMA C-204).
 // Nothing here talks to the payment partner and nothing moves money. A break clears only when a later run no longer finds it;
@@ -265,8 +266,14 @@ export function Reconciliation() {
             ov.data.last_runs.map((r) => (
               <p key={r.kind} className="text-muted-foreground">
                 {t("desk.lastRun", {
-                  kind: humaniseCode(r.kind).toLowerCase(),
-                  status: humaniseCode(r.status).toLowerCase(),
+                  kind: (t.has(`runs.kind.${r.kind}` as never)
+                    ? t(`runs.kind.${r.kind}` as never)
+                    : t("runs.kind.other")
+                  ).toLowerCase(),
+                  status: (t.has(`runs.status.${r.status}` as never)
+                    ? t(`runs.status.${r.status}` as never)
+                    : t("runs.status.other")
+                  ).toLowerCase(),
                   when: r.finished_at ? when(r.finished_at) : "-",
                 })}
               </p>
@@ -277,6 +284,7 @@ export function Reconciliation() {
           ) : null}
         </section>
       ) : null}
+      <ReconRuns />
       <div className="space-y-3">
         <FilterPills
           label={t("desk.statusFilter")}

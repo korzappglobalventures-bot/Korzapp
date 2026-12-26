@@ -42,6 +42,8 @@ function serve() {
       return saveError
         ? { data: null, error: saveError }
         : { data: row({ version: 2 }), error: null };
+    if (name === "admin_synonym_restore")
+      return { data: row({ id: 8, term: "lota" }), error: null };
     if (name === "admin_synonym_delete") return { data: { id: 1, deleted: true }, error: null };
     if (name === "admin_synonym_set_reviewed")
       return { data: row({ reviewed: true }), error: null };
@@ -83,6 +85,20 @@ function serve() {
               before: { term: "lota", equivalents: ["pot"], locale: "hi", reviewed: false },
               after: null,
               by_me: true,
+              restorable: true,
+              current_version: null,
+            },
+            {
+              id: 4,
+              at: "2026-12-16T10:30:00Z",
+              action: "search.synonym.create",
+              synonym_id: "3",
+              reason: "first words",
+              before: null,
+              after: { term: "lota", equivalents: ["pot"], locale: "hi", reviewed: false },
+              by_me: false,
+              restorable: false,
+              current_version: 1,
             },
           ],
           next_after: null,
@@ -289,5 +305,26 @@ describe("SynonymsView", () => {
       (await screen.findAllByText("You do not have access to this desk")).length,
     ).toBeGreaterThan(0);
     expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
+  });
+
+  it("restores a deleted word from the history with a reason, and offers it only where allowed", async () => {
+    const user = userEvent.setup();
+    renderApp("/search-synonyms");
+    await user.click(await screen.findByRole("button", { name: "Show" }));
+    await screen.findByText("wrong word");
+    expect(screen.getAllByRole("button", { name: "Restore these words" })).toHaveLength(1);
+    await user.click(screen.getByRole("button", { name: "Restore these words" }));
+    const dialog = await screen.findByRole("alertdialog");
+    await user.click(within(dialog).getByRole("button", { name: "Restore" }));
+    expect(calls("admin_synonym_restore")).toHaveLength(0);
+    expect(within(dialog).getByText("Write a reason.")).toBeTruthy();
+    await user.type(within(dialog).getByLabelText(/Why are you restoring it/), "it was needed");
+    await user.click(within(dialog).getByRole("button", { name: "Restore" }));
+    await waitFor(() => expect(calls("admin_synonym_restore")).toHaveLength(1));
+    expect(calls("admin_synonym_restore")[0]![1]).toEqual({
+      p_history_id: 5,
+      p_expected_version: null,
+      p_reason: "it was needed",
+    });
   });
 });

@@ -203,6 +203,25 @@ describe("admin ticket thread", () => {
     expect(screen.getByRole("link", { name: "All tickets" }).getAttribute("href")).toBe("/support");
   });
 
+  it("shows the customer's pictures under their message, from short-lived links", async () => {
+    const PATH = "customers/u-9/tickets/f1.webp";
+    supabaseMock.storage.from.mockReturnValue({
+      createSignedUrls: vi.fn(async (paths: string[]) => ({
+        data: paths.map((path) => ({ path, signedUrl: `https://signed.test/${path}` })),
+        error: null,
+      })),
+    } as never);
+    serve({
+      get_ticket: () => thread(),
+      ticket_attachments: () => [{ message_id: 1, media_id: "f1", path: PATH }],
+      support_queue: () => ({ items: [], next: null }),
+    });
+    renderApp(`/support/${TICKET}`);
+    const img = (await screen.findByAltText("Picture 1 from the customer")) as HTMLImageElement;
+    expect(img.src).toBe(`https://signed.test/${PATH}`);
+    expect(calls("ticket_attachments")[0]![1]).toEqual({ p_ticket_id: TICKET });
+  });
+
   it("sends a public reply, and an internal note when the toggle is on", async () => {
     serve({
       get_ticket: () => thread(),

@@ -29,6 +29,8 @@ import { ImageSection } from "./image-section";
 import { CustomisationSection } from "./customisation-section";
 import { SkuSection } from "./sku-section";
 import { CommissionPanel } from "./commission-panel";
+import { CapacitySection } from "./capacity-section";
+import { StockRuleSection } from "./stock-rule-section";
 
 function missingLabel(
   key: string,
@@ -42,7 +44,10 @@ function missingLabel(
     return name ? t("actions.missing.attribute", { name }) : t("actions.missing.attributeUnknown");
   }
   if (key.startsWith("price:")) return t("actions.missing.price", { sku: key.slice(6) });
-  return t.has(`actions.missing.${key}` as never) ? t(`actions.missing.${key}` as never) : key;
+  // a code this screen does not know is never printed raw (products-15)
+  return t.has(`actions.missing.${key}` as never)
+    ? t(`actions.missing.${key}` as never)
+    : t("actions.missing.other");
 }
 
 /** Read-only view of the saved attributes, with the category labels where the category defines them. */
@@ -67,6 +72,38 @@ function AttributesSummary({ product }: { product: ProductDetail }) {
           </div>
         ))}
       </dl>
+    </Card>
+  );
+}
+
+/** What was sent for review, read only, when the product cannot be edited (live, in review, paused, archived). */
+function DetailsSummary({ product }: { product: ProductDetail }) {
+  const t = useTranslations("products");
+  const rows: [string, string][] = [
+    [t("form.category"), product.category.name],
+    [t("form.brand"), product.brand?.name ?? t("form.brandNone")],
+    [t("form.hsn"), product.hsn_code],
+    [t("summary.origin"), product.origin_country],
+    [t("summary.maker"), t(product.is_maker_made ? "attributes.yes" : "attributes.no")],
+  ];
+  return (
+    <Card className="space-y-3 p-4">
+      <h2 className="text-base font-semibold">{t("form.title")}</h2>
+      <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
+        {rows.map(([label, value]) => (
+          <div key={label} className="contents">
+            <dt className="text-muted-foreground">{label}</dt>
+            <dd className="break-words">{value}</dd>
+          </div>
+        ))}
+      </dl>
+      <div className="space-y-1 text-sm">
+        <p className="text-muted-foreground">{t("form.description")}</p>
+        <p className="whitespace-pre-wrap break-words">
+          {product.description?.trim() ? product.description : t("summary.noDescription")}
+        </p>
+      </div>
+      <p className="text-sm text-muted-foreground">{t("summary.locked")}</p>
     </Card>
   );
 }
@@ -304,17 +341,31 @@ export function ProductDetailView({ productId }: { productId: string }) {
       </div>
       <Actions product={product} />
       {product.can_edit ? (
-        <Card className="p-4">
-          <h2 className="mb-3 text-base font-semibold">{t("form.title")}</h2>
-          <ProductForm product={product} />
-        </Card>
+        <>
+          <Card className="p-4">
+            <h2 className="mb-3 text-base font-semibold">{t("form.title")}</h2>
+            <ProductForm product={product} />
+          </Card>
+          <ImageSection product={product} />
+          <CommissionPanel product={product} />
+          <SkuSection product={product} />
+          <CapacitySection product={product} />
+          <StockRuleSection product={product} />
+          <CustomisationSection product={product} />
+        </>
       ) : (
-        <AttributesSummary product={product} />
+        // A product that cannot be edited is mostly about price and stock (the daily task): they come first (products-7).
+        <>
+          <SkuSection product={product} />
+          <CapacitySection product={product} />
+          <StockRuleSection product={product} />
+          <DetailsSummary product={product} />
+          <AttributesSummary product={product} />
+          <ImageSection product={product} />
+          <CommissionPanel product={product} />
+          <CustomisationSection product={product} />
+        </>
       )}
-      <ImageSection product={product} />
-      <CommissionPanel product={product} />
-      <SkuSection product={product} />
-      <CustomisationSection product={product} />
     </div>
   );
 }

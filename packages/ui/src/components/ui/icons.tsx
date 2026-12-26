@@ -2,6 +2,7 @@
 // dependency of @korza/ui only).
 export {
   BadgeCheck,
+  Bell,
   BookOpen,
   ChartLine,
   CheckCircle2,
@@ -24,6 +25,8 @@ export {
   Menu,
   MessageSquare,
   Minus,
+  Monitor,
+  Moon,
   Package,
   Palette,
   Percent,
@@ -39,9 +42,11 @@ export {
   Sofa,
   Star,
   Store,
+  Sun,
   TicketPercent,
   Truck,
   User,
+  UserPlus,
   UtensilsCrossed,
   Wallet,
   X,

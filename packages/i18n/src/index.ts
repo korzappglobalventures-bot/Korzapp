@@ -16,6 +16,7 @@ import enAdminCompliance from "../locales/en/adminCompliance.json";
 import enAdminCoupons from "../locales/en/adminCoupons.json";
 import enAdminFlags from "../locales/en/adminFlags.json";
 import enAdminBrands from "../locales/en/adminBrands.json";
+import enWave3AdminCatalog from "../locales/en/wave3AdminCatalog.json";
 import enAdminSearchSynonyms from "../locales/en/adminSearchSynonyms.json";
 import enAdminAdminUsers from "../locales/en/adminAdminUsers.json";
 import enAdminCustomers from "../locales/en/adminCustomers.json";
@@ -28,6 +29,7 @@ import enDashboard from "../locales/en/dashboard.json";
 import enPrivacy from "../locales/en/privacy.json";
 import enNotifyPrefs from "../locales/en/notifyPrefs.json";
 import enAdminNotifications from "../locales/en/adminNotifications.json";
+import enAdminWave3Ops from "../locales/en/adminWave3Ops.json";
 import enPwa from "../locales/en/pwa.json";
 import enMfa from "../locales/en/mfa.json";
 import enOrders from "../locales/en/orders.json";
@@ -55,7 +57,9 @@ import enSellerReturns from "../locales/en/sellerReturns.json";
 import enSellerSupport from "../locales/en/sellerSupport.json";
 import enSellerMaker from "../locales/en/sellerMaker.json";
 import enSellerCommission from "../locales/en/sellerCommission.json";
+import enWave3Seller from "../locales/en/wave3Seller.json";
 import enSellerCoupons from "../locales/en/sellerCoupons.json";
+import enWave3Storefront from "../locales/en/wave3Storefront.json";
 import enAuth from "../locales/en/auth.json";
 import enCommon from "../locales/en/common.json";
 import hiAccount from "../locales/hi/account.json";
@@ -73,6 +77,7 @@ import hiAdminCompliance from "../locales/hi/adminCompliance.json";
 import hiAdminCoupons from "../locales/hi/adminCoupons.json";
 import hiAdminFlags from "../locales/hi/adminFlags.json";
 import hiAdminBrands from "../locales/hi/adminBrands.json";
+import hiWave3AdminCatalog from "../locales/hi/wave3AdminCatalog.json";
 import hiAdminSearchSynonyms from "../locales/hi/adminSearchSynonyms.json";
 import hiAdminAdminUsers from "../locales/hi/adminAdminUsers.json";
 import hiAdminCustomers from "../locales/hi/adminCustomers.json";
@@ -85,6 +90,7 @@ import hiDashboard from "../locales/hi/dashboard.json";
 import hiPrivacy from "../locales/hi/privacy.json";
 import hiNotifyPrefs from "../locales/hi/notifyPrefs.json";
 import hiAdminNotifications from "../locales/hi/adminNotifications.json";
+import hiAdminWave3Ops from "../locales/hi/adminWave3Ops.json";
 import hiPwa from "../locales/hi/pwa.json";
 import hiMfa from "../locales/hi/mfa.json";
 import hiOrders from "../locales/hi/orders.json";
@@ -112,7 +118,9 @@ import hiSellerReturns from "../locales/hi/sellerReturns.json";
 import hiSellerSupport from "../locales/hi/sellerSupport.json";
 import hiSellerMaker from "../locales/hi/sellerMaker.json";
 import hiSellerCommission from "../locales/hi/sellerCommission.json";
+import hiWave3Seller from "../locales/hi/wave3Seller.json";
 import hiSellerCoupons from "../locales/hi/sellerCoupons.json";
+import hiWave3Storefront from "../locales/hi/wave3Storefront.json";
 import hiAuth from "../locales/hi/auth.json";
 import hiCommon from "../locales/hi/common.json";
 
@@ -132,6 +140,7 @@ export const catalogues = {
     privacy: enPrivacy,
     notifyPrefs: enNotifyPrefs,
     adminNotifications: enAdminNotifications,
+    adminWave3Ops: enAdminWave3Ops,
     mfa: enMfa,
     pwa: enPwa,
     catalog: enCatalog,
@@ -163,6 +172,7 @@ export const catalogues = {
     adminFlags: enAdminFlags,
     adminSearchSynonyms: enAdminSearchSynonyms,
     adminBrands: enAdminBrands,
+    wave3AdminCatalog: enWave3AdminCatalog,
     adminAdminUsers: enAdminAdminUsers,
     adminCustomers: enAdminCustomers,
     adminAudit: enAdminAudit,
@@ -182,7 +192,9 @@ export const catalogues = {
     sellerSupport: enSellerSupport,
     sellerMaker: enSellerMaker,
     sellerCommission: enSellerCommission,
+    wave3Seller: enWave3Seller,
     sellerCoupons: enSellerCoupons,
+    wave3Storefront: enWave3Storefront,
   },
   hi: {
     common: hiCommon,
@@ -191,6 +203,7 @@ export const catalogues = {
     privacy: hiPrivacy,
     notifyPrefs: hiNotifyPrefs,
     adminNotifications: hiAdminNotifications,
+    adminWave3Ops: hiAdminWave3Ops,
     mfa: hiMfa,
     pwa: hiPwa,
     catalog: hiCatalog,
@@ -222,6 +235,7 @@ export const catalogues = {
     adminFlags: hiAdminFlags,
     adminSearchSynonyms: hiAdminSearchSynonyms,
     adminBrands: hiAdminBrands,
+    wave3AdminCatalog: hiWave3AdminCatalog,
     adminAdminUsers: hiAdminAdminUsers,
     adminCustomers: hiAdminCustomers,
     adminAudit: hiAdminAudit,
@@ -241,7 +255,9 @@ export const catalogues = {
     sellerSupport: hiSellerSupport,
     sellerMaker: hiSellerMaker,
     sellerCommission: hiSellerCommission,
+    wave3Seller: hiWave3Seller,
     sellerCoupons: hiSellerCoupons,
+    wave3Storefront: hiWave3Storefront,
   },
 } as const;
 

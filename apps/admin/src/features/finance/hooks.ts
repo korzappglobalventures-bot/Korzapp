@@ -14,6 +14,14 @@ export const useQueue = (status: string | null, enabled = true) =>
     getNextPageParam: (last) => last.next,
     retry,
   });
+/** The shop picker's server search for finance roles (migration 0274). Needs at least 2 letters; a failure falls back to the shops already on the desk. */
+export const useFinanceSellerSearch = (q: string) =>
+  useQuery({
+    queryKey: ["admin-finance", "seller-search", q.trim()],
+    queryFn: () => api.searchFinanceSellers(q),
+    enabled: q.trim().length >= 2,
+    retry: false,
+  });
 export const useCodAccounts = (enabled = true) =>
   useQuery({ queryKey: ["admin-finance", "cod"], queryFn: api.fetchCod, retry, enabled });
 export const useDepositQueue = (enabled = true) =>
@@ -40,6 +48,21 @@ export const useSellerFinance = (sellerId: string | null) =>
     queryKey: ["admin-finance", "seller", sellerId],
     queryFn: () => api.fetchSellerFinance(sellerId!),
     enabled: sellerId !== null,
+    retry: false,
+  });
+
+export const useSellerDeposit = (sellerId: string | null) =>
+  useQuery({
+    queryKey: ["admin-finance", "seller-deposit", sellerId],
+    queryFn: () => api.fetchSellerDeposit(sellerId!),
+    enabled: sellerId !== null,
+    retry: false,
+  });
+export const useReconRuns = (enabled: boolean) =>
+  useQuery({
+    queryKey: ["admin-finance", "recon-runs"],
+    queryFn: api.fetchReconRuns,
+    enabled,
     retry: false,
   });
 

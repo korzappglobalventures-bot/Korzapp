@@ -14,6 +14,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { getCategories, getProducts } from "../../../../../features/catalog/api";
+import { localiseCategories } from "../../../../../features/catalog/category-name";
 import { catalogT } from "../../../../../features/catalog/catalog-t";
 import { categoryPath, localePath, parsePage } from "../../../../../features/catalog/paths";
 import { RatedProductList } from "../../../../../features/catalog/rated-product-list";
@@ -29,7 +30,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   const { locale, slug } = await params;
   if (!isLocale(locale)) return {};
   const t = catalogT(locale);
-  const category = (await getCategories()).find((c) => c.slug === slug);
+  const category = localiseCategories(await getCategories(), locale).find((c) => c.slug === slug);
   if (!category) return {};
   const title = t("seo.categoryTitle", { name: category.name });
   const description = t("seo.categoryDescription", { name: category.name });
@@ -57,10 +58,11 @@ async function CategoryBody({
   const page = parsePage(sp.page);
 
   // Errors from either read throw to error.tsx; only a successful call may show the empty state.
-  const [categories, products] = await Promise.all([
+  const [allCategories, products] = await Promise.all([
     getCategories(),
     getProducts({ categorySlug: slug, page }),
   ]);
+  const categories = localiseCategories(allCategories, locale);
   const category = categories.find((c) => c.slug === slug);
   if (!products || !category) notFound();
   if (page > 1 && products.items.length === 0) notFound();
@@ -105,9 +107,12 @@ async function CategoryBody({
       <Breadcrumb label={t("breadcrumb.label")} items={crumbs} />
       <header className="flex flex-col gap-1">
         <h1 className="text-2xl font-bold [overflow-wrap:anywhere] sm:text-3xl">{category.name}</h1>
-        <p className="text-sm text-muted-foreground sm:text-base">
-          {t("category.resultCount", { total: products.total })}
-        </p>
+        {/* "0 products" above "No products here yet" says the same thing twice: the count shows only with products. */}
+        {products.total > 0 ? (
+          <p className="text-sm text-muted-foreground sm:text-base">
+            {t("category.resultCount", { total: products.total })}
+          </p>
+        ) : null}
       </header>
       {children.length > 0 ? (
         <nav aria-label={t("category.subcategoriesLabel", { name: category.name })}>

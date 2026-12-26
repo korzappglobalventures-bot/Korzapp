@@ -15,6 +15,7 @@ import { localePath } from "../catalog/paths";
 import { placeOrder } from "./actions";
 import { AddressSection } from "./address-section";
 import type { AddressItem } from "./address-types";
+import { BuyNowNote } from "./buy-now-note";
 import {
   blockedOffers,
   checkoutSwitchedOff,
@@ -336,11 +337,12 @@ export function CheckoutClient({
       </aside>
 
       <div className="flex flex-col gap-6">
+        <BuyNowNote lineCount={cart.lineCount} />
         <section aria-labelledby="step-address" className="flex flex-col gap-2">
           <StepHeading n={1} id="step-address">
             {t("checkout.step1")}
           </StepHeading>
-          <p className="text-sm text-muted-foreground">{t("checkout.step1Note")}</p>
+          <p className="max-w-prose text-sm text-muted-foreground">{t("checkout.step1Note")}</p>
           <AddressSection
             locale={locale}
             addresses={addresses}
@@ -370,7 +372,7 @@ export function CheckoutClient({
             onChoose={choose}
             onRetry={() => setFailedFor(null)}
           />
-          <p className="text-sm text-muted-foreground">{t("checkout.step2Note")}</p>
+          <p className="max-w-prose text-sm text-muted-foreground">{t("checkout.step2Note")}</p>
         </section>
 
         <section aria-labelledby="step-payment" className="flex flex-col gap-2">
@@ -447,7 +449,7 @@ export function CheckoutClient({
           {razorpay ? null : mockPayments ? (
             <p className="text-sm font-medium">{t("checkout.step3TestNotice")}</p>
           ) : (
-            <p className="text-sm text-muted-foreground">{t("checkout.step3Soon")}</p>
+            <p className="max-w-prose text-sm text-muted-foreground">{t("checkout.step3Soon")}</p>
           )}
         </section>
 

@@ -30,6 +30,7 @@ type Submit = (payload: FormData) => void;
 const MAX_QTY = 20; // [TBD] mirrors the database limit; the RPC is the authority
 
 function LineProblems({ line, locale, t }: { line: CartLine; locale: Locale; t: T }) {
+  const w3 = useTranslations("wave3Storefront");
   if (line.problems.length === 0) return null;
   return (
     <ul className="mt-2 flex flex-col gap-1.5">
@@ -63,6 +64,13 @@ function LineProblems({ line, locale, t }: { line: CartLine; locale: Locale; t: 
           return (
             <li key={p}>
               <Alert variant="error">{t("cart.problem.customisation_invalid")}</Alert>
+            </li>
+          );
+        }
+        if (p === "category_off") {
+          return (
+            <li key={p}>
+              <Alert variant="error">{w3("cartWarnings.categoryOff")}</Alert>
             </li>
           );
         }
@@ -145,9 +153,10 @@ function Line({
           <div className="min-w-0 flex-1">
             <p className="font-medium [overflow-wrap:anywhere]">
               {line.card?.productSlug ? (
+                // Vertical padding on the inline link makes a 44 px target without moving the text (WCAG 2.5.8).
                 <Link
                   href={productPath(locale, line.card.productSlug)}
-                  className="underline-offset-4 hover:underline"
+                  className="py-3 underline-offset-4 hover:underline"
                 >
                   {line.title}
                 </Link>
@@ -250,6 +259,7 @@ function Line({
 
 export function CartClient({ locale, cart }: { locale: Locale; cart: CartView }) {
   const t = useTranslations("checkout");
+  const w3 = useTranslations("wave3Storefront");
   const [state, submit, pending] = useActionState<CartActionState, FormData>(cartAction, {
     status: "idle",
   });
@@ -281,7 +291,11 @@ export function CartClient({ locale, cart }: { locale: Locale; cart: CartView })
           </span>
           <p className="text-lg font-semibold">{t("cart.empty")}</p>
           <p className="max-w-prose text-muted-foreground">{t("cart.emptyHint")}</p>
-          <Link href={localePath(locale, "/")} className={buttonVariants({ className: "mt-2" })}>
+          {/* Outline: the header Cart stays the one filled control on the page (as on the other empty states). */}
+          <Link
+            href={localePath(locale, "/")}
+            className={buttonVariants({ variant: "outline", className: "mt-2" })}
+          >
             {t("cart.emptyAction")}
           </Link>
         </div>
@@ -305,7 +319,7 @@ export function CartClient({ locale, cart }: { locale: Locale; cart: CartView })
                 {g.sellerName && g.sellerSlug ? (
                   <Link
                     href={shopPath(locale, g.sellerSlug)}
-                    className="underline-offset-4 hover:underline"
+                    className="py-2.5 underline-offset-4 hover:underline"
                   >
                     {g.sellerName}
                   </Link>
@@ -313,6 +327,13 @@ export function CartClient({ locale, cart }: { locale: Locale; cart: CartView })
                   (g.sellerName ?? t("cart.shopHeading", { n: i + 1 }))
                 )}
               </h2>
+              {g.deliveryPaused ? (
+                <Alert variant="info" className="mt-2">
+                  {w3("cartWarnings.deliveryPaused", {
+                    shop: g.sellerName ?? t("cart.shopHeading", { n: i + 1 }),
+                  })}
+                </Alert>
+              ) : null}
               <ul className="divide-y divide-border">
                 {g.lines.map((line) => (
                   <Line
@@ -338,7 +359,6 @@ export function CartClient({ locale, cart }: { locale: Locale; cart: CartView })
             <Button
               type="submit"
               variant="ghost"
-              size="sm"
               loading={pending}
               className="text-muted-foreground hover:text-destructive"
             >

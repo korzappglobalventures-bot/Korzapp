@@ -37,7 +37,7 @@ function ConsentRow({ item }: { item: ConsentItem }) {
   const isPush = item.purpose === "marketing_push";
   return (
     <li className="flex flex-col gap-1 border-b border-border py-3 last:border-b-0">
-      <form action={action} className="flex flex-wrap items-center justify-between gap-3">
+      <form action={action} className="flex items-center justify-between gap-3">
         <input type="hidden" name="purpose" value={item.purpose} />
         <input type="hidden" name="granted" value={item.granted ? "false" : "true"} />
         <div className="flex flex-col">
@@ -52,12 +52,20 @@ function ConsentRow({ item }: { item: ConsentItem }) {
           loading={pending}
           disabled={isPush}
           aria-describedby={`state-${item.purpose}${isPush ? " push-note" : ""}`}
+          // Short visible words keep every row on one layout at 360 px; the spoken name still says which channel.
+          aria-label={
+            pending
+              ? undefined
+              : item.granted
+                ? t("consent.turnOff", { channel })
+                : t("consent.turnOn", { channel })
+          }
         >
           {pending
             ? t("consent.saving")
             : item.granted
-              ? t("consent.turnOff", { channel })
-              : t("consent.turnOn", { channel })}
+              ? t("consent.turnOffShort")
+              : t("consent.turnOnShort")}
         </Button>
       </form>
       {isPush ? (

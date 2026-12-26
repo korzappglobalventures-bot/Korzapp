@@ -20,5 +20,7 @@ export const SELLER_NAMESPACES = [
   "sellerMaker",
   "sellerCommission",
   "sellerCoupons",
+  "wave3Seller",
   "notifyPrefs",
+  "wave3AdminCatalog",
 ] as const;

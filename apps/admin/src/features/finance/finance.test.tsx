@@ -332,7 +332,7 @@ describe("admin finance", () => {
     });
     const user = userEvent.setup();
     renderApp("/finance");
-    await user.click(await screen.findByRole("tab", { name: "Bank accounts" }));
+    await user.click(await screen.findByRole("tab", { name: "Bank and payouts" }));
     // a shop is chosen by its name, never by a typed id
     await user.type(screen.getByLabelText(/^Shop/), "Fin");
     await user.click(await screen.findByRole("button", { name: /Fin One/ }));

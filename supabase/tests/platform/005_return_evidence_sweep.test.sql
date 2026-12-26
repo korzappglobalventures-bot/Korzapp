@@ -6,7 +6,7 @@ set local search_path to extensions, public;
 select no_plan();
 
 select ok('return-evidence' = any (platform.storage_sweep_buckets()), 'A. return-evidence is on the allowlist');
-select is(array_length(platform.storage_sweep_buckets(), 1), 6, 'A. six buckets');
+select is(array_length(platform.storage_sweep_buckets(), 1), 7, 'A. seven buckets (0226 added ticket-attachments)');
 select lives_ok($$select count(*) from platform.storage_sweep_objects('return-evidence', 7)$$, 'A. the bucket has a rule');
 select is(has_function_privilege('authenticated', 'platform.storage_sweep_objects(text,int,text[])', 'EXECUTE'), false, 'A. clients still cannot execute the function');
 select throws_ok($$select count(*) from platform.storage_sweep_objects('maker-evidence', 7)$$, 'P0001', 'bucket_not_allowed', 'A. other buckets are still refused');

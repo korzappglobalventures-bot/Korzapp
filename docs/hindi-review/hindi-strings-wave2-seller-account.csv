@@ -1,0 +1,78 @@
+key,en,hi_draft,note
+"onboarding.status.steps.submitNow","Submit your application","अपना आवेदन जमा करें","tracker first step while the application is a draft (backlog seller-onboarding-settings-5)"
+"onboarding.status.steps.notApproved","Not approved","मंज़ूर नहीं हुआ","tracker decision step for a rejected application; same words as the badge"
+"onboarding.status.steps.closed","Closed","बंद","tracker decision step for a closed application; same words as the badge"
+"onboarding.status.steps.stopped","Stopped here","यहीं रुक गया","screen-reader state of the decision step when the application was not approved or closed"
+"onboarding.actions.missingGoTo","{item}: add it in the {step} step","{item}: इसे {step} चरण में जोड़ें","a missing item on the submit step as a button that opens its step (backlog seller-onboarding-settings-20)"
+"delivery.errors.pincodeInOtherZone","One of these PIN codes is already in another active area.","इनमें से एक पिन कोड किसी दूसरे चालू क्षेत्र में पहले से है।","one spelling: PIN code (backlog seller-onboarding-settings-17)"
+"delivery.zones.hint","Add the PIN codes you deliver to. You can set a different fee for each area.","वे पिन कोड जोड़ें जहाँ आप डिलीवरी करते हैं। हर क्षेत्र के लिए अलग शुल्क रख सकते हैं।","one spelling: PIN code"
+"delivery.zones.pincodesHint","Six-digit PIN codes separated by commas or spaces. Up to 50.","छह अंकों के पिन कोड, कॉमा या खाली जगह से अलग करें। ज़्यादा से ज़्यादा 50।","one spelling: PIN code"
+"delivery.zones.pincodesInvalid","Enter valid six-digit PIN codes.","छह अंकों के सही पिन कोड डालें।","one spelling: PIN code"
+"delivery.zones.confirmBody","Customers in these PIN codes can no longer choose your delivery. This cannot be undone.","इन पिन कोड के ग्राहक अब आपकी डिलीवरी नहीं चुन पाएँगे। इसे वापस नहीं किया जा सकता।","one spelling: PIN code"
+"delivery.zones.defaultFeeAmount","Uses your delivery fee ({fee})","आपका डिलीवरी शुल्क ({fee}) लगता है","an area without its own fee shows the amount it uses (backlog seller-onboarding-settings-17)"
+"delivery.readOnlyBoth","You can change delivery settings and your pickup address once your store is approved.","स्टोर मंज़ूर होने के बाद आप डिलीवरी सेटिंग और अपना पिकअप पता बदल सकते हैं।","one read-only notice under the page title instead of one per card (backlog seller-onboarding-settings-23)"
+Date: {date}
+Entry: {kind}
+Amount: {amount}
+Order: {order}
+Reference: {ref}
+
+My question: ","मेरे स्टेटमेंट की इस पंक्ति पर मेरा एक सवाल है।
+तारीख: {date}
+प्रविष्टि: {kind}
+रकम: {amount}
+ऑर्डर: {order}
+रेफ़रेंस: {ref}
+
+मेरा सवाल: ","prefilled ticket details; the seller writes the question after it"
+"finance.statement.intro","Every money movement on your account, newest first.","आपके खाते की हर रकम की आवाजाही, सबसे नई पहले।","line above the statement with the download button (class A 11)"
+"finance.statement.download","Download statement (CSV)","स्टेटमेंट डाउनलोड करें (CSV)","class A 11"
+"finance.statement.downloading","Preparing the file…","फ़ाइल तैयार हो रही है…","class A 11"
+"finance.statement.downloadFailed","Could not prepare the file, so nothing was downloaded. Check your connection and try again.","फ़ाइल तैयार नहीं हो सकी, इसलिए कुछ डाउनलोड नहीं हुआ। अपना कनेक्शन देखें और फिर से कोशिश करें।","class A 11"
+"finance.statement.csv.date","Date (IST)","तारीख़ (IST)","CSV column header"
+"finance.statement.csv.entry","Entry","प्रविष्टि","CSV column header"
+"finance.statement.csv.order","Order","ऑर्डर","CSV column header"
+"finance.statement.csv.reference","Reference","रेफ़रेंस","CSV column header"
+"finance.statement.csv.amount","Amount (₹)","रकम (₹)","CSV column header; debits are negative"
+"finance.statement.csv.status","Status","स्थिति","CSV column header"
+"finance.statement.csv.recorded","Recorded","दर्ज","CSV status of a posted line"
+"finance.statement.csv.truncated","This file has only the newest {count} lines.","इस फ़ाइल में सिर्फ़ सबसे नई {count} पंक्तियाँ हैं।","last CSV row when the 5,000-line guard stops the download"
+"finance.statement.question","Question this line","इस पंक्ति पर सवाल पूछें","opens a prefilled support ticket (class A 11)"
+"finance.statement.questionSubject","Question about a statement line ({date})","स्टेटमेंट की एक पंक्ति पर सवाल ({date})","prefilled ticket subject"
+"finance.statement.questionBody","I have a question about this line of my statement.
+Date: {date}
+Entry: {kind}
+Amount: {amount}
+Order: {order}
+Reference: {ref}
+
+My question: ","मेरे स्टेटमेंट की इस पंक्ति पर मेरा एक सवाल है।
+तारीख़: {date}
+प्रविष्टि: {kind}
+रकम: {amount}
+ऑर्डर: {order}
+रेफ़रेंस: {ref}
+
+मेरा सवाल: ","prefilled ticket details; the seller writes the question after it"
+"finance.columns.help","Help","मदद","hidden header of the statement column that holds 'Question this line'"
+"store.agreement.title","Seller agreement","विक्रेता समझौता","class A 12: read view of the published seller agreement"
+"store.agreement.moreHint","The terms you sell under on Korzapp","Korzapp पर बेचने की शर्तें","More page row hint"
+"store.agreement.published","Published {date}, version {version}","{date} को प्रकाशित, संस्करण {version}","date and version of the published text"
+"store.agreement.englishOnly","This text is not available in Hindi yet, so it is shown in English.","यह पाठ अभी हिंदी में उपलब्ध नहीं है, इसलिए अंग्रेज़ी में दिखाया गया है।","shown when only the English version is published"
+"store.agreement.notPublished","The seller agreement is not published yet","विक्रेता समझौता अभी प्रकाशित नहीं हुआ है","no published text: neutral state, no legal wording of our own"
+"store.agreement.notPublishedHint","When Korzapp publishes it, you can read it here.","Korzapp के प्रकाशित करने पर आप इसे यहाँ पढ़ सकेंगे।","no published text"
+"store.agreement.loadError","Could not load the seller agreement","विक्रेता समझौता लोड नहीं हो सका","load error"
+"store.agreement.loadErrorHint","Check your connection and try again.","अपना कनेक्शन देखें और फिर से कोशिश करें।","load error hint"
+"store.agreement.retry","Try again","फिर से कोशिश करें","retry button"
+"store.agent.hiddenTitle","This page is for the shop owner and staff","यह पेज स्टोर के मालिक और स्टाफ़ के लिए है","a delivery agent who types a hidden address (class A 14)"
+"store.agent.toOrders","Go to Orders","ऑर्डर पर जाएँ","agent note action"
+"store.agent.toMore","Back to More","और पर वापस जाएँ","agent note second action"
+"store.agent.deliveries","My deliveries","मेरी डिलीवरी","agent More row, shown only once the /deliveries route exists"
+"store.agent.deliveriesHint","Today's drops in order","आज की डिलीवरी, क्रम से","agent More row hint"
+"store.agent.notifications","Notifications","सूचनाएँ","agent More row"
+"store.agent.notificationsHint","Messages about your deliveries","आपकी डिलीवरी के बारे में संदेश","agent More row hint"
+"finance.ownerOnly.request","Only the shop owner can ask for a payout.","भुगतान का अनुरोध सिर्फ़ स्टोर का मालिक कर सकता है।","staff label for an owner-only action (class A 14)"
+"finance.ownerOnly.bank","Only the shop owner can add or change the bank account.","बैंक खाता सिर्फ़ स्टोर का मालिक जोड़ या बदल सकता है।","staff label for an owner-only action (class A 14)"
+"finance.ownerOnly.deposit","Only the shop owner can ask for a deposit refund.","सिक्योरिटी डिपॉज़िट की वापसी का अनुरोध सिर्फ़ स्टोर का मालिक कर सकता है।","staff label for an owner-only action (class A 14)"
+"finance.statement.questionLabel","Question this line: {kind}, {date}","इस पंक्ति पर सवाल पूछें: {kind}, {date}","accessible name of the 'Question this line' link, naming the line"
+"delivery.zones.pincodes","PIN codes","पिन कोड की सूची","one spelling: PIN code; Hindi says 'list of' so the area field is not named like the address field"

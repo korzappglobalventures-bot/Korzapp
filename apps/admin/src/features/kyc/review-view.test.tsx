@@ -42,11 +42,24 @@ const review = (over: Record<string, unknown> = {}) => ({
   ...over,
 });
 
+const PRECHECK = {
+  editable: true,
+  items: [
+    "name_matches",
+    "pan_readable",
+    "documents_clear",
+    "bank_name_matches",
+    "pickup_address_complete",
+    "no_duplicate_shop",
+  ].map((code) => ({ code, ticked: false, ticked_by_name: null, ticked_at: null, mine: null })),
+};
+
 type Handler = (args: Record<string, unknown>) => unknown;
 function serve(handlers: Record<string, Handler> = {}, initial = review()) {
   supabaseMock.rpc.mockImplementation(async (name, args) => {
     if (name === "holds_permission") return { data: true, error: null };
     if (name === "kyc_application") return { data: initial, error: null };
+    if (name === "kyc_precheck_get" && !handlers[name]) return { data: PRECHECK, error: null };
     const h = handlers[name];
     if (h) {
       const out = h(args as Record<string, unknown>);
@@ -318,5 +331,50 @@ describe("KYC review", () => {
       p_decision: "reject",
       p_reason: "PAN does not match",
     });
+  });
+
+  it("shows the pre-check list and sends a tick; the list never blocks the decision", async () => {
+    const ticked = {
+      ...PRECHECK,
+      items: PRECHECK.items.map((i, n) =>
+        n === 0
+          ? {
+              ...i,
+              ticked: true,
+              ticked_by_name: "Reviewer One",
+              ticked_at: "2026-12-24T10:00:00Z",
+              mine: true,
+            }
+          : i,
+      ),
+    };
+    serve({ kyc_precheck_set: () => ticked });
+    const user = userEvent.setup();
+    renderApp(`/kyc/${SELLER}`);
+    const box = await screen.findByRole("checkbox", {
+      name: /The name on the application matches the PAN/,
+    });
+    expect((box as HTMLInputElement).checked).toBe(false);
+    await user.click(box);
+    await waitFor(() => expect(calls("kyc_precheck_set")).toHaveLength(1));
+    expect(calls("kyc_precheck_set")[0]![1]).toEqual({
+      p_seller_id: SELLER,
+      p_item: "name_matches",
+      p_ticked: true,
+    });
+    expect(await screen.findByText(/Ticked by Reviewer One/)).toBeTruthy();
+    expect(screen.getByRole("button", { name: /Approve/ })).toBeTruthy();
+  });
+
+  it("makes the ticks read only when the server says the application is not editable", async () => {
+    serve({ kyc_precheck_get: () => ({ ...PRECHECK, editable: false }) });
+    renderApp(`/kyc/${SELLER}`);
+    const box = await screen.findByRole("checkbox", {
+      name: /The name on the application matches the PAN/,
+    });
+    expect((box as HTMLInputElement).disabled).toBe(true);
+    expect(
+      screen.getByText("These ticks can no longer be changed for this application."),
+    ).toBeTruthy();
   });
 });

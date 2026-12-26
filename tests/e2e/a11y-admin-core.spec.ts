@@ -686,9 +686,11 @@ for (const vp of ADMIN_VIEWPORTS) {
   }
 }
 
-// ---------- order overrides stay hidden until real override RPCs exist (decision D9) ----------
+// ---------- the override panel is real (0240) but hidden from a person without `orders.override` ----------
 for (const vp of ADMIN_VIEWPORTS) {
-  test(`admin order detail offers no override actions (${vp.name})`, async ({ page }) => {
+  test(`admin order detail offers no override actions without the key (${vp.name})`, async ({
+    page,
+  }) => {
     test.slow();
     await open(page, vp, `/orders/${ORDER_A}`, { ...base, admin_order_detail: orderDetail() });
     for (const label of [
@@ -1262,4 +1264,225 @@ for (const [path, fx] of [
       JSON.stringify(test.info().annotations.map((a) => a.description)),
     );
   });
+}
+
+// =====================================================================================================
+// Wave 2 (class A): assisted onboarding /sellers/new (15), payout mode, one shop's deposit and the
+// reconciliation runs (16), the dark theme (17). Mocked backend only; the Edge Function is a fixture.
+// =====================================================================================================
+
+const OWNER_ID = "0a5f0000-0000-4000-8000-000000000001";
+const fillAssisted = async (page: Page) => {
+  await page.getByLabel(/Seller's mobile number/).fill("9123456789");
+  await page.getByLabel(/^Store name/).fill("Test Weaves");
+  await page.getByLabel(/^Tax registration/).selectOption("C");
+  await page.getByLabel(/^State/).selectOption("08");
+};
+const ASSISTED_OK = {
+  ...base,
+  "fn:create-seller-auth-user": { user_id: OWNER_ID },
+  create_seller_application: { id: SELLER_A, display_name: "Test Weaves", status: "applied" },
+};
+const finWave2 = {
+  ...FIN,
+  admin_seller_finance: { ...sellerFinance, held_paise: 0, payout_mode: "manual" },
+  admin_seller_deposit: {
+    seller_id: SELLER_A,
+    required_paise: 500000,
+    balance_paise: 200000,
+    outstanding_paise: 300000,
+    refundable_paise: 190000,
+    receivable_paise: 0,
+    movements: [
+      {
+        id: 1,
+        kind: "received",
+        amount_paise: 200000,
+        method: "upi",
+        reference: "UTR-TEST-9",
+        transfer_date: "2026-12-09",
+        reason: null,
+        at: "2026-12-09T05:00:00Z",
+      },
+    ],
+    requests: [
+      {
+        id: "dr-1",
+        kind: "forfeit",
+        amount_paise: 10000,
+        reason: "Test reason",
+        status: "pending",
+        decision_note: null,
+        created_at: "2026-12-10T05:00:00Z",
+      },
+    ],
+  },
+  admin_recon_overview: {
+    open_by_severity: {},
+    open_by_type: {},
+    last_runs: [],
+    awaiting_settlement: { payments: 0, amount_paise: 0 },
+    pollers: [],
+  },
+  admin_recon_breaks: { items: [], next_after: null },
+  admin_recon_break_marks: [],
+  admin_recon_runs: [
+    {
+      id: 2,
+      kind: "daily",
+      recon_date: "2026-12-16",
+      status: "completed",
+      started_at: "2026-12-17T01:00:00Z",
+      finished_at: "2026-12-17T01:01:00Z",
+      rows_seen: 40,
+      rows_new: 38,
+      rows_rejected: 0,
+      error_code: null,
+    },
+    {
+      id: 1,
+      kind: "daily",
+      recon_date: "2026-12-15",
+      status: "no_data",
+      started_at: "2026-12-16T01:00:00Z",
+      finished_at: "2026-12-16T01:00:30Z",
+      rows_seen: 0,
+      rows_new: 0,
+      rows_rejected: 0,
+      error_code: null,
+    },
+  ],
+};
+
+const WAVE2: ScreenCase[] = [
+  { name: "add a seller form", path: "/sellers/new", fixtures: base },
+  {
+    name: "add a seller form with errors",
+    path: "/sellers/new",
+    fixtures: base,
+    act: async (page) => {
+      await page.getByRole("button", { name: "Create account and application" }).click();
+      await expect(page.getByLabel(/Seller's mobile number/)).toBeFocused();
+    },
+  },
+  {
+    name: "add a seller created",
+    path: "/sellers/new",
+    fixtures: ASSISTED_OK,
+    act: async (page) => {
+      await fillAssisted(page);
+      await page.getByRole("button", { name: "Create account and application" }).click();
+      await expect(page.getByText("Application created for Test Weaves")).toBeVisible();
+    },
+  },
+  {
+    name: "add a seller refused",
+    path: "/sellers/new",
+    fixtures: { ...ASSISTED_OK, create_seller_application: failWith(400, "already_has_store") },
+    act: async (page) => {
+      await fillAssisted(page);
+      await page.getByRole("button", { name: "Create account and application" }).click();
+      await expect(page.getByText("This seller already has a store application.")).toBeVisible();
+    },
+  },
+  {
+    name: "add a seller forbidden",
+    path: "/sellers/new",
+    fixtures: {
+      ...base,
+      holds_permission: (args: Record<string, unknown>) =>
+        args["p_key"] !== "sellers.onboard_assisted",
+    },
+    ready: (page) => page.getByText("You do not have access to this desk"),
+  },
+  {
+    name: "finance bank accounts with payout mode",
+    path: "/finance",
+    fixtures: finWave2,
+    act: async (page) => {
+      await tab(page, "Bank accounts");
+      await pickShop(page);
+      await expect(page.getByText("By hand: staff record each bank transfer")).toBeVisible();
+    },
+  },
+  {
+    name: "finance payout mode switch dialog",
+    path: "/finance",
+    fixtures: finWave2,
+    act: async (page) => {
+      await tab(page, "Bank accounts");
+      await pickShop(page);
+      await page.getByRole("button", { name: "Pay through the payment partner" }).click();
+      await expect(page.getByRole("alertdialog").getByLabel(/^Reason/)).toBeFocused();
+    },
+  },
+  {
+    name: "finance deposit history open",
+    path: "/finance",
+    fixtures: finWave2,
+    act: async (page) => {
+      await tab(page, "Deposits");
+      await page.getByRole("button", { name: "Deposit history" }).first().click();
+      await expect(page.getByText("UTR-TEST-9", { exact: false })).toBeVisible();
+    },
+  },
+  {
+    name: "finance deposit history error",
+    path: "/finance",
+    fixtures: { ...finWave2, admin_seller_deposit: failWith(500, "boom") },
+    act: async (page) => {
+      await tab(page, "Deposits");
+      await page.getByRole("button", { name: "Deposit history" }).first().click();
+      await expect(page.getByText("Could not load the deposit of Test Seller 1")).toBeVisible();
+    },
+  },
+  {
+    name: "finance reconciliation runs",
+    path: "/finance",
+    fixtures: finWave2,
+    act: async (page) => {
+      await tab(page, "Reconciliation");
+      await page.getByRole("button", { name: "Show runs" }).click();
+      await expect(page.getByText("No data from the partner")).toBeVisible();
+    },
+  },
+  {
+    name: "finance reconciliation runs empty",
+    path: "/finance",
+    fixtures: { ...finWave2, admin_recon_runs: [] },
+    act: async (page) => {
+      await tab(page, "Reconciliation");
+      await page.getByRole("button", { name: "Show runs" }).click();
+      await expect(page.getByText("No reconciliation check has run yet.").last()).toBeVisible();
+    },
+  },
+  {
+    name: "dashboard in the dark theme",
+    path: "/",
+    fixtures: dashData,
+    act: async (page) => {
+      await page.evaluate(() => window.localStorage.setItem("korza.admin.theme", "dark"));
+      await page.reload({ waitUntil: "domcontentloaded" });
+      await expect(page.locator("html")).toHaveClass(/dark/);
+      await expect(page.getByRole("heading", { level: 1 }).first()).toBeVisible();
+    },
+  },
+  {
+    name: "finance settlements in the dark theme",
+    path: "/finance",
+    fixtures: FIN,
+    act: async (page) => {
+      await page.getByRole("button", { name: /^Theme:/ }).click(); // device -> light
+      await page.getByRole("button", { name: /^Theme:/ }).click(); // light -> dark
+      await expect(page.locator("html")).toHaveClass(/dark/);
+    },
+  },
+];
+
+for (const vp of ADMIN_VIEWPORTS) {
+  for (const c of WAVE2) {
+    test(`admin ${c.name} (${vp.name})`, async ({ page }) => {
+      await checkScreen(page, { app: "admin", lang: "en", viewport: vp }, c);
+    });
+  }
 }

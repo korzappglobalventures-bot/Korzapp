@@ -27,6 +27,10 @@ describe("self-serve onboarding gate", () => {
   it("lets a person with no seller reach the Create your store form", async () => {
     renderApp("/onboarding");
     expect(await screen.findByRole("heading", { name: "Create your store" })).toBeTruthy();
+    // No tabs and no notification bell: each needs a seller and would end at "No seller account yet" (backlog seller-onboarding-settings-12).
+    expect(screen.queryByRole("link", { name: "Dashboard" })).toBeNull();
+    expect(screen.queryByRole("link", { name: "Payments" })).toBeNull();
+    expect(screen.queryByRole("link", { name: /^Notifications/ })).toBeNull();
     expect(screen.queryByText("No seller account yet")).toBeNull();
   });
 

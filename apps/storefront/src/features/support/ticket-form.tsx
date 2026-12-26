@@ -5,6 +5,7 @@ import type { Locale } from "@korza/i18n";
 import { useTranslations } from "next-intl";
 import { useActionState } from "react";
 import { submitTicket } from "./actions";
+import { PicturePicker, usePicturePicker } from "./picture-picker";
 import { TICKET_CATEGORIES } from "./categories";
 import type { SupportActionState } from "./types";
 
@@ -38,11 +39,20 @@ export function TicketForm({
   defaultCategory: string;
 }) {
   const t = useTranslations("support");
+  const w3 = useTranslations("wave3Storefront");
+  const picker = usePicturePicker();
   const [state, submit, pending] = useActionState<SupportActionState, FormData>(submitTicket, {
     status: "idle",
   });
+  // Upload the chosen pictures first (in the browser, to the private bucket), then raise the ticket with their ids.
+  async function send(fd: FormData) {
+    const ids = await picker.upload();
+    if (ids === null) return;
+    fd.set("attachments", ids);
+    submit(fd);
+  }
   return (
-    <form action={submit} className="flex flex-col gap-4">
+    <form action={send} className="flex flex-col gap-4">
       <input type="hidden" name="locale" value={locale} />
       <input type="hidden" name="idempotencyKey" value={idempotencyKey} />
       {orderId ? <input type="hidden" name="orderId" value={orderId} /> : null}
@@ -78,12 +88,14 @@ export function TicketForm({
         )}
       </Field>
 
+      <PicturePicker picker={picker} disabled={pending} labelId="ticket-pictures" />
+
       <p className="sr-only" role="status">
-        {pending ? t("form.submitting") : ""}
+        {picker.uploading ? w3("ticketPhotos.uploading") : pending ? t("form.submitting") : ""}
       </p>
       {/* The result sits beside the button that was pressed (wave 1 T1). */}
       <div className="flex flex-wrap items-center gap-3">
-        <Button type="submit" loading={pending}>
+        <Button type="submit" loading={pending || picker.uploading}>
           {t("form.submit")}
         </Button>
         <FormMessage key={state.status === "error" ? state.seq : 0} tone="error">

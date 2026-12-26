@@ -1,4 +1,4 @@
-import type { MockFixture } from "./mock-backend";
+import { failWith, type MockFixture } from "./mock-backend";
 
 // Fake, low-entropy answers for the admin app core screens (see mock-backend.ts: never a real database).
 // Shapes follow the app's own zod parsers in apps/admin/src/features/*/schema.ts.
@@ -23,6 +23,10 @@ export const adminBase: Record<string, MockFixture> = {
   // test payouts 0214): the "nothing to report" answer keeps each case about its own state.
   admin_return_pickup_stuck: { count: 0, items: [] },
   admin_order_seller_options: [],
+  // the order sheet's override panel (0240): a person without `orders.override` is refused and sees no panel
+  admin_order_override_options: failWith(403, "forbidden"),
+  admin_field_visits: failWith(403, "forbidden"), // wave 3C: the field-visit panel hides itself without permission
+  kyc_precheck_get: failWith(403, "forbidden"), // wave 3C: the pre-check panel hides itself without permission
   // the returns queue's shop filter (api.admin_return_seller_options): no shop has a return
   admin_return_seller_options: [],
   admin_payments_alerts: {
@@ -34,6 +38,10 @@ export const adminBase: Record<string, MockFixture> = {
     disputes: [],
   },
   dev_flash_enabled: false,
+  // the dashboard's role cards (wave 2, class A 18): nothing waiting
+  grievance_queue: { items: [], next: null, breached_count: 0 },
+  admin_settlement_queue: { items: [], next: null },
+  maker_verification_queue: { items: [], next: null },
 };
 
 // ---------- KYC ----------

@@ -19,6 +19,7 @@
   "navigation": "Main navigation",
   "navHome": "Dashboard",
   "navOrders": "Orders",
+  "navDeliveries": "Deliveries",
   "navMore": "More",
   "navDashboard": "Dashboard",
   "navKyc": "Applications",
@@ -48,6 +49,7 @@
       "returns": "Returns",
       "deliveryExceptions": "Delivery exceptions",
       "sellers": "Sellers",
+      "fieldVisits": "Field visits",
       "kyc": "Seller applications",
       "maker": "Verified Maker requests",
       "moderation": "Listing review",
@@ -61,15 +63,18 @@
       "compliance": "Compliance",
       "audit": "Audit log",
       "flags": "Switches and notices",
+      "config": "Platform settings",
       "customers": "Customers",
       "adminUsers": "Staff access",
       "support": "Support tickets",
       "reviews": "Reviews and questions",
       "cms": "Home page",
       "searchSynonyms": "Search synonyms",
+      "platformLists": "Calendar and lists",
       "notifications": "Notifications",
       "trustCases": "Trust and safety",
-      "pages": "Pages and FAQs"
+      "pages": "Pages and FAQs",
+      "addSeller": "Add a seller"
     },
     "menu": "Menu",
     "closeMenu": "Close menu",
@@ -83,5 +88,11 @@
     "loadFailedHint": "Check your connection and try again.",
     "tryAgain": "Try again",
     "clearFilters": "Clear filters"
+  },
+  "adminTheme": {
+    "switch": "Theme: {current}. Switch to {next}",
+    "system": "same as this device",
+    "light": "light",
+    "dark": "dark"
   }
 }

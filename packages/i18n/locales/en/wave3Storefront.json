@@ -1,0 +1,101 @@
+{
+  "inbox": {
+    "title": "Inbox",
+    "intro": "Updates about your orders, returns and support tickets.",
+    "navLabel": "Inbox",
+    "navUnread": "Inbox, {count} unread",
+    "empty": "No updates yet.",
+    "emptyHint": "When an order, return or ticket changes, you will see it here.",
+    "emptyUnread": "You have no unread updates.",
+    "emptyAction": "Show all updates",
+    "unreadCount": "{count} unread",
+    "unreadChip": "Unread",
+    "filterAll": "All updates",
+    "filterUnread": "Unread only",
+    "markRead": "Mark as read",
+    "markAllRead": "Mark all as read",
+    "markReadFor": "Mark as read: {text}",
+    "older": "Older updates",
+    "open": "Open",
+    "listLabel": "Your updates",
+    "msgOrderConfirmed": "Order #{orderNo} is confirmed.",
+    "msgOrderCancelled": "Order #{orderNo} was cancelled.",
+    "msgOrderPacked": "{shop} packed order #{orderNo}.",
+    "msgOrderOutForDelivery": "Order #{orderNo} from {shop} is on its way.",
+    "msgOrderDelivered": "Order #{orderNo} from {shop} was delivered.",
+    "msgTicketReply": "Support replied to ticket {ticketNo}.",
+    "msgReturnAccepted": "Return {code} was accepted.",
+    "msgReturnRejected": "Return {code} was not accepted by the shop.",
+    "msgReturnPickedUp": "Return {code} was picked up.",
+    "msgReturnPassed": "Return {code} passed the check.",
+    "msgReturnFailed": "Return {code} did not pass the check.",
+    "msgReturnRefunded": "A refund was recorded for return {code}.",
+    "msgReturnDenied": "No refund was made for return {code}.",
+    "msgFallback": "There is an update on your account."
+  },
+  "creditNote": {
+    "heading": "Credit note",
+    "link": "View credit note",
+    "back": "Back to return",
+    "print": "Print or save as PDF",
+    "number": "Credit note no. {number}",
+    "issuedOn": "Issued on {date}",
+    "againstInvoice": "Against invoice {invoice} dated {date}",
+    "returnRef": "Return {code}, order {orderNo}",
+    "soldBy": "Issued by",
+    "gstin": "GSTIN / registration",
+    "marketplace": "Sold through Korzapp",
+    "platformRole": "Korzapp is the marketplace. The seller named above is the seller of these goods and the issuer of this credit note.",
+    "billTo": "Credited to",
+    "placeOfSupply": "Place of supply (state code): {state}",
+    "colItem": "Item",
+    "colQty": "Qty",
+    "colRefund": "Credited",
+    "total": "Total credited",
+    "provisional": "Tax values on this credit note are provisional. They are shown as zero until the tax rules are confirmed, and this document may be reissued.",
+    "none": "There is no credit note for this return yet. It appears here once the refund is recorded.",
+    "reasonReturn": "Reason: return"
+  },
+  "deliveryOptions": {
+    "heading": "Ways to get it at {pincode}",
+    "modeSelf": "Delivery by the shop",
+    "modePickup": "Pick up from the shop",
+    "modeHyperlocal": "Delivery by a rider",
+    "modeCourier": "Delivery by courier",
+    "free": "Free",
+    "fee": "Delivery fee {amount}",
+    "freeAbove": "free on orders of {amount} or more from this shop",
+    "note": "This is the fee for this shop on its own. Checkout shows the final fee."
+  },
+  "shopRating": {
+    "label": "Rated {average} out of 5 from {count} reviews of this shop's products",
+    "count": "({count} reviews)"
+  },
+  "cartWarnings": {
+    "categoryOff": "This item is not on sale right now. Please remove it from your cart to continue.",
+    "deliveryPaused": "{shop} has paused home delivery for now. Remove its items or choose pickup."
+  },
+  "helpful": {
+    "mark": "Helpful",
+    "marked": "Marked helpful",
+    "count": "Helpful to {count}",
+    "signIn": "Sign in to mark this helpful",
+    "signedOut": "Please sign in to mark a review helpful.",
+    "rateLimited": "You have marked a lot of reviews in the last hour. Please try again a little later.",
+    "error": "Could not save this. Please try again."
+  },
+  "ticketPhotos": {
+    "label": "Pictures (optional)",
+    "hint": "Add up to {max} pictures. They are shrunk on your device and only you, the shop and Korzapp support can see them.",
+    "choose": "Choose pictures",
+    "remove": "Remove",
+    "uploading": "Uploading pictures",
+    "alt": "Picture {n} attached to this message",
+    "errors": {
+      "photo_type": "Please choose an image file.",
+      "photo_decode": "We could not read that picture. Please try another one.",
+      "photo_too_large": "That picture is too large even after shrinking. Please try another one.",
+      "photo_upload": "We could not upload a picture. Please try again."
+    }
+  }
+}

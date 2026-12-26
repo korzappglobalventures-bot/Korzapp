@@ -269,6 +269,8 @@ All in `packages/ui`; every word comes from the app as a prop (the package holds
 | `formatDate`, `formatTimeRange`, `formatSlot`, `formatMoney` | Dates, slots, amounts | IST, en-IN / hi-IN, "12 Dec 2026", "12 Dec, 5–7 pm", ₹ with Indian grouping, never raw ISO |
 | `toIstInputValue`, `fromIstInputValue` | `datetime-local` inputs (banner schedules) | Typed and shown in IST whatever the browser's zone |
 | `addressLines(snapshot)` | Invoices, labels, order pages | Name, line 1, line 2, landmark, city, state and pincode, phone; never `Object.values` of a snapshot |
+| `CodeKeypad` (wave 2) | Typing a delivery or pickup code in delivery mode | 4 x 3 pad, keys at least 64 px, 24 px digits; the display is a real text field (`inputMode="none"`) a `Field` labels; delete and clear words from the app |
+| `SyncStrip`, `useOnlineStatus` (wave 2) | The top of a delivery-mode screen | Online / Offline / Syncing / "n waiting to send" as icon plus words in a polite status region; pending work never hidden; Sync now off while offline |
 | `data-print="hide"` | Anything that must not print | App header, side nav, bottom nav, admin sidebar slot and toasts are marked; print is white with no shadows |
 
 ---

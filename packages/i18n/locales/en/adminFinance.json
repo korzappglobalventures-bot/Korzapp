@@ -7,7 +7,7 @@
     "settlements": "Settlements",
     "cod": "COD",
     "deposits": "Deposits",
-    "banks": "Bank accounts",
+    "banks": "Bank and payouts",
     "audit": "Audit",
     "refunds": "Refunds",
     "alerts": "Alerts",
@@ -165,7 +165,8 @@
     "routeManaged": "This seller's payouts are handled by the payment partner, not by hand.",
     "devOnly": "Test payouts work only on the test system.",
     "confirmRequired": "Tick the box to confirm that nothing was created at the payment partner.",
-    "duplicateAccount": "That account is already tied to another shop."
+    "duplicateAccount": "That account is already tied to another shop.",
+    "requestOpen": "This shop has an open settlement request. Finish or reject it first."
   },
   "audit": {
     "seller": "Shop",
@@ -648,5 +649,77 @@
     "dispute": "Could not load this dispute",
     "break": "Could not load this finding",
     "golive": "Could not load the go-live checks"
+  },
+  "payoutMode": {
+    "heading": "Payouts",
+    "current": "How this shop is paid",
+    "held": "Held for transfers",
+    "mode": {
+      "manual": "By hand: staff record each bank transfer",
+      "route": "Through the payment partner, as held transfers"
+    },
+    "to": {
+      "route": "Pay through the payment partner",
+      "manual": "Pay by hand"
+    },
+    "title": {
+      "route": "Pay {shop} through the payment partner?",
+      "manual": "Pay {shop} by hand?"
+    },
+    "note": {
+      "route": "The shop can no longer ask for a settlement; its money is paid as held transfers. Not possible while a settlement request is open.",
+      "manual": "Staff record each payout by hand again. Not possible while money is held for transfers."
+    }
+  },
+  "depositDetail": {
+    "show": "Deposit history",
+    "hide": "Hide deposit history",
+    "loadFailed": "Could not load the deposit of {shop}",
+    "balance": "Held",
+    "required": "Required",
+    "outstanding": "Still to collect",
+    "refundable": "Can be refunded",
+    "movements": "Money in and out",
+    "noMovements": "Nothing recorded yet.",
+    "requests": "Requests",
+    "noRequests": "No requests.",
+    "movement": {
+      "received": "Received",
+      "forfeited": "Deducted",
+      "refunded": "Refunded",
+      "other": "Other entry"
+    },
+    "status": {
+      "pending": "Waiting",
+      "approved": "Approved",
+      "rejected": "Rejected",
+      "other": "Other status"
+    }
+  },
+  "runs": {
+    "heading": "All reconciliation runs",
+    "show": "Show runs",
+    "hide": "Hide runs",
+    "loadFailed": "Could not load the reconciliation runs",
+    "col": {
+      "day": "Day checked",
+      "kind": "Check",
+      "status": "Result",
+      "finished": "Finished",
+      "rows": "Rows"
+    },
+    "rows": "{seen} read, {added} new, {refused} refused",
+    "kind": {
+      "daily": "Daily",
+      "intraday": "During the day",
+      "other": "Other check"
+    },
+    "status": {
+      "running": "Running",
+      "completed": "Completed",
+      "no_data": "No data from the partner",
+      "failed": "Failed",
+      "other": "Other result"
+    }
   }
 }

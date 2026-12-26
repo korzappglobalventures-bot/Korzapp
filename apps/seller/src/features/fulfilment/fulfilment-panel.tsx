@@ -18,6 +18,7 @@ import { mapFulfilmentError, type FulfilmentErrorKey } from "./errors";
 import { useActions, usePackProof, useStep } from "./hooks";
 import type { Step } from "./api";
 import { DeliveryConfirm } from "./delivery-confirm";
+import { DeliveryEtaForm } from "./eta-form";
 
 /** Steps after the seller accepted: production (made to order), pack photo, packed, dispatch, and the invoice. The server decides what is allowed. */
 export function FulfilmentPanel({ shipmentId }: { shipmentId: string }) {
@@ -85,11 +86,21 @@ export function FulfilmentPanel({ shipmentId }: { shipmentId: string }) {
     }
   };
 
+  // The card is named for the task of the moment (orders-8), not "Pack and send" at every stage.
+  const heading = a.delivery?.confirmed_at
+    ? t("headings.done")
+    : a.status === "ready_for_pickup"
+      ? t("headings.handOver")
+      : ["out_for_delivery", "delivery_failed"].includes(a.status)
+        ? t("headings.deliver")
+        : t("title");
+  // The step of the moment is the screen's large action: full width and 56 px on a phone (DESIGN 2.2, orders-7).
+  const stepButton = "sm:w-auto";
   const dispatchLabel =
     a.delivery_mode === "PICKUP" ? t("steps.readyForPickup") : t("steps.outForDelivery");
   return (
     <Card className="space-y-3 p-4">
-      <h2 className="text-lg font-semibold">{t("title")}</h2>
+      <h2 className="text-lg font-semibold">{heading}</h2>
       {/* Rider and courier orders: the booking card below carries the one sentence about who books the partner. */}
       {a.status === "packed" &&
       !a.dispatch_supported &&
@@ -104,6 +115,9 @@ export function FulfilmentPanel({ shipmentId }: { shipmentId: string }) {
         <Alert variant="success">{t("readyForPickup")}</Alert>
       ) : null}
       <DeliveryConfirm shipmentId={shipmentId} a={a} />
+      {a.status === "out_for_delivery" && a.delivery_mode === "SELF" ? (
+        <DeliveryEtaForm shipmentId={shipmentId} />
+      ) : null}
 
       {a.next.includes("add_pack_proof") ? (
         <form ref={formRef} onSubmit={(e) => void upload(e)} noValidate className="space-y-2">
@@ -142,20 +156,34 @@ export function FulfilmentPanel({ shipmentId }: { shipmentId: string }) {
       <FormMessage tone="error">
         {error && error !== "fileMissing" ? t(`errors.${error}` as never) : null}
       </FormMessage>
-      <div className="flex flex-wrap gap-2">
+      <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
         {a.next.includes("start_production") ? (
-          <Button size="lg" disabled={busy} onClick={() => void run("start_production")}>
+          <Button
+            size="xl"
+            block
+            className={stepButton}
+            disabled={busy}
+            onClick={() => void run("start_production")}
+          >
             {t("steps.startProduction")}
           </Button>
         ) : null}
         {a.next.includes("mark_ready") ? (
-          <Button size="lg" disabled={busy} onClick={() => void run("mark_ready")}>
+          <Button
+            size="xl"
+            block
+            className={stepButton}
+            disabled={busy}
+            onClick={() => void run("mark_ready")}
+          >
             {t("steps.markReady")}
           </Button>
         ) : null}
         {a.next.includes("mark_packed") ? (
           <Button
-            size="lg"
+            size="xl"
+            block
+            className={stepButton}
             disabled={busy || !a.has_pack_proof}
             onClick={() => void run("mark_packed")}
           >
@@ -163,7 +191,13 @@ export function FulfilmentPanel({ shipmentId }: { shipmentId: string }) {
           </Button>
         ) : null}
         {a.next.includes("dispatch") ? (
-          <Button size="lg" disabled={busy} onClick={() => void run("dispatch")}>
+          <Button
+            size="xl"
+            block
+            className={stepButton}
+            disabled={busy}
+            onClick={() => void run("dispatch")}
+          >
             {dispatchLabel}
           </Button>
         ) : null}

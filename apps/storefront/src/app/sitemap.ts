@@ -21,6 +21,7 @@ const STATIC_PATHS = [
   "/returns",
   "/terms",
   "/grievance",
+  "/grievance/policy",
   "/help",
 ] as const;
 

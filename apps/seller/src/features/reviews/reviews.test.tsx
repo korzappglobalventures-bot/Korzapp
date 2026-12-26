@@ -118,6 +118,42 @@ describe("seller reviews", () => {
     expect(await screen.findByText("You have already replied to this review.")).toBeTruthy();
   });
 
+  it("shows the answers already given under a question, first name only", async () => {
+    serve({
+      seller_reviews: () => page([]),
+      seller_questions: () =>
+        page([
+          question({
+            answers: 2,
+            answer_items: [
+              {
+                id: "a1",
+                body: "Hand wash is best.",
+                answered_at: "2026-12-12T10:00:00Z",
+                answerer_type: "seller",
+                answered_by_name: "Meera",
+              },
+              {
+                id: "a2",
+                body: "Staff note about care.",
+                answered_at: "2026-12-12T11:00:00Z",
+                answerer_type: "staff",
+                answered_by_name: null,
+              },
+            ],
+          }),
+        ]),
+    });
+    const user = userEvent.setup();
+    renderApp("/reviews");
+    await user.click(await screen.findByRole("tab", { name: "Questions" }));
+    expect(await screen.findByText("Hand wash is best.")).toBeTruthy();
+    expect(screen.getByText(/^Meera \(Shop\)/)).toBeTruthy();
+    expect(screen.getByText("Staff note about care.")).toBeTruthy();
+    expect(screen.getByText(/^Korzapp · /)).toBeTruthy();
+    expect(screen.getByRole("list", { name: "Answers so far" })).toBeTruthy();
+  });
+
   it("answers a question as the seller and can show only unanswered ones", async () => {
     serve({
       seller_reviews: () => page([]),

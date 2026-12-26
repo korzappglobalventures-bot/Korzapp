@@ -1,0 +1,78 @@
+key,en,hi_draft,note
+orders.pager.first,Back to the first page,पहले पेज पर वापस जाएँ,orders list past the last page
+orders.pager.range,{from}–{to} of {total},{total} में से {from}–{to},"orders pager, e.g. 21–40 of 45"
+orders.seller.pastEndTitle,No orders on this page,इस पेज पर कोई ऑर्डर नहीं,
+orders.seller.pastEndHint,"{total, plural, one {There is # order. It is on an earlier page.} other {There are # orders. They are on earlier pages.}}","{total, plural, one {# ऑर्डर है। वह पिछले पेज पर है।} other {# ऑर्डर हैं। वे पिछले पेजों पर हैं।}}",
+fulfilment.mode.title,Deliveries,डिलीवरी,delivery mode page title
+fulfilment.mode.intro,"Your shop's own deliveries, the ones on the way first.","आपके स्टोर की अपनी डिलीवरी, रास्ते वाली सबसे पहले।",
+fulfilment.mode.groups.out_for_delivery,On the way ({count}),रास्ते में ({count}),
+fulfilment.mode.groups.delivery_failed,To try again ({count}),फिर से कोशिश करनी है ({count}),
+fulfilment.mode.groups.packed,"Packed, ready to go out ({count})","पैक हैं, निकलने को तैयार ({count})",
+fulfilment.mode.groupError.out_for_delivery,Could not load the deliveries on the way,रास्ते वाली डिलीवरी लोड नहीं हो सकीं,
+fulfilment.mode.groupError.delivery_failed,Could not load the deliveries to try again,दोबारा कोशिश वाली डिलीवरी लोड नहीं हो सकीं,
+fulfilment.mode.groupError.packed,Could not load the packed orders,पैक ऑर्डर लोड नहीं हो सके,
+fulfilment.mode.errorHint,Check your internet and tap Try again.,अपना इंटरनेट देखें और फिर से कोशिश करें दबाएँ।,
+fulfilment.mode.more,More orders wait than fit here.,यहाँ दिखने से ज़्यादा ऑर्डर बाकी हैं।,
+fulfilment.mode.allOrders,See all orders,सभी ऑर्डर देखें,
+fulfilment.mode.open.drop,Deliver order {no},ऑर्डर {no} पहुँचाएँ,56 px button on a drop card
+fulfilment.mode.open.packed,Take out order {no},ऑर्डर {no} लेकर निकलें,
+fulfilment.mode.emptyTitle,No deliveries right now,अभी कोई डिलीवरी नहीं,
+fulfilment.mode.emptyHint,Packed orders that you deliver yourself show up here.,"जो पैक ऑर्डर आप खुद पहुँचाते हैं, वे यहाँ दिखेंगे।",
+fulfilment.mode.backToList,Back to deliveries,डिलीवरी पर वापस,
+fulfilment.mode.notFoundTitle,This delivery was not found,यह डिलीवरी नहीं मिली,
+fulfilment.mode.notFoundHint,"It may belong to another shop, or the link is old.","यह किसी और स्टोर की हो सकती है, या लिंक पुराना है।",
+fulfilment.mode.dropError,Could not load this delivery,यह डिलीवरी लोड नहीं हो सकी,
+fulfilment.mode.slot,Slot: {slot},समय: {slot},
+fulfilment.mode.takeOutHint,Tap when you leave the shop with this parcel.,इस पार्सल के साथ स्टोर से निकलते समय दबाएँ।,
+fulfilment.mode.takingOut,Saving…,सेव हो रहा है…,
+fulfilment.mode.saving,Saving…,सेव हो रहा है…,
+fulfilment.mode.keyDelete,Delete last digit,आख़िरी अंक मिटाएँ,"code pad key, icon only"
+fulfilment.mode.keyClear,Clear code,कोड मिटाएँ,"code pad key, icon only"
+fulfilment.mode.offlineCode,You are offline. Connect to the internet to check the code.,आप ऑफ़लाइन हैं। कोड जाँचने के लिए इंटरनेट से जुड़ें।,
+fulfilment.mode.nothingToDo,Nothing to do on this order right now.,इस ऑर्डर पर अभी कुछ करना नहीं है।,
+fulfilment.mode.fullOrder,"Open the full order (photo, who received it)","पूरा ऑर्डर खोलें (फ़ोटो, किसने लिया)",
+fulfilment.mode.sync.online,Online,ऑनलाइन,sync strip
+fulfilment.mode.sync.offline,Offline: connect to send or check anything,ऑफ़लाइन: कुछ भेजने या जाँचने के लिए इंटरनेट से जुड़ें,sync strip; no offline queue exists
+fulfilment.mode.sync.syncing,Updating…,अपडेट हो रहा है…,sync strip
+fulfilment.mode.sync.now,Sync now,अभी सिंक करें,sync strip button
+sellerCoupons.form.sections.scope,Where it applies,कहाँ लागू होगा,
+sellerCoupons.form.errors.scope,Choose at least one category or product (at most 50 of each).,कम से कम एक श्रेणी या प्रोडक्ट चुनें (हर एक में ज़्यादा से ज़्यादा 50)।,
+sellerCoupons.scope.legend,The coupon works on,कूपन इन पर चलेगा,
+sellerCoupons.scope.all,Everything in your shop,आपके स्टोर का सब सामान,
+sellerCoupons.scope.some,Only some categories or products,सिर्फ़ कुछ श्रेणी या प्रोडक्ट,
+sellerCoupons.scope.someHint,Pick up to {max} categories and up to {max} of your products.,ज़्यादा से ज़्यादा {max} श्रेणी और अपने {max} प्रोडक्ट चुनें।,
+sellerCoupons.scope.categories,Categories ({count} chosen),श्रेणियाँ ({count} चुनी गईं),
+sellerCoupons.scope.products,Products ({count} chosen),प्रोडक्ट ({count} चुने गए),
+sellerCoupons.scope.filterCategories,Find a category,श्रेणी खोजें,
+sellerCoupons.scope.noCategoryMatch,No category matches.,कोई श्रेणी नहीं मिली।,
+sellerCoupons.scope.categoriesError,Could not load the categories.,श्रेणी लोड नहीं हो सकीं।,
+sellerCoupons.scope.findProduct,Find one of your products by name,अपना प्रोडक्ट नाम से खोजें,
+sellerCoupons.scope.noProductMatch,No product of yours matches.,आपका कोई प्रोडक्ट नहीं मिला।,
+sellerCoupons.scope.productsError,Could not load your products.,आपके प्रोडक्ट लोड नहीं हो सके।,
+sellerCoupons.scope.chosenProducts,Chosen products,चुने हुए प्रोडक्ट,
+sellerCoupons.scope.productUnknown,A product of yours,आपका एक प्रोडक्ट,name not loaded
+sellerCoupons.scope.removeProduct,Remove {name},{name} हटाएँ,
+sellerCoupons.scope.loading,Loading…,लोड हो रहा है…,
+sellerCoupons.scope.full,"You have chosen {max}, the most one coupon can hold.","आपने {max} चुन लिए, एक कूपन में इतने ही हो सकते हैं।",
+sellerCoupons.detail.scope,Works on,लागू है,
+sellerCoupons.detail.scopeSome,"{categories, plural, one {# category} other {# categories}}, {products, plural, one {# product} other {# products}}","{categories, plural, one {# श्रेणी} other {# श्रेणी}}, {products, plural, one {# प्रोडक्ट} other {# प्रोडक्ट}}",
+products.import.errors.description,Description is too long: at most {value} characters.,विवरण बहुत लंबा है: ज़्यादा से ज़्यादा {value} अक्षर।,bulk upload row check
+products.import.rowAlreadyInShop,"Already in your shop with this name, so it is left out.","इस नाम से आपके स्टोर में पहले से है, इसलिए छोड़ दिया गया।",
+products.import.alreadyInShop,"{count, plural, one {# product in this sheet already has a product with the same name in your shop. It is left out, so it is not made twice.} other {# products in this sheet already have a product with the same name in your shop. They are left out, so they are not made twice.}}","{count, plural, one {इस शीट का # प्रोडक्ट इसी नाम से आपके स्टोर में पहले से है। उसे छोड़ दिया गया है, ताकि वह दो बार न बने।} other {इस शीट के # प्रोडक्ट इसी नाम से आपके स्टोर में पहले से हैं। उन्हें छोड़ दिया गया है, ताकि वे दो बार न बनें।}}",re-import duplicate check
+products.import.includeAlreadyInShop,Import them anyway as new products,फिर भी उन्हें नए प्रोडक्ट के रूप में इम्पोर्ट करें,
+products.import.dupCheckPartial,"Only your first 1,000 products were checked for the same name.","सिर्फ़ आपके पहले 1,000 प्रोडक्ट में एक जैसे नाम की जाँच हुई।",
+products.import.dupCheckFailed,Could not check which products are already in your shop. Importing the same sheet again makes the products again.,यह जाँच नहीं हो सकी कि कौन से प्रोडक्ट स्टोर में पहले से हैं। वही शीट दोबारा इम्पोर्ट करने पर प्रोडक्ट फिर से बनेंगे।,
+products.import.noPickupAddress,Your shop has no pickup address yet. You can import now; add the address where couriers and riders collect parcels.,आपके स्टोर का पिकअप पता अभी नहीं है। आप अभी इम्पोर्ट कर सकते हैं; वह पता जोड़ें जहाँ से कूरियर और राइडर पार्सल लेते हैं।,
+products.import.addPickupAddress,Add the pickup address in Delivery settings,डिलीवरी सेटिंग में पिकअप पता जोड़ें,
+products.import.problemRows,"{count, plural, one {# row with problems} other {# rows with problems}}","{count, plural, one {दिक्कत वाली # पंक्ति} other {दिक्कत वाली # पंक्तियाँ}}",
+products.import.readyRows,"{count, plural, one {Show the # ready row} other {Show the # ready rows}}","{count, plural, one {तैयार # पंक्ति दिखाएँ} other {तैयार # पंक्तियाँ दिखाएँ}}",
+products.import.leftOutRows,"{count, plural, one {Show the # row left out} other {Show the # rows left out}}","{count, plural, one {छोड़ी गई # पंक्ति दिखाएँ} other {छोड़ी गई # पंक्तियाँ दिखाएँ}}",
+fulfilment.headings.deliver,Deliver the order,ऑर्डर पहुँचाएँ,order page step card title by stage
+fulfilment.headings.handOver,Hand over at your store,अपने स्टोर पर सौंपें,
+fulfilment.headings.done,Delivery done,डिलीवरी हो गई,
+products.summary.origin,Country of origin,मूल देश,read-only product details
+products.summary.maker,Made by the seller,विक्रेता ने खुद बनाया,
+products.summary.noDescription,No description.,कोई विवरण नहीं।,
+products.summary.locked,These details cannot be changed in the product's current state.,प्रोडक्ट की अभी की स्थिति में ये विवरण बदले नहीं जा सकते।,
+products.actions.missing.other,Something else is still missing. Check each section of this page.,कुछ और अभी बाकी है। इस पेज का हर हिस्सा देखें।,fallback for an unknown missing-item code
+fulfilment.mode.open.failed,Try order {no} again,ऑर्डर {no} दोबारा पहुँचाएँ,drop card button for a failed delivery

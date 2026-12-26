@@ -182,7 +182,7 @@ export const applicationComplete = (over: Record<string, unknown> = {}) =>
       pincode: "400001",
     },
     documents: [
-      { id: uuid(80), doc_type: "pan", status: "pending", reason: null, created_at: ISO },
+      { id: uuid(80), doc_type: "pan", status: "uploaded", reason: null, created_at: ISO },
       {
         id: uuid(81),
         doc_type: "gst_certificate",

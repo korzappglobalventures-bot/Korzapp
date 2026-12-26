@@ -110,7 +110,8 @@
     "grievance_received": "शिकायत मिली",
     "grievance_acknowledged": "शिकायत स्वीकार की गई",
     "grievance_resolved": "शिकायत हल हुई",
-    "export_ready": "डेटा एक्सपोर्ट तैयार"
+    "export_ready": "डेटा एक्सपोर्ट तैयार",
+    "erasure_scheduled": "अकाउंट हटाना तय हुआ"
   },
   "failure": {
     "provider_unavailable": "प्रोवाइडर उपलब्ध नहीं",

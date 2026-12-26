@@ -11,8 +11,9 @@ import {
   useDelayed,
 } from "@korza/ui";
 import { Link, useNavigate } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useLocale, useTranslations } from "use-intl";
+import { rememberOpener } from "../shell/route-focus";
 import { QueueFooter } from "../shell/queue-footer";
 import { AdminPage, DeskQueryError } from "../shell/admin-page";
 import {
@@ -142,26 +143,8 @@ function ResolveSlaCell({ g }: { g: QueueItem }) {
   );
 }
 
-/** The detail is a sheet on its own route, so closing it remounts this list. Focus goes back to the row that opened it. */
-let lastOpened: string | null = null;
-function restoreOpenedFocus() {
-  const id = lastOpened;
-  lastOpened = null;
-  if (!id) return;
-  for (const link of document.querySelectorAll<HTMLElement>(`a[data-grievance-id="${id}"]`)) {
-    if (link.offsetParent !== null) {
-      link.focus();
-      return;
-    }
-  }
-}
-
-function Rows({ items, behindSheet }: { items: QueueItem[]; behindSheet: boolean }) {
+function Rows({ items }: { items: QueueItem[] }) {
   const t = useTranslations("adminGrievances");
-  // Behind an open sheet the list stays put; focus goes back to the row once the sheet closes and the list remounts.
-  useEffect(() => {
-    if (!behindSheet) restoreOpenedFocus();
-  }, [behindSheet]);
   const locale = useLocale() === "hi" ? "hi" : "en";
   const me = useCurrentUserId().data;
   const staff = useGrievanceStaff().data ?? [];
@@ -206,7 +189,7 @@ function Rows({ items, behindSheet }: { items: QueueItem[]; behindSheet: boolean
                     to="/grievances/$grievanceId"
                     params={{ grievanceId: g.id }}
                     data-grievance-id={g.id}
-                    onClick={() => (lastOpened = g.id)}
+                    onClick={() => rememberOpener("/grievances", `a[data-grievance-id="${g.id}"]`)}
                     className="inline-flex min-h-11 items-center rounded-sm underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                   >
                     {g.grievance_no}
@@ -249,7 +232,7 @@ function Rows({ items, behindSheet }: { items: QueueItem[]; behindSheet: boolean
                   to="/grievances/$grievanceId"
                   params={{ grievanceId: g.id }}
                   data-grievance-id={g.id}
-                  onClick={() => (lastOpened = g.id)}
+                  onClick={() => rememberOpener("/grievances", `a[data-grievance-id="${g.id}"]`)}
                   className="inline-flex min-h-11 items-center font-medium underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                 >
                   {g.grievance_no}
@@ -285,14 +268,7 @@ function Rows({ items, behindSheet }: { items: QueueItem[]; behindSheet: boolean
 
 /** Open grievances by tab, nearest resolution deadline first (the order comes from the RPC).
  * The list carries no personal data; the complainant's name and contact are on the audited detail. */
-export function GrievancesView({
-  search,
-  behindSheet = false,
-}: {
-  search: GrievancesSearch;
-  /** True when drawn behind an open grievance's sheet. */
-  behindSheet?: boolean;
-}) {
+export function GrievancesView({ search }: { search: GrievancesSearch }) {
   const t = useTranslations("adminGrievances");
   const tab: GrievanceTabFilter = search.tab ?? "open";
   const scope: GrievanceScopeFilter = search.scope ?? "all";
@@ -339,7 +315,7 @@ export function GrievancesView({
         />
       ) : (
         <>
-          <Rows items={items} behindSheet={behindSheet} />
+          <Rows items={items} />
           <QueueFooter
             status={t("showing", { shown: items.length })}
             hasMore={q.hasNextPage}
@@ -357,17 +333,11 @@ export function GrievancesView({
 }
 
 /** /grievances: the page (heading, intro and queue). Also drawn behind an open grievance's sheet, with its filters. */
-export function GrievancesPage({
-  search,
-  behindSheet = false,
-}: {
-  search: GrievancesSearch;
-  behindSheet?: boolean;
-}) {
+export function GrievancesPage({ search }: { search: GrievancesSearch }) {
   const t = useTranslations("adminGrievances");
   return (
     <AdminPage title={t("title")} description={t("intro")}>
-      <GrievancesView search={search} behindSheet={behindSheet} />
+      <GrievancesView search={search} />
     </AdminPage>
   );
 }

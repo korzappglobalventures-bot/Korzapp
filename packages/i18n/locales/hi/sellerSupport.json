@@ -50,6 +50,9 @@
   "thread": {
     "back": "सभी टिकट",
     "title": "बातचीत",
+    "pictures": "ग्राहक की भेजी तस्वीरें",
+    "pictureAlt": "ग्राहक की तस्वीर {n}",
+    "openPicture": "(नए टैब में खुलती है)",
     "you": "आप",
     "author": {
       "staff": "Korzapp सपोर्ट",

@@ -1551,15 +1551,6 @@ test.describe("dialog and sheet behaviour (focus moves in, Tab trapped, Escape c
   for (const vp of ADMIN_VIEWPORTS) {
     for (const d of DIALOGS) {
       test(`${d.name} [${vp.name} ${vp.width}px]`, async ({ page }) => {
-        // Known open findings (final run, 14 failures, all "focus returns to the opener after close"):
-        // admin users dialogs (read-only folder, focus is lost to body on close) and the grievance /
-        // delivery-exception sheets opened from the queue (route change remounts the list; the restore
-        // added in the row components does not take effect under the sheet route). Fix needs the shell/sheet
-        // owner. Remove this fixme when fixed.
-        test.fixme(
-          d.name.startsWith("admin users:") || /sheet opened from the queue/.test(d.name),
-          "focus does not return to the opener",
-        );
         test.slow();
         await page.setViewportSize(vp);
         const mock: MockBackend = await installMockBackend(page, { fixtures: d.fixtures });

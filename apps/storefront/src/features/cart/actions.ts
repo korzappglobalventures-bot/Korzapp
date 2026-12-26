@@ -4,6 +4,7 @@
 // validated BEFORE any RPC (sku uuid, qty integer 1..20). Raw database text is never shown: the
 // stable error code is returned and the client maps it to a translated message.
 import { refresh } from "next/cache";
+import { redirect } from "next/navigation";
 import { arr, callRpc, rec, num, RpcError } from "../../lib/rpc";
 import { createClient } from "../../lib/supabase/server";
 import type { AddToCartState, CartActionState } from "./action-types";
@@ -31,7 +32,11 @@ async function signedIn(): Promise<boolean> {
 }
 const seqNow = () => Date.now();
 
-/** Product page: add one SKU. Signed-out visitors get a guest cart (merged into their account at sign-in). */
+/**
+ * Product page: add one SKU. Signed-out visitors get a guest cart (merged into their account at sign-in).
+ * "Buy now" (the phone buy bar) sends `intent=buy`: the same add, then straight on to checkout (which sends a signed-out
+ * visitor to sign in first and merges the guest cart there). A failed add stays on the page with its message.
+ */
 export async function addToCart(
   _prev: AddToCartState,
   formData: FormData,
@@ -43,6 +48,7 @@ export async function addToCart(
   if (!sku || qty === null || customisation === null)
     return { status: "error", code: "invalid_input", seq: seqNow() };
 
+  let added: AddToCartState;
   try {
     const res = (await signedIn())
       ? rec(
@@ -59,10 +65,15 @@ export async function addToCart(
           "guest_add_item response",
         );
     refresh(); // re-render uncached parts (the header cart count)
-    return { status: "ok", qty: num(res["qty"], "qty"), seq: seqNow() };
+    added = { status: "ok", qty: num(res["qty"], "qty"), seq: seqNow() };
   } catch (e) {
     return { status: "error", code: codeOf(e), seq: seqNow() };
   }
+  // redirect() throws, so it runs outside the try above.
+  if (formData.get("intent") === "buy") {
+    redirect(formData.get("locale") === "hi" ? "/hi/checkout" : "/checkout");
+  }
+  return added;
 }
 
 /** /cart: one action for every cart mutation, selected by the `intent` field. */

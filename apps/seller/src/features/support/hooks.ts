@@ -1,4 +1,4 @@
-import { useInfiniteQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import * as api from "./api";
 import type { TicketCursor } from "./schema";
 
@@ -27,3 +27,12 @@ export function useSupportAction<A, R>(fn: (a: A) => Promise<R>) {
     onSuccess: (r) => qc.invalidateQueries({ queryKey: ["seller-support"] }).then(() => r),
   });
 }
+
+/** The pictures on a ticket, by message id. Links last five minutes, so the list is refreshed a little before that. */
+export const useTicketPictures = (ticketId: string) =>
+  useQuery({
+    queryKey: ["seller-support", "pictures", ticketId],
+    queryFn: () => api.fetchPictures(ticketId),
+    staleTime: 4 * 60 * 1000,
+    retry: false,
+  });

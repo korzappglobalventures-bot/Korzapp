@@ -65,7 +65,7 @@ function RequestCard({
   );
 }
 
-/** /settings/commission: the shop's requests for a lower commission rate. Not shown to a delivery-agent-only person (no call). */
+/** /settings/commission: the shop's requests for a lower commission rate. The route wraps it in AgentGate, so a delivery-agent-only person sees the shared note and no call is made. */
 export function RateRequestsPage() {
   const t = useTranslations("sellerCommission");
   const { agentOnly, ready } = useAgentOnly();
@@ -73,7 +73,6 @@ export function RateRequestsPage() {
   const withdraw = useWithdrawRateRequest();
   const showSkeleton = useDelayed(q.isPending);
 
-  if (agentOnly) return <p className="text-base">{t("requests.agentNote")}</p>;
   const items = q.data?.items ?? [];
   return (
     <div className="space-y-4">

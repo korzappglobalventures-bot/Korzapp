@@ -160,7 +160,12 @@ function Item({ kind, mode, item }: { kind: ReviewKind; mode: ReviewMode; item: 
         {published ? (
           <div className="flex flex-wrap gap-2">
             {reported ? (
-              <Button disabled={own} loading={dismiss.isPending} onClick={() => void keep()}>
+              <Button
+                variant="outline"
+                disabled={own}
+                loading={dismiss.isPending}
+                onClick={() => void keep()}
+              >
                 {t("item.keep")}
               </Button>
             ) : null}

@@ -7,6 +7,7 @@ import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
 import { callRpc, rec, RpcError, str } from "../../lib/rpc";
 import { localePath } from "../catalog/paths";
+import { parseAttachmentIds } from "./attachment-ids";
 import { isTicketCategory } from "./categories";
 import type { SupportActionState } from "./types";
 
@@ -40,6 +41,9 @@ export async function submitTicket(
   if (body === "" || body.length > 8000) return fail("invalid_input");
   if (orderId !== "" && !UUID.test(orderId)) return fail("invalid_input");
   if (shipmentId !== "" && !UUID.test(shipmentId)) return fail("invalid_input");
+  // Pictures the browser already uploaded (migration 0270): file uuids, at most 3, each checked again by the database.
+  const attachments = parseAttachmentIds(text(fd, "attachments"));
+  if (!attachments) return fail("invalid_input");
   let id: string;
   try {
     const o = rec(
@@ -50,6 +54,7 @@ export async function submitTicket(
         p_order_id: orderId === "" ? null : orderId,
         p_shipment_id: shipmentId === "" ? null : shipmentId,
         p_idempotency_key: key !== "" && key.length <= 100 ? key : null,
+        ...(attachments.length > 0 ? { p_attachment_media_ids: attachments } : {}),
       }),
       "ticket",
     );
@@ -68,8 +73,15 @@ export async function replyToTicket(
   const ticketId = text(fd, "ticketId");
   const body = text(fd, "body");
   if (!UUID.test(ticketId) || body === "" || body.length > 8000) return fail("invalid_input");
+  // Pictures the browser already uploaded (migration 0226): file uuids, at most 3, each checked again by the database.
+  const attachments = parseAttachmentIds(text(fd, "attachments"));
+  if (!attachments) return fail("invalid_input");
   try {
-    await callRpc("post_ticket_message", { p_ticket_id: ticketId, p_body: body });
+    await callRpc("post_ticket_message", {
+      p_ticket_id: ticketId,
+      p_body: body,
+      ...(attachments.length > 0 ? { p_attachment_media_ids: attachments } : {}),
+    });
     refresh();
     return { status: "ok", seq: seqNow() };
   } catch (e) {

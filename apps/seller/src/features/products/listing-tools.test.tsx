@@ -287,10 +287,10 @@ describe("product page", () => {
     const user = userEvent.setup();
     renderApp(`/products/${PID}`);
     await screen.findByText("This product is live.");
-    // the screen-reader-only h1 (one h1 per page) carries the same words; only the visible form heading must be gone
-    expect(
-      screen.queryAllByText("Product details").filter((el) => !el.classList.contains("sr-only")),
-    ).toHaveLength(0);
+    // the edit form is gone: the details are shown read only (products-16), with no field to type in and no Save
+    expect(screen.queryByLabelText(/Product name/)).toBeNull();
+    expect(screen.queryByRole("button", { name: "Save changes" })).toBeNull();
+    expect(screen.getByText(/cannot be changed in the product's current state/)).toBeTruthy();
     await user.click(screen.getByRole("button", { name: "Pause" }));
     await waitFor(() => expect(calls("seller_change_product_status")).toHaveLength(1));
     expect(calls("seller_change_product_status")[0]![1]).toMatchObject({

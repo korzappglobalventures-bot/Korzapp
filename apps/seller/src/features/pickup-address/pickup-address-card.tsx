@@ -22,7 +22,13 @@ import type { PickupAddress } from "./schema";
 
 const PINCODE = /^[1-9][0-9]{5}$/;
 
-function AddressForm({ current }: { current: PickupAddress }) {
+function AddressForm({
+  current,
+  readOnlyNoteAbove = false,
+}: {
+  current: PickupAddress;
+  readOnlyNoteAbove?: boolean;
+}) {
   const t = useTranslations("delivery");
   const save = useSavePickupAddress();
   const { toast } = useSellerToast();
@@ -93,7 +99,9 @@ function AddressForm({ current }: { current: PickupAddress }) {
       <h2 className="mb-1 text-base font-semibold">{t("pickupAddress.title")}</h2>
       <p className="mb-3 text-sm text-muted-foreground">{t("pickupAddress.hint")}</p>
       <form ref={formRef} onSubmit={(e) => void submit(e)} noValidate className="space-y-4">
-        {readOnly ? <Alert variant="info">{t("pickupAddress.readOnly")}</Alert> : null}
+        {readOnly && !readOnlyNoteAbove ? (
+          <Alert variant="info">{t("pickupAddress.readOnly")}</Alert>
+        ) : null}
         {!current.has_address && !readOnly ? (
           <Alert variant="info">{t("pickupAddress.none")}</Alert>
         ) : null}
@@ -200,7 +208,14 @@ function AddressForm({ current }: { current: PickupAddress }) {
 }
 
 /** Settings → Delivery: add or change the one pickup address (api.get_pickup_address / set_pickup_address, 0110). */
-export function PickupAddressCard({ query }: { query?: ReturnType<typeof usePickupAddress> } = {}) {
+export function PickupAddressCard({
+  query,
+  readOnlyNoteAbove = false,
+}: {
+  query?: ReturnType<typeof usePickupAddress>;
+  /** The page already says once, under its title, why nothing can be changed: the card does not repeat it. */
+  readOnlyNoteAbove?: boolean;
+} = {}) {
   const t = useTranslations("delivery");
   // The delivery page reads the address itself (one skeleton for the whole page) and hands the query in, so the
   // card does not mount a second observer that would refetch a failed read.
@@ -222,5 +237,5 @@ export function PickupAddressCard({ query }: { query?: ReturnType<typeof usePick
   if (q.isPending) {
     return showSkeleton ? <Skeleton className="h-64 w-full" aria-busy="true" /> : null;
   }
-  return <AddressForm current={q.data} />;
+  return <AddressForm current={q.data} readOnlyNoteAbove={readOnlyNoteAbove} />;
 }

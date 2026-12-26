@@ -1,5 +1,12 @@
 import type { Locale } from "@korza/i18n";
-import { buttonVariants, EmptyState, PaginationNav, Search, SlidersHorizontal } from "@korza/ui";
+import {
+  buttonVariants,
+  cn,
+  EmptyState,
+  PaginationNav,
+  Search,
+  SlidersHorizontal,
+} from "@korza/ui";
 import Link from "next/link";
 import { catalogT } from "../catalog/catalog-t";
 import { localePath } from "../catalog/paths";
@@ -13,6 +20,7 @@ import { FilterPanel } from "./filter-panel";
 import {
   activeFilterCount,
   clearedFilters,
+  isQueryTooShort,
   nextPageState,
   pageNumber,
   previousPageState,
@@ -45,6 +53,27 @@ export async function ResultsView({
       <>
         <h1 className="text-2xl font-bold sm:text-3xl">{t("page.heading")}</h1>
         <EmptyState icon={<Search />} title={t("page.promptTitle")} hint={t("page.promptHint")} />
+        <BrowseCategories
+          locale={locale}
+          heading={t("page.browseHeading")}
+          headingId="search-browse"
+        />
+      </>
+    );
+  }
+
+  // One letter: answer at once with a hint, never reaching the database.
+  if (isQueryTooShort(state.q)) {
+    return (
+      <>
+        <h1 className="text-2xl font-bold [overflow-wrap:anywhere] sm:text-3xl">
+          {t("page.headingWithQuery", { query: state.q })}
+        </h1>
+        <EmptyState
+          icon={<Search />}
+          title={t("page.tooShortTitle")}
+          hint={t("page.tooShortHint")}
+        />
         <BrowseCategories
           locale={locale}
           heading={t("page.browseHeading")}
@@ -128,23 +157,34 @@ export async function ResultsView({
     <>
       <header className="flex flex-col gap-1">
         {heading}
-        {/* Announced politely when results change; no total counts, only this page and has_more. */}
+        {/* Announced politely when results change; no total counts, only this page and has_more. With no results the
+            empty state below says it in words, so the count is only read out, not shown a second time. */}
         <p
           role="status"
           aria-live="polite"
-          className="text-sm text-muted-foreground sm:text-base [overflow-wrap:anywhere]"
+          className={cn(
+            "text-sm text-muted-foreground sm:text-base [overflow-wrap:anywhere]",
+            result.items.length === 0 && "sr-only",
+          )}
         >
           {t("page.status", {
             count: result.items.length,
-            query: state.q,
             hasMore: String(result.hasMore),
           })}
         </p>
       </header>
       <div className="flex flex-col gap-6 lg:flex-row lg:items-start">
         {/* Desktop: the filters in a sidebar that stays in view (and scrolls on its own when taller than the screen). */}
-        <aside className="hidden lg:sticky lg:top-20 lg:block lg:max-h-[calc(100dvh-6rem)] lg:w-72 lg:shrink-0 lg:overflow-y-auto">
-          <FilterPanel state={state} facets={result.facets} locale={locale} t={t} pincode={pin} />
+        {/* The frame is on the scroll container, so its edges are always drawn; Apply stays pinned at its bottom. */}
+        <aside className="hidden lg:sticky lg:top-20 lg:block lg:max-h-[calc(100dvh-6rem)] lg:w-72 lg:shrink-0 lg:overflow-y-auto lg:rounded-xl lg:border lg:border-border">
+          <FilterPanel
+            state={state}
+            facets={result.facets}
+            locale={locale}
+            t={t}
+            pincode={pin}
+            sticky
+          />
         </aside>
         <div className="flex min-w-0 flex-1 flex-col gap-5">
           {/* Phone and tablet: results come first; the same GET form sits in a native disclosure (no script needed). */}

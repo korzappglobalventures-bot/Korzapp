@@ -118,6 +118,25 @@ describe("payments screen", () => {
     expect(screen.getByText("Fin One Pvt Ltd, account ending 4321")).toBeTruthy();
   });
 
+  it("labels the owner-only actions for shop staff instead of offering them (class A 14)", async () => {
+    serve({
+      seller_finance_summary: () => summary(),
+      // api.my_seller_access answers is_owner false for shop staff (migration 0273): the screen's owner hint.
+      my_seller_access: () => ({
+        seller_count: 1,
+        agent_only: false,
+        is_owner: false,
+        sellers: [],
+      }),
+    });
+    renderApp("/payments");
+    expect(await screen.findByText("Only the shop owner can ask for a payout.")).toBeTruthy();
+    expect(
+      screen.getByText("Only the shop owner can add or change the bank account."),
+    ).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Send request" })).toBeNull();
+  });
+
   it("shows the KPI row with what Korzapp owes and what the seller owes", async () => {
     serve({ seller_finance_summary: () => summary() });
     renderApp("/payments");
@@ -126,6 +145,24 @@ describe("payments screen", () => {
     expect(screen.getByText("You owe Korzapp")).toBeTruthy();
     expect(screen.getByText("₹39,600")).toBeTruthy();
     expect(screen.getByText("₹400")).toBeTruthy();
+  });
+
+  it("puts the payout request right below the balance on a phone (owner decision 12)", async () => {
+    serve({ seller_finance_summary: () => summary({ reserved_paise: 5_000 }) });
+    renderApp("/payments");
+    const available = (await screen.findByText("You can ask for")).closest("div.rounded-2xl")!;
+    const request = screen.getByTestId("payout-request-card");
+    const other = screen.getByText("Korzapp owes you").closest("div.rounded-2xl")!;
+    const order = (el: Element) => {
+      const m = /(?:^|\s)(order-(?:first|\d))(?:\s|$)/.exec(el.className);
+      return m![1];
+    };
+    expect(order(available)).toBe("order-first");
+    expect(order(request)).toBe("order-2");
+    expect(order(other)).toBe("order-3");
+    // Large screens keep the numbers in one row above the request.
+    expect(request.className).toContain("lg:order-last");
+    expect(other.className).toContain("lg:order-none");
   });
 
   it("fills the amount with the available balance when Use max is clicked", async () => {
@@ -346,6 +383,52 @@ describe("payments screen", () => {
     const table = await screen.findByRole("table");
     expect(within(table).getByText("Sale credited to you")).toBeTruthy();
     expect(within(table).getByText(/Order KZ-77/)).toBeTruthy();
+    // Class A 11: each line opens a prefilled payment ticket.
+    const ask = within(table).getByRole("link", { name: /^Question this line/ });
+    const href = new URL(ask.getAttribute("href") ?? "", "http://x");
+    expect(href.pathname).toBe("/support");
+    expect(href.searchParams.get("category")).toBe("payment_refund");
+    expect(href.searchParams.get("body")).toContain("KZ-77");
+  });
+
+  it("downloads every page of the statement as one CSV file", async () => {
+    const line = (id: number) => ({
+      line_id: id,
+      direction: "C",
+      amount_paise: 1000 * id,
+      account: "seller_payable",
+      kind: "sale",
+      status: "posted",
+      at: "2026-12-12T10:00:00Z",
+      source_type: "shipment",
+      order_no: `KZ-${id}`,
+      reference: null,
+    });
+    serve({
+      seller_finance_summary: () => summary(),
+      seller_statement: (args) =>
+        args["p_after"]
+          ? { items: [line(2)], next: null }
+          : { items: [line(1)], next: { line_id: 1 } },
+    });
+    const created: Blob[] = [];
+    const createObjectURL = vi.fn((b: Blob) => {
+      created.push(b);
+      return "blob:x";
+    });
+    Object.assign(URL, { createObjectURL, revokeObjectURL: vi.fn() });
+    const click = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
+    const user = userEvent.setup();
+    renderApp("/payments");
+    await user.click(await screen.findByRole("tab", { name: "Statement" }));
+    await user.click(await screen.findByRole("button", { name: "Download statement (CSV)" }));
+    await waitFor(() => expect(click).toHaveBeenCalled());
+    const text = await created[0]!.text();
+    expect(text).toContain("Date (IST),Entry,Order,Reference,Amount (₹),Status");
+    expect(text).toContain("KZ-1");
+    expect(text).toContain("KZ-2");
+    expect(calls("seller_statement").length).toBeGreaterThanOrEqual(2);
+    click.mockRestore();
   });
 
   it("shows the COD account with collected, remitted, reconciled and discrepancy", async () => {

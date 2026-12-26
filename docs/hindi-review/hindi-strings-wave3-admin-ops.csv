@@ -1,0 +1,192 @@
+key,en,hi_draft,note
+adminWave3Ops.overrides.heading,Overrides,ऑर्डर में बदलाव,admin app is English only today; draft for the native read
+adminWave3Ops.overrides.loadFailed,Could not load what can be changed on this order.,"इस ऑर्डर में क्या बदला जा सकता है, यह लोड नहीं हो सका।",admin app is English only today; draft for the native read
+adminWave3Ops.overrides.retry,Try again,फिर कोशिश करें,admin app is English only today; draft for the native read
+adminWave3Ops.overrides.working,Saving…,सहेज रहे हैं…,admin app is English only today; draft for the native read
+adminWave3Ops.overrides.goBack,Go back,वापस जाएँ,admin app is English only today; draft for the native read
+adminWave3Ops.overrides.reasonLabel,Reason (kept with the order),कारण (ऑर्डर के साथ सहेजा जाता है),admin app is English only today; draft for the native read
+adminWave3Ops.overrides.reasonHint,"Required, at least {min} characters. It is saved with who made the change.","ज़रूरी, कम से कम {min} अक्षर। यह बदलाव करने वाले के साथ सहेजा जाता है।",admin app is English only today; draft for the native read
+adminWave3Ops.overrides.reasonShort,Write a reason of at least {min} characters.,कम से कम {min} अक्षर का कारण लिखें।,admin app is English only today; draft for the native read
+adminWave3Ops.overrides.unknownSeller,Unknown seller,अज्ञात विक्रेता,admin app is English only today; draft for the native read
+adminWave3Ops.overrides.byYou,by you,आपके द्वारा,admin app is English only today; draft for the native read
+adminWave3Ops.overrides.historyHeading,Override history,बदलाव का इतिहास,admin app is English only today; draft for the native read
+adminWave3Ops.overrides.historyEmpty,No overrides applied to this order.,इस ऑर्डर में कोई बदलाव नहीं हुआ।,admin app is English only today; draft for the native read
+adminWave3Ops.overrides.historyReason,Reason: {reason},कारण: {reason},admin app is English only today; draft for the native read
+adminWave3Ops.overrides.history.force_cancel,Order cancelled by staff,स्टाफ ने ऑर्डर रद्द किया,admin app is English only today; draft for the native read
+adminWave3Ops.overrides.history.fix_address,Delivery address corrected by staff,स्टाफ ने डिलीवरी पता सुधारा,admin app is English only today; draft for the native read
+adminWave3Ops.overrides.history.change_delivery_mode,Delivery mode changed by staff,स्टाफ ने डिलीवरी का तरीका बदला,admin app is English only today; draft for the native read
+adminWave3Ops.overrides.cancel.button,Cancel order,ऑर्डर रद्द करें,admin app is English only today; draft for the native read
+adminWave3Ops.overrides.cancel.title,Cancel this order?,यह ऑर्डर रद्द करें?,admin app is English only today; draft for the native read
+adminWave3Ops.overrides.cancel.body,"The order and its shipments are cancelled and the held stock goes back on sale. The customer is told. Nothing was paid online, so there is nothing to refund.","ऑर्डर और उसकी शिपमेंट रद्द हो जाती हैं और रोका गया स्टॉक फिर बिक्री के लिए आ जाता है। ग्राहक को बताया जाता है। ऑनलाइन कुछ चुकाया नहीं गया, इसलिए रिफ़ंड नहीं होगा।",admin app is English only today; draft for the native read
+adminWave3Ops.overrides.cancel.bodyPaid,The order and its shipments are cancelled and the held stock goes back on sale. The whole online payment is sent for refund. The customer is told.,ऑर्डर और उसकी शिपमेंट रद्द हो जाती हैं और रोका गया स्टॉक फिर बिक्री के लिए आ जाता है। पूरा ऑनलाइन भुगतान रिफ़ंड के लिए भेजा जाता है। ग्राहक को बताया जाता है।,admin app is English only today; draft for the native read
+adminWave3Ops.overrides.cancel.confirm,Cancel order,ऑर्डर रद्द करें,admin app is English only today; draft for the native read
+adminWave3Ops.overrides.address.button,Fix address,पता सुधारें,admin app is English only today; draft for the native read
+adminWave3Ops.overrides.address.title,Correct the delivery address,डिलीवरी पता सुधारें,admin app is English only today; draft for the native read
+adminWave3Ops.overrides.address.body,"Only the street, landmark, city and PIN code can change. The state stays the same. The customer is told.","सिर्फ़ गली, लैंडमार्क, शहर और पिन कोड बदल सकते हैं। राज्य वही रहता है। ग्राहक को बताया जाता है।",admin app is English only today; draft for the native read
+adminWave3Ops.overrides.address.line1,Address line 1,पता पंक्ति 1,admin app is English only today; draft for the native read
+adminWave3Ops.overrides.address.line2,Address line 2 (optional),पता पंक्ति 2 (वैकल्पिक),admin app is English only today; draft for the native read
+adminWave3Ops.overrides.address.landmark,Landmark (optional),लैंडमार्क (वैकल्पिक),admin app is English only today; draft for the native read
+adminWave3Ops.overrides.address.city,City,शहर,admin app is English only today; draft for the native read
+adminWave3Ops.overrides.address.pincode,PIN code,पिन कोड,admin app is English only today; draft for the native read
+adminWave3Ops.overrides.address.stateFixed,State: {state} (cannot be changed here),राज्य: {state} (यहाँ नहीं बदला जा सकता),admin app is English only today; draft for the native read
+adminWave3Ops.overrides.address.confirm,Save address,पता सहेजें,admin app is English only today; draft for the native read
+adminWave3Ops.overrides.mode.listLabel,Delivery mode by shipment,शिपमेंट के हिसाब से डिलीवरी का तरीका,admin app is English only today; draft for the native read
+adminWave3Ops.overrides.mode.button,Change delivery mode,डिलीवरी का तरीका बदलें,admin app is English only today; draft for the native read
+adminWave3Ops.overrides.mode.title,Change the delivery mode,डिलीवरी का तरीका बदलें,admin app is English only today; draft for the native read
+adminWave3Ops.overrides.mode.body,"Only before the shop packs the parcel, and only between delivery by the shop and pickup by the customer.","सिर्फ़ तब जब दुकान ने पार्सल पैक न किया हो, और सिर्फ़ दुकान की डिलीवरी और ग्राहक के खुद लेने के बीच।",admin app is English only today; draft for the native read
+adminWave3Ops.overrides.mode.newMode,New delivery mode,डिलीवरी का नया तरीका,admin app is English only today; draft for the native read
+adminWave3Ops.overrides.mode.confirm,Change to {mode},{mode} में बदलें,admin app is English only today; draft for the native read
+adminWave3Ops.overrides.blocks.invalidState,not possible at this stage of the order.,ऑर्डर की इस स्थिति में संभव नहीं।,admin app is English only today; draft for the native read
+adminWave3Ops.overrides.blocks.manualRequired,needs a person to handle it outside this screen (money or a fee would change).,इसे इस स्क्रीन के बाहर किसी व्यक्ति को संभालना होगा (पैसे या शुल्क में बदलाव होगा)।,admin app is English only today; draft for the native read
+adminWave3Ops.overrides.blocks.refundInProgress,not possible while a refund is in progress.,रिफ़ंड चलते समय संभव नहीं।,admin app is English only today; draft for the native read
+adminWave3Ops.overrides.blocks.modeUnavailable,"the shop does not offer another mode, or home delivery is switched off for it.","दुकान कोई और तरीका नहीं देती, या उसके लिए घर तक डिलीवरी बंद है।",admin app is English only today; draft for the native read
+adminWave3Ops.overrides.errors.network,Could not reach the server. Check the connection and try again.,सर्वर तक नहीं पहुँच सके। कनेक्शन देखकर फिर कोशिश करें।,admin app is English only today; draft for the native read
+adminWave3Ops.overrides.errors.forbidden,You do not have permission to change orders.,आपके पास ऑर्डर बदलने की अनुमति नहीं है।,admin app is English only today; draft for the native read
+adminWave3Ops.overrides.errors.invalid,Check the details and the reason (at least 10 characters).,ब्योरा और कारण देखें (कम से कम 10 अक्षर)।,admin app is English only today; draft for the native read
+adminWave3Ops.overrides.errors.notFound,This order or shipment no longer exists.,यह ऑर्डर या शिपमेंट अब मौजूद नहीं है।,admin app is English only today; draft for the native read
+adminWave3Ops.overrides.errors.invalidState,The order has moved on and this change is no longer possible. Refresh the order.,ऑर्डर आगे बढ़ चुका है और यह बदलाव अब संभव नहीं। ऑर्डर ताज़ा करें।,admin app is English only today; draft for the native read
+adminWave3Ops.overrides.errors.manualRequired,This cannot be done here because money or a fee would change. A person must handle it outside this screen.,यह यहाँ नहीं हो सकता क्योंकि पैसे या शुल्क में बदलाव होगा। इसे इस स्क्रीन के बाहर किसी व्यक्ति को संभालना होगा।,admin app is English only today; draft for the native read
+adminWave3Ops.overrides.errors.refundInProgress,A refund is in progress on this order. Try again when it is done.,इस ऑर्डर पर रिफ़ंड चल रहा है। पूरा होने पर फिर कोशिश करें।,admin app is English only today; draft for the native read
+adminWave3Ops.overrides.errors.modeUnavailable,That delivery mode is not available for this shop.,इस दुकान के लिए वह डिलीवरी तरीका उपलब्ध नहीं है।,admin app is English only today; draft for the native read
+adminWave3Ops.overrides.errors.sameValue,Nothing would change: the value is the same.,कुछ नहीं बदलेगा: मान वही है।,admin app is English only today; draft for the native read
+adminWave3Ops.overrides.errors.stateChange,The state cannot be changed here.,राज्य यहाँ नहीं बदला जा सकता।,admin app is English only today; draft for the native read
+adminWave3Ops.overrides.errors.unknown,Something went wrong. Try again.,कुछ गड़बड़ हुई। फिर कोशिश करें।,admin app is English only today; draft for the native read
+adminWave3Ops.config.title,Platform settings,प्लेटफ़ॉर्म सेटिंग,admin app is English only today; draft for the native read
+adminWave3Ops.config.intro,Change an approved setting that the platform reads. Every change is proposed by one person and approved by a different person.,"प्लेटफ़ॉर्म जो मंज़ूर सेटिंग पढ़ता है, उसे यहाँ बदलें। हर बदलाव एक व्यक्ति प्रस्तावित करता है और दूसरा व्यक्ति मंज़ूर करता है।",admin app is English only today; draft for the native read
+adminWave3Ops.config.notice,"Nothing here is a business decision made for you. A setting that has no value stays unset, and the platform then uses its built-in default. Money, tax and commission values need the client or the accountant before they are approved.","यहाँ कोई व्यावसायिक फ़ैसला आपके लिए नहीं लिया जाता। जिस सेटिंग में मान नहीं है, वह खाली रहती है और प्लेटफ़ॉर्म अपना तय डिफ़ॉल्ट इस्तेमाल करता है। पैसे, कर और कमीशन के मान मंज़ूर करने से पहले क्लाइंट या अकाउंटेंट से पूछें।",admin app is English only today; draft for the native read
+adminWave3Ops.config.loadError,We could not load the platform settings.,प्लेटफ़ॉर्म सेटिंग लोड नहीं हो सकीं।,admin app is English only today; draft for the native read
+adminWave3Ops.config.working,Working...,हो रहा है...,admin app is English only today; draft for the native read
+adminWave3Ops.config.goBack,Go back,वापस जाएँ,admin app is English only today; draft for the native read
+adminWave3Ops.config.reasonLabel,Reason,कारण,admin app is English only today; draft for the native read
+adminWave3Ops.config.reasonHint,"Say why, at least {min} characters. It is kept in the audit history.","कारण लिखें, कम से कम {min} अक्षर। यह ऑडिट इतिहास में रहता है।",admin app is English only today; draft for the native read
+adminWave3Ops.config.reasonShort,Write at least {min} characters.,कम से कम {min} अक्षर लिखें।,admin app is English only today; draft for the native read
+adminWave3Ops.config.notSet,not set,तय नहीं,admin app is English only today; draft for the native read
+adminWave3Ops.config.notApprovedNote,"Written directly in the database, not approved on this screen. Read only here.","सीधे डेटाबेस में लिखा गया, इस स्क्रीन से मंज़ूर नहीं हुआ। यहाँ सिर्फ़ पढ़ा जा सकता है।",admin app is English only today; draft for the native read
+adminWave3Ops.config.unknownNote,This setting is not managed on this screen.,यह सेटिंग इस स्क्रीन से नहीं बदली जाती।,admin app is English only today; draft for the native read
+adminWave3Ops.config.errors.forbidden,"You do not have permission to manage platform settings, or your 2-step sign-in has expired.","आपको प्लेटफ़ॉर्म सेटिंग बदलने की अनुमति नहीं है, या आपका 2-चरण साइन-इन समाप्त हो गया है।",admin app is English only today; draft for the native read
+adminWave3Ops.config.errors.invalid,"Check the key, the value and the reason, then try again.","कुंजी, मान और कारण जाँचें, फिर दोबारा कोशिश करें।",admin app is English only today; draft for the native read
+adminWave3Ops.config.errors.unknownKey,This setting cannot be changed on this screen.,यह सेटिंग इस स्क्रीन से नहीं बदली जा सकती।,admin app is English only today; draft for the native read
+adminWave3Ops.config.errors.notFound,That proposal no longer exists.,यह प्रस्ताव अब मौजूद नहीं है।,admin app is English only today; draft for the native read
+adminWave3Ops.config.errors.invalidState,That proposal was already decided or withdrawn.,इस प्रस्ताव पर पहले ही फ़ैसला हो चुका है या यह वापस लिया जा चुका है।,admin app is English only today; draft for the native read
+adminWave3Ops.config.errors.makerChecker,A different person must decide your proposal.,आपके प्रस्ताव पर कोई दूसरा व्यक्ति फ़ैसला करेगा।,admin app is English only today; draft for the native read
+adminWave3Ops.config.errors.alreadyPending,This setting already has a proposal waiting. Decide or withdraw it first.,इस सेटिंग का एक प्रस्ताव पहले से इंतज़ार में है। पहले उस पर फ़ैसला करें या उसे वापस लें।,admin app is English only today; draft for the native read
+adminWave3Ops.config.errors.sameValue,This is already the value in force.,यही मान पहले से लागू है।,admin app is English only today; draft for the native read
+adminWave3Ops.config.errors.nothingToEnd,"This setting has no value in force, so there is nothing to end.","इस सेटिंग का कोई मान लागू नहीं है, इसलिए समाप्त करने के लिए कुछ नहीं है।",admin app is English only today; draft for the native read
+adminWave3Ops.config.errors.stale,The value changed after this proposal was written. Reject it and propose again.,यह प्रस्ताव लिखे जाने के बाद मान बदल गया। इसे अस्वीकार करें और दोबारा प्रस्ताव दें।,admin app is English only today; draft for the native read
+adminWave3Ops.config.errors.conflict,The change could not be saved. Reload and try again.,बदलाव सहेजा नहीं जा सका। पेज दोबारा खोलकर कोशिश करें।,admin app is English only today; draft for the native read
+adminWave3Ops.config.errors.network,We could not reach the server. Check your connection and try again.,सर्वर से संपर्क नहीं हो सका। कनेक्शन जाँचकर दोबारा कोशिश करें।,admin app is English only today; draft for the native read
+adminWave3Ops.config.errors.unknown,Something went wrong. Try again.,कुछ गड़बड़ हुई। दोबारा कोशिश करें।,admin app is English only today; draft for the native read
+adminWave3Ops.config.propose.heading,Propose a change,बदलाव का प्रस्ताव दें,admin app is English only today; draft for the native read
+adminWave3Ops.config.propose.intro,A proposal changes nothing until a second person approves it.,दूसरे व्यक्ति के मंज़ूर करने तक प्रस्ताव से कुछ नहीं बदलता।,admin app is English only today; draft for the native read
+adminWave3Ops.config.propose.keyLabel,Setting key,सेटिंग की कुंजी,admin app is English only today; draft for the native read
+adminWave3Ops.config.propose.keyHint,Start typing to see the keys this screen can change.,"टाइप करना शुरू करें, इस स्क्रीन से बदली जा सकने वाली कुंजियाँ दिखेंगी।",admin app is English only today; draft for the native read
+adminWave3Ops.config.propose.keyUnknown,This key cannot be changed on this screen.,यह कुंजी इस स्क्रीन से नहीं बदली जा सकती।,admin app is English only today; draft for the native read
+adminWave3Ops.config.propose.keyRequired,Choose a setting key.,सेटिंग की कुंजी चुनें।,admin app is English only today; draft for the native read
+adminWave3Ops.config.propose.actionLabel,What to do,क्या करना है,admin app is English only today; draft for the native read
+adminWave3Ops.config.propose.actionSet,Set a value,मान तय करें,admin app is English only today; draft for the native read
+adminWave3Ops.config.propose.actionEnd,End the value in force (go back to the built-in default),लागू मान समाप्त करें (तय डिफ़ॉल्ट पर लौटें),admin app is English only today; draft for the native read
+adminWave3Ops.config.propose.endNote,"After approval the setting has no value, and the platform uses its built-in default.",मंज़ूरी के बाद सेटिंग में कोई मान नहीं रहेगा और प्लेटफ़ॉर्म अपना तय डिफ़ॉल्ट इस्तेमाल करेगा।,admin app is English only today; draft for the native read
+adminWave3Ops.config.propose.valueLabel,New value,नया मान,admin app is English only today; draft for the native read
+adminWave3Ops.config.propose.choose,Choose,चुनें,admin app is English only today; draft for the native read
+adminWave3Ops.config.propose.send,Send for approval,मंज़ूरी के लिए भेजें,admin app is English only today; draft for the native read
+adminWave3Ops.config.propose.done,Sent. A different person must approve it before anything changes.,भेज दिया। कुछ बदलने से पहले कोई दूसरा व्यक्ति इसे मंज़ूर करेगा।,admin app is English only today; draft for the native read
+adminWave3Ops.config.propose.confirmTitle,Send a change for {key}?,{key} के लिए बदलाव भेजें?,admin app is English only today; draft for the native read
+adminWave3Ops.config.propose.confirmEnd,This asks to end the value in force. Nothing changes until a different person approves.,यह लागू मान समाप्त करने का अनुरोध है। दूसरे व्यक्ति के मंज़ूर करने तक कुछ नहीं बदलता।,admin app is English only today; draft for the native read
+adminWave3Ops.config.propose.confirmSet,This asks to set the value to {value}. Nothing changes until a different person approves.,यह मान को {value} करने का अनुरोध है। दूसरे व्यक्ति के मंज़ूर करने तक कुछ नहीं बदलता।,admin app is English only today; draft for the native read
+adminWave3Ops.config.propose.value.empty,Enter a value.,मान लिखें।,admin app is English only today; draft for the native read
+adminWave3Ops.config.propose.value.number,Enter a whole number in the allowed range.,अनुमत सीमा में पूरी संख्या लिखें।,admin app is English only today; draft for the native read
+adminWave3Ops.config.propose.value.choice,Choose one of the allowed values.,अनुमत मानों में से एक चुनें।,admin app is English only today; draft for the native read
+adminWave3Ops.config.propose.value.text,Use 1 to 200 characters.,1 से 200 अक्षर लिखें।,admin app is English only today; draft for the native read
+adminWave3Ops.config.propose.value.list,"Enter one item per line, at most 200 items.","हर पंक्ति में एक चीज़ लिखें, ज़्यादा से ज़्यादा 200।",admin app is English only today; draft for the native read
+adminWave3Ops.config.propose.hint.int,A whole number.,एक पूरी संख्या।,admin app is English only today; draft for the native read
+adminWave3Ops.config.propose.hint.paise,A whole number of paise (100 paise = 1 rupee).,पैसे में पूरी संख्या (100 पैसे = 1 रुपया)।,admin app is English only today; draft for the native read
+adminWave3Ops.config.propose.hint.bps,"Basis points, a whole number from 0 to 10000 (100 = 1%).","बेसिस पॉइंट, 0 से 10000 तक पूरी संख्या (100 = 1%)।",admin app is English only today; draft for the native read
+adminWave3Ops.config.propose.hint.boolean,Choose true or false.,सही या ग़लत चुनें।,admin app is English only today; draft for the native read
+adminWave3Ops.config.propose.hint.text,"Plain text, 1 to 200 characters.","सादा पाठ, 1 से 200 अक्षर।",admin app is English only today; draft for the native read
+adminWave3Ops.config.propose.hint.list,One item per line.,हर पंक्ति में एक चीज़।,admin app is English only today; draft for the native read
+adminWave3Ops.config.pending.heading,Waiting for a second person,दूसरे व्यक्ति का इंतज़ार,admin app is English only today; draft for the native read
+adminWave3Ops.config.pending.empty,No proposal is waiting.,कोई प्रस्ताव इंतज़ार में नहीं है।,admin app is English only today; draft for the native read
+adminWave3Ops.config.pending.by,Proposed by {name},{name} ने प्रस्ताव दिया,admin app is English only today; draft for the native read
+adminWave3Ops.config.pending.endLine,End the value in force,लागू मान समाप्त करें,admin app is English only today; draft for the native read
+adminWave3Ops.config.pending.setLine,Set to,यह मान करें,admin app is English only today; draft for the native read
+adminWave3Ops.config.pending.currentLine,now,अभी,admin app is English only today; draft for the native read
+adminWave3Ops.config.pending.approve,Approve,मंज़ूर करें,admin app is English only today; draft for the native read
+adminWave3Ops.config.pending.reject,Reject,अस्वीकार करें,admin app is English only today; draft for the native read
+adminWave3Ops.config.pending.approveTitle,Approve the change for {key}?,{key} का बदलाव मंज़ूर करें?,admin app is English only today; draft for the native read
+adminWave3Ops.config.pending.rejectTitle,Reject the change for {key}?,{key} का बदलाव अस्वीकार करें?,admin app is English only today; draft for the native read
+adminWave3Ops.config.pending.endSummary,The value in force will end.,लागू मान समाप्त हो जाएगा।,admin app is English only today; draft for the native read
+adminWave3Ops.config.pending.setSummary,The value will become {value}.,मान {value} हो जाएगा।,admin app is English only today; draft for the native read
+adminWave3Ops.config.pending.staleNote,The value changed after this proposal was written. It cannot be approved; reject it and propose again.,यह प्रस्ताव लिखे जाने के बाद मान बदल गया। इसे मंज़ूर नहीं किया जा सकता; अस्वीकार करके दोबारा प्रस्ताव दें।,admin app is English only today; draft for the native read
+adminWave3Ops.config.pending.withdraw,Withdraw,वापस लें,admin app is English only today; draft for the native read
+adminWave3Ops.config.pending.needsOther,A different person must decide this.,इस पर कोई दूसरा व्यक्ति फ़ैसला करेगा।,admin app is English only today; draft for the native read
+adminWave3Ops.config.pending.optionalNote,Note (optional),टिप्पणी (वैकल्पिक),admin app is English only today; draft for the native read
+adminWave3Ops.config.history.show,Show history,इतिहास दिखाएँ,admin app is English only today; draft for the native read
+adminWave3Ops.config.history.hide,Hide history,इतिहास छिपाएँ,admin app is English only today; draft for the native read
+adminWave3Ops.config.history.rows,Values over time,समय के साथ मान,admin app is English only today; draft for the native read
+adminWave3Ops.config.history.proposals,Proposals,प्रस्ताव,admin app is English only today; draft for the native read
+adminWave3Ops.config.history.noRows,No value has ever been set.,अब तक कोई मान तय नहीं हुआ।,admin app is English only today; draft for the native read
+adminWave3Ops.config.history.noProposals,No proposal yet.,अभी कोई प्रस्ताव नहीं।,admin app is English only today; draft for the native read
+adminWave3Ops.config.history.setBy,"proposed by {maker}, approved by {checker}","{maker} ने प्रस्ताव दिया, {checker} ने मंज़ूर किया",admin app is English only today; draft for the native read
+adminWave3Ops.config.values.heading,Values,मान,admin app is English only today; draft for the native read
+adminWave3Ops.config.values.intro,"Every value the platform has read, newest first.","प्लेटफ़ॉर्म के सभी मान, नए पहले।",admin app is English only today; draft for the native read
+adminWave3Ops.config.values.search,Search by key,कुंजी से खोजें,admin app is English only today; draft for the native read
+adminWave3Ops.config.values.status,Status,स्थिति,admin app is English only today; draft for the native read
+adminWave3Ops.config.values.all,All,सभी,admin app is English only today; draft for the native read
+adminWave3Ops.config.values.empty,No values match.,कोई मान नहीं मिला।,admin app is English only today; draft for the native read
+adminWave3Ops.config.values.more,Show more,और दिखाएँ,admin app is English only today; draft for the native read
+adminWave3Ops.config.status.in_force,In force,लागू,admin app is English only today; draft for the native read
+adminWave3Ops.config.status.ended,Ended,समाप्त,admin app is English only today; draft for the native read
+adminWave3Ops.config.status.not_approved,Not approved,मंज़ूर नहीं,admin app is English only today; draft for the native read
+adminWave3Ops.config.proposalStatus.pending,Waiting,इंतज़ार में,admin app is English only today; draft for the native read
+adminWave3Ops.config.proposalStatus.approved,Approved,मंज़ूर,admin app is English only today; draft for the native read
+adminWave3Ops.config.proposalStatus.rejected,Rejected,अस्वीकृत,admin app is English only today; draft for the native read
+adminWave3Ops.config.proposalStatus.withdrawn,Withdrawn,वापस लिया,admin app is English only today; draft for the native read
+adminWave3Ops.deliveryProof.view,View photo,फ़ोटो देखें,admin app is English only today; draft for the native read
+adminWave3Ops.deliveryProof.reload,Reload photo,फ़ोटो दोबारा लोड करें,admin app is English only today; draft for the native read
+adminWave3Ops.deliveryProof.hide,Hide photo,फ़ोटो छिपाएँ,admin app is English only today; draft for the native read
+adminWave3Ops.deliveryProof.loading,Loading...,लोड हो रहा है...,admin app is English only today; draft for the native read
+adminWave3Ops.deliveryProof.failed,"Could not load the photo. Try again, or ask the owner if the photo link service is switched on.","फ़ोटो लोड नहीं हो सकी। दोबारा कोशिश करें, या मालिक से पूछें कि फ़ोटो लिंक सेवा चालू है या नहीं।",admin app is English only today; draft for the native read
+adminWave3Ops.deliveryProof.alt,Photo taken by the shop at the hand-over,सुपुर्दगी के समय दुकान द्वारा ली गई फ़ोटो,admin app is English only today; draft for the native read
+adminWave3Ops.precheck.heading,Reviewer pre-check,समीक्षक की पूर्व-जाँच,admin app is English only today; draft for the native read
+adminWave3Ops.precheck.advisory,"Tick what you have checked while reading the file. This is a memory aid for reviewers: it does not block approving, rejecting or asking for information.","फ़ाइल पढ़ते समय जो जाँच लिया उस पर निशान लगाएँ। यह समीक्षकों के लिए याद रखने का साधन है: इससे मंज़ूरी, अस्वीकृति या जानकारी माँगना नहीं रुकता।",admin app is English only today; draft for the native read
+adminWave3Ops.precheck.readOnly,These ticks can no longer be changed for this application.,इस आवेदन के लिए ये निशान अब बदले नहीं जा सकते।,admin app is English only today; draft for the native read
+adminWave3Ops.precheck.tickedBy,"Ticked by {name}, {when}","{name} ने निशान लगाया, {when}",admin app is English only today; draft for the native read
+adminWave3Ops.precheck.loadError,We could not load the pre-check list.,पूर्व-जाँच सूची लोड नहीं हो सकी।,admin app is English only today; draft for the native read
+adminWave3Ops.precheck.items.name_matches,The name on the application matches the PAN and the other documents,आवेदन का नाम PAN और अन्य दस्तावेज़ों से मेल खाता है,admin app is English only today; draft for the native read
+adminWave3Ops.precheck.items.pan_readable,The PAN document is readable and complete,PAN दस्तावेज़ पढ़ने योग्य और पूरा है,admin app is English only today; draft for the native read
+adminWave3Ops.precheck.items.documents_clear,"Every uploaded document is clear, not cropped, not expired","अपलोड किया हर दस्तावेज़ साफ़ है, कटा हुआ या समाप्त नहीं है",admin app is English only today; draft for the native read
+adminWave3Ops.precheck.items.bank_name_matches,The bank account holder name matches the seller or business name,बैंक खाताधारक का नाम विक्रेता या कारोबार के नाम से मेल खाता है,admin app is English only today; draft for the native read
+adminWave3Ops.precheck.items.pickup_address_complete,The pickup address is complete and in service,पिकअप पता पूरा है और सेवा क्षेत्र में है,admin app is English only today; draft for the native read
+adminWave3Ops.precheck.items.no_duplicate_shop,No other shop with the same PAN or the same bank account,उसी PAN या उसी बैंक खाते वाली कोई दूसरी दुकान नहीं है,admin app is English only today; draft for the native read
+adminWave3Ops.precheck.errors.forbidden,You do not have permission to change these ticks.,इन निशानों को बदलने की आपको अनुमति नहीं है।,admin app is English only today; draft for the native read
+adminWave3Ops.precheck.errors.notEditable,These ticks can no longer be changed for this application.,इस आवेदन के लिए ये निशान अब बदले नहीं जा सकते।,admin app is English only today; draft for the native read
+adminWave3Ops.precheck.errors.network,We could not save the tick. Check your connection and try again.,निशान सहेजा नहीं जा सका। कनेक्शन जाँचकर दोबारा कोशिश करें।,admin app is English only today; draft for the native read
+adminWave3Ops.fieldVisits.heading,Field visits,फ़ील्ड विज़िट,admin app is English only today; draft for the native read
+adminWave3Ops.fieldVisits.advisory,"A plain log of visits to this seller: the date, how it went and a short note. It is a memory aid. It does not score the seller and does not change their status.","इस विक्रेता के पास हुई विज़िट का सीधा-सादा रिकॉर्ड: तारीख, कैसा रहा और एक छोटा नोट। यह याद रखने में मदद के लिए है। इससे विक्रेता को कोई स्कोर नहीं मिलता और उसकी स्थिति नहीं बदलती।",admin app is English only today; draft for the native read
+adminWave3Ops.fieldVisits.empty,No visit has been logged yet.,अभी तक कोई विज़िट दर्ज नहीं हुई।,admin app is English only today; draft for the native read
+adminWave3Ops.fieldVisits.loggedBy,Logged by {name},{name} ने दर्ज किया,admin app is English only today; draft for the native read
+adminWave3Ops.fieldVisits.loadError,We could not load the field visits.,हम फ़ील्ड विज़िट लोड नहीं कर पाए।,admin app is English only today; draft for the native read
+adminWave3Ops.fieldVisits.addHeading,Log a visit,विज़िट दर्ज करें,admin app is English only today; draft for the native read
+adminWave3Ops.fieldVisits.date,Date of the visit,विज़िट की तारीख,admin app is English only today; draft for the native read
+adminWave3Ops.fieldVisits.outcome,How it went,कैसा रहा,admin app is English only today; draft for the native read
+adminWave3Ops.fieldVisits.note,Note,नोट,admin app is English only today; draft for the native read
+adminWave3Ops.fieldVisits.noteHint,"Plain text, {min} to {max} characters. Do not write phone numbers or bank details.","सादा टेक्स्ट, {min} से {max} अक्षर। फ़ोन नंबर या बैंक की जानकारी न लिखें।",admin app is English only today; draft for the native read
+adminWave3Ops.fieldVisits.noteShort,Write at least {min} characters.,कम से कम {min} अक्षर लिखें।,admin app is English only today; draft for the native read
+adminWave3Ops.fieldVisits.save,Save visit,विज़िट सहेजें,admin app is English only today; draft for the native read
+adminWave3Ops.fieldVisits.outcomes.ok,"Visited, all fine","विज़िट हुई, सब ठीक",admin app is English only today; draft for the native read
+adminWave3Ops.fieldVisits.outcomes.follow_up,"Visited, needs a follow-up","विज़िट हुई, आगे फ़ॉलो-अप चाहिए",admin app is English only today; draft for the native read
+adminWave3Ops.fieldVisits.outcomes.not_present,Nobody was there,वहाँ कोई नहीं मिला,admin app is English only today; draft for the native read
+adminWave3Ops.fieldVisits.outcomes.address_not_found,Address not found,पता नहीं मिला,admin app is English only today; draft for the native read
+adminWave3Ops.fieldVisits.outcomes.refused,Seller refused the visit,विक्रेता ने विज़िट से मना किया,admin app is English only today; draft for the native read
+adminWave3Ops.fieldVisits.errors.forbidden,You do not have permission to log visits.,आपको विज़िट दर्ज करने की अनुमति नहीं है।,admin app is English only today; draft for the native read
+adminWave3Ops.fieldVisits.errors.invalid,"Check the date (today or up to a year back) and the note, then try again.","तारीख (आज या एक साल तक पहले की) और नोट जाँचें, फिर दोबारा कोशिश करें।",admin app is English only today; draft for the native read
+adminWave3Ops.fieldVisits.errors.notAvailable,A visit cannot be logged for this seller in its current state.,इस विक्रेता की मौजूदा स्थिति में विज़िट दर्ज नहीं हो सकती।,admin app is English only today; draft for the native read
+adminWave3Ops.fieldVisits.errors.network,We could not save the visit. Check your connection and try again.,हम विज़िट सहेज नहीं पाए। अपना कनेक्शन जाँचें और दोबारा कोशिश करें।,admin app is English only today; draft for the native read
+adminWave3Ops.synonymRestore.button,Restore these words,ये शब्द वापस लाएँ,admin app is English only today; draft for the native read
+adminWave3Ops.synonymRestore.entry,Restored,वापस लाया गया,admin app is English only today; draft for the native read
+adminWave3Ops.synonymRestore.title,"Put ""{term}"" back to its earlier words?","""{term}"" को पहले वाले शब्दों पर वापस ले जाएँ?",admin app is English only today; draft for the native read
+adminWave3Ops.synonymRestore.body,"The entry will go back to: {words}. It is saved as a new change, so you can undo it from this list. It will not be marked as checked.","प्रविष्टि इन शब्दों पर वापस जाएगी: {words}। यह एक नए बदलाव की तरह सहेजा जाता है, इसलिए आप इसी सूची से इसे पलट सकते हैं। इसे ""जाँचा हुआ"" नहीं माना जाएगा।",admin app is English only today; draft for the native read
+adminWave3Ops.synonymRestore.confirm,Restore,वापस लाएँ,admin app is English only today; draft for the native read
+adminWave3Ops.synonymRestore.reason,Why are you restoring it?,आप इसे वापस क्यों ला रहे हैं?,admin app is English only today; draft for the native read
+adminWave3Ops.synonymRestore.reasonRequired,Write a reason.,कारण लिखें।,admin app is English only today; draft for the native read
+adminWave3Ops.synonymRestore.unchanged,The entry already has these words.,प्रविष्टि में पहले से यही शब्द हैं।,admin app is English only today; draft for the native read

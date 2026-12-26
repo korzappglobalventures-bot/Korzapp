@@ -1,4 +1,5 @@
-import { screen } from "@testing-library/react";
+import { screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { clearAccessCache } from "../auth/access";
 import { renderApp } from "../../test/render-app";
@@ -72,10 +73,26 @@ const detail = (over: Record<string, unknown> = {}) => ({
   ...over,
 });
 
+const VISITS = {
+  can_add: true,
+  items: [
+    {
+      id: "v1",
+      visited_on: "2026-12-10",
+      outcome: "follow_up",
+      note: "Stock room is small, check again",
+      created_at: "2026-12-10T08:00:00Z",
+      by_name: "Asha",
+      by_me: false,
+    },
+  ],
+};
+
 type Reply = Promise<{ data: unknown; error: unknown }>;
 function serve(handlers: Record<string, (args: Record<string, unknown>) => Reply>) {
   supabaseMock.rpc.mockImplementation(async (name, args) => {
     if (name === "holds_permission") return { data: true, error: null };
+    if (name === "admin_field_visits" && !handlers[name]) return { data: VISITS, error: null };
     const h = handlers[name];
     return h
       ? h((args ?? {}) as Record<string, unknown>)
@@ -187,5 +204,50 @@ describe("Seller detail", () => {
     renderApp(`/sellers/${ID}`);
     expect(await screen.findByText("You do not have access to this desk")).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
+  });
+
+  it("lists the field visits and logs a new one with the typed values", async () => {
+    const add = vi.fn(async () => ({
+      data: { ...VISITS, items: [{ ...VISITS.items[0], id: "v2", note: "Met the owner" }] },
+      error: null,
+    }));
+    serve({ admin_seller_detail: ok(detail()), admin_field_visit_add: add });
+    renderApp(`/sellers/${ID}`);
+    expect(await screen.findByText("Stock room is small, check again")).toBeTruthy();
+    expect(screen.getByText(/2026-12-10 · Visited, needs a follow-up/)).toBeTruthy();
+    const user = userEvent.setup();
+    await user.click(screen.getByRole("button", { name: "Save visit" }));
+    expect(add).not.toHaveBeenCalled(); // note too short
+    expect(await screen.findByText("Write at least 3 characters.")).toBeTruthy();
+    await user.selectOptions(screen.getByLabelText(/How it went/), "not_present");
+    await user.type(screen.getByLabelText(/Note/), "Met the owner");
+    await user.click(screen.getByRole("button", { name: "Save visit" }));
+    await waitFor(() => expect(add).toHaveBeenCalledTimes(1));
+    const args = add.mock.calls[0] as unknown as [Record<string, unknown>];
+    expect(args[0]).toMatchObject({
+      p_seller_id: ID,
+      p_outcome: "not_present",
+      p_note: "Met the owner",
+    });
+    expect(await screen.findByText("Met the owner")).toBeTruthy();
+  });
+
+  it("hides the add form when the caller cannot log visits, and the panel when forbidden", async () => {
+    serve({
+      admin_seller_detail: ok(detail()),
+      admin_field_visits: ok({ ...VISITS, can_add: false }),
+    });
+    const first = renderApp(`/sellers/${ID}`);
+    expect(await screen.findByText("Stock room is small, check again")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Save visit" })).toBeNull();
+    first.unmount();
+    serve({
+      admin_seller_detail: ok(detail()),
+      admin_field_visits: async () => ({ data: null, error: { message: "forbidden" } }),
+    });
+    renderApp(`/sellers/${ID}`);
+    await screen.findByRole("heading", { name: "Rangoli Home Studio" });
+    // the side nav of a staff member who holds the key also says "Field visits" (0271), so look for the panel heading
+    await waitFor(() => expect(screen.queryByRole("heading", { name: "Field visits" })).toBeNull());
   });
 });

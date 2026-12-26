@@ -96,6 +96,9 @@
   "thread": {
     "back": "All tickets",
     "title": "Conversation",
+    "pictures": "Pictures from the customer",
+    "pictureAlt": "Picture {n} from the customer",
+    "openPicture": "(opens in a new tab)",
     "orderLink": "Open order {orderNo}",
     "firstResponseDue": "First reply due {when}.",
     "resolveDue": "Resolve by {when}.",

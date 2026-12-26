@@ -19,6 +19,7 @@
   "navigation": "मुख्य नेविगेशन",
   "navHome": "डैशबोर्ड",
   "navOrders": "ऑर्डर",
+  "navDeliveries": "डिलीवरी",
   "navMore": "और",
   "navDashboard": "डैशबोर्ड",
   "navKyc": "आवेदन",
@@ -48,6 +49,7 @@
       "returns": "वापसी",
       "deliveryExceptions": "डिलीवरी अपवाद",
       "sellers": "विक्रेता",
+      "fieldVisits": "फ़ील्ड विज़िट",
       "kyc": "विक्रेता आवेदन",
       "maker": "सत्यापित कारीगर अनुरोध",
       "moderation": "लिस्टिंग समीक्षा",
@@ -61,15 +63,18 @@
       "compliance": "अनुपालन",
       "audit": "ऑडिट लॉग",
       "flags": "स्विच और सूचनाएँ",
+      "config": "प्लेटफ़ॉर्म सेटिंग",
       "customers": "ग्राहक",
       "adminUsers": "स्टाफ़ पहुँच",
       "support": "सपोर्ट टिकट",
       "reviews": "समीक्षाएँ और सवाल",
       "cms": "होम पेज",
       "searchSynonyms": "खोज पर्यायवाची",
+      "platformLists": "कैलेंडर और सूचियाँ",
       "notifications": "सूचनाएँ",
       "trustCases": "भरोसा और सुरक्षा",
-      "pages": "पेज और सवाल-जवाब"
+      "pages": "पेज और सवाल-जवाब",
+      "addSeller": "विक्रेता जोड़ें"
     },
     "menu": "मेन्यू",
     "closeMenu": "मेन्यू बंद करें",
@@ -83,5 +88,11 @@
     "loadFailedHint": "अपना कनेक्शन जाँचें और फिर से कोशिश करें।",
     "tryAgain": "फिर से कोशिश करें",
     "clearFilters": "फ़िल्टर हटाएँ"
+  },
+  "adminTheme": {
+    "switch": "थीम: {current}। {next} पर बदलें",
+    "system": "इस डिवाइस जैसी",
+    "light": "हल्की",
+    "dark": "गहरी"
   }
 }

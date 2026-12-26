@@ -19,6 +19,14 @@ export const MAX_QUERY_LENGTH = 100;
 export const MAX_BRAND_LENGTH = 100;
 /** Minimum characters before the autocomplete asks for suggestions. */
 export const MIN_SUGGEST_LENGTH = 2;
+/**
+ * A one-letter search is not run: it matches nearly everything, and on a cold cache the read ran past the page timeout
+ * (owner decision 17). The same two-character floor as the suggest box. An empty query is not "too short": it has its own prompt.
+ */
+export function isQueryTooShort(q: string): boolean {
+  const n = Array.from(q).length;
+  return n > 0 && n < MIN_SUGGEST_LENGTH;
+}
 const MAX_CURSOR_LENGTH = 512;
 const MAX_TRAIL = 40;
 const MAX_PAISE = 99_999_999_999; // 9 digits of rupees; far above any real price, stops overflow

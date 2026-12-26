@@ -1,6 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useTranslations } from "use-intl";
 import { EarningsView } from "../../features/earnings/earnings-view";
+import { AgentGate } from "../../features/auth/agent-gate";
 import { SellerPage } from "../../features/shell/seller-page";
 
 export const Route = createFileRoute("/_authed/earnings")({ component: EarningsPage });
@@ -21,7 +22,9 @@ function EarningsPage() {
         </Link>
       }
     >
-      <EarningsView />
+      <AgentGate>
+        <EarningsView />
+      </AgentGate>
     </SellerPage>
   );
 }
