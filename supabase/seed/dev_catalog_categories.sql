@@ -191,6 +191,9 @@ begin
        array['Daily wear', 'Casual', 'Festive', 'Formal', 'Wedding', 'Sports'], false),
     (array['mens-clothing', 'womens-clothing', 'kids-clothing'], 'care', 'Wash and care instructions', 'text', null, false),
     (array['kids-clothing'],   'age_range', 'Age range', 'text', null, false),
+    (array['mens-clothing'], 'gender', 'For', 'enum', array['Men', 'Unisex'], true),
+    (array['womens-clothing'], 'gender', 'For', 'enum', array['Women', 'Unisex'], true),
+    (array['kids-clothing'], 'gender', 'For', 'enum', array['Boys', 'Girls', 'Unisex'], true),
     (array['footwear'], 'footwear_type', 'Type of footwear', 'enum',
        array['Sandals', 'Casual shoes', 'Sports shoes', 'Formal shoes', 'Slippers', 'Ethnic footwear', 'Other'], true),
     (array['footwear'], 'gender', 'For', 'enum', array['Men', 'Women', 'Kids', 'Unisex'], true),
@@ -613,7 +616,9 @@ begin
     ('Silk', 'रेशम'),
     ('Jute', 'जूट'),
     ('Paper or cardboard', 'काग़ज़ या गत्ता'),
-    ('Cane or bamboo', 'बेंत या बाँस');
+    ('Cane or bamboo', 'बेंत या बाँस'),
+    ('Boys', 'लड़के'),
+    ('Girls', 'लड़कियाँ');
   update catalog.attribute a
      set enum_values_hi = (select array_agg(h.hi order by t.o) from unnest(a.enum_values) with ordinality t(v, o) join _enum_hi h on h.en = t.v)
    where a.type = 'enum' and a.enum_values_hi is null

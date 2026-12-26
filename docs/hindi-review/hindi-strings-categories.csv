@@ -380,3 +380,5 @@
 2,seller+storefront,database,catalog.attribute.enum_values_hi,"Jute","जूट",,
 2,seller+storefront,database,catalog.attribute.enum_values_hi,"Paper or cardboard","काग़ज़ या गत्ता",,
 2,seller+storefront,database,catalog.attribute.enum_values_hi,"Cane or bamboo","बेंत या बाँस",,
+2,seller+storefront,database,catalog.attribute.enum_values_hi,"Boys","लड़के",,
+2,seller+storefront,database,catalog.attribute.enum_values_hi,"Girls","लड़कियाँ",,
