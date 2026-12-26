@@ -4,6 +4,7 @@ import {
   codAccountsSchema,
   depositQueueSchema,
   deadLettersSchema,
+  financeSellersSchema,
   disputeDetailSchema,
   disputeListSchema,
   goLiveSchema,
@@ -25,6 +26,7 @@ import {
   type DepositQueue,
   type DisputeDetail,
   type DisputeListItem,
+  type FinanceSellers,
   type GoLive,
   type LinkedAccounts,
   type ManualRefunds,
@@ -47,6 +49,12 @@ async function call(name: string, args: Record<string, unknown> = {}): Promise<u
   if (error) throw new FinanceApiError(error.message);
   return data;
 }
+
+/** Shops past KYC by name or city, for a finance role that cannot use the seller directory. */
+export const searchFinanceSellers = async (query: string): Promise<FinanceSellers> =>
+  financeSellersSchema.parse(
+    await call("admin_finance_sellers", { p_query: query.trim(), p_limit: 8 }),
+  );
 
 export const fetchQueue = async (status: string | null, after: Queue["next"]): Promise<Queue> =>
   queueSchema.parse(

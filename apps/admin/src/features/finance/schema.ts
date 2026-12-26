@@ -538,3 +538,11 @@ export const disputeDetailSchema = z.object({
     .nullable(),
 });
 export type DisputeDetail = z.infer<typeof disputeDetailSchema>;
+
+/** api.admin_finance_sellers (migration 0274): the shop picker's search for finance roles, without `sellers.view`. */
+export const financeSellersSchema = z.object({
+  items: z.array(
+    z.object({ seller_id: z.string(), display_name: z.string(), city: z.string().nullable() }),
+  ),
+});
+export type FinanceSellers = z.infer<typeof financeSellersSchema>;
