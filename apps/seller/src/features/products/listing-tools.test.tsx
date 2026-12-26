@@ -112,6 +112,27 @@ describe("helpers", () => {
 });
 
 describe("new product", () => {
+  it("shows an example in an empty text box of a category field, and none where there is no example", async () => {
+    ATTRS = [
+      {
+        code: "net_quantity",
+        label: "Net quantity",
+        type: "text",
+        enum_values: null,
+        required: true,
+      },
+      { code: "mystery", label: "Mystery", type: "text", enum_values: null, required: false },
+    ];
+    serve({});
+    const user = userEvent.setup();
+    renderApp("/products/new");
+    await screen.findByRole("option", { name: "Pottery" });
+    await user.selectOptions(await screen.findByLabelText(/Category/), "cat-1");
+    const withExample = await screen.findByLabelText(/Net quantity/);
+    expect(withExample.getAttribute("placeholder")).toBe("For example 500 g or 1 litre");
+    expect(screen.getByLabelText(/Mystery/).getAttribute("placeholder")).toBeNull();
+  });
+
   it("creates a draft and opens it", async () => {
     serve({ seller_create_product: () => product(), seller_get_product: () => product() });
     const user = userEvent.setup();

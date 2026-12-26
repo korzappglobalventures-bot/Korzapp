@@ -83,6 +83,9 @@ export function AttributeFields({
                   {...control}
                   inputMode={d.type === "number" ? "decimal" : "text"}
                   maxLength={200}
+                  {...(t.has(`attributes.example.${d.code}` as never)
+                    ? { placeholder: t(`attributes.example.${d.code}` as never) }
+                    : {})}
                   value={value}
                   onChange={(e) => onChange(d.code, e.target.value)}
                 />
