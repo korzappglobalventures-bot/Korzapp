@@ -15,6 +15,10 @@
   "notInReview": "This product is not waiting for review.",
   "photos": "Photos",
   "noPhotos": "No photos.",
+  "photoZoom": {
+    "open": "View photo larger",
+    "title": "Enlarged photo"
+  },
   "details": "Details",
   "hsn": "HSN code",
   "origin": "Country of origin",

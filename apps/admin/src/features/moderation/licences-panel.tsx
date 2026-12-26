@@ -220,57 +220,59 @@ export function LicencesPanel({ sellerId }: { sellerId: string }) {
           }}
         >
           <h3 className="text-sm font-semibold">{t("licences.formTitle")}</h3>
-          <Field label={t("licences.kind")} required>
-            {(c) => (
-              <select
-                {...c}
-                className="min-h-11 w-full rounded-md border border-input bg-background px-3 text-sm"
-                value={code}
-                onChange={(e) => setCode(e.target.value)}
-              >
-                <option value="">{t("licences.kindPlaceholder")}</option>
-                {d.codes.map((k) => (
-                  <option key={k} value={k}>
-                    {d.checklist.find((r) => r.code === k)?.name ?? k}
-                  </option>
-                ))}
-              </select>
-            )}
-          </Field>
-          <Field
-            label={t("licences.number")}
-            error={bad ? t("licences.numberRequired") : undefined}
-            required
-          >
-            {(c) => (
-              <Input
-                {...c}
-                value={number}
-                maxLength={60}
-                onChange={(e) => setNumber(e.target.value)}
-              />
-            )}
-          </Field>
-          <Field label={t("licences.expires")} hint={t("licences.expiresHint")}>
-            {(c) => (
-              <Input
-                {...c}
-                type="date"
-                value={expires}
-                onChange={(e) => setExpires(e.target.value)}
-              />
-            )}
-          </Field>
-          <Field label={t("licences.note")} hint={t("licences.noteHint")}>
-            {(c) => (
-              <Input
-                {...c}
-                value={note}
-                maxLength={200}
-                onChange={(e) => setNote(e.target.value)}
-              />
-            )}
-          </Field>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <Field label={t("licences.kind")} required>
+              {(c) => (
+                <select
+                  {...c}
+                  className="min-h-11 w-full rounded-md border border-input bg-background px-3 text-sm"
+                  value={code}
+                  onChange={(e) => setCode(e.target.value)}
+                >
+                  <option value="">{t("licences.kindPlaceholder")}</option>
+                  {d.codes.map((k) => (
+                    <option key={k} value={k}>
+                      {d.checklist.find((r) => r.code === k)?.name ?? k}
+                    </option>
+                  ))}
+                </select>
+              )}
+            </Field>
+            <Field
+              label={t("licences.number")}
+              error={bad ? t("licences.numberRequired") : undefined}
+              required
+            >
+              {(c) => (
+                <Input
+                  {...c}
+                  value={number}
+                  maxLength={60}
+                  onChange={(e) => setNumber(e.target.value)}
+                />
+              )}
+            </Field>
+            <Field label={t("licences.expires")} hint={t("licences.expiresHint")}>
+              {(c) => (
+                <Input
+                  {...c}
+                  type="date"
+                  value={expires}
+                  onChange={(e) => setExpires(e.target.value)}
+                />
+              )}
+            </Field>
+            <Field label={t("licences.note")} hint={t("licences.noteHint")}>
+              {(c) => (
+                <Input
+                  {...c}
+                  value={note}
+                  maxLength={200}
+                  onChange={(e) => setNote(e.target.value)}
+                />
+              )}
+            </Field>
+          </div>
           {err ? (
             <FormMessage tone="error">{t(`licences.errors.${errorKey(err)}` as never)}</FormMessage>
           ) : null}
