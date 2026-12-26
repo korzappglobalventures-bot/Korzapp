@@ -2,9 +2,10 @@ import { Button, Monitor, Moon, Sun } from "@korza/ui";
 import { useEffect, useState } from "react";
 import { useTranslations } from "use-intl";
 
-// Light and dark for the admin app (class A 17, docs/DESIGN.md 1.4): admin follows the system and the person can
-// switch. The `.dark` tokens in packages/ui globals.css were designed with the light ones; this only puts the class on
-// <html> while the signed-in shell is mounted and removes it on unmount, so it never leaks onto another page.
+// Light and dark for the admin app (class A 17, docs/DESIGN.md 1.4): defaults to light, and the person can switch
+// to dark or to following the system. The `.dark` tokens in packages/ui globals.css were designed with the light
+// ones; this only puts the class on <html> while the signed-in shell is mounted and removes it on unmount, so it
+// never leaks onto another page.
 
 export const THEMES = ["system", "light", "dark"] as const;
 export type Theme = (typeof THEMES)[number];
@@ -14,9 +15,9 @@ const DARK_QUERY = "(prefers-color-scheme: dark)";
 export function readTheme(): Theme {
   try {
     const v = window.localStorage.getItem(STORAGE_KEY);
-    return (THEMES as readonly string[]).includes(v ?? "") ? (v as Theme) : "system";
+    return (THEMES as readonly string[]).includes(v ?? "") ? (v as Theme) : "light";
   } catch {
-    return "system";
+    return "light";
   }
 }
 

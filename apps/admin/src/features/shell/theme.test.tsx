@@ -37,24 +37,23 @@ afterEach(() => {
 });
 
 describe("admin theme (class A 17)", () => {
-  it("follows the device by default", () => {
+  it("defaults to light, even when the device prefers dark", () => {
     systemDark = true;
     mount();
-    expect(document.documentElement.classList.contains("dark")).toBe(true);
-    expect(
-      screen.getByRole("button", { name: "Theme: same as this device. Switch to light" }),
-    ).toBeTruthy();
+    expect(document.documentElement.classList.contains("dark")).toBe(false);
+    expect(readTheme()).toBe("light");
+    expect(screen.getByRole("button", { name: "Theme: light. Switch to dark" })).toBeTruthy();
   });
 
-  it("switches system, light, dark and remembers the choice", async () => {
+  it("switches light, dark, system and remembers the choice", async () => {
     const user = userEvent.setup();
     mount();
     expect(document.documentElement.classList.contains("dark")).toBe(false);
-    await user.click(screen.getByRole("button", { name: /Switch to light/ }));
-    expect(readTheme()).toBe("light");
     await user.click(screen.getByRole("button", { name: /Switch to dark/ }));
     expect(readTheme()).toBe("dark");
     expect(document.documentElement.classList.contains("dark")).toBe(true);
+    await user.click(screen.getByRole("button", { name: /Switch to same as this device/ }));
+    expect(readTheme()).toBe("system");
   });
 
   it("removes the dark class when the signed-in shell goes away", () => {
