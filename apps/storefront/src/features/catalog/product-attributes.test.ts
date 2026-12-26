@@ -12,6 +12,13 @@ describe("parseProductAttributes", () => {
           type: "text",
           value: " 10012345678901 ",
         },
+        {
+          code: "diet",
+          label: "Veg or non-veg",
+          type: "enum",
+          value: "Vegetarian",
+          value_hi: "शाकाहारी",
+        },
         { code: "pieces", label: "Pieces", type: "number", value: 12 },
         { code: "organic", label: "Organic", type: "bool", value: false },
       ],
@@ -21,10 +28,18 @@ describe("parseProductAttributes", () => {
         code: "fssai_number",
         label: "FSSAI number",
         labelHi: "FSSAI नंबर",
+        valueHi: null,
         value: "10012345678901",
       },
-      { code: "pieces", label: "Pieces", labelHi: null, value: 12 },
-      { code: "organic", label: "Organic", labelHi: null, value: false },
+      {
+        code: "diet",
+        label: "Veg or non-veg",
+        labelHi: null,
+        valueHi: "शाकाहारी",
+        value: "Vegetarian",
+      },
+      { code: "pieces", label: "Pieces", labelHi: null, valueHi: null, value: 12 },
+      { code: "organic", label: "Organic", labelHi: null, valueHi: null, value: false },
     ]);
   });
 
@@ -42,7 +57,9 @@ describe("parseProductAttributes", () => {
         { code: "ok", label: "Fine", value: "yes" },
       ],
     });
-    expect(rows).toEqual([{ code: "ok", label: "Fine", labelHi: null, value: "yes" }]);
+    expect(rows).toEqual([
+      { code: "ok", label: "Fine", labelHi: null, valueHi: null, value: "yes" },
+    ]);
   });
 
   it("gives an empty list for anything that is not the documented answer", () => {
@@ -95,6 +112,19 @@ describe("attributeRows", () => {
     expect(attributeRows([a("x", "Fabric", "Cotton", "कपड़ा")], words, "en")[0]?.label).toBe(
       "Fabric",
     );
+  });
+
+  it("shows the Hindi word of a dropdown choice in Hindi only, and the stored choice otherwise", () => {
+    const diet = {
+      code: "diet",
+      label: "Veg or non-veg",
+      labelHi: null,
+      valueHi: "शाकाहारी",
+      value: "Vegetarian",
+    };
+    expect(attributeRows([diet], words, "hi")[0]?.value).toBe("शाकाहारी");
+    expect(attributeRows([diet], words, "en")[0]?.value).toBe("Vegetarian");
+    expect(attributeRows([{ ...diet, valueHi: null }], words, "hi")[0]?.value).toBe("Vegetarian");
   });
 
   it("gives no rows for no attributes", () => {

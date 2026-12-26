@@ -11,6 +11,8 @@ export interface ProductAttribute {
   /** The Hindi label (migration 0277); null when staff set none, and then the English label is shown. */
   labelHi: string | null;
   value: string | number | boolean;
+  /** The Hindi word of a dropdown choice (migration 0278); null when there is none, and then the stored choice is shown. */
+  valueHi: string | null;
 }
 
 export function parseProductAttributes(data: unknown): ProductAttribute[] {
@@ -28,14 +30,18 @@ export function parseProductAttributes(data: unknown): ProductAttribute[] {
         ? r["label_hi"].trim()
         : null;
     const value = r["value"];
+    const valueHi =
+      typeof r["value_hi"] === "string" && r["value_hi"].trim() !== ""
+        ? r["value_hi"].trim()
+        : null;
     if (typeof code !== "string" || typeof label !== "string" || label.trim() === "") continue;
     if (typeof value === "string") {
       if (value.trim() === "") continue;
-      out.push({ code, label, labelHi, value: value.trim() });
+      out.push({ code, label, labelHi, valueHi, value: value.trim() });
     } else if (typeof value === "number" && Number.isFinite(value)) {
-      out.push({ code, label, labelHi, value });
+      out.push({ code, label, labelHi, valueHi: null, value });
     } else if (typeof value === "boolean") {
-      out.push({ code, label, labelHi, value });
+      out.push({ code, label, labelHi, valueHi: null, value });
     }
   }
   return out;
@@ -57,6 +63,8 @@ export function attributeRows(
           : words.no
         : typeof a.value === "number"
           ? new Intl.NumberFormat(locale).format(a.value)
-          : a.value,
+          : locale === "hi" && a.valueHi
+            ? a.valueHi
+            : a.value,
   }));
 }

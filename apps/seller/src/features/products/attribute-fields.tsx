@@ -1,6 +1,6 @@
 import { Alert, Button, Field, Input, Select, Skeleton } from "@korza/ui";
 import { useLocale, useTranslations } from "use-intl";
-import { attributeName, type AttributeErrors, type RawAttributes } from "./attributes";
+import { attributeName, choiceName, type AttributeErrors, type RawAttributes } from "./attributes";
 import type { CategoryAttribute } from "./detail-schema";
 
 /** One input per attribute the chosen category defines. Required ones are marked; the form validates before it saves. */
@@ -73,7 +73,7 @@ export function AttributeFields({
                   ) : (
                     (d.enum_values ?? []).map((o) => (
                       <option key={o} value={o}>
-                        {o}
+                        {choiceName(d, o, locale)}
                       </option>
                     ))
                   )}

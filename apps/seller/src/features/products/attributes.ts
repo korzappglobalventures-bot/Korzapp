@@ -81,3 +81,17 @@ export function attributeName(
 ): string {
   return locale === "hi" && def.label_hi ? def.label_hi : def.label;
 }
+
+/**
+ * The word a seller reads for a choice of a dropdown attribute: the Hindi word when the app is in Hindi and the attribute has a Hindi list, otherwise
+ * the choice itself. The STORED value is always the English choice; only the display changes.
+ */
+export function choiceName(
+  def: { enum_values?: string[] | null | undefined; enum_values_hi?: string[] | null | undefined },
+  choice: string,
+  locale: string,
+): string {
+  if (locale !== "hi" || !def.enum_values || !def.enum_values_hi) return choice;
+  const i = def.enum_values.indexOf(choice);
+  return (i >= 0 ? def.enum_values_hi[i] : undefined) ?? choice;
+}

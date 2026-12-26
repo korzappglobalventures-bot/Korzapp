@@ -15,7 +15,7 @@ import { useSellerToast } from "../shell/seller-page";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { useLocale, useTranslations } from "use-intl";
-import { attributeName } from "./attributes";
+import { attributeName, choiceName } from "./attributes";
 import type { ProductDetail } from "./detail-schema";
 import { hashOf, mapProductError, type ProductErrorKey } from "./errors";
 import {
@@ -64,8 +64,11 @@ function AttributesSummary({ product }: { product: ProductDetail }) {
     const d = defs.data?.find((x) => x.code === code);
     return d ? attributeName(d, locale) : code;
   };
-  const show = (v: unknown) =>
-    typeof v === "boolean" ? t(v ? "attributes.yes" : "attributes.no") : String(v);
+  const show = (code: string, v: unknown) => {
+    if (typeof v === "boolean") return t(v ? "attributes.yes" : "attributes.no");
+    const d = defs.data?.find((x) => x.code === code);
+    return d && typeof v === "string" ? choiceName(d, v, locale) : String(v);
+  };
   return (
     <Card className="space-y-2 p-4">
       <h2 className="text-base font-semibold">{t("attributes.title")}</h2>
@@ -73,7 +76,7 @@ function AttributesSummary({ product }: { product: ProductDetail }) {
         {rows.map(([code, v]) => (
           <div key={code} className="contents">
             <dt className="text-muted-foreground">{label(code)}</dt>
-            <dd>{show(v)}</dd>
+            <dd>{show(code, v)}</dd>
           </div>
         ))}
       </dl>

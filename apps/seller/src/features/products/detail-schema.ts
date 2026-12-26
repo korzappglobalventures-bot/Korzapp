@@ -105,6 +105,8 @@ export const categoryAttributesSchema = z.object({
       label_hi: z.string().nullable().optional(),
       type: z.enum(["text", "number", "enum", "bool"]),
       enum_values: z.array(z.string()).nullable(),
+      /** The Hindi word of each choice, same order (migration 0278); null or missing when none. */
+      enum_values_hi: z.array(z.string()).nullable().optional(),
       required: z.boolean(),
     }),
   ),

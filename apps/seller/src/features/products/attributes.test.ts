@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   attributeName,
+  choiceName,
   buildAttributes,
   rawFromStored,
   sameAttributes,
@@ -75,5 +76,21 @@ describe("attributeName", () => {
     expect(attributeName(def, "en")).toBe("Fabric");
     expect(attributeName({ label: "Fabric", label_hi: null }, "hi")).toBe("Fabric");
     expect(attributeName({ label: "Fabric" }, "hi")).toBe("Fabric");
+  });
+});
+
+describe("choiceName", () => {
+  const def = {
+    enum_values: ["Vegetarian", "Non-vegetarian"],
+    enum_values_hi: ["शाकाहारी", "मांसाहारी"],
+  };
+  it("gives the Hindi word in Hindi, and the stored choice everywhere else", () => {
+    expect(choiceName(def, "Non-vegetarian", "hi")).toBe("मांसाहारी");
+    expect(choiceName(def, "Non-vegetarian", "en")).toBe("Non-vegetarian");
+  });
+  it("falls back to the choice when there is no Hindi list or the choice is not in the list", () => {
+    expect(choiceName({ enum_values: ["A"], enum_values_hi: null }, "A", "hi")).toBe("A");
+    expect(choiceName({ enum_values: ["A"] }, "A", "hi")).toBe("A");
+    expect(choiceName(def, "Egg", "hi")).toBe("Egg");
   });
 });
