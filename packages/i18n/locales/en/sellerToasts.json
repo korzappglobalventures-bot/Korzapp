@@ -1,0 +1,48 @@
+{
+  "fulfilment": {
+    "productionStarted": "Production started.",
+    "markedReady": "Marked as ready.",
+    "markedPacked": "Marked as packed.",
+    "dispatched": "Order sent out for delivery.",
+    "delivered": "Delivery confirmed.",
+    "failedReported": "Failed delivery reported.",
+    "retryStarted": "Delivery tried again.",
+    "packProofAdded": "Packing photo added."
+  },
+  "returns": {
+    "accepted": "Return accepted.",
+    "rejected": "Return rejected.",
+    "pickupConfirmed": "Pickup confirmed.",
+    "checkRecorded": "Quality check recorded."
+  },
+  "coupons": {
+    "saved": "Coupon saved.",
+    "submitted": "Coupon sent for approval.",
+    "withdrawn": "Coupon taken back from approval.",
+    "resumed": "Coupon resumed.",
+    "paused": "Coupon paused.",
+    "ended": "Coupon ended.",
+    "duplicated": "Coupon copied as a draft.",
+    "deleted": "Draft coupon deleted."
+  },
+  "store": {
+    "saved": "Store profile saved."
+  },
+  "holiday": {
+    "set": "Holiday mode saved.",
+    "ended": "Holiday mode ended."
+  },
+  "pickupHours": {
+    "saved": "Pickup hours saved."
+  },
+  "licences": {
+    "fssaiSaved": "FSSAI number saved."
+  },
+  "prefs": {
+    "saved": "Message preferences saved."
+  },
+  "rates": {
+    "requested": "Rate change request sent.",
+    "withdrawn": "Rate change request withdrawn."
+  }
+}

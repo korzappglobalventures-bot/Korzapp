@@ -1,0 +1,87 @@
+{
+  "moderation": {
+    "approved": "Product approved.",
+    "rejected": "Product rejected.",
+    "takedown": "Product taken down.",
+    "takedownLifted": "Takedown lifted.",
+    "duplicateMarked": "Marked as a duplicate.",
+    "licenceSaved": "Licence recorded.",
+    "licenceVerified": "Licence marked as verified.",
+    "licenceRemoved": "Licence removed."
+  },
+  "kyc": {
+    "documentReviewed": "Document reviewed.",
+    "sellerApproved": "Seller approved.",
+    "sellerRejected": "Application rejected.",
+    "infoRequested": "More information requested from the seller."
+  },
+  "content": {
+    "draftSaved": "Draft saved.",
+    "draftDiscarded": "Draft discarded.",
+    "published": "Page published.",
+    "faqSaved": "FAQ saved.",
+    "faqStatus": "FAQ status changed.",
+    "faqDeleted": "FAQ deleted.",
+    "faqsReordered": "FAQ order saved."
+  },
+  "config": {
+    "proposed": "Change proposed. A second person must approve it.",
+    "approved": "Change approved.",
+    "rejected": "Change rejected.",
+    "withdrawn": "Proposal withdrawn."
+  },
+  "flags": {
+    "flagSet": "Switch updated.",
+    "sellerSwitchSet": "Shop switch updated."
+  },
+  "adminUsers": {
+    "grantRequested": "Access request sent for approval.",
+    "requestApproved": "Access request approved.",
+    "requestRejected": "Access request rejected.",
+    "requestCancelled": "Access request cancelled.",
+    "accessSuspended": "Access suspended.",
+    "accessRestored": "Access restored.",
+    "accessRemoved": "Access removed."
+  },
+  "support": {
+    "replied": "Reply sent to the customer.",
+    "noteAdded": "Internal note added.",
+    "assigned": "Ticket assignment updated.",
+    "statusChanged": "Ticket status changed.",
+    "priorityChanged": "Ticket priority changed."
+  },
+  "grievances": {
+    "acknowledged": "Grievance acknowledged.",
+    "investigating": "Marked as under investigation.",
+    "resolved": "Grievance resolved.",
+    "rejected": "Grievance rejected.",
+    "escalated": "Grievance escalated.",
+    "assigned": "Grievance assignment updated."
+  },
+  "synonyms": {
+    "saved": "Synonym saved.",
+    "deleted": "Synonym deleted.",
+    "restored": "Synonym restored.",
+    "reviewed": "Synonym marked as checked."
+  },
+  "fees": {
+    "proposed": "Rate change proposed for approval.",
+    "decided": "Decision recorded.",
+    "withdrawn": "Proposal withdrawn.",
+    "requestDecided": "Seller request decided.",
+    "bulkProposed": "Bulk change proposed for approval.",
+    "bulkDecided": "Bulk decision recorded.",
+    "bulkWithdrawn": "Bulk change withdrawn."
+  },
+  "coupons": {
+    "saved": "Coupon saved.",
+    "started": "Coupon started.",
+    "approved": "Coupon approved.",
+    "rejected": "Coupon rejected.",
+    "paused": "Coupon paused.",
+    "resumed": "Coupon resumed.",
+    "ended": "Coupon ended.",
+    "duplicated": "Coupon copied as a draft.",
+    "deleted": "Draft coupon deleted."
+  }
+}

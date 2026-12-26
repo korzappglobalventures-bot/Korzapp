@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useDoneToast } from "../shell/done-toast";
 import {
   deleteDraft,
   fetchAbuseSignals,
@@ -57,22 +58,39 @@ function useInvalidate() {
 
 export function useSaveCoupon() {
   const inv = useInvalidate();
+  const done = useDoneToast();
   return useMutation({
     mutationFn: (v: {
       id: string | null;
       version: number | null;
       input: Record<string, unknown>;
     }) => saveCoupon(v.id, v.version, v.input),
-    onSuccess: inv,
+    onSuccess: () => {
+      done("coupons.saved");
+      return inv();
+    },
   });
 }
 
+const COUPON_MOVED = {
+  activate: "coupons.started",
+  approve: "coupons.approved",
+  reject: "coupons.rejected",
+  pause: "coupons.paused",
+  resume: "coupons.resumed",
+  end: "coupons.ended",
+} as const;
+
 export function useMoveCoupon() {
   const inv = useInvalidate();
+  const done = useDoneToast();
   return useMutation({
     mutationFn: (v: { kind: Transition; id: string; version: number; reason: string }) =>
       moveCoupon(v.kind, v.id, v.version, v.reason),
-    onSuccess: inv,
+    onSuccess: (_d, v) => {
+      done(COUPON_MOVED[v.kind]);
+      return inv();
+    },
     // a stale version means someone else changed it: show the fresh state either way
     onError: inv,
   });
@@ -80,17 +98,25 @@ export function useMoveCoupon() {
 
 export function useDuplicateCoupon() {
   const inv = useInvalidate();
+  const done = useDoneToast();
   return useMutation({
     mutationFn: (v: { id: string; code: string }) => duplicateCoupon(v.id, v.code),
-    onSuccess: inv,
+    onSuccess: () => {
+      done("coupons.duplicated");
+      return inv();
+    },
   });
 }
 
 export function useDeleteDraft() {
   const inv = useInvalidate();
+  const done = useDoneToast();
   return useMutation({
     mutationFn: (v: { id: string; version: number }) => deleteDraft(v.id, v.version),
-    onSuccess: inv,
+    onSuccess: () => {
+      done("coupons.deleted");
+      return inv();
+    },
     onError: inv,
   });
 }

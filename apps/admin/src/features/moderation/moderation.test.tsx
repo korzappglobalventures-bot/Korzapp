@@ -155,6 +155,7 @@ describe("moderation review", () => {
       p_expected_version: 3,
     });
     expect(await screen.findByText(/not waiting for review/)).toBeTruthy();
+    expect(await screen.findByText("Product approved.")).toBeTruthy(); // the toast
   });
 
   it("needs a reason to reject, then sends it", async () => {

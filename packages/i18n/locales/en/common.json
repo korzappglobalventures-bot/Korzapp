@@ -94,5 +94,9 @@
     "system": "same as this device",
     "light": "light",
     "dark": "dark"
+  },
+  "adminUi": {
+    "toastRegion": "Notifications",
+    "toastDismiss": "Dismiss"
   }
 }

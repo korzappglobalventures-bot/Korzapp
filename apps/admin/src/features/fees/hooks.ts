@@ -1,4 +1,5 @@
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useDoneToast } from "../shell/done-toast";
 import {
   decideBulk,
   decideProposal,
@@ -62,11 +63,13 @@ export const useProductSearch = (q: string) =>
 export const usePreview = () => useMutation({ mutationFn: previewChange });
 export const useQuote = () => useMutation({ mutationFn: fetchQuote });
 
-function useWrite<A>(fn: (args: A) => Promise<unknown>) {
+function useWrite<A>(fn: (args: A) => Promise<unknown>, doneKey: string) {
   const qc = useQueryClient();
+  const done = useDoneToast();
   return useMutation<unknown, Error, A>({
     mutationFn: fn,
     onSuccess: () => {
+      done(doneKey);
       void qc.invalidateQueries({ queryKey: ["fees-rates"] });
       void qc.invalidateQueries({ queryKey: ["fees-proposals"] });
       void qc.invalidateQueries({ queryKey: ["fees-requests"] });
@@ -74,9 +77,9 @@ function useWrite<A>(fn: (args: A) => Promise<unknown>) {
     },
   });
 }
-export const useProposeChange = () => useWrite(proposeChange);
-export const useDecideProposal = () => useWrite(decideProposal);
-export const useWithdrawProposal = () => useWrite(withdrawProposal);
+export const useProposeChange = () => useWrite(proposeChange, "fees.proposed");
+export const useDecideProposal = () => useWrite(decideProposal, "fees.decided");
+export const useWithdrawProposal = () => useWrite(withdrawProposal, "fees.withdrawn");
 
 export const useSellerRequests = (status: string) =>
   useQuery({
@@ -84,12 +87,12 @@ export const useSellerRequests = (status: string) =>
     queryFn: () => fetchSellerRequests(status),
     retry: noRetry,
   });
-export const useDecideRequest = () => useWrite(decideRequest);
+export const useDecideRequest = () => useWrite(decideRequest, "fees.requestDecided");
 
 export const useBulkPreview = () => useMutation({ mutationFn: previewBulk });
-export const useProposeBulk = () => useWrite(proposeBulk);
-export const useDecideBulk = () => useWrite(decideBulk);
-export const useWithdrawBulk = () => useWrite(withdrawBulk);
+export const useProposeBulk = () => useWrite(proposeBulk, "fees.bulkProposed");
+export const useDecideBulk = () => useWrite(decideBulk, "fees.bulkDecided");
+export const useWithdrawBulk = () => useWrite(withdrawBulk, "fees.bulkWithdrawn");
 
 export const useBatches = (status: string) =>
   useQuery({

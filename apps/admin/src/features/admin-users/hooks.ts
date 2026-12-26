@@ -1,4 +1,5 @@
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useDoneToast } from "../shell/done-toast";
 import {
   cancelRequest,
   changeAccess,
@@ -55,17 +56,56 @@ function useRefreshAfter() {
 
 export function useRequestGrant() {
   const refresh = useRefreshAfter();
-  return useMutation({ mutationFn: requestGrant, onSuccess: refresh });
+  const done = useDoneToast();
+  return useMutation({
+    mutationFn: requestGrant,
+    onSuccess: () => {
+      done("adminUsers.grantRequested");
+      refresh();
+    },
+  });
 }
 export function useDecideRequest() {
   const refresh = useRefreshAfter();
-  return useMutation({ mutationFn: decideRequest, onSuccess: refresh, onError: refresh });
+  const done = useDoneToast();
+  return useMutation({
+    mutationFn: decideRequest,
+    onSuccess: (_d, vars) => {
+      done(
+        vars.decision === "approve" ? "adminUsers.requestApproved" : "adminUsers.requestRejected",
+      );
+      refresh();
+    },
+    onError: refresh,
+  });
 }
 export function useCancelRequest() {
   const refresh = useRefreshAfter();
-  return useMutation({ mutationFn: cancelRequest, onSuccess: refresh, onError: refresh });
+  const done = useDoneToast();
+  return useMutation({
+    mutationFn: cancelRequest,
+    onSuccess: () => {
+      done("adminUsers.requestCancelled");
+      refresh();
+    },
+    onError: refresh,
+  });
 }
 export function useChangeAccess() {
   const refresh = useRefreshAfter();
-  return useMutation({ mutationFn: changeAccess, onSuccess: refresh, onError: refresh });
+  const done = useDoneToast();
+  return useMutation({
+    mutationFn: changeAccess,
+    onSuccess: (_d, vars) => {
+      done(
+        vars.kind === "suspend"
+          ? "adminUsers.accessSuspended"
+          : vars.kind === "restore"
+            ? "adminUsers.accessRestored"
+            : "adminUsers.accessRemoved",
+      );
+      refresh();
+    },
+    onError: refresh,
+  });
 }

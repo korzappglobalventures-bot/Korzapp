@@ -138,7 +138,7 @@ export function HandoverPanel({ r }: { r: ReturnDetail }) {
   const t = useTranslations("sellerReturns");
   const locale = asLocale(useLocale());
   const sellerId = useSellerId();
-  const confirm = useReturnAction(api.confirmReturnPickup);
+  const confirm = useReturnAction(api.confirmReturnPickup, "returns.pickupConfirmed");
   const photos = usePhotos(sellerId.data);
   const [code, setCode] = useState("");
   const [codeBad, setCodeBad] = useState(false);
@@ -317,7 +317,7 @@ export function HandoverPanel({ r }: { r: ReturnDetail }) {
 export function QcPanel({ r }: { r: ReturnDetail }) {
   const t = useTranslations("sellerReturns");
   const sellerId = useSellerId();
-  const record = useReturnAction(api.recordReturnQc);
+  const record = useReturnAction(api.recordReturnQc, "returns.checkRecorded");
   const photos = usePhotos(sellerId.data);
   const [outcome, setOutcome] = useState<"pass" | "fail">("pass");
   const [notes, setNotes] = useState("");

@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useDoneToast } from "../shell/done-toast";
 import { fetchPickupHours, savePickupHours } from "./api";
 
 const key = ["seller-pickup-hours"] as const;
@@ -8,8 +9,12 @@ export const usePickupHours = () =>
 
 export function useSavePickupHours() {
   const qc = useQueryClient();
+  const done = useDoneToast();
   return useMutation({
     mutationFn: savePickupHours,
-    onSuccess: () => qc.invalidateQueries({ queryKey: key }),
+    onSuccess: () => {
+      done("pickupHours.saved");
+      return qc.invalidateQueries({ queryKey: key });
+    },
   });
 }

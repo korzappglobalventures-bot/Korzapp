@@ -23,6 +23,8 @@ import enAdminCustomers from "../locales/en/adminCustomers.json";
 import enAdminAudit from "../locales/en/adminAudit.json";
 import enAdminReports from "../locales/en/adminReports.json";
 import enAdminContent from "../locales/en/adminContent.json";
+import enAdminToasts from "../locales/en/adminToasts.json";
+import enSellerToasts from "../locales/en/sellerToasts.json";
 import enCatalog from "../locales/en/catalog.json";
 import enCheckout from "../locales/en/checkout.json";
 import enDashboard from "../locales/en/dashboard.json";
@@ -84,6 +86,8 @@ import hiAdminCustomers from "../locales/hi/adminCustomers.json";
 import hiAdminAudit from "../locales/hi/adminAudit.json";
 import hiAdminReports from "../locales/hi/adminReports.json";
 import hiAdminContent from "../locales/hi/adminContent.json";
+import hiAdminToasts from "../locales/hi/adminToasts.json";
+import hiSellerToasts from "../locales/hi/sellerToasts.json";
 import hiCatalog from "../locales/hi/catalog.json";
 import hiCheckout from "../locales/hi/checkout.json";
 import hiDashboard from "../locales/hi/dashboard.json";
@@ -178,6 +182,8 @@ export const catalogues = {
     adminAudit: enAdminAudit,
     adminReports: enAdminReports,
     adminContent: enAdminContent,
+    adminToasts: enAdminToasts,
+    sellerToasts: enSellerToasts,
     legal: enLegal,
     wishlist: enWishlist,
     support: enSupport,
@@ -241,6 +247,8 @@ export const catalogues = {
     adminAudit: hiAdminAudit,
     adminReports: hiAdminReports,
     adminContent: hiAdminContent,
+    adminToasts: hiAdminToasts,
+    sellerToasts: hiSellerToasts,
     legal: hiLegal,
     wishlist: hiWishlist,
     support: hiSupport,

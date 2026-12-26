@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useDoneToast } from "../shell/done-toast";
 import {
   fetchFlags,
   fetchHistory,
@@ -50,10 +51,24 @@ function useInvalidate() {
 
 export function useSetFlag() {
   const invalidate = useInvalidate();
-  return useMutation({ mutationFn: setFlag, onSuccess: invalidate });
+  const done = useDoneToast();
+  return useMutation({
+    mutationFn: setFlag,
+    onSuccess: () => {
+      done("flags.flagSet");
+      return invalidate();
+    },
+  });
 }
 
 export function useSetSellerSwitch() {
   const invalidate = useInvalidate();
-  return useMutation({ mutationFn: setSellerSwitch, onSuccess: invalidate });
+  const done = useDoneToast();
+  return useMutation({
+    mutationFn: setSellerSwitch,
+    onSuccess: () => {
+      done("flags.sellerSwitchSet");
+      return invalidate();
+    },
+  });
 }

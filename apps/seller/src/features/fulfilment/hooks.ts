@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useDoneToast } from "../shell/done-toast";
 import {
   confirmDelivery,
   fetchActions,
@@ -32,11 +33,22 @@ function useAfter(shipmentId: string) {
   };
 }
 
+const STEP_DONE: Record<Step, string> = {
+  start_production: "fulfilment.productionStarted",
+  mark_ready: "fulfilment.markedReady",
+  mark_packed: "fulfilment.markedPacked",
+  dispatch: "fulfilment.dispatched",
+};
+
 export function useStep(shipmentId: string) {
   const after = useAfter(shipmentId);
+  const done = useDoneToast();
   return useMutation<ShipmentActions, Error, Step>({
     mutationFn: (step) => runStep(shipmentId, step),
-    onSuccess: after,
+    onSuccess: (shipment, step) => {
+      done(STEP_DONE[step]);
+      after(shipment);
+    },
   });
 }
 
@@ -44,6 +56,7 @@ export function useStep(shipmentId: string) {
 export function useConfirmDelivery(shipmentId: string) {
   const after = useAfter(shipmentId);
   const qc = useQueryClient();
+  const done = useDoneToast();
   return useMutation<
     ConfirmResult,
     Error,
@@ -57,33 +70,47 @@ export function useConfirmDelivery(shipmentId: string) {
   >({
     mutationFn: (a) => confirmDelivery({ shipmentId, ...a }),
     onSuccess: (r) => {
-      if (r.ok && r.shipment) after(r.shipment);
-      else void qc.invalidateQueries({ queryKey: key(shipmentId) });
+      if (r.ok && r.shipment) {
+        done("fulfilment.delivered");
+        after(r.shipment);
+      } else void qc.invalidateQueries({ queryKey: key(shipmentId) });
     },
   });
 }
 
 export function useReportFailed(shipmentId: string) {
   const after = useAfter(shipmentId);
+  const done = useDoneToast();
   return useMutation<ShipmentActions, Error, string>({
     mutationFn: (reason) => reportDeliveryFailed(shipmentId, reason),
-    onSuccess: after,
+    onSuccess: (shipment) => {
+      done("fulfilment.failedReported");
+      after(shipment);
+    },
   });
 }
 
 export function useRetryDelivery(shipmentId: string) {
   const after = useAfter(shipmentId);
+  const done = useDoneToast();
   return useMutation<ShipmentActions, Error, void>({
     mutationFn: () => retryDelivery(shipmentId),
-    onSuccess: after,
+    onSuccess: (shipment) => {
+      done("fulfilment.retryStarted");
+      after(shipment);
+    },
   });
 }
 
 export function usePackProof(shipmentId: string) {
   const after = useAfter(shipmentId);
+  const done = useDoneToast();
   return useMutation<ShipmentActions, Error, { sellerId: string; file: File }>({
     mutationFn: ({ sellerId, file }) => uploadPackProof({ sellerId, shipmentId, file }),
-    onSuccess: after,
+    onSuccess: (shipment) => {
+      done("fulfilment.packProofAdded");
+      after(shipment);
+    },
   });
 }
 

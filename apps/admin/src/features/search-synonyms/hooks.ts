@@ -1,4 +1,5 @@
 import { useInfiniteQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useDoneToast } from "../shell/done-toast";
 import {
   deleteSynonym,
   explainQuery,
@@ -44,19 +45,47 @@ function useInvalidate() {
 
 export function useSaveSynonym() {
   const invalidate = useInvalidate();
-  return useMutation({ mutationFn: saveSynonym, onSuccess: invalidate });
+  const done = useDoneToast();
+  return useMutation({
+    mutationFn: saveSynonym,
+    onSuccess: () => {
+      done("synonyms.saved");
+      return invalidate();
+    },
+  });
 }
 export function useDeleteSynonym() {
   const invalidate = useInvalidate();
-  return useMutation({ mutationFn: deleteSynonym, onSuccess: invalidate });
+  const done = useDoneToast();
+  return useMutation({
+    mutationFn: deleteSynonym,
+    onSuccess: () => {
+      done("synonyms.deleted");
+      return invalidate();
+    },
+  });
 }
 export function useRestoreSynonym() {
   const invalidate = useInvalidate();
-  return useMutation({ mutationFn: restoreSynonym, onSuccess: invalidate });
+  const done = useDoneToast();
+  return useMutation({
+    mutationFn: restoreSynonym,
+    onSuccess: () => {
+      done("synonyms.restored");
+      return invalidate();
+    },
+  });
 }
 export function useSetReviewed() {
   const invalidate = useInvalidate();
-  return useMutation({ mutationFn: setReviewed, onSuccess: invalidate });
+  const done = useDoneToast();
+  return useMutation({
+    mutationFn: setReviewed,
+    onSuccess: () => {
+      done("synonyms.reviewed");
+      return invalidate();
+    },
+  });
 }
 export const usePreviewSynonym = () => useMutation({ mutationFn: previewSynonym });
 export const useExplain = () => useMutation({ mutationFn: explainQuery });

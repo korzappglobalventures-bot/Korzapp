@@ -1,4 +1,5 @@
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useDoneToast } from "../shell/done-toast";
 import * as api from "./api";
 import type { GrievanceStatus, QueueCursor, QueueScope } from "./schema";
 
@@ -27,11 +28,23 @@ export const useGrievanceDetail = (id: string) =>
     retry: (count, err) => !["forbidden", "not_found"].includes(err.message) && retry(count, err),
   });
 
+const GRIEVANCE_DONE = {
+  acknowledge: "grievances.acknowledged",
+  investigate: "grievances.investigating",
+  resolve: "grievances.resolved",
+  reject: "grievances.rejected",
+  escalate: "grievances.escalated",
+} as const;
+
 export function useGrievanceAction() {
   const qc = useQueryClient();
+  const done = useDoneToast();
   return useMutation<unknown, Error, api.ActionInput>({
     mutationFn: api.runAction,
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["admin-grievance"] }),
+    onSuccess: (_d, a) => {
+      done(GRIEVANCE_DONE[a.action]);
+      return qc.invalidateQueries({ queryKey: ["admin-grievance"] });
+    },
     // someone else moved it first: read the grievance again so the next step is chosen from what it is now
     onError: (e) => {
       if (e.message === "stale_version")
@@ -54,9 +67,13 @@ export const useCurrentUserId = () =>
 
 export function useGrievanceAssign() {
   const qc = useQueryClient();
+  const done = useDoneToast();
   return useMutation<unknown, Error, { id: string; version: number; assignee: string | null }>({
     mutationFn: (a) => api.assignGrievance(a.id, a.version, a.assignee),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["admin-grievance"] }),
+    onSuccess: () => {
+      done("grievances.assigned");
+      return qc.invalidateQueries({ queryKey: ["admin-grievance"] });
+    },
     onError: (e) => {
       if (e.message === "stale_version")
         void qc.invalidateQueries({ queryKey: ["admin-grievance"] });

@@ -94,5 +94,9 @@
     "system": "इस डिवाइस जैसी",
     "light": "हल्की",
     "dark": "गहरी"
+  },
+  "adminUi": {
+    "toastRegion": "सूचनाएँ",
+    "toastDismiss": "बंद करें"
   }
 }

@@ -1,4 +1,5 @@
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useDoneToast } from "../shell/done-toast";
 import * as api from "./api";
 import type { QueueCursor, QueueScope, TicketStatus } from "./schema";
 
@@ -40,11 +41,18 @@ export const useThread = (ticketId: string) =>
   });
 
 /** Any ticket write makes the queue and the thread stale. */
-export function useTicketAction<A>(fn: (a: A) => Promise<unknown>) {
+export function useTicketAction<A>(
+  fn: (a: A) => Promise<unknown>,
+  doneKey: string | ((a: A) => string),
+) {
   const qc = useQueryClient();
+  const done = useDoneToast();
   return useMutation<unknown, Error, A>({
     mutationFn: fn,
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["admin-support"] }),
+    onSuccess: (_d, a) => {
+      done(typeof doneKey === "function" ? doneKey(a) : doneKey);
+      return qc.invalidateQueries({ queryKey: ["admin-support"] });
+    },
   });
 }
 

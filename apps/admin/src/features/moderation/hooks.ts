@@ -1,4 +1,5 @@
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useDoneToast } from "../shell/done-toast";
 import {
   fetchDuplicateGroups,
   fetchFlags,
@@ -38,9 +39,11 @@ export function useReviewProduct(productId: string) {
 
 export function useDecision(productId: string) {
   const qc = useQueryClient();
+  const done = useDoneToast();
   return useMutation({
     mutationFn: reviewProduct,
-    onSuccess: (product) => {
+    onSuccess: (product, vars) => {
+      done(vars.decision === "approve" ? "moderation.approved" : "moderation.rejected");
       qc.setQueryData(["moderation-product", productId], product);
       void qc.invalidateQueries({ queryKey: ["moderation-queue"] });
     },
@@ -76,11 +79,13 @@ export const useFindProducts = (query: string) =>
     retry: (count, err) => err.message !== "forbidden" && count < 1,
   });
 
-function useTakedownWrite(productId: string, fn: typeof takedownProduct) {
+function useTakedownWrite(productId: string, fn: typeof takedownProduct, doneKey: string) {
   const qc = useQueryClient();
+  const done = useDoneToast();
   return useMutation({
     mutationFn: fn,
     onSuccess: () => {
+      done(doneKey);
       void qc.invalidateQueries({ queryKey: ["moderation-product", productId] });
       void qc.invalidateQueries({ queryKey: ["moderation-takedown", productId] });
       void qc.invalidateQueries({ queryKey: ["moderation-queue"] });
@@ -94,8 +99,10 @@ function useTakedownWrite(productId: string, fn: typeof takedownProduct) {
     },
   });
 }
-export const useTakedown = (productId: string) => useTakedownWrite(productId, takedownProduct);
-export const useLiftTakedown = (productId: string) => useTakedownWrite(productId, liftTakedown);
+export const useTakedown = (productId: string) =>
+  useTakedownWrite(productId, takedownProduct, "moderation.takedown");
+export const useLiftTakedown = (productId: string) =>
+  useTakedownWrite(productId, liftTakedown, "moderation.takedownLifted");
 
 export const useDuplicateGroups = () =>
   useQuery({
@@ -106,8 +113,10 @@ export const useDuplicateGroups = () =>
 
 export function useMarkDuplicate() {
   const qc = useQueryClient();
+  const done = useDoneToast();
   return useMutation({
     mutationFn: markDuplicate,
+    onSuccess: () => done("moderation.duplicateMarked"),
     onSettled: () => {
       void qc.invalidateQueries({ queryKey: ["moderation-duplicates"] });
       void qc.invalidateQueries({ queryKey: ["moderation-queue"] });
@@ -123,13 +132,21 @@ export const useSellerLicences = (sellerId: string) =>
     retry: (count, err) => !["forbidden", "not_found"].includes(err.message) && count < 1,
   });
 
-function useLicenceWrite<A extends { sellerId: string }>(fn: (a: A) => Promise<unknown>) {
+function useLicenceWrite<A extends { sellerId: string }>(
+  fn: (a: A) => Promise<unknown>,
+  doneKey: string,
+) {
   const qc = useQueryClient();
+  const done = useDoneToast();
   return useMutation({
     mutationFn: fn,
+    onSuccess: () => done(doneKey),
     onSettled: (_d, _e, a) => void qc.invalidateQueries({ queryKey: LIC_KEY(a.sellerId) }),
   });
 }
-export const useSaveSellerLicence = () => useLicenceWrite(saveSellerLicence);
-export const useVerifySellerLicence = () => useLicenceWrite(verifySellerLicence);
-export const useRemoveSellerLicence = () => useLicenceWrite(removeSellerLicence);
+export const useSaveSellerLicence = () =>
+  useLicenceWrite(saveSellerLicence, "moderation.licenceSaved");
+export const useVerifySellerLicence = () =>
+  useLicenceWrite(verifySellerLicence, "moderation.licenceVerified");
+export const useRemoveSellerLicence = () =>
+  useLicenceWrite(removeSellerLicence, "moderation.licenceRemoved");

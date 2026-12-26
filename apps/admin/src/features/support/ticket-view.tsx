@@ -57,11 +57,18 @@ function Controls({ ticket }: { ticket: Ticket }) {
   const [error, setError] = useState<SupportErrorKey | null>(null);
   const [saved, setSaved] = useState<SavedKey | null>(null);
   const [ending, setEnding] = useState<TicketStatus | null>(null);
-  const assign = useTicketAction((assignee: string | null) =>
-    api.assignTicket(ticket.id, assignee),
+  const assign = useTicketAction(
+    (assignee: string | null) => api.assignTicket(ticket.id, assignee),
+    "support.assigned",
   );
-  const status = useTicketAction((s: TicketStatus) => api.setStatus(ticket.id, s));
-  const priority = useTicketAction((p: TicketPriority) => api.setPriority(ticket.id, p));
+  const status = useTicketAction(
+    (s: TicketStatus) => api.setStatus(ticket.id, s),
+    "support.statusChanged",
+  );
+  const priority = useTicketAction(
+    (p: TicketPriority) => api.setPriority(ticket.id, p),
+    "support.priorityChanged",
+  );
   // Each change saves at once, then says so politely (operations-11); a failure says why instead.
   const run = async (what: SavedKey, fn: () => Promise<unknown>) => {
     setError(null);
@@ -247,7 +254,9 @@ function ReplyBox({ ticketId, closed }: { ticketId: string; closed: boolean }) {
   const [internal, setInternal] = useState(false);
   const [error, setError] = useState<SupportErrorKey | null>(null);
   const [tooShort, setTooShort] = useState(false);
-  const post = useTicketAction(api.postMessage);
+  const post = useTicketAction(api.postMessage, (a) =>
+    a.internal ? "support.noteAdded" : "support.replied",
+  );
   if (closed) return <Alert variant="info">{t("thread.closedNote")}</Alert>;
   const send = async (e: FormEvent) => {
     e.preventDefault();

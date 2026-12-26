@@ -337,8 +337,8 @@ function AnswerPanel({
   shortCode: string;
 }) {
   const t = useTranslations("sellerReturns");
-  const accept = useReturnAction(api.acceptReturn);
-  const reject = useReturnAction(api.rejectReturn);
+  const accept = useReturnAction(api.acceptReturn, "returns.accepted");
+  const reject = useReturnAction(api.rejectReturn, "returns.rejected");
   const [mode, setMode] = useState<AcceptMode>(customerChoice === "dropoff" ? "dropoff" : "pickup");
   const [rejecting, setRejecting] = useState(false);
   const [reason, setReason] = useState("");

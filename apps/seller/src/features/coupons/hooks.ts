@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useDoneToast } from "../shell/done-toast";
 import {
   deleteCoupon,
   duplicateCoupon,
@@ -42,16 +43,26 @@ export function useRedemptions(id: string, enabled: boolean) {
 }
 
 /** No optimistic update: a change is shown only after the server confirmed it. Any outcome refreshes (a version conflict means someone changed it). */
-function useRefreshing<A, R>(fn: (a: A) => Promise<R>) {
+function useRefreshing<A, R>(fn: (a: A) => Promise<R>, doneKey: string | ((a: A) => string)) {
   const qc = useQueryClient();
+  const done = useDoneToast();
   return useMutation<R, Error, A>({
     mutationFn: fn,
+    onSuccess: (_r, a) => done(typeof doneKey === "function" ? doneKey(a) : doneKey),
     onSettled: () => void qc.invalidateQueries({ queryKey: KEY }),
   });
 }
 
-export const useSaveCoupon = () => useRefreshing(saveCoupon);
-export const useMoveCoupon = () => useRefreshing(moveCoupon);
-export const useStopCoupon = () => useRefreshing(stopCoupon);
-export const useDuplicateCoupon = () => useRefreshing(duplicateCoupon);
-export const useDeleteCoupon = () => useRefreshing(deleteCoupon);
+export const useSaveCoupon = () => useRefreshing(saveCoupon, "coupons.saved");
+export const useMoveCoupon = () =>
+  useRefreshing(moveCoupon, (a) =>
+    a.action === "submit"
+      ? "coupons.submitted"
+      : a.action === "withdraw"
+        ? "coupons.withdrawn"
+        : "coupons.resumed",
+  );
+export const useStopCoupon = () =>
+  useRefreshing(stopCoupon, (a) => (a.action === "pause" ? "coupons.paused" : "coupons.ended"));
+export const useDuplicateCoupon = () => useRefreshing(duplicateCoupon, "coupons.duplicated");
+export const useDeleteCoupon = () => useRefreshing(deleteCoupon, "coupons.deleted");

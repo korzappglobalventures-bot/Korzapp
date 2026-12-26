@@ -199,8 +199,10 @@ describe("fulfilment panel", () => {
     await user.click(await screen.findByRole("button", { name: "Mark as packed" }));
     await waitFor(() => expect(calls("seller_mark_packed")).toHaveLength(1));
     expect(calls("seller_mark_packed")[0]![1]).toEqual({ p_shipment_id: SHIP });
+    expect(await screen.findByText("Marked as packed.")).toBeTruthy(); // the toast
     await user.click(await screen.findByRole("button", { name: "Out for delivery" }));
     await waitFor(() => expect(calls("seller_dispatch")).toHaveLength(1));
+    expect(await screen.findByText("Order sent out for delivery.")).toBeTruthy(); // the toast
     expect(await screen.findByText("This order is out for delivery.")).toBeTruthy();
   });
 

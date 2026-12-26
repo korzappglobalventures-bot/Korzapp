@@ -1,4 +1,5 @@
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useDoneToast } from "../shell/done-toast";
 import * as api from "./api";
 import type { ReturnCursor, ReturnGroup } from "./schema";
 
@@ -29,11 +30,13 @@ export const useEvidenceUrl = (path: string) =>
   });
 
 /** After an answer the list, the detail and the bell all change. */
-export function useReturnAction<A, R>(fn: (a: A) => Promise<R>) {
+export function useReturnAction<A, R>(fn: (a: A) => Promise<R>, doneKey: string) {
   const qc = useQueryClient();
+  const done = useDoneToast();
   return useMutation<R, Error, A>({
     mutationFn: fn,
     onSuccess: async (r) => {
+      done(doneKey);
       await qc.invalidateQueries({ queryKey: ["seller-returns"] });
       void qc.invalidateQueries({ queryKey: ["seller-notifications"] });
       return r;

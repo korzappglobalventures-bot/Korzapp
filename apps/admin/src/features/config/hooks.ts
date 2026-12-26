@@ -1,4 +1,5 @@
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useDoneToast } from "../shell/done-toast";
 import {
   decide,
   fetchHistory,
@@ -57,13 +58,34 @@ function useInvalidate() {
 
 export function usePropose() {
   const invalidate = useInvalidate();
-  return useMutation({ mutationFn: propose, onSuccess: invalidate });
+  const done = useDoneToast();
+  return useMutation({
+    mutationFn: propose,
+    onSuccess: () => {
+      done("config.proposed");
+      return invalidate();
+    },
+  });
 }
 export function useDecide() {
   const invalidate = useInvalidate();
-  return useMutation({ mutationFn: decide, onSuccess: invalidate });
+  const done = useDoneToast();
+  return useMutation({
+    mutationFn: decide,
+    onSuccess: (_d, vars) => {
+      done(vars.approve ? "config.approved" : "config.rejected");
+      return invalidate();
+    },
+  });
 }
 export function useWithdraw() {
   const invalidate = useInvalidate();
-  return useMutation({ mutationFn: withdraw, onSuccess: invalidate });
+  const done = useDoneToast();
+  return useMutation({
+    mutationFn: withdraw,
+    onSuccess: () => {
+      done("config.withdrawn");
+      return invalidate();
+    },
+  });
 }

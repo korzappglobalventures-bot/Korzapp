@@ -12,16 +12,21 @@ import {
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { useTranslations } from "use-intl";
+import { useDoneToast } from "../shell/done-toast";
 import { fetchPrefs, savePrefs } from "./api";
 import { errorKey, initialRows, type Channel, type Prefs, type Row } from "./schema";
 
 function Form({ prefs }: { prefs: Prefs }) {
   const t = useTranslations("notifyPrefs");
   const qc = useQueryClient();
+  const done = useDoneToast();
   const [rows, setRows] = useState<Row[]>(() => initialRows(prefs));
   const save = useMutation({
     mutationFn: (c: Channel[]) => savePrefs(c),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["notify-prefs"] }),
+    onSuccess: () => {
+      done("prefs.saved");
+      return qc.invalidateQueries({ queryKey: ["notify-prefs"] });
+    },
   });
   const chosen = rows.filter((r) => r.on);
   const usable = (c: Channel) => (c === "email" ? prefs.has_email : prefs.has_phone);
