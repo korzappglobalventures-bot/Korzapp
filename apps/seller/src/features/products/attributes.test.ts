@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  attributeName,
   buildAttributes,
   rawFromStored,
   sameAttributes,
@@ -64,5 +65,15 @@ describe("attributes", () => {
       "title_hi",
       "gone",
     ]);
+  });
+});
+
+describe("attributeName", () => {
+  it("uses the Hindi label only in Hindi and only when one is set", () => {
+    const def = { label: "Fabric", label_hi: "कपड़ा" };
+    expect(attributeName(def, "hi")).toBe("कपड़ा");
+    expect(attributeName(def, "en")).toBe("Fabric");
+    expect(attributeName({ label: "Fabric", label_hi: null }, "hi")).toBe("Fabric");
+    expect(attributeName({ label: "Fabric" }, "hi")).toBe("Fabric");
   });
 });

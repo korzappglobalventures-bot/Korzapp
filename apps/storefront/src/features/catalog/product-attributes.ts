@@ -7,8 +7,9 @@
 
 export interface ProductAttribute {
   code: string;
-  /** English only: catalog.attribute has no Hindi column. */
   label: string;
+  /** The Hindi label (migration 0277); null when staff set none, and then the English label is shown. */
+  labelHi: string | null;
   value: string | number | boolean;
 }
 
@@ -22,15 +23,19 @@ export function parseProductAttributes(data: unknown): ProductAttribute[] {
     const r = raw as Record<string, unknown>;
     const code = r["code"];
     const label = r["label"];
+    const labelHi =
+      typeof r["label_hi"] === "string" && r["label_hi"].trim() !== ""
+        ? r["label_hi"].trim()
+        : null;
     const value = r["value"];
     if (typeof code !== "string" || typeof label !== "string" || label.trim() === "") continue;
     if (typeof value === "string") {
       if (value.trim() === "") continue;
-      out.push({ code, label, value: value.trim() });
+      out.push({ code, label, labelHi, value: value.trim() });
     } else if (typeof value === "number" && Number.isFinite(value)) {
-      out.push({ code, label, value });
+      out.push({ code, label, labelHi, value });
     } else if (typeof value === "boolean") {
-      out.push({ code, label, value });
+      out.push({ code, label, labelHi, value });
     }
   }
   return out;
@@ -44,7 +49,7 @@ export function attributeRows(
 ): { code: string; label: string; value: string }[] {
   return attributes.map((a) => ({
     code: a.code,
-    label: a.label,
+    label: locale === "hi" && a.labelHi ? a.labelHi : a.label,
     value:
       typeof a.value === "boolean"
         ? a.value

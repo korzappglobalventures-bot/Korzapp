@@ -15,8 +15,8 @@
 -- (home-decor, food-and-snacks, handicrafts, rider-walk-test) keep their products, slugs, names and status; they only get a
 -- sort position and, where empty, a Hindi name. Nothing is deactivated.
 --
--- Hindi names are a DRAFT for a native read (docs/hindi-review/hindi-strings-categories.csv). Attribute labels are English only
--- (catalog.attribute has no Hindi column).
+-- Hindi names and Hindi attribute labels (label_hi, migration 0277) are a DRAFT for a native read (docs/hindi-review/hindi-strings-categories.csv).
+-- Needs migrations 0250 and 0277. Enum values stay English.
 --
 -- Idempotent: every insert is `on conflict do nothing`, so a re-run changes nothing that exists and never overwrites a change
 -- staff made in admin Catalog governance. One DO block on purpose (a SQL editor may split a script and drop temp tables).
@@ -245,6 +245,65 @@ begin
     on conflict (category_id, code) do nothing;
     if found then n_attr := n_attr + 1; end if;
   end loop;
+
+  -- Hindi labels (migration 0277). Matched by the English label, only where none is set, so a label staff changed is never overwritten.
+  -- A draft for a native read: docs/hindi-review/hindi-strings-categories.csv. Enum VALUES stay English.
+  update catalog.attribute a set label_hi = v.hi
+    from (values
+      ('Type', 'प्रकार'),
+      ('Suitable age', 'उम्र के अनुसार'),
+      ('Age range', 'उम्र का दायरा'),
+      ('Allergens', 'एलर्जी करने वाली चीज़ें'),
+      ('Size', 'आकार'),
+      ('Artist name', 'कलाकार का नाम'),
+      ('Assembly', 'असेंबली'),
+      ('Author (for books)', 'लेखक (किताबों के लिए)'),
+      ('Bed size', 'बिस्तर का आकार'),
+      ('What is in the box', 'डिब्बे में क्या है'),
+      ('Capacity or size', 'क्षमता या आकार'),
+      ('Wash and care instructions', 'धोने और देखभाल की जानकारी'),
+      ('Care instructions', 'देखभाल की जानकारी'),
+      ('BIS or other certification number', 'BIS या दूसरा प्रमाणपत्र नंबर'),
+      ('Licence or certification number', 'लाइसेंस या प्रमाणपत्र नंबर'),
+      ('Safety certification', 'सुरक्षा प्रमाणपत्र'),
+      ('Veg or non-veg', 'शाकाहारी या मांसाहारी'),
+      ('Size: length x width x height', 'आकार: लंबाई x चौड़ाई x ऊँचाई'),
+      ('Fabric', 'कपड़ा'),
+      ('Fabric or material', 'कपड़ा या सामग्री'),
+      ('Fit', 'फ़िट'),
+      ('Safe for food use', 'खाने के लिए सुरक्षित'),
+      ('Type of footwear', 'जूते-चप्पल का प्रकार'),
+      ('Comes framed', 'फ़्रेम के साथ'),
+      ('FSSAI licence or registration number', 'FSSAI लाइसेंस या पंजीकरण नंबर'),
+      ('Type of clothing', 'कपड़े का प्रकार'),
+      ('For', 'किसके लिए'),
+      ('Main ingredients', 'मुख्य सामग्री'),
+      ('ISBN (for books)', 'ISBN (किताबों के लिए)'),
+      ('Language (for books)', 'भाषा (किताबों के लिए)'),
+      ('Light needed', 'ज़रूरी रोशनी'),
+      ('Material', 'सामग्री'),
+      ('Medium', 'माध्यम'),
+      ('Model number', 'मॉडल नंबर'),
+      ('Net quantity', 'कुल मात्रा'),
+      ('Jewellery weight in grams', 'गहने का वज़न (ग्राम)'),
+      ('Occasion', 'मौका'),
+      ('Organically grown', 'जैविक तरीके से उगाया'),
+      ('Manufacturer or packer name and address', 'निर्माता या पैक करने वाले का नाम और पता'),
+      ('For which pet', 'किस पालतू के लिए'),
+      ('Number of pieces in the pack', 'पैक में पीस की संख्या'),
+      ('Number of pieces in the set', 'सेट में पीस की संख्या'),
+      ('Plant or pot size', 'पौधे या गमले का आकार'),
+      ('Purity or hallmark', 'शुद्धता या हॉलमार्क'),
+      ('Expiry date or shelf life', 'एक्सपायरी की तारीख या शेल्फ़ लाइफ़'),
+      ('Expiry date or shelf life (for food)', 'एक्सपायरी की तारीख या शेल्फ़ लाइफ़ (खाने के लिए)'),
+      ('Shelf life or best before', 'शेल्फ़ लाइफ़ या इस तारीख से पहले इस्तेमाल करें'),
+      ('Suitable for', 'किसके लिए सही'),
+      ('Storage instructions', 'रखने का तरीका'),
+      ('How it is made', 'कैसे बना है'),
+      ('Warranty', 'वारंटी'),
+      ('Weave or craft', 'बुनाई या शिल्प')
+    ) v(label, hi)
+   where a.label = v.label and a.label_hi is null;
 
   -- A code must not repeat along one category chain (a child field with the code of its group's field would show twice).
   if exists (

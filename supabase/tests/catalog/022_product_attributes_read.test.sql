@@ -36,13 +36,13 @@ select ('eea10000-0000-7000-8000-' || lpad(n::text, 12, '0'))::uuid, ('dea10000-
 -- The definitions come AFTER the products on purpose: the type check trigger (0072) only checks keys the category already defines, so the
 -- stored values of product 1 (a text of spaces, 'Z' for a list of A and B, a key nobody defines) are written without touching any trigger.
 -- group field (applies to the child too), child fields
-insert into catalog.attribute (id, category_id, code, label, type, enum_values, required) values
-  ('aaa10000-0000-7000-8000-000000000001', 'caa10000-0000-7000-8000-000000000001', 'diet', 'Veg or non-veg', 'enum', array['Vegetarian', 'Non-vegetarian'], true),
-  ('aaa10000-0000-7000-8000-000000000002', 'caa10000-0000-7000-8000-000000000002', 'fssai_number', 'FSSAI number', 'text', null, true),
-  ('aaa10000-0000-7000-8000-000000000003', 'caa10000-0000-7000-8000-000000000002', 'pieces', 'Pieces', 'number', null, false),
-  ('aaa10000-0000-7000-8000-000000000004', 'caa10000-0000-7000-8000-000000000002', 'organic', 'Organic', 'bool', null, false),
-  ('aaa10000-0000-7000-8000-000000000005', 'caa10000-0000-7000-8000-000000000002', 'storage', 'Storage', 'text', null, false),
-  ('aaa10000-0000-7000-8000-000000000006', 'caa10000-0000-7000-8000-000000000002', 'grade', 'Grade', 'enum', array['A', 'B'], false);
+insert into catalog.attribute (id, category_id, code, label, label_hi, type, enum_values, required) values
+  ('aaa10000-0000-7000-8000-000000000001', 'caa10000-0000-7000-8000-000000000001', 'diet', 'Veg or non-veg', null, 'enum', array['Vegetarian', 'Non-vegetarian'], true),
+  ('aaa10000-0000-7000-8000-000000000002', 'caa10000-0000-7000-8000-000000000002', 'fssai_number', 'FSSAI number', 'एफ़एसएसएआई नंबर', 'text', null, true),
+  ('aaa10000-0000-7000-8000-000000000003', 'caa10000-0000-7000-8000-000000000002', 'pieces', 'Pieces', null, 'number', null, false),
+  ('aaa10000-0000-7000-8000-000000000004', 'caa10000-0000-7000-8000-000000000002', 'organic', 'Organic', null, 'bool', null, false),
+  ('aaa10000-0000-7000-8000-000000000005', 'caa10000-0000-7000-8000-000000000002', 'storage', 'Storage', null, 'text', null, false),
+  ('aaa10000-0000-7000-8000-000000000006', 'caa10000-0000-7000-8000-000000000002', 'grade', 'Grade', null, 'enum', array['A', 'B'], false);
 
 create function pg_temp.attrs(p_n int) returns jsonb language sql as $$
   select api.get_product_attributes(('dea10000-0000-7000-8000-' || lpad(p_n::text, 12, '0'))::uuid) -> 'attributes' $$;
@@ -55,7 +55,7 @@ select is(has_function_privilege('service_role', 'api.get_product_attributes(uui
 select is((select count(*)::int from pg_proc p, aclexplode(p.proacl) a where a.grantee = 0 and p.proname = 'get_product_attributes'), 0,
           'not executable by PUBLIC');
 select is((select array_agg(k order by k) from jsonb_object_keys(pg_temp.attrs(1) -> 0) k),
-          array['code', 'label', 'type', 'value'], 'a row has exactly code, label, type, value');
+          array['code', 'label', 'label_hi', 'type', 'value'], 'a row has exactly code, label, label_hi, type, value');
 
 -- ---------- the values ----------
 select is((select jsonb_agg(e ->> 'code') from jsonb_array_elements(pg_temp.attrs(1)) e),
@@ -64,6 +64,9 @@ select is((select jsonb_agg(e ->> 'code') from jsonb_array_elements(pg_temp.attr
 select is((select e -> 'value' from jsonb_array_elements(pg_temp.attrs(1)) e where e ->> 'code' = 'diet'), '"Vegetarian"'::jsonb,
           'a group field applies to the child category');
 select is((select e ->> 'label' from jsonb_array_elements(pg_temp.attrs(1)) e where e ->> 'code' = 'fssai_number'), 'FSSAI number', 'the label comes with it');
+select is((select e ->> 'label_hi' from jsonb_array_elements(pg_temp.attrs(1)) e where e ->> 'code' = 'fssai_number'), 'एफ़एसएसएआई नंबर', 'the Hindi label comes with it');
+select is((select e -> 'label_hi' from jsonb_array_elements(pg_temp.attrs(1)) e where e ->> 'code' = 'diet'), 'null'::jsonb, 'no Hindi label set: null');
+select throws_ok($$update catalog.attribute set label_hi = '' where code = 'diet'$$, '23514', null, 'an empty Hindi label is refused');
 select is((select e -> 'value' from jsonb_array_elements(pg_temp.attrs(1)) e where e ->> 'code' = 'pieces'), '12'::jsonb, 'a number stays a number');
 select is((select e -> 'value' from jsonb_array_elements(pg_temp.attrs(1)) e where e ->> 'code' = 'organic'), 'false'::jsonb,
           'false is a value and is shown (not mistaken for empty)');

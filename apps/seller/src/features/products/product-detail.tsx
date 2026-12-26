@@ -14,7 +14,8 @@ import {
 import { useSellerToast } from "../shell/seller-page";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
-import { useTranslations } from "use-intl";
+import { useLocale, useTranslations } from "use-intl";
+import { attributeName } from "./attributes";
 import type { ProductDetail } from "./detail-schema";
 import { hashOf, mapProductError, type ProductErrorKey } from "./errors";
 import {
@@ -53,12 +54,16 @@ function missingLabel(
 /** Read-only view of the saved attributes, with the category labels where the category defines them. */
 function AttributesSummary({ product }: { product: ProductDetail }) {
   const t = useTranslations("products");
+  const locale = useLocale();
   const defs = useCategoryAttributes(product.category.id);
   const rows = Object.entries(product.attributes).filter(
     ([, v]) => typeof v === "string" || typeof v === "number" || typeof v === "boolean",
   );
   if (rows.length === 0) return null;
-  const label = (code: string) => defs.data?.find((d) => d.code === code)?.label ?? code;
+  const label = (code: string) => {
+    const d = defs.data?.find((x) => x.code === code);
+    return d ? attributeName(d, locale) : code;
+  };
   const show = (v: unknown) =>
     typeof v === "boolean" ? t(v ? "attributes.yes" : "attributes.no") : String(v);
   return (
@@ -115,8 +120,12 @@ function Actions({ product }: { product: ProductDetail }) {
   const del = useDeleteProduct();
   const navigate = useNavigate();
   const { toast } = useSellerToast();
+  const locale = useLocale();
   const defs = useCategoryAttributes(product.category.id);
-  const attributeLabel = (code: string) => defs.data?.find((d) => d.code === code)?.label;
+  const attributeLabel = (code: string) => {
+    const d = defs.data?.find((x) => x.code === code);
+    return d ? attributeName(d, locale) : undefined;
+  };
   const [formId] = useState(() => crypto.randomUUID());
   const [error, setError] = useState<ProductErrorKey | null>(null);
   const busy = submit.isPending || change.isPending || del.isPending;

@@ -1,6 +1,6 @@
 import { Alert, Button, Field, Input, Select, Skeleton } from "@korza/ui";
-import { useTranslations } from "use-intl";
-import type { AttributeErrors, RawAttributes } from "./attributes";
+import { useLocale, useTranslations } from "use-intl";
+import { attributeName, type AttributeErrors, type RawAttributes } from "./attributes";
 import type { CategoryAttribute } from "./detail-schema";
 
 /** One input per attribute the chosen category defines. Required ones are marked; the form validates before it saves. */
@@ -26,6 +26,7 @@ export function AttributeFields({
   keptCount: number;
 }) {
   const t = useTranslations("products");
+  const locale = useLocale();
   if (loading) return <Skeleton className="h-12 w-full" />;
   if (failed)
     return (
@@ -49,7 +50,7 @@ export function AttributeFields({
         return (
           <Field
             key={d.code}
-            label={d.label}
+            label={attributeName(d, locale)}
             required={d.required}
             {...(err
               ? { error: t(err === "required" ? "attributes.required" : "attributes.invalid") }

@@ -73,3 +73,11 @@ export function unusedStoredCodes(
   const known = new Set(defs.map((d) => d.code));
   return Object.keys(stored).filter((c) => !known.has(c));
 }
+
+/** The label a seller reads: the Hindi label when the app is in Hindi and one exists, otherwise the English label. */
+export function attributeName(
+  def: { label: string; label_hi?: string | null | undefined },
+  locale: string,
+): string {
+  return locale === "hi" && def.label_hi ? def.label_hi : def.label;
+}

@@ -5,15 +5,26 @@ describe("parseProductAttributes", () => {
   it("reads text, number and true/false rows", () => {
     const rows = parseProductAttributes({
       attributes: [
-        { code: "fssai_number", label: "FSSAI number", type: "text", value: " 10012345678901 " },
+        {
+          code: "fssai_number",
+          label: "FSSAI number",
+          label_hi: "FSSAI नंबर",
+          type: "text",
+          value: " 10012345678901 ",
+        },
         { code: "pieces", label: "Pieces", type: "number", value: 12 },
         { code: "organic", label: "Organic", type: "bool", value: false },
       ],
     });
     expect(rows).toEqual([
-      { code: "fssai_number", label: "FSSAI number", value: "10012345678901" },
-      { code: "pieces", label: "Pieces", value: 12 },
-      { code: "organic", label: "Organic", value: false },
+      {
+        code: "fssai_number",
+        label: "FSSAI number",
+        labelHi: "FSSAI नंबर",
+        value: "10012345678901",
+      },
+      { code: "pieces", label: "Pieces", labelHi: null, value: 12 },
+      { code: "organic", label: "Organic", labelHi: null, value: false },
     ]);
   });
 
@@ -31,7 +42,7 @@ describe("parseProductAttributes", () => {
         { code: "ok", label: "Fine", value: "yes" },
       ],
     });
-    expect(rows).toEqual([{ code: "ok", label: "Fine", value: "yes" }]);
+    expect(rows).toEqual([{ code: "ok", label: "Fine", labelHi: null, value: "yes" }]);
   });
 
   it("gives an empty list for anything that is not the documented answer", () => {
@@ -44,14 +55,20 @@ describe("parseProductAttributes", () => {
 
 describe("attributeRows", () => {
   const words = { yes: "Yes", no: "No" };
+  const a = (
+    code: string,
+    label: string,
+    value: string | number | boolean,
+    labelHi: string | null = null,
+  ) => ({ code, label, labelHi, value });
 
   it("words true and false and keeps text as it is", () => {
     expect(
       attributeRows(
         [
-          { code: "organic", label: "Organic", value: true },
-          { code: "framed", label: "Comes framed", value: false },
-          { code: "diet", label: "Veg or non-veg", value: "Vegetarian" },
+          a("organic", "Organic", true),
+          a("framed", "Comes framed", false),
+          a("diet", "Veg or non-veg", "Vegetarian"),
         ],
         words,
         "en",
@@ -64,8 +81,20 @@ describe("attributeRows", () => {
   });
 
   it("writes a number in the visitor's number format", () => {
-    const rows = attributeRows([{ code: "w", label: "Weight", value: 1234.5 }], words, "en");
+    const rows = attributeRows([a("w", "Weight", 1234.5)], words, "en");
     expect(rows).toEqual([{ code: "w", label: "Weight", value: "1,234.5" }]);
+  });
+
+  it("uses the Hindi label in Hindi when there is one, else the English label", () => {
+    const rows = attributeRows(
+      [a("x", "Fabric", "Cotton", "कपड़ा"), a("y", "Fit", "Slim")],
+      words,
+      "hi",
+    );
+    expect(rows.map((r) => r.label)).toEqual(["कपड़ा", "Fit"]);
+    expect(attributeRows([a("x", "Fabric", "Cotton", "कपड़ा")], words, "en")[0]?.label).toBe(
+      "Fabric",
+    );
   });
 
   it("gives no rows for no attributes", () => {
