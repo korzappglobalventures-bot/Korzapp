@@ -123,6 +123,56 @@ describe("Categories and attributes tab", () => {
     expect(screen.getByText("4 products from 2 sellers (this category only)")).toBeTruthy();
   });
 
+  it("saves the Hindi label and the Hindi words of an attribute, and asks for one word per option", async () => {
+    const user = userEvent.setup();
+    serve({
+      admin_categories_list: ok({
+        categories: [category()],
+        licence_codes: LICENCES,
+        truncated: false,
+      }),
+      admin_category_attributes: ok({
+        own: [
+          {
+            id: "a1",
+            code: "colour",
+            label: "Colour",
+            label_hi: null,
+            type: "enum",
+            enum_values: ["red", "blue"],
+            enum_values_hi: null,
+            required: false,
+            filterable: false,
+            products_with_value: 0,
+          },
+        ],
+        inherited: [],
+      }),
+      admin_attribute_save: ok({ attribute: {} }),
+    });
+    renderApp("/catalog-governance");
+    await user.click(await screen.findByRole("button", { name: /Textiles/ }));
+    await screen.findAllByText("Colour");
+    await user.click(screen.getAllByRole("button", { name: "Edit" })[1] as HTMLElement);
+    await user.type(await screen.findByLabelText(/Hindi label/), "रंग");
+    await user.type(screen.getByLabelText(/Hindi words for the options/), "लाल");
+    await user.click(screen.getByRole("button", { name: "Save" }));
+    expect(
+      await screen.findByText(
+        "Write one Hindi word for each option, in the same order, or leave the box empty.",
+      ),
+    ).toBeTruthy();
+    expect(calls("admin_attribute_save")).toHaveLength(0);
+    await user.type(screen.getByLabelText(/Hindi words for the options/), "{enter}नीला");
+    await user.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(calls("admin_attribute_save")).toHaveLength(1));
+    expect(calls("admin_attribute_save")[0]).toMatchObject({
+      p_attribute_id: "a1",
+      p_label_hi: "रंग",
+      p_enum_values_hi: ["लाल", "नीला"],
+    });
+  });
+
   it("previews an enum attribute and refuses an unsafe deactivation with the server's reason in words", async () => {
     const user = userEvent.setup();
     serve({

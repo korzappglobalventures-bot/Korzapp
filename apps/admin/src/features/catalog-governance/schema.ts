@@ -57,8 +57,11 @@ const attributeSchema = z.object({
   id: z.string(),
   code: z.string(),
   label: z.string(),
+  /** Migrations 0277 and 0282: the Hindi label and the Hindi word of each choice (same order); null or missing when none. */
+  label_hi: z.string().nullable().optional(),
   type: z.enum(attributeTypes),
   enum_values: z.array(z.string()).nullable(),
+  enum_values_hi: z.array(z.string()).nullable().optional(),
   required: z.boolean(),
   filterable: z.boolean(),
 });

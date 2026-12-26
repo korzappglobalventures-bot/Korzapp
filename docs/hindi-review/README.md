@@ -72,3 +72,11 @@ The six report reasons (`reviews.json` `report.reasons.*` and `adminReviews.json
 
 ## Synonym sheet round trip
 `search-synonyms-hindi.csv` can be uploaded on admin `/search-synonyms` after review: the verdict column takes `ok`, `change` (with the new words in `suggestion`), `remove` or `add`; an empty verdict changes nothing. The page shows every change before it is applied.
+
+## Categories, attributes and choices (2026-12-26): `hindi-strings-categories.csv`
+
+About 350 rows, priority 2. They are DATA in the database, not locale files: the Hindi name of each category (`catalog.category.name_hi`), the Hindi label of each category attribute (`label_hi`) and the Hindi word of each dropdown choice (`enum_values_hi`), plus the few screen strings added with them. They were written by the developer and have not been read by a native speaker.
+
+- **Where a correction goes:** edit the Hindi column and send the sheet back; the fixes are applied either to `supabase/seed/dev_catalog_categories.sql` (and the hosted dev data) or, since migration 0282, by staff in admin Catalog governance (Hindi label and Hindi words on the attribute form; the category's Hindi name has its own field there).
+- **What to check:** the wording a shopper or a seller would actually say (for example "बालियाँ और झुमके" for earrings, "कुल मात्रा" for net quantity); borrowed words written one way (see `docs/HINDI-GLOSSARY.md`); a label that is read next to a number or a unit still makes sense; choices that must stay in the same order as the English list.
+- **Not translated on purpose:** brand and licence names (FSSAI, BIS), units such as kcal, and the stored English choice (what is saved in a product stays English; only the display word changes).

@@ -118,7 +118,12 @@
     "removeTitle": "Remove {label}?",
     "removeBody": "{count} products hold a value for it. The values stay on the products; sellers just stop being asked.",
     "loadError": "Could not load the attributes",
-    "removeConfirm": "Remove attribute"
+    "removeConfirm": "Remove attribute",
+    "labelHiLabel": "Hindi label (optional)",
+    "labelHiHint": "What a Hindi-speaking seller or customer sees. Leave empty to show the English label.",
+    "optionsHiLabel": "Hindi words for the options (optional)",
+    "optionsHiHint": "One word per line, in the same order as the options above. Leave empty to show the English options. If you change the options later, write these again.",
+    "optionsHiMismatch": "Write one Hindi word for each option, in the same order, or leave the box empty."
   },
   "hsn": {
     "banner": "No rate is preloaded, and orders do not use these rates. A rate takes effect only after a different person approves it.",

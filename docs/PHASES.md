@@ -648,6 +648,7 @@ Decision meeting at W24. All items must be Yes. Any No needs a dated fix or a de
 | 120 | **Coupon abuse thresholds.** The "fast redemption" flag turns on only when the approved row `coupons.signal_burst_per_hour` exists; none is seeded because the number is a business choice. Recommended: set it after the first real campaign shows a normal hour; until then the counts show without a flag. | Client |
 | 121 | **Per-IP limit.** The spec asked for a limit per person and per IP. Per IP is not built: the database sees the storefront server's address, not the customer's. Recommended: a rate-limit rule at the CDN or firewall for the cart and checkout routes, set when the production host is chosen. | Owner (infrastructure) |
 | 122 | **What happens on abuse.** No coupon is paused automatically. Recommended: staff read the signals panel and pause by hand; an alert and an auto-pause would need a rule the client approves (how many redemptions, which coupons, who is told). | Client |
+| 123 | **Real gold, silver and diamond jewellery: not offered.** Owner decision 2026-12-26: Korza lists artificial jewellery only (category "Artificial jewellery", no gold or silver in the material list, no hallmark field). What real jewellery would need (rate-based pricing, BIS hallmark and a HUID per piece, jeweller registration, insured delivery, return rules, GST `[VERIFY - CA]`) is written in `docs/REAL-JEWELLERY-PLAN.md`; nothing is built. | owner request 2026-12-26 | when the client wants real jewellery | Deferred |
 
 ---
 

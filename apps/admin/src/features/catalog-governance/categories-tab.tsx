@@ -348,11 +348,13 @@ function AttributeDialog({
   const [label, setLabel] = useState(attribute?.label ?? "");
   const [type, setType] = useState<AttributeType>(attribute?.type ?? "text");
   const [optionsText, setOptionsText] = useState((attribute?.enum_values ?? []).join("\n"));
+  const [labelHi, setLabelHi] = useState(attribute?.label_hi ?? "");
+  const [optionsHiText, setOptionsHiText] = useState((attribute?.enum_values_hi ?? []).join("\n"));
   const [required, setRequired] = useState(attribute?.required ?? false);
   const [filterable, setFilterable] = useState(attribute?.filterable ?? false);
   const [error, setError] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
-  const fieldErrors = ["codeInvalid", "labelRequired", "optionsRequired"];
+  const fieldErrors = ["codeInvalid", "labelRequired", "optionsRequired", "optionsHiMismatch"];
   const fieldError = (key: string) => (error === key ? t(`attributes.${key}` as never) : undefined);
   const formRef = useFocusInvalid(attempt, error !== null && fieldErrors.includes(error));
   const fail = (key: string) => {
@@ -366,6 +368,10 @@ function AttributeDialog({
     if (label.trim() === "") return fail("labelRequired");
     const options = parseEnumText(optionsText);
     if (type === "enum" && options.length === 0) return fail("optionsRequired");
+    // Hindi words are optional, but when given there must be one for each choice, in the same order
+    const optionsHi = type === "enum" ? parseEnumText(optionsHiText) : [];
+    if (optionsHi.length > 0 && optionsHi.length !== options.length)
+      return fail("optionsHiMismatch");
     save.mutate(
       {
         categoryId,
@@ -376,6 +382,8 @@ function AttributeDialog({
         enumValues: type === "enum" ? options : null,
         required,
         filterable,
+        labelHi: labelHi.trim(),
+        enumValuesHi: optionsHi,
       },
       { onSuccess: onClose, onError: (e) => setError(e.message) },
     );
@@ -421,6 +429,17 @@ function AttributeDialog({
           >
             {(c) => <Input {...c} value={label} onChange={(e) => setLabel(e.target.value)} />}
           </Field>
+          <Field label={t("attributes.labelHiLabel")} hint={t("attributes.labelHiHint")}>
+            {(c) => (
+              <Input
+                {...c}
+                lang="hi"
+                maxLength={80}
+                value={labelHi}
+                onChange={(e) => setLabelHi(e.target.value)}
+              />
+            )}
+          </Field>
           <Field label={t("attributes.typeLabel")}>
             {(c) => (
               <Select
@@ -448,6 +467,22 @@ function AttributeDialog({
                   {...c}
                   value={optionsText}
                   onChange={(e) => setOptionsText(e.target.value)}
+                />
+              )}
+            </Field>
+          ) : null}
+          {type === "enum" ? (
+            <Field
+              label={t("attributes.optionsHiLabel")}
+              hint={t("attributes.optionsHiHint")}
+              error={fieldError("optionsHiMismatch")}
+            >
+              {(c) => (
+                <Textarea
+                  {...c}
+                  lang="hi"
+                  value={optionsHiText}
+                  onChange={(e) => setOptionsHiText(e.target.value)}
                 />
               )}
             </Field>

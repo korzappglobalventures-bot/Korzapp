@@ -16,7 +16,7 @@ select is(has_function_privilege(r.rname, f.sig, 'EXECUTE'), r.expected, r.rname
   from (values ('anon', false), ('authenticated', true), ('service_role', false)) r(rname, expected),
        (values ('api.admin_categories_list()'), ('api.admin_category_detail(uuid)'),
                ('api.admin_category_create(uuid, text, text, int, boolean, text[])'), ('api.admin_category_update(uuid, jsonb, text)'),
-               ('api.admin_category_attributes(uuid)'), ('api.admin_attribute_save(uuid, uuid, text, text, text, text[], boolean, boolean)'),
+               ('api.admin_category_attributes(uuid)'), ('api.admin_attribute_save(uuid, uuid, text, text, text, text[], boolean, boolean, text, text[])'),
                ('api.admin_attribute_delete(uuid, text)'), ('api.admin_hsn_rates(text, text, int, jsonb)'), ('api.admin_hsn_proposals(text)'),
                ('api.admin_hsn_propose(text, int, int, timestamptz, text)'), ('api.admin_hsn_decide(bigint, text, text)'),
                ('api.admin_hsn_withdraw(bigint)')) f(sig);
@@ -177,6 +177,23 @@ select throws_ok(format($$select api.admin_attribute_save(%L, null, 'title_hi', 
 select throws_ok(format($$select api.admin_attribute_save(%L, null, 'size', 'Size', 'enum', array['a', 'a'], false, false)$$, (select r #>> '{category,id}' from res where tag = 'root')), 'P0001', 'invalid_input', 'duplicate enum options are refused');
 select throws_ok(format($$select api.admin_attribute_save(%L, null, 'size', 'Size', 'enum', null, false, false)$$, (select r #>> '{category,id}' from res where tag = 'root')), 'P0001', 'invalid_input', 'an enum with no options is refused');
 select throws_ok(format($$select api.admin_attribute_save(%L, null, 'size', 'Size', 'colour', null, false, false)$$, (select r #>> '{category,id}' from res where tag = 'root')), 'P0001', 'invalid_input', 'an unknown type is refused');
+-- Hindi label and Hindi words of the choices (0282)
+insert into res select 'attr_hi', api.admin_attribute_save((select (r #>> '{category,id}')::uuid from res where tag = 'root'), (select (r #>> '{attribute,id}')::uuid from res where tag = 'attr_enum'), 'colour', 'Colour', 'enum', array['red', 'blue'], true, true, 'रंग', array['लाल', 'नीला']);
+select is((select r #>> '{attribute,label_hi}' from res where tag = 'attr_hi'), 'रंग', 'the Hindi label is saved');
+select is((select r #>> '{attribute,enum_values_hi}' from res where tag = 'attr_hi'), '["लाल", "नीला"]', 'and the Hindi words of the choices, in order');
+insert into res select 'attr_keep', api.admin_attribute_save((select (r #>> '{category,id}')::uuid from res where tag = 'root'), (select (r #>> '{attribute,id}')::uuid from res where tag = 'attr_enum'), 'colour', 'Colour', 'enum', array['red', 'blue'], true, true);
+select is((select r #>> '{attribute,label_hi}' from res where tag = 'attr_keep'), 'रंग', 'a save that sends no Hindi (the old eight arguments) keeps the Hindi label');
+select is((select r #>> '{attribute,enum_values_hi}' from res where tag = 'attr_keep'), '["लाल", "नीला"]', 'and the Hindi words');
+select ok(api.admin_category_attributes((select (r #>> '{category,id}')::uuid from res where tag = 'root')) -> 'own' -> 0 ? 'label_hi' and api.admin_category_attributes((select (r #>> '{category,id}')::uuid from res where tag = 'root')) -> 'own' -> 0 ? 'enum_values_hi', 'the attribute list carries both Hindi keys');
+select throws_ok(format($$select api.admin_attribute_save(%L, %L, 'colour', 'Colour', 'enum', array['red', 'blue'], true, true, null, array['लाल'])$$, (select r #>> '{category,id}' from res where tag = 'root'), (select r #>> '{attribute,id}' from res where tag = 'attr_enum')), 'P0001', 'invalid_input', 'a Hindi list of another length is refused');
+select throws_ok(format($$select api.admin_attribute_save(%L, %L, 'colour', 'Colour', 'enum', array['red', 'blue'], true, true, null, array['लाल', ''])$$, (select r #>> '{category,id}' from res where tag = 'root'), (select r #>> '{attribute,id}' from res where tag = 'attr_enum')), 'P0001', 'invalid_input', 'an empty Hindi word is refused');
+select throws_ok(format($$select api.admin_attribute_save(%L, null, 'note_x', 'Note', 'text', null, false, false, null, array['एक'])$$, (select r #>> '{category,id}' from res where tag = 'root')), 'P0001', 'invalid_input', 'Hindi choices on a text attribute are refused');
+select throws_ok(format($$select api.admin_attribute_save(%L, null, 'note_y', 'Note', 'text', null, false, false, %L)$$, (select r #>> '{category,id}' from res where tag = 'root'), repeat('क', 81)), 'P0001', 'invalid_input', 'a Hindi label over 80 characters is refused');
+insert into res select 'attr_change', api.admin_attribute_save((select (r #>> '{category,id}')::uuid from res where tag = 'root'), (select (r #>> '{attribute,id}')::uuid from res where tag = 'attr_enum'), 'colour', 'Colour', 'enum', array['red', 'blue', 'green'], true, true);
+select is((select r #>> '{attribute,enum_values_hi}' from res where tag = 'attr_change'), null, 'changing the choices without a new Hindi list clears the old Hindi list');
+select is((select r #>> '{attribute,label_hi}' from res where tag = 'attr_change'), 'रंग', 'but the Hindi label stays');
+insert into res select 'attr_clear', api.admin_attribute_save((select (r #>> '{category,id}')::uuid from res where tag = 'root'), (select (r #>> '{attribute,id}')::uuid from res where tag = 'attr_enum'), 'colour', 'Colour', 'enum', array['red', 'blue', 'green'], true, true, '', null);
+select is((select r #>> '{attribute,label_hi}' from res where tag = 'attr_clear'), null, 'an empty Hindi label clears it');
 insert into res select 'attr_num', api.admin_attribute_save((select (r #>> '{category,id}')::uuid from res where tag = 'child'), null, 'length_cm', 'Length', 'number', array['ignored'], false, false);
 select is((select r #>> '{attribute,enum_values}' from res where tag = 'attr_num'), null, 'options are dropped for a non-enum type');
 
@@ -207,7 +224,7 @@ insert into res select 'attr_del', api.admin_attribute_delete((select (r #>> '{a
 select is((select r ->> 'products_with_value' from res where tag = 'attr_del'), '1', 'removal reports how many products held a value');
 select is((select count(*)::int from catalog.attribute where code = 'colour' and category_id = (select (r #>> '{category,id}')::uuid from res where tag = 'root')), 0, 'the attribute is gone');
 select is((select attributes ->> 'colour' from catalog.product where id = 'c0128000-0000-7000-8000-0000000000c1'), 'red', 'and the stored value stays on the product');
-select is((select count(*)::int from audit.audit_log where action in ('catalog.attribute.save', 'catalog.attribute.delete') and coalesce(after, before) ->> 'category_id' = (select r #>> '{category,id}' from res where tag = 'root')), 3, 'every attribute write has an audit row');
+select is((select count(*)::int from audit.audit_log where action in ('catalog.attribute.save', 'catalog.attribute.delete') and coalesce(after, before) ->> 'category_id' = (select r #>> '{category,id}' from res where tag = 'root')), 7, 'every attribute write has an audit row (3 earlier writes and the 4 Hindi saves of 0282)');
 
 -- ============================================================================
 -- F. HSN rates: propose, decide, maker-checker

@@ -82,6 +82,9 @@ export type AttributeSave = {
   enumValues: string[] | null;
   required: boolean;
   filterable: boolean;
+  /** An empty text clears the Hindi label; an empty list clears the Hindi choices (migration 0282). */
+  labelHi: string;
+  enumValuesHi: string[];
 };
 export const saveAttribute = (a: AttributeSave) =>
   rpc("admin_attribute_save", {
@@ -93,6 +96,8 @@ export const saveAttribute = (a: AttributeSave) =>
     p_enum_values: a.enumValues,
     p_required: a.required,
     p_filterable: a.filterable,
+    p_label_hi: a.labelHi,
+    p_enum_values_hi: a.enumValuesHi,
   });
 
 export const deleteAttribute = (a: { attributeId: string; reason: string }) =>

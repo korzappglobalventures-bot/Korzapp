@@ -240,7 +240,8 @@
     "expiryLine": "Expires {expiry}",
     "enteredByShop": "Entered by the shop's owner.",
     "enteredByStaff": "Entered by Korza staff.",
-    "checkBeforeVerify": "Compare it with the licence certificate before you mark it as verified."
+    "checkBeforeVerify": "Compare it with the licence certificate before you mark it as verified.",
+    "readOnly": "You can read this checklist. Only a listing moderator can record, verify or remove a licence."
   },
   "sellerLicences": {
     "title": "Licences",

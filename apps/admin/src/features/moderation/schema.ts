@@ -146,6 +146,8 @@ export const sellerLicencesSchema = z.object({
   seller: z.object({ id: z.string(), display_name: z.string() }),
   checklist: z.array(licenceRowSchema),
   codes: z.array(z.string()),
+  /** Migration 0281: false for staff who may read the checklist (licences.view) but not change it; missing on an older server means true. */
+  can_edit: z.boolean().optional(),
 });
 export type SellerLicences = z.infer<typeof sellerLicencesSchema>;
 export type LicenceRow = z.infer<typeof licenceRowSchema>;

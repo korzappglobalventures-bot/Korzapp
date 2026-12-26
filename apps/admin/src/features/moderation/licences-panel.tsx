@@ -102,6 +102,7 @@ export function LicencesPanel({ sellerId }: { sellerId: string }) {
   }
   if (q.isPending) return <Skeleton className="h-24 w-full" />;
   const d = q.data;
+  const canEdit = d.can_edit !== false;
   const startEdit = (r: LicenceRow) => {
     setCode(r.code);
     setNumber(r.number ?? "");
@@ -123,6 +124,7 @@ export function LicencesPanel({ sellerId }: { sellerId: string }) {
         {t("licences.title", { shop: d.seller.display_name })}
       </h2>
       <p className="text-sm text-muted-foreground">{t("licences.explain")}</p>
+      {!canEdit ? <p className="text-sm text-muted-foreground">{t("licences.readOnly")}</p> : null}
       {d.checklist.length === 0 ? (
         <p className="text-sm">{t("licences.none")}</p>
       ) : (
@@ -187,10 +189,12 @@ export function LicencesPanel({ sellerId }: { sellerId: string }) {
                 </div>
               ) : null}
               <div className="flex flex-wrap gap-2 pt-1">
-                <Button type="button" size="sm" variant="outline" onClick={() => startEdit(r)}>
-                  {r.number ? t("licences.edit") : t("licences.record")}
-                </Button>
-                {r.status === "unverified" ? (
+                {canEdit ? (
+                  <Button type="button" size="sm" variant="outline" onClick={() => startEdit(r)}>
+                    {r.number ? t("licences.edit") : t("licences.record")}
+                  </Button>
+                ) : null}
+                {canEdit && r.status === "unverified" ? (
                   <Button
                     type="button"
                     size="sm"
@@ -200,74 +204,81 @@ export function LicencesPanel({ sellerId }: { sellerId: string }) {
                     {t("licences.verify")}
                   </Button>
                 ) : null}
-                {r.number ? <RemoveButton sellerId={sellerId} row={r} /> : null}
+                {canEdit && r.number ? <RemoveButton sellerId={sellerId} row={r} /> : null}
               </div>
             </li>
           ))}
         </ul>
       )}
-      <form
-        noValidate
-        className="space-y-3 border-t border-border pt-3"
-        onSubmit={(e) => {
-          e.preventDefault();
-          submit();
-        }}
-      >
-        <h3 className="text-sm font-semibold">{t("licences.formTitle")}</h3>
-        <Field label={t("licences.kind")} required>
-          {(c) => (
-            <select
-              {...c}
-              className="min-h-11 w-full rounded-md border border-input bg-background px-3 text-sm"
-              value={code}
-              onChange={(e) => setCode(e.target.value)}
-            >
-              <option value="">{t("licences.kindPlaceholder")}</option>
-              {d.codes.map((k) => (
-                <option key={k} value={k}>
-                  {d.checklist.find((r) => r.code === k)?.name ?? k}
-                </option>
-              ))}
-            </select>
-          )}
-        </Field>
-        <Field
-          label={t("licences.number")}
-          error={bad ? t("licences.numberRequired") : undefined}
-          required
+      {canEdit ? (
+        <form
+          noValidate
+          className="space-y-3 border-t border-border pt-3"
+          onSubmit={(e) => {
+            e.preventDefault();
+            submit();
+          }}
         >
-          {(c) => (
-            <Input
-              {...c}
-              value={number}
-              maxLength={60}
-              onChange={(e) => setNumber(e.target.value)}
-            />
-          )}
-        </Field>
-        <Field label={t("licences.expires")} hint={t("licences.expiresHint")}>
-          {(c) => (
-            <Input
-              {...c}
-              type="date"
-              value={expires}
-              onChange={(e) => setExpires(e.target.value)}
-            />
-          )}
-        </Field>
-        <Field label={t("licences.note")} hint={t("licences.noteHint")}>
-          {(c) => (
-            <Input {...c} value={note} maxLength={200} onChange={(e) => setNote(e.target.value)} />
-          )}
-        </Field>
-        {err ? (
-          <FormMessage tone="error">{t(`licences.errors.${errorKey(err)}` as never)}</FormMessage>
-        ) : null}
-        <Button type="submit" loading={save.isPending}>
-          {t("licences.save")}
-        </Button>
-      </form>
+          <h3 className="text-sm font-semibold">{t("licences.formTitle")}</h3>
+          <Field label={t("licences.kind")} required>
+            {(c) => (
+              <select
+                {...c}
+                className="min-h-11 w-full rounded-md border border-input bg-background px-3 text-sm"
+                value={code}
+                onChange={(e) => setCode(e.target.value)}
+              >
+                <option value="">{t("licences.kindPlaceholder")}</option>
+                {d.codes.map((k) => (
+                  <option key={k} value={k}>
+                    {d.checklist.find((r) => r.code === k)?.name ?? k}
+                  </option>
+                ))}
+              </select>
+            )}
+          </Field>
+          <Field
+            label={t("licences.number")}
+            error={bad ? t("licences.numberRequired") : undefined}
+            required
+          >
+            {(c) => (
+              <Input
+                {...c}
+                value={number}
+                maxLength={60}
+                onChange={(e) => setNumber(e.target.value)}
+              />
+            )}
+          </Field>
+          <Field label={t("licences.expires")} hint={t("licences.expiresHint")}>
+            {(c) => (
+              <Input
+                {...c}
+                type="date"
+                value={expires}
+                onChange={(e) => setExpires(e.target.value)}
+              />
+            )}
+          </Field>
+          <Field label={t("licences.note")} hint={t("licences.noteHint")}>
+            {(c) => (
+              <Input
+                {...c}
+                value={note}
+                maxLength={200}
+                onChange={(e) => setNote(e.target.value)}
+              />
+            )}
+          </Field>
+          {err ? (
+            <FormMessage tone="error">{t(`licences.errors.${errorKey(err)}` as never)}</FormMessage>
+          ) : null}
+          <Button type="submit" loading={save.isPending}>
+            {t("licences.save")}
+          </Button>
+        </form>
+      ) : null}
     </Card>
   );
 }

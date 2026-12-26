@@ -57,13 +57,15 @@ select throws_ok($$select api.seller_my_licences()$$, 'P0001', 'not_authenticate
 select set_config('request.jwt.claims', '{"sub":"c0254000-0000-7000-8000-0000000000a2","role":"authenticated","aal":"aal2"}', true);
 select throws_ok($$select api.admin_licence_kinds()$$, 'P0001', 'forbidden', 'kinds: ops_admin');
 select throws_ok($$select api.admin_licence_kind_save('halal', 'Halal', null)$$, 'P0001', 'forbidden', 'kind save: ops_admin');
-select throws_ok($$select api.admin_seller_licences('c0254000-0000-7000-8000-0000000000e1')$$, 'P0001', 'forbidden', 'checklist: ops_admin');
+select is(api.admin_seller_licences('c0254000-0000-7000-8000-0000000000e1') ->> 'can_edit', 'false', 'checklist: ops_admin may read it (licences.view) but can not edit');
+select throws_ok($$select api.admin_seller_licence_verify('c0254000-0000-7000-8000-0000000000e1', 'fssai')$$, 'P0001', 'forbidden', 'verify: ops_admin');
 select throws_ok($$select api.admin_seller_licence_save('c0254000-0000-7000-8000-0000000000e1', 'fssai', '12345678901234', null, null)$$, 'P0001', 'forbidden', 'save: ops_admin');
 select throws_ok($$select api.seller_my_licences()$$, 'P0001', 'not_found', 'seller view: staff with no shop');
 select set_config('request.jwt.claims', '{"sub":"c0254000-0000-7000-8000-0000000000a1","role":"authenticated","aal":"aal1"}', true);
 select throws_ok($$select api.admin_licence_kinds()$$, 'P0001', 'forbidden', 'kinds: aal1');
 select throws_ok($$select api.admin_seller_licence_verify('c0254000-0000-7000-8000-0000000000e1', 'fssai')$$, 'P0001', 'forbidden', 'verify: aal1');
 select set_config('request.jwt.claims', '{"sub":"c0254000-0000-7000-8000-0000000000a1","role":"authenticated","aal":"aal2"}', true);
+select is(api.admin_seller_licences('c0254000-0000-7000-8000-0000000000e1') ->> 'can_edit', 'true', 'checklist: a listing moderator can edit');
 
 -- kinds
 select is((select jsonb_array_length(api.admin_licence_kinds()->'kinds')), 0, 'no kind yet');

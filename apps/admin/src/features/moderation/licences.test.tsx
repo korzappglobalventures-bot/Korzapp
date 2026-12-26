@@ -27,6 +27,7 @@ const row = (over: Record<string, unknown> = {}) => ({
 });
 let checklist: unknown[] = [];
 let failWith: string | null = null;
+let canEdit = true;
 const calls = (n: string) => supabaseMock.rpc.mock.calls.filter((c) => c[0] === n);
 
 beforeEach(() => {
@@ -35,6 +36,7 @@ beforeEach(() => {
   setSession(fakeSession());
   checklist = [row()];
   failWith = null;
+  canEdit = true;
   supabaseMock.rpc.mockImplementation(async (name) => {
     if (name === "holds_permission") return { data: true, error: null };
     if (name === "moderation_product")
@@ -66,6 +68,7 @@ beforeEach(() => {
           seller: { id: "s1", display_name: "Img One" },
           checklist,
           codes: ["fssai", "toys"],
+          can_edit: canEdit,
         },
         error: null,
       };
@@ -119,6 +122,18 @@ describe("shop licences on the review page", () => {
     renderApp(`/moderation/${PID}`);
     expect(await screen.findByText(/Entered by Korza staff\./)).toBeTruthy();
     expect(screen.queryByText(/Compare it with the licence certificate/)).toBeNull();
+  });
+
+  it("shows the checklist read only to staff who may read but not edit it", async () => {
+    checklist = [row({ status: "unverified", number: "12345678901234", entered_by_shop: true })];
+    canEdit = false;
+    renderApp(`/moderation/${PID}`);
+    expect(await screen.findByText("12345678901234")).toBeTruthy();
+    expect(screen.getByText(/Only a listing moderator can record, verify or remove/)).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Mark as verified" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Edit" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Remove" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Save record" })).toBeNull();
   });
 
   it("records a licence with the kind, number and expiry", async () => {
