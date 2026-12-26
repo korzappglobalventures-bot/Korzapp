@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  BARCODE_PATTERN,
   VARIANT_VALUE_MAX,
   dimsInputsFrom,
   mergeVariant,
@@ -73,5 +74,23 @@ describe("dimsInputsFrom", () => {
     expect(dimsInputsFrom(null)).toEqual(["", "", ""]);
     expect(dimsInputsFrom(undefined)).toEqual(["", "", ""]);
     expect(dimsInputsFrom([1, 2])).toEqual(["", "", ""]);
+  });
+});
+
+describe("BARCODE_PATTERN", () => {
+  it("takes 8 digits and 12 to 14 digits", () => {
+    for (const ok of ["12345670", "036000291452", "8901234567890", "10012345678902"])
+      expect(BARCODE_PATTERN.test(ok), ok).toBe(true);
+  });
+  it("refuses other lengths, letters and spaces", () => {
+    for (const bad of [
+      "",
+      "1234567",
+      "123456789",
+      "1234567890123456",
+      "8901234 567890",
+      "89012345678AB",
+    ])
+      expect(BARCODE_PATTERN.test(bad), bad).toBe(false);
   });
 });

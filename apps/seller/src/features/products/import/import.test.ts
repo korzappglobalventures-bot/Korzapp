@@ -53,6 +53,51 @@ describe("template", () => {
   });
 });
 
+describe("barcode column", () => {
+  const withBarcode = (rows: string[]) => [`${HEAD},brand,barcode`, ...rows].join("\n");
+  it("is in the sample sheet, empty", () => {
+    expect(buildTemplate(cats).split("\r\n")[0]).toContain(",brand,barcode");
+  });
+  it("reads a good barcode and leaves an empty cell as none", () => {
+    const p = parseImport(
+      withBarcode([
+        "P1,Name,Pottery,,6912,IN,yes,S1,ready,,10,9,1,,8901234567890",
+        "P1,Name,Pottery,,6912,IN,yes,S2,ready,,10,9,1,,",
+      ]),
+      cats,
+    );
+    expect(p.rows.map((r) => r.barcode)).toEqual(["8901234567890", null]);
+    expect(p.rows.every(isValid)).toBe(true);
+  });
+  it("refuses a barcode of the wrong length or with letters", () => {
+    const p = parseImport(
+      withBarcode([
+        "P1,Name,Pottery,,6912,IN,yes,S1,ready,,10,9,1,,123",
+        "P2,Name,Pottery,,6912,IN,yes,S2,ready,,10,9,1,,89012345678AB",
+      ]),
+      cats,
+    );
+    expect(p.rows.map((r) => r.errors.some((e) => e.code === "barcode"))).toEqual([true, true]);
+  });
+  it("refuses the same barcode twice in one product, but not in two products", () => {
+    const p = parseImport(
+      withBarcode([
+        "P1,Name,Pottery,,6912,IN,yes,S1,ready,,10,9,1,,8901234567890",
+        "P1,Name,Pottery,,6912,IN,yes,S2,ready,,10,9,1,,8901234567890",
+        "P2,Other,Pottery,,6912,IN,yes,S3,ready,,10,9,1,,8901234567890",
+      ]),
+      cats,
+    );
+    expect(p.rows[1]!.errors).toContainEqual({ code: "barcodeDuplicate", param: "2" });
+    expect(p.rows[2]!.errors).toEqual([]);
+  });
+  it("still reads a sheet that has no barcode column", () => {
+    const p = parseImport(`${HEAD}\r\nP1,Name,Pottery,,6912,IN,yes,S1,ready,,10,9,1`, cats);
+    expect(p.rows[0]!.barcode).toBeNull();
+    expect(isValid(p.rows[0]!)).toBe(true);
+  });
+});
+
 describe("parseImport", () => {
   it("refuses a file without the required columns", () => {
     const p = parseImport("title,category\r\nx,y", cats);

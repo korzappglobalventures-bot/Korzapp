@@ -117,6 +117,8 @@
     "leadTime": "Days to make (1 to 21)",
     "mrp": "MRP (₹)",
     "weight": "Weight (grams)",
+    "barcode": "Barcode",
+    "barcodeHint": "The 8, 12, 13 or 14 digits printed under the barcode on the pack. Leave empty if there is none.",
     "options": "Options customers choose between",
     "optionsHint": "For example size M, colour red or a pack of 500 g. Leave these empty if there is only one kind.",
     "option": {
@@ -148,7 +150,8 @@
       "lead": "Enter 1 to 21 days.",
       "mrp": "Enter an MRP above ₹0.",
       "weight": "Enter the weight in whole grams.",
-      "dims": "Fill in length, width and height, each from 0.1 to 1000 cm."
+      "dims": "Fill in length, width and height, each from 0.1 to 1000 cm.",
+      "barcode": "Enter 8, 12, 13 or 14 digits."
     },
     "saved": "Variant saved.",
     "optional": "(optional)"
@@ -198,6 +201,7 @@
       "sku": "Add at least one variant",
       "price": "Set a price for {sku}",
       "category_licence": "This category needs a licence check, so it cannot be listed yet",
+      "licence_fssai": "Add your shop's FSSAI number in Settings, Licences",
       "image": "Add at least one photo",
       "attribute": "Fill in: {name}",
       "attributeUnknown": "Fill in the details for this category",
@@ -226,6 +230,7 @@
     "stale": "This product changed. We reloaded it; check and try again.",
     "invalid": "Please check the values and try again.",
     "duplicateSku": "You already have a variant with this code.",
+    "duplicateBarcode": "Another variant of this product already has this barcode.",
     "incomplete": "Some required items are still missing.",
     "invalidState": "That is not possible in the current status.",
     "noWarehouse": "Add a pickup address in your store settings first.",
@@ -376,6 +381,8 @@
       "categoryAmbiguous": "More than one category is called {value}. Use its exact name.",
       "brandUnknown": "Brand not found: {value}. Use a brand from your product form, or leave the cell empty.",
       "brandsNotLoaded": "Your brands are still loading. Upload the sheet again in a moment.",
+      "barcode": "The barcode must be 8, 12, 13 or 14 digits.",
+      "barcodeDuplicate": "This barcode is already used by another variant of the same product (line {value}).",
       "hsn": "HSN code must be 4 to 8 digits.",
       "origin": "Country of origin must be 2 letters, for example IN.",
       "maker": "made_by_me must be yes or no.",

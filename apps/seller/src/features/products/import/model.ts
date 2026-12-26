@@ -1,5 +1,6 @@
 import type { CategoryAttribute } from "../detail-schema";
 import { rupeesToPaise } from "../errors";
+import { BARCODE_PATTERN } from "../sku-fields";
 import { csvField, parseCsv } from "./csv";
 
 /** The columns of the import sheet. `attribute:<code>` columns are added for the category attributes (migration 0072). */
@@ -21,6 +22,8 @@ export const BASE_COLUMNS = [
 export type BaseColumn = (typeof BASE_COLUMNS)[number];
 /** Optional column: an older sheet without it still imports. The value is a brand the shop may pick (its own, a platform or a verified one). */
 export const BRAND_COLUMN = "brand";
+/** Optional column (migration 0279): the barcode of the variant, 8 digits or 12 to 14. An older sheet without it still imports. */
+export const BARCODE_COLUMN = "barcode";
 
 export interface BrandRef {
   id: string;
@@ -49,6 +52,7 @@ export interface ImportRow {
   title: string;
   categoryId: string | null;
   brandId: string | null;
+  barcode: string | null;
   description: string | null;
   hsn: string;
   origin: string;
@@ -70,7 +74,12 @@ export interface ImportRow {
  */
 export function buildTemplate(categories: CategoryRef[], attributeCodes: string[] = []): string {
   const category = categories[0]?.name ?? "";
-  const header = [...BASE_COLUMNS, BRAND_COLUMN, ...attributeCodes.map((c) => `attribute:${c}`)];
+  const header = [
+    ...BASE_COLUMNS,
+    BRAND_COLUMN,
+    BARCODE_COLUMN,
+    ...attributeCodes.map((c) => `attribute:${c}`),
+  ];
   const rows: string[][] = [
     [
       "P1",
@@ -118,7 +127,7 @@ export function buildTemplate(categories: CategoryRef[], attributeCodes: string[
       "0",
     ],
   ];
-  return [header, ...rows.map((r) => [...r, "", ...attributeCodes.map(() => "")])]
+  return [header, ...rows.map((r) => [...r, "", "", ...attributeCodes.map(() => "")])]
     .map((r) => r.map(csvField).join(","))
     .join("\r\n");
 }
@@ -192,7 +201,8 @@ export function parseImport(
   const rows: ImportRow[] = [];
   for (let n = 1; n < table.length; n++) {
     const cells = table[n]!;
-    const get = (c: BaseColumn | typeof BRAND_COLUMN) => (cells[idx(c)] ?? "").trim();
+    const get = (c: BaseColumn | typeof BRAND_COLUMN | typeof BARCODE_COLUMN) =>
+      (cells[idx(c)] ?? "").trim();
     const errors: RowError[] = [];
     const title = get("title");
     if (title.length < 3 || title.length > 200) errors.push({ code: "title" });
@@ -200,6 +210,8 @@ export function parseImport(
     if (cat.error) errors.push(cat.error);
     const brand = idx(BRAND_COLUMN) < 0 ? { id: null } : resolveBrand(get(BRAND_COLUMN), brands);
     if ("error" in brand && brand.error) errors.push(brand.error);
+    const barcodeCell = idx(BARCODE_COLUMN) < 0 ? "" : get(BARCODE_COLUMN);
+    if (barcodeCell !== "" && !BARCODE_PATTERN.test(barcodeCell)) errors.push({ code: "barcode" });
     if (get("description").length > DESCRIPTION_MAX)
       errors.push({ code: "description", param: String(DESCRIPTION_MAX) });
     const hsn = get("hsn_code");
@@ -253,6 +265,7 @@ export function parseImport(
       title,
       categoryId: cat.id,
       brandId: brand.id,
+      barcode: barcodeCell === "" ? null : barcodeCell,
       description: get("description") || null,
       hsn,
       origin,
@@ -269,7 +282,15 @@ export function parseImport(
   }
   // rows of one product must agree on the product-level fields
   const first = new Map<string, ImportRow>();
+  // a barcode appears once in a product (the server refuses a second variant with the same one)
+  const seenBarcode = new Map<string, number>();
   for (const r of rows) {
+    if (r.barcode !== null && r.ref !== "") {
+      const key = `${r.ref}|${r.barcode}`;
+      const at = seenBarcode.get(key);
+      if (at !== undefined) r.errors.push({ code: "barcodeDuplicate", param: String(at) });
+      else seenBarcode.set(key, r.line);
+    }
     const f = first.get(r.ref);
     if (!f) {
       first.set(r.ref, r);

@@ -20,6 +20,7 @@ import type { ProductDetail, Sku } from "./detail-schema";
 import { hashOf, mapProductError, type ProductErrorKey } from "./errors";
 import { useSaveSku, useSetPrice, useSetStock } from "./hooks";
 import {
+  BARCODE_PATTERN,
   VARIANT_KEYS,
   VARIANT_VALUE_MAX,
   dimsInputsFrom,
@@ -48,6 +49,7 @@ type SkuFieldErrors = {
   mrp?: boolean;
   weight?: boolean;
   dims?: boolean;
+  barcode?: boolean;
 };
 
 /** Add a variant (sku = undefined) or edit one. The stock type and the MRP are fixed after creation: price changes go through the price form. */
@@ -68,6 +70,7 @@ function SkuForm({
   const [lead, setLead] = useState(sku?.lead_time_days ? String(sku.lead_time_days) : "");
   const [mrpPaise, setMrpPaise] = useState<number | null>(null);
   const [weight, setWeight] = useState(sku?.weight_g ? String(sku.weight_g) : "");
+  const [barcode, setBarcode] = useState(sku?.barcode ?? "");
   const [options, setOptions] = useState<VariantInputs>(() => variantInputsFrom(sku?.variant));
   const [dims, setDims] = useState<[string, string, string]>(() => dimsInputsFrom(sku?.dims_mm));
   const [flags, setFlags] = useState<string[]>(sku?.handling_flags ?? []);
@@ -92,6 +95,7 @@ function SkuForm({
     )
       next.lead = true;
     if (weightG !== null && (!Number.isInteger(weightG) || weightG < 1)) next.weight = true;
+    if (barcode.trim() !== "" && !BARCODE_PATTERN.test(barcode.trim())) next.barcode = true;
     const parsedDims = parseDimsCm(dims[0], dims[1], dims[2]);
     if (!parsedDims.ok) next.dims = true;
     setBad(next);
@@ -103,6 +107,7 @@ function SkuForm({
       seller_sku: code.trim(),
       lead_time_days: type === "made_to_order" ? leadDays : null,
       weight_g: weightG,
+      barcode: barcode.trim() === "" ? null : barcode.trim(),
       variant: mergeVariant(sku?.variant, options),
       dims_mm: parsedDims.ok ? parsedDims.mm : null,
       handling_flags: flags,
@@ -137,6 +142,24 @@ function SkuForm({
       <Field label={t("sku.code")} required error={bad.code ? t("sku.errors.code") : undefined}>
         {(control) => (
           <Input size="lg" {...control} value={code} onChange={(e) => setCode(e.target.value)} />
+        )}
+      </Field>
+      <Field
+        label={t("sku.barcode")}
+        hint={t("sku.barcodeHint")}
+        optionalLabel={t("sku.optional")}
+        error={bad.barcode ? t("sku.errors.barcode") : undefined}
+      >
+        {(control) => (
+          <Input
+            size="lg"
+            className="w-64"
+            inputMode="numeric"
+            maxLength={14}
+            {...control}
+            value={barcode}
+            onChange={(e) => setBarcode(e.target.value)}
+          />
         )}
       </Field>
       <fieldset className="space-y-3">

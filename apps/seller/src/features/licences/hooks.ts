@@ -1,5 +1,5 @@
-import { useQuery } from "@tanstack/react-query";
-import { fetchLicences } from "./api";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { fetchLicences, saveFssai } from "./api";
 
 export const useLicences = () =>
   useQuery({
@@ -7,3 +7,15 @@ export const useLicences = () =>
     queryFn: fetchLicences,
     retry: (count, err) => err.message !== "not_found" && count < 1,
   });
+
+/** Saving the FSSAI number refreshes the checklist and every product screen (its "before you can send it" list may change). */
+export function useSaveFssai() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: saveFssai,
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ["seller-licences"] });
+      void qc.invalidateQueries({ queryKey: ["seller-product"] });
+    },
+  });
+}

@@ -6,6 +6,7 @@ export type ProductErrorKey =
   | "stale"
   | "invalid"
   | "duplicateSku"
+  | "duplicateBarcode"
   | "incomplete"
   | "invalidState"
   | "tooManyImages"
@@ -39,6 +40,8 @@ export function mapProductError(error: unknown): ProductErrorKey {
       return "invalid";
     case "duplicate_sku":
       return "duplicateSku";
+    case "duplicate_barcode":
+      return "duplicateBarcode";
     case "incomplete":
       return "incomplete";
     case "invalid_state":

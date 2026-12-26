@@ -239,7 +239,7 @@
   },
   "sellerLicences": {
     "title": "Licences",
-    "intro": "The licences your categories need and what Korza has recorded. Korza checks them; you cannot change them here. Write to support if something is wrong.",
+    "intro": "The licences your categories need and what Korza has recorded. You enter your FSSAI number below; Korza checks it. For any other licence, write to support.",
     "none": "None of your categories asks for a licence.",
     "status": {
       "missing": "Not recorded yet",
@@ -254,7 +254,19 @@
     "errorTitle": "We could not load your licences",
     "retry": "Try again",
     "more": "Licences",
-    "moreHint": "Which licences your products need"
+    "moreHint": "Which licences your products need",
+    "fssai": {
+      "title": "Your FSSAI number",
+      "hint": "Enter it once for all your food products. You can send a food product for review once it is saved. Customers see the number after Korza has checked it.",
+      "numberLabel": "FSSAI licence or registration number (14 digits)",
+      "expiryLabel": "Valid until",
+      "optional": "(optional)",
+      "save": "Save FSSAI number",
+      "saving": "Saving…",
+      "saved": "Saved. Korza will check it.",
+      "invalid": "Enter the 14-digit number, and a date that is not in the past.",
+      "network": "Could not save. Try again."
+    }
   },
   "platformLists": {
     "title": "Calendar, fee bands and pincodes",

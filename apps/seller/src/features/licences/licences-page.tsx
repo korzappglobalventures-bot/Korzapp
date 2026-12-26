@@ -1,5 +1,6 @@
 import { Button, Card, EmptyState, Skeleton, formatDate } from "@korza/ui";
 import { useLocale, useTranslations } from "use-intl";
+import { FssaiForm } from "./fssai-form";
 import { useLicences } from "./hooks";
 
 /** /settings/licences: what the shop's categories need and what Korza recorded. Read only; nothing here blocks selling. */
@@ -26,6 +27,10 @@ export function LicencesPage() {
   return (
     <div className="space-y-4">
       <p className="text-sm text-muted-foreground">{t("sellerLicences.intro")}</p>
+      <FssaiForm
+        key={q.data.find((r) => r.code === "fssai")?.number ?? "none"}
+        current={q.data.find((r) => r.code === "fssai")}
+      />
       {q.data.length === 0 ? (
         <EmptyState title={t("sellerLicences.none")} />
       ) : (

@@ -8,12 +8,12 @@
 -- decisions (PHASES section 15 #60 stays open; 0072 says "which attributes each category needs is the client's decision").
 -- A migration would also run in production and in CI. When the client approves the list, turn this file into a migration.
 --
--- WHAT IT DOES NOT TOUCH: required_licences and restricted stay empty on purpose. catalog.product_gaps (0072) adds the gap
--- 'category_licence' for any category with a licence or the restricted flag, and nothing can clear that gap yet (the per-seller
--- licence checklist is not built), so a food seller could never submit. FSSAI is therefore a REQUIRED ATTRIBUTE (text) on the
--- packaged food categories instead. HSN rates, GST and commission are not seeded (client and CA). Existing categories
--- (home-decor, food-and-snacks, handicrafts, rider-walk-test) keep their products, slugs, names and status; they only get a
--- sort position and, where empty, a Hindi name. Nothing is deactivated.
+-- WHAT IT DOES NOT TOUCH: `restricted` stays false everywhere, and `required_licences` is set ONLY to {fssai} on the 8 packaged food categories
+-- (grocery, dairy, snacks, sweets, beverages, bakery, dry fruits, packaged food). FSSAI is the SHOP's licence: the seller enters it once in the seller app
+-- (Settings > Licences), staff verify it, and `catalog.product_gaps` (0279) asks for it only while the shop has none on file. Every OTHER required licence and
+-- the restricted flag still block "send for review" (the per-licence check exists for FSSAI only), so none is set here. HSN rates, GST and commission are not
+-- seeded (client and CA). Existing categories (home-decor, food-and-snacks, handicrafts, rider-walk-test) keep their products, slugs, names and status; they
+-- only get a sort position and, where empty, a Hindi name. Nothing is deactivated.
 --
 -- Hindi names and Hindi attribute labels (label_hi, migration 0277) are a DRAFT for a native read (docs/hindi-review/hindi-strings-categories.csv).
 -- Needs migrations 0250, 0277 and 0278. The stored enum choice stays English; only its display word is Hindi (enum_values_hi).
@@ -131,10 +131,28 @@ begin
     (array['food-and-snacks'], 'ingredients',  'Main ingredients',            'text', null, false),
     (array['food-and-snacks'], 'allergens',    'Allergens', 'text', null, false),
     (array['food-and-snacks'], 'storage',      'Storage instructions',                               'text', null, false),
-    (array['food-and-snacks'], 'packed_by',    'Manufacturer or packer name and address',            'text', null, false),
-    (array['grocery-staples', 'dairy-eggs', 'snacks-namkeen', 'sweets-mithai', 'beverages', 'bakery-cakes', 'dry-fruits-nuts', 'packaged-ready-to-eat'],
-       'fssai_number', 'FSSAI licence or registration number', 'text', null, true),
-    (array['fruits-vegetables'], 'fssai_number', 'FSSAI licence or registration number', 'text', null, false),
+    (array['food-and-snacks'], 'flavour', 'Flavour', 'text', null, false),
+    (array['food-and-snacks'], 'item_form', 'Item form', 'enum', array['Powder', 'Flakes', 'Whole', 'Liquid', 'Paste', 'Granules', 'Solid', 'Other'], false),
+    (array['food-and-snacks'], 'packaging_type', 'Packaging type', 'enum', array['Pouch', 'Box', 'Bottle', 'Jar', 'Can', 'Carton', 'Loose'], false),
+    (array['food-and-snacks'], 'key_features', 'Key features', 'text', null, false),
+    (array['food-and-snacks'], 'pack_contents', 'What is in the pack', 'text', null, false),
+    (array['food-and-snacks'], 'top_nutrients', 'Top nutrients', 'text', null, false),
+    (array['food-and-snacks'], 'energy_kcal', 'Energy per 100 g or 100 ml (kcal)', 'number', null, false),
+    (array['food-and-snacks'], 'protein_g', 'Protein per 100 g or 100 ml (g)', 'number', null, false),
+    (array['food-and-snacks'], 'carbs_g', 'Carbohydrate per 100 g or 100 ml (g)', 'number', null, false),
+    (array['food-and-snacks'], 'sugar_g', 'Sugar per 100 g or 100 ml (g)', 'number', null, false),
+    (array['food-and-snacks'], 'fat_g', 'Fat per 100 g or 100 ml (g)', 'number', null, false),
+    (array['grocery-staples', 'dairy-eggs', 'snacks-namkeen', 'sweets-mithai', 'beverages', 'bakery-cakes', 'dry-fruits-nuts', 'packaged-ready-to-eat'], 'manufacturer_name', 'Manufacturer or marketer name', 'text', null, true),
+    (array['grocery-staples', 'dairy-eggs', 'snacks-namkeen', 'sweets-mithai', 'beverages', 'bakery-cakes', 'dry-fruits-nuts', 'packaged-ready-to-eat'], 'manufacturer_address', 'Manufacturer or marketer address', 'text', null, true),
+    (array['grocery-staples'], 'product_type', 'Product type', 'enum', array['Atta and flour', 'Rice', 'Dal and pulses', 'Cooking oil and ghee', 'Spices and masala', 'Salt and sugar', 'Other'], true),
+    (array['fruits-vegetables'], 'product_type', 'Product type', 'enum', array['Fresh fruit', 'Fresh vegetable', 'Leafy greens', 'Cut or packed produce', 'Other'], true),
+    (array['dairy-eggs'], 'product_type', 'Product type', 'enum', array['Milk', 'Curd and buttermilk', 'Paneer and cheese', 'Butter and ghee', 'Eggs', 'Other'], true),
+    (array['snacks-namkeen'], 'product_type', 'Product type', 'enum', array['Chips and crisps', 'Namkeen and bhujia', 'Biscuits and cookies', 'Popcorn and puffed snacks', 'Other'], true),
+    (array['sweets-mithai'], 'product_type', 'Product type', 'enum', array['Indian sweets', 'Chocolate and candy', 'Ready dessert', 'Other'], true),
+    (array['beverages'], 'product_type', 'Product type', 'enum', array['Tea and coffee', 'Juice and drinks', 'Squash and syrup', 'Water and soda', 'Health drink', 'Other'], true),
+    (array['bakery-cakes'], 'product_type', 'Product type', 'enum', array['Bread and buns', 'Cakes and pastries', 'Rusk and cookies', 'Other'], true),
+    (array['dry-fruits-nuts'], 'product_type', 'Product type', 'enum', array['Nuts', 'Dried fruits', 'Seeds', 'Mixed pack', 'Other'], true),
+    (array['packaged-ready-to-eat'], 'product_type', 'Product type', 'enum', array['Breakfast cereal', 'Instant noodles and pasta', 'Ready meals', 'Pickles and chutney', 'Sauces and spreads', 'Other'], true),
     (array['fruits-vegetables'], 'organic',      'Organically grown',                                'bool', null, false),
     -- ---- Fashion
     (array['mens-clothing'],   'garment_type', 'Type of clothing', 'enum',
@@ -246,6 +264,17 @@ begin
     if found then n_attr := n_attr + 1; end if;
   end loop;
 
+  -- FSSAI is the SHOP's (migration 0279): it is entered once in the seller app, not per product. The old per-product field and the old single
+  -- "packer" field of the food group are removed (no product has a value yet); the 8 packaged food categories now REQUIRE the licence 'fssai'.
+  delete from catalog.attribute a using catalog.category c
+   where a.category_id = c.id and a.code = 'fssai_number'
+     and c.slug in ('grocery-staples', 'fruits-vegetables', 'dairy-eggs', 'snacks-namkeen', 'sweets-mithai', 'beverages', 'bakery-cakes', 'dry-fruits-nuts', 'packaged-ready-to-eat');
+  delete from catalog.attribute a using catalog.category c
+   where a.category_id = c.id and a.code = 'packed_by' and c.slug = 'food-and-snacks';
+  update catalog.category set required_licences = array['fssai']
+   where slug in ('grocery-staples', 'dairy-eggs', 'snacks-namkeen', 'sweets-mithai', 'beverages', 'bakery-cakes', 'dry-fruits-nuts', 'packaged-ready-to-eat')
+     and not ('fssai' = any (required_licences));
+
   -- Hindi labels (migration 0277). Matched by the English label, only where none is set, so a label staff changed is never overwritten.
   -- A draft for a native read: docs/hindi-review/hindi-strings-categories.csv. Enum VALUES stay English.
   update catalog.attribute a set label_hi = v.hi
@@ -302,6 +331,21 @@ begin
       ('How it is made', 'कैसे बना है'),
       ('Warranty', 'वारंटी'),
       ('Weave or craft', 'बुनाई या शिल्प')
+    ,
+      ('Product type', 'उत्पाद का प्रकार'),
+      ('Flavour', 'स्वाद'),
+      ('Item form', 'रूप'),
+      ('Packaging type', 'पैकेजिंग का प्रकार'),
+      ('Key features', 'मुख्य खूबियाँ'),
+      ('What is in the pack', 'पैक में क्या है'),
+      ('Top nutrients', 'मुख्य पोषक तत्व'),
+      ('Energy per 100 g or 100 ml (kcal)', 'ऊर्जा, प्रति 100 ग्राम या 100 मिली (kcal)'),
+      ('Protein per 100 g or 100 ml (g)', 'प्रोटीन, प्रति 100 ग्राम या 100 मिली (ग्राम)'),
+      ('Carbohydrate per 100 g or 100 ml (g)', 'कार्बोहाइड्रेट, प्रति 100 ग्राम या 100 मिली (ग्राम)'),
+      ('Sugar per 100 g or 100 ml (g)', 'चीनी, प्रति 100 ग्राम या 100 मिली (ग्राम)'),
+      ('Fat per 100 g or 100 ml (g)', 'वसा, प्रति 100 ग्राम या 100 मिली (ग्राम)'),
+      ('Manufacturer or marketer name', 'निर्माता या मार्केटर का नाम'),
+      ('Manufacturer or marketer address', 'निर्माता या मार्केटर का पता')
     ) v(label, hi)
    where a.label = v.label and a.label_hi is null;
 
@@ -418,7 +462,58 @@ begin
     ('Wallet or purse', 'बटुआ या पर्स'),
     ('Watercolour', 'वॉटरकलर'),
     ('Wedding', 'शादी'),
-    ('Women', 'महिला');
+    ('Women', 'महिला'),
+    ('Powder', 'पाउडर'),
+    ('Flakes', 'फ़्लेक्स'),
+    ('Whole', 'साबुत'),
+    ('Liquid', 'तरल'),
+    ('Paste', 'पेस्ट'),
+    ('Granules', 'दाने'),
+    ('Solid', 'ठोस'),
+    ('Pouch', 'पाउच'),
+    ('Box', 'डिब्बा'),
+    ('Bottle', 'बोतल'),
+    ('Jar', 'जार'),
+    ('Can', 'कैन'),
+    ('Carton', 'कार्टन'),
+    ('Atta and flour', 'आटा और मैदा'),
+    ('Rice', 'चावल'),
+    ('Dal and pulses', 'दाल और दलहन'),
+    ('Cooking oil and ghee', 'खाने का तेल और घी'),
+    ('Spices and masala', 'मसाले'),
+    ('Salt and sugar', 'नमक और चीनी'),
+    ('Fresh fruit', 'ताज़े फल'),
+    ('Fresh vegetable', 'ताज़ी सब्ज़ी'),
+    ('Leafy greens', 'पत्तेदार सब्ज़ियाँ'),
+    ('Cut or packed produce', 'कटे या पैक किए फल-सब्ज़ी'),
+    ('Milk', 'दूध'),
+    ('Curd and buttermilk', 'दही और छाछ'),
+    ('Paneer and cheese', 'पनीर और चीज़'),
+    ('Butter and ghee', 'मक्खन और घी'),
+    ('Eggs', 'अंडे'),
+    ('Chips and crisps', 'चिप्स'),
+    ('Namkeen and bhujia', 'नमकीन और भुजिया'),
+    ('Biscuits and cookies', 'बिस्कुट और कुकीज़'),
+    ('Popcorn and puffed snacks', 'पॉपकॉर्न और कुरकुरे स्नैक्स'),
+    ('Indian sweets', 'भारतीय मिठाई'),
+    ('Chocolate and candy', 'चॉकलेट और टॉफ़ी'),
+    ('Ready dessert', 'तैयार मिठाई-डेज़र्ट'),
+    ('Tea and coffee', 'चाय और कॉफ़ी'),
+    ('Juice and drinks', 'जूस और ठंडे पेय'),
+    ('Squash and syrup', 'शरबत और सिरप'),
+    ('Water and soda', 'पानी और सोडा'),
+    ('Health drink', 'हेल्थ ड्रिंक'),
+    ('Bread and buns', 'ब्रेड और बन'),
+    ('Cakes and pastries', 'केक और पेस्ट्री'),
+    ('Rusk and cookies', 'रस्क और कुकीज़'),
+    ('Nuts', 'मेवे'),
+    ('Dried fruits', 'सूखे फल'),
+    ('Mixed pack', 'मिक्स पैक'),
+    ('Breakfast cereal', 'नाश्ते के अनाज (सीरियल)'),
+    ('Instant noodles and pasta', 'इंस्टेंट नूडल्स और पास्ता'),
+    ('Ready meals', 'तैयार खाना'),
+    ('Pickles and chutney', 'अचार और चटनी'),
+    ('Sauces and spreads', 'सॉस और स्प्रेड');
   update catalog.attribute a
      set enum_values_hi = (select array_agg(h.hi order by t.o) from unnest(a.enum_values) with ordinality t(v, o) join _enum_hi h on h.en = t.v)
    where a.type = 'enum' and a.enum_values_hi is null

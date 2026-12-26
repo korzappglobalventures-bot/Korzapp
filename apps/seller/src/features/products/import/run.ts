@@ -93,6 +93,7 @@ export async function runImport(args: {
             stock_type: r.stockType,
             mrp_paise: r.mrpPaise,
             lead_time_days: r.stockType === "made_to_order" ? r.leadDays : null,
+            ...(r.barcode ? { barcode: r.barcode } : {}),
             active: true,
           },
           idempotencyKey: `${args.importId}-s-${g.ref}-${r.skuCode}`,

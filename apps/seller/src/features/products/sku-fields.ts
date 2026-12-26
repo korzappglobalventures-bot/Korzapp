@@ -67,3 +67,6 @@ export function dimsInputsFrom(mm: readonly number[] | null | undefined): [strin
   const cm = (v: number) => String(Math.round(v) / 10);
   return [cm(mm[0] ?? 0), cm(mm[1] ?? 0), cm(mm[2] ?? 0)];
 }
+
+/** The barcode a variant may carry (migration 0279): EAN-8 (8 digits), UPC-A (12), EAN-13 (13) or GTIN-14 (14). */
+export const BARCODE_PATTERN = /^([0-9]{8}|[0-9]{12,14})$/;

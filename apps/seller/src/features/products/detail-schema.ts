@@ -11,6 +11,8 @@ export const skuSchema = z.object({
   weight_g: z.number().nullable(),
   dims_mm: z.array(z.number()).nullable(),
   mrp_paise: z.number(),
+  /** Migration 0279: 8 digits, or 12 to 14; null or missing when none. */
+  barcode: z.string().nullable().optional(),
   active: z.boolean(),
   version: z.number(),
   selling_paise: z.number().nullable(),

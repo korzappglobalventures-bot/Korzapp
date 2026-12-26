@@ -295,6 +295,55 @@ describe("product page", () => {
     });
   });
 
+  it("saves a barcode with a variant, and none when the box is empty", async () => {
+    serve({
+      seller_get_product: () => product({ skus: [], missing: ["sku"] }),
+      seller_save_sku: () => product(),
+    });
+    const user = userEvent.setup();
+    renderApp(`/products/${PID}`);
+    await user.click(await screen.findByRole("button", { name: "Add a variant" }));
+    await user.type(screen.getByLabelText(/Your SKU code/), "POT-1");
+    await user.type(screen.getByLabelText(/^Barcode/), "8901234567890");
+    await user.type(screen.getByLabelText(/^MRP/), "1000");
+    await user.click(screen.getByRole("button", { name: "Save variant" }));
+    await waitFor(() => expect(calls("seller_save_sku")).toHaveLength(1));
+    expect(calls("seller_save_sku")[0]![1]).toMatchObject({ p_sku: { barcode: "8901234567890" } });
+  });
+
+  it("does not save a barcode of the wrong length", async () => {
+    serve({
+      seller_get_product: () => product({ skus: [], missing: ["sku"] }),
+      seller_save_sku: () => product(),
+    });
+    const user = userEvent.setup();
+    renderApp(`/products/${PID}`);
+    await user.click(await screen.findByRole("button", { name: "Add a variant" }));
+    await user.type(screen.getByLabelText(/Your SKU code/), "POT-1");
+    await user.type(screen.getByLabelText(/^Barcode/), "123");
+    await user.type(screen.getByLabelText(/^MRP/), "1000");
+    await user.click(screen.getByRole("button", { name: "Save variant" }));
+    expect(await screen.findByText("Enter 8, 12, 13 or 14 digits.")).toBeTruthy();
+    expect(calls("seller_save_sku")).toHaveLength(0);
+  });
+
+  it("explains a barcode another variant already has", async () => {
+    serve({
+      seller_get_product: () => product({ skus: [], missing: ["sku"] }),
+      seller_save_sku: () => new Error("duplicate_barcode"),
+    });
+    const user = userEvent.setup();
+    renderApp(`/products/${PID}`);
+    await user.click(await screen.findByRole("button", { name: "Add a variant" }));
+    await user.type(screen.getByLabelText(/Your SKU code/), "POT-1");
+    await user.type(screen.getByLabelText(/^Barcode/), "8901234567890");
+    await user.type(screen.getByLabelText(/^MRP/), "1000");
+    await user.click(screen.getByRole("button", { name: "Save variant" }));
+    expect(
+      await screen.findByText("Another variant of this product already has this barcode."),
+    ).toBeTruthy();
+  });
+
   it("does not save a parcel size with only some of the three boxes filled", async () => {
     serve({
       seller_get_product: () => product({ skus: [], missing: ["sku"] }),
