@@ -95,6 +95,26 @@ describe("DeliveryPanel", () => {
     expect(out).toContain('role="alert"');
     expect(out).not.toContain('type="radio"');
   });
+  it("shows the shop's own pickup hours next to the pickup choice (migration 0234)", () => {
+    const out = render({
+      delivery: view(
+        offer({
+          offered: ["PICKUP"],
+          recommended: "PICKUP",
+          pickupHours: { mon: "9 am to 6 pm", sun: "Closed" },
+        }),
+      ),
+    });
+    expect(out).toContain("Pickup hours:");
+    expect(out).toContain("Mon: 9 am to 6 pm");
+    expect(out).toContain("Sun: Closed");
+  });
+  it("says a shop on holiday is not taking orders (migration 0233)", () => {
+    const out = render({
+      delivery: view(offer({ offered: [], recommended: null, reason: "holiday", slots: [] })),
+    });
+    expect(out).toContain("on holiday and is not taking new orders");
+  });
   it("says why home delivery is missing when only pickup is offered", () => {
     const out = render({
       delivery: view(

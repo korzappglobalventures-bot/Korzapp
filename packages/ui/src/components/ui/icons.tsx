@@ -2,6 +2,7 @@
 // dependency of @korza/ui only).
 export {
   BadgeCheck,
+  Bell,
   BookOpen,
   ChartLine,
   CheckCircle2,

@@ -45,6 +45,7 @@ const messages = getMessages(locale, [
   "adminFlags",
   "adminSearchSynonyms",
   "adminBrands",
+  "wave3AdminCatalog",
   "adminAdminUsers",
   "adminCustomers",
   "adminAudit",
@@ -52,6 +53,7 @@ const messages = getMessages(locale, [
   "adminContent",
   "adminMaker",
   "adminNotifications",
+  "adminWave3Ops",
 ]);
 
 const rootElement = document.getElementById("root")!;

@@ -17,12 +17,14 @@ import { Route as AuthedAuditRouteImport } from './routes/_authed/audit'
 import { Route as AuthedBrandsRouteImport } from './routes/_authed/brands'
 import { Route as AuthedCatalogGovernanceRouteImport } from './routes/_authed/catalog-governance'
 import { Route as AuthedComplianceRouteImport } from './routes/_authed/compliance'
+import { Route as AuthedConfigRouteImport } from './routes/_authed/config'
 import { Route as AuthedContentRouteImport } from './routes/_authed/content'
 import { Route as AuthedCouponsRouteImport } from './routes/_authed/coupons'
 import { Route as AuthedFeesRouteImport } from './routes/_authed/fees'
 import { Route as AuthedFinanceRouteImport } from './routes/_authed/finance'
 import { Route as AuthedFlagsRouteImport } from './routes/_authed/flags'
 import { Route as AuthedNotificationsRouteImport } from './routes/_authed/notifications'
+import { Route as AuthedPlatformListsRouteImport } from './routes/_authed/platform-lists'
 import { Route as AuthedReportsRouteImport } from './routes/_authed/reports'
 import { Route as AuthedSearchSynonymsRouteImport } from './routes/_authed/search-synonyms'
 import { Route as MfaEnrollRouteImport } from './routes/mfa.enroll'
@@ -94,6 +96,11 @@ const AuthedComplianceRoute = AuthedComplianceRouteImport.update({
   path: '/compliance',
   getParentRoute: () => AuthedRoute,
 } as any)
+const AuthedConfigRoute = AuthedConfigRouteImport.update({
+  id: '/config',
+  path: '/config',
+  getParentRoute: () => AuthedRoute,
+} as any)
 const AuthedContentRoute = AuthedContentRouteImport.update({
   id: '/content',
   path: '/content',
@@ -122,6 +129,11 @@ const AuthedFlagsRoute = AuthedFlagsRouteImport.update({
 const AuthedNotificationsRoute = AuthedNotificationsRouteImport.update({
   id: '/notifications',
   path: '/notifications',
+  getParentRoute: () => AuthedRoute,
+} as any)
+const AuthedPlatformListsRoute = AuthedPlatformListsRouteImport.update({
+  id: '/platform-lists',
+  path: '/platform-lists',
   getParentRoute: () => AuthedRoute,
 } as any)
 const AuthedReportsRoute = AuthedReportsRouteImport.update({
@@ -296,12 +308,14 @@ export interface FileRoutesByFullPath {
   '/brands': typeof AuthedBrandsRoute
   '/catalog-governance': typeof AuthedCatalogGovernanceRoute
   '/compliance': typeof AuthedComplianceRoute
+  '/config': typeof AuthedConfigRoute
   '/content': typeof AuthedContentRoute
   '/coupons': typeof AuthedCouponsRoute
   '/fees': typeof AuthedFeesRoute
   '/finance': typeof AuthedFinanceRoute
   '/flags': typeof AuthedFlagsRoute
   '/notifications': typeof AuthedNotificationsRoute
+  '/platform-lists': typeof AuthedPlatformListsRoute
   '/reports': typeof AuthedReportsRoute
   '/search-synonyms': typeof AuthedSearchSynonymsRoute
   '/mfa/enroll': typeof MfaEnrollRoute
@@ -341,12 +355,14 @@ export interface FileRoutesByTo {
   '/brands': typeof AuthedBrandsRoute
   '/catalog-governance': typeof AuthedCatalogGovernanceRoute
   '/compliance': typeof AuthedComplianceRoute
+  '/config': typeof AuthedConfigRoute
   '/content': typeof AuthedContentRoute
   '/coupons': typeof AuthedCouponsRoute
   '/fees': typeof AuthedFeesRoute
   '/finance': typeof AuthedFinanceRoute
   '/flags': typeof AuthedFlagsRoute
   '/notifications': typeof AuthedNotificationsRoute
+  '/platform-lists': typeof AuthedPlatformListsRoute
   '/reports': typeof AuthedReportsRoute
   '/search-synonyms': typeof AuthedSearchSynonymsRoute
   '/mfa/enroll': typeof MfaEnrollRoute
@@ -389,12 +405,14 @@ export interface FileRoutesById {
   '/_authed/brands': typeof AuthedBrandsRoute
   '/_authed/catalog-governance': typeof AuthedCatalogGovernanceRoute
   '/_authed/compliance': typeof AuthedComplianceRoute
+  '/_authed/config': typeof AuthedConfigRoute
   '/_authed/content': typeof AuthedContentRoute
   '/_authed/coupons': typeof AuthedCouponsRoute
   '/_authed/fees': typeof AuthedFeesRoute
   '/_authed/finance': typeof AuthedFinanceRoute
   '/_authed/flags': typeof AuthedFlagsRoute
   '/_authed/notifications': typeof AuthedNotificationsRoute
+  '/_authed/platform-lists': typeof AuthedPlatformListsRoute
   '/_authed/reports': typeof AuthedReportsRoute
   '/_authed/search-synonyms': typeof AuthedSearchSynonymsRoute
   '/mfa/enroll': typeof MfaEnrollRoute
@@ -438,12 +456,14 @@ export interface FileRouteTypes {
     | '/brands'
     | '/catalog-governance'
     | '/compliance'
+    | '/config'
     | '/content'
     | '/coupons'
     | '/fees'
     | '/finance'
     | '/flags'
     | '/notifications'
+    | '/platform-lists'
     | '/reports'
     | '/search-synonyms'
     | '/mfa/enroll'
@@ -483,12 +503,14 @@ export interface FileRouteTypes {
     | '/brands'
     | '/catalog-governance'
     | '/compliance'
+    | '/config'
     | '/content'
     | '/coupons'
     | '/fees'
     | '/finance'
     | '/flags'
     | '/notifications'
+    | '/platform-lists'
     | '/reports'
     | '/search-synonyms'
     | '/mfa/enroll'
@@ -530,12 +552,14 @@ export interface FileRouteTypes {
     | '/_authed/brands'
     | '/_authed/catalog-governance'
     | '/_authed/compliance'
+    | '/_authed/config'
     | '/_authed/content'
     | '/_authed/coupons'
     | '/_authed/fees'
     | '/_authed/finance'
     | '/_authed/flags'
     | '/_authed/notifications'
+    | '/_authed/platform-lists'
     | '/_authed/reports'
     | '/_authed/search-synonyms'
     | '/mfa/enroll'
@@ -635,6 +659,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthedComplianceRouteImport
       parentRoute: typeof AuthedRoute
     }
+    '/_authed/config': {
+      id: '/_authed/config'
+      path: '/config'
+      fullPath: '/config'
+      preLoaderRoute: typeof AuthedConfigRouteImport
+      parentRoute: typeof AuthedRoute
+    }
     '/_authed/content': {
       id: '/_authed/content'
       path: '/content'
@@ -675,6 +706,13 @@ declare module '@tanstack/react-router' {
       path: '/notifications'
       fullPath: '/notifications'
       preLoaderRoute: typeof AuthedNotificationsRouteImport
+      parentRoute: typeof AuthedRoute
+    }
+    '/_authed/platform-lists': {
+      id: '/_authed/platform-lists'
+      path: '/platform-lists'
+      fullPath: '/platform-lists'
+      preLoaderRoute: typeof AuthedPlatformListsRouteImport
       parentRoute: typeof AuthedRoute
     }
     '/_authed/reports': {
@@ -903,12 +941,14 @@ interface AuthedRouteChildren {
   AuthedBrandsRoute: typeof AuthedBrandsRoute
   AuthedCatalogGovernanceRoute: typeof AuthedCatalogGovernanceRoute
   AuthedComplianceRoute: typeof AuthedComplianceRoute
+  AuthedConfigRoute: typeof AuthedConfigRoute
   AuthedContentRoute: typeof AuthedContentRoute
   AuthedCouponsRoute: typeof AuthedCouponsRoute
   AuthedFeesRoute: typeof AuthedFeesRoute
   AuthedFinanceRoute: typeof AuthedFinanceRoute
   AuthedFlagsRoute: typeof AuthedFlagsRoute
   AuthedNotificationsRoute: typeof AuthedNotificationsRoute
+  AuthedPlatformListsRoute: typeof AuthedPlatformListsRoute
   AuthedReportsRoute: typeof AuthedReportsRoute
   AuthedSearchSynonymsRoute: typeof AuthedSearchSynonymsRoute
   AuthedIndexRoute: typeof AuthedIndexRoute
@@ -947,12 +987,14 @@ const AuthedRouteChildren: AuthedRouteChildren = {
   AuthedBrandsRoute: AuthedBrandsRoute,
   AuthedCatalogGovernanceRoute: AuthedCatalogGovernanceRoute,
   AuthedComplianceRoute: AuthedComplianceRoute,
+  AuthedConfigRoute: AuthedConfigRoute,
   AuthedContentRoute: AuthedContentRoute,
   AuthedCouponsRoute: AuthedCouponsRoute,
   AuthedFeesRoute: AuthedFeesRoute,
   AuthedFinanceRoute: AuthedFinanceRoute,
   AuthedFlagsRoute: AuthedFlagsRoute,
   AuthedNotificationsRoute: AuthedNotificationsRoute,
+  AuthedPlatformListsRoute: AuthedPlatformListsRoute,
   AuthedReportsRoute: AuthedReportsRoute,
   AuthedSearchSynonymsRoute: AuthedSearchSynonymsRoute,
   AuthedIndexRoute: AuthedIndexRoute,

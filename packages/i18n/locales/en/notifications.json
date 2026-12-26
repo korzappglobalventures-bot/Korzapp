@@ -44,6 +44,14 @@
       "title": "Order {order_no} updated",
       "body": "Status: {status}"
     },
+    "low_stock": {
+      "title": "Low stock",
+      "body": "{title} ({sku}): {available} left. Your alert level is {threshold}."
+    },
+    "auto_paused": {
+      "title": "Listing paused: out of stock",
+      "body": "{title} was hidden because nothing is left. It goes live again when you add stock."
+    },
     "review_new": {
       "title": "New review",
       "body": "{title}: {rating} out of 5 stars. It is now live."
@@ -115,6 +123,14 @@
         "released": "Korzapp lifted the hold on your coupon {code}. You can resume it.",
         "other": "Your coupon {code} changed."
       }
+    },
+    "product_taken_down": {
+      "title": "Listing taken down",
+      "body": "{title} was hidden by Korzapp staff. Reason: {reason}. Raise a support ticket if you want it looked at again."
+    },
+    "product_marked_duplicate": {
+      "title": "Listing marked as a duplicate",
+      "body": "{title} was archived because it repeats {kept_title}. Reason: {reason}."
     }
   },
   "errorHint": "Check your connection and try again."

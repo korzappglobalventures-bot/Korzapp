@@ -56,6 +56,9 @@ export const historySchema = z.object({
       before: rowShape.or(z.object({ reviewed: z.boolean() })).nullable(),
       after: rowShape.or(z.object({ reviewed: z.boolean() })).nullable(),
       by_me: z.boolean(),
+      /** 0245: the server accepts a restore of this entry; `current_version` is the version to send (null for a delete entry). */
+      restorable: z.boolean().optional(),
+      current_version: z.number().nullable().optional(),
     }),
   ),
   next_after: z.number().nullable(),

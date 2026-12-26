@@ -29,6 +29,8 @@ import { ImageSection } from "./image-section";
 import { CustomisationSection } from "./customisation-section";
 import { SkuSection } from "./sku-section";
 import { CommissionPanel } from "./commission-panel";
+import { CapacitySection } from "./capacity-section";
+import { StockRuleSection } from "./stock-rule-section";
 
 function missingLabel(
   key: string,
@@ -347,12 +349,16 @@ export function ProductDetailView({ productId }: { productId: string }) {
           <ImageSection product={product} />
           <CommissionPanel product={product} />
           <SkuSection product={product} />
+          <CapacitySection product={product} />
+          <StockRuleSection product={product} />
           <CustomisationSection product={product} />
         </>
       ) : (
         // A product that cannot be edited is mostly about price and stock (the daily task): they come first (products-7).
         <>
           <SkuSection product={product} />
+          <CapacitySection product={product} />
+          <StockRuleSection product={product} />
           <DetailsSummary product={product} />
           <AttributesSummary product={product} />
           <ImageSection product={product} />

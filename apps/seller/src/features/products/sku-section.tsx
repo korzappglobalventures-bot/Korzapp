@@ -14,6 +14,7 @@ import { useSellerToast } from "../shell/seller-page";
 import { useRef, useState, type FormEvent } from "react";
 import { useLocale, useTranslations } from "use-intl";
 import { CommissionLine } from "./commission-line";
+import { ProfitHelper } from "./profit-helper";
 import { useFocusFirstField, useReturnFocus } from "./form-focus";
 import type { ProductDetail, Sku } from "./detail-schema";
 import { hashOf, mapProductError, type ProductErrorKey } from "./errors";
@@ -337,6 +338,7 @@ function PriceStock({
           </Button>
         </div>
       </form>
+      <ProfitHelper productId={productId} skuId={sku.sku_id} sellingPaise={selling} />
       {sku.stock_type === "made_to_order" ? (
         <p className="text-sm text-muted-foreground">{t("stockForm.madeToOrder")}</p>
       ) : (

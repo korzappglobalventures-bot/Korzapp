@@ -686,9 +686,11 @@ for (const vp of ADMIN_VIEWPORTS) {
   }
 }
 
-// ---------- order overrides stay hidden until real override RPCs exist (decision D9) ----------
+// ---------- the override panel is real (0240) but hidden from a person without `orders.override` ----------
 for (const vp of ADMIN_VIEWPORTS) {
-  test(`admin order detail offers no override actions (${vp.name})`, async ({ page }) => {
+  test(`admin order detail offers no override actions without the key (${vp.name})`, async ({
+    page,
+  }) => {
     test.slow();
     await open(page, vp, `/orders/${ORDER_A}`, { ...base, admin_order_detail: orderDetail() });
     for (const label of [

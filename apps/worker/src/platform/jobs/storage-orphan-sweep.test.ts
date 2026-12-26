@@ -105,7 +105,7 @@ const mk = (
 });
 
 describe("allowlist", () => {
-  it("lists exactly the six approved buckets", () => {
+  it("lists exactly the seven approved buckets", () => {
     expect([...SWEEP_BUCKETS]).toEqual([
       "product-media",
       "store-logos",
@@ -113,12 +113,13 @@ describe("allowlist", () => {
       "delivery-proof",
       "data-exports",
       "return-evidence",
+      "ticket-attachments",
     ]);
   });
 
-  it("matches the database allowlist in migration 0133", () => {
+  it("matches the database allowlist in migration 0226", () => {
     const sql = readFileSync(
-      new URL("../../../../../supabase/migrations/0133_return_evidence_sweep.sql", import.meta.url),
+      new URL("../../../../../supabase/migrations/0226_ticket_attachments.sql", import.meta.url),
       "utf8",
     );
     const m = sql.match(/select array\[([^\]]+)\]::text\[\]/);

@@ -37,6 +37,39 @@ export const sellerBase: Record<string, MockFixture> = {
   dev_flash_enabled: false,
   seller_commission_rates: { items: [] },
   seller_brands: [],
+  // Wave 3 lane 3B reads (0230 to 0237). Each is a quiet "nothing set" answer; the cases that show the feature override them.
+  seller_performance: {
+    window_days: 30,
+    from_day: "2026-11-25",
+    to_day: "2026-12-24",
+    orders: 12,
+    delivered: 9,
+    cancelled: 2,
+    returns: 1,
+    on_time: { available: false, delivered_with_promise: 0, on_time: null },
+    reviews: { count: 3, average: 4.3 },
+  },
+  seller_get_holiday: null,
+  seller_get_pickup_hours: { hours: {} },
+  seller_my_brands: [],
+  seller_get_product_capacity: (args: Record<string, unknown>) => ({
+    product_id: String(args["p_product_id"] ?? ""),
+    daily_capacity: null,
+    ordered_today: 0,
+  }),
+  seller_get_stock_rule: (args: Record<string, unknown>) => ({
+    product_id: String(args["p_product_id"] ?? ""),
+    pause_at_zero: false,
+    auto_paused: false,
+  }),
+  seller_get_sku_costs: (args: Record<string, unknown>) => ({
+    product_id: String(args["p_product_id"] ?? ""),
+    items: [],
+  }),
+  seller_get_delivery_eta: (args: Record<string, unknown>) => ({
+    shipment_id: String(args["p_shipment_id"] ?? ""),
+    eta: null,
+  }),
   // api.seller_rate_requests (0131): the product page lists the shop's lower-rate requests; none open.
   seller_rate_requests: { items: [] },
   // api.seller_courier (0212): only a COURIER shipment asks. A packed shipment the mock courier has not booked yet

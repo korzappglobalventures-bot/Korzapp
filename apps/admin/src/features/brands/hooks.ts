@@ -1,5 +1,13 @@
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { fetchBrandDetail, fetchBrands, setBrandVerified } from "./api";
+import {
+  deleteBrand,
+  fetchBrandDetail,
+  fetchBrands,
+  mergeBrand,
+  renameBrand,
+  searchBrands,
+  setBrandVerified,
+} from "./api";
 import type { BrandFilter, Cursor } from "./schema";
 
 const noRetry = (count: number, err: Error) =>
@@ -34,3 +42,27 @@ export function useSetVerified() {
       ]),
   });
 }
+
+function useBrandWrite<A, R>(fn: (a: A) => Promise<R>) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: fn,
+    onSuccess: () =>
+      Promise.all([
+        qc.invalidateQueries({ queryKey: ["admin-brands"] }),
+        qc.invalidateQueries({ queryKey: ["admin-brand"] }),
+      ]),
+  });
+}
+export const useRenameBrand = () => useBrandWrite(renameBrand);
+export const useMergeBrand = () => useBrandWrite(mergeBrand);
+export const useDeleteBrand = () => useBrandWrite(deleteBrand);
+
+/** Brands whose name contains the words (two characters or more), for choosing a merge target. */
+export const useBrandSearch = (query: string) =>
+  useQuery({
+    queryKey: ["admin-brand-search", query],
+    queryFn: () => searchBrands(query),
+    enabled: query.trim().length >= 2,
+    retry: noRetry,
+  });

@@ -32,6 +32,7 @@ const messages = getMessages("en", [
   "adminFlags",
   "adminSearchSynonyms",
   "adminBrands",
+  "wave3AdminCatalog",
   "adminAdminUsers",
   "adminCustomers",
   "adminAudit",
@@ -39,6 +40,7 @@ const messages = getMessages("en", [
   "adminContent",
   "adminMaker",
   "adminNotifications",
+  "adminWave3Ops",
 ]);
 
 /** Mounts the real route tree and providers at `path`, with an in-memory history. */

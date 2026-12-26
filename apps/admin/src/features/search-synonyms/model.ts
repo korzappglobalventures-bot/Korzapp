@@ -26,7 +26,14 @@ export function checkForm(term: string, equivalents: string[]): FormCheck {
 }
 
 export type SynonymErrorKey =
-  "forbidden" | "duplicate" | "stale" | "notFound" | "invalid" | "network" | "unknown";
+  | "forbidden"
+  | "duplicate"
+  | "stale"
+  | "notFound"
+  | "invalid"
+  | "unchanged"
+  | "network"
+  | "unknown";
 
 export function mapSynonymError(error: unknown): SynonymErrorKey {
   const m = error instanceof Error ? error.message : "";
@@ -42,6 +49,8 @@ export function mapSynonymError(error: unknown): SynonymErrorKey {
       return "notFound";
     case "invalid_input":
       return "invalid";
+    case "invalid_state":
+      return "unchanged";
   }
   return /fetch|network|load failed|timeout/i.test(m) ? "network" : "unknown";
 }

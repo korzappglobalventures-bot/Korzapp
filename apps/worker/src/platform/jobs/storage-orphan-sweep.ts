@@ -5,7 +5,7 @@
 //   3. that bucket has a completed dry run that listed at least one file and finished within storage.orphan_sweep.dry_run_max_age_days
 //      (default 7; migration 0101, C-104). Read the dry-run candidate list (platform.storage_sweep_run.paths) before approving the config row.
 // Only the buckets in SWEEP_BUCKETS can be swept; the database refuses every other bucket as well (allowlist, never a denylist). kyc-documents and
-// payout-proof are NOT on it: their retention rules are still [VERIFY]. A new bucket needs its own reference rule in platform.storage_sweep_objects (latest: 0133), a test, and an entry here.
+// payout-proof are NOT on it: their retention rules are still [VERIFY]. A new bucket needs its own reference rule in platform.storage_sweep_objects (latest: 0226), a test, and an entry here.
 // Safety: one advisory lock for the whole pass; stats and the candidate list come from one SQL snapshot; each batch is re-checked right before it is
 // deleted; deletions are capped per run; a failing reference query, a bucket with no references at all, or too many orphans abort the bucket and delete
 // nothing; every run is recorded in platform.storage_sweep_run (a dry run keeps every candidate path there). Paths are never logged, only counts.
@@ -13,7 +13,7 @@ import { getPool } from "../../core/db.js";
 import { logger } from "../../core/logger.js";
 import type { Db, Log } from "../../payments/types.js";
 
-/** The only buckets this job may touch. Keep in step with platform.storage_sweep_buckets() in migration 0133 (a test compares them). */
+/** The only buckets this job may touch. Keep in step with platform.storage_sweep_buckets() in migration 0226 (a test compares them). */
 export const SWEEP_BUCKETS = [
   "product-media",
   "store-logos",
@@ -21,6 +21,7 @@ export const SWEEP_BUCKETS = [
   "delivery-proof",
   "data-exports",
   "return-evidence",
+  "ticket-attachments",
 ] as const;
 export type SweepBucket = (typeof SWEEP_BUCKETS)[number];
 

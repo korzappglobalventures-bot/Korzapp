@@ -1,11 +1,15 @@
 import { supabase } from "../../lib/supabase";
 import {
+  bannedKeywordsSchema,
+  licenceKindsSchema,
   attributesSchema,
   categoriesSchema,
   categoryDetailSchema,
   hsnProposalsSchema,
   hsnRatesSchema,
   type AttributesData,
+  type BannedKeyword,
+  type LicenceKinds,
   type CategoriesData,
   type CategoryDetail,
   type HsnCursor,
@@ -57,6 +61,13 @@ export const updateCategory = (a: {
     p_category_id: a.categoryId,
     p_patch: a.patch,
     p_reason: a.reason,
+  });
+
+export const setCategoryNameHi = (a: { categoryId: string; nameHi: string }) =>
+  rpc("admin_category_set_name_hi", {
+    p_category_id: a.categoryId,
+    p_name_hi: a.nameHi.trim() || null,
+    p_reason: null,
   });
 
 export const fetchAttributes = async (categoryId: string): Promise<AttributesData> =>
@@ -121,3 +132,25 @@ export const decideHsn = (a: {
 }) => rpc("admin_hsn_decide", { p_proposal_id: a.id, p_decision: a.decision, p_reason: a.reason });
 
 export const withdrawHsn = (id: number) => rpc("admin_hsn_withdraw", { p_proposal_id: id });
+
+export const fetchBannedKeywords = async (): Promise<BannedKeyword[]> =>
+  bannedKeywordsSchema.parse(await rpc("admin_banned_keywords_list")).items;
+
+export const addBannedKeyword = (a: { word: string; note: string }) =>
+  rpc("admin_banned_keyword_add", { p_word: a.word, p_note: a.note.trim() || null });
+
+export const removeBannedKeyword = (a: { id: string; reason: string }) =>
+  rpc("admin_banned_keyword_remove", { p_id: a.id, p_reason: a.reason.trim() });
+
+export const fetchLicenceKinds = async (): Promise<LicenceKinds> =>
+  licenceKindsSchema.parse(await rpc("admin_licence_kinds"));
+
+export const saveLicenceKind = (a: { code: string; name: string; note: string }) =>
+  rpc("admin_licence_kind_save", {
+    p_code: a.code.trim(),
+    p_name: a.name.trim(),
+    p_note: a.note.trim() || null,
+  });
+
+export const deleteLicenceKind = (a: { code: string; reason: string }) =>
+  rpc("admin_licence_kind_delete", { p_code: a.code, p_reason: a.reason.trim() });

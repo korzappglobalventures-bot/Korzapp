@@ -47,7 +47,7 @@ describe("the More hub", () => {
     renderApp("/more");
     await screen.findByRole("heading", { name: "Your store" });
     const shopHeading = screen.getByRole("heading", { name: "Your store" });
-    expect(within(shopHeading).getByText("5")).toBeTruthy();
+    expect(within(shopHeading).getByText("7")).toBeTruthy();
 
     await user.type(screen.getByRole("searchbox"), "store");
     expect(await screen.findByRole("link", { name: /Store profile/ })).toBeTruthy();

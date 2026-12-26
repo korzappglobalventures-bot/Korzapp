@@ -3,6 +3,7 @@ import {
   buttonVariants,
   ChipLink,
   MapPin,
+  Star,
   ShoppingBag,
   SectionHeader,
   Breadcrumb,
@@ -15,12 +16,15 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { wave3T } from "../../../../../features/wave3/wave3-t";
 import { catalogT } from "../../../../../features/catalog/catalog-t";
 import { imageUrl } from "../../../../../features/catalog/image-url";
 import { localePath } from "../../../../../features/catalog/paths";
 import { RatedProductList } from "../../../../../features/catalog/rated-product-list";
 import { getListDelivery, ListPincode } from "../../../../../features/search/list-delivery";
-import { getShop, getShopProducts } from "../../../../../features/shop/api";
+import { HolidayNotice } from "../../../../../features/seller-notices/holiday-notice";
+import { PickupHoursBlock } from "../../../../../features/seller-notices/pickup-hours-block";
+import { getShop, getShopProducts, getShopRating } from "../../../../../features/shop/api";
 import { ShopStory } from "../../../../../features/shop/shop-story";
 import {
   SHOP_SORTS,
@@ -84,11 +88,13 @@ async function ShopBody({ params, searchParams }: { params: Params; searchParams
   const sort = parseShopSort(sp.sort);
   const after = parseShopCursor(sp.after);
   const t = catalogT(locale);
+  const w3 = wave3T(locale);
 
   // Errors from either read throw to error.tsx; only not_found (null) is a 404.
-  const [shop, products] = await Promise.all([
+  const [shop, products, shopRating] = await Promise.all([
     getShop(slug),
     getShopProducts({ slug, sort, after }),
+    getShopRating(slug),
   ]);
   if (!shop || !products) notFound();
   if (after && products.items.length === 0) notFound();
@@ -152,12 +158,33 @@ async function ShopBody({ params, searchParams }: { params: Params; searchParams
               </p>
             ) : null}
             {shop.verifiedMaker ? <VerifiedMakerBadge label={t("shop.verifiedMaker")} /> : null}
+            {shopRating && shopRating.count > 0 && shopRating.average !== null ? (
+              <span
+                aria-label={w3("shopRating.label", {
+                  average: shopRating.average.toFixed(1),
+                  count: shopRating.count,
+                })}
+                className="inline-flex items-center gap-1 text-sm"
+              >
+                <Star aria-hidden="true" className="size-4 fill-rating text-rating" />
+                <span aria-hidden="true" className="font-semibold tabular-nums">
+                  {shopRating.average.toFixed(1)}
+                </span>
+                <span aria-hidden="true" className="text-muted-foreground tabular-nums">
+                  {w3("shopRating.count", { count: shopRating.count })}
+                </span>
+              </span>
+            ) : null}
           </div>
           {shop.description ? (
             <p className="max-w-prose [overflow-wrap:anywhere]">{shop.description}</p>
           ) : null}
         </div>
       </header>
+
+      <HolidayNotice holiday={shop.holiday} locale={locale} />
+
+      <PickupHoursBlock hours={shop.pickupHours} locale={locale} />
 
       <ShopStory
         heading={t("shop.storyHeading")}

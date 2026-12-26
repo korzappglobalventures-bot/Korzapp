@@ -98,6 +98,7 @@ function parseCategories(data: unknown): Category[] {
       parentId: optStr(o["parent_id"], "category.parent_id"),
       slug: str(o["slug"], "category.slug"),
       name: str(o["name"], "category.name"),
+      nameHi: optStr(o["name_hi"], "category.name_hi"),
       sortOrder: num(o["sort_order"], "category.sort_order"),
       depth: num(o["depth"], "category.depth"),
     };

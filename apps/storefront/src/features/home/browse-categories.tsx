@@ -1,6 +1,7 @@
 import type { Locale } from "@korza/i18n";
 import { CategoryTile, CategoryTiles, SectionHeader } from "@korza/ui";
 import { getCategories } from "../catalog/api";
+import { localiseCategories } from "../catalog/category-name";
 import { categoryPath } from "../catalog/paths";
 import { categoryIcon } from "./category-icon";
 
@@ -22,7 +23,9 @@ export async function BrowseCategories({
 }) {
   let tiles: { id: string; slug: string; name: string }[];
   try {
-    tiles = (await getCategories()).filter((c) => c.depth === 1 && c.slug !== exclude);
+    tiles = localiseCategories(await getCategories(), locale).filter(
+      (c) => c.depth === 1 && c.slug !== exclude,
+    );
   } catch {
     return null;
   }

@@ -2,7 +2,7 @@ import { getMessages, type Locale } from "@korza/i18n";
 import { cn } from "@korza/ui";
 import { IntlProvider } from "../../i18n/intl-provider";
 import { localePath } from "../catalog/paths";
-import { getEligibility, getMyReviews, getQuestions, isSignedIn } from "./api";
+import { getEligibility, getMyHelpfulVotes, getMyReviews, getQuestions, isSignedIn } from "./api";
 import { barPercent, formatAverage } from "./core";
 import { MyReviews } from "./my-reviews";
 import { Questions } from "./questions";
@@ -11,6 +11,12 @@ import { reviewsT } from "./reviews-t";
 import { Stars } from "./stars";
 import type { QuestionsPage, ReviewsPage } from "./types";
 import { WriteReview } from "./write-review";
+
+// Only the helpful-button texts of the wave 3 namespace go to the browser, not the whole namespace.
+function sectionMessages(locale: Locale) {
+  const m = getMessages(locale, ["reviews", "wave3Storefront"]);
+  return { reviews: m.reviews, wave3Storefront: { helpful: m.wave3Storefront.helpful } };
+}
 
 /**
  * Reviews, write-a-review and Q&A for the product page. A failed read of either part shows a short notice in its own
@@ -35,11 +41,14 @@ export async function ReviewsSection({
   // The customer's own reviews of this product (a product bought twice can have two; nothing for a signed-out visitor) need
   // only the sign-in answer, so they chain off it and run alongside the other reads instead of after all of them.
   const signedInRead = isSignedIn();
-  const [eligibility, signedIn, questions, mine] = await Promise.all([
+  const [eligibility, signedIn, questions, mine, voted] = await Promise.all([
     getEligibility(productId),
     signedInRead,
     getQuestions(productId, null).catch((): QuestionsPage | null => null),
     signedInRead.then((yes) => (yes ? getMyReviews(productId) : [])),
+    signedInRead.then((yes) =>
+      yes && reviews ? getMyHelpfulVotes(reviews.items.map((r) => r.id)) : [],
+    ),
   ]);
 
   // No reviews yet: one column, with the "Write a review" card as wide as the "Ask a question" card below it (two empty
@@ -47,7 +56,7 @@ export async function ReviewsSection({
   const noReviews = reviews !== null && reviews.summary.count === 0 && mine.length === 0;
 
   return (
-    <IntlProvider locale={locale} messages={getMessages(locale, ["reviews"])}>
+    <IntlProvider locale={locale} messages={sectionMessages(locale)}>
       <section
         aria-labelledby="reviews-heading"
         className="flex flex-col gap-6 border-t border-border pt-8"
@@ -133,6 +142,7 @@ export async function ReviewsSection({
                 initialItems={reviews.items}
                 initialNext={reviews.next}
                 ownReviewIds={mine.map((m) => m.id)}
+                votedIds={voted}
                 signedIn={signedIn}
                 loginHref={loginHref}
               />

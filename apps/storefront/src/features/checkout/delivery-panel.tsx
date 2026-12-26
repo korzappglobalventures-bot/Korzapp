@@ -14,6 +14,7 @@ import {
   type DeliveryView,
   type SellerChoice,
 } from "./delivery";
+import { WEEKDAYS } from "../seller-notices/pickup-hours";
 import { formatSlotDay } from "./slot-format";
 
 // Checkout step 2 (migration 0109): per shop, the delivery options the database offers for the chosen address.
@@ -119,6 +120,14 @@ function ShopOptions({
             <span className="block text-sm text-muted-foreground">
               {t(`checkout.delivery.modeHint.${m}`)}
             </span>
+            {m === "PICKUP" && offer.pickupHours ? (
+              <span className="block text-sm text-muted-foreground">
+                {t("checkout.delivery.pickupHours")}{" "}
+                {WEEKDAYS.filter((d) => offer.pickupHours?.[d])
+                  .map((d) => `${t(`checkout.delivery.day.${d}`)}: ${offer.pickupHours?.[d]}`)
+                  .join(" · ")}
+              </span>
+            ) : null}
           </label>
         </div>
       ))}
