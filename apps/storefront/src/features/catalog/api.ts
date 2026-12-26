@@ -3,6 +3,7 @@ import { cacheLife, cacheTag } from "next/cache";
 import { createAnonClient } from "../../lib/supabase/anon";
 import type { CustomisationField } from "../cart/customisation";
 import { PAGE_SIZE } from "./paths";
+import { parseProductAttributes, type ProductAttribute } from "./product-attributes";
 import type {
   Category,
   Product,
@@ -274,4 +275,23 @@ export async function getProduct(slug: string): Promise<Product | null> {
     throw new CatalogError(`get_product_by_slug failed: ${error.message}`);
   }
   return parseProduct(data);
+}
+
+/**
+ * The category attributes of a public product (FSSAI number, net quantity, fabric...), labelled (api.get_product_attributes, 0276).
+ * An extra on the product page: not_found gives an empty list, and the page also catches a failure, so these rows never break it.
+ */
+export async function getProductAttributes(productId: string): Promise<ProductAttribute[]> {
+  "use cache";
+  cacheLife("minutes");
+  cacheTag("catalog", `product-attributes:${productId}`);
+
+  const { data, error } = await createAnonClient()
+    .schema("api")
+    .rpc("get_product_attributes", { p_product_id: productId });
+  if (error) {
+    if (error.message === "not_found") return [];
+    throw new CatalogError(`get_product_attributes failed: ${error.message}`);
+  }
+  return parseProductAttributes(data);
 }

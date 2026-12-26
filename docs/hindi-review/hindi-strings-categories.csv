@@ -42,3 +42,5 @@
 2,storefront+seller,database,catalog.category.electronics-accessories,"Electronics and accessories","इलेक्ट्रॉनिक्स और एक्सेसरीज़",,
 2,storefront+seller,database,catalog.category.pet-supplies,"Pet supplies","पालतू जानवरों का सामान",,
 2,storefront+seller,database,catalog.category.plants-gardening,"Plants and gardening","पौधे और बागवानी",,
+2,storefront,catalog,catalog.product.yes,"Yes","हाँ",,
+2,storefront,catalog,catalog.product.no,"No","नहीं",,

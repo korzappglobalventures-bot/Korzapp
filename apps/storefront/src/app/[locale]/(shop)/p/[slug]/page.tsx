@@ -18,9 +18,10 @@ import { AddToCartPanel, type PanelSku } from "../../../../../features/cart/add-
 import { WishlistHeart } from "../../../../../features/wishlist/heart";
 import { heartLabels } from "../../../../../features/wishlist/heart-labels";
 import { IntlProvider } from "../../../../../i18n/intl-provider";
-import { getProduct } from "../../../../../features/catalog/api";
+import { getProduct, getProductAttributes } from "../../../../../features/catalog/api";
 import { catalogT, type CatalogT } from "../../../../../features/catalog/catalog-t";
 import { DeliveryOptions, ReturnTerms } from "../../../../../features/catalog/product-info";
+import { attributeRows } from "../../../../../features/catalog/product-attributes";
 import { getReviews } from "../../../../../features/reviews/api";
 import { ReviewsSection } from "../../../../../features/reviews/reviews-section";
 import { RecordProductView } from "../../../../../features/recently-viewed/record-view";
@@ -187,9 +188,11 @@ async function ProductBody({
   // read only leaves the badge off; it never breaks the product page.
   // A failed reviews read never breaks the product page: the section shows a notice instead.
   // Both reads need only the product, so they run side by side (one round trip instead of two).
-  const [shop, reviewsPage] = await Promise.all([
+  // The category attributes are one more read of the same kind: a failure leaves the section out.
+  const [shop, reviewsPage, attributes] = await Promise.all([
     getShop(product.seller.slug).catch(() => null),
     getReviews(product.id, null).catch(() => null),
+    getProductAttributes(product.id).catch(() => []),
   ]);
 
   const skus = product.skus; // ordered by price ascending
@@ -238,6 +241,11 @@ async function ProductBody({
       ? [{ label: t("product.origin"), value: countryName(product.originCountry, locale) }]
       : []),
   ];
+  const detailRows = attributeRows(
+    attributes,
+    { yes: t("product.yes"), no: t("product.no") },
+    locale,
+  );
   // PLACEHOLDER [VERIFY - CA]: the GST label ("inclusive of GST" or similar) goes here once the
   // CA confirms tax_mode; the RPC currently returns 'placeholder_no_gst', so no tax wording is shown.
   const mrpProps = mrpLabel ? { mrpLabel, mrpPrefix: t("product.mrpLabel") } : {};
@@ -398,6 +406,22 @@ async function ProductBody({
                   ))}
                 </dl>
               ) : null}
+            </section>
+          ) : null}
+
+          {detailRows.length > 0 ? (
+            <section aria-labelledby="details-heading" className="flex flex-col gap-3">
+              <h2 id="details-heading" className="text-lg font-semibold">
+                {t("product.detailsHeading")}
+              </h2>
+              <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-2 rounded-xl bg-secondary p-4 text-sm">
+                {detailRows.map((r) => (
+                  <div key={r.code} className="contents">
+                    <dt className="text-muted-foreground">{r.label}</dt>
+                    <dd className="font-medium [overflow-wrap:anywhere]">{r.value}</dd>
+                  </div>
+                ))}
+              </dl>
             </section>
           ) : null}
 
