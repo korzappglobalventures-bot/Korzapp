@@ -93,6 +93,31 @@ function Form({
   }>({});
   const readOnly = !settings.can_edit;
 
+  /** The changes the form holds against what the server stores: empty when nothing was edited. */
+  const buildPatch = (): SettingsPatch => {
+    const hours: PickupHours = {};
+    for (const d of DAYS)
+      hours[d] = days[d].open ? { open: days[d].from, close: days[d].to } : null;
+    const openDays = DAYS.filter((d) => days[d].open);
+    const patch: SettingsPatch = {};
+    if (selfOn !== settings.self_enabled) patch.self_enabled = selfOn;
+    if (pickupOn !== settings.pickup_enabled) patch.pickup_enabled = pickupOn;
+    if (feePaise !== settings.self_fee_paise) patch.self_fee_paise = feePaise;
+    if (freePaise !== settings.self_free_above_paise) patch.self_free_above_paise = freePaise;
+    if (pickupOn || settings.pickup_hours) {
+      const same = JSON.stringify(hours) === JSON.stringify(normalise(settings.pickup_hours));
+      if (!same && openDays.length > 0) patch.pickup_hours = hours;
+    }
+    if (cutoff !== (settings.cutoff_time ?? "")) patch.cutoff_time = cutoff === "" ? null : cutoff;
+    const sortedSlots = [...slots].sort((a, b) => a.from.localeCompare(b.from));
+    if (JSON.stringify(sortedSlots) !== JSON.stringify(settings.slots ?? [])) {
+      patch.slots = sortedSlots.length === 0 ? null : sortedSlots;
+    }
+    return patch;
+  };
+  // The save bar shows only while there is something to save (owner decision 13).
+  const dirty = Object.keys(buildPatch()).length > 0;
+
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     setResult(null);
@@ -116,20 +141,7 @@ function Form({
       return;
     }
 
-    const patch: SettingsPatch = {};
-    if (selfOn !== settings.self_enabled) patch.self_enabled = selfOn;
-    if (pickupOn !== settings.pickup_enabled) patch.pickup_enabled = pickupOn;
-    if (feePaise !== settings.self_fee_paise) patch.self_fee_paise = feePaise;
-    if (freePaise !== settings.self_free_above_paise) patch.self_free_above_paise = freePaise;
-    if (pickupOn || settings.pickup_hours) {
-      const same = JSON.stringify(hours) === JSON.stringify(normalise(settings.pickup_hours));
-      if (!same && openDays.length > 0) patch.pickup_hours = hours;
-    }
-    if (cutoff !== (settings.cutoff_time ?? "")) patch.cutoff_time = cutoff === "" ? null : cutoff;
-    const sortedSlots = [...slots].sort((a, b) => a.from.localeCompare(b.from));
-    if (JSON.stringify(sortedSlots) !== JSON.stringify(settings.slots ?? [])) {
-      patch.slots = sortedSlots.length === 0 ? null : sortedSlots;
-    }
+    const patch = buildPatch();
     if (Object.keys(patch).length === 0) {
       setResult({ tone: "success", text: t("saved") });
       return;
@@ -159,7 +171,7 @@ function Form({
   // pickup address are closed for changes, one sentence covers both and the address card does not repeat it.
   const addressReadOnly = address.data ? !address.data.can_edit : false;
   return (
-    <div className="space-y-5">
+    <div className={cn("space-y-5", dirty && !readOnly && "pb-24")}>
       {readOnly ? (
         <Alert variant="info">{addressReadOnly ? t("readOnlyBoth") : t("readOnly")}</Alert>
       ) : null}
@@ -413,15 +425,25 @@ function Form({
             <div className="space-y-2">
               {/* The result sits right by the button that was pressed (wave 1 T1). */}
               <FormMessage tone={result?.tone ?? "success"}>{result?.text ?? null}</FormMessage>
-              <Button
-                type="submit"
-                form={formDomId}
-                size="lg"
-                className="w-full"
-                disabled={save.isPending}
-              >
-                {save.isPending ? t("saving") : t("save")}
-              </Button>
+              {dirty || save.isPending ? (
+                // Sticky save bar: only while the form has changes. It sits above the phone's bottom bar, and the
+                // page keeps room under the last field (pb-24), so it never covers it. A plain button in the tab
+                // order after the form.
+                <div
+                  data-testid="delivery-save-bar"
+                  className="sticky bottom-[calc(3.5rem+env(safe-area-inset-bottom))] z-30 -mx-4 border-t border-border bg-background/95 p-4 backdrop-blur md:bottom-0 md:mx-0 md:rounded-2xl md:border"
+                >
+                  <Button
+                    type="submit"
+                    form={formDomId}
+                    size="lg"
+                    className="w-full"
+                    disabled={save.isPending}
+                  >
+                    {save.isPending ? t("saving") : t("save")}
+                  </Button>
+                </div>
+              ) : null}
             </div>
           ) : null}
         </div>

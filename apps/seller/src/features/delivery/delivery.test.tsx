@@ -1,4 +1,4 @@
-import { screen, waitFor } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { clearAccessCache } from "../auth/access";
@@ -100,6 +100,27 @@ describe("delivery settings", () => {
     });
     // beside the button and in a toast
     expect((await screen.findAllByText("Settings saved.")).length).toBeGreaterThan(0);
+  });
+
+  it("shows the save bar only when the form has changes, and keeps room under the last field", async () => {
+    serve({ get_delivery_settings: () => settings() });
+    const user = userEvent.setup();
+    renderApp("/settings/delivery");
+    const toggle = await screen.findByLabelText("I deliver orders myself");
+    expect(screen.queryByTestId("delivery-save-bar")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Save settings" })).toBeNull();
+    await user.click(toggle);
+    const bar = await screen.findByTestId("delivery-save-bar");
+    expect(bar.className).toContain("sticky");
+    // A real button, in the tab order after the form (not tabindex -1, not hidden).
+    const save = within(bar).getByRole("button", { name: "Save settings" });
+    expect(save.getAttribute("tabindex")).not.toBe("-1");
+    expect(save.getAttribute("form")).toBeTruthy();
+    // The page leaves space so the bar never covers the last field.
+    expect(bar.closest(".pb-24")).not.toBeNull();
+    // Undoing the change hides the bar again.
+    await user.click(toggle);
+    await waitFor(() => expect(screen.queryByTestId("delivery-save-bar")).toBeNull());
   });
 
   it("will not save SELF without a fee, and says the area is not set", async () => {
@@ -351,6 +372,8 @@ describe("zones, cut-off and slots", () => {
     });
     const user = userEvent.setup();
     renderApp("/settings/delivery");
+    // The save bar shows once the form is changed.
+    await user.type(await screen.findByLabelText("Slot 2 name"), "x");
     await user.click(await screen.findByRole("button", { name: "Save settings" }));
     expect(await screen.findByText(/no overlap with another slot/)).toBeTruthy();
     expect(calls("set_delivery_settings")).toHaveLength(0);
