@@ -77,7 +77,7 @@ describe("attributeRows", () => {
     label: string,
     value: string | number | boolean,
     labelHi: string | null = null,
-  ) => ({ code, label, labelHi, value });
+  ) => ({ code, label, labelHi, valueHi: null, value });
 
   it("words true and false and keeps text as it is", () => {
     expect(
