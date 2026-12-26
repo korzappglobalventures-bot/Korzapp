@@ -28,6 +28,7 @@ declare
   v_id uuid;
   v_parent uuid;
   v_path text;
+  v_pass int;
   n_cat int := 0;
   n_attr int := 0;
 begin
@@ -70,6 +71,14 @@ begin
     ('footwear',              'Footwear',                      'जूते-चप्पल',                   'fashion', 4),
     ('bags-accessories',      'Bags and accessories',          'बैग और एक्सेसरीज़',             'fashion', 5),
     ('jewellery',             'Jewellery and artificial jewellery', 'गहने और आर्टिफ़िशियल ज्वेलरी', 'fashion', 6),
+    ('rings',                 'Rings',                         'अंगूठियाँ',                    'jewellery', 1),
+    ('necklaces-pendants',    'Necklaces and pendants',        'हार और पेंडेंट',               'jewellery', 2),
+    ('earrings',              'Earrings',                      'बालियाँ और झुमके',              'jewellery', 3),
+    ('bracelets-bangles',     'Bracelets and bangles',         'ब्रेसलेट और चूड़ियाँ',            'jewellery', 4),
+    ('anklets',               'Anklets',                       'पायल',                         'jewellery', 5),
+    ('jewellery-sets',        'Jewellery sets',                'ज्वेलरी सेट',                  'jewellery', 6),
+    ('chains',                'Chains',                        'चेन',                          'jewellery', 7),
+    ('other-jewellery',       'Other jewellery',               'दूसरे गहने',                   'jewellery', 8),
     -- Home (Home decor already exists at sort 30)
     ('kitchen-dining',        'Kitchen and dining',            'रसोई और डाइनिंग',               null, 40),
     ('furniture',             'Furniture',                     'फ़र्नीचर',                      null, 50),
@@ -95,18 +104,25 @@ begin
     raise exception 'seed: a category name or slug is out of range' using errcode = 'P0001';
   end if;
 
-  for r in select * from _cat order by (parent is not null), sort, slug loop
-    v_parent := null;
-    v_path := r.slug;
-    if r.parent is not null then
-      select c.id, coalesce(c.path, c.slug) into v_parent, v_path from catalog.category c where c.slug = r.parent;
-      if v_parent is null then raise exception 'seed: parent % not found', r.parent using errcode = 'P0001'; end if;
-      v_path := v_path || '/' || r.slug;
-    end if;
-    insert into catalog.category (id, parent_id, slug, name, name_hi, path, wave, required_licences, restricted, sort_order, active)
-    values (gen_random_uuid(), v_parent, r.slug, r.name, r.name_hi, v_path, 1, '{}', false, r.sort, true)
-    on conflict (slug) do nothing;
-    if found then n_cat := n_cat + 1; end if;
+  -- Three passes: a category can sit under a category that this same seed creates (Rings under Jewellery under Fashion). A row whose parent does not
+  -- exist yet waits for the next pass; one that still has no parent after the last pass is an error. Rows already there do nothing.
+  for v_pass in 1..3 loop
+    for r in select * from _cat order by (parent is not null), sort, slug loop
+      v_parent := null;
+      v_path := r.slug;
+      if r.parent is not null then
+        select c.id, coalesce(c.path, c.slug) into v_parent, v_path from catalog.category c where c.slug = r.parent;
+        if v_parent is null then
+          if v_pass = 3 then raise exception 'seed: parent % not found', r.parent using errcode = 'P0001'; end if;
+          continue;
+        end if;
+        v_path := v_path || '/' || r.slug;
+      end if;
+      insert into catalog.category (id, parent_id, slug, name, name_hi, path, wave, required_licences, restricted, sort_order, active)
+      values (gen_random_uuid(), v_parent, r.slug, r.name, r.name_hi, v_path, 1, '{}', false, r.sort, true)
+      on conflict (slug) do nothing;
+      if found then n_cat := n_cat + 1; end if;
+    end loop;
   end loop;
 
   -- Existing categories: only an order position, and a Hindi name where none is set. Rider walk test goes last.
@@ -175,9 +191,23 @@ begin
        array['Handbag', 'Backpack', 'Wallet or purse', 'Belt', 'Scarf or stole', 'Cap or hat', 'Sunglasses', 'Other'], true),
     (array['bags-accessories'], 'material', 'Material', 'text', null, false),
     (array['jewellery'], 'material', 'Material', 'enum',
-       array['Gold', 'Silver', 'Brass', 'Copper', 'Artificial or imitation', 'Beads or thread', 'Other'], true),
+       array['Gold', 'Silver', 'Brass', 'Copper', 'Alloy', 'Stainless steel', 'Artificial or imitation', 'Beads or thread', 'Other'], true),
     (array['jewellery'], 'purity', 'Purity or hallmark', 'text', null, false),
     (array['jewellery'], 'net_weight_g', 'Jewellery weight in grams', 'number', null, false),
+    (array['jewellery'], 'gender', 'For', 'enum', array['Women', 'Men', 'Kids', 'Unisex'], true),
+    (array['jewellery'], 'plating', 'Plating', 'enum', array['Gold plated', 'Silver plated', 'Rose gold plated', 'Rhodium plated', 'Oxidised', 'None'], false),
+    (array['jewellery'], 'stone_type', 'Stone type', 'enum', array['CZ or American diamond', 'Kundan', 'Polki', 'Pearl', 'Meenakari', 'Crystal', 'None'], false),
+    (array['jewellery'], 'adjustable', 'Adjustable', 'bool', null, false),
+    (array['jewellery'], 'anti_tarnish', 'Anti-tarnish or waterproof', 'bool', null, false),
+    (array['jewellery'], 'occasion', 'Occasion', 'enum', array['Daily wear', 'Party', 'Wedding', 'Festive', 'All occasions'], false),
+    (array['jewellery'], 'style', 'Style', 'enum', array['Traditional', 'Modern', 'Temple', 'Minimal'], false),
+    (array['jewellery'], 'care', 'Care instructions', 'text', null, false),
+    (array['jewellery'], 'manufacturer_name', 'Manufacturer or marketer name', 'text', null, false),
+    (array['jewellery'], 'manufacturer_address', 'Manufacturer or marketer address', 'text', null, false),
+    (array['mens-clothing', 'womens-clothing', 'kids-clothing', 'footwear', 'bags-accessories', 'jewellery', 'home-decor', 'kitchen-dining', 'furniture', 'bedding-furnishing', 'cleaning-household', 'puja-festival', 'handicrafts', 'beauty-personal-care', 'health-wellness', 'stationery-books', 'toys-games', 'gifts-hampers', 'electronics-accessories', 'pet-supplies', 'plants-gardening'], 'key_features', 'Key features', 'text', null, false),
+    (array['mens-clothing', 'womens-clothing', 'kids-clothing', 'footwear', 'bags-accessories', 'home-decor', 'kitchen-dining', 'furniture', 'bedding-furnishing', 'cleaning-household', 'puja-festival', 'handicrafts', 'beauty-personal-care', 'health-wellness', 'stationery-books', 'toys-games', 'pet-supplies', 'plants-gardening'], 'pack_contents', 'What is in the pack', 'text', null, false),
+    (array['jewellery'], 'pack_contents', 'What is in the pack', 'text', null, true),
+    (array['mens-clothing', 'womens-clothing', 'kids-clothing', 'footwear', 'bags-accessories', 'jewellery', 'home-decor', 'furniture', 'cleaning-household', 'puja-festival', 'handicrafts', 'beauty-personal-care', 'health-wellness', 'stationery-books', 'toys-games', 'gifts-hampers', 'electronics-accessories', 'pet-supplies', 'plants-gardening'], 'pieces_in_pack', 'Number of pieces in the pack', 'number', null, false),
     -- ---- Home
     (array['home-decor'], 'material',   'Material', 'text', null, false),
     (array['home-decor'], 'dimensions', 'Size', 'text', null, false),
@@ -275,6 +305,14 @@ begin
    where slug in ('grocery-staples', 'dairy-eggs', 'snacks-namkeen', 'sweets-mithai', 'beverages', 'bakery-cakes', 'dry-fruits-nuts', 'packaged-ready-to-eat')
      and not ('fssai' = any (required_licences));
 
+  -- Jewellery material gained 'Alloy' and 'Stainless steel' (artificial jewellery is mostly alloy). An attribute created by an earlier run keeps its old
+  -- choice list, so it is updated here; the trigger of migration 0278 clears its Hindi list and the fill below builds it again.
+  update catalog.attribute a
+     set enum_values = array['Gold', 'Silver', 'Brass', 'Copper', 'Alloy', 'Stainless steel', 'Artificial or imitation', 'Beads or thread', 'Other']
+    from catalog.category c
+   where a.category_id = c.id and c.slug = 'jewellery' and a.code = 'material'
+     and not ('Alloy' = any (a.enum_values));
+
   -- Hindi labels (migration 0277). Matched by the English label, only where none is set, so a label staff changed is never overwritten.
   -- A draft for a native read: docs/hindi-review/hindi-strings-categories.csv. Enum VALUES stay English.
   update catalog.attribute a set label_hi = v.hi
@@ -346,6 +384,12 @@ begin
       ('Fat per 100 g or 100 ml (g)', 'वसा, प्रति 100 ग्राम या 100 मिली (ग्राम)'),
       ('Manufacturer or marketer name', 'निर्माता या मार्केटर का नाम'),
       ('Manufacturer or marketer address', 'निर्माता या मार्केटर का पता')
+    ,
+      ('Plating', 'परत (प्लेटिंग)'),
+      ('Stone type', 'पत्थर का प्रकार'),
+      ('Adjustable', 'एडजस्टेबल (नाप बदल सकते हैं)'),
+      ('Anti-tarnish or waterproof', 'काला न पड़ने वाला या वॉटरप्रूफ'),
+      ('Style', 'स्टाइल')
     ) v(label, hi)
    where a.label = v.label and a.label_hi is null;
 
@@ -513,7 +557,27 @@ begin
     ('Instant noodles and pasta', 'इंस्टेंट नूडल्स और पास्ता'),
     ('Ready meals', 'तैयार खाना'),
     ('Pickles and chutney', 'अचार और चटनी'),
-    ('Sauces and spreads', 'सॉस और स्प्रेड');
+    ('Sauces and spreads', 'सॉस और स्प्रेड'),
+    ('Alloy', 'मिश्र धातु'),
+    ('Stainless steel', 'स्टेनलेस स्टील'),
+    ('Gold plated', 'गोल्ड प्लेटेड'),
+    ('Silver plated', 'सिल्वर प्लेटेड'),
+    ('Rose gold plated', 'रोज़ गोल्ड प्लेटेड'),
+    ('Rhodium plated', 'रोडियम प्लेटेड'),
+    ('Oxidised', 'ऑक्सीडाइज़्ड'),
+    ('None', 'कोई नहीं'),
+    ('CZ or American diamond', 'सीज़ेड या अमेरिकन डायमंड'),
+    ('Kundan', 'कुंदन'),
+    ('Polki', 'पोल्की'),
+    ('Pearl', 'मोती'),
+    ('Meenakari', 'मीनाकारी'),
+    ('Crystal', 'क्रिस्टल'),
+    ('Party', 'पार्टी'),
+    ('All occasions', 'हर मौके के लिए'),
+    ('Traditional', 'पारंपरिक'),
+    ('Modern', 'आधुनिक'),
+    ('Temple', 'टेंपल'),
+    ('Minimal', 'मिनिमल');
   update catalog.attribute a
      set enum_values_hi = (select array_agg(h.hi order by t.o) from unnest(a.enum_values) with ordinality t(v, o) join _enum_hi h on h.en = t.v)
    where a.type = 'enum' and a.enum_values_hi is null
