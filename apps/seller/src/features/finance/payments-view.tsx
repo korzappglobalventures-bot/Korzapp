@@ -136,18 +136,24 @@ function Kpi({
   cardTone,
   label,
   hint,
+  className,
   children,
 }: {
   icon: typeof Wallet;
   chipTone: string;
   cardTone?: string | undefined;
+  className?: string | undefined;
   label: string;
   hint?: ReactNode;
   children: ReactNode;
 }) {
   return (
     <div
-      className={cn("space-y-2 rounded-2xl border p-4 md:p-5", cardTone ?? "border-border bg-card")}
+      className={cn(
+        "space-y-2 rounded-2xl border p-4 md:p-5",
+        cardTone ?? "border-border bg-card",
+        className,
+      )}
     >
       <div className="flex items-center justify-between gap-2">
         <span className="text-sm font-medium text-muted-foreground">{label}</span>
@@ -197,6 +203,12 @@ const COD_REMIT_TONE: Record<string, Tone> = {
 };
 
 // ---------------------------------------------------------------------------------------------------------
+// Overview ordering (see Overview): classes are constants so a test can pin them.
+export const AVAILABLE_KPI = "order-first col-span-2 lg:order-none lg:col-span-3";
+export const OTHER_KPI = "order-3 lg:order-none lg:col-span-3";
+export const REQUEST_CARD = "order-2 col-span-2 lg:order-last lg:col-span-7 lg:col-start-1";
+export const BANK_SLOT = "order-4 col-span-2 lg:order-last lg:col-span-5";
+
 function Overview() {
   const t = useTranslations("finance");
   const locale = useLocale() === "hi" ? "hi" : "en";
@@ -266,172 +278,176 @@ function Overview() {
               }
             };
             return (
-              <div className="space-y-5">
-                <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+              // One grid. On a phone the order is: what you can ask for, the payout request, the other
+              // numbers, the bank account. From lg up the numbers sit in one row above the request and bank.
+              <div className="grid grid-cols-2 gap-3 lg:grid-cols-12 lg:gap-5">
+                <Kpi
+                  icon={Wallet}
+                  chipTone="bg-primary/10 text-primary"
+                  cardTone="border-primary/40 bg-primary/5"
+                  className={AVAILABLE_KPI}
+                  label={t("overview.available")}
+                  hint={t("overview.availableHint")}
+                >
+                  <Money paise={s.available_paise} />
+                </Kpi>
+                <Kpi
+                  icon={ReceiptText}
+                  chipTone="bg-success/10 text-success"
+                  className={OTHER_KPI}
+                  label={t("overview.payable")}
+                >
+                  <Money paise={s.payable_paise} />
+                </Kpi>
+                <Kpi
+                  icon={Percent}
+                  chipTone={
+                    s.receivable_paise > 0
+                      ? "bg-warning/10 text-warning"
+                      : "bg-muted text-muted-foreground"
+                  }
+                  cardTone={s.receivable_paise > 0 ? "border-warning/40 bg-warning/5" : undefined}
+                  className={OTHER_KPI}
+                  label={t("overview.receivable")}
+                  hint={t("overview.receivableHint")}
+                >
+                  <Money paise={s.receivable_paise} />
+                </Kpi>
+                {s.reserved_paise > 0 ? (
                   <Kpi
-                    icon={Wallet}
-                    chipTone="bg-primary/10 text-primary"
-                    cardTone="border-primary/40 bg-primary/5"
-                    label={t("overview.available")}
-                    hint={t("overview.availableHint")}
+                    icon={Package}
+                    chipTone="bg-muted text-muted-foreground"
+                    className={OTHER_KPI}
+                    label={t("overview.reserved")}
                   >
-                    <Money paise={s.available_paise} />
+                    <Money paise={s.reserved_paise} />
                   </Kpi>
+                ) : null}
+                {s.in_progress_prepaid_net_paise > 0 ? (
                   <Kpi
-                    icon={ReceiptText}
-                    chipTone="bg-success/10 text-success"
-                    label={t("overview.payable")}
+                    icon={Truck}
+                    chipTone="bg-info/10 text-info"
+                    className={OTHER_KPI}
+                    label={t("overview.pending")}
+                    hint={t("overview.pendingHint")}
                   >
-                    <Money paise={s.payable_paise} />
+                    <Money paise={s.in_progress_prepaid_net_paise} />
                   </Kpi>
-                  <Kpi
-                    icon={Percent}
-                    chipTone={
-                      s.receivable_paise > 0
-                        ? "bg-warning/10 text-warning"
-                        : "bg-muted text-muted-foreground"
-                    }
-                    cardTone={s.receivable_paise > 0 ? "border-warning/40 bg-warning/5" : undefined}
-                    label={t("overview.receivable")}
-                    hint={t("overview.receivableHint")}
-                  >
-                    <Money paise={s.receivable_paise} />
-                  </Kpi>
-                  {s.reserved_paise > 0 ? (
-                    <Kpi
-                      icon={Package}
-                      chipTone="bg-muted text-muted-foreground"
-                      label={t("overview.reserved")}
-                    >
-                      <Money paise={s.reserved_paise} />
-                    </Kpi>
-                  ) : null}
-                  {s.in_progress_prepaid_net_paise > 0 ? (
-                    <Kpi
-                      icon={Truck}
-                      chipTone="bg-info/10 text-info"
-                      label={t("overview.pending")}
-                      hint={t("overview.pendingHint")}
-                    >
-                      <Money paise={s.in_progress_prepaid_net_paise} />
-                    </Kpi>
-                  ) : null}
-                </div>
+                ) : null}
 
-                <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
-                  <Card className="space-y-3 rounded-2xl p-5 md:p-6 lg:col-span-7">
-                    <h2 className="text-base font-semibold">{t("request.title")}</h2>
-                    {s.open_request ? (
-                      <>
-                        <Alert variant="info">
-                          {t("request.open", {
-                            amount: formatPaise(s.open_request.amount_paise, locale),
-                            status: statusWord(s.open_request.status),
-                          })}
-                        </Alert>
-                        {s.open_request.status === "pending" && !notOwner ? (
-                          <Button
-                            variant="outline"
-                            disabled={cancel.isPending}
-                            onClick={() => void cancel.mutateAsync(s.open_request!.id)}
-                          >
-                            {t("request.cancel")}
-                          </Button>
-                        ) : null}
-                      </>
-                    ) : s.payout_mode === "route" ? (
-                      <div className="space-y-2">
-                        <Alert variant="info">{t("request.routeNote")}</Alert>
-                        {(s.held_paise ?? 0) > 0 ? (
-                          <p className="text-sm text-muted-foreground">
-                            {t("request.routeHeld", {
-                              amount: formatPaise(s.held_paise ?? 0, locale),
-                            })}
-                          </p>
-                        ) : null}
-                      </div>
-                    ) : notOwner ? (
-                      // Staff see why there is no form instead of a request that fails on submit (class A 14).
-                      <p className="text-sm text-muted-foreground">{t("ownerOnly.request")}</p>
-                    ) : blocked || s.available_paise < 1 ? (
-                      // Say why a payout cannot be asked for now, instead of a greyed-out form (wave 1 T7).
-                      <p className="text-sm text-muted-foreground">
-                        {blocked ? t("request.blockedNoBank") : t("request.blockedNothing")}
-                      </p>
-                    ) : (
-                      <form
-                        ref={formRef}
-                        onSubmit={(e) => void submit(e)}
-                        noValidate
-                        className="space-y-3"
-                      >
-                        <Field
-                          label={t("request.amount")}
-                          hint={t("request.amountHint", { max })}
-                          required
-                          {...(amountError ? { error: t("request.amountInvalid", { max }) } : {})}
+                <Card
+                  data-testid="payout-request-card"
+                  className={cn("space-y-3 rounded-2xl p-5 md:p-6", REQUEST_CARD)}
+                >
+                  <h2 className="text-base font-semibold">{t("request.title")}</h2>
+                  {s.open_request ? (
+                    <>
+                      <Alert variant="info">
+                        {t("request.open", {
+                          amount: formatPaise(s.open_request.amount_paise, locale),
+                          status: statusWord(s.open_request.status),
+                        })}
+                      </Alert>
+                      {s.open_request.status === "pending" && !notOwner ? (
+                        <Button
+                          variant="outline"
+                          disabled={cancel.isPending}
+                          onClick={() => void cancel.mutateAsync(s.open_request!.id)}
                         >
-                          {(control) => (
-                            <div className="flex gap-2">
-                              <MoneyInput
-                                size="lg"
-                                className="flex-1"
-                                {...control}
-                                valuePaise={amount}
-                                onValuePaiseChange={setAmount}
-                              />
-                              {canUseMax ? (
-                                <Button
-                                  type="button"
-                                  variant="outline"
-                                  size="lg"
-                                  onClick={() => setAmount(s.available_paise)}
-                                >
-                                  {t("request.useMax")}
-                                </Button>
-                              ) : null}
-                            </div>
-                          )}
-                        </Field>
-                        <FormMessage tone={error ? "error" : "success"}>
-                          {error
-                            ? t(`errors.${error}` as never)
-                            : done
-                              ? t("request.sent")
-                              : flashDone
-                                ? t("request.flashDone")
-                                : null}
-                        </FormMessage>
-                        <Button type="submit" size="lg" disabled={req.isPending}>
-                          {req.isPending ? t("request.sending") : t("request.send")}
+                          {t("request.cancel")}
                         </Button>
-                        {flashOn.data === true ? (
-                          <div className="space-y-1">
-                            <div className="flex flex-wrap items-center gap-2">
+                      ) : null}
+                    </>
+                  ) : s.payout_mode === "route" ? (
+                    <div className="space-y-2">
+                      <Alert variant="info">{t("request.routeNote")}</Alert>
+                      {(s.held_paise ?? 0) > 0 ? (
+                        <p className="text-sm text-muted-foreground">
+                          {t("request.routeHeld", {
+                            amount: formatPaise(s.held_paise ?? 0, locale),
+                          })}
+                        </p>
+                      ) : null}
+                    </div>
+                  ) : notOwner ? (
+                    // Staff see why there is no form instead of a request that fails on submit (class A 14).
+                    <p className="text-sm text-muted-foreground">{t("ownerOnly.request")}</p>
+                  ) : blocked || s.available_paise < 1 ? (
+                    // Say why a payout cannot be asked for now, instead of a greyed-out form (wave 1 T7).
+                    <p className="text-sm text-muted-foreground">
+                      {blocked ? t("request.blockedNoBank") : t("request.blockedNothing")}
+                    </p>
+                  ) : (
+                    <form
+                      ref={formRef}
+                      onSubmit={(e) => void submit(e)}
+                      noValidate
+                      className="space-y-3"
+                    >
+                      <Field
+                        label={t("request.amount")}
+                        hint={t("request.amountHint", { max })}
+                        required
+                        {...(amountError ? { error: t("request.amountInvalid", { max }) } : {})}
+                      >
+                        {(control) => (
+                          <div className="flex gap-2">
+                            <MoneyInput
+                              size="lg"
+                              className="flex-1"
+                              {...control}
+                              valuePaise={amount}
+                              onValuePaiseChange={setAmount}
+                            />
+                            {canUseMax ? (
                               <Button
                                 type="button"
-                                size="lg"
                                 variant="outline"
-                                disabled={flash.isPending}
-                                onClick={() => void submitFlash()}
+                                size="lg"
+                                onClick={() => setAmount(s.available_paise)}
                               >
-                                {flash.isPending ? t("request.flashing") : t("request.flash")}
+                                {t("request.useMax")}
                               </Button>
-                              <Pill tone="warning">{t("request.testMode")}</Pill>
-                            </div>
-                            <p className="text-sm text-muted-foreground">
-                              {t("request.flashHint")}
-                            </p>
+                            ) : null}
                           </div>
-                        ) : null}
-                        <p className="text-sm text-muted-foreground">{t("request.manualNote")}</p>
-                      </form>
-                    )}
-                  </Card>
+                        )}
+                      </Field>
+                      <FormMessage tone={error ? "error" : "success"}>
+                        {error
+                          ? t(`errors.${error}` as never)
+                          : done
+                            ? t("request.sent")
+                            : flashDone
+                              ? t("request.flashDone")
+                              : null}
+                      </FormMessage>
+                      <Button type="submit" size="lg" disabled={req.isPending}>
+                        {req.isPending ? t("request.sending") : t("request.send")}
+                      </Button>
+                      {flashOn.data === true ? (
+                        <div className="space-y-1">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <Button
+                              type="button"
+                              size="lg"
+                              variant="outline"
+                              disabled={flash.isPending}
+                              onClick={() => void submitFlash()}
+                            >
+                              {flash.isPending ? t("request.flashing") : t("request.flash")}
+                            </Button>
+                            <Pill tone="warning">{t("request.testMode")}</Pill>
+                          </div>
+                          <p className="text-sm text-muted-foreground">{t("request.flashHint")}</p>
+                        </div>
+                      ) : null}
+                      <p className="text-sm text-muted-foreground">{t("request.manualNote")}</p>
+                    </form>
+                  )}
+                </Card>
 
-                  <div className="lg:col-span-5">
-                    <BankCard summary={s} />
-                  </div>
+                <div className={BANK_SLOT}>
+                  <BankCard summary={s} />
                 </div>
               </div>
             );

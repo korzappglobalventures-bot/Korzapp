@@ -33,7 +33,6 @@
     "errorTitle": "हम आपके अनुरोध लोड नहीं कर पाए।",
     "retry": "फिर कोशिश करें",
     "untitled": "उत्पाद",
-    "agentNote": "यह पृष्ठ आपकी भूमिका के लिए उपलब्ध नहीं है।",
     "rates": "{proposed}% माँगा (तब की दर: {current}%)",
     "decisionReason": "Korzapp का जवाब: {reason}",
     "asked": "{date} को माँगा",

@@ -154,6 +154,24 @@ describe("payments screen", () => {
     expect(screen.getByText("₹400")).toBeTruthy();
   });
 
+  it("puts the payout request right below the balance on a phone (owner decision 12)", async () => {
+    serve({ seller_finance_summary: () => summary({ reserved_paise: 5_000 }) });
+    renderApp("/payments");
+    const available = (await screen.findByText("You can ask for")).closest("div.rounded-2xl")!;
+    const request = screen.getByTestId("payout-request-card");
+    const other = screen.getByText("Korzapp owes you").closest("div.rounded-2xl")!;
+    const order = (el: Element) => {
+      const m = /(?:^|\s)(order-(?:first|\d))(?:\s|$)/.exec(el.className);
+      return m![1];
+    };
+    expect(order(available)).toBe("order-first");
+    expect(order(request)).toBe("order-2");
+    expect(order(other)).toBe("order-3");
+    // Large screens keep the numbers in one row above the request.
+    expect(request.className).toContain("lg:order-last");
+    expect(other.className).toContain("lg:order-none");
+  });
+
   it("fills the amount with the available balance when Use max is clicked", async () => {
     serve({ seller_finance_summary: () => summary() });
     const user = userEvent.setup();
