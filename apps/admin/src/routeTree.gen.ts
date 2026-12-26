@@ -36,6 +36,8 @@ import { Route as AuthedCustomersIndexRouteImport } from './routes/_authed/custo
 import { Route as AuthedCustomersCustomerIdRouteImport } from './routes/_authed/customers.$customerId'
 import { Route as AuthedDeliveryExceptionsIndexRouteImport } from './routes/_authed/delivery-exceptions.index'
 import { Route as AuthedDeliveryExceptionsExceptionIdRouteImport } from './routes/_authed/delivery-exceptions.$exceptionId'
+import { Route as AuthedFieldVisitsIndexRouteImport } from './routes/_authed/field-visits.index'
+import { Route as AuthedFieldVisitsSellerIdRouteImport } from './routes/_authed/field-visits.$sellerId'
 import { Route as AuthedGrievancesIndexRouteImport } from './routes/_authed/grievances.index'
 import { Route as AuthedGrievancesGrievanceIdRouteImport } from './routes/_authed/grievances.$grievanceId'
 import { Route as AuthedKycIndexRouteImport } from './routes/_authed/kyc.index'
@@ -195,6 +197,17 @@ const AuthedDeliveryExceptionsExceptionIdRoute =
     path: '/delivery-exceptions/$exceptionId',
     getParentRoute: () => AuthedRoute,
   } as any)
+const AuthedFieldVisitsIndexRoute = AuthedFieldVisitsIndexRouteImport.update({
+  id: '/field-visits/',
+  path: '/field-visits/',
+  getParentRoute: () => AuthedRoute,
+} as any)
+const AuthedFieldVisitsSellerIdRoute =
+  AuthedFieldVisitsSellerIdRouteImport.update({
+    id: '/field-visits/$sellerId',
+    path: '/field-visits/$sellerId',
+    getParentRoute: () => AuthedRoute,
+  } as any)
 const AuthedGrievancesIndexRoute = AuthedGrievancesIndexRouteImport.update({
   id: '/grievances/',
   path: '/grievances/',
@@ -323,6 +336,7 @@ export interface FileRoutesByFullPath {
   '/catalog-waves/$categoryId': typeof AuthedCatalogWavesCategoryIdRoute
   '/customers/$customerId': typeof AuthedCustomersCustomerIdRoute
   '/delivery-exceptions/$exceptionId': typeof AuthedDeliveryExceptionsExceptionIdRoute
+  '/field-visits/$sellerId': typeof AuthedFieldVisitsSellerIdRoute
   '/grievances/$grievanceId': typeof AuthedGrievancesGrievanceIdRoute
   '/kyc/$sellerId': typeof AuthedKycSellerIdRoute
   '/maker-verifications/$id': typeof AuthedMakerVerificationsIdRoute
@@ -337,6 +351,7 @@ export interface FileRoutesByFullPath {
   '/cms/': typeof AuthedCmsIndexRoute
   '/customers/': typeof AuthedCustomersIndexRoute
   '/delivery-exceptions/': typeof AuthedDeliveryExceptionsIndexRoute
+  '/field-visits/': typeof AuthedFieldVisitsIndexRoute
   '/grievances/': typeof AuthedGrievancesIndexRoute
   '/kyc/': typeof AuthedKycIndexRoute
   '/maker-verifications/': typeof AuthedMakerVerificationsIndexRoute
@@ -371,6 +386,7 @@ export interface FileRoutesByTo {
   '/catalog-waves/$categoryId': typeof AuthedCatalogWavesCategoryIdRoute
   '/customers/$customerId': typeof AuthedCustomersCustomerIdRoute
   '/delivery-exceptions/$exceptionId': typeof AuthedDeliveryExceptionsExceptionIdRoute
+  '/field-visits/$sellerId': typeof AuthedFieldVisitsSellerIdRoute
   '/grievances/$grievanceId': typeof AuthedGrievancesGrievanceIdRoute
   '/kyc/$sellerId': typeof AuthedKycSellerIdRoute
   '/maker-verifications/$id': typeof AuthedMakerVerificationsIdRoute
@@ -385,6 +401,7 @@ export interface FileRoutesByTo {
   '/cms': typeof AuthedCmsIndexRoute
   '/customers': typeof AuthedCustomersIndexRoute
   '/delivery-exceptions': typeof AuthedDeliveryExceptionsIndexRoute
+  '/field-visits': typeof AuthedFieldVisitsIndexRoute
   '/grievances': typeof AuthedGrievancesIndexRoute
   '/kyc': typeof AuthedKycIndexRoute
   '/maker-verifications': typeof AuthedMakerVerificationsIndexRoute
@@ -421,6 +438,7 @@ export interface FileRoutesById {
   '/_authed/catalog-waves/$categoryId': typeof AuthedCatalogWavesCategoryIdRoute
   '/_authed/customers/$customerId': typeof AuthedCustomersCustomerIdRoute
   '/_authed/delivery-exceptions/$exceptionId': typeof AuthedDeliveryExceptionsExceptionIdRoute
+  '/_authed/field-visits/$sellerId': typeof AuthedFieldVisitsSellerIdRoute
   '/_authed/grievances/$grievanceId': typeof AuthedGrievancesGrievanceIdRoute
   '/_authed/kyc/$sellerId': typeof AuthedKycSellerIdRoute
   '/_authed/maker-verifications/$id': typeof AuthedMakerVerificationsIdRoute
@@ -435,6 +453,7 @@ export interface FileRoutesById {
   '/_authed/cms/': typeof AuthedCmsIndexRoute
   '/_authed/customers/': typeof AuthedCustomersIndexRoute
   '/_authed/delivery-exceptions/': typeof AuthedDeliveryExceptionsIndexRoute
+  '/_authed/field-visits/': typeof AuthedFieldVisitsIndexRoute
   '/_authed/grievances/': typeof AuthedGrievancesIndexRoute
   '/_authed/kyc/': typeof AuthedKycIndexRoute
   '/_authed/maker-verifications/': typeof AuthedMakerVerificationsIndexRoute
@@ -471,6 +490,7 @@ export interface FileRouteTypes {
     | '/catalog-waves/$categoryId'
     | '/customers/$customerId'
     | '/delivery-exceptions/$exceptionId'
+    | '/field-visits/$sellerId'
     | '/grievances/$grievanceId'
     | '/kyc/$sellerId'
     | '/maker-verifications/$id'
@@ -485,6 +505,7 @@ export interface FileRouteTypes {
     | '/cms/'
     | '/customers/'
     | '/delivery-exceptions/'
+    | '/field-visits/'
     | '/grievances/'
     | '/kyc/'
     | '/maker-verifications/'
@@ -519,6 +540,7 @@ export interface FileRouteTypes {
     | '/catalog-waves/$categoryId'
     | '/customers/$customerId'
     | '/delivery-exceptions/$exceptionId'
+    | '/field-visits/$sellerId'
     | '/grievances/$grievanceId'
     | '/kyc/$sellerId'
     | '/maker-verifications/$id'
@@ -533,6 +555,7 @@ export interface FileRouteTypes {
     | '/cms'
     | '/customers'
     | '/delivery-exceptions'
+    | '/field-visits'
     | '/grievances'
     | '/kyc'
     | '/maker-verifications'
@@ -568,6 +591,7 @@ export interface FileRouteTypes {
     | '/_authed/catalog-waves/$categoryId'
     | '/_authed/customers/$customerId'
     | '/_authed/delivery-exceptions/$exceptionId'
+    | '/_authed/field-visits/$sellerId'
     | '/_authed/grievances/$grievanceId'
     | '/_authed/kyc/$sellerId'
     | '/_authed/maker-verifications/$id'
@@ -582,6 +606,7 @@ export interface FileRouteTypes {
     | '/_authed/cms/'
     | '/_authed/customers/'
     | '/_authed/delivery-exceptions/'
+    | '/_authed/field-visits/'
     | '/_authed/grievances/'
     | '/_authed/kyc/'
     | '/_authed/maker-verifications/'
@@ -792,6 +817,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthedDeliveryExceptionsExceptionIdRouteImport
       parentRoute: typeof AuthedRoute
     }
+    '/_authed/field-visits/': {
+      id: '/_authed/field-visits/'
+      path: '/field-visits'
+      fullPath: '/field-visits/'
+      preLoaderRoute: typeof AuthedFieldVisitsIndexRouteImport
+      parentRoute: typeof AuthedRoute
+    }
+    '/_authed/field-visits/$sellerId': {
+      id: '/_authed/field-visits/$sellerId'
+      path: '/field-visits/$sellerId'
+      fullPath: '/field-visits/$sellerId'
+      preLoaderRoute: typeof AuthedFieldVisitsSellerIdRouteImport
+      parentRoute: typeof AuthedRoute
+    }
     '/_authed/grievances/': {
       id: '/_authed/grievances/'
       path: '/grievances'
@@ -955,6 +994,7 @@ interface AuthedRouteChildren {
   AuthedCatalogWavesCategoryIdRoute: typeof AuthedCatalogWavesCategoryIdRoute
   AuthedCustomersCustomerIdRoute: typeof AuthedCustomersCustomerIdRoute
   AuthedDeliveryExceptionsExceptionIdRoute: typeof AuthedDeliveryExceptionsExceptionIdRoute
+  AuthedFieldVisitsSellerIdRoute: typeof AuthedFieldVisitsSellerIdRoute
   AuthedGrievancesGrievanceIdRoute: typeof AuthedGrievancesGrievanceIdRoute
   AuthedKycSellerIdRoute: typeof AuthedKycSellerIdRoute
   AuthedMakerVerificationsIdRoute: typeof AuthedMakerVerificationsIdRoute
@@ -969,6 +1009,7 @@ interface AuthedRouteChildren {
   AuthedCmsIndexRoute: typeof AuthedCmsIndexRoute
   AuthedCustomersIndexRoute: typeof AuthedCustomersIndexRoute
   AuthedDeliveryExceptionsIndexRoute: typeof AuthedDeliveryExceptionsIndexRoute
+  AuthedFieldVisitsIndexRoute: typeof AuthedFieldVisitsIndexRoute
   AuthedGrievancesIndexRoute: typeof AuthedGrievancesIndexRoute
   AuthedKycIndexRoute: typeof AuthedKycIndexRoute
   AuthedMakerVerificationsIndexRoute: typeof AuthedMakerVerificationsIndexRoute
@@ -1002,6 +1043,7 @@ const AuthedRouteChildren: AuthedRouteChildren = {
   AuthedCustomersCustomerIdRoute: AuthedCustomersCustomerIdRoute,
   AuthedDeliveryExceptionsExceptionIdRoute:
     AuthedDeliveryExceptionsExceptionIdRoute,
+  AuthedFieldVisitsSellerIdRoute: AuthedFieldVisitsSellerIdRoute,
   AuthedGrievancesGrievanceIdRoute: AuthedGrievancesGrievanceIdRoute,
   AuthedKycSellerIdRoute: AuthedKycSellerIdRoute,
   AuthedMakerVerificationsIdRoute: AuthedMakerVerificationsIdRoute,
@@ -1016,6 +1058,7 @@ const AuthedRouteChildren: AuthedRouteChildren = {
   AuthedCmsIndexRoute: AuthedCmsIndexRoute,
   AuthedCustomersIndexRoute: AuthedCustomersIndexRoute,
   AuthedDeliveryExceptionsIndexRoute: AuthedDeliveryExceptionsIndexRoute,
+  AuthedFieldVisitsIndexRoute: AuthedFieldVisitsIndexRoute,
   AuthedGrievancesIndexRoute: AuthedGrievancesIndexRoute,
   AuthedKycIndexRoute: AuthedKycIndexRoute,
   AuthedMakerVerificationsIndexRoute: AuthedMakerVerificationsIndexRoute,

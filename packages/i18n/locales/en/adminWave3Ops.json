@@ -203,6 +203,26 @@
       "network": "We could not save the tick. Check your connection and try again."
     }
   },
+  "fieldVisitsDesk": {
+    "title": "Field visits",
+    "intro": "The shops you may visit. Open one to read its visit log or to log a new visit.",
+    "search": "Find a shop",
+    "searchHint": "By shop name or city.",
+    "listLabel": "Shops to visit",
+    "empty": "There are no shops to visit yet.",
+    "noMatch": "No shop matches your search.",
+    "cityUnknown": "City not known",
+    "open": "Open visit log",
+    "back": "All shops",
+    "showing": "Showing {count}",
+    "more": "Show more",
+    "loadingMore": "Loading more shops",
+    "moreFailed": "We could not load more shops. The ones above are still here.",
+    "loadError": "We could not load the shops.",
+    "loadErrorHint": "Check your connection and try again.",
+    "notFoundTitle": "Shop not found",
+    "notFoundHint": "This shop is not on your list. It may still be in the application stage."
+  },
   "fieldVisits": {
     "heading": "Field visits",
     "advisory": "A plain log of visits to this seller: the date, how it went and a short note. It is a memory aid. It does not score the seller and does not change their status.",
