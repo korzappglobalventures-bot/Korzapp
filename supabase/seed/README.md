@@ -86,3 +86,7 @@ like `_run-seed.mjs`.
 ## Demo diet and material (DEV ONLY)
 
 `dev_demo_attributes.sql` fills `diet` (the three food products of Annapurna Pantry, all Vegetarian) and `material` (six handicraft and home-decor products of the two demo shops: Jute, Cotton, Brass, Wood, Ceramic, Wood) on the demo products, so the filters on category, shop and search pages (0283, 0285) show choices on the development database. It changes only those attributes (merged into the existing ones), creates nothing and refuses to run without the dev marker. No demo category defines `gender`, so no demo product has one. Run: `supabase db query --linked -f supabase/seed/dev_demo_attributes.sql` (applied to hosted dev 2026-12-28).
+
+## Demo egg cake and clothing (DEV ONLY)
+
+`dev_demo_bake_wear.sql` adds a third demo shop, "Bake and Wear Demo" (slug `demo-bake-and-wear`, SELF and PICKUP, no zone, Kota pickup point), with three published products: Egg Sponge Cake 500 g (category `bakery-cakes`, diet "Contains egg"), Cotton Kurti, Women's (`womens-clothing`, gender Women, material Cotton) and Cotton Shirt, Men's (`mens-clothing`, gender Men, material Cotton). They give the diet and gender filters (0283, 0285) a second choice. A separate shop so the other e2e specs' counts for demo shops 1 and 2 do not change. The products have NO photo (the card shows its plain placeholder). Needs `dev_demo.sql` and `dev_catalog_categories.sql` first; refuses without the dev marker; idempotent. Run: `supabase db query --linked -f supabase/seed/dev_demo_bake_wear.sql` (applied to hosted dev 2026-12-28).
