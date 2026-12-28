@@ -106,6 +106,46 @@ describe("Hindi review rules", () => {
   });
 });
 
+describe("plural messages", () => {
+  const en = flatten(catalogues.en as unknown as Tree);
+  const hi = flatten(catalogues.hi as unknown as Tree);
+  const pluralVars = (m: string) =>
+    [...m.matchAll(/\{(\w+),\s*plural,/g)]
+      .map((x) => x[1]!)
+      .sort()
+      .join("|");
+
+  it("gives every plural an 'other' branch and the same variables in English and Hindi", () => {
+    for (const [key, message] of Object.entries(hi)) {
+      if (!/,\s*plural,/.test(message)) continue;
+      expect(/\bother\s*\{/.test(message), `${key} has a plural with no 'other' branch`).toBe(true);
+      expect(pluralVars(message), `${key} counts a different variable than English`).toBe(
+        pluralVars(en[key] ?? ""),
+      );
+    }
+    for (const [key, message] of Object.entries(en)) {
+      if (!/,\s*plural,/.test(message)) continue;
+      expect(/\bother\s*\{/.test(message), `${key} (en) has a plural with no 'other' branch`).toBe(
+        true,
+      );
+    }
+  });
+
+  it("writes the words of a Hindi plural branch in Devanagari", () => {
+    for (const [key, message] of Object.entries(hi)) {
+      if (!/,\s*plural,/.test(message)) continue;
+      for (const branch of message.matchAll(
+        /(?:=\d+|zero|one|two|few|many|other)\s*\{([^{}]*)\}/g,
+      )) {
+        const text = branch[1]!.replace(/#/g, "").trim();
+        if (text === "") continue;
+        if (/[A-Za-z]{3,}/.test(text) && !/[\u0900-\u097F]/.test(text))
+          throw new Error(`${key}: a plural branch has no Hindi: "${text}"`);
+      }
+    }
+  });
+});
+
 describe("helpers", () => {
   it("recognises only supported locales", () => {
     expect(isLocale("en")).toBe(true);

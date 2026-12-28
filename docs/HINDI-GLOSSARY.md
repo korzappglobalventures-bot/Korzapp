@@ -34,7 +34,7 @@ One word per idea. The catalogue test (`packages/i18n/src/catalogues.test.ts`, "
 
 Rules:
 - Placeholders such as `{amount}` are kept exactly and may move to where Hindi grammar wants them. Never build a sentence from pieces.
-- Counts that can be 1 are written so that they read right for one and many ("{count} दिन", "{count} पंक्तियाँ"); there is no ICU plural syntax in the catalogues.
+- Counts that can be 1: a word that reads right for one and many is written plainly ("{count} दिन", "{count} पंक्तियाँ"). Where the word itself changes, the catalogues use ICU plural syntax (`{count, plural, one {# उत्पाद} other {# उत्पाद}}`, about 70 messages, read by use-intl). Every plural needs an `other` branch, the same count variable as the English text and Hindi words in each branch (`packages/i18n/src/catalogues.test.ts`, "plural messages"). A reviewer edits only the words inside the branches, never `plural`, `one`, `other`, `#` or the braces. (An earlier version of this line said there was no ICU syntax; that was wrong.)
 - English text never carries the danda (।). Hindi sentences end with ।
 - Abbreviations that stay Latin: MRP, HSN, GST, UPI, NEFT, IMPS, RTGS, UTR, COD, KYC, OTP, PAN, CSV.
 - A native Hindi speaker has not yet reviewed the wording of the seller, admin and finance screens (CLAUDE.md "Not built").

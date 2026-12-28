@@ -4,3 +4,5 @@ Gateway outage, OTP/SMS outage, WhatsApp outage, hyperlocal provider outage, cou
 One file per runbook, written before launch (PHASES.md M5).
 
 Working runbooks for the build itself (not launch runbooks): [parallel-lanes.md](parallel-lanes.md) (who may touch what, reserved migration numbers), [staff-access-live-check.md](staff-access-live-check.md).
+
+Before-launch cleanup of everything the developers left switched on for testing (mock payments, any-number OTP sign-in, instant test payouts, test numbers, demo seeds, dev keys): [dev-only-removal.md](dev-only-removal.md).
