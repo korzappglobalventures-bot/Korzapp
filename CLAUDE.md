@@ -133,6 +133,8 @@ Korza is a local multi-vendor marketplace for India. All planning documents live
 
 **Undo toasts (`0284`, DBSCHEMA C-284, applied to hosted dev and recorded as `0284` / `undo_product_status`; pgTAP `catalog/024` 35 of 35 there):** the seller product page shows "Undo" for 8 seconds after a pause or archive (`api.seller_undo_product_status`, own change, within 120 seconds, refused if the product was touched since; an archive made before 0284 cannot be undone; resume stays a moderation re-entry); removing a photo hides it at once and deletes it after 8 seconds unless Undo is pressed (leaving the page deletes it then); deleting a delivery area offers Undo that creates the same area again. Not run in a browser.
 
+**Attribute filters on category and shop pages (`0285`, DBSCHEMA C-285, applied to hosted dev and recorded as `0285` / `browse_attribute_filter`; pgTAP `search/015` 42 of 42 there):** `api.browse_attribute_filter` and a diet, gender and material filter bar on `/c/{slug}` and `/shop/{slug}` (a plain GET form; a filtered page is paged by `?page=`, is `noindex` and keeps the shop sort); unfiltered pages still use `list_products` / `list_shop_products` and are unchanged; the demo products carry no attributes, so the bar shows only where products have them. Storefront tests 632 of 632, not run in a browser.
+
 ## Source of truth (highest wins)
 
 1. `docs/03-PRD.md` — what to build (scope, business rules).

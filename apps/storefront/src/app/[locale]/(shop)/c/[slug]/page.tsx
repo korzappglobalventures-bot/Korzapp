@@ -14,17 +14,39 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { getCategories, getProducts } from "../../../../../features/catalog/api";
+import {
+  hasAttributeFilters,
+  parseAttributeFilters,
+  withAttributeParams,
+} from "../../../../../features/catalog/attribute-filter";
+import { AttributeFilterBar } from "../../../../../features/catalog/attribute-filter-bar";
+import {
+  browseChoices,
+  browseFiltered,
+} from "../../../../../features/catalog/browse-attribute-api";
 import { localiseCategories } from "../../../../../features/catalog/category-name";
 import { catalogT } from "../../../../../features/catalog/catalog-t";
-import { categoryPath, localePath, parsePage } from "../../../../../features/catalog/paths";
+import {
+  categoryPath,
+  localePath,
+  PAGE_SIZE,
+  parsePage,
+} from "../../../../../features/catalog/paths";
 import { RatedProductList } from "../../../../../features/catalog/rated-product-list";
 import { getListDelivery, ListPincode } from "../../../../../features/search/list-delivery";
+import { searchT } from "../../../../../features/search/search-t";
 import { BrowseCategories } from "../../../../../features/home/browse-categories";
 import { JsonLd } from "../../../../../lib/json-ld";
 import { breadcrumbJsonLd, pageAlternates, socialMeta } from "../../../../../lib/seo";
 
 type Params = Promise<{ locale: string; slug: string }>;
-type SearchParams = Promise<{ page?: string | string[]; pinerr?: string | string[] }>;
+type SearchParams = Promise<{
+  page?: string | string[];
+  pinerr?: string | string[];
+  diet?: string | string[];
+  gender?: string | string[];
+  material?: string | string[];
+}>;
 
 export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
   const { locale, slug } = await params;
@@ -56,16 +78,32 @@ async function CategoryBody({
   const locale: Locale = rawLocale;
   const t = catalogT(locale);
   const page = parsePage(sp.page);
+  // Diet, gender and material (migration 0285): with a choice picked the list comes from the filtering read, which also returns the choices;
+  // without one the page reads exactly what it always did, and the choices are an optional extra (no bar when that read fails).
+  const filters = parseAttributeFilters(sp);
+  const filtered = hasAttributeFilters(filters);
 
   // Errors from either read throw to error.tsx; only a successful call may show the empty state.
-  const [allCategories, products] = await Promise.all([
+  const [allCategories, products, browsed, plainChoices] = await Promise.all([
     getCategories(),
-    getProducts({ categorySlug: slug, page }),
+    filtered ? Promise.resolve(null) : getProducts({ categorySlug: slug, page }),
+    filtered
+      ? browseFiltered({
+          categorySlug: slug,
+          filters,
+          sort: "newest",
+          limit: PAGE_SIZE,
+          offset: (page - 1) * PAGE_SIZE,
+        })
+      : Promise.resolve(null),
+    filtered ? Promise.resolve(null) : browseChoices({ categorySlug: slug }),
   ]);
+  const list = filtered ? browsed : products;
+  const choices = filtered ? (browsed?.facets ?? null) : plainChoices;
   const categories = localiseCategories(allCategories, locale);
   const category = categories.find((c) => c.slug === slug);
-  if (!products || !category) notFound();
-  if (page > 1 && products.items.length === 0) notFound();
+  if (!list || !category) notFound();
+  if (page > 1 && list.items.length === 0) notFound();
 
   const byId = new Map(categories.map((c) => [c.id, c]));
   const trail: typeof categories = [];
@@ -87,7 +125,7 @@ async function CategoryBody({
   ];
 
   // The visitor's own pincode and one availability read for this page of cards (none without a pincode).
-  const { known, delivery } = await getListDelivery(locale, products.items);
+  const { known, delivery } = await getListDelivery(locale, list.items);
 
   // Direct children, in the order staff set; the visitor can narrow down without the search page.
   const children = categories
@@ -95,7 +133,8 @@ async function CategoryBody({
     .sort((a, b) => a.sortOrder - b.sortOrder || a.name.localeCompare(b.name));
 
   const hasPrev = page > 1;
-  const hasNext = products.offset + products.items.length < products.total;
+  const hasNext = list.offset + list.items.length < list.total;
+  const pageHref = (n: number) => withAttributeParams(categoryPath(locale, slug, n), filters);
 
   return (
     <>
@@ -104,13 +143,14 @@ async function CategoryBody({
           crumbs.map((c) => ({ name: c.label, path: c.href ?? categoryPath(locale, slug) })),
         )}
       />
+      {filtered ? <meta name="robots" content="noindex, follow" /> : null}
       <Breadcrumb label={t("breadcrumb.label")} items={crumbs} />
       <header className="flex flex-col gap-1">
         <h1 className="text-2xl font-bold [overflow-wrap:anywhere] sm:text-3xl">{category.name}</h1>
         {/* "0 products" above "No products here yet" says the same thing twice: the count shows only with products. */}
-        {products.total > 0 ? (
+        {list.total > 0 ? (
           <p className="text-sm text-muted-foreground sm:text-base">
-            {t("category.resultCount", { total: products.total })}
+            {t("category.resultCount", { total: list.total })}
           </p>
         ) : null}
       </header>
@@ -126,7 +166,20 @@ async function CategoryBody({
           </ul>
         </nav>
       ) : null}
-      {products.items.length === 0 ? (
+      <AttributeFilterBar
+        locale={locale}
+        t={searchT(locale)}
+        action={categoryPath(locale, slug)}
+        facets={choices}
+        filters={filters}
+      />
+      {list.items.length === 0 && filtered ? (
+        <EmptyState
+          icon={<ShoppingBag />}
+          title={t("category.noMatchTitle")}
+          hint={t("category.noMatchHint")}
+        />
+      ) : list.items.length === 0 ? (
         <>
           <EmptyState
             icon={<ShoppingBag />}
@@ -150,11 +203,11 @@ async function CategoryBody({
           <ListPincode
             locale={locale}
             known={known}
-            returnTo={categoryPath(locale, slug, page)}
+            returnTo={pageHref(page)}
             invalid={sp.pinerr === "1"}
           />
           <RatedProductList
-            items={products.items}
+            items={list.items}
             locale={locale}
             t={t}
             priorityCount={2}
@@ -166,14 +219,14 @@ async function CategoryBody({
             {...(hasPrev
               ? {
                   prev: {
-                    href: categoryPath(locale, slug, page - 1),
+                    href: pageHref(page - 1),
                     label: t("pagination.previous"),
                   },
                 }
               : {})}
             {...(hasNext
               ? {
-                  next: { href: categoryPath(locale, slug, page + 1), label: t("pagination.next") },
+                  next: { href: pageHref(page + 1), label: t("pagination.next") },
                 }
               : {})}
           />

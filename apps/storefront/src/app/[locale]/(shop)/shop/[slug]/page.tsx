@@ -19,9 +19,19 @@ import { Suspense } from "react";
 import { wave3T } from "../../../../../features/wave3/wave3-t";
 import { catalogT } from "../../../../../features/catalog/catalog-t";
 import { imageUrl } from "../../../../../features/catalog/image-url";
-import { localePath } from "../../../../../features/catalog/paths";
+import {
+  hasAttributeFilters,
+  parseAttributeFilters,
+} from "../../../../../features/catalog/attribute-filter";
+import { AttributeFilterBar } from "../../../../../features/catalog/attribute-filter-bar";
+import {
+  browseChoices,
+  browseFiltered,
+} from "../../../../../features/catalog/browse-attribute-api";
+import { localePath, PAGE_SIZE, parsePage } from "../../../../../features/catalog/paths";
 import { RatedProductList } from "../../../../../features/catalog/rated-product-list";
 import { getListDelivery, ListPincode } from "../../../../../features/search/list-delivery";
+import { searchT } from "../../../../../features/search/search-t";
 import { HolidayNotice } from "../../../../../features/seller-notices/holiday-notice";
 import { PickupHoursBlock } from "../../../../../features/seller-notices/pickup-hours-block";
 import { getShop, getShopProducts, getShopRating } from "../../../../../features/shop/api";
@@ -43,6 +53,10 @@ type SearchParams = Promise<{
   sort?: string | string[];
   after?: string | string[];
   pinerr?: string | string[];
+  page?: string | string[];
+  diet?: string | string[];
+  gender?: string | string[];
+  material?: string | string[];
 }>;
 
 // Public shop page (PRD 4.1 "Shop pages and maker stories"). The seller's description and story are
@@ -90,14 +104,37 @@ async function ShopBody({ params, searchParams }: { params: Params; searchParams
   const t = catalogT(locale);
   const w3 = wave3T(locale);
 
+  // Diet, gender and material (migration 0285): with a choice picked the list comes from the filtering read (paged by ?page=, which also
+  // returns the choices); without one the page reads what it always did, and the choices are an optional extra (no bar when that read fails).
+  const filters = parseAttributeFilters(sp);
+  const filtered = hasAttributeFilters(filters);
+  const page = parsePage(sp.page);
+
   // Errors from either read throw to error.tsx; only not_found (null) is a 404.
-  const [shop, products, shopRating] = await Promise.all([
+  const [shop, plain, browsed, shopRating, plainChoices] = await Promise.all([
     getShop(slug),
-    getShopProducts({ slug, sort, after }),
+    filtered ? Promise.resolve(null) : getShopProducts({ slug, sort, after }),
+    filtered
+      ? browseFiltered({
+          sellerSlug: slug,
+          filters,
+          sort,
+          limit: PAGE_SIZE,
+          offset: (page - 1) * PAGE_SIZE,
+        })
+      : Promise.resolve(null),
     getShopRating(slug),
+    filtered ? Promise.resolve(null) : browseChoices({ sellerSlug: slug }),
   ]);
+  const products = filtered ? browsed : plain;
+  const nextCursor = filtered ? null : (plain?.nextCursor ?? null);
+  const hasNextPage = filtered
+    ? browsed !== null && browsed.offset + browsed.items.length < browsed.total
+    : nextCursor !== null;
+  const choices = filtered ? (browsed?.facets ?? null) : plainChoices;
   if (!shop || !products) notFound();
-  if (after && products.items.length === 0) notFound();
+  if (filtered ? page > 1 && products.items.length === 0 : after && products.items.length === 0)
+    notFound();
 
   // The visitor's own pincode and one availability read for this page of cards (none without a pincode).
   const { known, delivery } = await getListDelivery(locale, products.items);
@@ -123,6 +160,7 @@ async function ShopBody({ params, searchParams }: { params: Params; searchParams
           { name: shop.displayName, path: shopPath(locale, slug) },
         ])}
       />
+      {filtered ? <meta name="robots" content="noindex, follow" /> : null}
       <Breadcrumb label={t("breadcrumb.label")} items={crumbs} />
 
       {/* The shop's own header card: its logo (or a round initial when it has none), name, city, maker mark and description. */}
@@ -197,7 +235,23 @@ async function ShopBody({ params, searchParams }: { params: Params; searchParams
           id="shop-products"
           title={t("shop.productsHeading", { name: shop.displayName })}
         />
-        {products.items.length === 0 ? (
+        {filtered || products.items.length > 0 ? (
+          <AttributeFilterBar
+            locale={locale}
+            t={searchT(locale)}
+            action={shopPath(locale, slug)}
+            facets={choices}
+            filters={filters}
+            hidden={sort !== "newest" ? { sort } : {}}
+          />
+        ) : null}
+        {filtered && products.items.length === 0 ? (
+          <EmptyState
+            icon={<ShoppingBag />}
+            title={t("category.noMatchTitle")}
+            hint={t("category.noMatchHint")}
+          />
+        ) : products.items.length === 0 ? (
           <EmptyState
             icon={<ShoppingBag />}
             title={t("shop.productsEmptyTitle")}
@@ -218,7 +272,11 @@ async function ShopBody({ params, searchParams }: { params: Params; searchParams
               className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] md:mx-0 md:flex-wrap md:overflow-visible md:px-0"
             >
               {SHOP_SORTS.map((s) => (
-                <ChipLink key={s} href={shopPath(locale, slug, { sort: s })} current={s === sort}>
+                <ChipLink
+                  key={s}
+                  href={shopPath(locale, slug, { sort: s, filters })}
+                  current={s === sort}
+                >
                   {t(`shop.sortOptions.${s}`)}
                 </ChipLink>
               ))}
@@ -226,7 +284,11 @@ async function ShopBody({ params, searchParams }: { params: Params; searchParams
             <ListPincode
               locale={locale}
               known={known}
-              returnTo={shopPath(locale, slug, { sort, ...(after ? { after } : {}) })}
+              returnTo={shopPath(locale, slug, {
+                sort,
+                filters,
+                ...(filtered ? { page } : after ? { after } : {}),
+              })}
               invalid={sp.pinerr === "1"}
               scope="one"
             />
@@ -240,13 +302,24 @@ async function ShopBody({ params, searchParams }: { params: Params; searchParams
             />
             <PaginationNav
               label={t("pagination.label")}
-              {...(after
-                ? { prev: { href: shopPath(locale, slug, { sort }), label: t("shop.firstPage") } }
-                : {})}
-              {...(products.nextCursor
+              {...(filtered
+                ? page > 1
+                  ? {
+                      prev: {
+                        href: shopPath(locale, slug, { sort, filters, page: page - 1 }),
+                        label: t("pagination.previous"),
+                      },
+                    }
+                  : {}
+                : after
+                  ? { prev: { href: shopPath(locale, slug, { sort }), label: t("shop.firstPage") } }
+                  : {})}
+              {...(hasNextPage
                 ? {
                     next: {
-                      href: shopPath(locale, slug, { sort, after: products.nextCursor }),
+                      href: filtered
+                        ? shopPath(locale, slug, { sort, filters, page: page + 1 })
+                        : shopPath(locale, slug, { sort, after: nextCursor ?? "" }),
                       label: t("pagination.next"),
                     },
                   }

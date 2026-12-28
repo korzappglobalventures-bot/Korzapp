@@ -57,7 +57,9 @@
     "emptyHint": "Sellers have not listed anything in this category. Try another category or come back soon.",
     "emptyAction": "Browse all products",
     "subcategoriesLabel": "Sub-categories of {name}",
-    "otherCategories": "Browse other categories"
+    "otherCategories": "Browse other categories",
+    "noMatchTitle": "No products match these choices",
+    "noMatchHint": "Try another choice, or clear the filters to see everything here."
   },
   "list": {
     "emptyTitle": "No products yet",

@@ -1,4 +1,5 @@
 import type { Locale } from "@korza/i18n";
+import { ATTRIBUTE_KEYS, type AttributeFilters } from "../catalog/attribute-filter";
 import { localePath } from "../catalog/paths";
 
 // Pure helpers for the shop page (no server-only, no network): unit tested.
@@ -23,15 +24,23 @@ export function parseShopCursor(v: string | string[] | undefined): string | unde
   return raw !== undefined && CURSOR_RE.test(raw) ? raw : undefined;
 }
 
-/** `/shop/{slug}` with an optional sort and cursor. English is unprefixed, Hindi under /hi. */
+/**
+ * `/shop/{slug}` with an optional sort and cursor. English is unprefixed, Hindi under /hi. With diet, gender or material chosen (migration 0285)
+ * the list is paged by `page` instead of a cursor, and the choices stay in every link.
+ */
 export function shopPath(
   locale: Locale,
   slug: string,
-  opts: { sort?: ShopSort; after?: string } = {},
+  opts: { sort?: ShopSort; after?: string; filters?: AttributeFilters; page?: number } = {},
 ): string {
   const q = new URLSearchParams();
   if (opts.sort && opts.sort !== "newest") q.set("sort", opts.sort);
   if (opts.after) q.set("after", opts.after);
+  for (const key of ATTRIBUTE_KEYS) {
+    const v = opts.filters?.[key];
+    if (v) q.set(key, v);
+  }
+  if (opts.page && opts.page > 1) q.set("page", String(opts.page));
   const qs = q.toString();
   return localePath(locale, `/shop/${encodeURIComponent(slug)}${qs ? `?${qs}` : ""}`);
 }

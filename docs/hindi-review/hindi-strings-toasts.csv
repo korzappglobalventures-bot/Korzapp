@@ -97,3 +97,5 @@
 2,seller,delivery,delivery.zones.undo,"Undo","वापस लें",,
 2,seller,delivery,delivery.zones.restored,"Area restored.","क्षेत्र वापस जोड़ दिया गया।",,
 2,seller,delivery,delivery.zones.undoFailed,"Could not restore the area.","क्षेत्र वापस नहीं जोड़ा जा सका।",,
+3,storefront,catalog,catalog.category.noMatchTitle,"No products match these choices","इन चुनावों से कोई उत्पाद नहीं मिला",,
+3,storefront,catalog,catalog.category.noMatchHint,"Try another choice, or clear the filters to see everything here.","कोई दूसरा विकल्प चुनें, या यहाँ सब कुछ देखने के लिए फ़िल्टर हटाएँ।",,
