@@ -64,7 +64,6 @@ operational hardening (load, chaos, pen test) that only makes sense once the fea
 | Admin access: real SMS | **Blocked by DLT (P0-5) and MSG91.** Staff sign in with a phone OTP like everyone, and `auth-send-sms` is the sandbox provider, so no real staff login can work in production, and an invited person cannot be told about the invitation. |
 | Admin access: live run | **Open.** 0112 is covered by pgTAP (173 checks in `identity/003`, plus `identity/004` and `compliance/003` from 0115) and component tests only, all in rolled-back transactions. No staff, user or factor was created on hosted dev, and the invite, TOTP and activate path has not been run live with a real second person. **Do it with [`docs/runbooks/staff-access-live-check.md`](runbooks/staff-access-live-check.md).** |
 | Admin access: the draft role matrix | **Open, owner and client.** The role-to-permission mapping (0005) is a draft; nobody should be granted a real role until the client confirms it (PHASES §15 #45). Also open: one person holding both finance roles (#44) and the 7 / 3 day defaults (#43). |
-
 | Dev-only switches removed | **Open, developers.** Mock payments, any-number OTP, instant test payouts, test numbers, demo seeds and dev keys are on in hosted dev; the checklist is `docs/runbooks/dev-only-removal.md`. Nobody has signed it off. |
 
 ## What this means, plainly
