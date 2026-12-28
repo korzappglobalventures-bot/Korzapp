@@ -188,14 +188,17 @@ function SettlementActions({
   const shop = item.seller_name ?? t("unnamedShop");
   const [payoutOpen, setPayoutOpen] = useState(false);
   const [error, setError] = useState<FinanceErrorKey | null>(null);
-  const decide = useFinanceAction(api.decideSettlement);
-  const start = useFinanceAction(api.startSettlement);
-  const fail = useFinanceAction((a: { id: string; reason: string }) =>
-    api.failSettlement(a.id, a.reason),
+  const decide = useFinanceAction(api.decideSettlement, (v) =>
+    v.decision === "approve" ? "finance.settlementApproved" : "finance.settlementRejected",
   );
-  const payout = useFinanceAction(api.recordPayout);
+  const start = useFinanceAction(api.startSettlement, "finance.settlementStarted");
+  const fail = useFinanceAction(
+    (a: { id: string; reason: string }) => api.failSettlement(a.id, a.reason),
+    "finance.settlementFailed",
+  );
+  const payout = useFinanceAction(api.recordPayout, "finance.payoutRecorded");
   const flashOn = useFlashEnabled();
-  const flash = useFinanceAction(api.flashSettle);
+  const flash = useFinanceAction(api.flashSettle, "finance.flashPaid");
   const methods = useMethodOptions(METHODS);
   const run = async (fn: () => Promise<unknown>) => {
     setError(null);
@@ -456,10 +459,11 @@ function Cod() {
   const t = useTranslations("adminFinance");
   const fmt = useFinanceFormat();
   const q = useCodAccounts();
-  const remit = useFinanceAction(api.recordRemittance);
-  const reconcile = useFinanceAction(api.reconcileRemittance);
-  const net = useFinanceAction((a: { sellerId: string; key: string }) =>
-    api.netReceivable(a.sellerId, a.key),
+  const remit = useFinanceAction(api.recordRemittance, "finance.remittanceRecorded");
+  const reconcile = useFinanceAction(api.reconcileRemittance, "finance.remittanceReconciled");
+  const net = useFinanceAction(
+    (a: { sellerId: string; key: string }) => api.netReceivable(a.sellerId, a.key),
+    "finance.netted",
   );
   const methods = useMethodOptions(REMIT_METHODS);
   const [open, setOpen] = useState<string | null>(null);
@@ -658,9 +662,9 @@ function DepositTools({
   formId: string;
 }) {
   const t = useTranslations("adminFinance");
-  const setReq = useFinanceAction(api.setRequirement);
-  const receive = useFinanceAction(api.recordDeposit);
-  const forfeit = useFinanceAction(api.proposeForfeit);
+  const setReq = useFinanceAction(api.setRequirement, "finance.requirementSet");
+  const receive = useFinanceAction(api.recordDeposit, "finance.depositRecorded");
+  const forfeit = useFinanceAction(api.proposeForfeit, "finance.forfeitProposed");
   const methods = useMethodOptions(REMIT_METHODS);
   const reason: FieldDef = {
     name: "reason",
@@ -761,7 +765,9 @@ function Deposits() {
   const canManage = access.has("deposits.manage");
   const q = useDepositQueue();
   const known = useKnownShops();
-  const decide = useFinanceAction(api.decideDeposit);
+  const decide = useFinanceAction(api.decideDeposit, (v) =>
+    v.decision === "approve" ? "finance.depositApproved" : "finance.depositRejected",
+  );
   const [formId] = useState(() => crypto.randomUUID());
   const [refundOpen, setRefundOpen] = useState<string | null>(null);
   // One deposit form open at a time on the whole tab: which shop, which act.
@@ -977,7 +983,7 @@ function Banks() {
   const q = useSellerFinance(shop?.id ?? null);
   const data = q.data;
   const pendingBank = data?.bank_pending ?? null;
-  const verify = useFinanceAction(api.verifyBank);
+  const verify = useFinanceAction(api.verifyBank, "finance.bankVerified");
   const [error, setError] = useState<FinanceErrorKey | null>(null);
   const bankLine = (b: { holder: string; ifsc: string; last4: string }) =>
     t("banks.accountLine", { holder: b.holder, ifsc: b.ifsc, account: fmt.account(b.last4) });
@@ -1260,9 +1266,9 @@ const REFUND_REASONS = [
 function RefundRow({ r }: { r: ManualRefund }) {
   const t = useTranslations("adminFinance");
   const fmt = useFinanceFormat();
-  const record = useFinanceAction(api.recordManualRefund);
-  const confirm = useFinanceAction(api.confirmManualRefund);
-  const release = useFinanceAction(api.releaseRefundFloat);
+  const record = useFinanceAction(api.recordManualRefund, "finance.refundRecorded");
+  const confirm = useFinanceAction(api.confirmManualRefund, "finance.refundConfirmed");
+  const release = useFinanceAction(api.releaseRefundFloat, "finance.refundReleased");
   const [open, setOpen] = useState(false);
   const reasonKey = REFUND_REASONS.includes(r.reason) ? r.reason : "other";
   return (
@@ -1582,9 +1588,9 @@ const TRANSFER_BLOCKERS = [
 function TransferLine({ x }: { x: TransferRow }) {
   const t = useTranslations("adminFinance");
   const fmt = useFinanceFormat();
-  const retry = useFinanceAction(api.retryTransferRelease);
-  const cancel = useFinanceAction(api.cancelTransfer);
-  const ack = useFinanceAction(api.acknowledgeTransfer);
+  const retry = useFinanceAction(api.retryTransferRelease, "finance.transferRetried");
+  const cancel = useFinanceAction(api.cancelTransfer, "finance.transferCancelled");
+  const ack = useFinanceAction(api.acknowledgeTransfer, "finance.transferAcknowledged");
   const [open, setOpen] = useState<"retry" | "ack" | null>(null);
   const shop = x.seller_name ?? t("unnamedShop");
   const stateKey = TRANSFER_STATES.includes(x.state) ? x.state : "unknown";

@@ -1,4 +1,5 @@
 import { Alert, Button, Card, Field, Input, Select, Skeleton, Textarea } from "@korza/ui";
+import { useDoneToast } from "../shell/done-toast";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { useTranslations } from "use-intl";
@@ -76,6 +77,7 @@ export function todayIst(now: Date = new Date()): string {
 export function FieldVisitsPanel({ sellerId }: { sellerId: string }) {
   const t = useTranslations("adminWave3Ops");
   const qc = useQueryClient();
+  const done = useDoneToast();
   const q = useQuery({
     queryKey: key(sellerId),
     queryFn: () => fetchVisits(sellerId),
@@ -88,6 +90,7 @@ export function FieldVisitsPanel({ sellerId }: { sellerId: string }) {
   const add = useMutation({
     mutationFn: addVisit,
     onSuccess: (data) => {
+      done("sellers.visitRecorded");
       qc.setQueryData(key(sellerId), data);
       setNote("");
       setShowError(false);

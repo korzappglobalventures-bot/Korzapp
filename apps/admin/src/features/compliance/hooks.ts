@@ -1,4 +1,5 @@
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useDoneToast } from "../shell/done-toast";
 import * as api from "./api";
 import type { AuditInput, Cursor } from "./schema";
 
@@ -61,8 +62,12 @@ export const useCanRecordAudit = () =>
 
 export function useRecordAudit() {
   const qc = useQueryClient();
+  const done = useDoneToast();
   return useMutation({
     mutationFn: (input: AuditInput) => api.recordAudit(input),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["admin-compliance"] }),
+    onSuccess: () => {
+      done("compliance.auditRecorded");
+      return qc.invalidateQueries({ queryKey: ["admin-compliance"] });
+    },
   });
 }

@@ -14,6 +14,7 @@ import {
   Skeleton,
   Textarea,
 } from "@korza/ui";
+import { useDoneToast } from "../shell/done-toast";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { useTranslations } from "use-intl";
@@ -60,6 +61,7 @@ export function RiderPickupSection({ returnId }: { returnId: string }) {
   const t = useTranslations("adminReturns");
   const when = useWhen();
   const qc = useQueryClient();
+  const done = useDoneToast();
   const key = ["admin-return-rider", returnId] as const;
   const q = useQuery({ queryKey: key, queryFn: () => fetchRiderPickup(returnId), retry: false });
   const [flow, setFlow] = useState<"request" | "cancel" | null>(null);
@@ -74,10 +76,12 @@ export function RiderPickupSection({ returnId }: { returnId: string }) {
   };
   const request = useMutation<void, Error, void>({
     mutationFn: () => requestRiderPickup(returnId),
+    onSuccess: () => done("returns.riderRequested"),
     onSettled: refresh,
   });
   const cancel = useMutation<void, Error, string>({
     mutationFn: (r) => cancelRiderPickup(returnId, r),
+    onSuccess: () => done("returns.riderCancelled"),
     onSettled: refresh,
   });
   const busy = request.isPending || cancel.isPending;

@@ -1,4 +1,5 @@
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useDoneToast } from "../shell/done-toast";
 import * as api from "./api";
 import type { Audit, LinkedAccounts, Queue } from "./schema";
 
@@ -76,11 +77,18 @@ export const useFlashEnabled = () =>
   });
 
 /** Any finance write makes every finance read stale. */
-export function useFinanceAction<A>(fn: (a: A) => Promise<unknown>) {
+export function useFinanceAction<A>(
+  fn: (a: A) => Promise<unknown>,
+  doneKey: string | ((vars: A) => string),
+) {
   const qc = useQueryClient();
+  const done = useDoneToast();
   return useMutation<unknown, Error, A>({
     mutationFn: fn,
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["admin-finance"] }),
+    onSuccess: (_, vars) => {
+      done(typeof doneKey === "function" ? doneKey(vars) : doneKey);
+      return qc.invalidateQueries({ queryKey: ["admin-finance"] });
+    },
   });
 }
 

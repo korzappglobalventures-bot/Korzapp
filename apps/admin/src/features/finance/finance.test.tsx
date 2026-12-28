@@ -88,6 +88,7 @@ describe("admin finance", () => {
       p_reason: null,
       p_expected_version: 1,
     });
+    expect(await screen.findByText("Payout request approved.")).toBeTruthy();
   });
 
   it("needs a reason to reject", async () => {
@@ -110,6 +111,7 @@ describe("admin finance", () => {
       p_decision: "reject",
       p_reason: "Wrong amount",
     });
+    expect(await screen.findByText("Payout request rejected.")).toBeTruthy();
   });
 
   it("shows no test payout button unless the database says it is a test system", async () => {

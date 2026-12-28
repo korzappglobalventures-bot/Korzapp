@@ -1,4 +1,5 @@
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useDoneToast } from "../shell/done-toast";
 import {
   deleteBrand,
   fetchBrandDetail,
@@ -33,30 +34,36 @@ export const useBrandDetail = (id: string | null) =>
 
 export function useSetVerified() {
   const qc = useQueryClient();
+  const done = useDoneToast();
   return useMutation({
     mutationFn: setBrandVerified,
-    onSuccess: () =>
-      Promise.all([
+    onSuccess: (_, vars) => {
+      done(vars.verified ? "brands.verified" : "brands.unverified");
+      return Promise.all([
         qc.invalidateQueries({ queryKey: ["admin-brands"] }),
         qc.invalidateQueries({ queryKey: ["admin-brand"] }),
-      ]),
+      ]);
+    },
   });
 }
 
-function useBrandWrite<A, R>(fn: (a: A) => Promise<R>) {
+function useBrandWrite<A, R>(fn: (a: A) => Promise<R>, doneKey: string) {
   const qc = useQueryClient();
+  const done = useDoneToast();
   return useMutation({
     mutationFn: fn,
-    onSuccess: () =>
-      Promise.all([
+    onSuccess: () => {
+      done(doneKey);
+      return Promise.all([
         qc.invalidateQueries({ queryKey: ["admin-brands"] }),
         qc.invalidateQueries({ queryKey: ["admin-brand"] }),
-      ]),
+      ]);
+    },
   });
 }
-export const useRenameBrand = () => useBrandWrite(renameBrand);
-export const useMergeBrand = () => useBrandWrite(mergeBrand);
-export const useDeleteBrand = () => useBrandWrite(deleteBrand);
+export const useRenameBrand = () => useBrandWrite(renameBrand, "brands.renamed");
+export const useMergeBrand = () => useBrandWrite(mergeBrand, "brands.merged");
+export const useDeleteBrand = () => useBrandWrite(deleteBrand, "brands.deleted");
 
 /** Brands whose name contains the words (two characters or more), for choosing a merge target. */
 export const useBrandSearch = (query: string) =>

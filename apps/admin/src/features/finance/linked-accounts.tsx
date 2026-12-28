@@ -164,9 +164,9 @@ function Row({ a }: { a: LinkedAccount }) {
   const t = useTranslations("adminFinance");
   const fmt = useFinanceFormat();
   const [open, setOpen] = useState<"retry" | "note" | "attach" | null>(null);
-  const retry = useFinanceAction(api.retryLinkedAccount);
-  const note = useFinanceAction(api.noteLinkedAccount);
-  const attach = useFinanceAction(api.attachLinkedAccount);
+  const retry = useFinanceAction(api.retryLinkedAccount, "finance.linkedRetried");
+  const note = useFinanceAction(api.noteLinkedAccount, "finance.noteAdded");
+  const attach = useFinanceAction(api.attachLinkedAccount, "finance.linkedAttached");
   const reason = one(REASONS, a.reason);
   const err = one(ERRORS, a.last_error_code);
   const unknownOutcome = a.last_error_code === "outcome_unknown";

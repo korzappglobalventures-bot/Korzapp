@@ -1,4 +1,5 @@
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useDoneToast } from "../shell/done-toast";
 import { fetchMakerDetail, fetchMakerQueue, revokeMaker, reviewMaker } from "./api";
 import type { MakerStatusTab } from "./filters";
 import type { MakerCursor } from "./schema";
@@ -24,11 +25,17 @@ export function useMakerDetail(id: string) {
 }
 
 /** A write refreshes the request and the queues from the server; a stale or already-decided request reloads itself. */
-function useWrite<A>(id: string, fn: (args: A) => Promise<unknown>) {
+function useWrite<A>(
+  id: string,
+  fn: (args: A) => Promise<unknown>,
+  doneKey: string | ((vars: A) => string),
+) {
   const qc = useQueryClient();
+  const done = useDoneToast();
   return useMutation<unknown, Error, A>({
     mutationFn: fn,
-    onSuccess: () => {
+    onSuccess: (_, vars) => {
+      done(typeof doneKey === "function" ? doneKey(vars) : doneKey);
       void qc.invalidateQueries({ queryKey: detailKey(id) });
       void qc.invalidateQueries({ queryKey: ["maker-queue"] });
     },
@@ -39,5 +46,8 @@ function useWrite<A>(id: string, fn: (args: A) => Promise<unknown>) {
   });
 }
 
-export const useReviewMaker = (id: string) => useWrite(id, reviewMaker);
-export const useRevokeMaker = (id: string) => useWrite(id, revokeMaker);
+export const useReviewMaker = (id: string) =>
+  useWrite(id, reviewMaker, (v) =>
+    v.decision === "approve" ? "maker.approved" : "maker.rejected",
+  );
+export const useRevokeMaker = (id: string) => useWrite(id, revokeMaker, "maker.revoked");

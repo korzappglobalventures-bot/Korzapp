@@ -77,6 +77,7 @@ describe("admin review moderation", () => {
       p_action: "publish",
       p_reason: null,
     });
+    expect(await screen.findByText("Review published.")).toBeTruthy();
   });
 
   it("will not reject without a reason, then sends the reason", async () => {

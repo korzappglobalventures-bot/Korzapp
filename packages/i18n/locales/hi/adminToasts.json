@@ -83,5 +83,111 @@
     "ended": "कूपन समाप्त किया गया।",
     "duplicated": "कूपन का ड्राफ़्ट कॉपी बना।",
     "deleted": "ड्राफ़्ट कूपन हटाया गया।"
+  },
+  "brands": {
+    "verified": "ब्रांड सत्यापित हो गया।",
+    "unverified": "ब्रांड का सत्यापन हटा दिया गया।",
+    "renamed": "ब्रांड का नाम बदल दिया गया।",
+    "merged": "ब्रांड मिला दिए गए।",
+    "deleted": "ब्रांड हटा दिया गया।"
+  },
+  "governance": {
+    "categoryCreated": "श्रेणी बन गई।",
+    "categoryUpdated": "श्रेणी सहेज ली गई।",
+    "categoryNameHiSaved": "हिंदी नाम सहेज लिया गया।",
+    "attributeSaved": "विशेषता सहेज ली गई।",
+    "attributeDeleted": "विशेषता हटा दी गई।",
+    "hsnProposed": "HSN दर का प्रस्ताव भेजा गया। किसी दूसरे व्यक्ति को इसे मंज़ूर करना होगा।",
+    "hsnDecided": "HSN का फ़ैसला दर्ज हो गया।",
+    "hsnWithdrawn": "HSN का प्रस्ताव वापस ले लिया गया।",
+    "bannedAdded": "प्रतिबंधित शब्द जोड़ा गया।",
+    "bannedRemoved": "प्रतिबंधित शब्द हटा दिया गया।",
+    "licenceKindSaved": "लाइसेंस का प्रकार सहेज लिया गया।",
+    "licenceKindDeleted": "लाइसेंस का प्रकार हटा दिया गया।"
+  },
+  "cms": {
+    "bannerSaved": "बैनर सहेज लिया गया।",
+    "bannerShown": "बैनर अब दिख रहा है।",
+    "bannerHidden": "बैनर छिपा दिया गया।",
+    "bannersReordered": "बैनर का क्रम सहेज लिया गया।",
+    "collectionSaved": "संग्रह सहेज लिया गया।",
+    "collectionShown": "संग्रह अब दिख रहा है।",
+    "collectionHidden": "संग्रह छिपा दिया गया।",
+    "collectionsReordered": "संग्रह का क्रम सहेज लिया गया।",
+    "collectionItemsSaved": "संग्रह के प्रोडक्ट सहेज लिए गए।"
+  },
+  "compliance": {
+    "auditRecorded": "ऑडिट दर्ज हो गया।"
+  },
+  "delivery": {
+    "retried": "डिलीवरी फिर से शुरू की गई।",
+    "codeUnlocked": "डिलीवरी कोड खोल दिया गया।",
+    "courierAdvanced": "टेस्ट कूरियर अगले चरण पर पहुँचा।",
+    "riderRebooked": "राइडर फिर से बुक किया गया।"
+  },
+  "maker": {
+    "approved": "मेकर का अनुरोध मंज़ूर किया गया।",
+    "rejected": "मेकर का अनुरोध अस्वीकार किया गया।",
+    "revoked": "मेकर बैज हटा दिया गया।"
+  },
+  "lists": {
+    "holidaySaved": "छुट्टी सहेज ली गई।",
+    "holidayDeleted": "छुट्टी हटा दी गई।",
+    "bandSaved": "शुल्क का दायरा सहेज लिया गया।",
+    "bandDeleted": "शुल्क का दायरा हटा दिया गया।",
+    "pincodesAdded": "पिन कोड जोड़ दिए गए।",
+    "pincodeRemoved": "पिन कोड हटा दिया गया।"
+  },
+  "reviews": {
+    "published": "रिव्यू प्रकाशित हो गया।",
+    "rejected": "रिव्यू अस्वीकार किया गया।",
+    "removed": "रिव्यू हटा दिया गया।",
+    "reportsDismissed": "शिकायतें हटा दी गईं। रिव्यू बना रहेगा।"
+  },
+  "trust": {
+    "opened": "केस खोला गया।",
+    "updated": "केस अपडेट हो गया।"
+  },
+  "returns": {
+    "decided": "रिटर्न का फ़ैसला दर्ज हो गया।",
+    "pickedUp": "पिकअप दर्ज हो गया।",
+    "refundRetried": "रिफ़ंड फिर से भेजा गया।",
+    "claimDecided": "दावे का फ़ैसला दर्ज हो गया।",
+    "riderRequested": "पिकअप के लिए राइडर माँगा गया।",
+    "riderCancelled": "राइडर पिकअप रद्द किया गया।"
+  },
+  "orders": {
+    "overrideApplied": "ऑर्डर में बदलाव लागू हुआ और ऑडिट लॉग में दर्ज हुआ।"
+  },
+  "sellers": {
+    "visitRecorded": "विज़िट दर्ज हो गई।"
+  },
+  "finance": {
+    "settlementApproved": "भुगतान अनुरोध मंज़ूर किया गया।",
+    "settlementRejected": "भुगतान अनुरोध अस्वीकार किया गया।",
+    "settlementStarted": "पेआउट को जारी के रूप में दर्ज किया गया।",
+    "settlementFailed": "पेआउट को विफल के रूप में दर्ज किया गया।",
+    "payoutRecorded": "पेआउट दर्ज हो गया।",
+    "flashPaid": "टेस्ट पेआउट पूरा हुआ।",
+    "remittanceRecorded": "COD रकम का भुगतान दर्ज हो गया।",
+    "remittanceReconciled": "COD रकम का मिलान हो गया।",
+    "netted": "रकम आपस में समायोजित की गई।",
+    "requirementSet": "सिक्योरिटी डिपॉज़िट की ज़रूरत सहेज ली गई।",
+    "depositRecorded": "सिक्योरिटी डिपॉज़िट दर्ज हो गया।",
+    "forfeitProposed": "ज़ब्ती का प्रस्ताव भेजा गया। किसी दूसरे व्यक्ति को इसे मंज़ूर करना होगा।",
+    "depositApproved": "डिपॉज़िट का फ़ैसला मंज़ूर किया गया।",
+    "depositRejected": "डिपॉज़िट का फ़ैसला अस्वीकार किया गया।",
+    "bankVerified": "बैंक खाता सत्यापित के रूप में दर्ज किया गया।",
+    "refundRecorded": "हाथ से किया रिफ़ंड दर्ज हो गया।",
+    "refundConfirmed": "हाथ से किए रिफ़ंड की पुष्टि हो गई।",
+    "refundReleased": "रोका हुआ रिफ़ंड छोड़ा गया।",
+    "transferRetried": "ट्रांसफ़र छोड़ने की फिर कोशिश की गई।",
+    "transferCancelled": "ट्रांसफ़र रद्द किया गया।",
+    "transferAcknowledged": "ट्रांसफ़र की समस्या देख ली गई।",
+    "linkedRetried": "लिंक किए खाते की फिर कोशिश की गई।",
+    "linkedAttached": "लिंक किया खाता जोड़ा गया।",
+    "noteAdded": "नोट जोड़ा गया।",
+    "disputeReviewed": "विवाद को देख लिया गया दर्ज किया गया।",
+    "payoutModeSet": "भुगतान का तरीका सहेज लिया गया।"
   }
 }

@@ -9,6 +9,7 @@ import {
   formatMoney,
   humaniseCode,
 } from "@korza/ui";
+import { useDoneToast } from "../shell/done-toast";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { useLocale, useTranslations } from "use-intl";
@@ -31,6 +32,7 @@ export function CourierDesk({
   const t = useTranslations("adminDeliveryExceptions");
   const locale = useLocale() === "hi" ? "hi" : "en";
   const qc = useQueryClient();
+  const done = useDoneToast();
   const [ownStatus, setOwnStatus] = useState("");
   const status = onStatusChange ? (statusProp ?? "") : ownStatus;
   const setStatus = onStatusChange ?? setOwnStatus;
@@ -51,7 +53,10 @@ export function CourierDesk({
     { shipmentId: string; assume: "reattempt" | "return" | null }
   >({
     mutationFn: (v) => advanceCourierShipment(v.shipmentId, v.assume),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["admin-courier"] }),
+    onSuccess: () => {
+      done("delivery.courierAdvanced");
+      return qc.invalidateQueries({ queryKey: ["admin-courier"] });
+    },
   });
   const run = async (shipmentId: string, assume: "reattempt" | "return" | null) => {
     setFailed(false);

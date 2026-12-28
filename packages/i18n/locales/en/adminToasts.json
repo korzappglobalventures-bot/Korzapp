@@ -83,5 +83,111 @@
     "ended": "Coupon ended.",
     "duplicated": "Coupon copied as a draft.",
     "deleted": "Draft coupon deleted."
+  },
+  "brands": {
+    "verified": "Brand verified.",
+    "unverified": "Brand verification removed.",
+    "renamed": "Brand renamed.",
+    "merged": "Brands merged.",
+    "deleted": "Brand deleted."
+  },
+  "governance": {
+    "categoryCreated": "Category created.",
+    "categoryUpdated": "Category saved.",
+    "categoryNameHiSaved": "Hindi name saved.",
+    "attributeSaved": "Attribute saved.",
+    "attributeDeleted": "Attribute removed.",
+    "hsnProposed": "HSN rate proposed. A different person must approve it.",
+    "hsnDecided": "HSN decision recorded.",
+    "hsnWithdrawn": "HSN proposal withdrawn.",
+    "bannedAdded": "Banned word added.",
+    "bannedRemoved": "Banned word removed.",
+    "licenceKindSaved": "Licence type saved.",
+    "licenceKindDeleted": "Licence type removed."
+  },
+  "cms": {
+    "bannerSaved": "Banner saved.",
+    "bannerShown": "Banner is now showing.",
+    "bannerHidden": "Banner hidden.",
+    "bannersReordered": "Banner order saved.",
+    "collectionSaved": "Collection saved.",
+    "collectionShown": "Collection is now showing.",
+    "collectionHidden": "Collection hidden.",
+    "collectionsReordered": "Collection order saved.",
+    "collectionItemsSaved": "Products in the collection saved."
+  },
+  "compliance": {
+    "auditRecorded": "Audit recorded."
+  },
+  "delivery": {
+    "retried": "Delivery tried again.",
+    "codeUnlocked": "Delivery code unlocked.",
+    "courierAdvanced": "Test courier moved to its next step.",
+    "riderRebooked": "Rider booked again."
+  },
+  "maker": {
+    "approved": "Maker request approved.",
+    "rejected": "Maker request rejected.",
+    "revoked": "Maker badge removed."
+  },
+  "lists": {
+    "holidaySaved": "Holiday saved.",
+    "holidayDeleted": "Holiday removed.",
+    "bandSaved": "Fee band saved.",
+    "bandDeleted": "Fee band removed.",
+    "pincodesAdded": "PIN codes added.",
+    "pincodeRemoved": "PIN code removed."
+  },
+  "reviews": {
+    "published": "Review published.",
+    "rejected": "Review rejected.",
+    "removed": "Review removed.",
+    "reportsDismissed": "Reports cleared. The review stays."
+  },
+  "trust": {
+    "opened": "Case opened.",
+    "updated": "Case updated."
+  },
+  "returns": {
+    "decided": "Return decision recorded.",
+    "pickedUp": "Pickup recorded.",
+    "refundRetried": "Refund tried again.",
+    "claimDecided": "Claim decision recorded.",
+    "riderRequested": "Rider requested for the pickup.",
+    "riderCancelled": "Rider pickup cancelled."
+  },
+  "orders": {
+    "overrideApplied": "Order change applied and recorded in the audit log."
+  },
+  "sellers": {
+    "visitRecorded": "Visit recorded."
+  },
+  "finance": {
+    "settlementApproved": "Payout request approved.",
+    "settlementRejected": "Payout request rejected.",
+    "settlementStarted": "Payout marked as in progress.",
+    "settlementFailed": "Payout marked as failed.",
+    "payoutRecorded": "Payout recorded.",
+    "flashPaid": "Test payout completed.",
+    "remittanceRecorded": "COD remittance recorded.",
+    "remittanceReconciled": "COD remittance reconciled.",
+    "netted": "Amount set off.",
+    "requirementSet": "Deposit requirement saved.",
+    "depositRecorded": "Deposit recorded.",
+    "forfeitProposed": "Forfeit proposed. A different person must approve it.",
+    "depositApproved": "Deposit decision approved.",
+    "depositRejected": "Deposit decision rejected.",
+    "bankVerified": "Bank account marked as verified.",
+    "refundRecorded": "Manual refund recorded.",
+    "refundConfirmed": "Manual refund confirmed.",
+    "refundReleased": "Held refund released.",
+    "transferRetried": "Transfer release tried again.",
+    "transferCancelled": "Transfer cancelled.",
+    "transferAcknowledged": "Transfer problem acknowledged.",
+    "linkedRetried": "Linked account tried again.",
+    "linkedAttached": "Linked account attached.",
+    "noteAdded": "Note added.",
+    "disputeReviewed": "Dispute marked as looked at.",
+    "payoutModeSet": "Payout mode saved."
   }
 }

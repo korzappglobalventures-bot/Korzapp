@@ -10,6 +10,7 @@ import {
   formatMoney,
   humaniseCode,
 } from "@korza/ui";
+import { useDoneToast } from "../shell/done-toast";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
 import { useLocale, useTranslations } from "use-intl";
@@ -41,6 +42,7 @@ export function RiderDesk({
   const t = useTranslations("adminDeliveryExceptions");
   const locale = useLocale() === "hi" ? "hi" : "en";
   const qc = useQueryClient();
+  const done = useDoneToast();
   const [ownStatus, setOwnStatus] = useState("");
   const status = onStatusChange ? (statusProp ?? "") : ownStatus;
   const setStatus = onStatusChange ?? setOwnStatus;
@@ -65,7 +67,10 @@ export function RiderDesk({
   });
   const rebook = useMutation<void, Error, { shipmentId: string; reason: string }>({
     mutationFn: (v) => rebookRider(v.shipmentId, v.reason),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["admin-rider"] }),
+    onSuccess: () => {
+      done("delivery.riderRebooked");
+      return qc.invalidateQueries({ queryKey: ["admin-rider"] });
+    },
   });
 
   const submit = async (e: FormEvent) => {

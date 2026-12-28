@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useDoneToast } from "../shell/done-toast";
 import { z } from "zod";
 import { supabase } from "../../lib/supabase";
 import { deliveryModeSchema } from "./schema";
@@ -95,8 +96,10 @@ export const useOverrideOptions = (orderId: string) =>
 
 export function useApplyOverride(orderId: string) {
   const qc = useQueryClient();
+  const done = useDoneToast();
   return useMutation({
     mutationFn: applyOverride,
+    onSuccess: () => done("orders.overrideApplied"),
     onSettled: () =>
       Promise.all([
         qc.invalidateQueries({ queryKey: ["admin-order-overrides", orderId] }),

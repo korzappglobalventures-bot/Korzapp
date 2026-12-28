@@ -1,4 +1,5 @@
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useDoneToast } from "../shell/done-toast";
 import {
   decideClaim,
   decideReturn,
@@ -48,8 +49,10 @@ export function useReturnDetail(id: string) {
 /** A write refreshes the request and the queue; a return that moved on meanwhile reloads itself. */
 export function useDecideReturn(id: string) {
   const qc = useQueryClient();
+  const done = useDoneToast();
   return useMutation<unknown, Error, Parameters<typeof decideReturn>[0]>({
     mutationFn: decideReturn,
+    onSuccess: () => done("returns.decided"),
     onSettled: () => {
       void qc.invalidateQueries({ queryKey: detailKey(id) });
       void qc.invalidateQueries({ queryKey: ["admin-returns"] });
@@ -67,24 +70,30 @@ function useRefreshAfter(id: string) {
 
 export function useMarkPickedUp(id: string) {
   const refresh = useRefreshAfter(id);
+  const done = useDoneToast();
   return useMutation<unknown, Error, Parameters<typeof markPickedUp>[0]>({
     mutationFn: markPickedUp,
+    onSuccess: () => done("returns.pickedUp"),
     onSettled: refresh,
   });
 }
 
 export function useRetryRefund(id: string) {
   const refresh = useRefreshAfter(id);
+  const done = useDoneToast();
   return useMutation<RetryRefundResult, Error, string>({
     mutationFn: retryRefund,
+    onSuccess: () => done("returns.refundRetried"),
     onSettled: refresh,
   });
 }
 
 export function useDecideClaim(id: string) {
   const refresh = useRefreshAfter(id);
+  const done = useDoneToast();
   return useMutation<unknown, Error, Parameters<typeof decideClaim>[0]>({
     mutationFn: decideClaim,
+    onSuccess: () => done("returns.claimDecided"),
     onSettled: refresh,
   });
 }

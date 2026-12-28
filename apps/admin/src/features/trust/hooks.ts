@@ -1,4 +1,5 @@
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useDoneToast } from "../shell/done-toast";
 import { actOnCase, fetchTrustCase, fetchTrustCases, findCustomer, openCase } from "./api";
 import type { TrustCursor } from "./schema";
 
@@ -30,17 +31,23 @@ export const useFindCustomer = () => useMutation({ mutationFn: findCustomer });
 
 export function useOpenCase() {
   const qc = useQueryClient();
+  const done = useDoneToast();
   return useMutation({
     mutationFn: openCase,
-    onSuccess: () => void qc.invalidateQueries({ queryKey: ["trust-cases"] }),
+    onSuccess: () => {
+      done("trust.opened");
+      void qc.invalidateQueries({ queryKey: ["trust-cases"] });
+    },
   });
 }
 
 export function useActOnCase() {
   const qc = useQueryClient();
+  const done = useDoneToast();
   return useMutation({
     mutationFn: actOnCase,
     onSuccess: async () => {
+      done("trust.updated");
       await qc.invalidateQueries({ queryKey: ["trust-cases"] });
       await qc.invalidateQueries({ queryKey: ["trust-case"] });
     },

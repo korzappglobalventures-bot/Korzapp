@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useDoneToast } from "../shell/done-toast";
 import {
   fetchCollection,
   fetchHome,
@@ -40,12 +41,15 @@ export const useProductSearch = (q: string) =>
 /** Every write refreshes the home list; a stale or failed one refreshes too so the screen shows the truth. */
 function useWrite<A, R>(
   fn: (a: A) => Promise<R>,
+  doneKey: string | ((vars: A) => string),
   extra?: (qc: ReturnType<typeof useQueryClient>, r: R) => void,
 ) {
   const qc = useQueryClient();
+  const done = useDoneToast();
   return useMutation<R, Error, A>({
     mutationFn: fn,
-    onSuccess: (r) => {
+    onSuccess: (r, vars) => {
+      done(typeof doneKey === "function" ? doneKey(vars) : doneKey);
       void qc.invalidateQueries({ queryKey: HOME });
       void refreshStorefrontHome();
       extra?.(qc, r);
@@ -59,13 +63,15 @@ function useWrite<A, R>(
   });
 }
 
-export const useSaveBanner = () => useWrite(saveBanner);
-export const useSetBannerActive = () => useWrite(setBannerActive);
-export const useReorderBanners = () => useWrite(reorderBanners);
-export const useSaveCollection = () => useWrite(saveCollection);
-export const useSetCollectionActive = () => useWrite(setCollectionActive);
-export const useReorderCollections = () => useWrite(reorderCollections);
+export const useSaveBanner = () => useWrite(saveBanner, "cms.bannerSaved");
+export const useSetBannerActive = () =>
+  useWrite(setBannerActive, (v) => (v.active ? "cms.bannerShown" : "cms.bannerHidden"));
+export const useReorderBanners = () => useWrite(reorderBanners, "cms.bannersReordered");
+export const useSaveCollection = () => useWrite(saveCollection, "cms.collectionSaved");
+export const useSetCollectionActive = () =>
+  useWrite(setCollectionActive, (v) => (v.active ? "cms.collectionShown" : "cms.collectionHidden"));
+export const useReorderCollections = () => useWrite(reorderCollections, "cms.collectionsReordered");
 export const useSetCollectionItems = () =>
-  useWrite(setCollectionItems, (qc, detail) =>
+  useWrite(setCollectionItems, "cms.collectionItemsSaved", (qc, detail) =>
     qc.setQueryData(["admin-cms-collection", detail.id], detail),
   );

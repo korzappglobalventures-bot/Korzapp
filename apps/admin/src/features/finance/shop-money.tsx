@@ -22,7 +22,7 @@ export function PayoutModeSection({ shop, data }: { shop: Shop; data: SellerFina
   const t = useTranslations("adminFinance");
   const fmt = useFinanceFormat();
   const access = useFinanceAccess();
-  const setMode = useFinanceAction(api.setPayoutMode);
+  const setMode = useFinanceAction(api.setPayoutMode, "finance.payoutModeSet");
   if (!data.payout_mode) return null;
   const mode = data.payout_mode;
   const next = mode === "manual" ? "route" : "manual";

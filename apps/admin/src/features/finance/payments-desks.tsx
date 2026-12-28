@@ -92,7 +92,7 @@ function BreakDetail({ id }: { id: number }) {
   const t = useTranslations("adminFinance");
   const { money, when } = useFinanceFormat();
   const q = useReconBreak(id);
-  const act = useFinanceAction(api.noteReconBreak);
+  const act = useFinanceAction(api.noteReconBreak, "finance.noteAdded");
   const [form, setForm] = useState<"note" | "ack" | null>(null);
   if (q.isError) {
     return (
@@ -374,8 +374,8 @@ const NOTE_KINDS = ["note", "evidence", "responded", "decision"] as const;
 function DisputeDetail({ id }: { id: string }) {
   const t = useTranslations("adminFinance");
   const q = useDispute(id);
-  const note = useFinanceAction(api.noteDispute);
-  const review = useFinanceAction(api.reviewDisputeDone);
+  const note = useFinanceAction(api.noteDispute, "finance.noteAdded");
+  const review = useFinanceAction(api.reviewDisputeDone, "finance.disputeReviewed");
   const [kind, setKind] = useState<(typeof NOTE_KINDS)[number]>("note");
   const [form, setForm] = useState(false);
   const [reference, setReference] = useState("");
