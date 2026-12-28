@@ -1,6 +1,6 @@
 # Returns for cash-on-delivery orders: plan (slice R4)
 
-Status: **slice 1 (0286, C-286: the customer's refund destination) is built, in the repo, NOT applied to hosted dev, the Edge Function `encrypt-refund-field` is NOT deployed.** Everything from section 2 on (finance queue, postings, recovery) is still a plan. Written 2026-12-16, to be read before anything is built. Nothing here decides an amount, a window or who bears a cost: every such value is a config row with no default, and the open questions are in section 6 (PHASES section 15 #76 to #81, CLIENT-DECISIONS A 43 to A 48).
+Status: **slice 1 (0286, C-286: the customer's refund destination) is built and applied to hosted dev (2026-12-28, recorded as `0286`), and the Edge Function `encrypt-refund-field` is deployed there (version 1).** Everything from section 2 on (finance queue, postings, recovery) is still a plan. Written 2026-12-16, to be read before anything is built. Nothing here decides an amount, a window or who bears a cost: every such value is a config row with no default, and the open questions are in section 6 (PHASES section 15 #76 to #81, CLIENT-DECISIONS A 43 to A 48).
 
 ## 0. Where we stand today
 
