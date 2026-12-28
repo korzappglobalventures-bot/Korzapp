@@ -25,14 +25,14 @@
     "faqsReordered": "FAQ order saved."
   },
   "config": {
-    "proposed": "Change proposed. A second person must approve it.",
-    "approved": "Change approved.",
-    "rejected": "Change rejected.",
+    "proposed": "Change proposed. A second person must approve it. Recorded in the audit log.",
+    "approved": "Change approved. Recorded in the audit log.",
+    "rejected": "Change rejected. Recorded in the audit log.",
     "withdrawn": "Proposal withdrawn."
   },
   "flags": {
-    "flagSet": "Switch updated.",
-    "sellerSwitchSet": "Shop switch updated."
+    "flagSet": "Switch updated. Recorded in the audit log.",
+    "sellerSwitchSet": "Shop switch updated. Recorded in the audit log."
   },
   "adminUsers": {
     "grantRequested": "Access request sent for approval.",
