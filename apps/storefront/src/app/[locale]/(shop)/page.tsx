@@ -39,6 +39,9 @@ export async function generateMetadata({
   };
 }
 
+// How many categories show before "See more" (the first ones in the order staff set).
+const MAIN_CATEGORIES = 8;
+
 // Static + cached: the product, category and CMS reads are `use cache` (tags: catalog, categories, cms:home, collection:{id}),
 // so this route prerenders and revalidates in the background.
 export default async function HomePage({ params }: { params: Promise<{ locale: string }> }) {
@@ -57,6 +60,13 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
     getCardRatings(homeItems.map((i) => i.productId)),
     getCardMarks(homeItems.map((i) => i.seller.slug)),
   ]);
+
+  const renderTile = (c: (typeof topLevel)[number]) => {
+    const Icon = categoryIcon(c.slug, c.name);
+    return (
+      <CategoryTile key={c.id} href={categoryPath(locale, c.slug)} label={c.name} icon={<Icon />} />
+    );
+  };
 
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-8 px-4 py-5 sm:gap-10 sm:py-8">
@@ -85,18 +95,12 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
               </Link>
             }
           />
-          <CategoryTiles>
-            {topLevel.map((c) => {
-              const Icon = categoryIcon(c.slug, c.name);
-              return (
-                <CategoryTile
-                  key={c.id}
-                  href={categoryPath(locale, c.slug)}
-                  label={c.name}
-                  icon={<Icon />}
-                />
-              );
-            })}
+          <CategoryTiles
+            moreLabel={t("home.seeMoreCategories")}
+            lessLabel={t("home.seeFewerCategories")}
+            more={topLevel.slice(MAIN_CATEGORIES).map(renderTile)}
+          >
+            {topLevel.slice(0, MAIN_CATEGORIES).map(renderTile)}
           </CategoryTiles>
         </section>
       ) : null}
