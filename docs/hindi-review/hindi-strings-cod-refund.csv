@@ -43,3 +43,4 @@ returns.destination.sentReference,"Payment reference: {reference}","भुगत
 returns.destination.couldNotPay,"We could not send your refund. Please check where it should go and save the details again.","हम आपका रिफ़ंड भेज नहीं पाए। कृपया जाँचें कि पैसा कहाँ जाना चाहिए और जानकारी दोबारा सहेजें।",
 returns.destination.withUs,"We are preparing your refund.","हम आपका रिफ़ंड तैयार कर रहे हैं।",
 returns.destination.withUsAmount,"We are preparing your refund of {amount}.","हम आपका {amount} का रिफ़ंड तैयार कर रहे हैं।",
+checkout.delivery.reason.outside_area,"We deliver only to selected areas of Kota, and PIN code {pincode} is not one of them.","हम अभी केवल कोटा के चुनिंदा इलाक़ों में डिलीवरी करते हैं, और पिन कोड {pincode} उनमें नहीं है।",draft; business wording follows the Kota-only decision (0289)

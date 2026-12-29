@@ -123,6 +123,7 @@
       "none": "{shop} cannot deliver to this address",
       "reason": {
         "outside_zone": "It does not deliver to PIN code {pincode} and does not offer pickup.",
+        "outside_area": "We deliver only to selected areas of Kota, and PIN code {pincode} is not one of them.",
         "all_zones_inactive": "It has paused its home delivery and does not offer pickup.",
         "hyperlocal_only": "It has no delivery option that we can offer yet.",
         "no_delivery_set_up": "It has not set up delivery yet.",
