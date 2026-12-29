@@ -547,7 +547,7 @@ export const financeSellersSchema = z.object({
 });
 export type FinanceSellers = z.infer<typeof financeSellersSchema>;
 
-/** Cash on delivery refunds (migration 0287, DBSCHEMA C-287): the staff queue. Only the kind, last four, IFSC and holder name of a destination: never the full value. */
+/** Cash on delivery refunds (migration 0288, DBSCHEMA C-288): the staff queue. Only the kind, last four, IFSC and holder name of a destination: never the full value. */
 export const codRefundStatus = z.enum([
   "awaiting_destination",
   "to_pay",

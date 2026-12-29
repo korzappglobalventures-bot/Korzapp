@@ -8,7 +8,7 @@ import { ConfirmAct, MiniForm, ReasonDialog, useFinanceFormat } from "./form-kit
 import { useCodRefunds, useFinanceAction } from "./hooks";
 import type { CodRefund, CodRefundStatus } from "./schema";
 
-// Refunds of cash on delivery returns (migration 0287, DBSCHEMA C-287, docs/RETURNS-COD-PLAN.md section 2). A different person approves than records the transfer.
+// Refunds of cash on delivery returns (migration 0288, DBSCHEMA C-288, docs/RETURNS-COD-PLAN.md section 2). A different person approves than records the transfer.
 // Nothing here moves money and nothing is posted to the books yet: staff record a transfer they made elsewhere. The full UPI id or account number is not
 // readable by anyone (it needs the key service), so the screen shows only its kind and last four characters.
 

@@ -90,6 +90,11 @@ export function CheckoutClient({
   const [payment, setPayment] = useState<"cod" | "prepaid">("cod");
   // A customised item is prepaid only (PRD 5.3): cash on delivery is switched off for the whole order.
   const hasCustomised = cart.groups.some((g) => g.lines.some((l) => l.customisation.length > 0));
+  // A product the seller switched COD off for (migration 0287): cash on delivery is switched off for the whole order,
+  // the same rule as a customised item. Computed from the cart itself, so it shows before the server is even asked.
+  const codBlockedLines = cart.groups.flatMap((g) => g.lines).filter((l) => !l.codAllowed);
+  const codBlockedByProduct = codBlockedLines.length > 0;
+  const codBlockedProductNames = Array.from(new Set(codBlockedLines.map((l) => l.title)));
   // Staff switches (migration 0120): read from the delivery answer below; place_order enforces them whatever this page shows.
 
   // The chosen address: the customer's pick if it still exists, else the default, else the first.
@@ -166,8 +171,9 @@ export function CheckoutClient({
   // 0197: a shop that has no approved linked account cannot take online payment yet. The option stays visible, disabled, and names the shop.
   const prepaidShopOff = prepaidShopBlocked(current);
   const onlineUsable = onlineAvailable && !prepaidShopOff;
-  const online = onlineUsable && (payment === "prepaid" || hasCustomised || codOff);
-  const cannotPay = (hasCustomised || codOff) && !onlineUsable;
+  const online =
+    onlineUsable && (payment === "prepaid" || hasCustomised || codBlockedByProduct || codOff);
+  const cannotPay = (hasCustomised || codBlockedByProduct || codOff) && !onlineUsable;
   // The delivery fee the database will charge for these choices (migration 0118). The cart's own fee line is 0.
   const chosenFee = totalFee(current, choices);
   const orderTotal = cart.totalPaise + chosenFee;
@@ -233,9 +239,11 @@ export function CheckoutClient({
       : cannotPay
         ? hasCustomised
           ? t("checkout.customisedNoOnline")
-          : prepaidShopOff
-            ? t("checkout.codOffOnlineShopOff")
-            : t("checkout.codOffNoOnline")
+          : codBlockedByProduct
+            ? t("checkout.codOffProductNoOnline", { products: codBlockedProductNames.join(", ") })
+            : prepaidShopOff
+              ? t("checkout.codOffOnlineShopOff")
+              : t("checkout.codOffNoOnline")
         : cannotDeliver
           ? blocked
             ? t("checkout.delivery.blocked")
@@ -388,7 +396,7 @@ export function CheckoutClient({
                 name="payment-choice"
                 value="cod"
                 checked={!online}
-                disabled={hasCustomised || codOff}
+                disabled={hasCustomised || codBlockedByProduct || codOff}
                 onChange={() => setPayment("cod")}
                 className="mt-1 size-5 accent-primary"
               />
@@ -397,13 +405,17 @@ export function CheckoutClient({
                 <span className="block text-sm text-muted-foreground">
                   {hasCustomised
                     ? t("checkout.step3CodCustomised")
-                    : codOff
-                      ? current?.switches?.codAvailable === false
-                        ? t("checkout.codOffAll")
-                        : t("checkout.codOffShops", {
-                            shops: (current?.switches?.codBlockedShops ?? []).join(", "),
-                          })
-                      : t("checkout.step3CodHint")}
+                    : codBlockedByProduct
+                      ? t("checkout.step3CodBlockedProduct", {
+                          products: codBlockedProductNames.join(", "),
+                        })
+                      : codOff
+                        ? current?.switches?.codAvailable === false
+                          ? t("checkout.codOffAll")
+                          : t("checkout.codOffShops", {
+                              shops: (current?.switches?.codBlockedShops ?? []).join(", "),
+                            })
+                        : t("checkout.step3CodHint")}
                 </span>
               </label>
             </div>
@@ -436,9 +448,13 @@ export function CheckoutClient({
             <p id="place-needs-online" className="text-sm font-medium">
               {hasCustomised
                 ? t("checkout.customisedNoOnline")
-                : prepaidShopOff
-                  ? t("checkout.codOffOnlineShopOff")
-                  : t("checkout.codOffNoOnline")}
+                : codBlockedByProduct
+                  ? t("checkout.codOffProductNoOnline", {
+                      products: codBlockedProductNames.join(", "),
+                    })
+                  : prepaidShopOff
+                    ? t("checkout.codOffOnlineShopOff")
+                    : t("checkout.codOffNoOnline")}
             </p>
           ) : null}
           {closed ? (

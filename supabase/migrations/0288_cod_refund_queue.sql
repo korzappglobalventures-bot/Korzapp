@@ -1,5 +1,5 @@
--- 0287_cod_refund_queue
--- Source: docs/RETURNS-COD-PLAN.md sections 2 and 4 (slice R4b), DBSCHEMA C-287, owner answer 2026-12-29 ("we pay the customer and recover from the seller").
+-- 0288_cod_refund_queue
+-- Source: docs/RETURNS-COD-PLAN.md sections 2 and 4 (slice R4b), DBSCHEMA C-288, owner answer 2026-12-29 ("we pay the customer and recover from the seller").
 -- The staff side of a cash on delivery refund, by hand, with a maker and a different checker (the same pattern as the seller payout, 0073). NOTHING MOVES
 -- MONEY and NOTHING IS POSTED: staff record, with a reference, a transfer they made elsewhere. The books, the credit note and the recovery from the
 -- seller are the next slices and wait for the CA ([VERIFY - CA], plan section 2).

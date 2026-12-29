@@ -65,6 +65,7 @@ function parsePreview(data: unknown) {
       problems: arr(l["problems"], "problems").map((p) => str(p, "problem")),
       blocking: bool(l["blocking"], "blocking"),
       customisation: parseChoices(l["customisation"]),
+      codAllowed: l["cod_allowed"] !== false,
       discountPaise: discountOf(l["discount_paise"]),
     };
   });
@@ -210,6 +211,7 @@ export async function getCartView(): Promise<CartView> {
         problems: [],
         blocking: false,
         customisation: [],
+        codAllowed: true,
         discountPaise: 0,
       }
     );

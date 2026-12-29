@@ -1,4 +1,4 @@
--- pgTAP: the staff side of a cash on delivery refund (migration 0287, DBSCHEMA C-287). The order is placed with the real api.place_order (2 pieces); the return rows are
+-- pgTAP: the staff side of a cash on delivery refund (migration 0288, DBSCHEMA C-288). The order is placed with the real api.place_order (2 pieces); the return rows are
 -- fixtures. Rolled back. Ids are hex uuids prefixed 237.
 begin;
 set local search_path to extensions, public;

@@ -33,6 +33,7 @@ import { SkuSection } from "./sku-section";
 import { CommissionPanel } from "./commission-panel";
 import { CapacitySection } from "./capacity-section";
 import { StockRuleSection } from "./stock-rule-section";
+import { CodSection } from "./cod-section";
 
 function missingLabel(
   key: string,
@@ -461,6 +462,7 @@ export function ProductDetailView({ productId }: { productId: string }) {
             <div id="section-rules" className={`${sectionClass} space-y-4`}>
               <CapacitySection product={product} />
               <StockRuleSection product={product} />
+              <CodSection product={product} />
             </div>
             <CustomisationSection product={product} />
           </div>
@@ -470,6 +472,7 @@ export function ProductDetailView({ productId }: { productId: string }) {
             <SkuSection product={product} />
             <CapacitySection product={product} />
             <StockRuleSection product={product} />
+            <CodSection product={product} />
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2 md:items-start">
               <DetailsSummary product={product} />
               <AttributesSummary product={product} />

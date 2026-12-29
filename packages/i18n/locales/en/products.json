@@ -487,6 +487,14 @@
     "variants": "Go to variants",
     "rules": "Go to stock rules"
   },
+  "cod": {
+    "title": "Cash on delivery",
+    "hint": "Turn this off if you do not want to accept cash for this product. Customers will have to pay online for any order that has it.",
+    "label": "Accept cash on delivery for this product",
+    "offHint": "An order with this item needs online payment, even if cash on delivery is on for the rest of your shop.",
+    "onToast": "Cash on delivery turned on for this product.",
+    "offToast": "Cash on delivery turned off for this product."
+  },
   "mobileBar": {
     "missing": "{count, plural, one {# thing left to publish} other {# things left to publish}}",
     "ready": "Ready to send for review",
