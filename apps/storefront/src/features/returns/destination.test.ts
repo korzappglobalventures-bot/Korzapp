@@ -20,6 +20,7 @@ describe("parseDestination", () => {
       ifsc: null,
       holderName: null,
       changesLeft: 5,
+      refund: null,
     });
   });
   it("reads a saved bank account", () => {
@@ -39,6 +40,36 @@ describe("parseDestination", () => {
       last4: "9012",
       holderName: "Ravi Kumar",
     });
+  });
+  it("reads the stage of the refund and ignores an unknown one", () => {
+    const base = { applies: true, state: "saved", can_set: true };
+    expect(
+      parseDestination({
+        ...base,
+        refund: {
+          stage: "sent",
+          amount_paise: 40000,
+          method: "upi",
+          transfer_date: "2026-12-29",
+          utr: "UTR123456",
+        },
+      }),
+    ).toMatchObject({
+      refund: {
+        stage: "sent",
+        amountPaise: 40000,
+        method: "upi",
+        transferDate: "2026-12-29",
+        utr: "UTR123456",
+      },
+    });
+    expect(parseDestination({ ...base, refund: { stage: "with_us" } })).toMatchObject({
+      refund: { stage: "with_us", amountPaise: null, utr: null },
+    });
+    expect(parseDestination({ ...base, refund: { stage: "mystery" } })).toMatchObject({
+      refund: null,
+    });
+    expect(parseDestination({ ...base, refund: "x" })).toMatchObject({ refund: null });
   });
   it("treats anything unexpected as not applying, so no form is shown on a guess", () => {
     for (const v of [

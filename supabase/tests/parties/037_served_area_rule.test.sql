@@ -1,4 +1,4 @@
--- pgTAP: the served-area rule (0288, DBSCHEMA C-288). parties.outside_service_area, parties.delivery_offer and search.delivery_states must agree.
+-- pgTAP: the served-area rule (0289, DBSCHEMA C-289). parties.outside_service_area, parties.delivery_offer and search.delivery_states must agree.
 -- The 'served' list is emptied first (rolled back), because hosted dev may already hold real pincodes.
 set lock_timeout = '5s';
 begin;

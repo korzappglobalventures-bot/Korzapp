@@ -222,6 +222,13 @@
       "unavailable": "We could not save this right now. Please try again in a little while.",
       "network": "We could not reach the server. Check your connection and try again.",
       "generic": "Something went wrong. Please try again."
-    }
+    },
+    "sent": "We sent your refund of {amount}.",
+    "sentNoAmount": "We sent your refund.",
+    "sentTo": "to {tail}",
+    "sentReference": "Payment reference: {reference}",
+    "couldNotPay": "We could not send your refund. Please check where it should go and save the details again.",
+    "withUs": "We are preparing your refund.",
+    "withUsAmount": "We are preparing your refund of {amount}."
   }
 }

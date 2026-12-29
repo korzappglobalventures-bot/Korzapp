@@ -94,7 +94,7 @@ async function Body({ params, searchParams }: { params: Params; searchParams: Se
       <PickupCodePanel r={r} t={t} locale={locale} />
       <RiderPickupLine rider={rider} t={t} />
       <RefundPanel r={r} t={t} locale={locale} />
-      <RefundDestinationPanel returnId={r.returnId} d={destination} t={t} />
+      <RefundDestinationPanel returnId={r.returnId} d={destination} t={t} locale={locale} />
 
       <section aria-labelledby="ret-items" className="flex flex-col gap-2">
         <h2 id="ret-items" className="text-lg font-semibold">

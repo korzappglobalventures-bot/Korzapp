@@ -1,4 +1,4 @@
--- 0288_served_area_rule (DBSCHEMA C-288). Owner decision 2026-12-29: orders are for Kota only ("order bhi Kota ke hi honge"), the customer side of 0275.
+-- 0289_served_area_rule (DBSCHEMA C-289). Owner decision 2026-12-29: orders are for Kota only ("order bhi Kota ke hi honge"), the customer side of 0275.
 -- The staff-entered 'served' pincode list (0256, platform.pincode_list) was data only. It is now read by ONE helper, parties.outside_service_area(pincode):
 --   true  = the list has at least one pincode AND this pincode is not in it;
 --   false = the list is empty (no rule, nothing changes: no pincode is seeded and none is invented here), or the pincode is null or in the list.
@@ -56,7 +56,7 @@ begin
                               'self_reason', null, 'zones_not_set', false, 'slots', '[]'::jsonb, 'cutoff_time', null,
                               'earliest_day', null, 'last_day', null, 'hyperlocal', null, 'courier', null, 'holiday', v_holiday);
   end if;
-  -- 0288: the platform serves one area today (staff-entered 'served' pincode list). Outside it nothing is offered, whatever the shop set up.
+  -- 0289: the platform serves one area today (staff-entered 'served' pincode list). Outside it nothing is offered, whatever the shop set up.
   if parties.outside_service_area(p_pincode) then
     return jsonb_build_object('seller_id', p_seller_id, 'offered', '[]'::jsonb, 'recommended', null, 'reason', 'outside_area',
                               'self_reason', null, 'zones_not_set', false, 'slots', '[]'::jsonb, 'cutoff_time', null,

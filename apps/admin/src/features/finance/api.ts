@@ -2,6 +2,7 @@ import { supabase } from "../../lib/supabase";
 import {
   auditSchema,
   codAccountsSchema,
+  codRefundsSchema,
   depositQueueSchema,
   deadLettersSchema,
   financeSellersSchema,
@@ -22,6 +23,7 @@ import {
   sellerFinanceSchema,
   type Audit,
   type CodAccounts,
+  type CodRefunds,
   type DeadLetters,
   type DepositQueue,
   type DisputeDetail,
@@ -373,3 +375,39 @@ export const reviewDisputeDone = (a: { id: string; note: string }) =>
 
 export const fetchDeadLetters = async (): Promise<DeadLetters> =>
   deadLettersSchema.parse(await call("admin_payments_dead_letters"));
+
+export const fetchCodRefunds = async (
+  status: string | null,
+  after: CodRefunds["next"],
+): Promise<CodRefunds> =>
+  codRefundsSchema.parse(
+    await call("admin_cod_refund_queue", { p_status: status, p_limit: 25, p_after: after }),
+  );
+export const decideCodRefund = (a: {
+  returnId: string;
+  decision: "approve" | "reject";
+  reason: string | null;
+  version: number;
+}) =>
+  call("admin_cod_refund_approve", {
+    p_return_id: a.returnId,
+    p_decision: a.decision,
+    p_reason: a.reason,
+    p_expected_version: a.version,
+  });
+export const startCodRefund = (returnId: string) =>
+  call("admin_cod_refund_start", { p_return_id: returnId });
+export const recordCodRefund = (a: {
+  returnId: string;
+  method: string;
+  utr: string;
+  date: string;
+}) =>
+  call("admin_cod_refund_record", {
+    p_return_id: a.returnId,
+    p_method: a.method,
+    p_utr: a.utr,
+    p_transfer_date: a.date,
+  });
+export const failCodRefund = (a: { returnId: string; reason: string }) =>
+  call("admin_cod_refund_fail", { p_return_id: a.returnId, p_reason: a.reason });

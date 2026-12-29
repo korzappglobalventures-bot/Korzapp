@@ -15,7 +15,8 @@
     "linked": "Linked accounts",
     "golive": "Go-live",
     "recon": "Reconciliation",
-    "disputes": "Disputes"
+    "disputes": "Disputes",
+    "codrefunds": "COD refunds"
   },
   "status": {
     "pending": "Pending",
@@ -166,7 +167,8 @@
     "devOnly": "Test payouts work only on the test system.",
     "confirmRequired": "Tick the box to confirm that nothing was created at the payment partner.",
     "duplicateAccount": "That account is already tied to another shop.",
-    "requestOpen": "This shop has an open settlement request. Finish or reject it first."
+    "requestOpen": "This shop has an open settlement request. Finish or reject it first.",
+    "destinationMissing": "The customer has not said where to send the money yet."
   },
   "audit": {
     "seller": "Shop",
@@ -648,7 +650,8 @@
     "disputes": "Could not load disputes",
     "dispute": "Could not load this dispute",
     "break": "Could not load this finding",
-    "golive": "Could not load the go-live checks"
+    "golive": "Could not load the go-live checks",
+    "codRefunds": "Could not load COD refunds"
   },
   "payoutMode": {
     "heading": "Payouts",
@@ -721,5 +724,57 @@
       "failed": "Failed",
       "other": "Other result"
     }
+  },
+  "codRefunds": {
+    "intro": "Returns of cash on delivery orders. The customer paid cash to the shop, so Korza sends the refund by hand (UPI or bank transfer) and records the reference. One person approves, a different person records the transfer.",
+    "noMoneyMoves": "Nothing here moves money and nothing is posted to the books yet. You record a transfer you made elsewhere. The full UPI id or account number is not shown to anyone, only its last four characters.",
+    "filter": "Status",
+    "all": "All",
+    "empty": "No cash returns are waiting for a refund.",
+    "emptyFiltered": "No refunds with this status.",
+    "order": "order {order}",
+    "amount": "Amount",
+    "shop": "Shop",
+    "sendTo": "Send to",
+    "toUpi": "UPI id {tail}",
+    "toBank": "Bank account {tail}, {ifsc}, {name}",
+    "noDestination": "Not given yet",
+    "approvedAt": "Approved",
+    "rejectReason": "Why it was not approved",
+    "paid": "Sent",
+    "failReason": "Why it failed",
+    "waitingCustomer": "Waiting for the customer to say where to send the money.",
+    "notBooked": "Not posted to the books yet.",
+    "status": {
+      "awaiting_destination": "Waiting for the customer",
+      "to_pay": "To approve",
+      "approved": "Approved, to send",
+      "processing": "Being sent",
+      "paid": "Sent",
+      "failed": "Could not be sent",
+      "rejected": "Not approved"
+    },
+    "approve": "Approve",
+    "approveTitle": "Approve a refund of {amount} for {code}?",
+    "approveBody": "You confirm the amount and that the return passed the check. A different person will send the money and record it.",
+    "approveConfirm": "Approve refund",
+    "reject": "Do not approve",
+    "rejectTitle": "Do not approve the refund for {code}?",
+    "rejectConfirm": "Do not approve",
+    "start": "I am sending it now",
+    "startTitle": "Start sending {amount} for {code}?",
+    "startBody": "This tells everyone the transfer is being made. The customer can no longer change where it goes.",
+    "startConfirm": "Start sending",
+    "recordTrigger": "Record the transfer",
+    "recordTitle": "Record the transfer of {amount} for {code}",
+    "record": "Record transfer",
+    "method": "How you sent it",
+    "utr": "Transfer reference (UTR)",
+    "utrHint": "6 to 30 letters and digits, from your bank or UPI app.",
+    "date": "Date of the transfer",
+    "fail": "It could not be sent",
+    "failTitle": "Mark the refund for {code} as not sent?",
+    "failBody": "The customer will be asked to check their details and may change them. It then comes back to be approved again.",
+    "failConfirm": "Mark as not sent"
   }
 }
