@@ -28,6 +28,7 @@ import {
   useFinanceFormat,
   type FieldDef,
 } from "./form-kit";
+import { CodRefunds } from "./cod-refunds";
 import { GoLive } from "./go-live";
 import {
   useAudit,
@@ -1813,6 +1814,7 @@ export function FinanceView() {
       {tab === "deposits" ? <Deposits /> : null}
       {tab === "banks" ? <Banks /> : null}
       {tab === "refunds" ? <Refunds /> : null}
+      {tab === "codrefunds" ? <CodRefunds /> : null}
       {tab === "held" ? <HeldAndDisputes /> : null}
       {tab === "recon" ? <Reconciliation /> : null}
       {tab === "disputes" ? <DisputeDesk /> : null}

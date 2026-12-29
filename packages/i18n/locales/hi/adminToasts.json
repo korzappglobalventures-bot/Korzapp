@@ -188,6 +188,11 @@
     "linkedAttached": "लिंक किया खाता जोड़ा गया।",
     "noteAdded": "नोट जोड़ा गया।",
     "disputeReviewed": "विवाद को देख लिया गया दर्ज किया गया।",
-    "payoutModeSet": "भुगतान का तरीका सहेज लिया गया।"
+    "payoutModeSet": "भुगतान का तरीका सहेज लिया गया।",
+    "codRefundApproved": "COD रिफ़ंड मंज़ूर हुआ।",
+    "codRefundRejected": "COD रिफ़ंड मंज़ूर नहीं हुआ।",
+    "codRefundStarted": "भेजा जा रहा है, ऐसा दर्ज हुआ।",
+    "codRefundRecorded": "COD रिफ़ंड का ट्रांसफ़र दर्ज हो गया।",
+    "codRefundFailed": "COD रिफ़ंड \"भेजा नहीं गया\" दर्ज हुआ।"
   }
 }

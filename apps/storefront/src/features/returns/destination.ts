@@ -4,6 +4,16 @@
 export type DestinationState = "not_yet" | "needed" | "saved" | "closed";
 export type DestinationKind = "upi" | "bank";
 
+/** Where the refund of a cash return stands, in words the customer can read (api.get_return_refund_destination `refund`). */
+export type CodRefundStage = "needs_destination" | "with_us" | "sent" | "could_not_pay";
+export type CodRefundInfo = {
+  stage: CodRefundStage;
+  amountPaise: number | null;
+  method: string | null;
+  transferDate: string | null;
+  utr: string | null;
+};
+
 export type RefundDestination =
   | { applies: false }
   | {
@@ -15,7 +25,25 @@ export type RefundDestination =
       ifsc: string | null;
       holderName: string | null;
       changesLeft: number;
+      refund: CodRefundInfo | null;
     };
+
+const STAGES: readonly string[] = ["needs_destination", "with_us", "sent", "could_not_pay"];
+function parseRefundInfo(v: unknown): CodRefundInfo | null {
+  if (v == null || typeof v !== "object" || Array.isArray(v)) return null;
+  const o = v as Record<string, unknown>;
+  const st = o["stage"];
+  if (typeof st !== "string" || !STAGES.includes(st)) return null;
+  const s = (k: string) => (typeof o[k] === "string" ? (o[k] as string) : null);
+  const n = o["amount_paise"];
+  return {
+    stage: st as CodRefundStage,
+    amountPaise: typeof n === "number" && Number.isSafeInteger(n) && n >= 0 ? n : null,
+    method: s("method"),
+    transferDate: s("transfer_date"),
+    utr: s("utr"),
+  };
+}
 
 const STATES: readonly string[] = ["not_yet", "needed", "saved", "closed"];
 
@@ -38,6 +66,7 @@ export function parseDestination(v: unknown): RefundDestination {
     ifsc: s("ifsc"),
     holderName: s("holder_name"),
     changesLeft: typeof left === "number" && Number.isSafeInteger(left) && left >= 0 ? left : 0,
+    refund: parseRefundInfo(o["refund"]),
   };
 }
 

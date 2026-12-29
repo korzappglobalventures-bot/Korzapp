@@ -18,7 +18,12 @@ function render(locale: "en" | "hi", d: RefundDestination | null): string {
     createElement(NextIntlClientProvider, {
       locale,
       messages: getMessages(locale, ["returns"]),
-      children: createElement(RefundDestinationPanel, { returnId: RETURN, d, t: tFor(locale) }),
+      children: createElement(RefundDestinationPanel, {
+        returnId: RETURN,
+        d,
+        t: tFor(locale),
+        locale,
+      }),
     }),
   );
 }
@@ -30,6 +35,7 @@ const base = {
   ifsc: null,
   holderName: null,
   changesLeft: 5,
+  refund: null,
 };
 
 describe("RefundDestinationPanel", () => {
@@ -79,6 +85,58 @@ describe("RefundDestinationPanel", () => {
     });
     expect(html).toContain("Refund to UPI id ••••hdfc");
     expect(html).toContain("This can no longer be changed.");
+    expect(html).not.toContain("Change refund details");
+  });
+  it("says we are preparing the refund, with the amount, while staff work on it", () => {
+    const html = render("en", {
+      ...base,
+      state: "saved",
+      kind: "upi",
+      last4: "hdfc",
+      refund: { stage: "with_us", amountPaise: 40000, method: null, transferDate: null, utr: null },
+    });
+    expect(html).toContain("We are preparing your refund of");
+    expect(html).toContain("400");
+    expect(html).toContain("Refund to UPI id ••••hdfc");
+  });
+  it("tells the customer when we could not send it, and still lets them change the details", () => {
+    const html = render("en", {
+      ...base,
+      state: "saved",
+      kind: "upi",
+      last4: "hdfc",
+      refund: {
+        stage: "could_not_pay",
+        amountPaise: 40000,
+        method: null,
+        transferDate: null,
+        utr: null,
+      },
+    });
+    expect(html).toContain("We could not send your refund");
+    expect(html).toContain("Change refund details");
+  });
+  it("shows what was sent: amount, how, when, to where and the reference; no form", () => {
+    const html = render("en", {
+      ...base,
+      state: "closed",
+      canSet: false,
+      kind: "upi",
+      last4: "hdfc",
+      refund: {
+        stage: "sent",
+        amountPaise: 40000,
+        method: "upi",
+        transferDate: "2026-12-29",
+        utr: "UTR123456",
+      },
+    });
+    expect(html).toContain("We sent your refund of");
+    expect(html).toContain("UPI");
+    expect(html).toContain("29 Dec 2026");
+    expect(html).toContain("to ••••hdfc");
+    expect(html).toContain("Payment reference: UTR123456");
+    expect(html).not.toContain("<form");
     expect(html).not.toContain("Change refund details");
   });
   it("speaks Hindi", () => {

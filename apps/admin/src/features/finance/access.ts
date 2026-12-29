@@ -10,6 +10,7 @@ export type FinanceTab =
   | "deposits"
   | "banks"
   | "refunds"
+  | "codrefunds"
   | "held"
   | "linked"
   | "recon"
@@ -25,6 +26,7 @@ export const FINANCE_TABS: readonly FinanceTab[] = [
   "deposits",
   "banks",
   "refunds",
+  "codrefunds",
   "held",
   "linked",
   "recon",
@@ -42,6 +44,7 @@ export const FINANCE_TAB_KEYS: Record<FinanceTab, readonly string[]> = {
   deposits: ["deposits.manage", "deposits.refund.approve"],
   banks: SETTLE,
   refunds: SETTLE,
+  codrefunds: SETTLE,
   held: SETTLE,
   linked: ["payments.linked_account.manage"],
   recon: SETTLE,

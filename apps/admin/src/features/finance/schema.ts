@@ -546,3 +546,56 @@ export const financeSellersSchema = z.object({
   ),
 });
 export type FinanceSellers = z.infer<typeof financeSellersSchema>;
+
+/** Cash on delivery refunds (migration 0287, DBSCHEMA C-287): the staff queue. Only the kind, last four, IFSC and holder name of a destination: never the full value. */
+export const codRefundStatus = z.enum([
+  "awaiting_destination",
+  "to_pay",
+  "approved",
+  "processing",
+  "paid",
+  "failed",
+  "rejected",
+]);
+export const codRefundsSchema = z.object({
+  counts: z.record(z.string(), z.number()),
+  items: z.array(
+    z.object({
+      return_id: z.string(),
+      short_code: z.string(),
+      status: codRefundStatus,
+      version: z.number(),
+      created_at: z.string(),
+      order_no: z.string().nullable(),
+      seller_name: z.string().nullable(),
+      amount_paise: z.number().nullable(),
+      destination: z
+        .object({
+          kind: z.enum(["upi", "bank"]),
+          last4: z.string(),
+          ifsc: z.string().nullable().optional(),
+          holder_name: z.string().nullable().optional(),
+        })
+        .nullable()
+        .optional(),
+      refund: z
+        .object({
+          approved_at: z.string().optional(),
+          decision_reason: z.string().optional(),
+          started_at: z.string().optional(),
+          paid_at: z.string().optional(),
+          method: z.string().optional(),
+          utr: z.string().optional(),
+          transfer_date: z.string().optional(),
+          fail_reason: z.string().optional(),
+          booked: z.boolean().optional(),
+        })
+        .nullable()
+        .optional(),
+    }),
+  ),
+  next: z.object({ created_at: z.string(), id: z.string() }).nullable(),
+});
+export type CodRefunds = z.infer<typeof codRefundsSchema>;
+export type CodRefund = CodRefunds["items"][number];
+export type CodRefundStatus = z.infer<typeof codRefundStatus>;

@@ -1,7 +1,7 @@
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useDoneToast } from "../shell/done-toast";
 import * as api from "./api";
-import type { Audit, LinkedAccounts, Queue } from "./schema";
+import type { Audit, CodRefunds, LinkedAccounts, Queue } from "./schema";
 
 const retry = (count: number, err: Error) =>
   /fetch|network|timeout/i.test(err.message) && count < 1;
@@ -31,6 +31,14 @@ export const useDepositQueue = (enabled = true) =>
     queryFn: api.fetchDeposits,
     retry,
     enabled,
+  });
+export const useCodRefunds = (status: string | null) =>
+  useInfiniteQuery({
+    queryKey: ["admin-finance", "cod-refunds", status],
+    queryFn: ({ pageParam }) => api.fetchCodRefunds(status, pageParam),
+    initialPageParam: null as CodRefunds["next"],
+    getNextPageParam: (last) => last.next,
+    retry,
   });
 export const useManualRefunds = () =>
   useQuery({ queryKey: ["admin-finance", "refunds"], queryFn: api.fetchManualRefunds, retry });

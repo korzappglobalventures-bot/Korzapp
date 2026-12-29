@@ -188,6 +188,11 @@
     "linkedAttached": "Linked account attached.",
     "noteAdded": "Note added.",
     "disputeReviewed": "Dispute marked as looked at.",
-    "payoutModeSet": "Payout mode saved."
+    "payoutModeSet": "Payout mode saved.",
+    "codRefundApproved": "COD refund approved.",
+    "codRefundRejected": "COD refund not approved.",
+    "codRefundStarted": "Marked as being sent.",
+    "codRefundRecorded": "COD refund transfer recorded.",
+    "codRefundFailed": "COD refund marked as not sent."
   }
 }
