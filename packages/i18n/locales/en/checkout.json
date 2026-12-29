@@ -100,6 +100,8 @@
     "placingAndPay": "Placing order and opening payment…",
     "step3CodCustomised": "Customised items are paid online, so cash on delivery is off for this order.",
     "customisedNoOnline": "Online payment is not available yet, so an order with a customised item cannot be placed right now.",
+    "step3CodBlockedProduct": "Cash on delivery is not available for: {products}. Pay online, or remove them from your cart.",
+    "codOffProductNoOnline": "Cash on delivery is not available for: {products}, and online payment is not available yet, so an order cannot be placed right now. Please try again later.",
     "delivery": {
       "checking": "Checking delivery options for this address…",
       "loadFailed": "We could not check delivery for this address. Try again, or pick another address.",

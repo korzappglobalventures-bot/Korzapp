@@ -311,6 +311,18 @@ export const undoProductStatus = (a: {
     p_idempotency_key: a.idempotencyKey,
   });
 
+/** Turns cash on delivery on or off for this product only (migration 0286). Any status but archived; no version check. */
+export const setProductCod = (a: {
+  productId: string;
+  codAllowed: boolean;
+  idempotencyKey: string;
+}) =>
+  callProduct("seller_set_product_cod", {
+    p_product_id: a.productId,
+    p_cod_allowed: a.codAllowed,
+    p_idempotency_key: a.idempotencyKey,
+  });
+
 /** Creates a customisation field, or edits the one with the same code (migration 0083). Draft, rejected or paused products only. */
 export const saveCustomisationField = (a: {
   productId: string;

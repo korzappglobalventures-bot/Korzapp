@@ -69,6 +69,9 @@ export const productDetailSchema = z.object({
     )
     .default([]),
   customisation_fields: z.array(customisationFieldSchema).default([]),
+  /** Migration 0286: a payment preference, not catalog content; cod_allowed is on by default. */
+  cod_allowed: z.boolean().default(true),
+  can_edit_cod: z.boolean().default(true),
   can_edit: z.boolean(),
   can_submit: z.boolean(),
   missing: z.array(z.string()),
