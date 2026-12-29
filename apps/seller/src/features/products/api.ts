@@ -311,7 +311,7 @@ export const undoProductStatus = (a: {
     p_idempotency_key: a.idempotencyKey,
   });
 
-/** Turns cash on delivery on or off for this product only (migration 0286). Any status but archived; no version check. */
+/** Turns cash on delivery on or off for this product only (migration 0287). Any status but archived; no version check. */
 export const setProductCod = (a: {
   productId: string;
   codAllowed: boolean;

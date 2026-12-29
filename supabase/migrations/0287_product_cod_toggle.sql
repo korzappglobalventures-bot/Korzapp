@@ -1,4 +1,4 @@
--- 0286_product_cod_toggle.sql (DBSCHEMA C-286; owner request 2026-12-28, after the owner asked where in the seller app COD
+-- 0287_product_cod_toggle.sql (DBSCHEMA C-287; owner request 2026-12-28, after the owner asked where in the seller app COD
 -- could be switched off for one product and the answer was: nowhere — only the global kill switch cod.disabled and the
 -- per-shop platform.seller_switch 'cod' (both admin-only, 0120), plus the automatic made-to-order / customised rule (0030,
 -- 0083), decide cash on delivery today).
@@ -96,7 +96,7 @@ begin
         from catalog.media m
        where m.owner_type = 'product' and m.owner_id = p.id and m.kind = 'image' and m.status = 'ready'), '[]'::jsonb),
     'customisation_fields', catalog.customisation_fields_json(p.id),
-    -- 0286: a payment preference, not catalog content; it has its own status gate (any status but archived), not can_edit's.
+    -- 0287: a payment preference, not catalog content; it has its own status gate (any status but archived), not can_edit's.
     'cod_allowed', p.cod_allowed, 'can_edit_cod', p.status <> 'archived',
     'can_edit', p.status in ('draft', 'rejected', 'paused'),
     'can_submit', p.status in ('draft', 'rejected') and cardinality(v_gaps) = 0,
@@ -257,7 +257,7 @@ begin
                                        from (select distinct ci.seller_id from cart.cart_item ci where ci.cart_id = v_cart_id) x
                                        join parties.seller s on s.id = x.seller_id
                                       where platform.seller_switch_on('cod', x.seller_id)), '[]'::jsonb),
-    -- 0286: products whose seller switched COD off for that item only (api.seller_set_product_cod); place_order enforces the same rule
+    -- 0287: products whose seller switched COD off for that item only (api.seller_set_product_cod); place_order enforces the same rule
     'cod_blocked_products', coalesce((select jsonb_agg(jsonb_build_object('product_id', pr.id, 'title', pr.title) order by pr.id)
                                         from (select distinct k.product_id from cart.cart_item ci
                                                 join catalog.sku k on k.id = ci.sku_id
@@ -582,7 +582,7 @@ begin
     if not v_prepaid and platform.seller_switch_on('cod', r.cart_seller_id) then
       raise exception 'cod_not_available' using errcode = 'P0001', detail = 'seller ' || r.cart_seller_id::text;
     end if;
-    -- 0286: COD switched off for this product only (api.seller_set_product_cod)
+    -- 0287: COD switched off for this product only (api.seller_set_product_cod)
     if not v_prepaid and not r.product_cod_allowed then
       raise exception 'cod_not_available' using errcode = 'P0001',
         detail = 'cash on delivery is not accepted for this product; sku ' || r.sku_id::text;

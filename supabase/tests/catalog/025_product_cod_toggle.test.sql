@@ -1,4 +1,4 @@
--- pgTAP: a seller's per-product cash-on-delivery toggle (0286, C-286). Rolled back.
+-- pgTAP: a seller's per-product cash-on-delivery toggle (0287, C-287). Rolled back.
 -- Users: 01 owner of S1 (approved, SELF, cod enabled, segment A, home state 08), 02 owner of S2 (a stranger to S1's product).
 -- Customer c1 with address ad1 in the same state/pincode as S1's warehouse. Product P1 published with one SKU, priced and stocked;
 -- product P2 published and archived later, to prove the toggle is refused once archived.

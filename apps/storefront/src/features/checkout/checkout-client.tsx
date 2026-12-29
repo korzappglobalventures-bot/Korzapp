@@ -90,7 +90,7 @@ export function CheckoutClient({
   const [payment, setPayment] = useState<"cod" | "prepaid">("cod");
   // A customised item is prepaid only (PRD 5.3): cash on delivery is switched off for the whole order.
   const hasCustomised = cart.groups.some((g) => g.lines.some((l) => l.customisation.length > 0));
-  // A product the seller switched COD off for (migration 0286): cash on delivery is switched off for the whole order,
+  // A product the seller switched COD off for (migration 0287): cash on delivery is switched off for the whole order,
   // the same rule as a customised item. Computed from the cart itself, so it shows before the server is even asked.
   const codBlockedLines = cart.groups.flatMap((g) => g.lines).filter((l) => !l.codAllowed);
   const codBlockedByProduct = codBlockedLines.length > 0;

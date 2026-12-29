@@ -5,7 +5,7 @@ import type { ProductDetail } from "./detail-schema";
 import { useSetProductCod } from "./hooks";
 
 /**
- * "Accept cash on delivery for this product" (migration 0286). On by default; off forces online payment for any order
+ * "Accept cash on delivery for this product" (migration 0287). On by default; off forces online payment for any order
  * carrying this item, the same rule already applied automatically to made-to-order and customised items. Works in
  * every product status but archived (a payment preference, not catalog content: no re-review, no version bump).
  */

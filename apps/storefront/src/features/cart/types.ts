@@ -17,7 +17,7 @@ export type CartLine = {
   blocking: boolean;
   /** What the customer chose (customisation fields); empty for a plain line. The unit price already includes it. */
   customisation: CustomisationChoice[];
-  /** False when the seller switched cash on delivery off for this product only (migration 0286); true for an older server. */
+  /** False when the seller switched cash on delivery off for this product only (migration 0287); true for an older server. */
   codAllowed: boolean;
   /** This line's share of the coupon discount, as the server computed it (0 when none). */
   discountPaise: number;
