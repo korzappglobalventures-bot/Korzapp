@@ -8,7 +8,7 @@ import { localePath } from "../../../../../../features/catalog/paths";
 import { getReturnCreditNote } from "../../../../../../features/credit-note/api";
 import { wave3T } from "../../../../../../features/wave3/wave3-t";
 import { CancelReturn } from "../../../../../../features/returns/cancel-return";
-import { getMyReturn, getReturnRider } from "../../../../../../features/returns/api";
+import { getMyReturn, getReturnDestination, getReturnRider } from "../../../../../../features/returns/api";
 import { isUuid, nextMessage, statusMessage } from "../../../../../../features/returns/core";
 import { dyn, returnsT } from "../../../../../../features/returns/returns-t";
 import {
@@ -16,6 +16,7 @@ import {
   RefundPanel,
   RiderPickupLine,
 } from "../../../../../../features/returns/return-extras";
+import { RefundDestinationPanel } from "../../../../../../features/returns/destination-panel";
 import { ReturnStatusPill } from "../../../../../../features/returns/status-pill";
 import { IntlProvider } from "../../../../../../i18n/intl-provider";
 import { withSignIn } from "../../../../../../lib/auth-guard";
@@ -51,6 +52,8 @@ async function Body({ params, searchParams }: { params: Params; searchParams: Se
   // a refunded return may have a credit note; a failed read only leaves the link out
   const creditNote =
     r.status === "refunded" ? await getReturnCreditNote(id).catch(() => null) : null;
+  // cash on delivery only: where to send the refund (a failed read leaves the section out)
+  const destination = await getReturnDestination(id);
   const tw = wave3T(locale);
   const by = (b: string) =>
     b === "customer"
@@ -91,6 +94,7 @@ async function Body({ params, searchParams }: { params: Params; searchParams: Se
       <PickupCodePanel r={r} t={t} locale={locale} />
       <RiderPickupLine rider={rider} t={t} />
       <RefundPanel r={r} t={t} locale={locale} />
+      <RefundDestinationPanel returnId={r.returnId} d={destination} t={t} />
 
       <section aria-labelledby="ret-items" className="flex flex-col gap-2">
         <h2 id="ret-items" className="text-lg font-semibold">

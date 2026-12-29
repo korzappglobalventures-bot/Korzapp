@@ -1,5 +1,6 @@
 import "server-only";
 import { arr, bool, callRpc, isAuthError, num, optStr, rec, RpcError, str } from "../../lib/rpc";
+import { parseDestination, type RefundDestination } from "./destination";
 import { snapshotTitle } from "./title";
 import type {
   BlockCode,
@@ -233,5 +234,14 @@ export async function getReturnRider(id: string): Promise<ReturnRider | null> {
     };
   } catch {
     return null;
+  }
+}
+
+/** Where the customer wants the money for a cash-on-delivery return (api.get_return_refund_destination). A failed read is "does not apply": the page then simply leaves the section out. */
+export async function getReturnDestination(id: string): Promise<RefundDestination> {
+  try {
+    return parseDestination(await callRpc("get_return_refund_destination", { p_id: id }));
+  } catch {
+    return { applies: false };
   }
 }
