@@ -12,6 +12,11 @@ insert into parties.seller (id, owner_user_id, display_name, legal_name, slug, t
                             cod_status, approved_at, approved_by) values
   ('5e860000-0000-7000-8000-000000000001', '0a860000-0000-7000-8000-000000000001', 'Cod One', 'Cod One Pvt Ltd', 'pgt-cod-one', 'A', '08AAAAA0086A1Z5', '08', 'approved', 'enabled', now(), '0a860000-0000-7000-8000-0000000000a2'),
   ('5e860000-0000-7000-8000-000000000002', '0a860000-0000-7000-8000-000000000002', 'Cod Two', 'Cod Two Pvt Ltd', 'pgt-cod-two', 'A', '08AAAAA0087A1Z5', '08', 'approved', 'enabled', now(), '0a860000-0000-7000-8000-0000000000a2');
+insert into identity.user_role (user_id, role_id, seller_id, granted_by)
+select u.uid::uuid, r.id, u.sid::uuid, '00000000-0000-7000-8000-000000000001'::uuid
+  from (values ('0a860000-0000-7000-8000-000000000001', '5e860000-0000-7000-8000-000000000001'),
+               ('0a860000-0000-7000-8000-000000000002', '5e860000-0000-7000-8000-000000000002')) as u(uid, sid)
+  join identity.role r on r.code = 'seller_owner';
 insert into parties.seller_warehouse (id, seller_id, label, address, pincode) values
   ('6e860000-0000-7000-8000-000000000001', '5e860000-0000-7000-8000-000000000001', 'W1', '{}', '302001');
 insert into parties.seller_delivery_settings (seller_id, modes) values
