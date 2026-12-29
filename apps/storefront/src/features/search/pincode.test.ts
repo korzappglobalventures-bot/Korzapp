@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  hasSessionHint,
   pageHasPincodeBox,
   parsePincode,
   readPincodeFlag,
@@ -119,5 +120,18 @@ describe("withPincodeError", () => {
     expect(withPincodeError("/search?pinerr=1", false)).toBe("/search");
     expect(withPincodeError("/p/brass-diya", true)).toBe("/p/brass-diya?pinerr=1");
     expect(withPincodeError("/p/brass-diya?pinerr=1", false)).toBe("/p/brass-diya");
+  });
+});
+
+describe("hasSessionHint", () => {
+  it.each([
+    ["a=1; sb-abcd-auth-token=xyz", true],
+    ["sb-abcd-auth-token.0=xyz; sb-abcd-auth-token.1=rest", true],
+    ["korza_pin=560001", false],
+    ["sb-abcd-auth-token=", false],
+    ["xsb-abcd-auth-token-code-verifier=1", false],
+    ["", false],
+  ])("%s -> %s", (cookie, want) => {
+    expect(hasSessionHint(cookie)).toBe(want);
   });
 });

@@ -63,6 +63,15 @@ export function readPincodeFlag(cookieString: string): string | null {
   return null;
 }
 
+/**
+ * True when a `document.cookie` string carries a Supabase session cookie (`sb-<ref>-auth-token`, possibly chunked as `.0`, `.1`).
+ * Only a hint that the visitor is signed in, so the home rails may ask the server whether a default address gives a pincode; the
+ * server still checks the session itself.
+ */
+export function hasSessionHint(cookieString: string): boolean {
+  return cookieString.split("; ").some((part) => /^sb-[^=]+-auth-token(\.\d+)?=./.test(part));
+}
+
 /** The same address with the pincode error flag set or cleared. */
 export function withPincodeError(returnTo: string, on: boolean): string {
   const [path = "/search", query = ""] = returnTo.split("?");

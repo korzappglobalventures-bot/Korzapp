@@ -11,19 +11,22 @@ import {
   type ReactNode,
 } from "react";
 import { loadDeliveryLabels, type LoadedDelivery } from "./delivery-actions";
-import { readPincodeFlag } from "./pincode";
+import { hasSessionHint, readPincodeFlag } from "./pincode";
 
 // The per-visitor part of the static home page, filled in on the client (the same pattern as the wishlist hearts): every card
 // registers its seller in its first effect, the ids of one page load are collected in one tick, and ONE server action answers for
-// all of them (chunks of 100). Nothing is asked when the visitor has no chosen pincode (the readable copy of the chosen pincode says so), so most
-// visitors cost no request at all. Words and tone come ready from the server; no translation happens here.
+// all of them (chunks of 100). Nothing is asked when the visitor has no chosen pincode and does not look signed in, so an anonymous
+// visitor costs no request at all. Words and tone come ready from the server; no translation happens here.
 
 type Ctx = { labels: Readonly<LoadedDelivery>; register: (sellerId: string) => void };
 const DeliveryContext = createContext<Ctx | null>(null);
 
 const CHUNK = 100;
-const hasPincodeFlag = () =>
-  typeof document !== "undefined" && readPincodeFlag(document.cookie) !== null;
+// Ask when the visitor chose a pincode, or looks signed in (a default address may give one). An anonymous visitor with no chosen
+// pincode still costs no request.
+const mayHavePincode = () =>
+  typeof document !== "undefined" &&
+  (readPincodeFlag(document.cookie) !== null || hasSessionHint(document.cookie));
 
 export function DeliveryProvider({ locale, children }: { locale: string; children: ReactNode }) {
   const [labels, setLabels] = useState<Readonly<LoadedDelivery>>({});
@@ -41,7 +44,7 @@ export function DeliveryProvider({ locale, children }: { locale: string; childre
         timer.current = null;
         const ids = pending.current;
         pending.current = [];
-        if (!hasPincodeFlag()) return;
+        if (!mayHavePincode()) return;
         for (let i = 0; i < ids.length; i += CHUNK) {
           void loadDeliveryLabels(locale, ids.slice(i, i + CHUNK)).then(
             (got) => setLabels((prev) => ({ ...prev, ...got })),
