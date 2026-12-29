@@ -44,6 +44,24 @@ export async function fetchSellerFunnel(): Promise<SellerFunnel> {
   return funnelSchema.parse(data);
 }
 
+export type CodStatus = "disabled" | "eligible" | "enabled" | "blocked";
+
+/** Migration 0290. Self-delivery (SELF mode) cash on delivery eligibility; nothing else sets this column. */
+export async function setSellerCodStatus(args: {
+  sellerId: string;
+  codStatus: CodStatus;
+  reason: string;
+  key: string;
+}): Promise<void> {
+  const { error } = await supabase.schema("api").rpc("admin_set_seller_cod_status", {
+    p_seller_id: args.sellerId,
+    p_cod_status: args.codStatus,
+    p_reason: args.reason,
+    p_idempotency_key: args.key,
+  });
+  if (error) throw new SellersApiError(error.message);
+}
+
 export type RemovalKind = "close" | "delete";
 
 /** Migration 0176. The database decides who may, and whether a seller has history; the key makes a retry safe. */

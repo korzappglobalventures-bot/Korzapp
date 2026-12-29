@@ -26,6 +26,7 @@ const detail = (over: Record<string, unknown> = {}) => ({
   home_state_code: "08",
   tax_segment: "A",
   status: "approved",
+  cod_status: "disabled",
   created_at: "2026-11-01T10:00:00Z",
   approved_at: "2026-11-05T10:00:00Z",
   tax_ids: { gstin_last4: "1Z5A", udyam_last4: null, enrolment_last4: null, pan_last4: "K12Z" },

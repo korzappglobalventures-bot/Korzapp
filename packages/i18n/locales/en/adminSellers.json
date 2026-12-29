@@ -166,6 +166,33 @@
     "confirmDelete": "Delete seller",
     "deleteBlocked": "Delete is not available: this seller has products, orders, tickets or grievances. Close the seller instead."
   },
+  "codStatus": {
+    "heading": "Self-delivery cash on delivery",
+    "hint": "Whether this seller may collect cash when they deliver an order themselves (SELF mode). A seller stays Not enabled until a staff member turns this on; nothing in the app does it automatically.",
+    "current": "Current: {status}",
+    "values": {
+      "disabled": "Not enabled",
+      "eligible": "Eligible",
+      "enabled": "Enabled",
+      "blocked": "Blocked"
+    },
+    "change": "Change",
+    "title": "Change self-delivery cash on delivery for {name}?",
+    "body": "This only affects orders this seller delivers themselves (SELF mode) and pays in cash. It does not change online payment, or deliveries by pickup, rider or courier.",
+    "newStatus": "New status",
+    "reason": "Reason",
+    "reasonHint": "At least 3 characters. Kept with the change.",
+    "cancel": "Cancel",
+    "confirm": "Save",
+    "working": "Saving…",
+    "errors": {
+      "invalid_input": "Choose a status and write a reason of at least 3 characters.",
+      "forbidden": "You are not allowed to do this.",
+      "maker_checker": "A staff member who owns, created or is otherwise linked to this seller cannot decide this. Ask a different admin.",
+      "not_found": "This seller no longer exists.",
+      "unknown": "Something went wrong. Please try again."
+    }
+  },
   "loadMoreFailed": "Could not load more sellers. Try again.",
   "assisted": {
     "title": "Add a seller",

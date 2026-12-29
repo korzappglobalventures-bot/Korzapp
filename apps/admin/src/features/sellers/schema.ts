@@ -36,6 +36,7 @@ export const sellerDetailSchema = z.object({
   home_state_code: z.string(),
   tax_segment: z.string(),
   status: z.string(),
+  cod_status: z.enum(["disabled", "eligible", "enabled", "blocked"]),
   created_at: z.string(),
   approved_at: z.string().nullable(),
   tax_ids: z.object({

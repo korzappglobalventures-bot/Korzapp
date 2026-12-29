@@ -20,6 +20,7 @@ import {
   isForbidden,
 } from "../shell/admin-page";
 import { listSearchFor } from "../shell/list-return";
+import { CodStatusPanel } from "./cod-status-panel";
 import { Fact, FactCard, FactList } from "./facts";
 import { LicencesPanel } from "../moderation/licences-panel";
 import { FieldVisitsPanel } from "./field-visits";
@@ -281,6 +282,7 @@ export function SellerDetailView({ sellerId }: { sellerId: string }) {
         <FieldVisitsPanel sellerId={sellerId} />
         {/* Shows itself only to staff who may moderate listings; for anyone else the read is refused and nothing is drawn. */}
         <LicencesPanel sellerId={sellerId} />
+        <CodStatusPanel sellerId={sellerId} name={d.display_name} codStatus={d.cod_status} />
         <SellerRemoval
           sellerId={sellerId}
           name={d.display_name}
