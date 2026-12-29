@@ -73,7 +73,18 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
 
       {topLevel.length > 0 ? (
         <section aria-labelledby="home-categories" className="flex flex-col gap-4">
-          <SectionHeader id="home-categories" title={t("home.categoriesHeading")} />
+          <SectionHeader
+            id="home-categories"
+            title={t("home.categoriesHeading")}
+            action={
+              <Link
+                href={localePath(locale, "/search")}
+                className="inline-flex min-h-11 items-center hover:underline"
+              >
+                {t("home.seeAll")}
+              </Link>
+            }
+          />
           <CategoryTiles>
             {topLevel.map((c) => {
               const Icon = categoryIcon(c.slug, c.name);
