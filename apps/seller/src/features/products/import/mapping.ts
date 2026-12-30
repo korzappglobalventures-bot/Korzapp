@@ -12,7 +12,8 @@ import { BARCODE_COLUMN, BASE_COLUMNS, BRAND_COLUMN } from "./model";
 export const norm = (s: string): string =>
   s
     .toLowerCase()
-    .replace(/[^\p{L}\p{N}]+/gu, "")
+    .normalize("NFC")
+    .replace(/[^\p{L}\p{M}\p{N}]+/gu, "")
     .trim();
 
 /** The fields a seller can match to a column, in the order they are shown. `attribute:<code>` fields are added per category. */

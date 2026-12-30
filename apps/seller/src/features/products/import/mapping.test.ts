@@ -41,6 +41,15 @@ describe("guessing", () => {
     expect(c["hsn_code"]).toBe(5);
     expect(c["description"]).toBeNull();
   });
+  it("guesses Hindi headers (vowel signs are kept)", () => {
+    const c = guessColumns(["नाम", "श्रेणी", "कीमत", "एमआरपी", "स्टॉक", "HSN"]);
+    expect(c["title"]).toBe(0);
+    expect(c["category"]).toBe(1);
+    expect(c["selling_price"]).toBe(2);
+    expect(c["mrp"]).toBe(3);
+    expect(c["stock_qty"]).toBe(4);
+    expect(c["hsn_code"]).toBe(5);
+  });
   it("uses a column for one field only", () => {
     const c = guessColumns(["Price", "Selling price"]);
     expect(c["selling_price"]).toBe(1);
