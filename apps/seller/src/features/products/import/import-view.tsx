@@ -10,7 +10,7 @@ import {
 } from "@korza/ui";
 import { Link } from "@tanstack/react-router";
 import { useRef, useState } from "react";
-import { useTranslations } from "use-intl";
+import { useLocale, useTranslations } from "use-intl";
 import { fetchCategoryAttributes } from "../api";
 import { CategoryTemplate } from "./category-template";
 import { ColumnMapper } from "./column-mapper";
@@ -60,6 +60,7 @@ async function sampleSheet(categories: { id: string; name: string }[]): Promise<
 /** Bulk upload: pick a sheet, see every row checked, import the valid ones as drafts. Nothing is sent to the server before "Import". */
 export function ImportView() {
   const t = useTranslations("products");
+  const locale = useLocale();
   const categories = useCategories();
   const sellerId = useSellerId();
   const brands = useSellerBrands(sellerId.data);
@@ -69,6 +70,10 @@ export function ImportView() {
   const [progress, setProgress] = useState({ done: 0, total: 0 });
   const [summary, setSummary] = useState<ImportSummary | null>(null);
   const [attrFailed, setAttrFailed] = useState(false);
+  // The name of each category detail as the seller reads it, so a row error says "Net quantity" (or the Hindi name), not "net_quantity".
+  const [attrLabels, setAttrLabels] = useState<
+    Record<string, { en: string; hi?: string | null | undefined }>
+  >({});
   // Photos chosen together with the sheet are matched to products by file name (photos.ts) and added after the products are made (photo-run.ts).
   const [photoFiles, setPhotoFiles] = useState<File[]>([]);
   const [photoSummary, setPhotoSummary] = useState<PhotoSummary | null>(null);
@@ -87,7 +92,15 @@ export function ImportView() {
   const importId = useRef(crypto.randomUUID());
 
   const tv = t as unknown as (key: string, values?: Record<string, string | number>) => string;
-  const msg = (e: RowError) => tv(`import.errors.${e.code}`, { value: e.param ?? "" });
+  const msg = (e: RowError) => {
+    const label = e.param ? attrLabels[e.param] : undefined;
+    const value = e.code.startsWith("attribute")
+      ? locale === "hi" && label?.hi
+        ? label.hi
+        : (label?.en ?? e.param ?? "")
+      : (e.param ?? "");
+    return tv(`import.errors.${e.code}`, { value });
+  };
 
   const fail = (error: RowError, name: string | null = null) => {
     setFileError(error);
@@ -181,6 +194,10 @@ export function ImportView() {
         used.map(async (id) => byCategory.set(id, await fetchCategoryAttributes(id))),
       );
       applyAttributes(parsed.rows, byCategory);
+      const labels: Record<string, { en: string; hi?: string | null | undefined }> = {};
+      for (const list of byCategory.values())
+        for (const a of list) labels[a.code] = { en: a.label, hi: a.label_hi };
+      setAttrLabels(labels);
     } catch {
       setAttrFailed(true);
       setStage(back);
