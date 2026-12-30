@@ -305,7 +305,7 @@ test.describe.serial("seller bulk upload", () => {
       .replace(/Painted lamp/g, title("Template lamp"))
       .replace(/,10\r?\n/, ",0\r\n")
       .replace(/,4\r?\n/, ",0\r\n");
-    await a.getByRole("button", { name: "Choose another file" }).click();
+    await a.getByRole("button", { name: "Upload a different file" }).click();
     await pick(templateText, "template.csv");
     await expect(a.getByText("3 rows are ready, 0 rows have problems.")).toBeVisible();
     await a.getByRole("button", { name: "Import 3 rows" }).click();

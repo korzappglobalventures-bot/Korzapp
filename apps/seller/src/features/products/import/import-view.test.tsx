@@ -227,3 +227,54 @@ describe("Excel upload", () => {
     await waitFor(() => expect((b as HTMLButtonElement).disabled).toBe(false));
   });
 });
+
+describe("a sheet the seller made on their own", () => {
+  const OWN = [
+    "Name,Price,Qty,Type",
+    "Blue pot,₹ 799,10,Pottery",
+    "Painted lamp,2200,3,Pottery",
+  ].join("\n");
+
+  it("is matched column by column, then checked like any other sheet", async () => {
+    const user = await upload(OWN);
+    expect(await screen.findByText("Match your columns")).toBeTruthy();
+    // what is still missing is said in words, and the check button waits
+    expect(screen.getByText(/Match the MRP column, or tick/)).toBeTruthy();
+    expect(screen.getByText(/Match the HSN code column, or type/)).toBeTruthy();
+    expect(
+      (screen.getByRole("button", { name: "Check my sheet" }) as HTMLButtonElement).disabled,
+    ).toBe(true);
+    await user.click(
+      screen.getByRole("checkbox", {
+        name: "My sheet has no MRP: use the selling price as the MRP",
+      }),
+    );
+    await user.type(screen.getByLabelText("HSN code for every product"), "6912");
+    await waitFor(() =>
+      expect(
+        (screen.getByRole("button", { name: "Check my sheet" }) as HTMLButtonElement).disabled,
+      ).toBe(false),
+    );
+    await user.click(screen.getByRole("button", { name: "Check my sheet" }));
+    expect(await screen.findByText("2 rows are ready, 0 rows have problems.")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Import 2 rows" })).toBeTruthy();
+    // the seller can go back and change the matching without choosing the file again
+    await user.click(screen.getByRole("button", { name: "Change column matching" }));
+    expect(await screen.findByText("Match your columns")).toBeTruthy();
+    expect(
+      (
+        screen.getByRole("checkbox", {
+          name: "My sheet has no MRP: use the selling price as the MRP",
+        }) as HTMLInputElement
+      ).checked,
+    ).toBe(true);
+  });
+
+  it("goes back to choosing a file", async () => {
+    const user = await upload(OWN);
+    await screen.findByText("Match your columns");
+    await user.click(screen.getByRole("button", { name: "Upload a different file" }));
+    expect(await screen.findByLabelText(/Your sheet/)).toBeTruthy();
+    expect(screen.queryByText("Match your columns")).toBeNull();
+  });
+});

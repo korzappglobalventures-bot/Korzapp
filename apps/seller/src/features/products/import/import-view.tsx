@@ -13,15 +13,20 @@ import { useRef, useState } from "react";
 import { useTranslations } from "use-intl";
 import { fetchCategoryAttributes } from "../api";
 import { CategoryTemplate } from "./category-template";
+import { ColumnMapper } from "./column-mapper";
+import { parseCsv } from "./csv";
+import type { Mapping } from "./mapping";
 import { downloadBlob, downloadCsv } from "./download";
 import { csvToXlsx, isXlsxFile, MAX_XLSX_BYTES, XLSX_MIME, xlsxToCsv } from "./xlsx";
 import type { CategoryAttribute } from "../detail-schema";
 import { useCategories, useSellerBrands, useSellerId } from "../hooks";
 import {
   applyAttributes,
+  BASE_COLUMNS,
   buildTemplate,
   isValid,
   MAX_FILE_BYTES,
+  MAX_ROWS,
   parseImport,
   type ImportRow,
   type RowError,
@@ -30,7 +35,7 @@ import { runImport, type ImportSummary, type RowOutcome } from "./run";
 import { alreadyInShop, fetchExistingTitles } from "./existing";
 import { usePickupAddress } from "../../pickup-address/hooks";
 
-type Stage = "pick" | "checking" | "preview" | "running" | "done";
+type Stage = "pick" | "map" | "checking" | "preview" | "running" | "done";
 
 /** Bulk upload: pick a sheet, see every row checked, import the valid ones as drafts. Nothing is sent to the server before "Import". */
 export function ImportView() {
@@ -44,6 +49,9 @@ export function ImportView() {
   const [progress, setProgress] = useState({ done: 0, total: 0 });
   const [summary, setSummary] = useState<ImportSummary | null>(null);
   const [attrFailed, setAttrFailed] = useState(false);
+  // A sheet that is not in our format is matched column by column (ColumnMapper); the table and the matching are kept so the seller can change them.
+  const [source, setSource] = useState<string[][] | null>(null);
+  const [mapping, setMapping] = useState<Mapping | null>(null);
   // Products whose name is already in the shop (by product ref): left out unless the seller asks for them (MISSING.md 10).
   const [dups, setDups] = useState<Set<string>>(new Set());
   const [includeDups, setIncludeDups] = useState(false);
@@ -77,14 +85,44 @@ export function ImportView() {
       setStage("pick");
       return;
     }
+    const table = parseCsv(text);
+    if (table.length === 0) {
+      setFileError({ code: "empty" });
+      setStage("pick");
+      return;
+    }
+    if (table.length - 1 > MAX_ROWS) {
+      setFileError({ code: "tooManyRows", param: String(MAX_ROWS) });
+      setStage("pick");
+      return;
+    }
+    const header = table[0]!.map((h) => h.trim());
+    if (BASE_COLUMNS.every((c) => header.includes(c))) {
+      // our own sheet: checked as it is
+      setSource(null);
+      setMapping(null);
+      await check(text);
+      return;
+    }
+    setSource(table);
+    setMapping(null);
+    setStage("map");
+  };
+
+  /** Checks a sheet in our format: every value, the category details, the names already in the shop. Then the preview. */
+  const check = async (text: string, lineOf?: number[], back: Stage = "pick") => {
+    const cats = categories.data;
+    if (!cats) return;
+    setStage("checking");
     const parsed = parseImport(
       text,
-      categories.data,
+      cats,
       brands.data?.map((b) => ({ id: b.id, name: b.name })) ?? null,
+      lineOf,
     );
     if (parsed.fileError) {
       setFileError(parsed.fileError);
-      setStage("pick");
+      setStage(back);
       return;
     }
     const used = [
@@ -98,7 +136,7 @@ export function ImportView() {
       applyAttributes(parsed.rows, byCategory);
     } catch {
       setAttrFailed(true);
-      setStage("pick");
+      setStage(back);
       return;
     }
     try {
@@ -233,6 +271,25 @@ export function ImportView() {
         ) : null
       ) : null}
 
+      {stage === "map" && source && categories.data ? (
+        <ColumnMapper
+          table={source}
+          categories={categories.data}
+          previous={mapping}
+          onCancel={() => {
+            setSource(null);
+            setMapping(null);
+            setFileError(null);
+            setStage("pick");
+          }}
+          onApply={({ csv, lines, mapping: used }) => {
+            setMapping(used);
+            setFileError(null);
+            void check(csv, lines, "map");
+          }}
+        />
+      ) : null}
+
       {stage === "preview" ? (
         <Card className="space-y-3 p-4">
           <h2 className="text-base font-semibold">{t("import.preview")}</h2>
@@ -266,11 +323,25 @@ export function ImportView() {
                 {t("import.start", { count: validCount })}
               </Button>
             ) : null}
+            {source ? (
+              <Button
+                size="lg"
+                variant="outline"
+                onClick={() => {
+                  setRows([]);
+                  setStage("map");
+                }}
+              >
+                {t("import.map.change")}
+              </Button>
+            ) : null}
             <Button
               size="lg"
               variant="outline"
               onClick={() => {
                 setRows([]);
+                setSource(null);
+                setMapping(null);
                 setStage("pick");
               }}
             >

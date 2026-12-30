@@ -209,6 +209,8 @@ export function parseImport(
   text: string,
   categories: CategoryRef[],
   brands: BrandRef[] | null = [],
+  /** The line of the seller's own file for each data row, when the sheet was rebuilt from matched columns (blank rows were left out). */
+  lineOf?: number[],
 ): Parsed {
   const table = parseCsv(text);
   if (table.length === 0) return { fileError: { code: "empty" }, rows: [], attributeCodes: [] };
@@ -260,7 +262,7 @@ export function parseImport(
       const key = skuCode.toLowerCase();
       const first = seenSku.get(key);
       if (first !== undefined) errors.push({ code: "skuDuplicate", param: String(first) });
-      else seenSku.set(key, n + 1);
+      else seenSku.set(key, lineOf?.[n - 1] ?? n + 1);
     }
     const st = get("stock_type") as (typeof STOCK_TYPES)[number];
     const stockType = (STOCK_TYPES as readonly string[]).includes(st) ? st : null;
@@ -291,7 +293,7 @@ export function parseImport(
       if (v !== "") attributes[code] = v;
     }
     rows.push({
-      line: n + 1,
+      line: lineOf?.[n - 1] ?? n + 1,
       ref,
       title,
       categoryId: cat.id,
