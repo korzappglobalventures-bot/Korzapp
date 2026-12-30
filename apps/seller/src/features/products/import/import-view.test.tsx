@@ -292,3 +292,69 @@ describe("photos chosen with the sheet", () => {
     expect(screen.getByText(/1 photo matches no product/)).toBeTruthy();
   });
 });
+
+describe("several files at once", () => {
+  const own = (name: string) =>
+    new File(["Name,Price,Qty,Type\nClay diya,50,10,Pottery"], name, { type: "text/csv" });
+
+  it("puts a sheet in our format and a sheet of the seller's own together, then checks them as one", async () => {
+    existing = [];
+    const user = userEvent.setup();
+    renderApp("/products/import");
+    const label = await screen.findByLabelText(/Your sheets/);
+    const input = label.parentElement!.querySelector("input[type=file]") as HTMLInputElement;
+    await waitFor(() => expect(input.disabled).toBe(false));
+    expect(input.multiple).toBe(true);
+    await user.upload(input, [
+      new File([SHEET], "ours.csv", { type: "text/csv" }),
+      own("shop.csv"),
+    ]);
+    // the file in our format needs nothing; the other one is matched, and the screen says which file it is
+    expect(await screen.findByText("File 2 of 2: shop.csv")).toBeTruthy();
+    await user.click(
+      screen.getByRole("checkbox", {
+        name: "My sheet has no MRP: use the selling price as the MRP",
+      }),
+    );
+    await user.type(screen.getByLabelText("HSN code for every product"), "6912");
+    await user.click(screen.getByRole("button", { name: "Check my sheet" }));
+    expect(await screen.findByText("3 rows are ready, 0 rows have problems.")).toBeTruthy();
+    // every row says which file it came from, with the row number of that file
+    expect(screen.getByText(/ours\.csv · Row 2/)).toBeTruthy();
+    expect(screen.getByText(/shop\.csv · Row 2/)).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Import 3 rows" })).toBeTruthy();
+  });
+
+  it("names the file that cannot be read", async () => {
+    const user = userEvent.setup();
+    renderApp("/products/import");
+    const label = await screen.findByLabelText(/Your sheets/);
+    const input = label.parentElement!.querySelector("input[type=file]") as HTMLInputElement;
+    await waitFor(() => expect(input.disabled).toBe(false));
+    await user.upload(input, [new File([SHEET], "ours.csv"), new File(["not a zip"], "fake.xlsx")]);
+    expect(await screen.findByText(/fake\.xlsx: .*could not be read as an Excel/)).toBeTruthy();
+  });
+
+  it("refuses more than 500 rows in all", async () => {
+    const user = userEvent.setup();
+    renderApp("/products/import");
+    const label = await screen.findByLabelText(/Your sheets/);
+    const input = label.parentElement!.querySelector("input[type=file]") as HTMLInputElement;
+    await waitFor(() => expect(input.disabled).toBe(false));
+    const big = (name: string) =>
+      new File(
+        [
+          [
+            HEAD,
+            ...Array.from(
+              { length: 300 },
+              (_, i) => `R${i},Pot ${i},Pottery,,6912,IN,yes,S${i},ready,,1000,799,0`,
+            ),
+          ].join("\n"),
+        ],
+        name,
+      );
+    await user.upload(input, [big("a.csv"), big("b.csv")]);
+    expect(await screen.findByText(/more than 500 rows/)).toBeTruthy();
+  });
+});

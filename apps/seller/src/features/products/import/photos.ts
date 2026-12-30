@@ -10,6 +10,8 @@ import { norm } from "./mapping";
 /** What the matching needs of a sheet row. */
 export interface PhotoRow {
   ref: string;
+  /** The code a file name is matched to, when it differs from `ref` (a product code two files share is renamed, but its photo keeps the code). */
+  label?: string;
   skuCode: string;
   title: string;
 }
@@ -50,7 +52,7 @@ export function planPhotos(files: File[], rows: PhotoRow[]): PhotoPlan {
     owners.set(k, set);
   };
   for (const r of rows) {
-    add(key(r.ref), r.ref);
+    add(key(r.label ?? r.ref), r.ref);
     add(key(r.skuCode), r.ref);
     add(key(r.title), r.ref);
   }

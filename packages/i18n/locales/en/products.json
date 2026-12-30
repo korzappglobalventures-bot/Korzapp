@@ -362,8 +362,8 @@
       "download": "Download sheet for this category",
       "downloadExcel": "Download Excel sheet for this category (.xlsx)"
     },
-    "file": "Your sheet (Excel or CSV file)",
-    "limits": "Excel (.xlsx) or CSV, up to 500 rows. Excel up to 2 MB, CSV up to 512 KB. Only the first sheet is read. Nothing is saved until you press Import.",
+    "file": "Your sheets (Excel or CSV files)",
+    "limits": "Choose one file or several at once. Excel (.xlsx) or CSV, up to 500 rows in all. Excel up to 2 MB and CSV up to 512 KB each. Only the first sheet of an Excel file is read. Nothing is saved until you press Import.",
     "how": {
       "title": "How it works",
       "one": "Download the sample sheet and fill one row per variant. Rows with the same product_ref are variants of one product.",
@@ -534,6 +534,9 @@
       "stopped": "You stopped before all photos were added.",
       "noPhotoYet": "{count, plural, one {# new product has} other {# new products have}} no photo yet. Add at least one photo to each before you send it for review.",
       "failed": "{count, plural, one {# photo could not be added} other {# photos could not be added}}"
+    },
+    "multi": {
+      "fileOf": "File {n} of {total}: {name}"
     }
   },
   "customisation": {

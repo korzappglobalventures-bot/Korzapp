@@ -48,6 +48,8 @@ export type RowError = { code: string; param?: string };
 export interface ImportRow {
   /** 1-based line in the file (the header is line 1). */
   line: number;
+  /** The file this row came from, set only when several files are imported together. */
+  source?: string | undefined;
   ref: string;
   title: string;
   categoryId: string | null;

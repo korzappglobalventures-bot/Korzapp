@@ -17,6 +17,7 @@ import { ColumnMapper } from "./column-mapper";
 import { parseCsv } from "./csv";
 import type { Mapping } from "./mapping";
 import { downloadBlob, downloadCsv } from "./download";
+import { mergeParts, RENAMED_REF, type SheetPart } from "./multi";
 import { runPhotos, type PhotoSummary } from "./photo-run";
 import { photoCount, planPhotos } from "./photos";
 import { csvToXlsx, isXlsxFile, MAX_XLSX_BYTES, XLSX_MIME, xlsxToCsv } from "./xlsx";
@@ -39,6 +40,15 @@ import { alreadyInShop, fetchExistingTitles } from "./existing";
 import { usePickupAddress } from "../../pickup-address/hooks";
 
 type Stage = "pick" | "map" | "checking" | "preview" | "running" | "done";
+
+/** One chosen file. A file in our format is ready as it is; one in the seller's own format becomes ready after its columns are matched. */
+interface Source {
+  name: string;
+  table: string[][];
+  ours: boolean;
+  part: SheetPart | null;
+  mapping: Mapping | null;
+}
 
 /** The generic sample sheet: reads the details of the first few categories to pick one a bare row is valid in (see buildSampleSheet). */
 async function sampleSheet(categories: { id: string; name: string }[]): Promise<string> {
@@ -63,9 +73,11 @@ export function ImportView() {
   const [photoFiles, setPhotoFiles] = useState<File[]>([]);
   const [photoSummary, setPhotoSummary] = useState<PhotoSummary | null>(null);
   const [phase, setPhase] = useState<"rows" | "photos">("rows");
-  // A sheet that is not in our format is matched column by column (ColumnMapper); the table and the matching are kept so the seller can change them.
-  const [source, setSource] = useState<string[][] | null>(null);
-  const [mapping, setMapping] = useState<Mapping | null>(null);
+  // The chosen files. A file that is not in our format is matched column by column (ColumnMapper), one file after the other (`mapAt` is the
+  // one being matched); the tables and the matchings are kept so the seller can change them from the preview.
+  const [sources, setSources] = useState<Source[]>([]);
+  const [mapAt, setMapAt] = useState(0);
+  const [fileName, setFileName] = useState<string | null>(null);
   // Products whose name is already in the shop (by product ref): left out unless the seller asks for them (MISSING.md 10).
   const [dups, setDups] = useState<Set<string>>(new Set());
   const [includeDups, setIncludeDups] = useState(false);
@@ -77,54 +89,73 @@ export function ImportView() {
   const tv = t as unknown as (key: string, values?: Record<string, string | number>) => string;
   const msg = (e: RowError) => tv(`import.errors.${e.code}`, { value: e.param ?? "" });
 
-  const onFile = async (file: File | undefined) => {
+  const fail = (error: RowError, name: string | null = null) => {
+    setFileError(error);
+    setFileName(name);
+    setStage("pick");
+  };
+
+  /** Reads the chosen files (one or several), then goes on: to the column matching of the first file that needs it, or to the check. */
+  const onFiles = async (files: File[]) => {
     setFileError(null);
+    setFileName(null);
     setAttrFailed(false);
-    if (!file) return;
-    const excel = isXlsxFile(file);
-    if (file.size > (excel ? MAX_XLSX_BYTES : MAX_FILE_BYTES)) {
-      setFileError({ code: "tooBig" });
-      return;
-    }
+    if (files.length === 0) return;
     if (!categories.data) {
       setFileError({ code: "categoriesNotLoaded" });
       return;
     }
     setStage("checking");
-    let text: string;
-    try {
-      text = excel ? await xlsxToCsv(file) : await file.text();
-    } catch {
-      setFileError({ code: "xlsxUnreadable" });
-      setStage("pick");
+    const list: Source[] = [];
+    for (const file of files) {
+      const excel = isXlsxFile(file);
+      if (file.size > (excel ? MAX_XLSX_BYTES : MAX_FILE_BYTES))
+        return fail({ code: "tooBig" }, file.name);
+      let text: string;
+      try {
+        text = excel ? await xlsxToCsv(file) : await file.text();
+      } catch {
+        return fail({ code: "xlsxUnreadable" }, file.name);
+      }
+      const table = parseCsv(text);
+      if (table.length === 0) return fail({ code: "empty" }, file.name);
+      if (table.length - 1 > MAX_ROWS)
+        return fail({ code: "tooManyRows", param: String(MAX_ROWS) }, file.name);
+      const header = table[0]!.map((h) => h.trim());
+      const ours = BASE_COLUMNS.every((c) => header.includes(c));
+      list.push({
+        name: file.name,
+        table,
+        ours,
+        part: ours ? { name: file.name, csv: text } : null,
+        mapping: null,
+      });
+    }
+    if (list.reduce((n, x) => n + x.table.length - 1, 0) > MAX_ROWS)
+      return fail({ code: "tooManyRows", param: String(MAX_ROWS) });
+    setSources(list);
+    await proceed(list, 0, "pick");
+  };
+
+  /** From file `from` on: the next file that is not in our format is matched; when none is left, all files are put together and checked. */
+  const proceed = async (list: Source[], from: number, back: Stage) => {
+    const next = list.findIndex((x, i) => i >= from && !x.ours);
+    if (next >= 0) {
+      setMapAt(next);
+      setStage("map");
       return;
     }
-    const table = parseCsv(text);
-    if (table.length === 0) {
-      setFileError({ code: "empty" });
-      setStage("pick");
-      return;
-    }
-    if (table.length - 1 > MAX_ROWS) {
-      setFileError({ code: "tooManyRows", param: String(MAX_ROWS) });
-      setStage("pick");
-      return;
-    }
-    const header = table[0]!.map((h) => h.trim());
-    if (BASE_COLUMNS.every((c) => header.includes(c))) {
-      // our own sheet: checked as it is
-      setSource(null);
-      setMapping(null);
-      await check(text);
-      return;
-    }
-    setSource(table);
-    setMapping(null);
-    setStage("map");
+    const merged = mergeParts(list.map((x) => x.part!));
+    await check(merged.csv, merged.lines, merged.sources, back);
   };
 
   /** Checks a sheet in our format: every value, the category details, the names already in the shop. Then the preview. */
-  const check = async (text: string, lineOf?: number[], back: Stage = "pick") => {
+  const check = async (
+    text: string,
+    lineOf?: number[],
+    sourceNames: string[] | null = null,
+    back: Stage = "pick",
+  ) => {
     const cats = categories.data;
     if (!cats) return;
     setStage("checking");
@@ -139,6 +170,8 @@ export function ImportView() {
       setStage(back);
       return;
     }
+    // with several files each row says which file it came from
+    if (sourceNames) parsed.rows.forEach((r, i) => (r.source = sourceNames[i]));
     const used = [
       ...new Set(parsed.rows.map((r) => r.categoryId).filter((c): c is string => c !== null)),
     ];
@@ -220,7 +253,15 @@ export function ImportView() {
   const leftOut = (r: ImportRow) => !includeDups && dups.has(r.ref);
   const importable = rows.filter((r) => !leftOut(r));
   const validCount = importable.filter(isValid).length;
-  const photoPlan = planPhotos(photoFiles, importable.filter(isValid));
+  const photoPlan = planPhotos(
+    photoFiles,
+    importable.filter(isValid).map((r) => ({
+      ref: r.ref,
+      label: r.ref.replace(RENAMED_REF, ""),
+      skuCode: r.skuCode,
+      title: r.title,
+    })),
+  );
   const validProducts = new Set(importable.filter(isValid).map((r) => r.ref)).size;
   const problemCount = importable.length - validCount;
   const dupProducts = new Set(rows.filter((r) => dups.has(r.ref)).map((r) => r.ref)).size;
@@ -230,6 +271,7 @@ export function ImportView() {
       className={`rounded-md border p-2 text-sm ${isValid(r) || leftOut(r) ? "border-border" : "border-destructive"}`}
     >
       <p className="font-medium">
+        {r.source ? `${r.source} · ` : ""}
         {t("import.line", { line: r.line })} · {r.title || "—"} · {r.skuCode || "—"}
       </p>
       {leftOut(r) ? (
@@ -285,7 +327,12 @@ export function ImportView() {
         <CategoryTemplate />
       </Card>
 
-      {fileError ? <Alert variant="error">{msg(fileError)}</Alert> : null}
+      {fileError ? (
+        <Alert variant="error">
+          {fileName ? `${fileName}: ` : ""}
+          {msg(fileError)}
+        </Alert>
+      ) : null}
       {attrFailed ? <Alert variant="error">{t("import.attributesFailed")}</Alert> : null}
       {categories.isError ? <Alert variant="error">{t("import.categoriesFailed")}</Alert> : null}
 
@@ -300,7 +347,8 @@ export function ImportView() {
                 noFileLabel={t("import.noFile")}
                 accept={`.csv,text/csv,.xlsx,${XLSX_MIME}`}
                 disabled={stage === "checking" || categories.isPending}
-                onChange={(e) => void onFile(e.target.files?.[0])}
+                multiple
+                onFilesChange={(picked) => void onFiles(picked)}
               />
             )}
           </Field>
@@ -322,21 +370,34 @@ export function ImportView() {
         ) : null
       ) : null}
 
-      {stage === "map" && source && categories.data ? (
+      {stage === "map" && sources[mapAt] && categories.data ? (
         <ColumnMapper
-          table={source}
+          key={mapAt}
+          table={sources[mapAt]!.table}
           categories={categories.data}
-          previous={mapping}
+          previous={sources[mapAt]!.mapping}
+          heading={
+            sources.length > 1
+              ? t("import.multi.fileOf", {
+                  n: mapAt + 1,
+                  total: sources.length,
+                  name: sources[mapAt]!.name,
+                })
+              : undefined
+          }
+          autoPrefix={sources.length > 1 ? `F${mapAt + 1}-` : ""}
           onCancel={() => {
-            setSource(null);
-            setMapping(null);
+            setSources([]);
             setFileError(null);
             setStage("pick");
           }}
           onApply={({ csv, lines, mapping: used }) => {
-            setMapping(used);
+            const next = sources.map((x, i) =>
+              i === mapAt ? { ...x, part: { name: x.name, csv, lines }, mapping: used } : x,
+            );
+            setSources(next);
             setFileError(null);
-            void check(csv, lines, "map");
+            void proceed(next, mapAt + 1, "map");
           }}
         />
       ) : null}
@@ -431,12 +492,13 @@ export function ImportView() {
                 {t("import.start", { count: validCount })}
               </Button>
             ) : null}
-            {source ? (
+            {sources.some((x) => !x.ours) ? (
               <Button
                 size="lg"
                 variant="outline"
                 onClick={() => {
                   setRows([]);
+                  setMapAt(sources.findIndex((x) => !x.ours));
                   setStage("map");
                 }}
               >
@@ -448,8 +510,7 @@ export function ImportView() {
               variant="outline"
               onClick={() => {
                 setRows([]);
-                setSource(null);
-                setMapping(null);
+                setSources([]);
                 setStage("pick");
               }}
             >
@@ -556,6 +617,7 @@ export function ImportView() {
                   const o = outcomeOf(r.line)!;
                   return (
                     <li key={r.line}>
+                      {r.source ? `${r.source} · ` : ""}
                       {t("import.line", { line: r.line })} ·{" "}
                       {o.status === "failed"
                         ? t(`errors.${o.error}` as never)
@@ -582,6 +644,7 @@ export function ImportView() {
               size="lg"
               onClick={() => {
                 setRows([]);
+                setSources([]);
                 setSummary(null);
                 setPhotoFiles([]);
                 setPhotoSummary(null);

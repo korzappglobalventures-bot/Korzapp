@@ -257,6 +257,8 @@ export function buildMappedCsv(
   attributeCodes: string[] = [],
   /** The attribute codes each category has. A detail is filled only for rows of a category that has it (a value for every row must not land on a category that does not know it). */
   allowed?: Map<string, Set<string>>,
+  /** Put before the codes made for rows that have none (`F2-R5`), so two files imported together never make the same code. */
+  autoPrefix = "",
 ): { csv: string; lines: number[] } {
   const header = [
     ...BASE_COLUMNS,
@@ -286,14 +288,14 @@ export function buildMappedCsv(
         : m.categoryAll;
     const selling = cell("selling_price");
     const out: Record<string, string> = {
-      product_ref: cell("product_ref") || `R${r + 1}`,
+      product_ref: cell("product_ref") || `${autoPrefix}R${r + 1}`,
       title: cell("title"),
       category,
       description: cell("description"),
       hsn_code: cell("hsn_code"),
       origin_country: cell("origin_country"),
       made_by_me: cell("made_by_me"),
-      sku_code: cell("sku_code") || `S${r + 1}`,
+      sku_code: cell("sku_code") || `${autoPrefix}S${r + 1}`,
       stock_type: cell("stock_type"),
       lead_time_days: cell("lead_time_days"),
       mrp:

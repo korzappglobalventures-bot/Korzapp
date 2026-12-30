@@ -33,6 +33,10 @@ interface Props {
   categories: CategoryChoice[];
   /** The matching from an earlier pass on this same sheet (the seller came back to change it). */
   previous: Mapping | null;
+  /** Which file this is when several are imported together, e.g. "File 2 of 3: shop.xlsx". */
+  heading?: string | undefined;
+  /** Put before the product and variant codes made for rows that have none, so files imported together never make the same code. */
+  autoPrefix?: string | undefined;
   onApply: (result: { csv: string; lines: number[]; mapping: Mapping }) => void;
   onCancel: () => void;
 }
@@ -65,7 +69,15 @@ const STOCK_TYPES = ["ready", "one_of_a_kind", "made_to_order"] as const;
  * fields their sheet does not have, and say which of our categories each of their category words means. Nothing is saved here;
  * "Check my sheet" builds a sheet in our format and the usual checks run on it.
  */
-export function ColumnMapper({ table, categories, previous, onApply, onCancel }: Props) {
+export function ColumnMapper({
+  table,
+  categories,
+  previous,
+  heading,
+  autoPrefix = "",
+  onApply,
+  onCancel,
+}: Props) {
   const t = useTranslations("products");
   const tv = t as unknown as (key: string, values?: Record<string, string | number>) => string;
   const locale = useLocale();
@@ -179,7 +191,10 @@ export function ColumnMapper({ table, categories, previous, onApply, onCancel }:
   const preview =
     problems.length > 0
       ? []
-      : parseCsv(buildMappedCsv(table.slice(0, 40), eff, codes, allowed).csv).slice(1, 4);
+      : parseCsv(buildMappedCsv(table.slice(0, 40), eff, codes, allowed, autoPrefix).csv).slice(
+          1,
+          4,
+        );
   const catLabel = (id: string) => {
     const c = categories.find((x) => x.id === id);
     return c ? categoryName(c, locale) : "";
@@ -198,7 +213,7 @@ export function ColumnMapper({ table, categories, previous, onApply, onCancel }:
   );
 
   const apply = () => {
-    const { csv, lines } = buildMappedCsv(table, eff, codes, allowed);
+    const { csv, lines } = buildMappedCsv(table, eff, codes, allowed, autoPrefix);
     if (remember) saveMapping(header, eff);
     onApply({ csv, lines, mapping: eff });
   };
@@ -352,6 +367,7 @@ export function ColumnMapper({ table, categories, previous, onApply, onCancel }:
   return (
     <div className="space-y-4">
       <Card className="space-y-3 p-4">
+        {heading ? <p className="text-sm font-medium text-primary">{heading}</p> : null}
         <h2 className="text-base font-semibold">{tv("import.map.title")}</h2>
         <p className="text-sm text-muted-foreground">{tv("import.map.help")}</p>
         <ul className="space-y-3">{MAIN_FIELDS.map(fieldItem)}</ul>
