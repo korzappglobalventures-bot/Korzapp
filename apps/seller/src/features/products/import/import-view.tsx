@@ -11,6 +11,7 @@ import {
 import { Link } from "@tanstack/react-router";
 import { useRef, useState } from "react";
 import { useLocale, useTranslations } from "use-intl";
+import { BulkSubmit } from "../bulk-submit-panel";
 import { fetchCategoryAttributes } from "../api";
 import { CategoryTemplate } from "./category-template";
 import { ColumnMapper } from "./column-mapper";
@@ -646,6 +647,21 @@ export function ImportView() {
             </div>
           ) : null}
           <p className="text-sm text-muted-foreground">{t("import.nextSteps")}</p>
+          {summary.imported > 0 ? (
+            <div className="space-y-2 rounded-md border border-border p-3">
+              <p className="text-sm text-muted-foreground">{t("bulkSubmit.afterImport")}</p>
+              <BulkSubmit
+                ids={summary.outcomes.flatMap((o) =>
+                  o.status === "imported" ? [o.productId] : [],
+                )}
+                label={t("bulkSubmit.sendImported", {
+                  count: new Set(
+                    summary.outcomes.flatMap((o) => (o.status === "imported" ? [o.productId] : [])),
+                  ).size,
+                })}
+              />
+            </div>
+          ) : null}
           {summary.failed + summary.skipped > 0 ? (
             <ul className="space-y-1 text-sm">
               {rows

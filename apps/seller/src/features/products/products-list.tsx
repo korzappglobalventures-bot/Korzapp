@@ -24,6 +24,26 @@ import { useCommissionRates, useSellerProducts } from "./hooks";
 import { ProductsSummary } from "./products-summary";
 import { useAgentOnly } from "../auth/seller-role";
 import type { ProductItem } from "./schema";
+import { BulkSubmit } from "./bulk-submit-panel";
+
+/** Only a draft or a rejected product can be sent for review. */
+const canSelect = (i: ProductItem) => i.status === "draft" || i.status === "rejected";
+
+type Pick = { selected: Set<string>; toggle: (id: string) => void } | null;
+
+function PickBox({ item, pick }: { item: ProductItem; pick: Pick }) {
+  const t = useTranslations("products");
+  if (!pick || !canSelect(item)) return <span className="size-5 shrink-0" aria-hidden="true" />;
+  return (
+    <input
+      type="checkbox"
+      className="size-5 shrink-0 accent-[var(--color-primary)]"
+      checked={pick.selected.has(item.product_id)}
+      onChange={() => pick.toggle(item.product_id)}
+      aria-label={t("bulkSubmit.select", { title: item.title })}
+    />
+  );
+}
 
 /** Stored paths are bucket-relative ("bucket/object"); a leading slash means a demo file that this app does not serve. */
 function imageSrc(path: string | undefined): string | null {
@@ -188,10 +208,12 @@ function ProductRow({
   item,
   rateBps,
   showCommission,
+  pick,
 }: {
   item: ProductItem;
   rateBps: number | null;
   showCommission: boolean;
+  pick: Pick;
 }) {
   const t = useTranslations("products");
   const { price, stock } = useProductTexts(item);
@@ -200,6 +222,7 @@ function ProductRow({
     <tr className="border-b border-border transition-colors last:border-0 hover:bg-secondary/30">
       <th scope="row" className="px-4 py-3 text-left font-normal">
         <div className="flex items-center gap-3">
+          <PickBox item={item} pick={pick} />
           <Thumb item={item} className="size-12" />
           <div className="min-w-0">
             <Link
@@ -256,10 +279,12 @@ function ProductsTable({
   items,
   rateOf,
   showCommission,
+  pick,
 }: {
   items: ProductItem[];
   rateOf: Map<string, number | null>;
   showCommission: boolean;
+  pick: Pick;
 }) {
   const t = useTranslations("products");
   return (
@@ -298,6 +323,7 @@ function ProductsTable({
                 item={i}
                 rateBps={rateOf.get(i.product_id) ?? null}
                 showCommission={showCommission}
+                pick={pick}
               />
             ))}
           </tbody>
@@ -349,6 +375,21 @@ export function ProductsList({ search }: { search: ProductsSearch }) {
   const rates = useCommissionRates(loadedIds, ready && !agentOnly && !q.isError);
   const rateOf = new Map((rates.data?.items ?? []).map((r) => [r.product_id, r.rate_bps]));
   const showCommission = ready && !agentOnly;
+  // Several drafts can be sent for review at once. Not offered to a delivery agent (they cannot edit products).
+  const [selected, setSelected] = useState<Set<string>>(new Set());
+  const pick: Pick =
+    ready && !agentOnly
+      ? {
+          selected,
+          toggle: (id) =>
+            setSelected((cur) => {
+              const next = new Set(cur);
+              if (!next.delete(id)) next.add(id);
+              return next;
+            }),
+        }
+      : null;
+  const selectable = (q.data?.pages ?? []).flatMap((p) => p.items).filter(canSelect);
 
   let body;
   // A failed next page keeps the rows already shown (wave 1 T9): the full-page error is only for a first load.
@@ -389,14 +430,55 @@ export function ProductsList({ search }: { search: ProductsSearch }) {
         )
       ) : (
         <>
-          <ProductsTable items={items} rateOf={rateOf} showCommission={showCommission} />
+          {pick && selectable.length > 0 ? (
+            <div className="space-y-3 rounded-2xl border border-border bg-card p-3">
+              <div className="flex flex-wrap items-center gap-2">
+                <Button
+                  variant="outline"
+                  onClick={() => setSelected(new Set(selectable.map((i) => i.product_id)))}
+                >
+                  {t("bulkSubmit.selectAll", { count: selectable.length })}
+                </Button>
+                {selected.size > 0 ? (
+                  <Button variant="outline" onClick={() => setSelected(new Set())}>
+                    {t("bulkSubmit.clear")}
+                  </Button>
+                ) : null}
+                <span className="text-sm text-muted-foreground">
+                  {t("bulkSubmit.selectedCount", { count: selected.size })}
+                </span>
+              </div>
+              {selected.size > 0 ? (
+                <BulkSubmit
+                  ids={[...selected]}
+                  label={t("bulkSubmit.sendSelected", { count: selected.size })}
+                  onDone={(s) =>
+                    setSelected((cur) => {
+                      const next = new Set(cur);
+                      for (const i of s.items) if (i.result === "sent") next.delete(i.id);
+                      return next;
+                    })
+                  }
+                />
+              ) : null}
+            </div>
+          ) : null}
+          <ProductsTable
+            items={items}
+            rateOf={rateOf}
+            showCommission={showCommission}
+            pick={pick}
+          />
           <ul className="space-y-3 md:hidden">
             {items.map((i) => (
-              <li key={i.product_id}>
-                <ProductCard
-                  item={i}
-                  rateBps={showCommission ? (rateOf.get(i.product_id) ?? null) : null}
-                />
+              <li key={i.product_id} className="flex items-center gap-2">
+                {pick && canSelect(i) ? <PickBox item={i} pick={pick} /> : null}
+                <div className="min-w-0 flex-1">
+                  <ProductCard
+                    item={i}
+                    rateBps={showCommission ? (rateOf.get(i.product_id) ?? null) : null}
+                  />
+                </div>
               </li>
             ))}
           </ul>

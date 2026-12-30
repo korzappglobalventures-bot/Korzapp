@@ -29,6 +29,23 @@
     "editLabel": "Edit {title}",
     "fixLabel": "Fix {title}"
   },
+  "bulkSubmit": {
+    "selectAll": "Select all drafts shown ({count})",
+    "clear": "Clear selection",
+    "selectedCount": "{count, plural, =0 {No product selected} one {# product selected} other {# products selected}}",
+    "select": "Select {title}",
+    "sendSelected": "{count, plural, one {Send # selected product for review} other {Send # selected products for review}}",
+    "sendImported": "{count, plural, one {Send # new product for review} other {Send all # new products for review}}",
+    "afterImport": "Send the new products for review in one go. A product that is still missing something (a photo, for example) is not sent: you will see what it needs.",
+    "sending": "Sending {done} of {total}…",
+    "sent": "{count, plural, =0 {No product was sent for review.} one {# product sent for review.} other {# products sent for review.}}",
+    "blocked": "{count, plural, one {# product cannot be sent yet. Open it to finish it.} other {# products cannot be sent yet. Open each one to finish it.}}",
+    "failed": "{count, plural, one {# product could not be sent. Try again.} other {# products could not be sent. Try again.}}",
+    "skipped": "{count, plural, one {# product was not a draft, so it was left as it is.} other {# products were not drafts, so they were left as they are.}}",
+    "failedLine": "It could not be sent. Try again, or open it.",
+    "open": "Open product",
+    "crashed": "Something went wrong while sending. Check your products list and try again."
+  },
   "summaryCards": {
     "label": "Product summary",
     "allTitle": "All products",
