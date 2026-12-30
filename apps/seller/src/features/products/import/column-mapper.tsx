@@ -9,6 +9,8 @@ import { parseCsv } from "./csv";
 import {
   buildMappedCsv,
   distinctValues,
+  matchChoice,
+  type EnumChoices,
   guessColumns,
   initialMapping,
   loadMapping,
@@ -95,6 +97,9 @@ export function ColumnMapper({
         categoryByValue: { ...cur.categoryByValue },
         categoryAll: cur.categoryAll,
         mrpSameAsPrice: cur.mrpSameAsPrice,
+        valueByAttr: Object.fromEntries(
+          Object.entries(cur.valueByAttr).map(([k, v]) => [k, { ...v }]),
+        ),
       };
       fn(next);
       return next;
@@ -181,6 +186,10 @@ export function ColumnMapper({
   usedIds.forEach((id, i) =>
     allowed.set(id, new Set((attrQueries[i]?.data ?? []).map((a) => a.code))),
   );
+  const enums = new Map<string, EnumChoices>();
+  for (const a of attributes)
+    if (a.type === "enum" && a.enum_values)
+      enums.set(a.code, { values: a.enum_values, hi: a.enum_values_hi });
   const missingRequiredAttr = attributes.filter(
     (a) =>
       a.required &&
@@ -191,10 +200,9 @@ export function ColumnMapper({
   const preview =
     problems.length > 0
       ? []
-      : parseCsv(buildMappedCsv(table.slice(0, 40), eff, codes, allowed, autoPrefix).csv).slice(
-          1,
-          4,
-        );
+      : parseCsv(
+          buildMappedCsv(table.slice(0, 40), eff, codes, allowed, autoPrefix, enums).csv,
+        ).slice(1, 4);
   const catLabel = (id: string) => {
     const c = categories.find((x) => x.id === id);
     return c ? categoryName(c, locale) : "";
@@ -213,7 +221,7 @@ export function ColumnMapper({
   );
 
   const apply = () => {
-    const { csv, lines } = buildMappedCsv(table, eff, codes, allowed, autoPrefix);
+    const { csv, lines } = buildMappedCsv(table, eff, codes, allowed, autoPrefix, enums);
     if (remember) saveMapping(header, eff);
     onApply({ csv, lines, mapping: eff });
   };
@@ -320,6 +328,12 @@ export function ColumnMapper({
       set((d) => {
         d.defaults[f] = v;
       });
+    const col = eff.columns[f];
+    const def = enums.get(a.code);
+    const unknownWords =
+      def && col !== null && col !== undefined
+        ? distinctValues(table, col).filter((w) => matchChoice(w, def) === null)
+        : [];
     return (
       <li key={a.code} className="grid gap-2 rounded-md border border-border p-3 sm:grid-cols-2">
         <Field label={label} required={a.required}>
@@ -359,6 +373,38 @@ export function ColumnMapper({
               )
             }
           </Field>
+        ) : null}
+        {unknownWords.length > 0 && def ? (
+          <div className="space-y-2 sm:col-span-2">
+            <p className="text-xs text-muted-foreground">
+              {tv("import.map.valuesHelp", { field: label })}
+            </p>
+            {unknownWords.map((w) => (
+              <Field key={norm(w)} label={tv("import.map.wordLabel", { word: w })}>
+                {(control) => (
+                  <Select
+                    {...control}
+                    value={m.valueByAttr[f]?.[norm(w)] ?? ""}
+                    onChange={(e) =>
+                      set((d) => {
+                        const own = { ...(d.valueByAttr[f] ?? {}) };
+                        if (e.target.value === "") delete own[norm(w)];
+                        else own[norm(w)] = e.target.value;
+                        d.valueByAttr[f] = own;
+                      })
+                    }
+                  >
+                    <option value="">{tv("import.map.valueNone")}</option>
+                    {def.values.map((o, i) => (
+                      <option key={o} value={o}>
+                        {locale === "hi" && def.hi?.[i] ? `${o} (${def.hi[i]})` : o}
+                      </option>
+                    ))}
+                  </Select>
+                )}
+              </Field>
+            ))}
+          </div>
         ) : null}
       </li>
     );

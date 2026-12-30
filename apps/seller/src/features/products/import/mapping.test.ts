@@ -1,9 +1,14 @@
 import { describe, expect, it } from "vitest";
+import { parseCsv } from "./csv";
 import { applyAttributes, isValid, parseImport, type CategoryRef } from "./model";
 import {
   buildMappedCsv,
   cleanNumber,
+  choiceFor,
   distinctValues,
+  emptyMapping,
+  matchChoice,
+  norm,
   guessCategories,
   guessColumns,
   initialMapping,
@@ -227,5 +232,47 @@ describe("details of other categories", () => {
     expect(lines[1]!.endsWith(",Veg")).toBe(true); // the snack row
     expect(lines[2]!.endsWith(",")).toBe(true); // the clothing row gets nothing
     expect(lines[3]!.endsWith(",")).toBe(true);
+  });
+});
+
+describe("dropdown value matching", () => {
+  const diet = {
+    values: ["Vegetarian", "Non-vegetarian", "Contains egg"],
+    hi: ["शाकाहारी", "मांसाहारी", "अंडा शामिल"],
+  };
+  it("matches the choice, its Hindi word, or a clear start", () => {
+    expect(matchChoice("vegetarian", diet)).toBe("Vegetarian");
+    expect(matchChoice(" NON-VEGETARIAN ", diet)).toBe("Non-vegetarian");
+    expect(matchChoice("शाकाहारी", diet)).toBe("Vegetarian");
+    expect(matchChoice("मांसाहारी", diet)).toBe("Non-vegetarian");
+    expect(matchChoice("veg", diet)).toBe("Vegetarian");
+    expect(matchChoice("contains egg", diet)).toBe("Contains egg");
+    expect(matchChoice("egg", diet)).toBeNull(); // 3 letters inside a choice is too loose a guess
+  });
+  it("gives no guess when nothing or several fit", () => {
+    expect(matchChoice("maybe", diet)).toBeNull();
+    expect(matchChoice("", diet)).toBeNull();
+    expect(matchChoice("non", { values: ["Non-veg", "Non-dairy"] })).toBeNull();
+  });
+  it("a hand pick beats the guess, an unknown word stays as written", () => {
+    expect(choiceFor("Pure veg", diet, { [norm("Pure veg")]: "Vegetarian" })).toBe("Vegetarian");
+    expect(choiceFor("Pure veg", diet, undefined)).toBe("Pure veg");
+    expect(choiceFor("anything", undefined, undefined)).toBe("anything");
+  });
+  it("buildMappedCsv writes the choice into the sheet", () => {
+    const table = [
+      ["Name", "Diet"],
+      ["Mala", "शाकाहारी"],
+      ["Cake", "Pure veg"],
+    ];
+    const m = {
+      ...emptyMapping(),
+      columns: { title: 0, "attribute:diet": 1 },
+      valueByAttr: { "attribute:diet": { [norm("Pure veg")]: "Vegetarian" } },
+    };
+    const { csv } = buildMappedCsv(table, m, ["diet"], undefined, "", new Map([["diet", diet]]));
+    const rows = parseCsv(csv);
+    expect(rows[1]!.at(-1)).toBe("Vegetarian");
+    expect(rows[2]!.at(-1)).toBe("Vegetarian");
   });
 });

@@ -491,6 +491,8 @@
       "attrHelp": "Some categories need extra details (diet, size, material). Match them too, or give one value for all products.",
       "attrNone": "These categories need no extra details.",
       "leaveEmpty": "— Leave empty —",
+      "valuesHelp": "These words in your sheet are not one of our choices for “{field}”. Say what each one means. If you leave it, that row shows a problem.",
+      "valueNone": "— Not matched (row shows a problem) —",
       "yes": "Yes",
       "no": "No",
       "previewTitle": "How your first products will look",

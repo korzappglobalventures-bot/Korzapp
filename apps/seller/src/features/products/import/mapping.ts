@@ -165,6 +165,50 @@ export function guessCategories(
   return out;
 }
 
+/** The choices of a dropdown category detail, as the seller form knows them (English value stored, Hindi word for display). */
+export interface EnumChoices {
+  values: string[];
+  hi?: string[] | null | undefined;
+}
+
+/**
+ * Which of our choices a seller's word means: equal to a choice or its Hindi word (case, spacing and marks ignored), else the ONE choice
+ * that starts with the word ("veg" is Vegetarian, not Non-vegetarian), else the ONE choice that contains a word of 4+ letters.
+ * Null when nothing or more than one fits, so the seller decides.
+ */
+export function matchChoice(word: string, def: EnumChoices): string | null {
+  const key = norm(word);
+  if (key === "") return null;
+  const names = def.values.map((v, i) =>
+    [norm(v), def.hi?.[i] ? norm(def.hi[i]!) : ""].filter((n) => n !== ""),
+  );
+  const exact = def.values.filter((_, i) => names[i]!.includes(key));
+  if (exact.length === 1) return exact[0]!;
+  if (exact.length > 1) return null;
+  const starts = def.values.filter(
+    (_, i) => key.length >= 3 && names[i]!.some((n) => n.startsWith(key)),
+  );
+  if (starts.length === 1) return starts[0]!;
+  if (starts.length > 1) return null;
+  const inside = def.values.filter(
+    (_, i) => key.length >= 4 && names[i]!.some((n) => n.includes(key)),
+  );
+  return inside.length === 1 ? inside[0]! : null;
+}
+
+/** The choice for one cell: the seller's own pick for that word, else the automatic match, else the cell as written (the row check then reports it). */
+export function choiceFor(
+  word: string,
+  def: EnumChoices | undefined,
+  picks: Record<string, string> | undefined,
+): string {
+  if (!def) return word;
+  const key = norm(word);
+  const own = picks?.[key];
+  if (own !== undefined && own !== "") return own;
+  return matchChoice(word, def) ?? word;
+}
+
 export interface Mapping {
   /** Field (or `attribute:<code>`) to the index of the seller's column, or null when the sheet has no such column. */
   columns: Record<string, number | null>;
@@ -176,6 +220,8 @@ export interface Mapping {
   categoryAll: string;
   /** The sheet has no MRP column: use the selling price as the MRP. */
   mrpSameAsPrice: boolean;
+  /** Per dropdown detail (`attribute:<code>`): the seller's word (normalised) to one of our choices, only where the seller picked it by hand. */
+  valueByAttr: Record<string, Record<string, string>>;
 }
 
 export const DEFAULT_VALUES: Record<string, string> = {
@@ -191,6 +237,7 @@ export function emptyMapping(): Mapping {
     categoryByValue: {},
     categoryAll: "",
     mrpSameAsPrice: false,
+    valueByAttr: {},
   };
 }
 
@@ -260,6 +307,8 @@ export function buildMappedCsv(
   allowed?: Map<string, Set<string>>,
   /** Put before the codes made for rows that have none (`F2-R5`), so two files imported together never make the same code. */
   autoPrefix = "",
+  /** The choices of each dropdown detail by code: a word in the sheet is turned into the choice it means. */
+  enums?: Map<string, EnumChoices>,
 ): { csv: string; lines: number[] } {
   const header = [
     ...BASE_COLUMNS,
@@ -313,7 +362,9 @@ export function buildMappedCsv(
     rows.push([
       ...header.slice(0, BASE_COLUMNS.length + 2).map((h) => out[h] ?? ""),
       ...attributeCodes.map((c) =>
-        allowed && category !== "" && !allowed.get(category)?.has(c) ? "" : cell(`attribute:${c}`),
+        allowed && category !== "" && !allowed.get(category)?.has(c)
+          ? ""
+          : choiceFor(cell(`attribute:${c}`), enums?.get(c), m.valueByAttr[`attribute:${c}`]),
       ),
     ]);
     lines.push(r + 1);
@@ -334,6 +385,7 @@ interface Saved {
   categoryByValue: Record<string, string>;
   categoryAll: string;
   mrpSameAsPrice: boolean;
+  valueByAttr?: Record<string, Record<string, string>>;
 }
 
 export function saveMapping(
@@ -352,6 +404,7 @@ export function saveMapping(
       categoryByValue: m.categoryByValue,
       categoryAll: m.categoryAll,
       mrpSameAsPrice: m.mrpSameAsPrice,
+      valueByAttr: m.valueByAttr,
     };
     // keep the last few sheets only
     const keys = Object.keys(all);
@@ -381,6 +434,7 @@ export function loadMapping(
       categoryByValue: s.categoryByValue ?? {},
       categoryAll: s.categoryAll ?? "",
       mrpSameAsPrice: Boolean(s.mrpSameAsPrice),
+      valueByAttr: s.valueByAttr ?? {},
     };
   } catch {
     return null;
