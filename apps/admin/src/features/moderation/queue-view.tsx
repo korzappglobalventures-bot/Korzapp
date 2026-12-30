@@ -1,7 +1,9 @@
 import { formatPaise } from "@korza/shared";
 import { Button, Card, EmptyState, FormMessage, ImageOff, Skeleton, useDelayed } from "@korza/ui";
 import { Link } from "@tanstack/react-router";
+import { useState } from "react";
 import { useLocale, useTranslations } from "use-intl";
+import { BulkApproveBar } from "./bulk-approve-bar";
 import { env } from "../../lib/env";
 import { hoursSince, useWaitingLabel } from "../kyc/waiting";
 import { DeskQueryError } from "../shell/admin-page";
@@ -77,10 +79,32 @@ function TitleLink({ item }: { item: QueueItem }) {
 }
 
 /** The queue as the admin table with phone cards (people-catalog-16), with how long each item has waited. */
-function Rows({ items }: { items: QueueItem[] }) {
+function Rows({
+  items,
+  flagged,
+  selected,
+  toggle,
+}: {
+  items: QueueItem[];
+  flagged: Map<string, string[]> | undefined;
+  selected: Set<string>;
+  toggle: (id: string) => void;
+}) {
   const t = useTranslations("moderation");
-  const flagged = useModerationFlags(items.map((i) => i.product_id)).data;
   const r = useRow();
+  // a listing with a banned word must be opened and read: it cannot be picked for the bulk approval
+  const pickBox = (i: QueueItem) =>
+    flagged?.get(i.product_id) ? (
+      <span className="size-5 shrink-0" aria-hidden="true" />
+    ) : (
+      <input
+        type="checkbox"
+        className="size-5 shrink-0 accent-[var(--color-primary)]"
+        checked={selected.has(i.product_id)}
+        onChange={() => toggle(i.product_id)}
+        aria-label={t("bulk.select", { title: i.title })}
+      />
+    );
   return (
     <>
       <Card className="hidden overflow-x-auto md:block">
@@ -110,6 +134,7 @@ function Rows({ items }: { items: QueueItem[] }) {
               <tr key={i.product_id} className="border-b border-border last:border-0">
                 <th scope="row" className="px-3 py-2 text-left font-medium">
                   <div className="flex items-center gap-3">
+                    {pickBox(i)}
                     <Thumb item={i} />
                     <div className="min-w-0">
                       <TitleLink item={i} />
@@ -144,6 +169,7 @@ function Rows({ items }: { items: QueueItem[] }) {
         {items.map((i) => (
           <li key={i.product_id}>
             <Card className="flex items-start gap-3 p-3">
+              {pickBox(i)}
               <Thumb item={i} />
               <div className="min-w-0 flex-1 space-y-1">
                 <TitleLink item={i} />
@@ -174,6 +200,10 @@ export function QueueView() {
   const t = useTranslations("moderation");
   const q = useModerationQueue();
   const showSkeleton = useDelayed(q.isPending);
+  const [selected, setSelected] = useState<Set<string>>(new Set());
+  const flagged = useModerationFlags(
+    (q.data?.pages ?? []).flatMap((p) => p.items.map((i) => i.product_id)),
+  ).data;
 
   if (q.isError && !q.data) {
     return (
@@ -197,9 +227,49 @@ export function QueueView() {
   const items = q.data?.pages.flatMap((p) => p.items) ?? [];
   if (items.length === 0) return <EmptyState title={t("empty")} hint={t("emptyHint")} />;
   const total = q.data?.pages[0]?.total ?? items.length;
+  const pickable = items.filter((i) => !flagged?.get(i.product_id));
+  const toggle = (id: string) =>
+    setSelected((cur) => {
+      const next = new Set(cur);
+      if (!next.delete(id)) next.add(id);
+      return next;
+    });
   return (
     <div className="space-y-4">
-      <Rows items={items} />
+      <Card className="space-y-3 p-3">
+        <div className="flex flex-wrap items-center gap-2">
+          <Button
+            variant="outline"
+            onClick={() => setSelected(new Set(pickable.map((i) => i.product_id)))}
+          >
+            {t("bulk.selectAll", { count: pickable.length })}
+          </Button>
+          {selected.size > 0 ? (
+            <Button variant="outline" onClick={() => setSelected(new Set())}>
+              {t("bulk.clear")}
+            </Button>
+          ) : null}
+          <span className="text-sm text-muted-foreground">
+            {t("bulk.selectedCount", { count: selected.size })}
+          </span>
+        </div>
+        {items.length > pickable.length ? (
+          <p className="text-sm text-muted-foreground">
+            {t("bulk.flaggedNote", { count: items.length - pickable.length })}
+          </p>
+        ) : null}
+        <BulkApproveBar
+          ids={[...selected]}
+          onDone={(s) =>
+            setSelected((cur) => {
+              const next = new Set(cur);
+              for (const i of s.items) if (i.result === "approved") next.delete(i.id);
+              return next;
+            })
+          }
+        />
+      </Card>
+      <Rows items={items} flagged={flagged} selected={selected} toggle={toggle} />
       <div className="flex flex-col items-center gap-2">
         <p className="text-sm text-muted-foreground" aria-live="polite">
           {t("showing", { shown: items.length, total })}

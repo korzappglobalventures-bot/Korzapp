@@ -123,6 +123,41 @@ describe("moderation queue", () => {
   });
 });
 
+describe("bulk approval", () => {
+  it("approves the picked listings after one confirmation, with each one's own version", async () => {
+    serve({
+      moderation_queue: () => ({ items: [qItem(1), qItem(2), qItem(3)], next: null, total: 3 }),
+      moderation_flags: () => ({ flags: [{ product_id: "p-3", words: ["gold"] }] }),
+      moderation_product: (args) =>
+        prod({ product_id: args["p_product_id"], title: "T-" + args["p_product_id"], version: 7 }),
+      review_product: (args) =>
+        prod({ product_id: args["p_product_id"], status: "published", version: 8 }),
+    });
+    const user = userEvent.setup();
+    renderApp("/moderation");
+    await screen.findAllByText("Waiting 1");
+    // a listing with a banned word cannot be picked: only 2 are offered
+    await user.click(await screen.findByRole("button", { name: "Select all shown (2)" }));
+    await user.click(screen.getByRole("button", { name: "Approve and publish 2 listings" }));
+    expect(calls("review_product")).toHaveLength(0); // nothing happens before the confirmation
+    await user.click(screen.getByRole("button", { name: "Yes, approve and publish 2" }));
+    await waitFor(() => expect(calls("review_product")).toHaveLength(2));
+    expect(calls("review_product").map((c) => c[1])).toEqual([
+      expect.objectContaining({
+        p_product_id: "p-1",
+        p_decision: "approve",
+        p_expected_version: 7,
+      }),
+      expect.objectContaining({
+        p_product_id: "p-2",
+        p_decision: "approve",
+        p_expected_version: 7,
+      }),
+    ]);
+    expect(await screen.findByText("2 listings approved and published.")).toBeTruthy();
+  });
+});
+
 describe("moderation review", () => {
   it("shows the photos, details and variants", async () => {
     serve({ moderation_product: () => prod() });

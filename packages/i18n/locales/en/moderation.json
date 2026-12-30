@@ -77,5 +77,30 @@
     "body": "{seller} will see the reason below and can change the listing and send it again.",
     "action": "Reject listing",
     "reasonLabel": "Reason the seller will read"
+  },
+  "bulk": {
+    "selectAll": "Select all shown ({count})",
+    "clear": "Clear selection",
+    "selectedCount": "{count, plural, =0 {No listing selected} one {# listing selected} other {# listings selected}}",
+    "select": "Select {title}",
+    "flaggedNote": "{count, plural, one {# listing has a banned word. Open it and read it: it cannot be approved in bulk.} other {# listings have a banned word. Open each one and read it: they cannot be approved in bulk.}}",
+    "approveSelected": "{count, plural, one {Approve and publish # listing} other {Approve and publish # listings}}",
+    "approving": "Approving {done} of {total}…",
+    "confirmTitle": "{count, plural, one {Publish # listing?} other {Publish # listings?}}",
+    "confirmBody": "Each one goes live for customers at once, as if you had approved it on its own page. Rejecting is done one listing at a time, with a reason.",
+    "confirmYes": "{count, plural, one {Yes, approve and publish #} other {Yes, approve and publish #}}",
+    "cancel": "Cancel",
+    "approved": "{count, plural, =0 {No listing was approved.} one {# listing approved and published.} other {# listings approved and published.}}",
+    "notApproved": "{count, plural, one {# listing was not approved. Open it to see why.} other {# listings were not approved. Open each one to see why.}}",
+    "open": "Open listing",
+    "crashed": "Something went wrong while approving. Check the queue and try again.",
+    "reason": {
+      "maker_checker": "You cannot approve a listing from a shop you created or own.",
+      "incomplete": "Something required is still missing on this listing.",
+      "not_reviewable": "It is no longer waiting for review.",
+      "stale_version": "The seller changed it just now. Open it and check again.",
+      "forbidden": "You are not allowed to approve listings.",
+      "unknown": "It could not be approved. Open it and try again."
+    }
   }
 }
