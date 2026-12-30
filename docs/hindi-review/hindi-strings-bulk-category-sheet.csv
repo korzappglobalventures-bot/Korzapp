@@ -105,3 +105,4 @@ products.import.photos.noPhotoYet,"{count, plural, one {# new product has} other
 products.import.photos.failed,"{count, plural, one {# photo could not be added} other {# photos could not be added}}","{count, plural, one {# फ़ोटो जोड़ी नहीं जा सकी} other {# फ़ोटो जोड़ी नहीं जा सकीं}}",
 products.import.map.valuesHelp,"These words in your sheet are not one of our choices for “{field}”. Say what each one means. If you leave it, that row shows a problem.","आपकी शीट के ये शब्द “{field}” के हमारे विकल्पों में से कोई नहीं हैं। बताइए हर एक का क्या मतलब है। खाली छोड़ने पर वह पंक्ति गलती दिखाएगी।",
 products.import.map.valueNone,"— Not matched (row shows a problem) —","— मिलाया नहीं (पंक्ति में गलती दिखेगी) —",
+products.import.photos.chooseFolder,"Choose folder","फ़ोल्डर चुनें",

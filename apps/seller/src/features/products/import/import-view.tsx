@@ -58,6 +58,11 @@ async function sampleSheet(categories: { id: string; name: string }[]): Promise<
 }
 
 /** Bulk upload: pick a sheet, see every row checked, import the valid ones as drafts. Nothing is sent to the server before "Import". */
+/** The browser's folder picker: every file in the chosen folder and the folders inside it. */
+const FOLDER_ATTRS = { webkitdirectory: "" } as Record<string, string>;
+/** Files a folder holds that are never photos and would only clutter the "not a photo" list. */
+const JUNK_FILES = new Set(["thumbs.db", ".ds_store", "desktop.ini"]);
+
 export function ImportView() {
   const t = useTranslations("products");
   const locale = useLocale();
@@ -457,11 +462,26 @@ export function ImportView() {
                     accept="image/*"
                     buttonLabel={t("import.photos.choose")}
                     noFileLabel={t("import.photos.none")}
-                    formatChosen={(fs) => t("import.photos.chosen", { count: fs.length })}
+                    fileName={
+                      photoFiles.length > 0
+                        ? t("import.photos.chosen", { count: photoFiles.length })
+                        : ""
+                    }
                     onFilesChange={setPhotoFiles}
                   />
                 )}
               </Field>
+              {/* A whole folder (and the folders inside it) in one go; the same matching by file name follows. Computer browsers only. */}
+              <FileInput
+                {...FOLDER_ATTRS}
+                multiple
+                accept="image/*"
+                buttonLabel={t("import.photos.chooseFolder")}
+                fileName=""
+                onFilesChange={(fs) =>
+                  setPhotoFiles(fs.filter((f) => !JUNK_FILES.has(f.name.toLowerCase())))
+                }
+              />
               {photoFiles.length > 0 ? (
                 <div className="space-y-1 text-sm" aria-live="polite">
                   <p>

@@ -523,6 +523,7 @@
       "help": "Choose all your photos together. Name each photo like the product code in your sheet: P1.jpg is the main photo of product P1, P1-2.jpg the second one. The product name or a variant code also works. Photos are added after the products are made. Without a photo a product cannot be sent for review.",
       "label": "Photos of your products",
       "choose": "Choose photos",
+      "chooseFolder": "Choose folder",
       "none": "No photos chosen yet",
       "chosen": "{count, plural, one {# photo chosen} other {# photos chosen}}",
       "matched": "{photos, plural, one {# photo matches} other {# photos match}} {products, plural, one {# product} other {# products}} in your sheet.",
