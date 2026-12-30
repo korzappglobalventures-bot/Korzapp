@@ -278,3 +278,17 @@ describe("a sheet the seller made on their own", () => {
     expect(screen.queryByText("Match your columns")).toBeNull();
   });
 });
+
+describe("photos chosen with the sheet", () => {
+  it("are matched to the products by file name before anything is imported", async () => {
+    existing = [];
+    const user = await upload(SHEET);
+    await screen.findByText("2 rows are ready, 0 rows have problems.");
+    const input = document.querySelector("input[type=file][multiple]") as HTMLInputElement;
+    const jpg = (n: string) => new File(["x"], n, { type: "image/jpeg" });
+    await user.upload(input, [jpg("P1.jpg"), jpg("P1-2.jpg"), jpg("nothing.jpg")]);
+    expect(await screen.findByText("2 photos match 1 product in your sheet.")).toBeTruthy();
+    expect(screen.getByText(/1 product has no photo yet/)).toBeTruthy();
+    expect(screen.getByText(/1 photo matches no product/)).toBeTruthy();
+  });
+});

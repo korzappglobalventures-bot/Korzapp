@@ -515,6 +515,25 @@
       },
       "moreFields": "More details (optional)",
       "moreAttrs": "{count, plural, one {# optional detail} other {# optional details}}"
+    },
+    "photos": {
+      "title": "Photos (optional)",
+      "help": "Choose all your photos together. Name each photo like the product code in your sheet: P1.jpg is the main photo of product P1, P1-2.jpg the second one. The product name or a variant code also works. Photos are added after the products are made. Without a photo a product cannot be sent for review.",
+      "label": "Photos of your products",
+      "choose": "Choose photos",
+      "none": "No photos chosen yet",
+      "chosen": "{count, plural, one {# photo chosen} other {# photos chosen}}",
+      "matched": "{photos, plural, one {# photo matches} other {# photos match}} {products, plural, one {# product} other {# products}} in your sheet.",
+      "withoutPhoto": "{count, plural, one {# product has} other {# products have}} no photo yet. You can add them later from the product page.",
+      "unmatched": "{count, plural, one {# photo matches no product} other {# photos match no product}} (rename it like the product code)",
+      "ambiguous": "{count, plural, one {# photo fits two products} other {# photos fit two products}} (rename it)",
+      "tooMany": "{count, plural, one {# photo is over the limit of 8 per product} other {# photos are over the limit of 8 per product}}",
+      "notImage": "{count, plural, one {# file is not a photo} other {# files are not photos}}",
+      "progress": "{total, plural, one {Adding {done} of # photo…} other {Adding {done} of # photos…}}",
+      "result": "{photos, plural, one {# photo was added} other {# photos were added}} to {products, plural, one {# product} other {# products}}.",
+      "stopped": "You stopped before all photos were added.",
+      "noPhotoYet": "{count, plural, one {# new product has} other {# new products have}} no photo yet. Add at least one photo to each before you send it for review.",
+      "failed": "{count, plural, one {# photo could not be added} other {# photos could not be added}}"
     }
   },
   "customisation": {

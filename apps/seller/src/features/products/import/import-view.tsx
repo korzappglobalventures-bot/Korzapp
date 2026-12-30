@@ -17,6 +17,8 @@ import { ColumnMapper } from "./column-mapper";
 import { parseCsv } from "./csv";
 import type { Mapping } from "./mapping";
 import { downloadBlob, downloadCsv } from "./download";
+import { runPhotos, type PhotoSummary } from "./photo-run";
+import { photoCount, planPhotos } from "./photos";
 import { csvToXlsx, isXlsxFile, MAX_XLSX_BYTES, XLSX_MIME, xlsxToCsv } from "./xlsx";
 import type { CategoryAttribute } from "../detail-schema";
 import { useCategories, useSellerBrands, useSellerId } from "../hooks";
@@ -49,6 +51,10 @@ export function ImportView() {
   const [progress, setProgress] = useState({ done: 0, total: 0 });
   const [summary, setSummary] = useState<ImportSummary | null>(null);
   const [attrFailed, setAttrFailed] = useState(false);
+  // Photos chosen together with the sheet are matched to products by file name (photos.ts) and added after the products are made (photo-run.ts).
+  const [photoFiles, setPhotoFiles] = useState<File[]>([]);
+  const [photoSummary, setPhotoSummary] = useState<PhotoSummary | null>(null);
+  const [phase, setPhase] = useState<"rows" | "photos">("rows");
   // A sheet that is not in our format is matched column by column (ColumnMapper); the table and the matching are kept so the seller can change them.
   const [source, setSource] = useState<string[][] | null>(null);
   const [mapping, setMapping] = useState<Mapping | null>(null);
@@ -158,6 +164,8 @@ export function ImportView() {
     if (!sellerId.data) return;
     abort.current = new AbortController();
     setProgress({ done: 0, total: importable.length });
+    setPhase("rows");
+    setPhotoSummary(null);
     setStage("running");
     const result = await runImport({
       rows: importable,
@@ -167,12 +175,45 @@ export function ImportView() {
       onProgress: (done, total) => setProgress({ done, total }),
     });
     setSummary(result);
+    // the photos of the products that were really made, product by product
+    const refOfLine = new Map(importable.map((r) => [r.line, r.ref]));
+    const productOfRef = new Map<string, string>();
+    for (const o of result.outcomes) {
+      if (o.status !== "imported") continue;
+      const ref = refOfLine.get(o.line);
+      if (ref !== undefined && !productOfRef.has(ref)) productOfRef.set(ref, o.productId);
+    }
+    const titleOfRef = new Map(importable.map((r) => [r.ref, r.title]));
+    const jobs = [...photoPlan.byRef]
+      .filter(([ref]) => productOfRef.has(ref))
+      .map(([ref, files]) => ({
+        ref,
+        productId: productOfRef.get(ref)!,
+        title: titleOfRef.get(ref) ?? "",
+        files,
+      }));
+    if (jobs.length > 0 && !result.cancelled) {
+      const total = jobs.reduce((n, j) => n + j.files.length, 0);
+      setPhase("photos");
+      setProgress({ done: 0, total });
+      setPhotoSummary(
+        await runPhotos({
+          jobs,
+          sellerId: sellerId.data,
+          importId: importId.current,
+          signal: abort.current.signal,
+          onProgress: (done, t) => setProgress({ done, total: t }),
+        }),
+      );
+    }
     setStage("done");
   };
 
   const leftOut = (r: ImportRow) => !includeDups && dups.has(r.ref);
   const importable = rows.filter((r) => !leftOut(r));
   const validCount = importable.filter(isValid).length;
+  const photoPlan = planPhotos(photoFiles, importable.filter(isValid));
+  const validProducts = new Set(importable.filter(isValid).map((r) => r.ref)).size;
   const problemCount = importable.length - validCount;
   const dupProducts = new Set(rows.filter((r) => dups.has(r.ref)).map((r) => r.ref)).size;
   const rowItem = (r: ImportRow) => (
@@ -316,6 +357,63 @@ export function ImportView() {
           {validCount > 0 && problemCount > 0 ? (
             <Alert variant="info">{t("import.partial")}</Alert>
           ) : null}
+          {validCount > 0 ? (
+            <div className="space-y-2 rounded-md border border-border p-3">
+              <h3 className="text-sm font-semibold">{t("import.photos.title")}</h3>
+              <p className="text-sm text-muted-foreground">{t("import.photos.help")}</p>
+              <Field label={t("import.photos.label")}>
+                {(control) => (
+                  <FileInput
+                    {...control}
+                    multiple
+                    accept="image/*"
+                    buttonLabel={t("import.photos.choose")}
+                    noFileLabel={t("import.photos.none")}
+                    formatChosen={(fs) => t("import.photos.chosen", { count: fs.length })}
+                    onFilesChange={setPhotoFiles}
+                  />
+                )}
+              </Field>
+              {photoFiles.length > 0 ? (
+                <div className="space-y-1 text-sm" aria-live="polite">
+                  <p>
+                    {t("import.photos.matched", {
+                      photos: photoCount(photoPlan),
+                      products: photoPlan.byRef.size,
+                    })}
+                  </p>
+                  {validProducts > photoPlan.byRef.size ? (
+                    <p className="text-muted-foreground">
+                      {t("import.photos.withoutPhoto", {
+                        count: validProducts - photoPlan.byRef.size,
+                      })}
+                    </p>
+                  ) : null}
+                  {(
+                    [
+                      ["unmatched", photoPlan.unmatched],
+                      ["ambiguous", photoPlan.ambiguous],
+                      ["tooMany", photoPlan.tooMany],
+                      ["notImage", photoPlan.notImage],
+                    ] as const
+                  ).map(([kind, list]) =>
+                    list.length > 0 ? (
+                      <details key={kind} className="rounded-md border border-border">
+                        <summary className="flex min-h-12 cursor-pointer items-center px-3 font-medium">
+                          {tv(`import.photos.${kind}`, { count: list.length })}
+                        </summary>
+                        <ul className="list-disc space-y-1 p-3 pl-8">
+                          {list.slice(0, 50).map((f, i) => (
+                            <li key={i}>{f.name}</li>
+                          ))}
+                        </ul>
+                      </details>
+                    ) : null,
+                  )}
+                </div>
+              ) : null}
+            </div>
+          ) : null}
           {/* The counts and the action come before the row list, so they are not below hundreds of rows. */}
           <div className="flex flex-wrap gap-2">
             {validCount > 0 ? (
@@ -375,7 +473,11 @@ export function ImportView() {
 
       {stage === "running" ? (
         <Card className="space-y-3 p-4" aria-live="polite">
-          <p>{t("import.progress", { done: progress.done, total: progress.total })}</p>
+          <p>
+            {phase === "photos"
+              ? t("import.photos.progress", { done: progress.done, total: progress.total })
+              : t("import.progress", { done: progress.done, total: progress.total })}
+          </p>
           <progress
             className="h-3 w-full"
             value={progress.done}
@@ -399,6 +501,42 @@ export function ImportView() {
               failed: summary.failed,
             })}
           </p>
+          {photoSummary ? (
+            <div className="space-y-1">
+              <p>
+                {t("import.photos.result", {
+                  photos: photoSummary.added,
+                  products: photoSummary.productsWithPhoto,
+                })}
+              </p>
+              {photoSummary.cancelled ? (
+                <Alert variant="info">{t("import.photos.stopped")}</Alert>
+              ) : null}
+              {summary.products - photoSummary.productsWithPhoto > 0 ? (
+                <p className="text-sm text-muted-foreground">
+                  {t("import.photos.noPhotoYet", {
+                    count: summary.products - photoSummary.productsWithPhoto,
+                  })}
+                </p>
+              ) : null}
+              {photoSummary.failed > 0 ? (
+                <details className="rounded-md border border-border" open>
+                  <summary className="flex min-h-12 cursor-pointer items-center px-3 text-sm font-medium">
+                    {t("import.photos.failed", { count: photoSummary.failed })}
+                  </summary>
+                  <ul className="list-disc space-y-1 p-3 pl-8 text-sm">
+                    {photoSummary.results
+                      .filter((r) => r.status === "failed")
+                      .map((r, i) => (
+                        <li key={i}>
+                          {r.name} · {tv(`images.errors.${r.error ?? "unknown"}`)}
+                        </li>
+                      ))}
+                  </ul>
+                </details>
+              ) : null}
+            </div>
+          ) : null}
           <p className="text-sm text-muted-foreground">{t("import.nextSteps")}</p>
           {summary.failed + summary.skipped > 0 ? (
             <ul className="space-y-1 text-sm">
@@ -435,6 +573,8 @@ export function ImportView() {
               onClick={() => {
                 setRows([]);
                 setSummary(null);
+                setPhotoFiles([]);
+                setPhotoSummary(null);
                 setStage("pick");
               }}
             >
