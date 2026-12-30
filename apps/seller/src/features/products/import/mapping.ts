@@ -91,12 +91,14 @@ const SYNONYMS: Record<MapField, string[]> = {
 export function guessColumns(
   header: string[],
   attributes: { code: string; label: string; label_hi?: string | null | undefined }[] = [],
+  /** Guess the category details only (the base fields are settled already and must not take a column again). */
+  attributesOnly = false,
 ): Record<string, number | null> {
   const cols = header.map(norm);
   const used = new Set<number>();
   const out: Record<string, number | null> = {};
   const wanted: { field: string; words: string[] }[] = [
-    ...MAP_FIELDS.map((f) => ({ field: f as string, words: SYNONYMS[f] })),
+    ...(attributesOnly ? [] : MAP_FIELDS).map((f) => ({ field: f as string, words: SYNONYMS[f] })),
     ...attributes.map((a) => ({
       field: `attribute:${a.code}`,
       words: [norm(a.label), norm(a.code), a.label_hi ? norm(a.label_hi) : ""].filter(

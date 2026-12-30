@@ -174,6 +174,7 @@ export function ColumnMapper({
     const guessed = guessColumns(
       header.map((h, i) => (taken.has(i) ? "" : h)),
       fresh,
+      true,
     );
     const columns = { ...m.columns };
     for (const x of fresh) columns[`attribute:${x.code}`] = guessed[`attribute:${x.code}`] ?? null;

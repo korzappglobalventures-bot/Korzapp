@@ -55,6 +55,12 @@ describe("guessing", () => {
     expect(c["stock_qty"]).toBe(4);
     expect(c["hsn_code"]).toBe(5);
   });
+  it("a detail called like a base word (Product type) is not taken by the category", () => {
+    const header = ["Name", "", "Price", "Product type"];
+    const c = guessColumns(header, [{ code: "product_type", label: "Product type" }], true);
+    expect(c["attribute:product_type"]).toBe(3);
+    expect(c["category"]).toBeUndefined();
+  });
   it("uses a column for one field only", () => {
     const c = guessColumns(["Price", "Selling price"]);
     expect(c["selling_price"]).toBe(1);
