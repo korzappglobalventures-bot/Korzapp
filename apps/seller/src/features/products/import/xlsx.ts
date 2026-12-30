@@ -29,7 +29,9 @@ function cellText(v: unknown): string {
 /** Reads the FIRST sheet of an Excel file and returns it as CSV text. Throws when the file is not a readable .xlsx. */
 export async function xlsxToCsv(file: Blob | ArrayBuffer): Promise<string> {
   const { readSheet } = await import("read-excel-file/universal-single-thread");
-  const input = file instanceof ArrayBuffer ? file : await file.arrayBuffer();
+  // A File or Blob is read to bytes; raw bytes (an ArrayBuffer, possibly from another realm) are passed on as they are.
+  const input =
+    typeof (file as Blob).arrayBuffer === "function" ? await (file as Blob).arrayBuffer() : file;
   const rows = (await readSheet(input)) as unknown[][];
   // Stop early on a huge sheet: the importer refuses more than MAX_ROWS anyway, and one extra row is enough for it to say so.
   const kept = rows.slice(0, MAX_ROWS + 3);
