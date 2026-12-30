@@ -64,13 +64,19 @@ export function Button({
       className={cn(buttonVariants({ variant, size, block }), className)}
       aria-disabled={loading || undefined}
       aria-busy={loading || undefined}
-      onClick={(event) => {
-        if (loading) {
-          event.preventDefault();
-          return;
-        }
-        onClick?.(event);
-      }}
+      // No handler at all unless there is something to guard or call: a plain submit button must also render inside a Server Component
+      // (React refuses an event handler there), as the diet / material filter bar on the category and shop pages does.
+      onClick={
+        loading || onClick
+          ? (event) => {
+              if (loading) {
+                event.preventDefault();
+                return;
+              }
+              onClick?.(event);
+            }
+          : undefined
+      }
       {...props}
     >
       {loading ? <Spinner /> : null}
