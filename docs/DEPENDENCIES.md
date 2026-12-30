@@ -110,6 +110,8 @@ foreach ($app in @("seller","admin")) {
 
 # seller only: installable PWA, offline delivery-mode outbox
 pnpm --filter @korza/seller add dexie@4.4.7 workbox-window@7.4.1
+# seller only: Excel (.xlsx) in the bulk upload, exact pins, loaded on demand (2026-12-30; MIT; no Web Worker used: the universal-single-thread entry)
+pnpm --filter @korza/seller add --save-exact read-excel-file@9.3.33 write-excel-file@4.1.24
 pnpm --filter @korza/seller add -D vite-plugin-pwa@2.0.0 workbox-build@7.4.1 @vite-pwa/assets-generator@2.0.0
 ```
 

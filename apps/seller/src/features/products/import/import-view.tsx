@@ -13,6 +13,8 @@ import { useRef, useState } from "react";
 import { useTranslations } from "use-intl";
 import { fetchCategoryAttributes } from "../api";
 import { CategoryTemplate } from "./category-template";
+import { downloadBlob, downloadCsv } from "./download";
+import { csvToXlsx, isXlsxFile, MAX_XLSX_BYTES, XLSX_MIME, xlsxToCsv } from "./xlsx";
 import type { CategoryAttribute } from "../detail-schema";
 import { useCategories, useSellerBrands, useSellerId } from "../hooks";
 import {
@@ -29,15 +31,6 @@ import { alreadyInShop, fetchExistingTitles } from "./existing";
 import { usePickupAddress } from "../../pickup-address/hooks";
 
 type Stage = "pick" | "checking" | "preview" | "running" | "done";
-
-function download(name: string, text: string) {
-  const url = URL.createObjectURL(new Blob(["﻿" + text], { type: "text/csv;charset=utf-8" }));
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = name;
-  a.click();
-  URL.revokeObjectURL(url);
-}
 
 /** Bulk upload: pick a sheet, see every row checked, import the valid ones as drafts. Nothing is sent to the server before "Import". */
 export function ImportView() {
@@ -66,7 +59,8 @@ export function ImportView() {
     setFileError(null);
     setAttrFailed(false);
     if (!file) return;
-    if (file.size > MAX_FILE_BYTES) {
+    const excel = isXlsxFile(file);
+    if (file.size > (excel ? MAX_XLSX_BYTES : MAX_FILE_BYTES)) {
       setFileError({ code: "tooBig" });
       return;
     }
@@ -75,8 +69,16 @@ export function ImportView() {
       return;
     }
     setStage("checking");
+    let text: string;
+    try {
+      text = excel ? await xlsxToCsv(file) : await file.text();
+    } catch {
+      setFileError({ code: "xlsxUnreadable" });
+      setStage("pick");
+      return;
+    }
     const parsed = parseImport(
-      await file.text(),
+      text,
       categories.data,
       brands.data?.map((b) => ({ id: b.id, name: b.name })) ?? null,
     );
@@ -170,17 +172,28 @@ export function ImportView() {
         </ol>
         <div className="flex flex-wrap gap-2">
           <Button
+            disabled={!categories.data}
+            onClick={() =>
+              categories.data &&
+              void csvToXlsx(buildTemplate(categories.data)).then((b) =>
+                downloadBlob("korza-products-template.xlsx", b),
+              )
+            }
+          >
+            {t("import.templateExcel")}
+          </Button>
+          <Button
             variant="outline"
             disabled={!categories.data}
             onClick={() =>
               categories.data &&
-              download("korza-products-template.csv", buildTemplate(categories.data))
+              downloadCsv("korza-products-template.csv", buildTemplate(categories.data))
             }
           >
             {t("import.template")}
           </Button>
         </div>
-        <CategoryTemplate onDownload={download} />
+        <CategoryTemplate />
       </Card>
 
       {fileError ? <Alert variant="error">{msg(fileError)}</Alert> : null}
@@ -196,7 +209,7 @@ export function ImportView() {
                 size="lg"
                 buttonLabel={t("import.chooseFile")}
                 noFileLabel={t("import.noFile")}
-                accept=".csv,text/csv"
+                accept={`.csv,text/csv,.xlsx,${XLSX_MIME}`}
                 disabled={stage === "checking" || categories.isPending}
                 onChange={(e) => void onFile(e.target.files?.[0])}
               />

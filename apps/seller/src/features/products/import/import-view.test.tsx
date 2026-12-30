@@ -11,6 +11,7 @@ import {
 } from "../../../test/supabase-mock";
 import { alreadyInShop, titleKey } from "./existing";
 import { DESCRIPTION_MAX, parseImport } from "./model";
+import { csvToXlsx } from "./xlsx";
 
 vi.mock("../../../lib/supabase", async () => ({
   supabase: (await import("../../../test/supabase-mock")).supabaseMock,
@@ -192,5 +193,37 @@ describe("sheet for one category", () => {
     expect(screen.getByText("attribute:net_qty")).toBeTruthy();
     const button = await screen.findByRole("button", { name: "Download sheet for this category" });
     expect((button as HTMLButtonElement).disabled).toBe(false);
+  });
+});
+
+describe("Excel upload", () => {
+  it("reads an .xlsx sheet like a CSV one", async () => {
+    const blob = await csvToXlsx(SHEET);
+    const bytes = await blob.arrayBuffer();
+    const user = userEvent.setup();
+    renderApp("/products/import");
+    const button = await screen.findByLabelText(/Your sheet/);
+    const input = button.parentElement!.querySelector("input[type=file]") as HTMLInputElement;
+    await waitFor(() => expect(input.disabled).toBe(false));
+    expect(input.accept).toContain(".xlsx");
+    await user.upload(input, new File([bytes], "sheet.xlsx", { type: "" }));
+    expect(await screen.findByText(/Row 2/)).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Import 1 row" })).toBeTruthy();
+  });
+
+  it("says so when a file named .xlsx is not an Excel file", async () => {
+    const user = userEvent.setup();
+    renderApp("/products/import");
+    const button = await screen.findByLabelText(/Your sheet/);
+    const input = button.parentElement!.querySelector("input[type=file]") as HTMLInputElement;
+    await waitFor(() => expect(input.disabled).toBe(false));
+    await user.upload(input, new File(["not a zip"], "fake.xlsx"));
+    expect(await screen.findByText(/could not be read as an Excel/)).toBeTruthy();
+  });
+
+  it("offers the Excel sample sheet", async () => {
+    renderApp("/products/import");
+    const b = await screen.findByRole("button", { name: "Download Excel sample (.xlsx)" });
+    await waitFor(() => expect((b as HTMLButtonElement).disabled).toBe(false));
   });
 });

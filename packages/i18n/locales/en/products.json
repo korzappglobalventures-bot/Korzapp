@@ -359,10 +359,11 @@
       "none": "This category needs no extra columns.",
       "failed": "Could not load the details of this category. Try again.",
       "deleteExamples": "The sheet has example rows. Replace them with your own products before you upload.",
-      "download": "Download sheet for this category"
+      "download": "Download sheet for this category",
+      "downloadExcel": "Download Excel sheet for this category (.xlsx)"
     },
-    "file": "Your sheet (CSV file)",
-    "limits": "CSV only, up to 500 rows and 512 KB. Nothing is saved until you press Import.",
+    "file": "Your sheet (Excel or CSV file)",
+    "limits": "Excel (.xlsx) or CSV, up to 500 rows. Excel up to 2 MB, CSV up to 512 KB. Only the first sheet is read. Nothing is saved until you press Import.",
     "how": {
       "title": "How it works",
       "one": "Download the sample sheet and fill one row per variant. Rows with the same product_ref are variants of one product.",
@@ -421,7 +422,8 @@
       "attributeRequired": "The attribute {value} is required for this category.",
       "attributeInvalid": "The value of the attribute {value} is not valid.",
       "attributeUnknown": "The attribute {value} is not used by this category.",
-      "description": "Description is too long: at most {value} characters."
+      "description": "Description is too long: at most {value} characters.",
+      "xlsxUnreadable": "This file could not be read as an Excel (.xlsx) file. Save it again as .xlsx or CSV and choose it again."
     },
     "chooseFile": "Choose CSV file",
     "noFile": "No file chosen yet",
@@ -434,7 +436,24 @@
     "addPickupAddress": "Add the pickup address in Delivery settings",
     "problemRows": "{count, plural, one {# row with problems} other {# rows with problems}}",
     "readyRows": "{count, plural, one {Show the # ready row} other {Show the # ready rows}}",
-    "leftOutRows": "{count, plural, one {Show the # row left out} other {Show the # rows left out}}"
+    "leftOutRows": "{count, plural, one {Show the # row left out} other {Show the # rows left out}}",
+    "templateExcel": "Download Excel sample (.xlsx)",
+    "help": {
+      "sheet": "How to fill",
+      "column": "Column",
+      "needed": "Needed",
+      "write": "What to write",
+      "base": {
+        "product_ref": "Any short code. Rows with the same code are variants (sizes, packs) of one product.",
+        "title": "The product name, 3 to 200 characters.",
+        "category": "Exactly the name of your category, as in the category list.",
+        "stock_type": "ready, one_of_a_kind or made_to_order.",
+        "made_by_me": "yes if you make it yourself, otherwise no.",
+        "mrp": "Maximum retail price in rupees, a number.",
+        "selling_price": "Your selling price in rupees, not more than the MRP.",
+        "stock_qty": "How many you have. Use 0 for made to order."
+      }
+    }
   },
   "customisation": {
     "title": "Customisation options",

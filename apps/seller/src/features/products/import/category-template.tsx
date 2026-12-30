@@ -4,7 +4,21 @@ import { useLocale, useTranslations } from "use-intl";
 import { categoryName } from "../category-tree";
 import type { CategoryAttribute } from "../detail-schema";
 import { useCategories, useCategoryAttributes } from "../hooks";
-import { buildCategoryTemplate } from "./model";
+import { downloadBlob, downloadCsv } from "./download";
+import { BASE_COLUMNS, buildCategoryTemplate } from "./model";
+import { csvToXlsx } from "./xlsx";
+
+/** The base columns that get a line in the help sheet of the Excel file (the others are explained on the screen). */
+const HELP_BASE = [
+  "product_ref",
+  "title",
+  "category",
+  "stock_type",
+  "made_by_me",
+  "mrp",
+  "selling_price",
+  "stock_qty",
+] as const satisfies readonly (typeof BASE_COLUMNS)[number][];
 
 /** The label a seller reads: the Hindi one when the app is in Hindi and one exists. */
 function attributeLabel(a: CategoryAttribute, locale: string): string {
@@ -22,11 +36,7 @@ function choices(a: CategoryAttribute, locale: string): string[] {
  * The sheet of one category: the seller picks a category (grocery, clothes, jewellery ...), sees the columns that category
  * needs (required ones first) and downloads a sheet with exactly those columns and example rows.
  */
-export function CategoryTemplate({
-  onDownload,
-}: {
-  onDownload: (name: string, text: string) => void;
-}) {
+export function CategoryTemplate() {
   const t = useTranslations("products");
   const tv = t as unknown as (key: string, values?: Record<string, string | number>) => string;
   const locale = useLocale();
@@ -36,14 +46,43 @@ export function CategoryTemplate({
   const category = categories.data?.find((c) => c.id === categoryId);
   const list = attributes.data ?? [];
 
-  const download = () => {
-    if (!category || !attributes.data) return;
+  const fileName = (ext: string) => {
     const slug =
-      category.name
+      (category?.name ?? "")
         .toLowerCase()
         .replace(/[^a-z0-9]+/g, "-")
         .replace(/^-+|-+$/g, "") || "category";
-    onDownload(`korza-products-${slug}.csv`, buildCategoryTemplate(category, attributes.data));
+    return `korza-products-${slug}.${ext}`;
+  };
+  const download = () => {
+    if (!category || !attributes.data) return;
+    downloadCsv(fileName("csv"), buildCategoryTemplate(category, attributes.data));
+  };
+  const downloadExcel = async () => {
+    if (!category || !attributes.data) return;
+    const need = (r: boolean) =>
+      r ? tv("import.category.required") : tv("import.category.optional");
+    const rows = [
+      [tv("import.help.column"), tv("import.help.needed"), tv("import.help.write")],
+      ...HELP_BASE.map((c) => [c, need(true), tv(`import.help.base.${c}`)]),
+      ...attributes.data.map((a) => [
+        `attribute:${a.code}`,
+        need(a.required),
+        [
+          attributeLabel(a, locale),
+          a.type === "enum" ? choices(a, locale).join(", ") : "",
+          a.type === "bool" ? tv("import.category.yesNo") : "",
+          a.type === "number" ? tv("import.category.number") : "",
+        ]
+          .filter((x) => x !== "")
+          .join(" · "),
+      ]),
+    ];
+    const blob = await csvToXlsx(buildCategoryTemplate(category, attributes.data), {
+      name: tv("import.help.sheet"),
+      rows,
+    });
+    downloadBlob(fileName("xlsx"), blob);
   };
 
   return (
@@ -102,9 +141,14 @@ export function CategoryTemplate({
             </ul>
           )}
           <p className="text-xs text-muted-foreground">{tv("import.category.deleteExamples")}</p>
-          <Button variant="outline" disabled={!attributes.data} onClick={download}>
-            {tv("import.category.download")}
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            <Button disabled={!attributes.data} onClick={() => void downloadExcel()}>
+              {tv("import.category.downloadExcel")}
+            </Button>
+            <Button variant="outline" disabled={!attributes.data} onClick={download}>
+              {tv("import.category.download")}
+            </Button>
+          </div>
         </div>
       )}
     </div>
