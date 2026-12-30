@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { csvField, parseCsv } from "./csv";
 import {
   applyAttributes,
+  buildCategoryTemplate,
   buildTemplate,
   groupProducts,
   isValid,
@@ -424,5 +425,65 @@ describe("brand column", () => {
       brands,
     );
     expect(p.rows[1]!.errors.map((e) => e.code)).toContain("productMismatch");
+  });
+});
+
+describe("category sheet", () => {
+  const attrs = [
+    {
+      code: "diet",
+      label: "Diet",
+      type: "enum" as const,
+      enum_values: ["Veg", "Non-veg"],
+      required: true,
+    },
+    {
+      code: "net_qty",
+      label: "Net quantity",
+      type: "number" as const,
+      enum_values: null,
+      required: true,
+    },
+    {
+      code: "organic",
+      label: "Organic",
+      type: "bool" as const,
+      enum_values: null,
+      required: false,
+    },
+    {
+      code: "flavour",
+      label: "Flavour",
+      type: "text" as const,
+      enum_values: null,
+      required: false,
+    },
+  ];
+  const grocery: CategoryRef = { id: "c-g", name: "Packaged snacks", slug: "snacks" };
+
+  it("has only that category's attribute columns, in the server's order", () => {
+    const head = buildCategoryTemplate(grocery, attrs).split("\r\n")[0]!;
+    expect(
+      head.endsWith("attribute:diet,attribute:net_qty,attribute:organic,attribute:flavour"),
+    ).toBe(true);
+  });
+  it("is a sheet the importer accepts: examples fit the type of each column", () => {
+    const sheet = buildCategoryTemplate(grocery, attrs);
+    const p = parseImport(sheet, [grocery]);
+    expect(p.fileError).toBeNull();
+    applyAttributes(p.rows, new Map([[grocery.id, attrs]]));
+    expect(p.rows).toHaveLength(3);
+    expect(p.rows.every((r) => r.categoryId === grocery.id)).toBe(true);
+    expect(p.rows.every(isValid)).toBe(true);
+    expect(p.rows[0]!.attributes).toEqual({
+      diet: "Veg",
+      net_qty: 1,
+      organic: true,
+      flavour: "Example",
+    });
+  });
+  it("works for a category with no attributes", () => {
+    const p = parseImport(buildCategoryTemplate(grocery, []), [grocery]);
+    expect(p.rows.every(isValid)).toBe(true);
   });
 });

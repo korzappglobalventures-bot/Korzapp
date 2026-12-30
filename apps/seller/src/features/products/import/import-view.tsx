@@ -12,6 +12,7 @@ import { Link } from "@tanstack/react-router";
 import { useRef, useState } from "react";
 import { useTranslations } from "use-intl";
 import { fetchCategoryAttributes } from "../api";
+import { CategoryTemplate } from "./category-template";
 import type { CategoryAttribute } from "../detail-schema";
 import { useCategories, useSellerBrands, useSellerId } from "../hooks";
 import {
@@ -179,6 +180,7 @@ export function ImportView() {
             {t("import.template")}
           </Button>
         </div>
+        <CategoryTemplate onDownload={download} />
       </Card>
 
       {fileError ? <Alert variant="error">{msg(fileError)}</Alert> : null}

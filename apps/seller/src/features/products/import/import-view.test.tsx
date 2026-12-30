@@ -28,6 +28,7 @@ const SHEET = [
 let hasAddress = true;
 let existing: string[] = ["Blue Clay  Pot"];
 let productsFail = false;
+let categoryAttrs: unknown[] = [];
 function serve() {
   supabaseMock.rpc.mockImplementation(async (name) => {
     if (name === "current_seller_ids") return { data: [SELLER], error: null };
@@ -36,7 +37,8 @@ function serve() {
         data: { categories: [{ id: "cat-1", parent_id: null, name: "Pottery", depth: 0 }] },
         error: null,
       };
-    if (name === "list_category_attributes") return { data: { attributes: [] }, error: null };
+    if (name === "list_category_attributes")
+      return { data: { attributes: categoryAttrs }, error: null };
     if (name === "seller_brands") return { data: [], error: null };
     if (name === "get_pickup_address")
       return {
@@ -88,6 +90,7 @@ beforeEach(() => {
   hasAddress = true;
   existing = ["Blue Clay  Pot"];
   productsFail = false;
+  categoryAttrs = [];
   serve();
 });
 
@@ -157,5 +160,37 @@ describe("bulk upload screen", () => {
     const problems = await screen.findByRole("list", { name: "1 row with problems" });
     expect(problems.textContent).toContain("Row 4");
     expect(screen.getByText("Show the 2 ready rows").closest("details")?.open).toBe(false);
+  });
+});
+
+describe("sheet for one category", () => {
+  it("lists the columns of the chosen category, required first, and offers its sheet", async () => {
+    categoryAttrs = [
+      {
+        code: "diet",
+        label: "Diet",
+        type: "enum",
+        enum_values: ["Veg", "Non-veg"],
+        required: true,
+      },
+      {
+        code: "net_qty",
+        label: "Net quantity",
+        type: "number",
+        enum_values: null,
+        required: false,
+      },
+    ];
+    const user = userEvent.setup();
+    renderApp("/products/import");
+    const select = await screen.findByLabelText("Category of the sheet");
+    await waitFor(() => expect((select as HTMLSelectElement).disabled).toBe(false));
+    expect(screen.queryByRole("button", { name: "Download sheet for this category" })).toBeNull();
+    await user.selectOptions(select, "cat-1");
+    expect(await screen.findByText("attribute:diet")).toBeTruthy();
+    expect(screen.getByText(/Choices \(type one exactly\): Veg, Non-veg/)).toBeTruthy();
+    expect(screen.getByText("attribute:net_qty")).toBeTruthy();
+    const button = await screen.findByRole("button", { name: "Download sheet for this category" });
+    expect((button as HTMLButtonElement).disabled).toBe(false);
   });
 });

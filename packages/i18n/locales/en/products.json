@@ -345,6 +345,22 @@
     "title": "Bulk upload",
     "link": "Bulk upload from a sheet",
     "template": "Download sample sheet",
+    "category": {
+      "title": "Sheet for one category",
+      "help": "Grocery, clothes, jewellery and other categories need different details. Choose your category to get a sheet with exactly the columns it needs.",
+      "label": "Category of the sheet",
+      "placeholder": "Choose a category",
+      "columns": "This category adds these columns:",
+      "required": "required",
+      "optional": "optional",
+      "choices": "Choices (type one exactly)",
+      "yesNo": "yes or no",
+      "number": "a number",
+      "none": "This category needs no extra columns.",
+      "failed": "Could not load the details of this category. Try again.",
+      "deleteExamples": "The sheet has example rows. Replace them with your own products before you upload.",
+      "download": "Download sheet for this category"
+    },
     "file": "Your sheet (CSV file)",
     "limits": "CSV only, up to 500 rows and 512 KB. Nothing is saved until you press Import.",
     "how": {

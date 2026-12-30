@@ -72,7 +72,12 @@ export interface ImportRow {
  * The sample rows use the seller's own first category, so the sheet it downloads is always one it can re-upload without a
  * "category not found" error, whatever categories this catalog actually has.
  */
-export function buildTemplate(categories: CategoryRef[], attributeCodes: string[] = []): string {
+export function buildTemplate(
+  categories: CategoryRef[],
+  attributeCodes: string[] = [],
+  /** One example value per attribute code (same order); a missing one leaves the cell blank. */
+  attributeExamples: string[] = [],
+): string {
   const category = categories[0]?.name ?? "";
   const header = [
     ...BASE_COLUMNS,
@@ -127,9 +132,35 @@ export function buildTemplate(categories: CategoryRef[], attributeCodes: string[
       "0",
     ],
   ];
-  return [header, ...rows.map((r) => [...r, "", "", ...attributeCodes.map(() => "")])]
+  return [
+    header,
+    ...rows.map((r) => [...r, "", "", ...attributeCodes.map((_, i) => attributeExamples[i] ?? "")]),
+  ]
     .map((r) => r.map(csvField).join(","))
     .join("\r\n");
+}
+
+/**
+ * An example cell for one category attribute, so the downloaded sheet is a file the seller can re-upload as it is
+ * (typed the way applyAttributes reads it): the first choice, a number, "yes", or a short text.
+ */
+export function attributeExample(d: Pick<CategoryAttribute, "type" | "enum_values">): string {
+  if (d.type === "enum") return d.enum_values?.[0] ?? "";
+  if (d.type === "number") return "1";
+  if (d.type === "bool") return "yes";
+  return "Example";
+}
+
+/** The sheet of ONE category: the base columns plus that category's attribute columns, with example rows in that category. */
+export function buildCategoryTemplate(
+  category: CategoryRef,
+  attributes: CategoryAttribute[],
+): string {
+  return buildTemplate(
+    [category],
+    attributes.map((a) => a.code),
+    attributes.map(attributeExample),
+  );
 }
 
 const norm = (s: string) => s.trim().toLowerCase().replace(/\s+/g, " ");
