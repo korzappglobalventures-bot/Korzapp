@@ -5,7 +5,8 @@ import { randomBytes } from "node:crypto";
 // the seller app's own screens, plus the same api.* RPCs and Storage calls the app makes, sent with the seller's own session token.
 // The Supabase address and public key are read from the app's own requests, never from an env file.
 
-export const SELLER_URL = "http://localhost:5174";
+/** The seller app to test. Default is the usual dev port; set E2E_SELLER_URL when another checkout owns 5174. */
+export const SELLER_URL = process.env["E2E_SELLER_URL"] ?? "http://localhost:5174";
 export const OTP = "123456";
 export const SELLER_A_PHONE = process.env["E2E_SELLER_PHONE"] ?? "9999900001"; // Rangoli Home Studio (dev seed)
 export const SELLER_B_PHONE = process.env["E2E_SELLER_B_PHONE"] ?? "9999900002"; // Annapurna Pantry (dev seed)
@@ -211,10 +212,28 @@ export class SellerApi {
     return result;
   }
 
-  async firstCategoryName(): Promise<string> {
-    const r = await this.rpc<{ categories: { name: string }[] }>("list_categories");
+  /**
+   * A category whose products need no extra details, so a bare sheet row (the base columns only) is importable. Since the category tree and its
+   * attributes (2026-12-26) the first category asks for required details (net quantity, shelf life, diet ...), so the first one is no longer
+   * a safe choice. The name must be unique (the importer refuses a name two categories share).
+   */
+  async plainCategoryName(): Promise<string> {
+    const r = await this.rpc<{ categories: { id: string; name: string }[] }>("list_categories");
     if (r.error || !r.data.categories[0]) throw new Error(`list_categories: ${r.error}`);
-    return r.data.categories[0].name;
+    const norm = (n: string) => n.trim().toLowerCase().replace(/\s+/g, " ");
+    const seen = new Map<string, number>();
+    for (const c of r.data.categories) seen.set(norm(c.name), (seen.get(norm(c.name)) ?? 0) + 1);
+    for (const c of r.data.categories) {
+      if (seen.get(norm(c.name)) !== 1) continue;
+      const at = await this.rpc<{ attributes: { required: boolean }[] }>(
+        "list_category_attributes",
+        {
+          p_category_id: c.id,
+        },
+      );
+      if (!at.error && !at.data.attributes.some((x) => x.required)) return c.name;
+    }
+    throw new Error("no category without required details on this database");
   }
 }
 

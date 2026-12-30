@@ -3,6 +3,7 @@ import { csvField, parseCsv } from "./csv";
 import {
   applyAttributes,
   buildCategoryTemplate,
+  buildSampleSheet,
   buildTemplate,
   groupProducts,
   isValid,
@@ -485,5 +486,36 @@ describe("category sheet", () => {
   it("works for a category with no attributes", () => {
     const p = parseImport(buildCategoryTemplate(grocery, []), [grocery]);
     expect(p.rows.every(isValid)).toBe(true);
+  });
+});
+
+describe("generic sample sheet", () => {
+  const first: CategoryRef = { id: "c-food", name: "Food and snacks" };
+  const second: CategoryRef = { id: "c-home", name: "Home decor" };
+  const needed = [
+    { code: "diet", label: "Diet", type: "enum" as const, enum_values: ["Veg"], required: true },
+  ];
+  const optional = [
+    { code: "care", label: "Care", type: "text" as const, enum_values: null, required: false },
+  ];
+
+  it("uses the first category a bare row is valid in, with the base columns only", () => {
+    const sheet = buildSampleSheet([first, second], [needed, optional]);
+    const p = parseImport(sheet, [first, second]);
+    expect(p.rows.every((r) => r.categoryId === "c-home")).toBe(true);
+    expect(sheet.split("\r\n")[0]).not.toContain("attribute:");
+    applyAttributes(p.rows, new Map([["c-home", optional]]));
+    expect(p.rows.every(isValid)).toBe(true);
+  });
+  it("falls back to the first category with its details filled, still a sheet that imports", () => {
+    const sheet = buildSampleSheet([first, second], [needed, needed]);
+    const p = parseImport(sheet, [first, second]);
+    applyAttributes(p.rows, new Map([["c-food", needed]]));
+    expect(p.rows.every(isValid)).toBe(true);
+    expect(sheet.split("\r\n")[0]).toContain("attribute:diet");
+  });
+  it("skips a category whose details could not be read", () => {
+    const sheet = buildSampleSheet([first, second], [null, []]);
+    expect(parseImport(sheet, [first, second]).rows[0]!.categoryId).toBe("c-home");
   });
 });

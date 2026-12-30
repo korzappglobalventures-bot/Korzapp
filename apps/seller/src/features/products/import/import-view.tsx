@@ -25,7 +25,8 @@ import { useCategories, useSellerBrands, useSellerId } from "../hooks";
 import {
   applyAttributes,
   BASE_COLUMNS,
-  buildTemplate,
+  buildSampleSheet,
+  SAMPLE_CATEGORY_TRIES,
   isValid,
   MAX_FILE_BYTES,
   MAX_ROWS,
@@ -38,6 +39,13 @@ import { alreadyInShop, fetchExistingTitles } from "./existing";
 import { usePickupAddress } from "../../pickup-address/hooks";
 
 type Stage = "pick" | "map" | "checking" | "preview" | "running" | "done";
+
+/** The generic sample sheet: reads the details of the first few categories to pick one a bare row is valid in (see buildSampleSheet). */
+async function sampleSheet(categories: { id: string; name: string }[]): Promise<string> {
+  const some = categories.slice(0, SAMPLE_CATEGORY_TRIES);
+  const lists = await Promise.all(some.map((c) => fetchCategoryAttributes(c.id).catch(() => null)));
+  return buildSampleSheet(some, lists);
+}
 
 /** Bulk upload: pick a sheet, see every row checked, import the valid ones as drafts. Nothing is sent to the server before "Import". */
 export function ImportView() {
@@ -254,9 +262,9 @@ export function ImportView() {
             disabled={!categories.data}
             onClick={() =>
               categories.data &&
-              void csvToXlsx(buildTemplate(categories.data)).then((b) =>
-                downloadBlob("korza-products-template.xlsx", b),
-              )
+              void sampleSheet(categories.data)
+                .then((text) => csvToXlsx(text))
+                .then((b) => downloadBlob("korza-products-template.xlsx", b))
             }
           >
             {t("import.templateExcel")}
@@ -266,7 +274,9 @@ export function ImportView() {
             disabled={!categories.data}
             onClick={() =>
               categories.data &&
-              downloadCsv("korza-products-template.csv", buildTemplate(categories.data))
+              void sampleSheet(categories.data).then((text) =>
+                downloadCsv("korza-products-template.csv", text),
+              )
             }
           >
             {t("import.template")}

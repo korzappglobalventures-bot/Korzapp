@@ -49,7 +49,7 @@ test.describe.serial("seller bulk upload", () => {
     calls = countRpcCalls(a);
     await signInSeller(a, SELLER_A_PHONE);
     await api.ready();
-    category = await api.firstCategoryName();
+    category = await api.plainCategoryName();
     const ids = (await api.rpc<string[]>("current_seller_ids")).data;
     // a cold hosted database can answer the first call with a statement timeout: ask up to three times
     let pickup = await api.rpc<{ has_address: boolean }>("get_pickup_address", {
@@ -148,7 +148,7 @@ test.describe.serial("seller bulk upload", () => {
     await a.goto(`${SELLER_URL}/products?q=${encodeURIComponent(PREFIX)}`, {
       waitUntil: "networkidle",
     });
-    const card = a.getByRole("link").filter({ hasText: title("Pot") });
+    const card = a.getByRole("row").filter({ hasText: title("Pot") });
     await expect(card).toContainText("Draft");
     await expect(card).toContainText("799");
     await expect(card).toContainText("1,199");
@@ -194,9 +194,10 @@ test.describe.serial("seller bulk upload", () => {
     // over 512 KB
     await pick(sheet([row("BIG", "Big", { description: "x".repeat(520 * 1024) })]));
     await expect(a.getByText("The file is too large.")).toBeVisible();
-    // columns missing
+    // not our format: nothing is refused, the seller is asked to match the columns (and nothing is sent)
     await pick("product_ref,title\r\nX,Some name");
-    await expect(a.getByText(/These columns are missing: category, description/)).toBeVisible();
+    await expect(a.getByRole("heading", { name: "Match your columns" })).toBeVisible();
+    await a.getByRole("button", { name: "Upload a different file" }).click();
     // empty
     await pick("");
     await expect(a.getByText("The file is empty.")).toBeVisible();
@@ -207,19 +208,33 @@ test.describe.serial("seller bulk upload", () => {
   // ---------------------------------------------------------------------------------------------------------------
   test("(c) a row the server refuses does not stop the next rows", async () => {
     await open();
-    // 5001 characters passes the sheet check (it has no description limit) and fails seller_create_product (invalid_input).
-    await pick(
-      sheet([
-        row("C1", "First"),
-        row("C2", "TooLong", { description: "d".repeat(5001) }),
-        row("C3", "Third"),
-      ]),
-    );
-    await expect(a.getByText("3 rows are ready, 0 rows have problems.")).toBeVisible();
-    await a.getByRole("button", { name: "Import 3 rows" }).click();
-    expect(await summaryOf()).toBe(
-      "2 variants imported into 2 new draft products. 0 skipped, 1 failed.",
-    );
+    // The sheet check now stops a too long description itself, so the server's refusal of one row is made here: the create call of the row
+    // titled "TooLong" is answered with invalid_input (what the server says to a value it will not keep), every other call goes through.
+    await a.route("**/rest/v1/rpc/seller_create_product", async (route) => {
+      const body = route.request().postDataJSON() as { p_title?: string };
+      if (body.p_title?.includes("TooLong")) {
+        await route.fulfill({
+          status: 400,
+          contentType: "application/json",
+          body: JSON.stringify({
+            code: "P0001",
+            message: "invalid_input",
+            details: null,
+            hint: null,
+          }),
+        });
+      } else await route.continue();
+    });
+    try {
+      await pick(sheet([row("C1", "First"), row("C2", "TooLong"), row("C3", "Third")]));
+      await expect(a.getByText("3 rows are ready, 0 rows have problems.")).toBeVisible();
+      await a.getByRole("button", { name: "Import 3 rows" }).click();
+      expect(await summaryOf()).toBe(
+        "2 variants imported into 2 new draft products. 0 skipped, 1 failed.",
+      );
+    } finally {
+      await a.unroute("**/rest/v1/rpc/seller_create_product");
+    }
     await expect(a.getByText(/Row 3 ·/)).toBeVisible();
     const titles = (await api.listByPrefix(PREFIX)).map((p) => p.title);
     expect(titles).toContain(title("First"));
@@ -269,12 +284,12 @@ test.describe.serial("seller bulk upload", () => {
     await expect(send).toBeDisabled();
     await expect(a.getByText("Add at least one photo")).toBeVisible();
     // the normal photo screen
-    await a.getByLabel("Photo", { exact: true }).setInputFiles({
+    await a.locator("input[type=file][multiple]").setInputFiles({
       name: "tiny.png",
       mimeType: "image/png",
       buffer: tinyPng(),
     });
-    await a.getByRole("button", { name: "Add photo" }).click();
+    await a.getByRole("button", { name: "Upload photo" }).click();
     await expect(a.getByText("Add at least one photo")).toHaveCount(0, { timeout: 60_000 });
     await expect(send).toBeEnabled();
     // NOT pressed: nothing may be left "in review" on the dev database
@@ -303,8 +318,8 @@ test.describe.serial("seller bulk upload", () => {
     templateText = pristine
       .replace(/Blue clay pot/g, title("Template pot"))
       .replace(/Painted lamp/g, title("Template lamp"))
-      .replace(/,10\r?\n/, ",0\r\n")
-      .replace(/,4\r?\n/, ",0\r\n");
+      .replace(/,799,10,/, ",799,0,")
+      .replace(/,1199,4,/, ",1199,0,");
     await a.getByRole("button", { name: "Upload a different file" }).click();
     await pick(templateText, "template.csv");
     await expect(a.getByText("3 rows are ready, 0 rows have problems.")).toBeVisible();

@@ -28,7 +28,7 @@ test.describe.serial("bulk upload speed", () => {
       try {
         await signInSeller(page, SELLER_A_PHONE);
         await api.ready();
-        const category = await api.firstCategoryName();
+        const category = await api.plainCategoryName();
         await page.goto(`${SELLER_URL}/products/import`, { waitUntil: "networkidle" });
         const rows = Array.from({ length: n }, (_, i) => ({
           ref: `S${n}-${i}`,

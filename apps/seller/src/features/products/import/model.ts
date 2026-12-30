@@ -163,6 +163,24 @@ export function buildCategoryTemplate(
   );
 }
 
+/** How many categories the sample sheet looks at when it looks for one that needs no extra details. */
+export const SAMPLE_CATEGORY_TRIES = 12;
+
+/**
+ * The generic sample sheet. Its rows must be a file the seller can upload again as it is, so it uses the first category whose products need no required
+ * detail (a bare row is valid there). Since categories have required details (net quantity, shelf life, diet ...) the first category is often not such
+ * a one; when none of the first few is, the sheet of the first category is used, with its columns and example values filled (always valid).
+ * `attributes[i]` holds the details of `categories[i]`, or null when they could not be read.
+ */
+export function buildSampleSheet(
+  categories: CategoryRef[],
+  attributes: (CategoryAttribute[] | null)[],
+): string {
+  const plain = attributes.findIndex((a) => a !== null && !a.some((x) => x.required));
+  if (plain >= 0) return buildTemplate([categories[plain]!]);
+  return buildCategoryTemplate(categories[0]!, attributes[0] ?? []);
+}
+
 const norm = (s: string) => s.trim().toLowerCase().replace(/\s+/g, " ");
 
 function resolveCategory(
