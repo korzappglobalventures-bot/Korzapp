@@ -21,7 +21,7 @@ insert into parties.seller (id, owner_user_id, display_name, legal_name, slug, t
 select ('56290000-0000-7000-8000-00000000000' || n)::uuid, '0a290000-0000-7000-8000-0000000000a1', 'DlvKind ' || n, 'DlvKind ' || n || ' Pvt Ltd', 'dlvkind-s' || n, 'A',
        '08AAAAA290' || n || 'A1Z5', '08', 'approved', 'enabled', now(), '0a290000-0000-7000-8000-0000000000a2' from generate_series(1, 2) n;
 insert into parties.seller_warehouse (id, seller_id, label, address, pincode)
-select ('66290000-0000-7000-8000-00000000000' || n)::uuid, ('56290000-0000-7000-8000-00000000000' || n)::uuid, 'W' || n, '{"line1":"1 Road"}'::jsonb, '302001' from generate_series(1, 2) n;
+select ('66290000-0000-7000-8000-00000000000' || n)::uuid, ('56290000-0000-7000-8000-00000000000' || n)::uuid, 'W' || n, '{"line1":"1 Road"}'::jsonb, '324001' from generate_series(1, 2) n;
 insert into parties.seller_delivery_settings (seller_id, modes) values
   ('56290000-0000-7000-8000-000000000001', '{SELF}'), ('56290000-0000-7000-8000-000000000002', '{SELF}');
 insert into catalog.category (id, slug, name, path) values ('76290000-0000-7000-8000-000000000001', 'dlvkind-cat', 'DlvKind Category', 'dlvkind-cat');
@@ -36,9 +36,9 @@ select ('a6290000-0000-7000-8000-00000000000' || n)::uuid, 40000, 50000, tstzran
 select inventory.receive_stock(('a6290000-0000-7000-8000-00000000000' || n)::uuid, ('66290000-0000-7000-8000-00000000000' || n)::uuid,
        ('56290000-0000-7000-8000-00000000000' || n)::uuid, 50, '0a290000-0000-7000-8000-0000000000a2') from generate_series(1, 2) n;
 insert into parties.customer_address (id, user_id, name, phone_e164, line1, city, state_code, pincode)
-select ('ad290000-0000-7000-8000-00000000000' || n)::uuid, ('c6290000-0000-7000-8000-00000000000' || n)::uuid, 'C' || n, '+91993290000' || n, n || ' Main Road', 'Jaipur', '08', '302001' from generate_series(1, 2) n;
+select ('ad290000-0000-7000-8000-00000000000' || n)::uuid, ('c6290000-0000-7000-8000-00000000000' || n)::uuid, 'C' || n, '+91993290000' || n, n || ' Main Road', 'Kota', '08', '324001' from generate_series(1, 2) n;
 insert into cart.cart (id, user_id, pincode)
-select ('ca290000-0000-7000-8000-00000000000' || n)::uuid, ('c6290000-0000-7000-8000-00000000000' || n)::uuid, '302001' from generate_series(1, 2) n;
+select ('ca290000-0000-7000-8000-00000000000' || n)::uuid, ('c6290000-0000-7000-8000-00000000000' || n)::uuid, '324001' from generate_series(1, 2) n;
 insert into cart.cart_item (id, cart_id, sku_id, seller_id, qty, customisation, added_price_paise)
 select ('cb290000-0000-7000-8000-00000000000' || n)::uuid, ('ca290000-0000-7000-8000-00000000000' || n)::uuid, ('a6290000-0000-7000-8000-00000000000' || n)::uuid, ('56290000-0000-7000-8000-00000000000' || n)::uuid, 1, '{}', 40000 from generate_series(1, 2) n;
 insert into identity.role (id, code, scope) values ('ae290000-0000-7000-8000-000000000001', 'pgt_dlvkind_seller_staff', 'seller');
@@ -97,11 +97,13 @@ select set_config('request.jwt.claims', '{"sub":"c6290000-0000-7000-8000-0000000
 select throws_ok(
   format($q$select api.seller_report_delivery_failed(%L, 'Customer tried the shoes, did not keep them', 'not_a_real_kind')$q$, (select id from sh where tag = 's1')),
   'P0001', 'invalid_input', 'an unknown kind is refused');
+reset role;
 select is((select status from oms.shipment where id = (select id from sh where tag = 's1')), 'out_for_delivery', 'S1 is still out for delivery (nothing was written)');
 
 -- ============================================================================
 -- B. the doorstep-trial kind is accepted, stored, and surfaced by both admin reads
 -- ============================================================================
+set local role authenticated;
 select is(api.seller_report_delivery_failed((select id from sh where tag = 's1'), 'Customer tried the shoes, did not keep them', 'tried_rejected') ->> 'status',
   'delivery_failed', 'S1 reported failed with a kind');
 reset role;
