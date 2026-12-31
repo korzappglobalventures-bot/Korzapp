@@ -48,6 +48,7 @@
       "orders": "Orders",
       "returns": "Returns",
       "deliveryExceptions": "Delivery exceptions",
+      "cancellationFees": "Cancellation fees",
       "sellers": "Sellers",
       "fieldVisits": "Field visits",
       "kyc": "Seller applications",

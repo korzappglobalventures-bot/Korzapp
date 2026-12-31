@@ -1,0 +1,23 @@
+{
+  "title": "Cancellation fees",
+  "intro": "Fees charged to customers who cancel repeatedly after the shop accepted. Read only: nothing here changes a fee.",
+  "loadError": "We could not load the cancellation fees",
+  "filterLabel": "Filter by status",
+  "statusAll": "All",
+  "statuses": {
+    "owed": "Owed, not yet added to an order",
+    "applied": "Added to an order's cash",
+    "collected": "Collected",
+    "waived": "Waived"
+  },
+  "summary": {
+    "count": "{count, plural, one {# fee} other {# fees}}",
+    "oldestOwed": "The oldest owed fee was charged on {when}."
+  },
+  "empty": "No cancellation fees here.",
+  "row": {
+    "charged": "Charged {when}",
+    "carriedBy": "Added to the cash of order"
+  },
+  "loadMore": "Show more"
+}

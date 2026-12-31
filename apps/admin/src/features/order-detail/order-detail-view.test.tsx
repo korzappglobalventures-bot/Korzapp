@@ -124,7 +124,7 @@ describe("OrderDetailView", () => {
       ],
     });
     renderApp(`/orders/${ORDER_ID}`);
-    await screen.findByText("Cancellation fees");
+    await screen.findByRole("heading", { name: "Cancellation fees" });
     expect(
       screen.getByText(
         "Fee from the earlier cancelled order KZ-000099, added to this order's cash",
@@ -136,7 +136,7 @@ describe("OrderDetailView", () => {
   it("shows no cancellation fee section without fees", async () => {
     renderApp(`/orders/${ORDER_ID}`);
     await screen.findByText("Shipments");
-    expect(screen.queryByText("Cancellation fees")).toBeNull();
+    expect(screen.queryByRole("heading", { name: "Cancellation fees" })).toBeNull();
   });
 
   it("shows a not-found state for an order id that does not exist", async () => {

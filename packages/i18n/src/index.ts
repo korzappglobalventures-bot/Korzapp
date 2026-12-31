@@ -14,6 +14,7 @@ import enAdminGrievances from "../locales/en/adminGrievances.json";
 import enAdminTrust from "../locales/en/adminTrust.json";
 import enAdminCompliance from "../locales/en/adminCompliance.json";
 import enAdminCoupons from "../locales/en/adminCoupons.json";
+import enAdminCancellationFees from "../locales/en/adminCancellationFees.json";
 import enAdminSubscriptions from "../locales/en/adminSubscriptions.json";
 import enAdminFlags from "../locales/en/adminFlags.json";
 import enAdminBrands from "../locales/en/adminBrands.json";
@@ -79,6 +80,7 @@ import hiAdminGrievances from "../locales/hi/adminGrievances.json";
 import hiAdminTrust from "../locales/hi/adminTrust.json";
 import hiAdminCompliance from "../locales/hi/adminCompliance.json";
 import hiAdminCoupons from "../locales/hi/adminCoupons.json";
+import hiAdminCancellationFees from "../locales/hi/adminCancellationFees.json";
 import hiAdminSubscriptions from "../locales/hi/adminSubscriptions.json";
 import hiAdminFlags from "../locales/hi/adminFlags.json";
 import hiAdminBrands from "../locales/hi/adminBrands.json";
@@ -177,6 +179,7 @@ export const catalogues = {
     adminTrust: enAdminTrust,
     adminCompliance: enAdminCompliance,
     adminCoupons: enAdminCoupons,
+    adminCancellationFees: enAdminCancellationFees,
     adminSubscriptions: enAdminSubscriptions,
     adminFlags: enAdminFlags,
     adminSearchSynonyms: enAdminSearchSynonyms,
@@ -244,6 +247,7 @@ export const catalogues = {
     adminTrust: hiAdminTrust,
     adminCompliance: hiAdminCompliance,
     adminCoupons: hiAdminCoupons,
+    adminCancellationFees: hiAdminCancellationFees,
     adminSubscriptions: hiAdminSubscriptions,
     adminFlags: hiAdminFlags,
     adminSearchSynonyms: hiAdminSearchSynonyms,

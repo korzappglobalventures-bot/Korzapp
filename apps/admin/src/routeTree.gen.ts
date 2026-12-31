@@ -15,6 +15,7 @@ import { Route as AuthedIndexRouteImport } from './routes/_authed/index'
 import { Route as AuthedAdminUsersRouteImport } from './routes/_authed/admin-users'
 import { Route as AuthedAuditRouteImport } from './routes/_authed/audit'
 import { Route as AuthedBrandsRouteImport } from './routes/_authed/brands'
+import { Route as AuthedCancellationFeesRouteImport } from './routes/_authed/cancellation-fees'
 import { Route as AuthedCatalogGovernanceRouteImport } from './routes/_authed/catalog-governance'
 import { Route as AuthedComplianceRouteImport } from './routes/_authed/compliance'
 import { Route as AuthedConfigRouteImport } from './routes/_authed/config'
@@ -87,6 +88,11 @@ const AuthedAuditRoute = AuthedAuditRouteImport.update({
 const AuthedBrandsRoute = AuthedBrandsRouteImport.update({
   id: '/brands',
   path: '/brands',
+  getParentRoute: () => AuthedRoute,
+} as any)
+const AuthedCancellationFeesRoute = AuthedCancellationFeesRouteImport.update({
+  id: '/cancellation-fees',
+  path: '/cancellation-fees',
   getParentRoute: () => AuthedRoute,
 } as any)
 const AuthedCatalogGovernanceRoute = AuthedCatalogGovernanceRouteImport.update({
@@ -325,6 +331,7 @@ export interface FileRoutesByFullPath {
   '/admin-users': typeof AuthedAdminUsersRoute
   '/audit': typeof AuthedAuditRoute
   '/brands': typeof AuthedBrandsRoute
+  '/cancellation-fees': typeof AuthedCancellationFeesRoute
   '/catalog-governance': typeof AuthedCatalogGovernanceRoute
   '/compliance': typeof AuthedComplianceRoute
   '/config': typeof AuthedConfigRoute
@@ -375,6 +382,7 @@ export interface FileRoutesByTo {
   '/admin-users': typeof AuthedAdminUsersRoute
   '/audit': typeof AuthedAuditRoute
   '/brands': typeof AuthedBrandsRoute
+  '/cancellation-fees': typeof AuthedCancellationFeesRoute
   '/catalog-governance': typeof AuthedCatalogGovernanceRoute
   '/compliance': typeof AuthedComplianceRoute
   '/config': typeof AuthedConfigRoute
@@ -428,6 +436,7 @@ export interface FileRoutesById {
   '/_authed/admin-users': typeof AuthedAdminUsersRoute
   '/_authed/audit': typeof AuthedAuditRoute
   '/_authed/brands': typeof AuthedBrandsRoute
+  '/_authed/cancellation-fees': typeof AuthedCancellationFeesRoute
   '/_authed/catalog-governance': typeof AuthedCatalogGovernanceRoute
   '/_authed/compliance': typeof AuthedComplianceRoute
   '/_authed/config': typeof AuthedConfigRoute
@@ -482,6 +491,7 @@ export interface FileRouteTypes {
     | '/admin-users'
     | '/audit'
     | '/brands'
+    | '/cancellation-fees'
     | '/catalog-governance'
     | '/compliance'
     | '/config'
@@ -532,6 +542,7 @@ export interface FileRouteTypes {
     | '/admin-users'
     | '/audit'
     | '/brands'
+    | '/cancellation-fees'
     | '/catalog-governance'
     | '/compliance'
     | '/config'
@@ -584,6 +595,7 @@ export interface FileRouteTypes {
     | '/_authed/admin-users'
     | '/_authed/audit'
     | '/_authed/brands'
+    | '/_authed/cancellation-fees'
     | '/_authed/catalog-governance'
     | '/_authed/compliance'
     | '/_authed/config'
@@ -680,6 +692,13 @@ declare module '@tanstack/react-router' {
       path: '/brands'
       fullPath: '/brands'
       preLoaderRoute: typeof AuthedBrandsRouteImport
+      parentRoute: typeof AuthedRoute
+    }
+    '/_authed/cancellation-fees': {
+      id: '/_authed/cancellation-fees'
+      path: '/cancellation-fees'
+      fullPath: '/cancellation-fees'
+      preLoaderRoute: typeof AuthedCancellationFeesRouteImport
       parentRoute: typeof AuthedRoute
     }
     '/_authed/catalog-governance': {
@@ -997,6 +1016,7 @@ interface AuthedRouteChildren {
   AuthedAdminUsersRoute: typeof AuthedAdminUsersRoute
   AuthedAuditRoute: typeof AuthedAuditRoute
   AuthedBrandsRoute: typeof AuthedBrandsRoute
+  AuthedCancellationFeesRoute: typeof AuthedCancellationFeesRoute
   AuthedCatalogGovernanceRoute: typeof AuthedCatalogGovernanceRoute
   AuthedComplianceRoute: typeof AuthedComplianceRoute
   AuthedConfigRoute: typeof AuthedConfigRoute
@@ -1046,6 +1066,7 @@ const AuthedRouteChildren: AuthedRouteChildren = {
   AuthedAdminUsersRoute: AuthedAdminUsersRoute,
   AuthedAuditRoute: AuthedAuditRoute,
   AuthedBrandsRoute: AuthedBrandsRoute,
+  AuthedCancellationFeesRoute: AuthedCancellationFeesRoute,
   AuthedCatalogGovernanceRoute: AuthedCatalogGovernanceRoute,
   AuthedComplianceRoute: AuthedComplianceRoute,
   AuthedConfigRoute: AuthedConfigRoute,

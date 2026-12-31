@@ -51,6 +51,12 @@ export const NAV_GROUPS: readonly NavGroup[] = [
         any: ["delivery.exceptions"],
       },
       {
+        key: "cancellationFees",
+        to: "/cancellation-fees",
+        icon: navIcons.fees,
+        any: ["orders.view"],
+      },
+      {
         key: "platformLists",
         to: "/platform-lists",
         icon: navIcons.fees,

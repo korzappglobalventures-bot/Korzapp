@@ -55,6 +55,8 @@ const messages = getMessages(locale, [
   "adminMaker",
   "adminNotifications",
   "adminWave3Ops",
+  "adminSubscriptions",
+  "adminCancellationFees",
 ]);
 
 const rootElement = document.getElementById("root")!;
