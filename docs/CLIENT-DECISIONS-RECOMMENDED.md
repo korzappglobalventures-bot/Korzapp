@@ -87,3 +87,5 @@ These need a lawyer/CA's professional opinion, not ours. Listed here for complet
 _Compiled 2026-12-14 from `CLIENT-QUESTIONS.md`. Recommendations reflect common Indian local-marketplace practice and what the current build can already measure/enforce — they are starting points for discussion, not final figures. Business values the client confirms here become `config_value` rows per `CLAUDE.md`; nothing is implemented until confirmed._
 
 **Added 2026-12-31 (client):** same-day delivery inside the city is possible (seller self-delivery with slots and a cut-off; rider delivery after Porter). Not a promise the platform guarantees: no promise date or "same day" label is built yet (STOREFRONT-BACKLOG section 2).
+
+**Added 2026-12-31 (client):** a customer who cancelled 2 orders in the last 30 days pays a fee equal to the order's delivery fee on the next cancel after the seller has accepted; to the platform; prepaid: from the refund; COD: a debt added at the next checkout; everywhere, no distance exception. Plan and open questions: `docs/CANCELLATION-FEE-PLAN.md`. Not built.

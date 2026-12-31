@@ -1,0 +1,26 @@
+# Repeat-cancellation fee (plan, client decision 2026-12-31) — NOT BUILT
+
+## Decision (client, in chat)
+A customer who has cancelled 2 orders in the last 30 days pays a fee on the next cancel. Applies everywhere (inside the city, inside 1 km, no distance exception).
+- Counting window: last 30 days (recommended default, confirmed).
+- Fee: the delivery fee of the cancelled order. The fee goes to the platform.
+- Prepaid: taken out of the refund. COD: nothing was paid, so the fee is written as a debt on the customer and added at the checkout of the next order.
+- When the fee applies: only to a cancel AFTER the seller has accepted. A cancel before the seller accepts stays free (that is all a customer can cancel today, 0042, PRD 5.4 "free").
+
+## What this means for the code (nothing below exists yet)
+1. **Wider cancel window.** Today `api.cancel_my_order` (0042) works only until the seller accepts. The fee only exists after acceptance, so the customer must be allowed to cancel a `seller_accepted` and maybe an `in_production` shipment. That needs: stock release for committed reservations, voiding the pending COD ledger entry or refunding prepaid, made-to-order work already started (PRD 5.4 wider window, seller notice, `[TBD]` for a made-to-order cancel after work began).
+2. **Count.** A table or view of cancels by this customer in 30 days (`oms.cancellation` has `cancelled_by = 'customer'`, `reason_code = 'customer_cancelled'`), the window and the threshold as approved config rows (`orders.cancel_fee_window_days` 30, `orders.cancel_fee_free_cancels` 2).
+3. **Fee.** Amount = the shipment's `delivery_fee_paise`. A fee of 0 (free delivery) means no fee. Book it as platform revenue (new ledger account, GST on it `[VERIFY - CA]`).
+4. **Prepaid:** subtract from the refund amount (refund engine 0045, S3 real refunds); the customer sees the amount before confirming the cancel.
+5. **COD:** a customer debt table, added as a line at the next `checkout_preview` and `place_order` (both replaced from their latest text; the order total identity and invoice line need a rule), and a way to forgive or clear it.
+6. **Screens:** confirm dialog on the order page with the amount; seller and admin order views show it; en and hi text.
+7. **Privacy:** export and erasure hooks (debt rows).
+
+## Open questions for the client (not decided)
+- Does a made-to-order cancel after work began cost more than the delivery fee (the shop lost material)? Who bears that?
+- Is a cancel by the seller, a payment failure or an expired order counted? (Recommended: only customer cancels after acceptance.)
+- A customer with unpaid COD debt who never orders again: write it off after how long?
+- GST and invoice for the fee (`[VERIFY - CA]`).
+- This differs from PRD 5.4 ("free before ready_to_ship"); PRD and `05` must change in the same step.
+
+Recommended first slice: items 2 and 3 plus 1 for ready-stock COD orders only (smallest), then prepaid deduction, then COD debt.
