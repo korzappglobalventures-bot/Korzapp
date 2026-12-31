@@ -1,6 +1,7 @@
 "use client";
 
 import { Button, Card } from "@korza/ui";
+import { formatPaise } from "@korza/shared";
 import { useTranslations } from "next-intl";
 import { useActionState, useEffect, useRef, useState } from "react";
 import { ActionMessage } from "../cart/action-message";
@@ -20,6 +21,9 @@ const KNOWN = [
   "state_change_not_allowed",
   "address_too_far",
   "address_pin_needed",
+  "address_not_served",
+  "address_extra_prepaid",
+  "extra_charge_not_accepted",
 ];
 
 /**
@@ -83,7 +87,7 @@ export function ChangeAddress({
         {choices.length === 0 ? (
           <p>{t("address.noOther")}</p>
         ) : (
-          <fieldset className="flex flex-col gap-2">
+          <fieldset className="flex flex-col gap-2" disabled={state.status === "confirm"}>
             <legend className="mb-1 font-medium">{t("address.legend")}</legend>
             {choices.map((c, n) => (
               <div
@@ -95,7 +99,9 @@ export function ChangeAddress({
                   type="radio"
                   name="address"
                   value={c.addressId}
-                  defaultChecked={n === 0}
+                  defaultChecked={
+                    state.status === "confirm" ? c.addressId === state.addressId : n === 0
+                  }
                   className="mt-1 size-5 shrink-0 accent-primary"
                 />
                 <label htmlFor={`addr-${c.addressId}`} className="flex flex-col gap-0.5">
@@ -107,6 +113,17 @@ export function ChangeAddress({
           </fieldset>
         )}
 
+        {state.status === "confirm" ? (
+          <>
+            <input type="hidden" name="accept" value={state.extraPaise} />
+            <input type="hidden" name="address" value={state.addressId} />
+            <ActionMessage key={state.seq} variant="info">
+              {t("address.extraCharge", {
+                amount: formatPaise(state.extraPaise, locale === "hi" ? "hi" : "en"),
+              })}
+            </ActionMessage>
+          </>
+        ) : null}
         {state.status === "error" ? (
           <ActionMessage key={state.seq} variant="error">
             {t(`address.errors.${KNOWN.includes(state.code) ? state.code : "generic"}`)}
@@ -119,7 +136,7 @@ export function ChangeAddress({
         <div className="flex flex-wrap gap-3">
           {choices.length > 0 ? (
             <Button type="submit" loading={pending}>
-              {t("address.submit")}
+              {state.status === "confirm" ? t("address.confirmExtra") : t("address.submit")}
             </Button>
           ) : null}
           <Button variant="outline" disabled={pending} onClick={() => setOpen(false)}>

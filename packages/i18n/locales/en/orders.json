@@ -448,6 +448,8 @@
     "submit": "Use this address",
     "keep": "Keep current address",
     "saving": "Saving the new address",
+    "extraCharge": "This address is farther away, so the shop charges {amount} more for delivery. You pay it in cash on delivery, together with the order amount.",
+    "confirmExtra": "Confirm and pay the extra at delivery",
     "noOther": "You have no other saved address in the same state. Add one while checking out, then come back.",
     "stateHint": "To change the delivery state, contact support.",
     "success": "Your delivery address has been changed.",
@@ -462,7 +464,10 @@
       "same_address": "That is already the delivery address.",
       "state_change_not_allowed": "Contact support to change the delivery state.",
       "address_too_far": "This order is being made. The new address must be within 1 km of the old one. Contact support if it is farther.",
-      "address_pin_needed": "While this order is being made, the new address and the current one both need a saved map pin. Pin them on the address page and try again."
+      "address_pin_needed": "While this order is being made, the new address and the current one both need a saved map pin. Pin them on the address page and try again.",
+      "address_not_served": "The shop cannot deliver to that address. Choose another one, or contact support.",
+      "address_extra_prepaid": "This address has an extra delivery charge, and extra charges cannot be paid online yet. Choose an address closer to the old one, or contact support.",
+      "extra_charge_not_accepted": "The extra charge changed. Please choose the address again."
     }
   },
   "invoice": {

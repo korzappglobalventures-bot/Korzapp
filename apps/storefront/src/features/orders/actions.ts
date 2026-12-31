@@ -70,6 +70,9 @@ const ADDRESS_ERRORS = [
   "state_change_not_allowed",
   "address_too_far",
   "address_pin_needed",
+  "address_not_served",
+  "address_extra_prepaid",
+  "extra_charge_not_accepted",
 ];
 
 /**
@@ -90,9 +93,28 @@ export async function changeOrderAddress(
   if (typeof addressId !== "string" || !UUID.test(addressId)) return bad("invalid_input");
 
   const orderPath = localePath(locale, `/orders/${orderId}`);
+  // The customer has seen an extra charge and pressed confirm: the form sends the exact amount back.
+  const rawAccept = formData.get("accept");
+  const accepted =
+    typeof rawAccept === "string" && /^[0-9]{1,9}$/.test(rawAccept) ? Number(rawAccept) : null;
   let code: string | null = null;
   try {
-    await callRpc("change_my_order_address", { p_order_id: orderId, p_address_id: addressId });
+    let accept = accepted;
+    if (accept === null) {
+      // Ask first: a farther address can cost the difference in the shop's delivery fee (0293). Nothing changes yet.
+      const preview = (await callRpc("preview_my_order_address_change", {
+        p_order_id: orderId,
+        p_address_id: addressId,
+      })) as { extra_paise?: number } | null;
+      const extra = Number(preview?.extra_paise ?? 0);
+      if (extra > 0) return { status: "confirm", addressId, extraPaise: extra, seq: seqNow() };
+      accept = 0;
+    }
+    await callRpc("change_my_order_address", {
+      p_order_id: orderId,
+      p_address_id: addressId,
+      p_accept_extra_paise: accept,
+    });
   } catch (e) {
     code = codeOf(e);
   }
