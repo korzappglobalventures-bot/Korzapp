@@ -1,17 +1,70 @@
-import { Button, Card, Skeleton, formatDateTime } from "@korza/ui";
+import { Button, Card, ConfirmDialog, Field, Skeleton, Textarea, formatDateTime } from "@korza/ui";
 import { formatPaise } from "@korza/shared";
 import { Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { useLocale, useTranslations } from "use-intl";
 import { DeskQueryError } from "../shell/admin-page";
-import { useFees } from "./hooks";
-import { FEE_STATUSES, type FeeStatus } from "./schema";
+import { useFees, useWaiveFee } from "./hooks";
+import { mapFeesError } from "./model";
+import { FEE_STATUSES, type FeeItem, type FeeStatus } from "./schema";
+
+const REASON_MAX = 500;
+
+/** Forgive one owed fee: a reason of 3 to 500 characters is required, one person decides (migration 0300). */
+function WaiveDialog({ fee, onClose }: { fee: FeeItem; onClose: () => void }) {
+  const t = useTranslations("adminCancellationFees");
+  const locale = useLocale() as "en" | "hi";
+  const waive = useWaiveFee();
+  const [reason, setReason] = useState("");
+  const [showErrors, setShowErrors] = useState(false);
+  const [key] = useState(() => crypto.randomUUID());
+  const bad = reason.trim().length < 3;
+  return (
+    <ConfirmDialog
+      open
+      onOpenChange={(next) => (!next ? onClose() : undefined)}
+      title={t("waive.title", { orderNo: fee.order_no })}
+      description={t("waive.body", { amount: formatPaise(fee.amount_paise, locale) })}
+      confirmLabel={t("waive.confirm")}
+      cancelLabel={t("waive.cancel")}
+      tone="destructive"
+      pending={waive.isPending}
+      error={waive.error ? t(`errors.${mapFeesError(waive.error)}`) : null}
+      onConfirm={() => {
+        if (bad) {
+          setShowErrors(true);
+          return;
+        }
+        waive.mutate(
+          { feeId: fee.id, reason: reason.trim(), idempotencyKey: key },
+          { onSuccess: onClose },
+        );
+      }}
+    >
+      <Field
+        label={t("waive.reasonLabel")}
+        error={showErrors && bad ? t("waive.reasonInvalid") : undefined}
+        required
+      >
+        {(c) => (
+          <Textarea
+            {...c}
+            value={reason}
+            maxLength={REASON_MAX}
+            onChange={(e) => setReason(e.target.value)}
+          />
+        )}
+      </Field>
+    </ConfirmDialog>
+  );
+}
 
 /** Read-only list and summary of the repeat-cancellation fees (migration 0299). Nothing here changes a fee. */
 export function CancellationFeesView() {
   const t = useTranslations("adminCancellationFees");
   const locale = useLocale() as "en" | "hi";
   const [status, setStatus] = useState<FeeStatus | null>(null);
+  const [waiving, setWaiving] = useState<FeeItem | null>(null);
   const q = useFees(status);
 
   if (q.isLoading) return <Skeleton className="h-64 w-full" />;
@@ -28,6 +81,7 @@ export function CancellationFeesView() {
   const pages = q.data?.pages ?? [];
   const summary = pages[0]?.summary;
   const items = pages.flatMap((p) => p.items);
+  const canWaive = pages[0]?.can_waive === true;
 
   return (
     <div className="space-y-4">
@@ -89,6 +143,11 @@ export function CancellationFeesView() {
                 <p className="text-muted-foreground">
                   {t("row.charged", { when: formatDateTime(f.created_at, locale) })}
                 </p>
+                {f.status === "waived" && f.waive_reason ? (
+                  <p className="text-muted-foreground">
+                    {t("row.waivedReason", { reason: f.waive_reason })}
+                  </p>
+                ) : null}
                 {f.carried_by_order_id && f.carried_by_order_no ? (
                   <p className="text-muted-foreground">
                     {t("row.carriedBy")}{" "}
@@ -105,11 +164,18 @@ export function CancellationFeesView() {
               <div className="text-right">
                 <p className="font-semibold tabular-nums">{formatPaise(f.amount_paise, locale)}</p>
                 <p className="text-muted-foreground">{t(`statuses.${f.status}`)}</p>
+                {f.status === "owed" && canWaive ? (
+                  <Button variant="outline" onClick={() => setWaiving(f)}>
+                    {t("waive.button")}
+                  </Button>
+                ) : null}
               </div>
             </Card>
           </li>
         ))}
       </ul>
+
+      {waiving ? <WaiveDialog fee={waiving} onClose={() => setWaiving(null)} /> : null}
 
       {q.hasNextPage ? (
         <Button

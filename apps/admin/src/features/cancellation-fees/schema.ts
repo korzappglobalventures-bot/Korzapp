@@ -18,6 +18,9 @@ export const feeItemSchema = z.object({
   status: z.enum(FEE_STATUSES),
   created_at: z.string(),
   applied_at: z.string().nullable(),
+  // 0300: set when staff forgave the fee. Optional so an older database still parses.
+  waived_at: z.string().nullable().optional(),
+  waive_reason: z.string().nullable().optional(),
   carried_by_order_id: z.string().nullable(),
   carried_by_order_no: z.string().nullable(),
 });
@@ -33,5 +36,7 @@ export const feePageSchema = z.object({
   }),
   items: z.array(feeItemSchema),
   has_more: z.boolean(),
+  // 0300: whether the caller may forgive an owed fee (orders.override). Optional so an older database still parses.
+  can_waive: z.boolean().optional(),
 });
 export type FeePage = z.infer<typeof feePageSchema>;

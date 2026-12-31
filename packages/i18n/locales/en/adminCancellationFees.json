@@ -1,6 +1,6 @@
 {
   "title": "Cancellation fees",
-  "intro": "Fees charged to customers who cancel repeatedly after the shop accepted. Read only: nothing here changes a fee.",
+  "intro": "Fees charged to customers who cancel repeatedly after the shop accepted. A person with the order override right can waive an owed fee.",
   "loadError": "We could not load the cancellation fees",
   "filterLabel": "Filter by status",
   "statusAll": "All",
@@ -17,7 +17,24 @@
   "empty": "No cancellation fees here.",
   "row": {
     "charged": "Charged {when}",
-    "carriedBy": "Added to the cash of order"
+    "carriedBy": "Added to the cash of order",
+    "waivedReason": "Waived: {reason}"
   },
-  "loadMore": "Show more"
+  "loadMore": "Show more",
+  "waive": {
+    "button": "Waive",
+    "title": "Waive the fee on order {orderNo}?",
+    "body": "The customer will no longer owe {amount}. This cannot be undone here.",
+    "confirm": "Waive fee",
+    "cancel": "Cancel",
+    "reasonLabel": "Reason (the customer does not see it)",
+    "reasonInvalid": "Write a reason of at least 3 characters."
+  },
+  "errors": {
+    "forbidden": "You do not have permission to do this.",
+    "invalid": "Check what you entered and try again.",
+    "notFound": "That fee no longer exists. Reload the page.",
+    "state": "This fee has already moved on and cannot be waived. Reload the page.",
+    "unknown": "Something went wrong. Try again."
+  }
 }

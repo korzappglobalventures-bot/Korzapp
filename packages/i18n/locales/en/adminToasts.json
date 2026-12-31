@@ -200,5 +200,8 @@
     "codRefundStarted": "Marked as being sent.",
     "codRefundRecorded": "COD refund transfer recorded.",
     "codRefundFailed": "COD refund marked as not sent."
+  },
+  "cancellationFees": {
+    "waived": "Fee waived."
   }
 }

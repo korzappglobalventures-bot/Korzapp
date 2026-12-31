@@ -200,5 +200,8 @@
     "codRefundStarted": "भेजा जा रहा है, ऐसा दर्ज हुआ।",
     "codRefundRecorded": "COD रिफ़ंड का ट्रांसफ़र दर्ज हो गया।",
     "codRefundFailed": "COD रिफ़ंड \"भेजा नहीं गया\" दर्ज हुआ।"
+  },
+  "cancellationFees": {
+    "waived": "शुल्क माफ़ किया गया।"
   }
 }

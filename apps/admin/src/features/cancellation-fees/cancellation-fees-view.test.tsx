@@ -39,6 +39,10 @@ const calls: unknown[] = [];
 function mockRpc(page: unknown) {
   supabaseMock.rpc.mockImplementation(async (name: string, args: unknown) => {
     if (name === "holds_permission") return { data: true, error: null };
+    if (name === "admin_waive_cancellation_fee") {
+      calls.push({ waive: args });
+      return { data: { status: "waived" }, error: null };
+    }
     if (name === "admin_cancellation_fees") {
       calls.push(args);
       return { data: page, error: null };
@@ -91,5 +95,43 @@ describe("CancellationFeesView", () => {
     mockRpc({ summary: SUMMARY, items: [ITEM], has_more: true });
     renderApp("/cancellation-fees");
     await screen.findByRole("button", { name: "Show more" });
+  });
+
+  it("lets a person with the override right waive an owed fee, with a reason", async () => {
+    mockRpc({
+      summary: SUMMARY,
+      items: [{ ...ITEM, status: "owed", carried_by_order_id: null, carried_by_order_no: null }],
+      has_more: false,
+      can_waive: true,
+    });
+    const user = userEvent.setup();
+    renderApp("/cancellation-fees");
+    await screen.findByText("KZ-000123");
+    await user.click(screen.getByRole("button", { name: "Waive" }));
+    await user.click(screen.getByRole("button", { name: "Waive fee" }));
+    await screen.findByText("Write a reason of at least 3 characters.");
+    expect(calls.some((c) => "waive" in (c as object))).toBe(false);
+    await user.type(screen.getByRole("textbox"), "goodwill after a call");
+    await user.click(screen.getByRole("button", { name: "Waive fee" }));
+    await waitFor(() =>
+      expect(
+        calls.some(
+          (c) =>
+            (c as { waive?: { p_reason: string } }).waive?.p_reason === "goodwill after a call",
+        ),
+      ).toBe(true),
+    );
+  });
+
+  it("shows no Waive button without the right, or on a fee that is not owed", async () => {
+    mockRpc({
+      summary: SUMMARY,
+      items: [{ ...ITEM, status: "owed" }],
+      has_more: false,
+      can_waive: false,
+    });
+    renderApp("/cancellation-fees");
+    await screen.findByText("KZ-000123");
+    expect(screen.queryByRole("button", { name: "Waive" })).toBeNull();
   });
 });

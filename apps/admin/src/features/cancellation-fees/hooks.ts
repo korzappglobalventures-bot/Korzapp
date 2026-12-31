@@ -1,5 +1,6 @@
-import { useInfiniteQuery } from "@tanstack/react-query";
-import { fetchFees, type FeeCursor } from "./api";
+import { useInfiniteQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useDoneToast } from "../shell/done-toast";
+import { fetchFees, waiveFee, type FeeCursor } from "./api";
 import type { FeeStatus } from "./schema";
 
 const noRetry = (count: number, err: Error) =>
@@ -17,3 +18,15 @@ export const useFees = (status: FeeStatus | null) =>
     },
     retry: noRetry,
   });
+
+export function useWaiveFee() {
+  const qc = useQueryClient();
+  const done = useDoneToast();
+  return useMutation({
+    mutationFn: waiveFee,
+    onSuccess: () => {
+      done("cancellationFees.waived");
+      return qc.invalidateQueries({ queryKey: ["admin-cancellation-fees"] });
+    },
+  });
+}

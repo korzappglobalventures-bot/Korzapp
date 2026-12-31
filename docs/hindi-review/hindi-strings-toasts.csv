@@ -179,3 +179,4 @@
 2,admin,adminToasts,adminToasts.finance.noteAdded,"Note added.","नोट जोड़ा गया।",,
 2,admin,adminToasts,adminToasts.finance.disputeReviewed,"Dispute marked as looked at.","विवाद को देख लिया गया दर्ज किया गया।",,
 2,admin,adminToasts,adminToasts.finance.payoutModeSet,"Payout mode saved.","भुगतान का तरीका सहेज लिया गया।",,
+2,admin,adminToasts,adminToasts.cancellationFees.waived,"Fee waived.","शुल्क माफ़ किया गया।",,
