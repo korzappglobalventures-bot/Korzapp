@@ -8,6 +8,7 @@ import { getCartView } from "../../../../features/cart/api";
 import { MergeNotice } from "../../../../features/cart/merge-notice";
 import { checkoutT } from "../../../../features/cart/t";
 import { localePath } from "../../../../features/catalog/paths";
+import { getCancelFeeDebtPaise } from "../../../../features/checkout/cancel-fee-debt";
 import { getMyAddresses } from "../../../../features/checkout/addresses";
 import { CheckoutClient } from "../../../../features/checkout/checkout-client";
 import { getDeliveryFor } from "../../../../features/checkout/delivery-api";
@@ -60,6 +61,7 @@ async function CheckoutBody({ locale }: { locale: Locale }) {
   // The same first pick the client makes (default, else first); the client fetches again if the customer changes it.
   const firstId = (addresses.find((a) => a.isDefault) ?? addresses[0])?.addressId;
   const initialDelivery = firstId ? await getDeliveryFor(firstId).catch(() => null) : null;
+  const cancelFeeDebtPaise = await getCancelFeeDebtPaise();
   return (
     <IntlProvider locale={locale} messages={getMessages(locale, ["checkout"])}>
       <MergeNotice locale={locale} />
@@ -70,6 +72,7 @@ async function CheckoutBody({ locale }: { locale: Locale }) {
         mockPayments={onlineMode === "mock"}
         razorpay={onlineMode === "razorpay"}
         initialDelivery={initialDelivery}
+        cancelFeeDebtPaise={cancelFeeDebtPaise}
       />
     </IntlProvider>
   );

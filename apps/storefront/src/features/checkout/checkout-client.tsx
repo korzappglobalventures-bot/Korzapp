@@ -62,6 +62,7 @@ export function CheckoutClient({
   mockPayments = false,
   razorpay = false,
   initialDelivery = null,
+  cancelFeeDebtPaise = 0,
 }: {
   locale: Locale;
   cart: CartView;
@@ -72,6 +73,8 @@ export function CheckoutClient({
   razorpay?: boolean;
   /** The delivery answer for the address the page picked first (migration 0109); null when it could not be read. */
   initialDelivery?: DeliveryView | null;
+  /** An unpaid repeat-cancellation fee the database adds to the cash of a cash-on-delivery order (0297). */
+  cancelFeeDebtPaise?: number;
 }) {
   const t = useTranslations("checkout");
   const [state, formAction, pending] = useActionState<PlaceOrderState, FormData>(placeOrder, {
@@ -340,6 +343,11 @@ export function CheckoutClient({
           <p className="text-sm text-muted-foreground">
             {online ? t("checkout.totalNoteOnline") : t("checkout.totalNote")}
           </p>
+          {!online && cancelFeeDebtPaise > 0 ? (
+            <p className="text-sm font-medium">
+              {t("checkout.cancelFeeDebt", { amount: money(cancelFeeDebtPaise) })}
+            </p>
+          ) : null}
           <CouponBox locale={locale} coupon={cart.coupon} signedIn />
         </Card>
       </aside>

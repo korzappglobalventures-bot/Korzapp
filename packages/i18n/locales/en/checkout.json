@@ -83,6 +83,7 @@
     "taxesNote": "Tax details are not calculated yet and will appear on your invoice.",
     "total": "Total to pay",
     "totalNote": "You pay this amount in cash on delivery.",
+    "cancelFeeDebt": "Also {amount} in cash at the door: the cancellation fee from an earlier order. It is not part of the total above.",
     "place": "Place order",
     "placing": "Placing order…",
     "confirmPlace": "Confirm new total and place order",
