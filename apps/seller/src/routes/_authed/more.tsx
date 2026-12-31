@@ -10,6 +10,7 @@ import {
   FileText,
   Input,
   LifeBuoy,
+  Megaphone,
   MessageSquare,
   Package,
   PageHeader,
@@ -46,6 +47,7 @@ type Item = {
     | "/earnings"
     | "/performance"
     | "/settings/licences"
+    | "/settings/subscription"
     | "/payments"
     | "/reviews"
     | "/returns"
@@ -107,6 +109,7 @@ function MorePage() {
   const mk = useTranslations("sellerMaker");
   const cr = useTranslations("sellerCommission");
   const cp = useTranslations("sellerCoupons");
+  const sb = useTranslations("sellerSubscription");
   const np = useTranslations("notifyPrefs");
   const w3 = useTranslations("wave3Seller");
   const lc = useTranslations("wave3AdminCatalog");
@@ -202,6 +205,12 @@ function MorePage() {
         { to: "/payments", icon: Wallet, title: f("more.title"), hint: f("more.hint") },
         { to: "/earnings", icon: ChartLine, title: e("more.title"), hint: e("more.hint") },
         { to: "/coupons", icon: TicketPercent, title: cp("more.title"), hint: cp("more.hint") },
+        {
+          to: "/settings/subscription",
+          icon: Megaphone,
+          title: sb("more.title"),
+          hint: sb("more.hint"),
+        },
         {
           to: "/settings/commission",
           icon: Percent,

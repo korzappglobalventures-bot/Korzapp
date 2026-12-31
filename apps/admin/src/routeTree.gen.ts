@@ -27,6 +27,7 @@ import { Route as AuthedNotificationsRouteImport } from './routes/_authed/notifi
 import { Route as AuthedPlatformListsRouteImport } from './routes/_authed/platform-lists'
 import { Route as AuthedReportsRouteImport } from './routes/_authed/reports'
 import { Route as AuthedSearchSynonymsRouteImport } from './routes/_authed/search-synonyms'
+import { Route as AuthedSubscriptionsRouteImport } from './routes/_authed/subscriptions'
 import { Route as MfaEnrollRouteImport } from './routes/mfa.enroll'
 import { Route as MfaVerifyRouteImport } from './routes/mfa.verify'
 import { Route as AuthedCatalogWavesIndexRouteImport } from './routes/_authed/catalog-waves.index'
@@ -146,6 +147,11 @@ const AuthedReportsRoute = AuthedReportsRouteImport.update({
 const AuthedSearchSynonymsRoute = AuthedSearchSynonymsRouteImport.update({
   id: '/search-synonyms',
   path: '/search-synonyms',
+  getParentRoute: () => AuthedRoute,
+} as any)
+const AuthedSubscriptionsRoute = AuthedSubscriptionsRouteImport.update({
+  id: '/subscriptions',
+  path: '/subscriptions',
   getParentRoute: () => AuthedRoute,
 } as any)
 const MfaEnrollRoute = MfaEnrollRouteImport.update({
@@ -331,6 +337,7 @@ export interface FileRoutesByFullPath {
   '/platform-lists': typeof AuthedPlatformListsRoute
   '/reports': typeof AuthedReportsRoute
   '/search-synonyms': typeof AuthedSearchSynonymsRoute
+  '/subscriptions': typeof AuthedSubscriptionsRoute
   '/mfa/enroll': typeof MfaEnrollRoute
   '/mfa/verify': typeof MfaVerifyRoute
   '/catalog-waves/$categoryId': typeof AuthedCatalogWavesCategoryIdRoute
@@ -380,6 +387,7 @@ export interface FileRoutesByTo {
   '/platform-lists': typeof AuthedPlatformListsRoute
   '/reports': typeof AuthedReportsRoute
   '/search-synonyms': typeof AuthedSearchSynonymsRoute
+  '/subscriptions': typeof AuthedSubscriptionsRoute
   '/mfa/enroll': typeof MfaEnrollRoute
   '/mfa/verify': typeof MfaVerifyRoute
   '/': typeof AuthedIndexRoute
@@ -432,6 +440,7 @@ export interface FileRoutesById {
   '/_authed/platform-lists': typeof AuthedPlatformListsRoute
   '/_authed/reports': typeof AuthedReportsRoute
   '/_authed/search-synonyms': typeof AuthedSearchSynonymsRoute
+  '/_authed/subscriptions': typeof AuthedSubscriptionsRoute
   '/mfa/enroll': typeof MfaEnrollRoute
   '/mfa/verify': typeof MfaVerifyRoute
   '/_authed/': typeof AuthedIndexRoute
@@ -485,6 +494,7 @@ export interface FileRouteTypes {
     | '/platform-lists'
     | '/reports'
     | '/search-synonyms'
+    | '/subscriptions'
     | '/mfa/enroll'
     | '/mfa/verify'
     | '/catalog-waves/$categoryId'
@@ -534,6 +544,7 @@ export interface FileRouteTypes {
     | '/platform-lists'
     | '/reports'
     | '/search-synonyms'
+    | '/subscriptions'
     | '/mfa/enroll'
     | '/mfa/verify'
     | '/'
@@ -585,6 +596,7 @@ export interface FileRouteTypes {
     | '/_authed/platform-lists'
     | '/_authed/reports'
     | '/_authed/search-synonyms'
+    | '/_authed/subscriptions'
     | '/mfa/enroll'
     | '/mfa/verify'
     | '/_authed/'
@@ -752,6 +764,13 @@ declare module '@tanstack/react-router' {
       path: '/search-synonyms'
       fullPath: '/search-synonyms'
       preLoaderRoute: typeof AuthedSearchSynonymsRouteImport
+      parentRoute: typeof AuthedRoute
+    }
+    '/_authed/subscriptions': {
+      id: '/_authed/subscriptions'
+      path: '/subscriptions'
+      fullPath: '/subscriptions'
+      preLoaderRoute: typeof AuthedSubscriptionsRouteImport
       parentRoute: typeof AuthedRoute
     }
     '/mfa/enroll': {
@@ -990,6 +1009,7 @@ interface AuthedRouteChildren {
   AuthedPlatformListsRoute: typeof AuthedPlatformListsRoute
   AuthedReportsRoute: typeof AuthedReportsRoute
   AuthedSearchSynonymsRoute: typeof AuthedSearchSynonymsRoute
+  AuthedSubscriptionsRoute: typeof AuthedSubscriptionsRoute
   AuthedIndexRoute: typeof AuthedIndexRoute
   AuthedCatalogWavesCategoryIdRoute: typeof AuthedCatalogWavesCategoryIdRoute
   AuthedCustomersCustomerIdRoute: typeof AuthedCustomersCustomerIdRoute
@@ -1038,6 +1058,7 @@ const AuthedRouteChildren: AuthedRouteChildren = {
   AuthedPlatformListsRoute: AuthedPlatformListsRoute,
   AuthedReportsRoute: AuthedReportsRoute,
   AuthedSearchSynonymsRoute: AuthedSearchSynonymsRoute,
+  AuthedSubscriptionsRoute: AuthedSubscriptionsRoute,
   AuthedIndexRoute: AuthedIndexRoute,
   AuthedCatalogWavesCategoryIdRoute: AuthedCatalogWavesCategoryIdRoute,
   AuthedCustomersCustomerIdRoute: AuthedCustomersCustomerIdRoute,

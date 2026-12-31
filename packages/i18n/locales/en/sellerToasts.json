@@ -28,6 +28,10 @@
   "store": {
     "saved": "Store profile saved."
   },
+  "subscription": {
+    "requested": "Request sent. We will confirm once your payment is recorded and approved.",
+    "productSet": "Sponsored product saved."
+  },
   "holiday": {
     "set": "Holiday mode saved.",
     "ended": "Holiday mode ended."

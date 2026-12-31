@@ -119,6 +119,12 @@ export const NAV_GROUPS: readonly NavGroup[] = [
         icon: navIcons.coupons,
         any: ["coupons.manage", "coupons.approve"],
       },
+      {
+        key: "subscriptions",
+        to: "/subscriptions",
+        icon: navIcons.subscriptions,
+        any: ["subscriptions.manage", "settlement.prepare", "settlement.approve"],
+      },
     ],
   },
   {

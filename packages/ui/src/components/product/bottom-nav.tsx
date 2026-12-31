@@ -3,6 +3,7 @@ import {
   Bell,
   ChartColumn,
   ClipboardList,
+  CreditCard,
   Ellipsis,
   FileText,
   FolderTree,
@@ -93,6 +94,7 @@ export const navIcons = {
   staff: UserCog,
   pages: FileText,
   synonyms: Search,
+  subscriptions: CreditCard,
 } as const satisfies Record<string, LucideIcon>;
 
 export type RenderNavLink = (props: {

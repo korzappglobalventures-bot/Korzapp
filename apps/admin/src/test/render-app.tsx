@@ -42,6 +42,7 @@ const messages = getMessages("en", [
   "adminMaker",
   "adminNotifications",
   "adminWave3Ops",
+  "adminSubscriptions",
 ]);
 
 /** Mounts the real route tree and providers at `path`, with an in-memory history. */

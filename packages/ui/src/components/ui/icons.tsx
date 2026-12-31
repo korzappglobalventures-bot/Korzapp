@@ -26,6 +26,7 @@ export {
   LifeBuoy,
   LogOut,
   MapPin,
+  Megaphone,
   Menu,
   MessageSquare,
   Minus,

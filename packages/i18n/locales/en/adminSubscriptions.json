@@ -1,0 +1,70 @@
+{
+  "title": "Seller subscriptions",
+  "intro": "A paid, Sponsored product slot (1 per page) for a shop with an active subscription. Payment is recorded by hand, like a settlement: one person records it, a different person approves it.",
+  "cancel": "Cancel",
+  "tabs": {
+    "queue": "Subscriptions",
+    "plans": "Plans"
+  },
+  "statuses": {
+    "pending_payment": "Waiting for payment",
+    "awaiting_approval": "Waiting for approval",
+    "active": "Active",
+    "rejected": "Rejected",
+    "expired": "Expired"
+  },
+  "plans": {
+    "intro": "A plan sets the price a shop pays to be Sponsored. Changing a plan does not change a shop's subscription already in force.",
+    "nameLabel": "Plan name",
+    "nameInvalid": "Give the plan a name, 2 to 80 characters.",
+    "priceLabel": "Price (₹)",
+    "priceHint": "The amount the shop pays each billing period.",
+    "priceInvalid": "Enter an amount greater than zero.",
+    "periodLabel": "Billing period",
+    "periods": {
+      "monthly": "Monthly",
+      "yearly": "Yearly"
+    },
+    "activeLabel": "Offered to sellers",
+    "inactive": "not offered",
+    "create": "Add a plan",
+    "edit": "Edit",
+    "save": "Save plan",
+    "loadError": "Could not load the plans"
+  },
+  "queue": {
+    "filterLabel": "Filter by status",
+    "statusAll": "All",
+    "empty": "No subscriptions yet.",
+    "loadError": "Could not load the subscriptions",
+    "requestedAt": "Requested {when}",
+    "reference": "Reference: {ref}",
+    "periodEnd": "Runs until {when}",
+    "record": "Record payment",
+    "recordTitle": "Record a payment for {shop}?",
+    "recordBody": "This only records that money was received by hand. A different person must still approve it before the shop's listing is Sponsored.",
+    "referenceLabel": "Payment reference (UTR, UPI ref, etc.)",
+    "referenceHint": "6 to 30 letters and numbers, as on the receipt.",
+    "referenceInvalid": "Enter the reference exactly as it appears on the receipt (6 to 30 letters and numbers).",
+    "reasonLabel": "Reason",
+    "reasonOptionalHint": "Kept in the history. Required only to reject.",
+    "reasonInvalid": "Write at least 3 characters.",
+    "approve": "Approve",
+    "approveTitle": "Approve the subscription for {shop}?",
+    "approveBody": "The shop's chosen product becomes Sponsored for one billing period, starting now.",
+    "reject": "Reject",
+    "rejectTitle": "Reject the subscription for {shop}?",
+    "rejectBody": "The shop is told why. They may request again."
+  },
+  "errors": {
+    "network": "Could not reach the server. Check your connection and try again.",
+    "forbidden": "You do not have permission to do this.",
+    "conflict": "Someone else changed this just now. Reload the page and try again.",
+    "invalid": "Check what you entered and try again.",
+    "notFound": "That item no longer exists. Reload the page.",
+    "state": "This subscription has already moved on. Reload the page.",
+    "makerChecker": "The person who recorded the payment cannot also approve it.",
+    "duplicate": "That reference has already been used. Check the receipt.",
+    "unknown": "Something went wrong. Try again."
+  }
+}

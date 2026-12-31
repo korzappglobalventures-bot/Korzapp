@@ -42,6 +42,7 @@ import { Route as AuthedSettingsLicencesRouteImport } from './routes/_authed/set
 import { Route as AuthedSettingsMakerRouteImport } from './routes/_authed/settings.maker'
 import { Route as AuthedSettingsMessagesRouteImport } from './routes/_authed/settings.messages'
 import { Route as AuthedSettingsStoreRouteImport } from './routes/_authed/settings.store'
+import { Route as AuthedSettingsSubscriptionRouteImport } from './routes/_authed/settings.subscription'
 import { Route as AuthedSupportIndexRouteImport } from './routes/_authed/support.index'
 import { Route as AuthedSupportTicketIdRouteImport } from './routes/_authed/support.$ticketId'
 import { Route as SessionOnboardingIndexRouteImport } from './routes/_session/onboarding.index'
@@ -212,6 +213,12 @@ const AuthedSettingsStoreRoute = AuthedSettingsStoreRouteImport.update({
   path: '/settings/store',
   getParentRoute: () => AuthedRoute,
 } as any)
+const AuthedSettingsSubscriptionRoute =
+  AuthedSettingsSubscriptionRouteImport.update({
+    id: '/settings/subscription',
+    path: '/settings/subscription',
+    getParentRoute: () => AuthedRoute,
+  } as any)
 const AuthedSupportIndexRoute = AuthedSupportIndexRouteImport.update({
   id: '/support/',
   path: '/support/',
@@ -255,6 +262,7 @@ export interface FileRoutesByFullPath {
   '/settings/maker': typeof AuthedSettingsMakerRoute
   '/settings/messages': typeof AuthedSettingsMessagesRoute
   '/settings/store': typeof AuthedSettingsStoreRoute
+  '/settings/subscription': typeof AuthedSettingsSubscriptionRoute
   '/support/$ticketId': typeof AuthedSupportTicketIdRoute
   '/coupons/': typeof AuthedCouponsIndexRoute
   '/deliveries/': typeof AuthedDeliveriesIndexRoute
@@ -291,6 +299,7 @@ export interface FileRoutesByTo {
   '/settings/maker': typeof AuthedSettingsMakerRoute
   '/settings/messages': typeof AuthedSettingsMessagesRoute
   '/settings/store': typeof AuthedSettingsStoreRoute
+  '/settings/subscription': typeof AuthedSettingsSubscriptionRoute
   '/support/$ticketId': typeof AuthedSupportTicketIdRoute
   '/coupons': typeof AuthedCouponsIndexRoute
   '/deliveries': typeof AuthedDeliveriesIndexRoute
@@ -330,6 +339,7 @@ export interface FileRoutesById {
   '/_authed/settings/maker': typeof AuthedSettingsMakerRoute
   '/_authed/settings/messages': typeof AuthedSettingsMessagesRoute
   '/_authed/settings/store': typeof AuthedSettingsStoreRoute
+  '/_authed/settings/subscription': typeof AuthedSettingsSubscriptionRoute
   '/_authed/support/$ticketId': typeof AuthedSupportTicketIdRoute
   '/_authed/coupons/': typeof AuthedCouponsIndexRoute
   '/_authed/deliveries/': typeof AuthedDeliveriesIndexRoute
@@ -368,6 +378,7 @@ export interface FileRouteTypes {
     | '/settings/maker'
     | '/settings/messages'
     | '/settings/store'
+    | '/settings/subscription'
     | '/support/$ticketId'
     | '/coupons/'
     | '/deliveries/'
@@ -404,6 +415,7 @@ export interface FileRouteTypes {
     | '/settings/maker'
     | '/settings/messages'
     | '/settings/store'
+    | '/settings/subscription'
     | '/support/$ticketId'
     | '/coupons'
     | '/deliveries'
@@ -442,6 +454,7 @@ export interface FileRouteTypes {
     | '/_authed/settings/maker'
     | '/_authed/settings/messages'
     | '/_authed/settings/store'
+    | '/_authed/settings/subscription'
     | '/_authed/support/$ticketId'
     | '/_authed/coupons/'
     | '/_authed/deliveries/'
@@ -691,6 +704,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthedSettingsStoreRouteImport
       parentRoute: typeof AuthedRoute
     }
+    '/_authed/settings/subscription': {
+      id: '/_authed/settings/subscription'
+      path: '/settings/subscription'
+      fullPath: '/settings/subscription'
+      preLoaderRoute: typeof AuthedSettingsSubscriptionRouteImport
+      parentRoute: typeof AuthedRoute
+    }
     '/_authed/support/': {
       id: '/_authed/support/'
       path: '/support'
@@ -741,6 +761,7 @@ interface AuthedRouteChildren {
   AuthedSettingsMakerRoute: typeof AuthedSettingsMakerRoute
   AuthedSettingsMessagesRoute: typeof AuthedSettingsMessagesRoute
   AuthedSettingsStoreRoute: typeof AuthedSettingsStoreRoute
+  AuthedSettingsSubscriptionRoute: typeof AuthedSettingsSubscriptionRoute
   AuthedSupportTicketIdRoute: typeof AuthedSupportTicketIdRoute
   AuthedCouponsIndexRoute: typeof AuthedCouponsIndexRoute
   AuthedDeliveriesIndexRoute: typeof AuthedDeliveriesIndexRoute
@@ -776,6 +797,7 @@ const AuthedRouteChildren: AuthedRouteChildren = {
   AuthedSettingsMakerRoute: AuthedSettingsMakerRoute,
   AuthedSettingsMessagesRoute: AuthedSettingsMessagesRoute,
   AuthedSettingsStoreRoute: AuthedSettingsStoreRoute,
+  AuthedSettingsSubscriptionRoute: AuthedSettingsSubscriptionRoute,
   AuthedSupportTicketIdRoute: AuthedSupportTicketIdRoute,
   AuthedCouponsIndexRoute: AuthedCouponsIndexRoute,
   AuthedDeliveriesIndexRoute: AuthedDeliveriesIndexRoute,

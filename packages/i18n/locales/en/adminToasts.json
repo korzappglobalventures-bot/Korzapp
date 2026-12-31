@@ -84,6 +84,12 @@
     "duplicated": "Coupon copied as a draft.",
     "deleted": "Draft coupon deleted."
   },
+  "subscriptions": {
+    "planSaved": "Plan saved.",
+    "paymentRecorded": "Payment recorded. Waiting for a second person to approve it.",
+    "approved": "Subscription approved.",
+    "rejected": "Subscription rejected."
+  },
   "brands": {
     "verified": "Brand verified.",
     "unverified": "Brand verification removed.",

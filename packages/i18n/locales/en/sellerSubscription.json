@@ -1,0 +1,38 @@
+{
+  "title": "Sponsored subscription",
+  "intro": "Pay to make your own product Sponsored (1 slot per page). Payment is recorded by Korza staff by hand; a different person approves it before your product shows.",
+  "more": {
+    "title": "Sponsored subscription",
+    "hint": "Pay to get a Sponsored product slot"
+  },
+  "choosePlan": "Choose a plan",
+  "subscribe": "Subscribe",
+  "noPlans": "No plan is offered right now.",
+  "periods": {
+    "monthly": "monthly",
+    "yearly": "yearly"
+  },
+  "status": {
+    "pending_payment": "Waiting for your payment",
+    "awaiting_approval": "Payment recorded, waiting for approval",
+    "active": "Active",
+    "rejected": "Rejected",
+    "expired": "Expired"
+  },
+  "waitingPayment": "Pay Korza by the usual method, then tell them so they can record it.",
+  "waitingApproval": "Your payment was recorded. A second person at Korza still needs to approve it.",
+  "activeUntil": "Runs until {when}",
+  "pickProduct": "Sponsored product",
+  "choose": "Choose a product",
+  "saveProduct": "Save",
+  "noPublished": "You have no published product yet. Publish one first, then come back here.",
+  "loadError": "Could not load your subscription",
+  "retry": "Try again",
+  "errors": {
+    "network": "Could not reach the server. Check your connection and try again.",
+    "state": "This has already moved on. Reload the page.",
+    "invalid": "Check your choice and try again.",
+    "notFound": "That no longer exists. Reload the page.",
+    "unknown": "Something went wrong. Try again."
+  }
+}
