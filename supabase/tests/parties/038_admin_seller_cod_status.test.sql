@@ -16,7 +16,7 @@ select gen_random_uuid(), ('b2900000-0000-7000-8000-0000000000' || u.k)::uuid, '
   join identity.role r on r.code = u.code;
 insert into parties.seller (id, owner_user_id, created_by, display_name, legal_name, slug, tax_segment, home_state_code, status, cod_status, approved_at, approved_by)
 values ('b2900000-0000-7000-8000-000000000a01', 'b2900000-0000-7000-8000-000000000001', 'b2900000-0000-7000-8000-0000000000a2',
-        'Zz0290 1', 'Zz0290 1', 'zz0290-1', 'B', '08', 'approved', 'disabled', now(), 'b2900000-0000-7000-8000-000000000a1');
+        'Zz0290 1', 'Zz0290 1', 'zz0290-1', 'B', '08', 'approved', 'disabled', now(), 'b2900000-0000-7000-8000-0000000000a1');
 insert into identity.user_role (user_id, role_id, seller_id, granted_by)
 select 'b2900000-0000-7000-8000-000000000001'::uuid, r.id, 'b2900000-0000-7000-8000-000000000a01'::uuid, '00000000-0000-7000-8000-000000000001'::uuid
   from identity.role r where r.code = 'seller_owner';
