@@ -271,6 +271,11 @@ function Timeline({ ex }: { ex: Detail }) {
               to: label(e.to),
             })}
           </p>
+          {e.reason_kind ? (
+            <p className="text-xs font-medium text-muted-foreground">
+              {t(`failureReasonKinds.${e.reason_kind}`)}
+            </p>
+          ) : null}
           {e.reason ? <p className="whitespace-pre-wrap">{e.reason}</p> : null}
           <p className="text-muted-foreground tabular-nums">{formatDateTime(e.at, locale)}</p>
         </li>

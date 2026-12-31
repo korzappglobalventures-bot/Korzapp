@@ -12,6 +12,12 @@
     "delivery_failed": "Delivery failed",
     "code_locked": "Code locked"
   },
+  "failureReasonKinds": {
+    "customer_unavailable": "Customer not available",
+    "wrong_address": "Wrong address",
+    "tried_rejected": "Tried at the door, not kept",
+    "other": "Other"
+  },
   "deliveryMode": {
     "SELF": "Self delivery",
     "PICKUP": "Customer pickup"

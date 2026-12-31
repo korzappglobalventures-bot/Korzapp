@@ -13,7 +13,12 @@ import { useRef, useState, type FormEvent } from "react";
 import { useLocale, useTranslations } from "use-intl";
 import { ImageError } from "../products/product-image";
 import { useSellerId } from "../products/hooks";
-import { uploadDeliveryPhoto, type GpsFix } from "./api";
+import {
+  DELIVERY_FAILED_KINDS,
+  uploadDeliveryPhoto,
+  type DeliveryFailedKind,
+  type GpsFix,
+} from "./api";
 import { mapFulfilmentError, type FulfilmentErrorKey } from "./errors";
 import { useConfirmDelivery, useReportFailed, useRetryDelivery } from "./hooks";
 import type { ShipmentActions } from "./schema";
@@ -52,6 +57,7 @@ export function DeliveryConfirm({ shipmentId, a }: { shipmentId: string; a: Ship
   const [code, setCode] = useState("");
   const [handedTo, setHandedTo] = useState("");
   const [reason, setReason] = useState("");
+  const [kind, setKind] = useState<DeliveryFailedKind>("customer_unavailable");
   const [reporting, setReporting] = useState(false);
   const [codeError, setCodeError] = useState(false);
   const [reasonError, setReasonError] = useState(false);
@@ -144,9 +150,10 @@ export function DeliveryConfirm({ shipmentId, a }: { shipmentId: string; a: Ship
       return;
     }
     try {
-      await failed.mutateAsync(r);
+      await failed.mutateAsync({ reason: r, kind });
       setReporting(false);
       setReason("");
+      setKind("customer_unavailable");
     } catch (err) {
       setError(mapFulfilmentError(err));
     }
@@ -267,6 +274,22 @@ export function DeliveryConfirm({ shipmentId, a }: { shipmentId: string; a: Ship
       {a.next.includes("report_delivery_failed") ? (
         reporting ? (
           <form ref={reportForm} onSubmit={(e) => void report(e)} noValidate className="space-y-2">
+            <Field label={t("delivery.kindLabel")} required>
+              {(control) => (
+                <select
+                  {...control}
+                  className="min-h-11 w-full rounded-md border border-input bg-background px-3 text-sm"
+                  value={kind}
+                  onChange={(e) => setKind(e.target.value as DeliveryFailedKind)}
+                >
+                  {DELIVERY_FAILED_KINDS.map((k) => (
+                    <option key={k} value={k}>
+                      {t(`delivery.kinds.${k}`)}
+                    </option>
+                  ))}
+                </select>
+              )}
+            </Field>
             <Field
               label={t("delivery.reasonLabel")}
               required

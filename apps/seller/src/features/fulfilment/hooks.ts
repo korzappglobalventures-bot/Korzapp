@@ -8,6 +8,7 @@ import {
   retryDelivery,
   runStep,
   uploadPackProof,
+  type DeliveryFailedKind,
   type GpsFix,
   type Step,
 } from "./api";
@@ -81,8 +82,8 @@ export function useConfirmDelivery(shipmentId: string) {
 export function useReportFailed(shipmentId: string) {
   const after = useAfter(shipmentId);
   const done = useDoneToast();
-  return useMutation<ShipmentActions, Error, string>({
-    mutationFn: (reason) => reportDeliveryFailed(shipmentId, reason),
+  return useMutation<ShipmentActions, Error, { reason: string; kind: DeliveryFailedKind }>({
+    mutationFn: ({ reason, kind }) => reportDeliveryFailed(shipmentId, reason, kind),
     onSuccess: (shipment) => {
       done("fulfilment.failedReported");
       after(shipment);

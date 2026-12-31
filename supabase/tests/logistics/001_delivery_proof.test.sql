@@ -12,7 +12,7 @@ select is(has_table_privilege(r, t, 'SELECT'), false, r || ' cannot read ' || t)
   from (values ('anon', 'logistics.delivery_code'), ('authenticated', 'logistics.delivery_code'), ('authenticated', 'logistics.delivery_proof')) as v(r, t);
 select has_function('api', f.n::name, f.a::name[], 'api.' || f.n || ' exists')
   from (values ('get_my_delivery_codes', array['uuid']), ('seller_confirm_delivery', array['uuid','text','jsonb','text','timestamp with time zone','text']),
-               ('seller_report_delivery_failed', array['uuid','text']), ('seller_retry_delivery', array['uuid'])) as f(n, a);
+               ('seller_report_delivery_failed', array['uuid','text','text']), ('seller_retry_delivery', array['uuid'])) as f(n, a);
 select is(has_function_privilege(r, 'api.seller_confirm_delivery(uuid,text,jsonb,text,timestamptz,text)', 'EXECUTE'), e, r || ' EXECUTE confirm = ' || e)
   from (values ('anon', false), ('service_role', false), ('authenticated', true)) as v(r, e);
 select ok(exists (select 1 from oms.transition where machine = 'shipment' and from_state = 'out_for_delivery' and to_state = 'delivery_failed' and delivery_mode = 'SELF'), 'edge out_for_delivery -> delivery_failed is seeded');

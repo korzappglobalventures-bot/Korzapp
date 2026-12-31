@@ -289,12 +289,17 @@ describe("delivery confirmation", () => {
     await user.click(screen.getByRole("button", { name: "Save failed delivery" }));
     expect(await screen.findByText(/Write a few words/)).toBeTruthy();
     expect(calls("seller_report_delivery_failed")).toHaveLength(0);
-    await user.type(screen.getByLabelText(/What happened/), "Customer not at home");
+    await user.selectOptions(
+      screen.getByLabelText(/Why could you not deliver/),
+      "Customer tried it at the door and did not keep it",
+    );
+    await user.type(screen.getByLabelText(/What happened/), "Customer tried the shoes");
     await user.click(screen.getByRole("button", { name: "Save failed delivery" }));
     await waitFor(() => expect(calls("seller_report_delivery_failed")).toHaveLength(1));
     expect(calls("seller_report_delivery_failed")[0]![1]).toEqual({
       p_shipment_id: SHIP,
-      p_reason: "Customer not at home",
+      p_reason: "Customer tried the shoes",
+      p_kind: "tried_rejected",
     });
     await user.click(await screen.findByRole("button", { name: "Try delivery again" }));
     await waitFor(() => expect(calls("seller_retry_delivery")).toHaveLength(1));

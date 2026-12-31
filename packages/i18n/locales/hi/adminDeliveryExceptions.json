@@ -12,6 +12,12 @@
     "delivery_failed": "डिलीवरी विफल",
     "code_locked": "कोड लॉक"
   },
+  "failureReasonKinds": {
+    "customer_unavailable": "ग्राहक उपलब्ध नहीं था",
+    "wrong_address": "गलत पता",
+    "tried_rejected": "दरवाज़े पर पहन कर देखा, रखा नहीं",
+    "other": "अन्य"
+  },
   "deliveryMode": {
     "SELF": "स्वयं डिलीवरी",
     "PICKUP": "ग्राहक पिकअप"

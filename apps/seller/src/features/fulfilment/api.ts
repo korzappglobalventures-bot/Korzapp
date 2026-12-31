@@ -96,12 +96,25 @@ export async function confirmDelivery(args: {
   );
 }
 
+export const DELIVERY_FAILED_KINDS = [
+  "customer_unavailable",
+  "wrong_address",
+  "tried_rejected",
+  "other",
+] as const;
+export type DeliveryFailedKind = (typeof DELIVERY_FAILED_KINDS)[number];
+
 export async function reportDeliveryFailed(
   shipmentId: string,
   reason: string,
+  kind: DeliveryFailedKind,
 ): Promise<ShipmentActions> {
   return actionsSchema.parse(
-    await call("seller_report_delivery_failed", { p_shipment_id: shipmentId, p_reason: reason }),
+    await call("seller_report_delivery_failed", {
+      p_shipment_id: shipmentId,
+      p_reason: reason,
+      p_kind: kind,
+    }),
   );
 }
 

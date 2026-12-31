@@ -11,6 +11,18 @@ export type ExceptionKind = (typeof EXCEPTION_KINDS)[number];
 export const EXCEPTION_ACTIONS = ["retry", "unlock_code"] as const;
 export type ExceptionAction = (typeof EXCEPTION_ACTIONS)[number];
 
+// Why a reported delivery_failed row happened (migration 0291): the seller's own classification, distinct
+// from the 'kind' above (which names the EXCEPTION TYPE, delivery_failed vs code_locked). 'tried_rejected' is
+// the doorstep-trial case (the customer tried the item at the door and did not keep it); null on an older row
+// or a code_locked row.
+export const FAILURE_REASON_KINDS = [
+  "customer_unavailable",
+  "wrong_address",
+  "tried_rejected",
+  "other",
+] as const;
+export type FailureReasonKind = (typeof FAILURE_REASON_KINDS)[number];
+
 export const queueItemSchema = z.object({
   shipment_id: z.string(),
   order_id: z.string(),
@@ -22,6 +34,7 @@ export const queueItemSchema = z.object({
   kind: z.enum(EXCEPTION_KINDS),
   opened_at: z.string(),
   reason: z.string().nullish(),
+  failure_reason_kind: z.enum(FAILURE_REASON_KINDS).nullish(),
   retry_count: z.number(),
   otp_attempts: z.number().nullish(),
   otp_max_attempts: z.number().nullish(),
@@ -66,6 +79,7 @@ export const timelineEntrySchema = z.object({
   at: z.string(),
   actor_role: z.string().nullish(),
   reason: z.string().nullish(),
+  reason_kind: z.enum(FAILURE_REASON_KINDS).nullish(),
 });
 export type TimelineEntry = z.infer<typeof timelineEntrySchema>;
 

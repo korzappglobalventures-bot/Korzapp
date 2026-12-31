@@ -43,7 +43,16 @@ function KindBadge({ kind }: { kind: ExceptionKind }) {
 function DetailCell({ item }: { item: QueueItem }) {
   const t = useTranslations("adminDeliveryExceptions");
   if (item.kind === "delivery_failed") {
-    return <span>{item.reason ?? t("detail.noReason")}</span>;
+    return (
+      <span>
+        {item.failure_reason_kind ? (
+          <span className="mr-1.5 inline-flex items-center rounded-md border border-border bg-muted px-1.5 py-0.5 text-xs font-medium">
+            {t(`failureReasonKinds.${item.failure_reason_kind}`)}
+          </span>
+        ) : null}
+        {item.reason ?? t("detail.noReason")}
+      </span>
+    );
   }
   return (
     <span className="tabular-nums">

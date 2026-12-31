@@ -80,6 +80,13 @@
     "locked": "Too many wrong codes. Try again after {when}.",
     "noGpsNote": "Delivered. We could not get your location, so none was saved.",
     "report": "Could not deliver",
+    "kindLabel": "Why could you not deliver?",
+    "kinds": {
+      "customer_unavailable": "Customer was not available",
+      "wrong_address": "Address was wrong or could not be found",
+      "tried_rejected": "Customer tried it at the door and did not keep it",
+      "other": "Something else"
+    },
     "reasonLabel": "What happened?",
     "reasonInvalid": "Write a few words (3 to 500 characters).",
     "reportConfirm": "Save failed delivery",

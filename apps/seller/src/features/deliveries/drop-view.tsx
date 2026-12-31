@@ -25,6 +25,7 @@ import { OrdersApiError } from "../orders/api";
 import { useOrdersLocale, useSellerOrder, useShipmentStatusLabel } from "../orders/hooks";
 import { currentPosition } from "../fulfilment/delivery-confirm";
 import { mapFulfilmentError, type FulfilmentErrorKey } from "../fulfilment/errors";
+import { DELIVERY_FAILED_KINDS, type DeliveryFailedKind } from "../fulfilment/api";
 import {
   useActions,
   useConfirmDelivery,
@@ -73,6 +74,7 @@ export function DropView({ shipmentId }: { shipmentId: string }) {
   const [outcome, setOutcome] = useState<"invalid" | "locked" | "noGps" | null>(null);
   const [reporting, setReporting] = useState(false);
   const [reason, setReason] = useState("");
+  const [kind, setKind] = useState<DeliveryFailedKind>("customer_unavailable");
   const [reasonError, setReasonError] = useState(false);
   const [error, setError] = useState<FulfilmentErrorKey | null>(null);
   const [locating, setLocating] = useState(false);
@@ -185,9 +187,10 @@ export function DropView({ shipmentId }: { shipmentId: string }) {
       return;
     }
     try {
-      await failed.mutateAsync(r);
+      await failed.mutateAsync({ reason: r, kind });
       setReporting(false);
       setReason("");
+      setKind("customer_unavailable");
     } catch (err) {
       setError(mapFulfilmentError(err));
     }
@@ -315,6 +318,22 @@ export function DropView({ shipmentId }: { shipmentId: string }) {
             noValidate
             className="space-y-3"
           >
+            <Field label={t("delivery.kindLabel")} required>
+              {(control) => (
+                <select
+                  {...control}
+                  className="min-h-11 w-full rounded-md border border-input bg-background px-3 text-sm"
+                  value={kind}
+                  onChange={(e) => setKind(e.target.value as DeliveryFailedKind)}
+                >
+                  {DELIVERY_FAILED_KINDS.map((k) => (
+                    <option key={k} value={k}>
+                      {t(`delivery.kinds.${k}`)}
+                    </option>
+                  ))}
+                </select>
+              )}
+            </Field>
             <Field
               label={t("delivery.reasonLabel")}
               required
