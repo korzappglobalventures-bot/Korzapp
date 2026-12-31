@@ -39,7 +39,7 @@
 | 13 | Grievance acknowledge/resolve deadlines (48h / 1 month) | Keep current defaults | These already match the legal minimum under the Consumer Protection (E-Commerce) Rules; no reason to extend | |
 | 14 | Data-erasure cooling-off period | Keep current default (7 days) | Reasonable minimum, already running in dev | |
 | 15 | Made-to-order address-change states | Allow address change while "in production," block only once "ready"/"dispatched" | Reduces failed-delivery risk without blocking legitimate early-stage changes | |
-| 16 | Maximum made-to-order lead time (21 days) | Keep as already decided | Already confirmed 2026-12-07; no change needed | |
+| 16 | Maximum made-to-order lead time (21 days) | Keep as already decided | Already confirmed 2026-12-07; no change needed | Decided: 21 days (2026-12-31) |
 
 ## Part 3 — Trust / compliance
 
@@ -85,3 +85,5 @@ These need a lawyer/CA's professional opinion, not ours. Listed here for complet
 ---
 
 _Compiled 2026-12-14 from `CLIENT-QUESTIONS.md`. Recommendations reflect common Indian local-marketplace practice and what the current build can already measure/enforce — they are starting points for discussion, not final figures. Business values the client confirms here become `config_value` rows per `CLAUDE.md`; nothing is implemented until confirmed._
+
+**Added 2026-12-31 (client):** same-day delivery inside the city is possible (seller self-delivery with slots and a cut-off; rider delivery after Porter). Not a promise the platform guarantees: no promise date or "same day" label is built yet (STOREFRONT-BACKLOG section 2).
