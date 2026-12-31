@@ -92,7 +92,7 @@ export function CancelOrder({
           </p>
           {afterAccept && feePaise > 0 ? (
             <p className="text-sm font-medium">
-              {t("cancel.feeNotice", {
+              {t(prepaid ? "cancel.feeNoticePaid" : "cancel.feeNotice", {
                 amount: formatPaise(feePaise, locale === "hi" ? "hi" : "en"),
               })}
             </p>

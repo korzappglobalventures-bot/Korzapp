@@ -111,7 +111,7 @@ async function OrderBody({ params, searchParams }: { params: Params; searchParam
   if (!order || !timeline) notFound();
   // After a seller accepted a COD order the customer may still cancel; a repeat canceller pays a fee (migration 0294). A failed read hides the button.
   const cancelAfterAccept =
-    !order.canCancel && order.paymentMethod === "cod" && order.status === "confirmed"
+    !order.canCancel && order.status === "confirmed"
       ? await withSignIn(locale, `/orders/${id}`, () => getCancelAfterAccept(id))
       : null;
   // Expected delivery window of a shop's own drop (migration 0236): one read per order; a failed read just hides the block.
@@ -286,6 +286,7 @@ async function OrderBody({ params, searchParams }: { params: Params; searchParam
             locale={locale}
             orderId={order.orderId}
             afterAccept
+            prepaid={order.paymentMethod === "prepaid"}
             feePaise={cancelAfterAccept.feePaise}
           />
         </IntlProvider>

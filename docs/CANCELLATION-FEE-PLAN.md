@@ -27,3 +27,4 @@ Recommended first slice: items 2 and 3 plus 1 for ready-stock COD orders only (s
 
 ## Status
 Slice 1 built (`0294`): COD ready-stock, cancel after accept, count and fee row, storefront form. Not built: slice 2 (prepaid refund deduction), slice 3 (COD debt at checkout), made-to-order, privacy hooks, seller and admin views, ledger and GST.
+Slice 2 built (`0295`): prepaid, fee kept out of the refund, ledger entry to `cancellation_fee_revenue`. Remaining: slice 3 (COD debt at checkout), made-to-order, privacy hooks, seller and admin views, GST.
