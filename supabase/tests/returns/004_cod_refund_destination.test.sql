@@ -21,7 +21,7 @@ select ok(p.prosecdef and coalesce(p.proconfig @> array['search_path=""'], false
 insert into parties.seller (id, owner_user_id, display_name, legal_name, slug, tax_segment, gstin, home_state_code, status, cod_status, approved_at, approved_by) values
   ('a2360000-0000-7000-8000-000000000001', '0a236000-0000-7000-8000-0000000000a1', 'Cn Shop', 'Cn Shop Pvt Ltd', 'cn-s1', 'A', '08AAAAA2241A1Z5', '08', 'approved', 'enabled', now(), '0a236000-0000-7000-8000-0000000000a2');
 insert into parties.seller_warehouse (id, seller_id, label, address, pincode) values
-  ('b2360000-0000-7000-8000-000000000001', 'a2360000-0000-7000-8000-000000000001', 'W1', '{"line1":"1 Road"}'::jsonb, '302001');
+  ('b2360000-0000-7000-8000-000000000001', 'a2360000-0000-7000-8000-000000000001', 'W1', '{"line1":"1 Road"}'::jsonb, '324001');
 insert into parties.seller_delivery_settings (seller_id, modes) values ('a2360000-0000-7000-8000-000000000001', '{SELF}');
 insert into catalog.category (id, slug, name, path) values ('c2360000-0000-7000-8000-000000000001', 'cn-cat', 'Cn Category', 'cn-cat');
 insert into catalog.product (id, seller_id, category_id, title, hsn_code, status) values
@@ -37,8 +37,8 @@ select ('c2360000-0000-7000-8000-00000000000' || n)::uuid, '91992360000' || n, '
 insert into auth.users (id, phone) values ('0a236000-0000-7000-8000-0000000000a1', '919923600099');
 insert into identity.user_profile (user_id) select id from auth.users where id::text like 'c2360000%' or id = '0a236000-0000-7000-8000-0000000000a1' on conflict do nothing;
 insert into parties.customer_address (id, user_id, name, phone_e164, line1, city, state_code, pincode) values
-  ('ad236000-0000-7000-8000-000000000002', 'c2360000-0000-7000-8000-000000000002', 'C2', '+919923600002', '2 Main Road', 'Jaipur', '08', '302001');
-insert into cart.cart (id, user_id, pincode) values ('ca236000-0000-7000-8000-000000000002', 'c2360000-0000-7000-8000-000000000002', '302001');
+  ('ad236000-0000-7000-8000-000000000002', 'c2360000-0000-7000-8000-000000000002', 'C2', '+919923600002', '2 Main Road', 'Kota', '08', '324001');
+insert into cart.cart (id, user_id, pincode) values ('ca236000-0000-7000-8000-000000000002', 'c2360000-0000-7000-8000-000000000002', '324001');
 insert into cart.cart_item (id, cart_id, sku_id, seller_id, qty, customisation, added_price_paise)
 values ('cb236000-0000-7000-8000-000000000002', 'ca236000-0000-7000-8000-000000000002', 'e2360000-0000-7000-8000-000000000001', 'a2360000-0000-7000-8000-000000000001', 1, '{}', 40000);
 create temp table res (tag text primary key, r jsonb);
