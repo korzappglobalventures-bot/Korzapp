@@ -19,7 +19,6 @@
 | 3 | Customer platform fee | ₹0 — do not introduce at launch | Platform fees are a trust-eroding surprise at checkout; add only once there's a clear value prop to point to | Decided: ₹0; the customer pays only the delivery fee (2026-12-31) |
 | 4a | Security deposit amount per seller | ₹2,000–5,000 flat at launch, independent of tier | Simple to communicate; avoids building a tier system before there are enough sellers to tier | |
 | 4b | COD limit cap tied to deposit | COD limit = 10× deposit amount (e.g. ₹5,000 deposit → ₹50,000 cumulative outstanding COD) | Simple ratio ties risk exposure to skin-in-the-game without a bespoke underwriting model | |
-| 4c | Deposit forfeit period | Forfeit after 2 missed settlement cycles or seller inactivity > 90 days | Matches typical marketplace seller-risk policy; gives sellers a fair warning window | |
 | 5 | Self-delivery fee cap per distance band / free-delivery threshold | Cap ₹60 for 0–5 km, ₹100 for 5–15 km; free delivery above ₹499 order value | Keeps self-delivery competitive with hyperlocal rates once Porter/Shadowfax pricing is known; threshold matches common Indian e-commerce norm | |
 | 6a | COD caps by pincode/value | Cap COD at ₹5,000 per order everywhere at launch (no pincode differentiation yet) | Pincode-level risk data doesn't exist yet; a flat cap is a safe starting point | |
 | 6b | Prepaid-incentive structure | 2% discount or ₹20 off for prepaid orders under ₹2,000 | Nudges toward prepaid without needing gateway features beyond what's already built | |
