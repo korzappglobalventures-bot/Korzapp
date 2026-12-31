@@ -230,12 +230,6 @@ export const recordDeposit = (a: {
     p_note: a.note,
     p_idempotency_key: a.key,
   });
-export const proposeForfeit = (a: { sellerId: string; amountPaise: number; reason: string }) =>
-  call("admin_propose_deposit_forfeit", {
-    p_seller_id: a.sellerId,
-    p_amount_paise: a.amountPaise,
-    p_reason: a.reason,
-  });
 export const decideDeposit = (a: {
   id: string;
   decision: "approve" | "reject";

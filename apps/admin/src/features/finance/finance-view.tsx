@@ -648,7 +648,7 @@ function Cod() {
 // ---------------------------------------------------------------------------------------------------------
 // Deposits
 
-type DepositAct = "required" | "received" | "deduct";
+type DepositAct = "required" | "received";
 
 /** The three deposit acts for one shop, each opening the one form of the tab, titled with the shop's name. */
 function DepositTools({
@@ -665,7 +665,6 @@ function DepositTools({
   const t = useTranslations("adminFinance");
   const setReq = useFinanceAction(api.setRequirement, "finance.requirementSet");
   const receive = useFinanceAction(api.recordDeposit, "finance.depositRecorded");
-  const forfeit = useFinanceAction(api.proposeForfeit, "finance.forfeitProposed");
   const methods = useMethodOptions(REMIT_METHODS);
   const reason: FieldDef = {
     name: "reason",
@@ -678,7 +677,7 @@ function DepositTools({
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap gap-2">
-        {(["required", "received", "deduct"] as const).map((act) => (
+        {(["required", "received"] as const).map((act) => (
           <Button
             key={act}
             variant="outline"
@@ -732,23 +731,6 @@ function DepositTools({
               receivedOn: v.date!.trim(),
               note: null,
               key: `${formId}-dep-${hashOf([shop.id, paise, v.reference])}`,
-            });
-            onOpen(null);
-          }}
-        />
-      ) : null}
-      {open === "deduct" ? (
-        <MiniForm
-          key={`deduct-${shop.id}`}
-          title={t("deposits.deductTitle", { shop: shop.name })}
-          fields={[{ name: "amount", label: t("deposits.deductAmount"), kind: "money" }, reason]}
-          submit={t("deposits.proposeDeduction")}
-          onCancel={() => onOpen(null)}
-          onSubmit={async (v) => {
-            await forfeit.mutateAsync({
-              sellerId: shop.id,
-              amountPaise: paiseOf(v.amount),
-              reason: v.reason!.trim(),
             });
             onOpen(null);
           }}
