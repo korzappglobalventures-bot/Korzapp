@@ -16,7 +16,7 @@
 | 1d | Commission base (excludes GST?) | Yes, exclude GST from commission base | Charging commission on tax collected on the government's behalf is non-standard and looks exploitative to sellers | Decided: Yes, exclude GST (2026-12-31) |
 | 1e | 0% introductory commission for new sellers | Yes, 0% for first 30 days or first 20 orders, whichever comes first | Classic acquisition lever; low cost at launch volumes, easy to remove later | |
 | 2 | COD fee (charged to customer) | ₹0 at launch; introduce ₹15–25 flat fee only if COD return/RTO rates become a problem | Charging a COD fee before proving demand risks killing conversion in a cash-preferring market like Kota | |
-| 3 | Customer platform fee | ₹0 — do not introduce at launch | Platform fees are a trust-eroding surprise at checkout; add only once there's a clear value prop to point to | |
+| 3 | Customer platform fee | ₹0 — do not introduce at launch | Platform fees are a trust-eroding surprise at checkout; add only once there's a clear value prop to point to | Decided: ₹0; the customer pays only the delivery fee (2026-12-31) |
 | 4a | Security deposit amount per seller | ₹2,000–5,000 flat at launch, independent of tier | Simple to communicate; avoids building a tier system before there are enough sellers to tier | |
 | 4b | COD limit cap tied to deposit | COD limit = 10× deposit amount (e.g. ₹5,000 deposit → ₹50,000 cumulative outstanding COD) | Simple ratio ties risk exposure to skin-in-the-game without a bespoke underwriting model | |
 | 4c | Deposit forfeit period | Forfeit after 2 missed settlement cycles or seller inactivity > 90 days | Matches typical marketplace seller-risk policy; gives sellers a fair warning window | |
