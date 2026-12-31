@@ -186,6 +186,16 @@ export function OrderDetail({ shipmentId }: { shipmentId: string }) {
             </div>
           ) : null}
         </dl>
+        {cash === "collect" && d.cancel_fee_cash_paise > 0 ? (
+          <p className="mt-3 text-sm text-muted-foreground">
+            {t("seller.feeCashNote", { amount: formatPaise(d.cancel_fee_cash_paise, locale) })}
+          </p>
+        ) : null}
+        {d.cancel_fee_paise ? (
+          <p className="mt-3 text-sm text-muted-foreground">
+            {t("seller.feeCancelNote", { amount: formatPaise(d.cancel_fee_paise, locale) })}
+          </p>
+        ) : null}
       </Card>
     </div>
   );

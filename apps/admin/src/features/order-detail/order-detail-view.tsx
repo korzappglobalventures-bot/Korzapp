@@ -243,6 +243,31 @@ export function OrderDetailView({ orderId, onClose }: { orderId: string; onClose
           <Shipments shipments={order.shipments} />
         </Section>
 
+        {order.cancellation_fees && order.cancellation_fees.length > 0 ? (
+          <Section heading={t("admin.detail.headingCancelFees")}>
+            <ul className="space-y-1 text-sm">
+              {order.cancellation_fees.map((f, i) => (
+                <li key={i} className="flex flex-wrap justify-between gap-2">
+                  <span>
+                    {t(
+                      f.kind === "carried"
+                        ? "admin.detail.cancelFeeCarried"
+                        : f.other_order_no
+                          ? "admin.detail.cancelFeeCharged"
+                          : "admin.detail.cancelFeeChargedOpen",
+                      { orderNo: f.other_order_no ?? "" },
+                    )}
+                  </span>
+                  <span className="tabular-nums">
+                    {formatPaise(f.amount_paise, locale)} ·{" "}
+                    {t(`admin.detail.cancelFeeStatus.${f.status}` as never)}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </Section>
+        ) : null}
+
         <OverridesPanel order={order} />
       </>
     );

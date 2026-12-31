@@ -25,6 +25,19 @@ const SERVER_BODY = {
 };
 
 describe("sellerOrderDetailSchema", () => {
+  it("reads the cancellation fee keys of migration 0298 and defaults them on an older database", () => {
+    const old = sellerOrderDetailSchema.parse(SERVER_BODY);
+    expect(old.cancel_fee_cash_paise).toBe(0);
+    expect(old.cancel_fee_paise).toBeUndefined();
+    const withFee = sellerOrderDetailSchema.parse({
+      ...SERVER_BODY,
+      cancel_fee_cash_paise: 1000,
+      cancel_fee_paise: null,
+    });
+    expect(withFee.cancel_fee_cash_paise).toBe(1000);
+    expect(withFee.cancel_fee_paise).toBeNull();
+  });
+
   it("parses the real server body (variant is an object, promise_at is null)", () => {
     const parsed = sellerOrderDetailSchema.parse(SERVER_BODY);
     expect(parsed.items[0]?.variant).toBe("Set of 4");

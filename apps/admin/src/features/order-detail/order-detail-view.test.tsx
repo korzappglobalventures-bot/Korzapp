@@ -116,6 +116,29 @@ describe("OrderDetailView", () => {
     ).toBeTruthy();
   });
 
+  it("lists the cancellation fees of the order, and none when there are none (0298)", async () => {
+    mockRpc({
+      ...DETAIL,
+      cancellation_fees: [
+        { kind: "carried", amount_paise: 1000, status: "applied", other_order_no: "KZ-000099" },
+      ],
+    });
+    renderApp(`/orders/${ORDER_ID}`);
+    await screen.findByText("Cancellation fees");
+    expect(
+      screen.getByText(
+        "Fee from the earlier cancelled order KZ-000099, added to this order's cash",
+      ),
+    ).toBeTruthy();
+    expect(screen.getByText(/Added to an order's cash/)).toBeTruthy();
+  });
+
+  it("shows no cancellation fee section without fees", async () => {
+    renderApp(`/orders/${ORDER_ID}`);
+    await screen.findByText("Shipments");
+    expect(screen.queryByText("Cancellation fees")).toBeNull();
+  });
+
   it("shows a not-found state for an order id that does not exist", async () => {
     mockRpc();
     supabaseMock.rpc.mockImplementation(async (name: string) => {

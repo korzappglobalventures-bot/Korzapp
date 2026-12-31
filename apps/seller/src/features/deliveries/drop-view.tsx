@@ -242,6 +242,11 @@ export function DropView({ shipmentId }: { shipmentId: string }) {
           {ot("seller.codToCollect", { amount: formatPaise(d.cod_amount_paise, locale) })}
         </p>
       ) : null}
+      {cash === "collect" && d.cancel_fee_cash_paise > 0 ? (
+        <p className="text-base text-muted-foreground">
+          {ot("seller.feeCashNote", { amount: formatPaise(d.cancel_fee_cash_paise, locale) })}
+        </p>
+      ) : null}
 
       {del?.confirmed_at ? (
         <div className="space-y-4">

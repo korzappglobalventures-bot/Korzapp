@@ -65,6 +65,17 @@ export const adminOrderDetailSchema = z.object({
   items: z.array(adminOrderDetailItemSchema),
   shipments: z.array(adminOrderDetailShipmentSchema),
   invoices: z.array(adminOrderDetailInvoiceSchema),
+  // 0298: the repeat-cancellation fee of this order (charged) or of an earlier order its cash carries (carried). Optional so an older database still parses.
+  cancellation_fees: z
+    .array(
+      z.object({
+        kind: z.enum(["charged", "carried"]),
+        amount_paise: z.number().int().nonnegative(),
+        status: z.string(),
+        other_order_no: z.string().nullable(),
+      }),
+    )
+    .optional(),
 });
 
 export type AdminOrderDetail = z.infer<typeof adminOrderDetailSchema>;

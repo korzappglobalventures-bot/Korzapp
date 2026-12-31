@@ -64,6 +64,10 @@ export const sellerOrderDetailSchema = z.object({
   cod_amount_paise: paise.default(0),
   /** The delivery charge of this shipment (migration 0118); null for a delivery agent or an older database. */
   delivery_fee_paise: paise.nullish(),
+  /** Cash of an earlier order's cancellation fee this shipment carries (migration 0298); it belongs to Korza. 0 on an older database. */
+  cancel_fee_cash_paise: paise.default(0),
+  /** The fee this shipment's own cancel caused (0298); null for a delivery agent or when none. */
+  cancel_fee_paise: paise.nullish(),
   total_paise: paise.nullish(),
   placed_at: z.string(),
   items: z.array(sellerOrderLineSchema),
