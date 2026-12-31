@@ -13,7 +13,7 @@
 | 1a | Commission: per-category rates (beyond the flat 1%) | Keep flat 1% for all categories at launch; revisit once category-level margin data exists (3–6 months post-launch) | Per-category rates need real margin data per category, which doesn't exist pre-launch; a flat rate is simplest to explain to first sellers | |
 | 1b | Commission min/max range | 0.5%–5%, configurable per category later | Gives room to move without a schema change, caps surprise for sellers | |
 | 1c | Commission notice period for rate increases | 30 days | Standard marketplace practice (Amazon/Flipkart use 30–45 days); keeps seller trust | Decided: 30 days (2026-12-31) |
-| 1d | Commission base (excludes GST?) | Yes, exclude GST from commission base | Charging commission on tax collected on the government's behalf is non-standard and looks exploitative to sellers | |
+| 1d | Commission base (excludes GST?) | Yes, exclude GST from commission base | Charging commission on tax collected on the government's behalf is non-standard and looks exploitative to sellers | Decided: Yes, exclude GST (2026-12-31) |
 | 1e | 0% introductory commission for new sellers | Yes, 0% for first 30 days or first 20 orders, whichever comes first | Classic acquisition lever; low cost at launch volumes, easy to remove later | |
 | 2 | COD fee (charged to customer) | ₹0 at launch; introduce ₹15–25 flat fee only if COD return/RTO rates become a problem | Charging a COD fee before proving demand risks killing conversion in a cash-preferring market like Kota | |
 | 3 | Customer platform fee | ₹0 — do not introduce at launch | Platform fees are a trust-eroding surprise at checkout; add only once there's a clear value prop to point to | |
