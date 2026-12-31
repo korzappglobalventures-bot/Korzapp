@@ -18,7 +18,7 @@ select u.uid::uuid, r.id, u.sid::uuid, '00000000-0000-7000-8000-000000000001'::u
                ('0a860000-0000-7000-8000-000000000002', '5e860000-0000-7000-8000-000000000002')) as u(uid, sid)
   join identity.role r on r.code = 'seller_owner';
 insert into parties.seller_warehouse (id, seller_id, label, address, pincode) values
-  ('6e860000-0000-7000-8000-000000000001', '5e860000-0000-7000-8000-000000000001', 'W1', '{}', '302001');
+  ('6e860000-0000-7000-8000-000000000001', '5e860000-0000-7000-8000-000000000001', 'W1', '{}', '324001');
 insert into parties.seller_delivery_settings (seller_id, modes) values
   ('5e860000-0000-7000-8000-000000000001', '{SELF}');
 insert into catalog.category (id, slug, name, path) values ('7e860000-0000-7000-8000-000000000001', 'pgt-cod-cat', 'PGT Cod Cat', 'pgt-cod-cat');
@@ -34,9 +34,9 @@ insert into pricing.price (sku_id, selling_paise, mrp_paise, valid, created_by) 
 select inventory.receive_stock('ae860000-0000-7000-8000-000000000001', '6e860000-0000-7000-8000-000000000001', '5e860000-0000-7000-8000-000000000001', 50, '0a860000-0000-7000-8000-0000000000a2');
 
 insert into parties.customer_address (id, user_id, name, phone_e164, line1, city, state_code, pincode) values
-  ('ad860000-0000-7000-8000-000000000001', 'c1860000-0000-7000-8000-000000000001', 'C1 Home', '+919999986001', '1 Main Road', 'Jaipur', '08', '302001');
+  ('ad860000-0000-7000-8000-000000000001', 'c1860000-0000-7000-8000-000000000001', 'C1 Home', '+919999986001', '1 Main Road', 'Kota', '08', '324001');
 insert into cart.cart (id, user_id, pincode) values
-  ('ca860000-0000-7000-8000-000000000001', 'c1860000-0000-7000-8000-000000000001', '302001');
+  ('ca860000-0000-7000-8000-000000000001', 'c1860000-0000-7000-8000-000000000001', '324001');
 insert into cart.cart_item (id, cart_id, sku_id, seller_id, qty, customisation, added_price_paise) values
   ('cb860000-0000-7000-8000-000000000001', 'ca860000-0000-7000-8000-000000000001', 'ae860000-0000-7000-8000-000000000001', '5e860000-0000-7000-8000-000000000001', 1, '{}', 40000);
 
@@ -129,7 +129,7 @@ select set_config('request.jwt.claims', '{"sub":"0a860000-0000-7000-8000-0000000
 select api.seller_set_product_cod('de860000-0000-7000-8000-000000000001', true, 'cod-e-3');
 reset role;
 -- the cart's own item was converted by the successful prepaid order; a fresh cart line for the re-check
-insert into cart.cart (id, user_id, pincode) values ('ca860000-0000-7000-8000-000000000002', 'c1860000-0000-7000-8000-000000000001', '302001');
+insert into cart.cart (id, user_id, pincode) values ('ca860000-0000-7000-8000-000000000002', 'c1860000-0000-7000-8000-000000000001', '324001');
 insert into cart.cart_item (id, cart_id, sku_id, seller_id, qty, customisation, added_price_paise) values
   ('cb860000-0000-7000-8000-000000000002', 'ca860000-0000-7000-8000-000000000002', 'ae860000-0000-7000-8000-000000000001', '5e860000-0000-7000-8000-000000000001', 1, '{}', 40000);
 set local role authenticated;
