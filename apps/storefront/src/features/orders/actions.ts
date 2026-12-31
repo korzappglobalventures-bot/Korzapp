@@ -42,14 +42,28 @@ export async function cancelOrder(
 
   const orderPath = localePath(locale, `/orders/${orderId}`);
   let code: string | null = null;
+  let cancelFee = 0;
   try {
-    await callRpc("cancel_my_order", { p_order_id: orderId, p_reason: reason });
+    if (formData.get("afterAccept") === "1") {
+      // the seller has accepted: the cancel may cost the repeat-cancellation fee, which the form shows and sends back (0294)
+      const rawFee = formData.get("fee");
+      const fee = typeof rawFee === "string" && /^[0-9]{1,9}$/.test(rawFee) ? Number(rawFee) : 0;
+      await callRpc("cancel_my_order_after_accept", {
+        p_order_id: orderId,
+        p_reason: reason,
+        p_accept_fee_paise: fee,
+      });
+      if (fee > 0) cancelFee = fee;
+    } else {
+      await callRpc("cancel_my_order", { p_order_id: orderId, p_reason: reason });
+    }
   } catch (e) {
     code = codeOf(e);
   }
 
   // redirect() throws, so it stays outside the try block
-  if (code === null) redirect(`${orderPath}?cancelled=1`);
+  if (code === null)
+    redirect(`${orderPath}?cancelled=1${cancelFee > 0 ? `&fee=${cancelFee}` : ""}`);
   if (code === "invalid_state" || code === "refund_required") {
     redirect(`${orderPath}?cancelError=${code}`);
   }

@@ -220,3 +220,18 @@ export async function getDeliveryCodes(orderId: string): Promise<DeliveryCode[]>
     return [];
   }
 }
+
+/** After a seller accepted: may the customer still cancel, and what would it cost (0294)? Null when not allowed or the read fails. */
+export async function getCancelAfterAccept(orderId: string): Promise<{ feePaise: number } | null> {
+  try {
+    const raw = rec(
+      await callRpc("my_order_cancel_options", { p_order_id: orderId }),
+      "cancel_options",
+    );
+    if (raw["can_cancel_after_accept"] !== true) return null;
+    const fee = Number(raw["fee_paise"] ?? 0);
+    return { feePaise: Number.isFinite(fee) && fee > 0 ? fee : 0 };
+  } catch {
+    return null;
+  }
+}

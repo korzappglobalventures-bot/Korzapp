@@ -17,7 +17,11 @@ import { ChangeAddress, type AddressChoice } from "../../../../../features/order
 import { orderNextKey } from "../../../../../features/orders/next-step";
 import { OrderTimelineView } from "../../../../../features/orders/order-timeline";
 import { DeliveryCodesView } from "../../../../../features/orders/delivery-codes";
-import { getDeliveryCodes, getOrderTimeline } from "../../../../../features/orders/tracking-api";
+import {
+  getCancelAfterAccept,
+  getDeliveryCodes,
+  getOrderTimeline,
+} from "../../../../../features/orders/tracking-api";
 import { getDeliveryEtas } from "../../../../../features/orders/delivery-eta";
 import { DeliveryEtaView } from "../../../../../features/orders/delivery-eta-view";
 import { getRiderTracking } from "../../../../../features/orders/rider-tracking";
@@ -41,6 +45,7 @@ type Search = Promise<{
   placed?: string | string[];
   paid?: string | string[];
   cancelled?: string | string[];
+  fee?: string | string[];
   addressChanged?: string | string[];
   cancelError?: string | string[];
 }>;
@@ -93,6 +98,8 @@ async function OrderBody({ params, searchParams }: { params: Params; searchParam
   const justPaid = first(search.paid) === "1";
   const justCancelled = first(search.cancelled) === "1";
   const justChangedAddress = first(search.addressChanged) === "1";
+  const rawFee = first(search.fee);
+  const cancelFeePaid = rawFee && /^[0-9]{1,9}$/.test(rawFee) ? Number(rawFee) : 0;
   const cancelError = CANCEL_ERRORS.find((c) => c === first(search.cancelError));
   const t = ordersT(locale);
   const money = (p: number) => formatPaise(p, locale);
@@ -102,6 +109,11 @@ async function OrderBody({ params, searchParams }: { params: Params; searchParam
     Promise.all([getMyOrder(id), getOrderTimeline(id), getDeliveryCodes(id)]),
   );
   if (!order || !timeline) notFound();
+  // After a seller accepted a COD order the customer may still cancel; a repeat canceller pays a fee (migration 0294). A failed read hides the button.
+  const cancelAfterAccept =
+    !order.canCancel && order.paymentMethod === "cod" && order.status === "confirmed"
+      ? await withSignIn(locale, `/orders/${id}`, () => getCancelAfterAccept(id))
+      : null;
   // Expected delivery window of a shop's own drop (migration 0236): one read per order; a failed read just hides the block.
   const etaItems = (await withSignIn(locale, `/orders/${id}`, () => getDeliveryEtas(id))).flatMap(
     (eta) => {
@@ -189,6 +201,9 @@ async function OrderBody({ params, searchParams }: { params: Params; searchParam
               ? t("cancel.successHintPaid")
               : t("cancel.successHint")}
           </p>
+          {cancelFeePaid > 0 ? (
+            <p>{t("cancel.successFee", { amount: money(cancelFeePaid) })}</p>
+          ) : null}
         </Alert>
       ) : null}
       {justChangedAddress ? <Alert variant="success">{t("address.success")}</Alert> : null}
@@ -263,6 +278,17 @@ async function OrderBody({ params, searchParams }: { params: Params; searchParam
             )}
           />
         </div>
+      ) : null}
+
+      {!order.canCancel && cancelAfterAccept ? (
+        <IntlProvider locale={locale} messages={getMessages(locale, ["orders"])}>
+          <CancelOrder
+            locale={locale}
+            orderId={order.orderId}
+            afterAccept
+            feePaise={cancelAfterAccept.feePaise}
+          />
+        </IntlProvider>
       ) : null}
 
       {order.canCancel ? (

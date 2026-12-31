@@ -24,3 +24,6 @@ A customer who has cancelled 2 orders in the last 30 days pays a fee on the next
 - This differs from PRD 5.4 ("free before ready_to_ship"); PRD and `05` must change in the same step.
 
 Recommended first slice: items 2 and 3 plus 1 for ready-stock COD orders only (smallest), then prepaid deduction, then COD debt.
+
+## Status
+Slice 1 built (`0294`): COD ready-stock, cancel after accept, count and fee row, storefront form. Not built: slice 2 (prepaid refund deduction), slice 3 (COD debt at checkout), made-to-order, privacy hooks, seller and admin views, ledger and GST.
