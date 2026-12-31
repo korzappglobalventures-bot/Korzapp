@@ -18,6 +18,8 @@ const KNOWN = [
   "already_changed",
   "same_address",
   "state_change_not_allowed",
+  "address_too_far",
+  "address_pin_needed",
 ];
 
 /**

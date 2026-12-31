@@ -24,7 +24,7 @@ select is((select count(*)::int from pg_proc p, aclexplode(p.proacl) a
             where p.pronamespace = 'api'::regnamespace and a.grantee = 0
               and p.proname in ('get_my_order_timeline', 'change_my_order_address', 'get_my_order_invoices')), 0,
           'A. none is executable by PUBLIC');
-select is(oms.address_change_states(), array['confirmed', 'seller_accepted']::text[], 'A. the allowed states are exactly confirmed and seller_accepted');
+select is(oms.address_change_states(), array['confirmed', 'seller_accepted', 'in_production']::text[], 'A. the allowed states are exactly confirmed, seller_accepted and in_production (0292)');
 select has_column('oms', 'order', 'address_changed_at', 'A. oms.order.address_changed_at exists');
 
 -- ============================================================================

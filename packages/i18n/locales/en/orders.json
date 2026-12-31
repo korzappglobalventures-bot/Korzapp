@@ -460,7 +460,9 @@
       "refund_in_progress": "The address cannot change while a refund is in progress.",
       "already_changed": "The delivery address was already changed once for this order.",
       "same_address": "That is already the delivery address.",
-      "state_change_not_allowed": "Contact support to change the delivery state."
+      "state_change_not_allowed": "Contact support to change the delivery state.",
+      "address_too_far": "This order is being made. The new address must be within 1 km of the old one. Contact support if it is farther.",
+      "address_pin_needed": "While this order is being made, the new address and the current one both need a saved map pin. Pin them on the address page and try again."
     }
   },
   "invoice": {
