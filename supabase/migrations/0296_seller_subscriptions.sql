@@ -309,7 +309,8 @@ begin
          'status', g.status, 'amount_paise', g.amount_paise, 'billing_period', g.billing_period, 'reference', g.reference,
          'recorded_at', g.recorded_at, 'approved_at', g.approved_at, 'decision_reason', g.decision_reason,
          'period_start', g.period_start, 'period_end', g.period_end, 'created_at', g.created_at, 'version', g.version)
-         order by g.rn) from page g where g.rn <= v_limit), '[]'::jsonb),
+         order by g.rn), '[]'::jsonb)
+       from page g where g.rn <= v_limit),
     (select count(*) > v_limit from page where rn <= v_limit + 1)
     into v_items, v_has_more;
 
