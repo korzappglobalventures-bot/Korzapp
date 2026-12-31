@@ -2936,7 +2936,7 @@ Per-seller accounts, created by `api.approve_seller` (`owner_type = 'seller'`): 
 | key | type | status |
 |---|---|---|
 | ~~`commission.default_bps`~~ | — | **superseded (C-17)**: platform default 1% (100 bps) lives in `pricing.commission_rate` (client, 2026-12-10) |
-| `commission.notice_days` | int | [TBD — client] |
+| `commission.notice_days` | int | 30 (client decision 2026-12-31; dev seed row only, production row needs two-person approval) |
 | `cod.enabled`, `cod.max_order_paise`, `cod.seller_limit_paise` | bool/paise | [TBD — client] |
 | `cod.receivable_pause_days` | int | **7** (PRD 5.10: debt older than 7 days) |
 | `cod.forfeit_after_days` | int | [TBD] (“N days”, PRD 5.10) |
