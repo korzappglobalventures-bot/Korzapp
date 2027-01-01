@@ -5,6 +5,7 @@ import { clearAccessCache } from "../auth/access";
 import { isActivePath } from "../shell/nav-config";
 import { renderApp } from "../../test/render-app";
 import { fakeSession, resetSupabaseMock, setSession, supabaseMock } from "../../test/supabase-mock";
+import { env } from "../../lib/env";
 import { mapAssistedError } from "./assisted-api";
 
 vi.mock("../../lib/supabase", async () => ({
@@ -90,6 +91,30 @@ describe("assisted onboarding /sellers/new (class A 15)", () => {
     await user.click(screen.getByRole("button", { name: "Copy message" }));
     expect(writeText).toHaveBeenCalledWith(box.value);
     expect(await screen.findByText("Message copied.")).toBeTruthy();
+  });
+
+  it("shows a general invitation link before any seller exists, and says what is missing without the seller app address", async () => {
+    serve();
+    const before = env.sellerUrl;
+    try {
+      env.sellerUrl = "";
+      const view = renderApp("/sellers/new");
+      expect(await screen.findByText(/VITE_SELLER_URL/)).toBeTruthy();
+      view.unmount();
+      env.sellerUrl = "https://seller.example/";
+      const user = userEvent.setup();
+      const writeText = vi.spyOn(navigator.clipboard, "writeText").mockResolvedValue(undefined);
+      renderApp("/sellers/new");
+      const box = (await screen.findByLabelText("Invitation link")) as HTMLTextAreaElement;
+      expect(box.value).toContain("https://seller.example/onboarding");
+      expect(box.value).not.toContain("example//onboarding");
+      const wa = screen.getByRole("link", { name: "Send on WhatsApp" }) as HTMLAnchorElement;
+      expect(wa.href.startsWith("https://wa.me/?text=")).toBe(true);
+      await user.click(screen.getByRole("button", { name: "Copy message" }));
+      expect(writeText).toHaveBeenCalledWith(box.value);
+    } finally {
+      env.sellerUrl = before;
+    }
   });
 
   it("checks every field before calling anything and focuses the first wrong one", async () => {

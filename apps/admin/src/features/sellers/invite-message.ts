@@ -14,3 +14,14 @@ export function inviteMessage(name: string, link: string): string {
     `Hello! A Korza seller account has been created for "${name}". ${enOpen} with this mobile number (you will get a code by SMS), then add your PAN, bank details, documents and consent yourself.`,
   ].join("\n");
 }
+
+/** A general invitation with the seller app's sign-up address (/onboarding), for a seller whose account does not exist yet. */
+export function inviteLinkMessage(sellerAppUrl: string): string {
+  const link = `${sellerAppUrl.replace(/\/+$/, "")}/onboarding`;
+  return [
+    `नमस्ते! Korza पर अपनी दुकान बनाइए: ${link}`,
+    "अपने मोबाइल नंबर से साइन इन करें (SMS से कोड आएगा), फिर दुकान का नाम, PAN, बैंक की जानकारी और दस्तावेज़ भरकर आवेदन भेजें।",
+    "",
+    `Hello! Start your store on Korza: open ${link}, sign in with your mobile number (you will get a code by SMS), then add your store name, PAN, bank details and documents and send the application.`,
+  ].join("\n");
+}

@@ -232,7 +232,10 @@
       "copy": "Copy message",
       "whatsapp": "Send on WhatsApp",
       "copied": "Message copied.",
-      "copyFailed": "Could not copy. Select the text and copy it by hand."
+      "copyFailed": "Could not copy. Select the text and copy it by hand.",
+      "linkTitle": "Invitation link",
+      "linkHint": "Not created the seller yet? Send this message. The seller opens the link, signs in with their own mobile number and creates their own store. The link is the same for every seller and gives no access by itself.",
+      "linkHintNoLink": "To show an invitation link here, set the seller app address (VITE_SELLER_URL) for this admin app."
     }
   }
 }

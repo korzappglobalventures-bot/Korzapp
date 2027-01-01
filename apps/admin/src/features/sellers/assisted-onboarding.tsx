@@ -22,7 +22,7 @@ import { useRef, useState, type FormEvent } from "react";
 import { useTranslations } from "use-intl";
 import { env } from "../../lib/env";
 import { AdminPage, DeskForbidden } from "../shell/admin-page";
-import { inviteMessage } from "./invite-message";
+import { inviteLinkMessage, inviteMessage } from "./invite-message";
 import { usePermissions } from "../shell/use-nav-access";
 import {
   createAssistedApplication,
@@ -71,21 +71,33 @@ export function AssistedOnboardingPage() {
   }
   return (
     <AdminPage title={t("title")} description={t("intro")} narrow>
-      <AssistedForm />
+      <div className="space-y-4">
+        <InviteShare />
+        <AssistedForm />
+      </div>
     </AdminPage>
   );
 }
 
 /** The invitation message: no secret in it (the seller proves the number by OTP), only the seller app's address. */
-export function inviteWhatsappUrl(phoneE164: string, message: string): string {
-  return `https://wa.me/${phoneE164.replace(/\D/g, "")}?text=${encodeURIComponent(message)}`;
+export function inviteWhatsappUrl(phoneE164: string | null, message: string): string {
+  const to = phoneE164 ? phoneE164.replace(/\D/g, "") : "";
+  return `https://wa.me/${to}?text=${encodeURIComponent(message)}`;
 }
 
-function InviteShare({ name, phone }: { name: string; phone: string }) {
+/**
+ * With a seller (name and phone): the message after the account was made. Without: a general invitation link the admin
+ * can send before anything exists; the seller opens it, signs in by OTP and creates their own store.
+ */
+function InviteShare({ name, phone }: { name?: string; phone?: string }) {
   const t = useTranslations("adminSellers.assisted.invite");
   const [copied, setCopied] = useState<"ok" | "failed" | null>(null);
   const link = env.sellerUrl.trim();
-  const message = inviteMessage(name, link);
+  const general = name === undefined;
+  if (general && !link) {
+    return <Alert variant="info">{t("linkHintNoLink")}</Alert>;
+  }
+  const message = general ? inviteLinkMessage(link) : inviteMessage(name, link);
   const copy = async () => {
     try {
       await navigator.clipboard.writeText(message);
@@ -96,11 +108,13 @@ function InviteShare({ name, phone }: { name: string; phone: string }) {
   };
   return (
     <div className="space-y-2 rounded-md border border-border p-3">
-      <h3 className="text-sm font-semibold">{t("title")}</h3>
-      <p className="text-sm text-muted-foreground">{link ? t("hint") : t("hintNoLink")}</p>
+      <h3 className="text-sm font-semibold">{general ? t("linkTitle") : t("title")}</h3>
+      <p className="text-sm text-muted-foreground">
+        {general ? t("linkHint") : link ? t("hint") : t("hintNoLink")}
+      </p>
       <textarea
         readOnly
-        aria-label={t("title")}
+        aria-label={general ? t("linkTitle") : t("title")}
         className="w-full rounded-md border border-border bg-background p-2 text-sm"
         rows={6}
         value={message}
@@ -110,7 +124,7 @@ function InviteShare({ name, phone }: { name: string; phone: string }) {
           {t("copy")}
         </Button>
         <a
-          href={inviteWhatsappUrl(phone, message)}
+          href={inviteWhatsappUrl(phone ?? null, message)}
           target="_blank"
           rel="noopener noreferrer"
           className="inline-flex min-h-[var(--target-min,2.75rem)] items-center rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground"
