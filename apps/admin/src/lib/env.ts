@@ -13,5 +13,7 @@ export const env = {
     import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY,
   ),
   /** Optional: the storefront's address, so a saved banner or collection shows there at once (see features/cms/revalidate.ts). */
+  /** Optional: the seller app's address, put in the invitation message of /sellers/new. Without it the message has no link. */
+  sellerUrl: (import.meta.env.VITE_SELLER_URL as string | undefined) ?? "",
   storefrontUrl: (import.meta.env.VITE_STOREFRONT_URL as string | undefined) ?? "",
 };

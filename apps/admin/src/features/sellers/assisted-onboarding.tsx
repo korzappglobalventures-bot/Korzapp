@@ -20,7 +20,9 @@ import {
 import { useMutation } from "@tanstack/react-query";
 import { useRef, useState, type FormEvent } from "react";
 import { useTranslations } from "use-intl";
+import { env } from "../../lib/env";
 import { AdminPage, DeskForbidden } from "../shell/admin-page";
+import { inviteMessage } from "./invite-message";
 import { usePermissions } from "../shell/use-nav-access";
 import {
   createAssistedApplication,
@@ -71,6 +73,54 @@ export function AssistedOnboardingPage() {
     <AdminPage title={t("title")} description={t("intro")} narrow>
       <AssistedForm />
     </AdminPage>
+  );
+}
+
+/** The invitation message: no secret in it (the seller proves the number by OTP), only the seller app's address. */
+export function inviteWhatsappUrl(phoneE164: string, message: string): string {
+  return `https://wa.me/${phoneE164.replace(/\D/g, "")}?text=${encodeURIComponent(message)}`;
+}
+
+function InviteShare({ name, phone }: { name: string; phone: string }) {
+  const t = useTranslations("adminSellers.assisted.invite");
+  const [copied, setCopied] = useState<"ok" | "failed" | null>(null);
+  const link = env.sellerUrl.trim();
+  const message = inviteMessage(name, link);
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(message);
+      setCopied("ok");
+    } catch {
+      setCopied("failed");
+    }
+  };
+  return (
+    <div className="space-y-2 rounded-md border border-border p-3">
+      <h3 className="text-sm font-semibold">{t("title")}</h3>
+      <p className="text-sm text-muted-foreground">{link ? t("hint") : t("hintNoLink")}</p>
+      <textarea
+        readOnly
+        aria-label={t("title")}
+        className="w-full rounded-md border border-border bg-background p-2 text-sm"
+        rows={6}
+        value={message}
+      />
+      <div className="flex flex-wrap gap-2">
+        <Button variant="outline" onClick={() => void copy()}>
+          {t("copy")}
+        </Button>
+        <a
+          href={inviteWhatsappUrl(phone, message)}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-flex min-h-[var(--target-min,2.75rem)] items-center rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground"
+        >
+          {t("whatsapp")}
+        </a>
+      </div>
+      {copied === "ok" ? <FormMessage>{t("copied")}</FormMessage> : null}
+      {copied === "failed" ? <Alert variant="error">{t("copyFailed")}</Alert> : null}
+    </div>
   );
 }
 
@@ -161,6 +211,7 @@ function AssistedForm() {
           <li>{t("done.step2")}</li>
           <li>{t("done.step3")}</li>
         </ol>
+        <InviteShare name={done.app.display_name} phone={done.phone} />
         <div className="flex justify-end">
           <Button variant="outline" onClick={again}>
             {t("done.another")}

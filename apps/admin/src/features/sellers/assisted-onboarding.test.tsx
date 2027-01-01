@@ -73,6 +73,25 @@ describe("assisted onboarding /sellers/new (class A 15)", () => {
     expect(screen.getByText(/\+91 \*\*\*\*\*\*6789/)).toBeTruthy();
   });
 
+  it("offers an invitation message with the shop name and a WhatsApp link, and copies it", async () => {
+    serve();
+    supabaseMock.functions.invoke.mockResolvedValue({ data: { user_id: OWNER }, error: null });
+    const user = userEvent.setup();
+    const writeText = vi.spyOn(navigator.clipboard, "writeText").mockResolvedValue(undefined);
+    renderApp("/sellers/new");
+    await fill(user);
+    await user.click(screen.getByRole("button", { name: "Create account and application" }));
+    const box = (await screen.findByLabelText("Invitation message")) as HTMLTextAreaElement;
+    expect(box.value).toContain("Kota Weaves");
+    expect(box.value).not.toContain("9123456789"); // the message never carries the number
+    const wa = screen.getByRole("link", { name: "Send on WhatsApp" }) as HTMLAnchorElement;
+    expect(wa.href.startsWith("https://wa.me/919123456789?text=")).toBe(true);
+    expect(wa.rel).toContain("noopener");
+    await user.click(screen.getByRole("button", { name: "Copy message" }));
+    expect(writeText).toHaveBeenCalledWith(box.value);
+    expect(await screen.findByText("Message copied.")).toBeTruthy();
+  });
+
   it("checks every field before calling anything and focuses the first wrong one", async () => {
     serve();
     const user = userEvent.setup();

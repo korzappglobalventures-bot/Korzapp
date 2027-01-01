@@ -224,6 +224,15 @@
       "step2": "They add the business details, documents and consent, and send the application.",
       "step3": "The application then waits in Seller applications for a review.",
       "another": "Add another seller"
+    },
+    "invite": {
+      "title": "Invitation message",
+      "hint": "Send this to the seller on WhatsApp or by any other way. It carries no password: the seller proves the number with a code sent to it.",
+      "hintNoLink": "The seller app address is not set for this admin app, so the message has no link. Tell the seller to open the Korza seller app.",
+      "copy": "Copy message",
+      "whatsapp": "Send on WhatsApp",
+      "copied": "Message copied.",
+      "copyFailed": "Could not copy. Select the text and copy it by hand."
     }
   }
 }
