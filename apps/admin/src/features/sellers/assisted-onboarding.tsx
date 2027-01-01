@@ -71,10 +71,7 @@ export function AssistedOnboardingPage() {
   }
   return (
     <AdminPage title={t("title")} description={t("intro")} narrow>
-      <div className="space-y-4">
-        <InviteShare />
-        <AssistedForm />
-      </div>
+      <AssistedForm />
     </AdminPage>
   );
 }
@@ -108,7 +105,12 @@ function InviteShare({ name, phone }: { name?: string; phone?: string }) {
   };
   return (
     <div className="space-y-2 rounded-md border border-border p-3">
-      <h3 className="text-sm font-semibold">{general ? t("linkTitle") : t("title")}</h3>
+      {/* under the page title the general card is a section heading (h2); inside the "created" card, whose title is the h2, it is an h3 */}
+      {general ? (
+        <h2 className="text-sm font-semibold">{t("linkTitle")}</h2>
+      ) : (
+        <h3 className="text-sm font-semibold">{t("title")}</h3>
+      )}
       <p className="text-sm text-muted-foreground">
         {general ? t("linkHint") : link ? t("hint") : t("hintNoLink")}
       </p>
@@ -237,64 +239,71 @@ function AssistedForm() {
 
   const showBanner = saveError && saveError !== "phoneTaken" && saveError !== "phoneInvalid";
   return (
-    <Card className="p-4">
-      <form ref={formRef} noValidate onSubmit={(e) => void onSubmit(e)} className="space-y-4">
-        <Field label={t("phone")} hint={t("phoneHint")} error={errors.phone} required>
-          {(c) => (
-            <Input
-              {...c}
-              type="tel"
-              inputMode="numeric"
-              autoComplete="off"
-              maxLength={14}
-              className="max-w-64"
-              value={values.phone}
-              onChange={(e) => set("phone")(e.target.value)}
-            />
-          )}
-        </Field>
-        <Field label={t("name")} hint={tc("nameHint")} error={errors.name} required>
-          {(c) => (
-            <Input
-              {...c}
-              maxLength={NAME_MAX}
-              value={values.name}
-              onChange={(e) => set("name")(e.target.value)}
-            />
-          )}
-        </Field>
-        <Field label={t("segment")} error={errors.segment} required>
-          {(c) => (
-            <Select {...c} value={values.segment} onChange={(e) => set("segment")(e.target.value)}>
-              <option value="">{t("segmentPlaceholder")}</option>
-              {TAX_SEGMENTS.map((s) => (
-                <option key={s} value={s}>
-                  {tc(`segment${s}`)}
-                </option>
-              ))}
-            </Select>
-          )}
-        </Field>
-        <Field label={tc("state")} error={errors.state} required>
-          {(c) => (
-            <Select {...c} value={values.state} onChange={(e) => set("state")(e.target.value)}>
-              <option value="">{t("statePlaceholder")}</option>
-              {GST_STATES.map((s) => (
-                <option key={s.code} value={s.code}>
-                  {s.name}
-                </option>
-              ))}
-            </Select>
-          )}
-        </Field>
-        <p className="max-w-prose text-sm text-muted-foreground">{t("consentNote")}</p>
-        {showBanner ? <Alert variant="error">{t(`errors.${saveError}`)}</Alert> : null}
-        <div className="flex justify-end">
-          <Button type="submit" loading={submit.isPending}>
-            {t("submit")}
-          </Button>
-        </div>
-      </form>
-    </Card>
+    <div className="space-y-4">
+      <InviteShare />
+      <Card className="p-4">
+        <form ref={formRef} noValidate onSubmit={(e) => void onSubmit(e)} className="space-y-4">
+          <Field label={t("phone")} hint={t("phoneHint")} error={errors.phone} required>
+            {(c) => (
+              <Input
+                {...c}
+                type="tel"
+                inputMode="numeric"
+                autoComplete="off"
+                maxLength={14}
+                className="max-w-64"
+                value={values.phone}
+                onChange={(e) => set("phone")(e.target.value)}
+              />
+            )}
+          </Field>
+          <Field label={t("name")} hint={tc("nameHint")} error={errors.name} required>
+            {(c) => (
+              <Input
+                {...c}
+                maxLength={NAME_MAX}
+                value={values.name}
+                onChange={(e) => set("name")(e.target.value)}
+              />
+            )}
+          </Field>
+          <Field label={t("segment")} error={errors.segment} required>
+            {(c) => (
+              <Select
+                {...c}
+                value={values.segment}
+                onChange={(e) => set("segment")(e.target.value)}
+              >
+                <option value="">{t("segmentPlaceholder")}</option>
+                {TAX_SEGMENTS.map((s) => (
+                  <option key={s} value={s}>
+                    {tc(`segment${s}`)}
+                  </option>
+                ))}
+              </Select>
+            )}
+          </Field>
+          <Field label={tc("state")} error={errors.state} required>
+            {(c) => (
+              <Select {...c} value={values.state} onChange={(e) => set("state")(e.target.value)}>
+                <option value="">{t("statePlaceholder")}</option>
+                {GST_STATES.map((s) => (
+                  <option key={s.code} value={s.code}>
+                    {s.name}
+                  </option>
+                ))}
+              </Select>
+            )}
+          </Field>
+          <p className="max-w-prose text-sm text-muted-foreground">{t("consentNote")}</p>
+          {showBanner ? <Alert variant="error">{t(`errors.${saveError}`)}</Alert> : null}
+          <div className="flex justify-end">
+            <Button type="submit" loading={submit.isPending}>
+              {t("submit")}
+            </Button>
+          </div>
+        </form>
+      </Card>
+    </div>
   );
 }

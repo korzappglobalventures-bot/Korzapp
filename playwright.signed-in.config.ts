@@ -41,7 +41,7 @@ export default defineConfig({
     },
     {
       name: "admin-signed-in",
-      testMatch: "**/a11y-admin-*.spec.ts",
+      testMatch: ["**/a11y-admin-*.spec.ts", "**/admin-seller-invite.spec.ts"],
       use: { baseURL: `http://localhost:${ADMIN_PORT}` },
     },
   ],
@@ -64,7 +64,8 @@ export default defineConfig({
             command: `pnpm --filter @korza/admin exec vite --port ${ADMIN_PORT} --strictPort --bypass-lock`,
             url: `http://localhost:${ADMIN_PORT}/login`,
             reuseExistingServer: false,
-            env: FAKE_SUPABASE_ENV,
+            // VITE_SELLER_URL: the seller app's address that the invitation message on /sellers/new carries (fake, never opened)
+            env: { ...FAKE_SUPABASE_ENV, VITE_SELLER_URL: "http://seller.example.test" },
             timeout: 120_000,
           },
         ]),
