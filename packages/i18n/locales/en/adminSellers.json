@@ -196,14 +196,14 @@
   "loadMoreFailed": "Could not load more sellers. Try again.",
   "assisted": {
     "title": "Add a seller",
-    "intro": "With the seller beside you, create their account for their own mobile number and their store application. They then sign in to the seller app with that number and finish the application.",
+    "intro": "Create the seller's account for their own mobile number and their store application, standing with them or from the number they gave you. They then sign in to the seller app with that number, which proves the number is theirs, and add their PAN, bank details, documents and consent themselves. You never see those.",
     "phone": "Seller's mobile number",
     "phoneHint": "10 digits. The seller's own number: they sign in with it.",
     "name": "Store name",
     "segment": "Tax registration",
     "segmentPlaceholder": "Choose the tax registration",
     "statePlaceholder": "Choose the state",
-    "consentNote": "Documents and consent are added by the seller in the seller app. You are recorded as the person who created the application.",
+    "consentNote": "PAN, bank details, documents and consent are added by the seller in the seller app. You are recorded as the person who created the application, so you cannot approve it yourself.",
     "submit": "Create account and application",
     "errors": {
       "phone": "Enter a 10-digit mobile number that starts with 6, 7, 8 or 9.",
