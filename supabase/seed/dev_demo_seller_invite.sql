@@ -6,7 +6,7 @@
 -- works only where the seller app has VITE_DEV_OTP=1 and the Edge Function dev-otp-signin is deployed); it opens the existing application at /onboarding/status
 -- (details, bank, pickup, documents, consent, submit). Then as the admin: Seller applications (/kyc) lists it after submit; the admin who invited it gets
 -- maker_checker if they try to approve it, so approve with another reviewer (a super_admin).
--- Idempotent: a second run finds the account and the store and changes nothing. To start again delete the seller with the admin Delete seller button
+-- Idempotent: a second run finds the account and the store and changes nothing (the idempotency key is new on every run, so a run after a cleanup makes the store again). To start again run supabase/seed/dev_demo_seller_invite_cleanup.sql, or delete the seller with the admin Delete seller button
 -- (no product, order or money exists for it), then run this again.
 begin;
 select 1 / (case when exists (select 1 from platform.config_value c where c.key = 'env.name' and c.scope = 'global' and c.value = '"dev"'::jsonb and c.valid @> now()) then 1 else 0 end) as dev_marker_missing;
@@ -56,7 +56,7 @@ begin
   if exists (select 1 from parties.seller where owner_user_id = v_owner) then return; end if;
   execute 'set local role authenticated';
   perform set_config('request.jwt.claims', json_build_object('sub', v_admin, 'role', 'authenticated', 'aal', 'aal2')::text, true);
-  insert into res select 'c', api.create_seller_application('Invited Demo Store', 'B', '08', 'devinvite-demo-1', v_owner);
+  insert into res select 'c', api.create_seller_application('Invited Demo Store', 'B', '08', 'devinvite-demo-' || to_char(clock_timestamp(), 'YYYYMMDDHH24MISSMS'), v_owner);
   execute 'reset role';
 end $$;
 

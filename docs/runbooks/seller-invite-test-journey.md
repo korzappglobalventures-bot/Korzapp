@@ -55,7 +55,8 @@ Settings:
 
 ## Clean up
 
-- Admin **Sellers > Invited Demo Store > Delete seller** works only while the store has no product, order or money. Then run the seed again to start over.
+- Script: `supabase/seed/dev_demo_seller_invite_cleanup.sql` (run by hand against hosted dev; refuses without the dev marker) deletes every store of the test numbers 9999900090 to 9999900099, including stores you made in parts A and B with those numbers. A store that has history is listed and kept. It keeps the login accounts, so the seed can run again straight away. It does not remove uploaded KYC files from the private bucket.
+- By hand: admin **Sellers > Invited Demo Store > Delete seller** works only while the store has no product, order or money, and not for the person who made it (the demo admin 9999900003 made the seed store: use another admin). Then run the seed again to start over.
 - Stores made in A4 and B need the same Delete seller button. The test accounts stay (an account cannot be deleted from the admin).
 - Never approve a demo store with real documents.
 
