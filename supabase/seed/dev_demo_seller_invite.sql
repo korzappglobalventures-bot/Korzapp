@@ -32,10 +32,17 @@ begin
 end $$;
 
 -- the seller's own account, as the Edge Function create-seller-auth-user makes it (phone confirmed), plus the dev_otp flag so that the dev sign-in accepts 123456
-insert into auth.users (id, aud, role, phone, phone_confirmed_at, raw_app_meta_data, raw_user_meta_data, created_at, updated_at)
-select gen_random_uuid(), 'authenticated', 'authenticated', '919999900090', now(),
-       '{"provider":"phone","providers":["phone"],"dev_otp":true}'::jsonb, '{}'::jsonb, now(), now()
+-- The token columns are set to '' and instance_id to the all-zero id, as Auth itself does: a row with NULL there makes Auth's own admin calls fail
+-- ("converting NULL to string is unsupported"), and the dev sign-in answers 502 upstream_error.
+insert into auth.users (instance_id, id, aud, role, phone, phone_confirmed_at, raw_app_meta_data, raw_user_meta_data, created_at, updated_at,
+                        confirmation_token, recovery_token, email_change_token_new, email_change)
+select '00000000-0000-0000-0000-000000000000', gen_random_uuid(), 'authenticated', 'authenticated', '919999900090', now(),
+       '{"provider":"phone","providers":["phone"],"dev_otp":true}'::jsonb, '{}'::jsonb, now(), now(), '', '', '', ''
  where not exists (select 1 from auth.users where phone = '919999900090');
+
+update auth.users set instance_id = coalesce(instance_id, '00000000-0000-0000-0000-000000000000'), confirmation_token = coalesce(confirmation_token, ''),
+       recovery_token = coalesce(recovery_token, ''), email_change_token_new = coalesce(email_change_token_new, ''), email_change = coalesce(email_change, '')
+ where phone = '919999900090';
 
 create temp table fx as
 select (select id from auth.users where phone = '919999900003') as admin_id, (select id from auth.users where phone = '919999900090') as seller_user_id;

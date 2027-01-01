@@ -42,7 +42,7 @@ Settings:
 ## Part C. The invited seller's side (the seed)
 
 1. Open the seller app in a private window and sign in with **9999900090**, code **123456**.
-2. **C1.** Expected: you reach **Onboarding status** for "Invited Demo Store" (status Applied). You are not shown "Create your store" and not "No seller account yet".
+2. **C1.** Expected: opening `/onboarding` sends you on to **Your application** for "Invited Demo Store" (badge Draft, "Step 1 of 5", the Business details form). You are not shown "Create your store" and not "No seller account yet". (An automated version of part C is `tests/e2e/seller-invite-live.spec.ts`.)
 3. **C2.** Go through the steps: business details, bank account, pickup address, documents, consent and submit. Use fake values only: **no real PAN, bank number or UPI id** (real values stay forbidden until the key service exists).
 4. **C3.** After submit the status is **kyc_pending** and the forms are gone.
 
