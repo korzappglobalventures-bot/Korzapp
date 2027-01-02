@@ -66,7 +66,18 @@ export interface ImportRow {
   sellingPaise: number | null;
   stockQty: number | null;
   attributes: Record<string, unknown>;
+  /**
+   * Cells of columns that are not ours and have no `attribute:` prefix (a seller who headed a column "Net quantity"). They are used only when
+   * the header matches the code or the label of a detail of the category; otherwise they are ignored, never an error.
+   */
+  loose?: Record<string, unknown>;
   errors: RowError[];
+}
+
+/** `attribute:<code>` in any case, with spaces around the colon. Returns the code as written, or null when the header is not such a column. */
+export function attributeHeaderCode(h: string): string | null {
+  const m = /^attribute\s*:\s*(.+)$/i.exec(h.trim());
+  return m ? m[1]!.trim() : null;
 }
 
 /**
@@ -249,7 +260,16 @@ export function parseImport(
       attributeCodes: [],
     };
   const idx = (c: string) => header.indexOf(c);
-  const attributeCodes = header.filter((h) => h.startsWith("attribute:")).map((h) => h.slice(10));
+  // columns are found by position, so a header written "Attribute: Net_Quantity" works; the code is matched to the category's details later
+  const attributeCols: { code: string; at: number }[] = [];
+  const looseCols: { name: string; at: number }[] = [];
+  const KNOWN = new Set<string>([...BASE_COLUMNS, BRAND_COLUMN, BARCODE_COLUMN]);
+  header.forEach((h, at) => {
+    const code = attributeHeaderCode(h);
+    if (code !== null && code !== "") attributeCols.push({ code, at });
+    else if (h !== "" && !KNOWN.has(h)) looseCols.push({ name: h, at });
+  });
+  const attributeCodes = attributeCols.map((c) => c.code);
   const seenSku = new Map<string, number>();
   const rows: ImportRow[] = [];
   for (let n = 1; n < table.length; n++) {
@@ -308,9 +328,14 @@ export function parseImport(
     else if (stockType === "one_of_a_kind" && stockQty > 1)
       errors.push({ code: "stockOneOfAKind" });
     const attributes: Record<string, unknown> = {};
-    for (const code of attributeCodes) {
-      const v = (cells[idx(`attribute:${code}`)] ?? "").trim();
-      if (v !== "") attributes[code] = v;
+    for (const c of attributeCols) {
+      const v = (cells[c.at] ?? "").trim();
+      if (v !== "" && attributes[c.code] === undefined) attributes[c.code] = v;
+    }
+    const loose: Record<string, unknown> = {};
+    for (const c of looseCols) {
+      const v = (cells[c.at] ?? "").trim();
+      if (v !== "") loose[c.name] = v;
     }
     rows.push({
       line: lineOf?.[n - 1] ?? n + 1,
@@ -330,6 +355,7 @@ export function parseImport(
       sellingPaise,
       stockQty: Number.isFinite(stockQty) ? stockQty : null,
       attributes,
+      loose,
       errors,
     });
   }
@@ -369,6 +395,44 @@ export function applyAttributes(
   rows: ImportRow[],
   byCategory: Map<string, CategoryAttribute[]>,
 ): void {
+  // 1. Name the cells by the real code: a header in another case, the label or the Hindi label finds its detail.
+  const unknown = new Map<ImportRow, string[]>();
+  for (const r of rows) {
+    if (!r.categoryId) continue;
+    const defs = byCategory.get(r.categoryId) ?? [];
+    const alias = new Map<string, string>();
+    for (const d of defs)
+      for (const w of [d.code, d.label, d.label_hi])
+        if (w && !alias.has(norm(w))) alias.set(norm(w), d.code);
+    const named: Record<string, unknown> = {};
+    const bad: string[] = [];
+    for (const [k, v] of Object.entries(r.attributes)) {
+      const code = alias.get(norm(k)) ?? alias.get(norm(k.replace(/_/g, " ")));
+      if (code === undefined) bad.push(k);
+      else if (named[code] === undefined) named[code] = v;
+    }
+    for (const [k, v] of Object.entries(r.loose ?? {})) {
+      const code = alias.get(norm(k)) ?? alias.get(norm(k.replace(/_/g, " ")));
+      if (code !== undefined && named[code] === undefined) named[code] = v;
+    }
+    r.attributes = named;
+    unknown.set(r, bad);
+  }
+  // 2. The details belong to the PRODUCT, so the variant rows of one product share them: a cell filled on one row fills the blank ones
+  // (a seller who types them once on the first row must not see "missing" on the second).
+  const shared = new Map<string, Record<string, unknown>>();
+  for (const r of rows) {
+    if (!r.categoryId || r.ref === "") continue;
+    const key = `${r.ref}|${r.categoryId}`;
+    const acc = shared.get(key) ?? {};
+    for (const [k, v] of Object.entries(r.attributes)) if (acc[k] === undefined) acc[k] = v;
+    shared.set(key, acc);
+  }
+  for (const r of rows) {
+    if (!r.categoryId || r.ref === "") continue;
+    const acc = shared.get(`${r.ref}|${r.categoryId}`)!;
+    r.attributes = { ...acc, ...r.attributes };
+  }
   for (const r of rows) {
     if (!r.categoryId) continue;
     const defs = byCategory.get(r.categoryId) ?? [];
@@ -389,16 +453,18 @@ export function applyAttributes(
         else if (["no", "false", "n", "0"].includes(b)) out[d.code] = false;
         else r.errors.push({ code: "attributeInvalid", param: d.code });
       } else if (d.type === "enum") {
-        const hit = (d.enum_values ?? []).find((o) => norm(o) === norm(v));
-        if (hit === undefined) r.errors.push({ code: "attributeInvalid", param: d.code });
-        else out[d.code] = hit;
+        const list = d.enum_values ?? [];
+        // the stored value is the English choice; its Hindi word (same position) is accepted too
+        let at = list.findIndex((o) => norm(o) === norm(v));
+        if (at < 0) at = (d.enum_values_hi ?? []).findIndex((o) => norm(o) === norm(v));
+        if (at < 0 || list[at] === undefined)
+          r.errors.push({ code: "attributeInvalid", param: d.code });
+        else out[d.code] = list[at];
       } else if (v.length > 200) r.errors.push({ code: "attributeInvalid", param: d.code });
       else out[d.code] = v;
     }
-    for (const code of Object.keys(r.attributes)) {
-      if (!defs.some((d) => d.code === code))
-        r.errors.push({ code: "attributeUnknown", param: code });
-    }
+    for (const code of unknown.get(r) ?? [])
+      r.errors.push({ code: "attributeUnknown", param: code });
     r.attributes = out;
   }
 }

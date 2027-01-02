@@ -248,6 +248,97 @@ describe("applyAttributes", () => {
   });
 });
 
+describe("applyAttributes: the ways a seller really fills the details", () => {
+  const defs = new Map([
+    [
+      "c-pot",
+      [
+        {
+          code: "net_quantity",
+          label: "Net quantity",
+          label_hi: "शुद्ध मात्रा",
+          type: "text" as const,
+          enum_values: null,
+          required: true,
+        },
+        {
+          code: "diet",
+          label: "Diet",
+          type: "enum" as const,
+          enum_values: ["Vegetarian", "Vegan"],
+          enum_values_hi: ["शाकाहारी", "वीगन"],
+          required: true,
+        },
+      ],
+    ],
+  ]);
+  const row = (id: string, sku: string, cells: string) =>
+    `${id},Good name,Pottery,,6912,IN,yes,${sku},ready,,10,9,1,${cells}`;
+  const run = (header: string, ...rows: string[]) => {
+    const p = parseImport([`${HEAD},${header}`, ...rows].join("\n"), cats);
+    applyAttributes(p.rows, defs);
+    return p.rows;
+  };
+
+  it("reads the header in any case and with spaces around the colon", () => {
+    const rows = run("Attribute: Net_Quantity,ATTRIBUTE:DIET", row("A", "S1", "500 g,Vegan"));
+    expect(rows[0]!.errors).toEqual([]);
+    expect(rows[0]!.attributes).toEqual({ net_quantity: "500 g", diet: "Vegan" });
+  });
+  it("finds a detail by its label, its Hindi label, or a bare column with that name", () => {
+    expect(run("attribute:Net quantity,diet", row("A", "S1", "1 kg,vegan"))[0]!.errors).toEqual([]);
+    expect(run("attribute:शुद्ध मात्रा,Diet", row("A", "S1", "1 kg,Vegan"))[0]!.errors).toEqual([]);
+  });
+  it("ignores an unrelated bare column instead of calling it an error", () => {
+    const rows = run(
+      "notes,attribute:net_quantity,attribute:diet",
+      row("A", "S1", "remember,1 kg,Vegan"),
+    );
+    expect(rows[0]!.errors).toEqual([]);
+  });
+  it("accepts the Hindi word of a choice and stores the English one", () => {
+    const rows = run("attribute:net_quantity,attribute:diet", row("A", "S1", "1 kg,शाकाहारी"));
+    expect(rows[0]!.errors).toEqual([]);
+    expect(rows[0]!.attributes.diet).toBe("Vegetarian");
+  });
+  it("still refuses a choice that is not in the list, and a code the category lacks", () => {
+    const rows = run(
+      "attribute:net_quantity,attribute:diet,attribute:colour",
+      row("A", "S1", "1 kg,Halal,red"),
+    );
+    expect(rows[0]!.errors.map((e) => `${e.code}:${e.param}`)).toEqual([
+      "attributeInvalid:diet",
+      "attributeUnknown:colour",
+    ]);
+  });
+  it("lets the variant rows of one product share the details typed on the first row", () => {
+    const rows = run(
+      "attribute:net_quantity,attribute:diet",
+      row("A", "S1", "500 g,Vegan"),
+      row("A", "S2", ","),
+    );
+    expect(rows.every(isValid)).toBe(true);
+    expect(rows[1]!.attributes).toEqual({ net_quantity: "500 g", diet: "Vegan" });
+  });
+  it("does not share details between two different products, and still asks for a missing one", () => {
+    const rows = run(
+      "attribute:net_quantity,attribute:diet",
+      row("A", "S1", "500 g,Vegan"),
+      row("B", "S2", ","),
+    );
+    expect(rows[1]!.errors.map((e) => `${e.code}:${e.param}`)).toEqual([
+      "attributeRequired:net_quantity",
+      "attributeRequired:diet",
+    ]);
+  });
+  it("is a round trip: the category sheet we build reads back without a problem", () => {
+    const sheet = buildCategoryTemplate({ id: "c-pot", name: "Pottery" }, defs.get("c-pot")!);
+    const p = parseImport(sheet, cats);
+    applyAttributes(p.rows, defs);
+    expect(p.rows.every(isValid)).toBe(true);
+  });
+});
+
 describe("runImport", () => {
   it("creates one product per ref, one variant per row, sets price and stock, and carries on after a failing row", async () => {
     const calls: string[] = [];

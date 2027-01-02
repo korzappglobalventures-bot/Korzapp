@@ -143,6 +143,21 @@ describe("products list", () => {
     await waitFor(() => expect(productCalls().some((c) => c.p_query === "pot")).toBe(true));
   });
 
+  it("restores the full list when the search text is cleared, without pressing Search", async () => {
+    serve(async (args) => ({
+      data: args.p_query ? page([item(1)]) : page([item(1), item(2)]),
+      error: null,
+    }));
+    const user = userEvent.setup();
+    renderApp("/products?q=pot");
+    const box = await screen.findByLabelText("Search your products");
+    await waitFor(() => expect(productCalls().some((c) => c.p_query === "pot")).toBe(true));
+    await user.clear(box);
+    await waitFor(() => expect(screen.getAllByText("Product 2").length).toBeGreaterThan(0));
+    expect(productCalls().at(-1)?.p_query).toBeNull();
+    expect(productCalls().at(-1)?.p_after).toBeNull();
+  });
+
   it("loads the next page with the cursor", async () => {
     const cursor = { updated_at: "2026-12-11T01:00:00Z", id: "p-1" };
     serve(async (args) =>

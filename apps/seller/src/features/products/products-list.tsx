@@ -337,13 +337,20 @@ function SearchBox({ search }: { search: ProductsSearch }) {
   const t = useTranslations("products");
   const navigate = useNavigate();
   const [value, setValue] = useState(search.q ?? "");
-  const onSubmit = (e: FormEvent) => {
-    e.preventDefault();
-    const q = value.trim();
+  const go = (q: string) =>
     void navigate({
       to: "/products",
       search: { ...(search.status ? { status: search.status } : {}), ...(q ? { q } : {}) },
     });
+  const onSubmit = (e: FormEvent) => {
+    e.preventDefault();
+    go(value.trim());
+  };
+  // Emptying the box (backspace, the browser's clear "x", Escape, cut) brings the full list back
+  // at once; the URL drops `q`, which resets the query key and so the paging cursor.
+  const onChange = (next: string) => {
+    setValue(next);
+    if (next.trim() === "" && search.q) go("");
   };
   return (
     <form role="search" onSubmit={onSubmit} className="flex gap-2 md:max-w-xl">
@@ -354,7 +361,7 @@ function SearchBox({ search }: { search: ProductsSearch }) {
         placeholder={t("searchPlaceholder")}
         maxLength={100}
         value={value}
-        onChange={(e) => setValue(e.target.value)}
+        onChange={(e) => onChange(e.target.value)}
       />
       <Button type="submit" size="lg" variant="outline">
         {t("search")}
