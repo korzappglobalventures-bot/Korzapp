@@ -67,10 +67,10 @@
     "turnOffShort": "Turn off"
   },
   "export": {
-    "heading": "Download your data",
+    "heading": "Get a copy of your data",
     "body": "Ask for a copy of the personal data we hold about you: your details, saved addresses, orders, invoices, the products you recently viewed and your choices above. We prepare it as a file and keep it for {days} days.",
     "limit": "You can ask for a copy once every {hours} hours.",
-    "request": "Request my data",
+    "request": "Request a copy of my data",
     "requesting": "Requesting…",
     "requested": "We are preparing your file. This page shows it here when it is ready.",
     "none": "You have not asked for a copy yet.",
@@ -88,7 +88,10 @@
     "downloading": "Preparing your link…",
     "downloadLabel": "Download the file requested on {date}",
     "linkNote": "The download link works for a few minutes only. Use Download again for a new one.",
-    "rateLimited": "You asked for a copy recently. You can ask again after {time}."
+    "rateLimited": "You asked for a copy recently. You can ask again after {time}.",
+    "activeNote": "A copy is already being prepared, so you cannot ask for another one yet.",
+    "delayed": "This is taking longer than usual. Your request is still in the queue and nothing is lost. Please check again later. If it is still waiting after a day, write to us from the Help page.",
+    "stoppedChecking": "This page has stopped checking by itself. Reload it to see the latest status."
   },
   "erase": {
     "heading": "Delete your account",

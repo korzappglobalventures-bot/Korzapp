@@ -17,6 +17,10 @@ import type { ActionState, ConsentItem, ErasureView, ExportsView } from "./types
 
 const IDLE: ActionState = { status: "idle" };
 
+// A file request that is still waiting after this long is "taking longer than usual" (the builder is slow or not running).
+const STALE_MS = 30 * 60 * 1000;
+const MAX_LOOKS = 60;
+
 const fmt = (iso: string, locale: string) =>
   new Intl.DateTimeFormat(locale === "hi" ? "hi-IN" : "en-IN", {
     dateStyle: "medium",
@@ -136,14 +140,41 @@ export function ExportCard({ view, locale }: { view: ExportsView; locale: string
   const t = useTranslations("privacy");
   const router = useRouter();
   const [state, action, pending] = useActionState(requestExport, IDLE);
-  const active = view.items.some((i) => i.status === "requested" || i.status === "building");
+  const waiting = view.items.filter((i) => i.status === "requested" || i.status === "building");
+  const active = waiting.length > 0;
+  const oldestActive = waiting.reduce<string | null>(
+    (a, i) => (a === null || i.requestedAt < a ? i.requestedAt : a),
+    null,
+  );
+  // Set after mount (the server render cannot know the visitor's clock): a request still waiting after 30 minutes means the file
+  // builder is slow or down, and the page must say so instead of showing "waiting" for ever.
+  const [delayed, setDelayed] = useState(false);
+  const [gaveUp, setGaveUp] = useState(false);
 
-  // While a file is being prepared, look again every few seconds so it appears here when ready.
+  // While a file is being prepared, look again every few seconds so it appears here when ready. Stop after 5 minutes of looking
+  // (60 looks): a stuck request should not keep a tab polling for hours; the page says so and a reload starts again.
   useEffect(() => {
-    if (!active) return;
-    const id = setInterval(() => router.refresh(), 5000);
-    return () => clearInterval(id);
-  }, [active, router]);
+    if (!active || oldestActive === null) return;
+    const check = () => setDelayed(Date.now() - new Date(oldestActive).getTime() > STALE_MS);
+    const first = setTimeout(check, 0);
+    let looks = 0;
+    const id = setInterval(() => {
+      looks += 1;
+      check();
+      if (looks >= MAX_LOOKS) {
+        clearInterval(id);
+        setGaveUp(true);
+        return;
+      }
+      router.refresh();
+    }, 5000);
+    return () => {
+      clearTimeout(first);
+      clearInterval(id);
+      setDelayed(false);
+      setGaveUp(false);
+    };
+  }, [active, oldestActive, router]);
 
   return (
     <Card className="flex flex-col gap-3 p-4">
@@ -161,6 +192,15 @@ export function ExportCard({ view, locale }: { view: ExportsView; locale: string
             {pending ? t("export.requesting") : t("export.request")}
           </Button>
         </div>
+        {active ? <p className="text-sm text-muted-foreground">{t("export.activeNote")}</p> : null}
+        {active && delayed ? (
+          <ActionMessage variant="info">{t("export.delayed")}</ActionMessage>
+        ) : null}
+        {active && gaveUp ? (
+          <p className="text-sm text-muted-foreground" role="status">
+            {t("export.stoppedChecking")}
+          </p>
+        ) : null}
         {state.status === "error" ? (
           <ActionMessage key={state.seq} variant="error">
             {state.code === "rate_limited" && state.retryAt

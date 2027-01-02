@@ -248,6 +248,17 @@ update compliance.data_export_request set requested_at = now() - interval '2 hou
 set local role authenticated;
 select set_config('request.jwt.claims', '{"sub":"c4400000-0000-7000-8000-000000000001","role":"authenticated"}', true);
 select lives_ok($$select api.request_data_export()$$, 'F. the interval comes from config: 2 h ago is allowed under a 1 h limit');
+
+-- H. 0311: a failed request does not count against the limit; a still-active one answers already_active (inside a savepoint, so later sections see the old state)
+savepoint h_failed;
+reset role;
+update compliance.data_export_request set status = 'failed', error_code = 'too_many_attempts', requested_at = now()
+ where user_id = 'c4400000-0000-7000-8000-000000000001';
+set local role authenticated;
+select set_config('request.jwt.claims', '{"sub":"c4400000-0000-7000-8000-000000000001","role":"authenticated"}', true);
+select lives_ok($$select api.request_data_export()$$, 'H. 0311: after a FAILED request (just now) the customer can ask again');
+select is((select api.request_data_export() ->> 'already_active'), 'true', 'H. 0311: a request still waiting answers already_active, not a new row');
+rollback to savepoint h_failed;
 reset role;
 delete from platform.config_value where key = 'compliance.export_min_interval_hours';
 update compliance.data_export_request set expires_at = now() - interval '1 minute' where user_id = 'c4400000-0000-7000-8000-000000000001' and status = 'ready';

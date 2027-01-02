@@ -1,0 +1,6 @@
+﻿priority,app,namespace,key,english,hindi,verdict,suggestion
+2,storefront,privacy,privacy.export.heading,"Get a copy of your data","अपने डेटा की प्रति पाएँ",,
+2,storefront,privacy,privacy.export.request,"Request a copy of my data","मेरे डेटा की प्रति माँगें",,
+2,storefront,privacy,privacy.export.activeNote,"A copy is already being prepared, so you cannot ask for another one yet.","एक प्रति पहले से तैयार हो रही है, इसलिए अभी दूसरी नहीं माँगी जा सकती।",,
+2,storefront,privacy,privacy.export.delayed,"This is taking longer than usual. Your request is still in the queue and nothing is lost. Please check again later. If it is still waiting after a day, write to us from the Help page.","इसमें सामान्य से ज़्यादा समय लग रहा है। आपका अनुरोध कतार में है और कुछ खोया नहीं है। कृपया बाद में फिर देखें। अगर एक दिन बाद भी यह प्रतीक्षा में हो, तो सहायता पेज से हमें लिखें।",,
+2,storefront,privacy,privacy.export.stoppedChecking,"This page has stopped checking by itself. Reload it to see the latest status.","यह पेज अपने आप जाँचना बंद कर चुका है। ताज़ा स्थिति देखने के लिए इसे फिर से खोलें।",,

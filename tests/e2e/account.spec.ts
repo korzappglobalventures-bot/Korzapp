@@ -106,7 +106,7 @@ test.describe.serial("account and privacy centre, end to end", () => {
     await expect(page.getByRole("button", { name: /Turn on Push notifications/ })).toBeDisabled();
 
     // export: the request is accepted, or refused by the 24 hour limit from an earlier run
-    const ask = page.getByRole("button", { name: "Request my data" });
+    const ask = page.getByRole("button", { name: "Request a copy of my data" });
     if (await ask.isEnabled()) {
       await ask.click();
       await expect(
