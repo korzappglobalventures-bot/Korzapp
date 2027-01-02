@@ -33,6 +33,7 @@
     "replyWhenPublished": "You can reply once this review is published."
   },
   "questions": {
+    "moderationNote": "A customer's question shows up here only after our team has checked it. You are not missing anything if a new question is not listed yet.",
     "unansweredOnly": "Only questions without an answer",
     "empty": "No questions on your products yet.",
     "noAnswers": "No answer yet",

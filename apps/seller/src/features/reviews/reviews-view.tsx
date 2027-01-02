@@ -272,6 +272,7 @@ function QuestionsTab() {
   const q = useSellerQuestions(unanswered);
   return (
     <div className="space-y-4">
+      <p className="text-sm text-muted-foreground">{t("questions.moderationNote")}</p>
       <Checkbox
         label={t("questions.unansweredOnly")}
         checked={unanswered}
