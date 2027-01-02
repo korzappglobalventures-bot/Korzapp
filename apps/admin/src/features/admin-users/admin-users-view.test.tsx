@@ -143,6 +143,32 @@ describe("AdminUsersView", () => {
     expect(document.body.textContent).not.toMatch(/9999977\d{3}/);
   });
 
+  it("still lists the staff when a person holds a role but has no profile row (0305)", async () => {
+    serve({
+      ...baseHandlers,
+      admin_staff_list: ok({
+        items: [
+          person(),
+          person({
+            user_id: U2,
+            display_name: null,
+            masked_phone: null,
+            profile_status: "no_profile",
+            roles: [role({ id: "m-9", role_code: "finance_checker" })],
+          }),
+          // a database that has not got 0305 yet sends null; the page must still load
+          person({ user_id: "u-3", display_name: null, masked_phone: null, profile_status: null }),
+        ],
+        next: null,
+      }),
+    });
+    renderApp("/admin-users");
+    await screen.findByText("Asha Rao");
+    expect(screen.queryByText("Could not load the staff list")).toBeNull();
+    expect(screen.getAllByText(/No profile yet/).length).toBe(2);
+    expect(screen.getAllByText("Name not set").length).toBe(2);
+  });
+
   it("shows a plain message when the server refuses", async () => {
     serve({ ...baseHandlers, admin_staff_list: fail("forbidden") });
     renderApp("/admin-users");

@@ -19,7 +19,8 @@ export const staffItemSchema = z.object({
   user_id: z.string(),
   display_name: z.string().nullable(),
   masked_phone: z.string().nullable(),
-  profile_status: z.string(),
+  /** `no_profile` (0305) or, from an older database, null: the person holds a role but has no profile row. Never reject the page for it. */
+  profile_status: z.string().nullable(),
   mfa_verified: z.boolean(),
   open_request: z.boolean(),
   roles: z.array(roleRowSchema),
@@ -55,7 +56,7 @@ export const staffDetailSchema = z.object({
   user_id: z.string(),
   display_name: z.string().nullable(),
   masked_phone: z.string().nullable(),
-  profile_status: z.string(),
+  profile_status: z.string().nullable(),
   mfa_verified: z.boolean(),
   can_enrol: z.boolean(),
   roles: z.array(roleRowSchema),

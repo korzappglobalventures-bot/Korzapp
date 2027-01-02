@@ -114,6 +114,9 @@ function DetailDialog({ userId, onClose }: { userId: string | null; onClose: () 
           ) : null}
           {detail.data ? (
             <div className="space-y-4 text-sm">
+              {hasNoProfile(detail.data.profile_status) ? (
+                <p className="text-muted-foreground">{t("staff.noProfile")}</p>
+              ) : null}
               <p>
                 {t("staff.columns.mfa")}:{" "}
                 <strong>{detail.data.mfa_verified ? t("staff.mfaYes") : t("staff.mfaNo")}</strong>
@@ -236,6 +239,9 @@ function DetailDialog({ userId, onClose }: { userId: string | null; onClose: () 
   );
 }
 
+/** 0305 sends `no_profile`; a database older than that sends null. Both mean there is no profile row. */
+const hasNoProfile = (status: string | null) => status === null || status === "no_profile";
+
 function PersonRow({ item, onOpen }: { item: StaffItem; onOpen: () => void }) {
   const t = useTranslations("adminAdminUsers");
   const text = useStaffText();
@@ -244,6 +250,11 @@ function PersonRow({ item, onOpen }: { item: StaffItem; onOpen: () => void }) {
       <th scope="row" className="px-3 py-2 text-left font-medium">
         {text.person(item)}
         <span className="block text-xs font-normal text-muted-foreground">{item.masked_phone}</span>
+        {hasNoProfile(item.profile_status) ? (
+          <span className="block text-xs font-normal text-muted-foreground">
+            {t("staff.noProfile")}
+          </span>
+        ) : null}
       </th>
       <td className="px-3 py-2">
         <ul className="space-y-1">

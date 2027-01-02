@@ -82,6 +82,7 @@
     "mfaYes": "Set up",
     "mfaNo": "Not set up",
     "openRequest": "Request waiting",
+    "noProfile": "No profile yet. This person holds a role but has not finished signing in.",
     "open": "Open",
     "legacy": "set by hand",
     "loadError": "Could not load the staff list"
