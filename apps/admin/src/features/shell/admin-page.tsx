@@ -13,7 +13,8 @@ import { useTranslations } from "use-intl";
 
 /**
  * The one admin page frame (wave 1 T6): the `main` landmark every route renders, with the same width, padding
- * and left edge on every desk. `narrow` keeps a single form or detail readable (about 48 rem) without moving the
+ * and left edge on every desk. The page fills the space beside the sidebar (it is capped only at 120 rem, so an
+ * ultrawide monitor does not stretch lines without end). `narrow` keeps a single form or detail readable (about 48 rem) without moving the
  * left edge: the column is capped, never centred.
  */
 export function AdminMain({
@@ -29,7 +30,10 @@ export function AdminMain({
     <main
       id="main-content"
       tabIndex={-1}
-      className={cn("w-full min-w-0 max-w-6xl space-y-4 p-4 outline-none md:p-6", className)}
+      className={cn(
+        "w-full min-w-0 max-w-[120rem] space-y-4 p-4 outline-none md:p-6 xl:px-8",
+        className,
+      )}
     >
       {narrow ? <div className="max-w-3xl space-y-4">{children}</div> : children}
     </main>

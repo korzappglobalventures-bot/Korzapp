@@ -6,8 +6,13 @@ import type { GrievanceStatus, QueueCursor, QueueScope } from "./schema";
 const retry = (count: number, err: Error) =>
   /fetch|network|timeout/i.test(err.message) && count < 1;
 
-export const useGrievanceQueue = (status: GrievanceStatus | null, scope: QueueScope) =>
+export const useGrievanceQueue = (
+  status: GrievanceStatus | null,
+  scope: QueueScope,
+  { enabled = true }: { enabled?: boolean } = {},
+) =>
   useInfiniteQuery({
+    enabled,
     queryKey: ["admin-grievance", "queue", status, scope],
     queryFn: ({ pageParam }) => api.fetchQueue(status, scope, pageParam),
     initialPageParam: null as QueueCursor | null,

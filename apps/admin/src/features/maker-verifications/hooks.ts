@@ -4,8 +4,12 @@ import { fetchMakerDetail, fetchMakerQueue, revokeMaker, reviewMaker } from "./a
 import type { MakerStatusTab } from "./filters";
 import type { MakerCursor } from "./schema";
 
-export function useMakerQueue(status: MakerStatusTab) {
+export function useMakerQueue(
+  status: MakerStatusTab,
+  { enabled = true }: { enabled?: boolean } = {},
+) {
   return useInfiniteQuery({
+    enabled,
     queryKey: ["maker-queue", status],
     queryFn: ({ pageParam }) => fetchMakerQueue(status, pageParam),
     initialPageParam: null as MakerCursor | null,

@@ -2,108 +2,100 @@
   "title": "Dashboard",
   "retry": "Try again",
   "twoFaVerified": "2FA verified",
-  "kyc": {
-    "title": "Seller applications",
-    "pending": "{count} pending",
-    "oldest": "Oldest has waited {age}",
-    "empty": "No applications waiting",
-    "cta": "Open seller applications",
-    "errorTitle": "Could not load the KYC queue",
-    "errorForbidden": "You do not have permission to review seller applications."
+  "refresh": "Refresh",
+  "updated": "Updated {time}",
+  "period": {
+    "label": "Time period",
+    "days": "{count} days"
   },
-  "moderation": {
-    "title": "Listing review",
-    "inReview": "{count} in review",
-    "resubmitted": "{count} resubmitted",
-    "empty": "No listings waiting",
-    "cta": "Review listings",
-    "errorTitle": "Could not load the moderation queue",
-    "errorForbidden": "You do not have access to review listings."
-  },
-  "orders": {
-    "title": "Orders",
-    "count": "{count} orders",
-    "latest": "Latest {no}",
-    "empty": "No orders yet",
-    "cta": "View orders",
-    "errorTitle": "Could not load orders",
-    "errorForbidden": "You do not have permission to view orders."
-  },
-  "operations": {
-    "title": "Your desks",
-    "none": "No desks are open to your role yet",
-    "noneHint": "If you need one for your work, ask the person who manages staff access."
-  },
-  "queue": {
-    "title": "Oldest waiting",
-    "kycLink": "All KYC",
-    "moderationLink": "All listings",
-    "empty": "Nothing is waiting.",
-    "errorTitle": "Could not load the waiting queue",
-    "tableLabel": "Oldest waiting items",
-    "columns": {
-      "seller": "Seller",
-      "category": "Category",
-      "status": "Status",
-      "age": "Age",
-      "action": "Action",
-      "item": "Item"
-    },
-    "review": "Review",
-    "sellerApplication": "Seller application",
-    "errorHint": "Use Try again on the cards above.",
-    "emptyHint": "New seller applications and listings sent for review appear here, oldest first."
-  },
-  "trend": {
-    "title": "Orders and sales",
-    "window": "Time period",
-    "days": "{count} days",
-    "error": "Could not load orders and sales.",
-    "retry": "Try again",
-    "empty": "No orders in the last {count} days yet.",
-    "orders": "Orders",
-    "sales": "Sales",
-    "salesChart": "Sales per day",
-    "ordersChart": "Orders per day",
-    "statusChart": "Orders by status",
-    "topSellers": "Top sellers",
-    "sellerRow": "{name}: {orders} orders",
-    "note": "Cancelled and unpaid orders are not counted. Sales are product totals before commission and fees.",
-    "showData": "Show the numbers",
-    "day": "Day",
-    "status": "Status",
-    "peak": "Highest: {name}, {value}",
-    "unnamedShop": "Shop without a name"
-  },
-  "stuckPickups": "Rider pickups of returns needing attention: {count}",
+  "unknownStatus": "Other status",
   "age": {
     "underHour": "under an hour",
     "hours": "{count, plural, one {# hour} other {# hours}}",
     "days": "{count, plural, one {# day} other {# days}}"
   },
-  "unknownStatus": "Other status",
-  "roleCards": {
-    "failed": "Could not load this count. Open the desk to see the list.",
-    "support": {
-      "count": "{count} not assigned yet",
-      "none": "Every ticket has someone",
-      "cta": "Open support tickets"
-    },
-    "grievances": {
-      "count": "{count} past a deadline",
-      "none": "None past a deadline",
-      "cta": "Open grievances"
-    },
-    "settlements": {
-      "title": "Payout requests",
-      "count": "{count} waiting",
-      "none": "None waiting",
-      "cta": "Open Finance"
-    },
-    "maker": {
-      "count": "{count} waiting",
-      "none": "None waiting",
-      "cta": "Open maker requests"
+  "attention": {
+    "title": "Needs attention",
+    "queuesNeedAction": "{count, plural, one {# queue needs action} other {# queues need action}}",
+    "open": "Open",
+    "openNamed": "Open {name}",
+    "urgent": "Urgent",
+    "pastDeadline": "Past a deadline for {age}",
+    "oldest": "Oldest has waited {age}",
+    "clear": "Nothing waiting: {names}",
+    "allClear": "Nothing needs you right now",
+    "allClearHint": "New work appears here as soon as it arrives.",
+    "loadFailed": "Could not load: {name}",
+    "retry": "Try again",
+    "names": {
+      "grievances": "Grievances past a deadline",
+      "kyc": "Seller applications",
+      "moderation": "Listings to review",
+      "support": "Tickets nobody has taken",
+      "settlements": "Payout requests",
+      "maker": "Maker requests",
+      "stuckPickups": "Rider pickups of returns that look stuck"
     }
+  },
+  "kpi": {
+    "title": "Key figures",
+    "sales": "Sales",
+    "orders": "Orders",
+    "aov": "Average order value",
+    "cancellation": "Cancellation rate",
+    "newCustomers": "New customers",
+    "activeShops": "Active shops",
+    "vs": "vs the previous {count} days",
+    "noComparison": "No earlier period to compare with",
+    "noOrders": "No orders in this period",
+    "loadFailed": "Could not load this number",
+    "supplyWindows": "Shown for 7 and 30 days",
+    "inPeriod": "In the last {count} days",
+    "nowCaption": "Right now",
+    "change": {
+      "percent": "{amount}%",
+      "points": "{amount} points",
+      "up": "up",
+      "down": "down",
+      "flat": "no change",
+      "new": "New: none before"
+    }
+  },
+  "chart": {
+    "title": "Sales and orders",
+    "show": "Show",
+    "sales": "Sales",
+    "orders": "Orders",
+    "day": "Day",
+    "showData": "Show the numbers",
+    "peak": "Highest: {name}, {value}",
+    "empty": "No orders in the last {count} days yet.",
+    "error": "Could not load orders and sales.",
+    "retry": "Try again",
+    "note": "Cancelled and unpaid orders are not counted. Sales are product totals before commission and fees."
+  },
+  "mix": {
+    "title": "Shipments by status",
+    "status": "Status",
+    "count": "Shipments",
+    "total": "{count, plural, one {# shipment} other {# shipments}} in this period",
+    "showData": "Show the numbers"
+  },
+  "waiting": {
+    "title": "Oldest waiting",
+    "empty": "Nothing is waiting.",
+    "overdue": "Past deadline",
+    "open": "Open"
+  },
+  "shops": {
+    "title": "Top shops by sales",
+    "empty": "No sales in this period yet.",
+    "unnamed": "Shop without a name",
+    "orders": "{count, plural, one {# order} other {# orders}}"
+  },
+  "operations": {
+    "title": "Your desks",
+    "none": "No desks are open to your role yet",
+    "noneHint": "If you need one for your work, ask the person who manages staff access."
   }
 }

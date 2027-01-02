@@ -145,7 +145,7 @@ describe("KYC queue", () => {
   it("is reachable from the home screen", async () => {
     supabaseMock.rpc.mockImplementation(async (name) => {
       if (name === "holds_permission") return { data: true, error: null };
-      if (name === "kyc_queue") return { data: { items: [], next: null }, error: null };
+      if (name === "kyc_queue") return { data: { items: [item(1)], next: null }, error: null };
       if (name === "moderation_queue")
         return { data: { items: [], next: null, total: 0 }, error: null };
       if (name === "admin_orders")
@@ -154,7 +154,7 @@ describe("KYC queue", () => {
     });
     const user = userEvent.setup();
     renderApp("/");
-    await user.click(await screen.findByRole("link", { name: "Open seller applications" }));
+    await user.click(await screen.findByRole("link", { name: "Open Seller applications" }));
     expect(await screen.findByRole("heading", { name: "Seller applications" })).toBeTruthy();
   });
 });

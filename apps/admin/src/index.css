@@ -10,3 +10,13 @@
 html {
   scroll-padding-top: 4rem;
 }
+
+/* Chart data is neutral slate, so teal stays for actions and the colours red, amber and green keep their status meaning. */
+:root {
+  --chart-data: oklch(0.55 0.03 205);
+  --chart-peak: oklch(0.34 0.03 205);
+}
+.dark {
+  --chart-data: oklch(0.7 0.03 205);
+  --chart-peak: oklch(0.88 0.03 205);
+}

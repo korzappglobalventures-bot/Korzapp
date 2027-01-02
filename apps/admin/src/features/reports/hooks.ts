@@ -13,8 +13,12 @@ export function useOrdersReport(window: ReportWindow) {
     staleTime: 60_000,
   });
 }
-export function useSupplyReport(window: ReportWindow) {
+export function useSupplyReport(
+  window: ReportWindow,
+  { enabled = true }: { enabled?: boolean } = {},
+) {
   return useQuery({
+    enabled,
     queryKey: ["admin-report-supply", window],
     queryFn: () => fetchSupplyReport(window),
     retry: noRetry,
