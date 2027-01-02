@@ -241,6 +241,36 @@ export function searchHref(locale: Locale, s: Partial<SearchState> & { q: string
   return localePath(locale, `/search${qs ? `?${qs}` : ""}`);
 }
 
+/**
+ * The results page for the URL's params with the query (and paging) removed: what the header box goes back to when the visitor
+ * empties it. The other params stay, so typing a new query brings the same filters back.
+ */
+export function clearedQueryHref(
+  locale: Locale,
+  params: { get(name: string): string | null },
+): string {
+  const raw: Record<string, string> = {};
+  for (const key of [
+    "category",
+    "min",
+    "max",
+    "origin",
+    "brand",
+    "diet",
+    "gender",
+    "material",
+    "stock",
+    "rating",
+    "deliver",
+    "sort",
+  ]) {
+    const v = params.get(key);
+    if (v !== null) raw[key] = v;
+  }
+  const state = parseSearchParams(raw);
+  return searchHref(locale, { ...state, q: "", after: null, trail: [] });
+}
+
 /** The same search with every filter removed (query and sort kept, back on the first page). */
 export function clearedFilters(s: SearchState): SearchState {
   return { ...emptyState(s.q), sort: s.sort };

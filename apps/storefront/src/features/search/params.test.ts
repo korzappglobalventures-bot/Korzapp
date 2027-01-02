@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   activeFilterCount,
+  clearedQueryHref,
   clearedFilters,
   decodeTrail,
   emptyState,
@@ -351,5 +352,22 @@ describe("the diet, gender and material filters", () => {
     expect(clearedFilters(s).material).toBeNull();
     expect(toRpcArgs(emptyState("atta")).p_filters).toEqual({});
     expect(searchHref("en", { q: "atta", gender: "Men" })).toContain("gender=Men");
+  });
+});
+
+describe("clearedQueryHref (the header box emptied on a results page)", () => {
+  const sp = (q: string) => new URLSearchParams(q);
+  it("drops the query and paging, keeps the filters and sort", () => {
+    const href = clearedQueryHref(
+      "en",
+      sp("q=diya&category=pooja&min=100&stock=1&sort=price_asc&after=C2&trail=C1"),
+    );
+    expect(href).toBe("/search?category=pooja&min=100&stock=1&sort=price_asc");
+  });
+  it("is the bare search page when nothing else is set", () => {
+    expect(clearedQueryHref("en", sp("q=diya"))).toBe("/search");
+  });
+  it("uses the locale prefix and ignores junk params", () => {
+    expect(clearedQueryHref("hi", sp("q=x&category=%3Cscript%3E&origin=india"))).toBe("/hi/search");
   });
 });

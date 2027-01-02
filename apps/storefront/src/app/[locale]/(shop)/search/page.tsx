@@ -3,6 +3,7 @@ import { ProductGridSkeleton } from "@korza/ui";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { parsePage } from "../../../../features/catalog/paths";
 import { parseSearchParams, type RawParams } from "../../../../features/search/params";
 import { ResultsView } from "../../../../features/search/results-view";
 import { searchT } from "../../../../features/search/search-t";
@@ -37,6 +38,7 @@ async function SearchBody({
       state={parseSearchParams(sp)}
       locale={locale}
       pincodeInvalid={sp["pinerr"] === "1"}
+      listPage={parsePage(sp["page"])}
     />
   );
 }

@@ -15,6 +15,7 @@ import { searchHelp, searchProducts } from "./api";
 import { getCardDelivery } from "./card-delivery";
 import { deliveryFor, type CardDelivery } from "./delivery-state";
 import { BrowseCategories } from "../home/browse-categories";
+import { BrowseAll } from "./browse-all";
 import { AppliedFilters } from "./applied-filters";
 import { FilterPanel } from "./filter-panel";
 import {
@@ -40,25 +41,25 @@ export async function ResultsView({
   state,
   locale,
   pincodeInvalid = false,
+  listPage = 1,
 }: {
   state: SearchState;
   locale: Locale;
   pincodeInvalid?: boolean;
+  /** ?page= of the no-words list (a search with words pages by cursor instead). */
+  listPage?: number;
 }) {
   const t = searchT(locale);
   const ct = catalogT(locale);
 
   if (!state.q) {
     return (
-      <>
-        <h1 className="text-2xl font-bold sm:text-3xl">{t("page.heading")}</h1>
-        <EmptyState icon={<Search />} title={t("page.promptTitle")} hint={t("page.promptHint")} />
-        <BrowseCategories
-          locale={locale}
-          heading={t("page.browseHeading")}
-          headingId="search-browse"
-        />
-      </>
+      <BrowseAll
+        locale={locale}
+        page={listPage}
+        category={state.category}
+        pincodeInvalid={pincodeInvalid}
+      />
     );
   }
 

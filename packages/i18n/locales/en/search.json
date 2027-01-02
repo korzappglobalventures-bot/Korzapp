@@ -19,6 +19,7 @@
   "page": {
     "heading": "Search",
     "headingWithQuery": "Results for “{query}”",
+    "allHeading": "All products",
     "promptTitle": "What are you looking for?",
     "promptHint": "Type a product, a maker or a category in the search box. You can search in English, Hindi or both.",
     "tooShortTitle": "Type a little more",

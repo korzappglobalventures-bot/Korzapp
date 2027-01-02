@@ -5,7 +5,7 @@ import { buttonVariants, cn, Input, Search } from "@korza/ui";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useId, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import { localePath } from "../catalog/paths";
-import { MIN_SUGGEST_LENGTH, normalizeQuery, searchHref } from "./params";
+import { clearedQueryHref, MIN_SUGGEST_LENGTH, normalizeQuery, searchHref } from "./params";
 import { headerT, MAX_SUGGESTIONS, type HeaderStrings } from "./header-strings";
 import type { Suggestion } from "./types";
 
@@ -23,9 +23,15 @@ export function SearchBox({ locale, strings }: { locale: Locale; strings: Header
   // URL's query changes (back/forward, a suggestion click) so the field always matches the URL.
   const pathname = usePathname() ?? "/";
   const params = useSearchParams();
-  const onSearchPage = pathname === localePath(locale, "/search");
+  // Both forms: a default-locale URL may be typed with or without its /en prefix.
+  const onSearchPage =
+    pathname === localePath(locale, "/search") || pathname === `/${locale}/search`;
   const urlQuery = onSearchPage ? (params.get("q") ?? "") : "";
-  return <SearchBoxInner key={urlQuery} locale={locale} strings={strings} initial={urlQuery} />;
+  // The full search URL (params minus the query) is what "clear" goes back to: the chosen filters stay in the URL.
+  const clearHref = onSearchPage && urlQuery ? clearedQueryHref(locale, params) : null;
+  return (
+    <SearchBoxInner locale={locale} strings={strings} initial={urlQuery} clearHref={clearHref} />
+  );
 }
 
 /** Static stand-in while the box hydrates: the same GET form, no suggestions. */
@@ -69,10 +75,13 @@ function SearchBoxInner({
   locale,
   strings,
   initial,
+  clearHref,
 }: {
   locale: Locale;
   strings: HeaderStrings;
   initial: string;
+  /** Where an emptied box goes (the results page without a query); null when there is nothing to clear (not on a search with words). */
+  clearHref: string | null;
 }) {
   const t = headerT(strings);
   const router = useRouter();
@@ -85,6 +94,24 @@ function SearchBoxInner({
   const [active, setActive] = useState(-1);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const controller = useRef<AbortController | null>(null);
+  // True between our own "clear" navigation and the URL catching up, so the URL change does not overwrite what the visitor types next.
+  const clearing = useRef(false);
+  const synced = useRef(initial);
+
+  // The field follows the URL (back/forward, a suggestion click, the page's own links), except for our own clear.
+  useEffect(() => {
+    if (initial === synced.current) return;
+    synced.current = initial;
+    if (clearing.current && initial === "") {
+      clearing.current = false;
+      return;
+    }
+    clearing.current = false;
+    cancelPending();
+    setValue(initial);
+    setSuggestions([]);
+    close();
+  }, [initial]);
 
   useEffect(
     () => () => {
@@ -137,12 +164,28 @@ function SearchBoxInner({
     }, DEBOUNCE_MS);
   }
 
+  /** Box emptied (backspace, the field's own clear button, Escape): drop the query and show the full list, no Search press needed. */
+  function clear() {
+    cancelPending();
+    close();
+    setSuggestions([]);
+    setValue("");
+    if (clearHref) {
+      clearing.current = true;
+      router.push(clearHref);
+    }
+  }
+
   function go(text: string) {
     cancelPending();
     const q = normalizeQuery(text);
     close();
     setSuggestions([]);
-    if (!q) return;
+    if (!q) {
+      // Search pressed on an empty box while results are shown: the same as clearing it.
+      clear();
+      return;
+    }
     setValue(q);
     router.push(searchHref(locale, { q }));
   }
@@ -162,9 +205,11 @@ function SearchBoxInner({
       const step = e.key === "ArrowDown" ? 1 : -1;
       setOpen(true);
       setActive((a) => (a < 0 ? (step === 1 ? 0 : n - 1) : (a + step + n) % n));
-    } else if (e.key === "Escape" && open) {
+    } else if (e.key === "Escape") {
       e.preventDefault();
-      close();
+      // First Escape closes the suggestions; with none open it clears the text (and the results, on a search page).
+      if (open) close();
+      else if (value !== "") clear();
     }
   }
 
@@ -205,8 +250,13 @@ function SearchBoxInner({
           aria-autocomplete="list"
           {...(showList && active >= 0 ? { "aria-activedescendant": `${uid}-opt-${active}` } : {})}
           onChange={(e) => {
-            setValue(e.target.value);
-            schedule(e.target.value);
+            const next = e.target.value;
+            if (next === "") {
+              clear();
+              return;
+            }
+            setValue(next);
+            schedule(next);
           }}
           onKeyDown={onKeyDown}
           onFocus={() => {
