@@ -80,10 +80,17 @@ beforeEach(() => {
   serve();
 });
 
+/** The attention block starts closed; open it like a person would. */
+async function openAttention() {
+  const toggle = await screen.findByRole("button", { name: /Needs attention/ });
+  if (toggle.getAttribute("aria-expanded") === "false") fireEvent.click(toggle);
+}
+
 describe("admin dashboard", () => {
   it("lists a waiting queue with its count, the oldest wait and an open link", async () => {
     replies["kyc_queue"] = { items: [kycItem(1, 18), kycItem(2, 30)], next: null };
     renderApp("/");
+    await openAttention();
     expect(await screen.findByText("Needs attention")).toBeTruthy();
     const link = await screen.findByRole("link", { name: "Open Seller applications" });
     expect(link.getAttribute("href")).toBe("/kyc");
@@ -97,6 +104,7 @@ describe("admin dashboard", () => {
       next: { submitted_at: "2026-12-01T00:00:00Z", seller_id: "s-9" },
     };
     renderApp("/");
+    await openAttention();
     const section = (await screen.findByRole("heading", { name: "Needs attention" })).closest(
       "section",
     )!;
@@ -106,11 +114,13 @@ describe("admin dashboard", () => {
   it("folds queues with nothing waiting into one line", async () => {
     replies["kyc_queue"] = { items: [kycItem(1, 5)], next: null };
     renderApp("/");
+    await openAttention();
     expect(await screen.findByText(/^Nothing waiting: /)).toBeTruthy();
   });
 
   it("says so when nothing needs the person", async () => {
     renderApp("/");
+    await openAttention();
     expect(await screen.findByText("Nothing needs you right now")).toBeTruthy();
   });
 
@@ -118,6 +128,7 @@ describe("admin dashboard", () => {
     replies["grievance_queue"] = { items: [], next: null, breached_count: 3 };
     replies["kyc_queue"] = { items: [kycItem(1, 400)], next: null };
     renderApp("/");
+    await openAttention();
     const section = (await screen.findByRole("heading", { name: "Needs attention" })).closest(
       "section",
     )!;
@@ -129,6 +140,7 @@ describe("admin dashboard", () => {
   it("gives a queue that failed its own retry, without blanking the page", async () => {
     replies["kyc_queue"] = new Error("network error");
     renderApp("/");
+    await openAttention();
     expect(
       await screen.findByText("Could not load: Seller applications", {}, { timeout: 5000 }),
     ).toBeTruthy();
@@ -139,6 +151,7 @@ describe("admin dashboard", () => {
   it("quietly drops a queue the server refuses", async () => {
     replies["kyc_queue"] = new Error("forbidden");
     renderApp("/");
+    await openAttention();
     await screen.findByRole("region", { name: "Key figures" });
     expect(screen.queryByText(/Could not load: Seller applications/)).toBeNull();
     const section = screen.getByRole("heading", { name: "Needs attention" }).closest("section")!;

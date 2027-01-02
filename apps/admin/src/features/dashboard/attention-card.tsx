@@ -1,5 +1,6 @@
 import { Button, Card, Skeleton, buttonVariants, cn, useDelayed } from "@korza/ui";
 import { Link } from "@tanstack/react-router";
+import { useId, useState } from "react";
 import { useTranslations } from "use-intl";
 import { countLabel, hoursSince, toTime } from "./model";
 import type { Source } from "./queues";
@@ -97,56 +98,75 @@ export function AttentionCard({
   const waiting = sortSources(ready.filter((s) => s.count > 0));
   const clear = ready.filter((s) => s.count === 0);
   const actionable = waiting.length;
+  // Closed at first: the header already says how many queues need action, and one click shows them.
+  const [open, setOpen] = useState(false);
+  const bodyId = useId();
 
   return (
     <section aria-labelledby="attention-title">
       <Card className="overflow-hidden">
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-4 py-3">
-          <h2 id="attention-title" className="text-base font-semibold">
-            {t("title")}
-          </h2>
-          {actionable > 0 ? (
-            <span className="rounded-full bg-muted px-2.5 py-1 text-sm font-medium tabular-nums">
-              {t("queuesNeedAction", { count: actionable })}
+        <h2 id="attention-title" className="text-base font-semibold">
+          <button
+            type="button"
+            aria-expanded={open}
+            aria-controls={bodyId}
+            onClick={() => setOpen((o) => !o)}
+            className="flex min-h-11 w-full flex-wrap items-center justify-between gap-2 px-4 py-3 text-left focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ring"
+          >
+            <span>{t("title")}</span>
+            <span className="flex items-center gap-3">
+              {actionable > 0 ? (
+                <span className="rounded-full bg-muted px-2.5 py-1 text-sm font-medium tabular-nums">
+                  {t("queuesNeedAction", { count: actionable })}
+                </span>
+              ) : null}
+              <span
+                aria-hidden="true"
+                className={cn("text-muted-foreground transition-transform", open && "rotate-180")}
+              >
+                ▾
+              </span>
             </span>
+          </button>
+        </h2>
+        <div id={bodyId} hidden={!open} className="border-t border-border">
+          {/* The frame keeps a fixed height while the queues answer, so nothing below it jumps. */}
+          {busy.length > 0 && waiting.length === 0 && failed.length === 0 ? (
+            <div aria-busy="true" className={cn("space-y-2 p-4", !delayed && "invisible")}>
+              {[0, 1, 2].map((i) => (
+                <Skeleton key={i} aria-hidden="true" className="h-12 w-full" />
+              ))}
+            </div>
+          ) : (
+            <ul className="divide-y divide-border">
+              {waiting.map((s) => (
+                <Row key={s.key} source={s} />
+              ))}
+              {failed.map((s) => (
+                <ErrorRow key={s.key} source={s} />
+              ))}
+              {busy.length > 0 ? (
+                <li aria-busy="true" className="px-4 py-3">
+                  <Skeleton
+                    aria-hidden="true"
+                    className={cn("h-12 w-full", !delayed && "invisible")}
+                  />
+                </li>
+              ) : null}
+            </ul>
+          )}
+          {busy.length === 0 && actionable === 0 && failed.length === 0 ? (
+            <div className="px-4 py-6">
+              <p className="font-medium">{t("allClear")}</p>
+              <p className="text-sm text-muted-foreground">{t("allClearHint")}</p>
+            </div>
+          ) : null}
+          {clear.length > 0 && busy.length === 0 && (actionable > 0 || failed.length > 0) ? (
+            <p className="border-t border-border bg-muted/30 px-4 py-2 text-sm text-muted-foreground">
+              {t("clear", { names: clear.map((s) => t(`names.${s.key}` as never)).join(", ") })}
+            </p>
           ) : null}
         </div>
-        {/* The frame keeps a fixed height while the queues answer, so nothing below it jumps. */}
-        {busy.length > 0 && waiting.length === 0 && failed.length === 0 ? (
-          <div aria-busy="true" className={cn("space-y-2 p-4", !delayed && "invisible")}>
-            {[0, 1, 2].map((i) => (
-              <Skeleton key={i} aria-hidden="true" className="h-12 w-full" />
-            ))}
-          </div>
-        ) : (
-          <ul className="divide-y divide-border">
-            {waiting.map((s) => (
-              <Row key={s.key} source={s} />
-            ))}
-            {failed.map((s) => (
-              <ErrorRow key={s.key} source={s} />
-            ))}
-            {busy.length > 0 ? (
-              <li aria-busy="true" className="px-4 py-3">
-                <Skeleton
-                  aria-hidden="true"
-                  className={cn("h-12 w-full", !delayed && "invisible")}
-                />
-              </li>
-            ) : null}
-          </ul>
-        )}
-        {busy.length === 0 && actionable === 0 && failed.length === 0 ? (
-          <div className="px-4 py-6">
-            <p className="font-medium">{t("allClear")}</p>
-            <p className="text-sm text-muted-foreground">{t("allClearHint")}</p>
-          </div>
-        ) : null}
-        {clear.length > 0 && busy.length === 0 && (actionable > 0 || failed.length > 0) ? (
-          <p className="border-t border-border bg-muted/30 px-4 py-2 text-sm text-muted-foreground">
-            {t("clear", { names: clear.map((s) => t(`names.${s.key}` as never)).join(", ") })}
-          </p>
-        ) : null}
       </Card>
     </section>
   );

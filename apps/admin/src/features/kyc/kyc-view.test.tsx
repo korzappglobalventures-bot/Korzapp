@@ -154,6 +154,7 @@ describe("KYC queue", () => {
     });
     const user = userEvent.setup();
     renderApp("/");
+    await user.click(await screen.findByRole("button", { name: /Needs attention/ }));
     await user.click(await screen.findByRole("link", { name: "Open Seller applications" }));
     expect(await screen.findByRole("heading", { name: "Seller applications" })).toBeTruthy();
   });
