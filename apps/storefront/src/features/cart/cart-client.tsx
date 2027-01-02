@@ -11,10 +11,12 @@ import {
   Plus,
   ShoppingBag,
   ShoppingCart,
+  Spinner,
 } from "@korza/ui";
 import { useTranslations } from "next-intl";
 import Link from "next/link";
-import { useActionState } from "react";
+import { useActionState, useState, type FormEvent } from "react";
+import { activeKey, pendingKey } from "./pending-key";
 import { localePath, productPath } from "../catalog/paths";
 import { shopPath } from "../shop/params";
 import type { CartActionState } from "./action-types";
@@ -26,6 +28,7 @@ import type { CartLine, CartView } from "./types";
 
 type T = ReturnType<typeof useTranslations<"checkout">>;
 type Submit = (payload: FormData) => void;
+type Mark = (e: FormEvent<HTMLFormElement>) => void;
 
 const MAX_QTY = 20; // [TBD] mirrors the database limit; the RPC is the authority
 
@@ -134,13 +137,19 @@ function Line({
   line,
   locale,
   pending,
+  busy,
   submit,
+  mark,
   t,
 }: {
   line: CartLine;
   locale: Locale;
+  /** Any cart action is running: controls refuse a second click (no double submit). */
   pending: boolean;
+  /** THIS line's action is running: only this line shows a spinner. */
+  busy: boolean;
   submit: Submit;
+  mark: Mark;
   t: T;
 }) {
   const canDec = line.qty > 1;
@@ -199,7 +208,7 @@ function Line({
             role="group"
             aria-label={t("cart.qtyLabel", { title: line.title })}
           >
-            <form action={submit}>
+            <form action={submit} onSubmit={mark}>
               <input type="hidden" name="intent" value="set" />
               <input type="hidden" name="item" value={line.itemId} />
               <input type="hidden" name="qty" value={Math.max(1, line.qty - 1)} />
@@ -218,7 +227,7 @@ function Line({
             <span className="min-w-8 text-center font-semibold tabular-nums" aria-live="polite">
               {line.qty}
             </span>
-            <form action={submit}>
+            <form action={submit} onSubmit={mark}>
               <input type="hidden" name="intent" value="set" />
               <input type="hidden" name="item" value={line.itemId} />
               <input type="hidden" name="qty" value={Math.min(MAX_QTY, line.qty + 1)} />
@@ -235,7 +244,7 @@ function Line({
               </button>
             </form>
           </div>
-          <form action={submit}>
+          <form action={submit} onSubmit={mark}>
             <input type="hidden" name="intent" value="remove" />
             <input type="hidden" name="item" value={line.itemId} />
             <button
@@ -250,6 +259,10 @@ function Line({
               {t("cart.remove")}
             </button>
           </form>
+          {/* Fixed-size slot so the row never jumps when the spinner appears. */}
+          <span aria-hidden="true" className="inline-flex size-4 items-center justify-center">
+            {busy ? <Spinner /> : null}
+          </span>
         </div>
         <LineProblems line={line} locale={locale} t={t} />
       </div>
@@ -260,9 +273,17 @@ function Line({
 export function CartClient({ locale, cart }: { locale: Locale; cart: CartView }) {
   const t = useTranslations("checkout");
   const w3 = useTranslations("wave3Storefront");
-  const [state, submit, pending] = useActionState<CartActionState, FormData>(cartAction, {
+  const [state, dispatch, pending] = useActionState<CartActionState, FormData>(cartAction, {
     status: "idle",
   });
+  // One action backs every control, so `pending` is shared. Remember which control was pressed so only it shows a spinner.
+  const [pressed, setPressed] = useState<string | null>(null);
+  const active = activeKey(pending, pressed);
+  const submit: Submit = dispatch;
+  // Marked from the form's onSubmit (an urgent event): a setState made inside the action itself is part of the action's transition
+  // and would only show once the action has finished, i.e. never while pending.
+  const mark = (e: FormEvent<HTMLFormElement>) =>
+    setPressed(pendingKey(new FormData(e.currentTarget)));
 
   const message =
     state.status === "error" ? (
@@ -341,7 +362,9 @@ export function CartClient({ locale, cart }: { locale: Locale; cart: CartView })
                     line={line}
                     locale={locale}
                     pending={pending}
+                    busy={active === `line:${line.itemId}`}
                     submit={submit}
+                    mark={mark}
                     t={t}
                   />
                 ))}
@@ -354,12 +377,13 @@ export function CartClient({ locale, cart }: { locale: Locale; cart: CartView })
               </p>
             </Card>
           ))}
-          <form action={submit}>
+          <form action={submit} onSubmit={mark}>
             <input type="hidden" name="intent" value="clear" />
             <Button
               type="submit"
               variant="ghost"
-              loading={pending}
+              loading={active === "clear"}
+              disabled={pending && active !== "clear"}
               className="text-muted-foreground hover:text-destructive"
             >
               {t("cart.clear")}
