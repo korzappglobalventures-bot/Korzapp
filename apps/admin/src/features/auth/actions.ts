@@ -9,6 +9,7 @@ import {
 } from "@korza/shared";
 import { supabase } from "../../lib/supabase";
 import { clearAccessCache } from "./access";
+import { isDevOtpPhone, startDevOtp, verifyDevOtp } from "./dev-otp";
 
 export type AuthResult = { ok: true } | { ok: false; error: AuthErrorCode };
 
@@ -17,6 +18,8 @@ export async function sendOtp(input: { phone: string }): Promise<AuthResult> {
     return { ok: false, error: "invalid_phone" };
   }
   try {
+    // Test mode only (VITE_DEV_OTP=1): no SMS for a number the dev function accepts.
+    if (await startDevOtp(toE164India(input.phone))) return { ok: true };
     const { error } = await supabase.auth.signInWithOtp({
       phone: toE164India(input.phone),
       // Admins must already exist; sign-in never creates an account here.
@@ -36,6 +39,16 @@ export async function verifyOtp(input: { phone: string; code: string }): Promise
     return { ok: false, error: "invalid_code" };
   }
   try {
+    const e164 = toE164India(input.phone);
+    if (isDevOtpPhone(e164)) {
+      const dev = await verifyDevOtp(e164, input.code);
+      if (!dev.ok) return { ok: false, error: dev.error };
+      const { error } = await supabase.auth.signInWithPassword({
+        phone: e164,
+        password: dev.password,
+      });
+      return error ? { ok: false, error: mapAuthError(error, "verify") } : { ok: true };
+    }
     const { error } = await supabase.auth.verifyOtp({
       phone: toE164India(input.phone),
       token: input.code,

@@ -15,5 +15,7 @@ export const env = {
   /** Optional: the storefront's address, so a saved banner or collection shows there at once (see features/cms/revalidate.ts). */
   /** Optional: the seller app's address, put in the invitation message of /sellers/new. Without it the message has no link. */
   sellerUrl: (import.meta.env.VITE_SELLER_URL as string | undefined) ?? "",
+  /** DEV ONLY: "1" lets a number the Edge Function dev-otp-signin accepts sign in with the test code (DBSCHEMA C-216). Never set in production. */
+  devOtp: import.meta.env.VITE_DEV_OTP === "1",
   storefrontUrl: (import.meta.env.VITE_STOREFRONT_URL as string | undefined) ?? "",
 };
