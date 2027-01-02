@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { hrefFor, parseCursor, sentence } from "./core";
+import { hrefFor, openHref, parseCursor, parseOpen, sentence } from "./core";
 
 const ID = "5a22ef3e-aa1c-47a0-86e0-31da7126073f";
 
@@ -67,5 +67,27 @@ describe("hrefFor", () => {
     expect(hrefFor({ entityType: "order", entityId: ID })).toBe(`/orders/${ID}`);
     expect(hrefFor({ entityType: "return", entityId: ID })).toBe(`/account/returns/${ID}`);
     expect(hrefFor({ entityType: "ticket", entityId: ID })).toBe(`/help/tickets/${ID}`);
+  });
+});
+
+describe("openHref / parseOpen", () => {
+  const unread = { id: ID, read: false, entityType: "order" as const, entityId: ID };
+  it("routes an unread line through the open route and a read line straight to its page", () => {
+    expect(openHref(unread)).toBe(`/account/inbox/open?id=${ID}&t=order&e=${ID}`);
+    expect(openHref({ ...unread, read: true })).toBe(`/orders/${ID}`);
+  });
+  it("rebuilds the destination from a validated kind and uuid", () => {
+    expect(parseOpen({ id: ID, t: "return", e: ID })).toEqual({
+      id: ID,
+      to: `/account/returns/${ID}`,
+    });
+  });
+  it.each([
+    { id: "x", t: "order", e: ID },
+    { id: ID, t: "https://evil.example", e: ID },
+    { id: ID, t: "order", e: "../admin" },
+    { id: null, t: null, e: null },
+  ])("refuses a malformed query %#", (q) => {
+    expect(parseOpen(q)).toBeNull();
   });
 });

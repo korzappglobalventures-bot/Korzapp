@@ -3,13 +3,14 @@ import { buttonVariants, cn, formatDate } from "@korza/ui";
 import Link from "next/link";
 import { localePath } from "../catalog/paths";
 import { w3dyn, type Wave3T } from "../wave3/wave3-t";
-import { markAllInboxRead, markInboxRead } from "./actions";
-import { hrefFor, sentence } from "./core";
+import { markAllInboxRead } from "./actions";
+import { openHref, sentence } from "./core";
 import type { InboxPage } from "./types";
 
 /**
  * The customer's inbox lines, newest first. Server-rendered: each line is a link to its order, return or ticket, and an
- * unread line has its own "Mark as read" form button (no client script). The text is built here from the line's kind and
+ * unread line links through `/account/inbox/open`, which marks it read when it is opened; "Mark all as read" stays for clearing the
+ * list without opening each line (no client script). The text is built here from the line's kind and
  * its plain scalar params, so no free text from anyone else can appear.
  */
 export function InboxList({
@@ -75,7 +76,8 @@ export function InboxList({
               )}
             >
               <Link
-                href={localePath(locale, hrefFor(item))}
+                href={localePath(locale, openHref(item))}
+                prefetch={false}
                 className="flex min-h-11 min-w-0 flex-1 flex-col justify-center gap-0.5 underline-offset-4 hover:underline"
               >
                 <span className={cn("text-sm", item.read ? "" : "font-semibold")}>
@@ -86,18 +88,6 @@ export function InboxList({
                   {formatDate(item.createdAt, locale)}
                 </span>
               </Link>
-              {item.read ? null : (
-                <form action={markInboxRead}>
-                  <input type="hidden" name="id" value={item.id} />
-                  <button
-                    type="submit"
-                    aria-label={t("inbox.markReadFor", { text })}
-                    className={buttonVariants({ variant: "ghost", size: "sm" })}
-                  >
-                    {t("inbox.markRead")}
-                  </button>
-                </form>
-              )}
             </li>
           );
         })}

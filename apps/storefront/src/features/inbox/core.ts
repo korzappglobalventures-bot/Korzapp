@@ -58,6 +58,26 @@ export function sentence(item: Pick<InboxItem, "kind" | "params">): {
   return { key: KIND_KEYS[item.kind] ?? "msgFallback", values };
 }
 
+/**
+ * The link an inbox line uses. It goes through `/account/inbox/open`, which marks the line read on the server and then redirects to the real
+ * page (so opening a line marks it read, with no client script and no mark on a mere render or prefetch). An already-read line links straight.
+ */
+export function openHref(item: Pick<InboxItem, "id" | "read" | "entityType" | "entityId">): string {
+  if (item.read) return hrefFor(item);
+  const q = new URLSearchParams({ id: item.id, t: item.entityType, e: item.entityId });
+  return `/account/inbox/open?${q.toString()}`;
+}
+
+/** Validates the query of the open route and returns the line id and the destination path, or null for anything malformed. */
+export function parseOpen(q: { id?: string | null; t?: string | null; e?: string | null }): {
+  id: string;
+  to: string;
+} | null {
+  if (!isUuid(q.id) || !isUuid(q.e)) return null;
+  if (q.t !== "order" && q.t !== "return" && q.t !== "ticket") return null;
+  return { id: q.id, to: hrefFor({ entityType: q.t, entityId: q.e }) };
+}
+
 /** Where a line leads (a path without the locale). */
 export function hrefFor(item: Pick<InboxItem, "entityType" | "entityId">): string {
   if (item.entityType === "return") return `/account/returns/${item.entityId}`;

@@ -1,7 +1,7 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 
-vi.mock("./actions", () => ({ markInboxRead: vi.fn(), markAllInboxRead: vi.fn() }));
+vi.mock("./actions", () => ({ markAllInboxRead: vi.fn() }));
 
 import { wave3T } from "../wave3/wave3-t";
 import { InboxList } from "./inbox-list";
@@ -45,10 +45,15 @@ const render = (locale: "en" | "hi", p: InboxPage, unreadOnly = false) =>
   );
 
 describe("InboxList", () => {
-  it("shows each line as a link to its page, with the sentence built from the kind", () => {
+  it("links an unread line through the open route (marks read on open) and a read line straight to its page", () => {
     const out = render("en", page());
-    expect(out).toContain(`href="/orders/${ID}"`);
+    expect(out).toContain(
+      `href="/account/inbox/open?id=a1111111-1111-4111-8111-111111111111&amp;t=order&amp;e=${ID}"`,
+    );
     expect(out).toContain(`href="/account/returns/${ID}"`);
+  });
+  it("shows each line as a link, with the sentence built from the kind", () => {
+    const out = render("en", page());
     expect(out).toContain("A refund was recorded for return R5A22EF3E.");
   });
   it("never lets the shop name act as markup", () => {
@@ -56,14 +61,13 @@ describe("InboxList", () => {
     expect(out).not.toContain("<b>Crafts");
     expect(out).toContain("Asha &lt;b&gt;Crafts&lt;/b&gt;");
   });
-  it("offers Mark as read only on an unread line, and Mark all as read when something is unread", () => {
+  it("has no per-line Mark as read button, and offers Mark all as read only when something is unread", () => {
     const out = render("en", page());
-    expect(out.match(/Mark as read<\/button>/g)).toHaveLength(1);
+    expect(out).not.toContain("Mark as read</button>");
     expect(out).toContain("Mark all as read");
     expect(out).toContain("1 unread");
     const none = render("en", page({ unreadCount: 0, items: page().items.slice(1) }));
     expect(none).not.toContain("Mark all as read");
-    expect(none).not.toContain("Mark as read</button>");
   });
   it("links to older updates, keeping the unread filter", () => {
     const next = { created_at: "2026-12-23T10:00:00+00:00", id: ID };
@@ -75,6 +79,6 @@ describe("InboxList", () => {
   it("writes Hindi sentences in hi", () => {
     const out = render("hi", page());
     expect(out).toContain("डिलीवर हो गया");
-    expect(out).toContain('href="/hi/orders/');
+    expect(out).toContain('href="/hi/account/inbox/open?id=');
   });
 });
