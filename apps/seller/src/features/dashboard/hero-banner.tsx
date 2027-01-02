@@ -22,12 +22,12 @@ export function HeroBanner({ phone }: { phone: string }) {
   const showEarningsBox = !earnings.isError;
 
   return (
-    <div className="relative overflow-hidden rounded-[20px] bg-[linear-gradient(135deg,var(--primary-hover),var(--primary))] p-6 text-primary-foreground sm:p-8">
+    <div className="relative flex flex-col gap-5 overflow-hidden rounded-[20px] bg-[linear-gradient(135deg,var(--primary-hover),var(--primary))] p-6 text-primary-foreground sm:flex-row sm:items-end sm:justify-between sm:gap-6 sm:p-8">
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 bg-[linear-gradient(135deg,transparent_42%,rgba(255,255,255,0.12)_52%,transparent_62%)]"
       />
-      <div className="relative space-y-4 pb-14 sm:max-w-md sm:pb-6">
+      <div className="relative min-w-0 space-y-4 sm:max-w-md">
         <p className="text-sm text-primary-foreground/80">
           {t("greeting", { phone: maskIndianMobile(phone) })}
         </p>
@@ -51,12 +51,14 @@ export function HeroBanner({ phone }: { phone: string }) {
           </Link>
         </div>
       </div>
-      {/* Overlaps the banner's bottom-right edge on wide screens; stacks below it on narrow ones. Hidden, not errored, when earnings fail to load: the Earnings card below already explains why. */}
+      {/* Sits inside the banner, below the text on narrow screens and at the bottom-right on wide ones. It used to be
+          pulled half outside the banner, and the banner's overflow-hidden cut that half off (QA issue 01). Hidden, not
+          errored, when earnings fail to load: the Earnings card below already explains why. */}
       {showEarningsBox ? (
         <div
           className={cn(
-            "relative w-full max-w-[220px] rounded-xl border border-border bg-background p-4 text-foreground shadow-sm",
-            "sm:absolute sm:right-6 sm:bottom-0 sm:translate-y-1/2",
+            "relative w-full min-w-0 rounded-xl border border-border bg-background p-4 text-foreground shadow-sm",
+            "sm:w-auto sm:min-w-[200px] sm:max-w-[260px] sm:shrink-0",
           )}
         >
           {earnings.isPending ? (

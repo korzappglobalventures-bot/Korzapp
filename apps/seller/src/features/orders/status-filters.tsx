@@ -9,10 +9,22 @@ export function StatusFilters({ active }: { active: SellerStatusFilter | undefin
   const t = useTranslations("orders");
   const label = useShipmentStatusLabel();
   const list = useRef<HTMLUListElement>(null);
-  // A later chip chosen before a reload or Back sits off-screen in the sideways row: bring it into view.
+  // A later chip chosen before a reload or Back sits off-screen in the sideways row: bring it into view, but ONLY
+  // when it is not already fully visible, so clicking a visible chip never moves the row (QA issue 02). The chip is
+  // found by our own data-selected mark, not by aria-current: the router also marks the "All" link current for
+  // every status (its search object is a subset of any other), and querySelector then returned "All" first and
+  // scrolled the row back to the start on every click.
   useEffect(() => {
-    const el = list.current?.querySelector<HTMLElement>('[aria-current="page"]');
-    el?.scrollIntoView?.({ block: "nearest", inline: "nearest" });
+    const row = list.current;
+    const el = row?.querySelector<HTMLElement>('[data-selected="true"]');
+    if (!row || !el) return;
+    const rowBox = row.getBoundingClientRect();
+    const box = el.getBoundingClientRect();
+    if (box.left >= rowBox.left && box.right <= rowBox.right) return;
+    // Scroll the row itself sideways; scrollIntoView could also move the page vertically.
+    const delta =
+      box.left < rowBox.left ? box.left - rowBox.left - 16 : box.right - rowBox.right + 16;
+    row.scrollTo?.({ left: row.scrollLeft + delta });
   }, [active]);
   const chip = (selected: boolean) =>
     cn(buttonVariants({ variant: selected ? "default" : "outline", size: "default" }), "shrink-0");
@@ -25,6 +37,8 @@ export function StatusFilters({ active }: { active: SellerStatusFilter | undefin
             to="/orders"
             search={{}}
             className={chip(!active)}
+            activeOptions={{ exact: true, includeSearch: true }}
+            data-selected={!active ? "true" : undefined}
             aria-current={!active ? "page" : undefined}
           >
             {t("seller.filterAll")}
@@ -36,6 +50,8 @@ export function StatusFilters({ active }: { active: SellerStatusFilter | undefin
               to="/orders"
               search={{ status: s }}
               className={chip(active === s)}
+              activeOptions={{ exact: true, includeSearch: true }}
+              data-selected={active === s ? "true" : undefined}
               aria-current={active === s ? "page" : undefined}
             >
               {label(s)}

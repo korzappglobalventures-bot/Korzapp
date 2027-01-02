@@ -86,10 +86,12 @@ export function Tabs<T extends string>({
 
   return (
     <div className={className}>
+      {/* pb-px: each tab has -mb-px so its underline covers this rule; with overflow-x-auto that 1 px overhang made the
+          strip scroll vertically (a stray scrollbar on Payments and Reviews, QA issues 04 and 05). */}
       <div
         role="tablist"
         aria-label={label}
-        className="flex gap-1 overflow-x-auto border-b border-border [scrollbar-width:thin]"
+        className="flex gap-1 overflow-x-auto border-b border-border pb-px [scrollbar-width:thin]"
       >
         {tabs.map((tab, i) => {
           const selected = tab.value === value;
