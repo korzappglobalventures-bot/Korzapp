@@ -15,7 +15,7 @@ import { AdminPage, DeskQueryError } from "../shell/admin-page";
 import { TicketPriorityChip, TicketStatusChip, useCategoryLabel } from "./chips";
 import { parseSupportSearch, type SupportSearch } from "./filters";
 import { useCurrentUserId, useSellerOptions, useSupportQueue, useSupportStaff } from "./hooks";
-import { QUEUE_SCOPES, TICKET_STATUSES, type Ticket } from "./schema";
+import { QUEUE_SCOPES, QUEUE_SORTS, TICKET_STATUSES, type Ticket } from "./schema";
 
 export const asLocale = (l: string) => (l === "hi" ? "hi" : "en");
 
@@ -178,6 +178,21 @@ function Filters({ search }: { search: SupportSearch }) {
           </Select>
         )}
       </Field>
+      <Field label={t("queue.sortLabel")} className="w-full sm:w-56">
+        {(c) => (
+          <Select
+            {...c}
+            value={search.sort ?? "newest"}
+            onChange={(e) => go({ sort: e.target.value })}
+          >
+            {QUEUE_SORTS.map((s) => (
+              <option key={s} value={s}>
+                {t(`queue.sort.${s}`)}
+              </option>
+            ))}
+          </Select>
+        )}
+      </Field>
       <Field label={t("queue.sellerFilter")} className="w-full sm:w-64">
         {(c) => (
           <Select
@@ -202,14 +217,19 @@ function Filters({ search }: { search: SupportSearch }) {
   );
 }
 
-/** The staff queue: urgent first, then oldest first (the order comes from the RPC). Filters live in the URL. */
+/** The staff queue: newest ticket first by default, or urgent first then oldest (the order comes from the RPC). Filters and sort live in the URL. */
 export function SupportView({ search: rawSearch }: { search: SupportSearch }) {
   const t = useTranslations("adminSupport");
   const search = parseSupportSearch(rawSearch);
-  const q = useSupportQueue(search.status ?? null, search.scope ?? "all", search.seller ?? null);
+  const q = useSupportQueue(
+    search.status ?? null,
+    search.scope ?? "all",
+    search.seller ?? null,
+    search.sort ?? "newest",
+  );
   const showSkeleton = useDelayed(q.isPending);
   const items = q.data?.pages.flatMap((p) => p.items) ?? [];
-  const filtered = !!(search.status || search.scope || search.seller);
+  const filtered = !!(search.status || search.scope || search.seller); // the sort alone is not a filter
 
   let body;
   if (q.isError && !q.data) {

@@ -10,10 +10,13 @@ export const TICKET_STATUSES = [
 ] as const;
 export const TICKET_PRIORITIES = ["low", "normal", "high", "urgent"] as const;
 export const QUEUE_SCOPES = ["all", "mine", "unassigned"] as const;
+/** newest = latest ticket first (default, 0310); priority = urgent first, then oldest first. */
+export const QUEUE_SORTS = ["newest", "priority"] as const;
 
 export type TicketStatus = (typeof TICKET_STATUSES)[number];
 export type TicketPriority = (typeof TICKET_PRIORITIES)[number];
 export type QueueScope = (typeof QUEUE_SCOPES)[number];
+export type QueueSort = (typeof QUEUE_SORTS)[number];
 
 /** api.support_staff (migration 0086): who a ticket can be assigned to. The name is null when the profile has none. */
 export const staffSchema = z.array(z.object({ id: z.string(), name: z.string().nullable() }));

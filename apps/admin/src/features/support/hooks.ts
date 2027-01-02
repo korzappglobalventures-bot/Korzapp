@@ -1,7 +1,7 @@
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useDoneToast } from "../shell/done-toast";
 import * as api from "./api";
-import type { QueueCursor, QueueScope, TicketStatus } from "./schema";
+import type { QueueCursor, QueueScope, QueueSort, TicketStatus } from "./schema";
 
 const retry = (count: number, err: Error) =>
   /fetch|network|timeout/i.test(err.message) && count < 1;
@@ -10,12 +10,13 @@ export const useSupportQueue = (
   status: TicketStatus | null,
   scope: QueueScope,
   sellerId: string | null = null,
+  sort: QueueSort = "newest",
   { enabled = true }: { enabled?: boolean } = {},
 ) =>
   useInfiniteQuery({
     enabled,
-    queryKey: ["admin-support", "queue", status, scope, sellerId],
-    queryFn: ({ pageParam }) => api.fetchQueue(status, scope, pageParam, sellerId),
+    queryKey: ["admin-support", "queue", status, scope, sellerId, sort],
+    queryFn: ({ pageParam }) => api.fetchQueue(status, scope, pageParam, sellerId, sort),
     initialPageParam: null as QueueCursor | null,
     getNextPageParam: (last) => last.next,
     retry,

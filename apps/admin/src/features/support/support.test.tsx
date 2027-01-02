@@ -121,6 +121,31 @@ describe("admin support queue", () => {
     );
   });
 
+  it("asks for the newest ticket first by default and can switch to urgent first", async () => {
+    serve({ support_queue: () => ({ items: [ticket()], next: null }) });
+    const user = userEvent.setup();
+    renderApp("/support");
+    await screen.findByRole("table", { name: "Support tickets" });
+    expect(calls("support_queue")[0]?.[1]).toMatchObject({ p_sort: "newest" });
+    const sort = screen.getByLabelText("Order") as HTMLSelectElement;
+    expect(sort.value).toBe("newest");
+    await user.selectOptions(sort, "priority");
+    await waitFor(() =>
+      expect(calls("support_queue").at(-1)?.[1]).toMatchObject({ p_sort: "priority" }),
+    );
+    await user.selectOptions(screen.getByLabelText("Order"), "newest");
+    await waitFor(() =>
+      expect(calls("support_queue").at(-1)?.[1]).toMatchObject({ p_sort: "newest" }),
+    );
+  });
+
+  it("ignores an unknown sort in the address", async () => {
+    const { parseSupportSearch } = await import("./filters");
+    expect(parseSupportSearch({ sort: "priority" })).toEqual({ sort: "priority" });
+    expect(parseSupportSearch({ sort: "newest" })).toEqual({});
+    expect(parseSupportSearch({ sort: "oldest; drop" })).toEqual({});
+  });
+
   it("lists the shops with tickets, names the shop on a row and asks for the chosen shop", async () => {
     const SELLER = "51000000-0000-7000-8000-00000000000a";
     serve({

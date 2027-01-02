@@ -10,6 +10,7 @@ import {
   type StaffMember,
   type QueueCursor,
   type QueueScope,
+  type QueueSort,
   type Thread,
   type TicketPriority,
   type TicketStatus,
@@ -31,6 +32,7 @@ export async function fetchQueue(
   scope: QueueScope,
   after: QueueCursor | null,
   sellerId: string | null = null,
+  sort: QueueSort = "newest",
 ): Promise<Queue> {
   return queueSchema.parse(
     await call("support_queue", {
@@ -39,6 +41,7 @@ export async function fetchQueue(
       p_limit: QUEUE_PAGE_SIZE,
       p_after: after,
       p_seller_id: sellerId,
+      p_sort: sort,
     }),
   );
 }

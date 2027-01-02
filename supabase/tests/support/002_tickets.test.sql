@@ -278,13 +278,13 @@ select throws_ok($$select api.list_my_tickets(5, '{"id":"nope"}'::jsonb)$$, 'P00
 -- queue: urgent first then oldest; keyset is stable
 select pg_temp.as_user(4, 'aal2');
 select api.set_ticket_priority((select (r ->> 'id')::uuid from res where tag = 'p3'), 'urgent');
-select is((api.support_queue('open', 'all', 1) -> 'items' -> 0 ->> 'id'), (select r ->> 'id' from res where tag = 'p3'), 'I. the urgent ticket is first in the queue');
+select is((api.support_queue('open', 'all', 1, null, null, 'priority') -> 'items' -> 0 ->> 'id'), (select r ->> 'id' from res where tag = 'p3'), 'I. the urgent ticket is first in the priority queue');
 do $$
 declare v jsonb; v_next jsonb := null; i int := 0; v_total int := 0; v_ids text[] := '{}';
 begin
   loop
     i := i + 1;
-    v := api.support_queue('open', 'all', 4, v_next);
+    v := api.support_queue('open', 'all', 4, v_next, null, 'priority');
     v_total := v_total + jsonb_array_length(v -> 'items');
     v_ids := v_ids || array(select e ->> 'id' from jsonb_array_elements(v -> 'items') e);
     v_next := nullif(v -> 'next', 'null'::jsonb);
@@ -295,6 +295,34 @@ begin
 end $$;
 select is(current_setting('t.queue_total')::int, current_setting('t.queue_distinct')::int, 'I. queue pages do not repeat a ticket');
 select is((select count(*)::int from jsonb_array_elements(api.support_queue('open', 'unassigned', 50) -> 'items') e where e ->> 'assigned_to' is not null), 0, 'I. the unassigned scope has no assigned ticket');
+
+-- newest first (0310, C-310): the default; created_at never goes up while walking pages; no repeats; same set as the priority walk
+do $$
+declare v jsonb; v_next jsonb := null; i int := 0; v_ids text[] := '{}'; v_ts timestamptz[] := '{}'; v_sorted boolean := true; k int;
+begin
+  loop
+    i := i + 1;
+    v := api.support_queue('open', 'all', 3, v_next);
+    v_ids := v_ids || array(select e ->> 'id' from jsonb_array_elements(v -> 'items') e);
+    v_ts := v_ts || array(select (e ->> 'created_at')::timestamptz from jsonb_array_elements(v -> 'items') e);
+    v_next := nullif(v -> 'next', 'null'::jsonb);
+    exit when v_next is null or i > 20;
+  end loop;
+  for k in 2 .. coalesce(array_length(v_ts, 1), 0) loop
+    if v_ts[k] > v_ts[k - 1] then v_sorted := false; end if;
+  end loop;
+  perform set_config('t.new_sorted', v_sorted::text, true);
+  perform set_config('t.new_total', coalesce(array_length(v_ids, 1), 0)::text, true);
+  perform set_config('t.new_distinct', (select count(distinct x) from unnest(v_ids) x)::text, true);
+end $$;
+select is(current_setting('t.new_sorted')::boolean, true, 'I. newest first: created_at never goes up across pages');
+select is(current_setting('t.new_total')::int, current_setting('t.new_distinct')::int, 'I. newest first: pages do not repeat a ticket');
+select is(current_setting('t.new_total')::int, current_setting('t.queue_total')::int, 'I. newest first lists the same tickets as the priority order');
+select is((api.support_queue('open', 'all', 50) -> 'items' -> 0 ->> 'created_at')::timestamptz,
+          (select max((e ->> 'created_at')::timestamptz) from jsonb_array_elements(api.support_queue('open', 'all', 50) -> 'items') e),
+          'I. the default order starts with the newest ticket');
+select throws_ok($$select api.support_queue('open', 'all', 5, null, null, 'random')$$, 'P0001', 'invalid_input', 'I. an unknown sort is invalid_input');
+select throws_ok($$select api.support_queue('open', 'all', 5, null, null, null)$$, 'P0001', 'invalid_input', 'I. a null sort is invalid_input');
 
 -- ============================================================================
 -- J. Seller filter and seller_name (0210), api.support_seller_options

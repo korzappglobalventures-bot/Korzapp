@@ -8,6 +8,11 @@
   "queue": {
     "statusFilter": "Status",
     "scopeFilter": "Show",
+    "sortLabel": "Order",
+    "sort": {
+      "newest": "Newest first",
+      "priority": "Urgent first, then oldest"
+    },
     "allOpen": "All open tickets",
     "empty": "No tickets match.",
     "rowLabel": "Open ticket {ticketNo}: {subject}",

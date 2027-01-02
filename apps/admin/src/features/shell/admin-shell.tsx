@@ -53,7 +53,9 @@ export function AdminShell({ children }: { children: ReactNode }) {
   const shownKeys = new Set(groups.flatMap((g) => g.items.map((i) => i.key)));
   const kycQ = useKycQueue("kyc_pending", { enabled: shownKeys.has("kyc") });
   const moderationQ = useModerationQueue({ enabled: shownKeys.has("moderation") });
-  const supportQ = useSupportQueue(null, "unassigned", null, { enabled: shownKeys.has("support") });
+  const supportQ = useSupportQueue(null, "unassigned", null, "newest", {
+    enabled: shownKeys.has("support"),
+  });
   // KYC and support return pages without a total: count what is loaded and add "+" when more pages exist.
   const pagesBadge = (q: typeof kycQ | typeof supportQ): NavBadge | undefined => {
     const pages = q.data?.pages;

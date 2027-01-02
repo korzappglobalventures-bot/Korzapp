@@ -93,7 +93,7 @@ function pagesOf<P>(q: Paged<P> | { data?: { pages: P[] } | undefined }): P[] {
 export function useDashboardQueues(access: QueueAccess): DashboardQueues {
   const kyc = useKycQueue("kyc_pending", { enabled: access.kyc });
   const moderation = useModerationQueue({ enabled: access.moderation });
-  const support = useSupportQueue(null, "unassigned", null, { enabled: access.support });
+  const support = useSupportQueue(null, "unassigned", null, "newest", { enabled: access.support });
   const grievances = useGrievanceQueue(null, "breached", { enabled: access.grievances });
   const settlements = useSettlementQueue("pending", access.settlements);
   const maker = useMakerQueue("pending", { enabled: access.maker });

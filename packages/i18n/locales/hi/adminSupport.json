@@ -8,6 +8,11 @@
   "queue": {
     "statusFilter": "स्थिति",
     "scopeFilter": "दिखाएँ",
+    "sortLabel": "क्रम",
+    "sort": {
+      "newest": "सबसे नया पहले",
+      "priority": "ज़रूरी पहले, फिर सबसे पुराना"
+    },
     "allOpen": "सभी खुले टिकट",
     "empty": "कोई टिकट नहीं मिला।",
     "rowLabel": "टिकट {ticketNo} खोलें: {subject}",
