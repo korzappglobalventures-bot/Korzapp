@@ -59,7 +59,9 @@ export function useRequestGrant() {
   const done = useDoneToast();
   return useMutation({
     mutationFn: requestGrant,
-    onSuccess: () => {
+    onSuccess: (r) => {
+      // "not found" is an answer, not an error: no request was made, so no success toast
+      if (!r.found) return;
       done("adminUsers.grantRequested");
       refresh();
     },

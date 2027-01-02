@@ -125,7 +125,7 @@
   },
   "request": {
     "title": "Request access",
-    "intro": "Give an existing account a platform role. The person must have signed in once with this phone number.",
+    "intro": "Give an existing account a platform role. The person must have signed in to any Korza app once with this phone number.",
     "sent": "Request sent. A second admin must approve it.",
     "phoneLabel": "Phone number",
     "phoneHint": "10 digits, no country code. It must match exactly.",
